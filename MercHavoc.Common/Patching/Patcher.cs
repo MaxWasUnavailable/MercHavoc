@@ -16,10 +16,9 @@ public static class Patcher
 {
     /// <summary>
     ///     Runs the startup <see cref="SelfCheck" /> over <paramref name="assembly" />, logs its report and publishes it to
-    ///     <see cref="Features" />, then applies
-    ///     the patch classes of every feature that passed with the caller's <paramref name="harmony" /> instance. Returns
-    ///     the number of patch classes not applied, including those of disabled features and types that could not be
-    ///     loaded.
+    ///     <see cref="Features" />, then applies the patch classes of every feature that passed with the caller's
+    ///     <paramref name="harmony" /> instance. Returns the number of patch classes not applied, including those of
+    ///     disabled features and types that could not be loaded.
     /// </summary>
     public static int ApplyPatches(Assembly assembly, Harmony harmony, ILogger logger)
     {
