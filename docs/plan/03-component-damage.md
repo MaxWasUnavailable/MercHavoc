@@ -19,13 +19,13 @@ Player units take damage per section (e.g. torso, arms, legs; hull, turret, driv
 - **Effects:**
   - Section destroyed → disable its weapons (a mod `InternalComponent` subclass or a direct handler that disables `P_WeaponHandler`/`PlayerWeaponHandler` under that mount and removes them from weapon groups and the HUD).
   - Locomotion sections → move-speed modifier. Check whether the player move controllers (`P_WalkerMoveController`, `P_TankMoveController`, `P_WheeledMoveController`) read `IMovementSpeedModifier`; if not, patch speed directly.
-  - Core destroyed → bridge to the vanilla death flow (drive `HealthHandler` to 0 or raise `PlayerHealthManager.OnPlayerDeath`).
+  - Core destroyed → bridge to the vanilla death flow (drive `HealthHandler` to 0 or raise `PlayerHealthManager.OnPlayerDeath`). Later, as a difficulty setting (D28); by default the unit dies through the pooled HP.
 - **HUD:** feed the aggregate into the existing HP bar via `OnHPStatsChanged`, and add a section paper-doll widget.
 - **Regen:** vanilla health/armor regen (vehicle stats and modules) has to be redefined per section or rebalanced (e.g. armor regen only, field-repair modules).
 - **Persistence:** `SectionState { StructureFrac, ArmorFrac, Destroyed }`; destroyed mounted items roll for loss.
 
 ## Spike (first task of the phase)
-Using one vanilla walker prefab: attach two `UnitComponent`s (torso + one arm) at spawn, check hits land on them, check the arm's destruction disables its weapon and the torso's destruction kills the player cleanly. Use the debug channel `damage <section>` and screenshots.
+Using one vanilla walker prefab: attach a `UnitComponent` to one arm (or hardpoint) at spawn, check hits on its colliders land on it while the rest of the vehicle keeps the pooled `HealthHandler`, and check its destruction disables the weapons mounted there (firing, weapon groups, HUD). Death stays on the vanilla pooled-HP flow (D28), so no `CoreComponent` and no death bridge in the spike. Decide how damage to the section relates to the pooled HP (both, or section only). Use the debug channel `damage <section>` and screenshots.
 
 ## Risks
 - Enemy weapon damage is balanced for pooled HP. Section totals need tuning (maintainer playtests).

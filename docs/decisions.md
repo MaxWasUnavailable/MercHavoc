@@ -33,6 +33,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D25 | **Merc mode doesn't count toward vanilla Steam stats or achievements.** The game mode suppresses them itself while merc mode is active, independent of DevTools. | |
 | D26 | **Starting scenarios are data-defined** (funds, starter units and their loadouts, gear). The first is a down-on-their-luck mercenary band with one shabby small mech and a scout vehicle; further scenarios and difficulty presets come later. | Resolves Q4. |
 | D27 | **The base walker is upgradeable:** more storage, more and better catapults, better engineering bays, better intel. | Planned for P2. Upgrades are where storage limits, squad size, refit and repair speed, and contract information can hook in. |
+| D28 | **Per-section damage targets weapon-carrying sections first** (arms, hardpoints): losing one disables its weapons. A unit still dies through the vanilla pooled-HP flow; death by core or section destruction is a possible later difficulty setting. | Locomotion sections come after the arm sections work. |
 
 ## Open questions
 

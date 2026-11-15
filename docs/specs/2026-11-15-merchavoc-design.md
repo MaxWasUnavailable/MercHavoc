@@ -27,7 +27,7 @@ The vanilla campaign, research tree and the four vanilla resources don't exist i
 1. **Contract board.** Contracts are posted per region of the strategic map. Each has an employer, a target faction, a map, objectives, optional time limits, failure conditions, difficulty, pay and a salvage share.
 2. **Preparation.** The player picks a main unit to pilot directly and, once available, AI lancemates. Every unit is an owned instance with its own loadout and damage state. Refitting in the vehicle builder draws from counted stock and takes time.
 3. **Deployment.** Units launch from the base walker into the mission: a vanilla map with a contract-tuned enemy mix and objectives.
-4. **Mission.** Damage is tracked per section: losing an arm loses its weapons; losing locomotion slows the unit; losing the core totals it. Lancemates follow simple orders (follow, engage, hold).
+4. **Mission.** Damage is tracked per section: losing an arm or hardpoint loses its weapons. The unit is totaled through the game's own health and death flow (D28); locomotion damage and core destruction as a difficulty setting come later. Lancemates follow simple orders (follow, engage, hold).
 5. **Debrief.** Pay and objective bonuses, salvage picks according to the salvage share, persistent damage, and losses. A totaled unit is gone, with a small chance of recovery as a heavy wreck; its mounted items roll for survival individually.
 6. **Between contracts.** Repairs and refits cost funds and days. Salvaged chassis pieces assemble into stripped units that need repair and fitting before deployment. The market buys and sells units and gear. The calendar advances; monthly upkeep is due; running out of money ends the company.
 
@@ -49,7 +49,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 | Company | Funds, ledger, calendar (travel, missions, repairs and refits take days), monthly upkeep, bankruptcy. Data-defined starting scenarios, starting with a down-on-their-luck band (one shabby small mech and a scout vehicle). |
 | Contracts | Generated contracts on vanilla maps; 2–3 objective types the game supports; time limits and failure conditions; difficulty-scaled enemy mix and pay. Employers from the main and opposing factions with flat standing. |
 | Units | Owned instances with own loadout and damage; counted stock; refit in the vanilla builder, filtered by stock, taking days. |
-| Damage | Per-section damage on the piloted unit (MercHavoc.Damage), persisted between missions; destroyed sections disable the items they carry. |
+| Damage | Per-section damage on the weapon-carrying sections of the piloted unit (MercHavoc.Damage), persisted between missions; destroyed sections disable the weapons they carry. Death stays on the vanilla health flow. |
 | Repair and loss | Per-section repair (funds + days); permadeath with a recovery roll; per-item survival rolls. |
 | Salvage | Loot tables per enemy type; post-mission picks by salvage share; chassis pieces as salvage and contract rewards, assembling into stripped units. |
 | Market | One market; buy and sell units and gear; prices derived from item data. |
@@ -61,7 +61,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 - **Lore pass** (done, D22–D23). In-game factions, regions and vocabulary, feeding employers, minor factions and terminology.
 
 ### After the MVP
-Base walker upgrades (storage, catapults, engineering bays, intel), reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
+Base walker upgrades (storage, catapults, engineering bays, intel), locomotion section damage, core destruction as a difficulty setting, reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
 
 ## 4. Architecture
 
