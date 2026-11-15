@@ -15,4 +15,6 @@ internal static class DevToolsPaths
     public static string ResponseFile { get; } = Path.Combine(Root, "responses.txt");
 
     public static string ScreenshotDirectory { get; } = Path.Combine(Root, "screenshots");
+
+    public static string DumpDirectory { get; } = Path.Combine(Root, "dumps");
 }

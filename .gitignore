@@ -29,3 +29,6 @@ coverage*.xml
 # Game logs, saves and dumps: may contain machine paths or personal data
 *.log
 *.dmp
+
+# Content dumps: derived game data
+/dumps/
