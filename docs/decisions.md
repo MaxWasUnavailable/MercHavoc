@@ -8,7 +8,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 |---|---|---|
 | D1 | **Loader: BepInEx 5** (Mono). | Runtime 5.4.23.x; API packages 5.4.21 from nuget.bepinex.dev. |
 | D2 | **Mod name: MercHavoc.** Plugin GUID `MaxWasUnavailable.MercHavoc`, LGPL-3.0-or-later. | |
-| D3 | **Distinct identity, not a MechWarrior/BattleTech clone.** No C-Bills, MRB, etc. Own currency and terminology. | Currency name still open (see Q1). |
+| D3 | **Distinct identity, not a MechWarrior/BattleTech clone.** No C-Bills, MRB, etc. Own currency and terminology. | Terminology in D23. |
 | D4 | **Vanilla game disabled entirely in merc mode:** story/campaign, research tree, and the four vanilla resources (Salvage, Plasteel, Red Mercury, Computronium) are not used. | Vanilla UI building blocks may be reused (strategic map, item cards, tab header, top bar). |
 | D5 | **Vanilla save is never touched.** Merc mode uses its own save root. | `DocumentSerializer.GetPath()` hard-codes `Saves/Save1`; redirect it. |
 | D6 | **Multiple company save slots.** | |
@@ -19,7 +19,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D11 | **Map repetition is not a concern.** Procedural or randomised map generation is interesting as a research spike. | `plan/06-procedural-maps.md`. |
 | D12 | **The maintainer handles playtesting.** The agent covers automated verification (unit tests, debug channel, logs, screenshots). | |
 | D13 | **Repo conventions:** Directory.Build.props + user props, central package management, GameReferences.props with publicizer, per-class Harmony patching with failure count, logger abstraction, NUnit + FluentAssertions tests, Keep-a-Changelog. | |
-| D14 | **Setting:** an independent mercenary company on the game's planet, working for the main faction, the opposing faction and several minor factions. Its base is a large eight-legged walker with a launch platform that catapults units into the area of operations. | Faction details come from the lore pass (Q2). |
+| D14 | **Setting:** an independent mercenary company on the game's planet, working for the main faction, the opposing faction and several minor factions. Its base is a large eight-legged walker with a launch platform that catapults units into the area of operations. | Employers in D22, base in D24. |
 | D15 | **Deployment:** one directly controlled main unit plus AI lancemates, which are the player's own units. Lancemate orders start as follow / engage / hold; later behaviour is partly driven by pilot personality. | |
 | D16 | **MVP = attrition company management with per-section damage** (spec §3). Lancemates join if the spike makes them cheap. | Replaces the interim pooled-damage persistence. |
 | D17 | **Salvage-built chassis are in the MVP**, from salvage and as contract rewards. | Until player-type enemies exist, loot tables map enemies to pieces of comparable player chassis. |
@@ -27,11 +27,12 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D19 | **Multi-plugin repository:** MercHavoc.Common, .DevTools, .Damage, .Allies, .Missions and the MercHavoc game mode, each its own BepInEx plugin. Libraries depend only on Common. | Missions is built inside the game mode first and extracted once its API settles. |
 | D20 | **Merc-mode entry: a separate main-menu entry** with a slot picker; returning to the menu restores vanilla. | Resolves Q3. |
 | D21 | **Spikes alongside the MVP:** lancemate routes (AI-driven player prefab vs enemy-style AI unit) and pilotable enemy prefabs. | |
+| D22 | **Employers:** Planetary Militia (main), United Earth Empire, HIVE as the opposing side hiring through brokers, the Free Systems Coalition, and the minor factions holdout settlements and hauler convoys. | Resolves Q2. All enemy unit groups are HIVE; contracts against human factions need enemy-side player-type units or reskinned HIVE units. |
+| D23 | **Terminology:** currency **Scrip**, the company an **outfit**, a job a **contract**, deployed units a **squad**, a multi-contract arc an **operation**. | Resolves Q1. "Section" stays reserved for per-section damage. |
+| D24 | **The base walker is a custom chassis far larger than any fieldable unit**, not a variant of an existing one (e.g. not the Arachne). | |
 
 ## Open questions
 
 | # | Question |
 |---|---|
-| Q1 | Currency name and overall terminology (company, contracts, lance…). Pick something that fits MechHavoc's world. |
-| Q2 | Employers and minor factions: who hires the company? Check in-game lore (mission descriptions, localization tables) first. Do main-faction units exist as enemy prefabs, for contracts against that faction? |
 | Q4 | Starting conditions per new company (starting funds, starter units, difficulty presets). |

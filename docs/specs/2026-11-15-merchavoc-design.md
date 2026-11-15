@@ -6,9 +6,20 @@ This spec is the agreed picture of what MercHavoc is, how it is built, and what 
 
 ## 1. Vision and setting
 
-MercHavoc adds a separate game mode to MechHavoc in which the player runs an independent mercenary company on the game's planet. The company is not part of the game's main faction. It takes contracts from whoever pays: the main faction, the opposing faction, and a handful of minor factions. Its mobile base is a large eight-legged walker with a launch platform that catapults units into the area of operations.
+MercHavoc adds a separate game mode to MechHavoc in which the player runs an independent mercenary outfit on the game's planet. The outfit is not part of the Planetary Militia, the player's side in the vanilla game. It takes contracts from whoever pays:
 
-The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, and the vanilla save is never touched. Terminology stays distinct from established mech franchises.
+| Employer | Role |
+|---|---|
+| Planetary Militia | Main employer. The overstretched planetary defence force: outpost relief, escort, sabotage and recon against HIVE. |
+| United Earth Empire (UEE) | The offworld power behind the orbital blockade. Well-paid recon, data and prototype retrieval, with strings attached. |
+| HIVE | The opposing side: a rogue machine intelligence whose variants (Industrial, Haven) pursue their own goals. Hires through brokers, usually against a rival variant or the Militia. High pay, costly in standing. |
+| Free Systems Coalition | Secessionist remnant thought destroyed. Covert raids on Militia and UEE assets; pays in rare chassis pieces. |
+| Holdout settlements | Minor: escort, evacuation and relief jobs. Low pay, good standing. |
+| Hauler convoys | Minor: convoy escort and recovery jobs. |
+
+The outfit's mobile base is a custom eight-legged walker, far larger than any fieldable chassis, with a launch platform that catapults units into the area of operations.
+
+The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, and the vanilla save is never touched. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
 
 ## 2. Gameplay
 
@@ -25,6 +36,9 @@ Progression comes from growth, not research: a company starts from one of severa
 
 ### Lancemates and pilots
 Lancemates are the player's own units fighting under AI control alongside the main unit. They start with simple orders; later, behaviour is partly driven by the assigned pilot's personality. Pilots (skills, injuries, experience, wages, personality) build on working lancemates.
+
+### Enemies
+All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts against the Militia, the UEE or the Coalition need enemy-side player-type units (MercHavoc.Allies) or reskinned HIVE units.
 
 ## 3. Scope
 
@@ -44,7 +58,7 @@ Lancemates are the player's own units fighting under AI control alongside the ma
 ### Spikes alongside the MVP (not blocking it)
 - **Lancemates.** Field the player's units under AI control. Two routes: a player vehicle prefab with an AI driver and isolated player events, or an enemy-style AI unit built from the player loadout. The game's escort vehicle is evidence for the second route: it is an AI unit on the player's side that fights and uses point defence. The spike picks a route.
 - **Pilotable enemy prefabs.** Drive an enemy-type unit from player input (movement, weapons, camera, death flow, HUD). Enemy prefabs already use per-section damage. Success would let salvaged enemy chassis become player units.
-- **Lore pass.** In-game factions, regions and vocabulary, feeding employers, minor factions and terminology.
+- **Lore pass** (done, D22–D23). In-game factions, regions and vocabulary, feeding employers, minor factions and terminology.
 
 ### After the MVP
 Reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
@@ -110,6 +124,4 @@ Domain logic: lean unit tests on primary success and failure paths. In-game: the
 ## 6. Open questions
 | # | Question | Resolved by |
 |---|---|---|
-| Q1 | Currency name and terminology (company, contract, lance, mini-campaign) | Lore pass |
-| Q2 | Employers and minor factions; whether main-faction units exist as enemy prefabs for contracts against that faction | Lore pass |
 | Q4 | Starting scenarios: funds, starter units and gear, difficulty | MVP implementation |
