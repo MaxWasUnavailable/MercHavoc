@@ -1,7 +1,7 @@
 <Project>
-  <!-- Deploys each plugin into its own folder under the game's BepInEx plugins folder. Skipped when BepInEx isn't installed. -->
+  <!-- Deploys each plugin into its own folder under the game's BepInEx plugins folder. Skipped when BepInEx isn't installed or DeployToGame is false. -->
   <Target Name="DeployToBepInEx" AfterTargets="Build"
-          Condition="'$(CopyToBepInEx)' == 'true' AND '$(MECHHAVOC_DIR)' != '' AND Exists('$(MECHHAVOC_DIR)\BepInEx')">
+          Condition="'$(CopyToBepInEx)' == 'true' AND '$(DeployToGame)' != 'false' AND '$(MECHHAVOC_DIR)' != '' AND Exists('$(MECHHAVOC_DIR)\BepInEx')">
     <PropertyGroup>
       <ModFolder>$(ModDestination)\$(AssemblyName)</ModFolder>
     </PropertyGroup>

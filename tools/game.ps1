@@ -1,0 +1,98 @@
+# Serialises in-game testing: one owner at a time deploys the plugins, runs the game and stops it.
+# The lock lives in the repository's common git directory, so it is shared by all worktrees.
+#
+#   pwsh tools/game.ps1 start -Owner T-003 [-TimeoutMinutes 30]   # wait for the lock, deploy, launch, wait for BepInEx
+#   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the game, release the lock
+#   pwsh tools/game.ps1 status
+param(
+    [Parameter(Mandatory)][ValidateSet('start', 'stop', 'status')][string]$Command,
+    [string]$Owner,
+    [int]$TimeoutMinutes = 30,
+    [int]$StaleMinutes = 45
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$lock = Join-Path (git -C $root rev-parse --path-format=absolute --git-common-dir) 'merchavoc-game.lock'
+$ownerFile = Join-Path $lock 'owner'
+
+function Get-GameDir {
+    $userProps = Join-Path $root 'Directory.Build.user.props'
+    if (-not (Test-Path $userProps)) { throw 'Directory.Build.user.props with MECHHAVOC_DIR is missing.' }
+    $dir = ([xml](Get-Content $userProps)).Project.PropertyGroup.MECHHAVOC_DIR | Where-Object { $_ } | Select-Object -First 1
+    if (-not $dir) { throw 'MECHHAVOC_DIR is not set in Directory.Build.user.props.' }
+    $dir
+}
+
+function Get-LockOwner { if (Test-Path $ownerFile) { (Get-Content $ownerFile -Raw).Trim() } }
+
+function Test-LockStale { (Test-Path $lock) -and ((Get-Date) - (Get-Item $lock).CreationTime).TotalMinutes -gt $StaleMinutes }
+
+function Get-Game { Get-Process MechHavoc -ErrorAction SilentlyContinue }
+
+function Stop-Game {
+    Get-Game | Stop-Process -Force
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-Game) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+}
+
+function Enter-Lock {
+    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+    while ($true) {
+        if (Test-LockStale) {
+            Write-Warning "Removing stale lock held by '$(Get-LockOwner)'."
+            Remove-Item $lock -Recurse -Force
+        }
+        try {
+            New-Item -ItemType Directory -Path $lock -ErrorAction Stop | Out-Null
+            Set-Content $ownerFile $Owner
+            return
+        }
+        catch [System.IO.IOException] { }
+        if ((Get-Date) -gt $deadline) { throw "Timed out waiting for the game lock held by '$(Get-LockOwner)'." }
+        Start-Sleep -Seconds 5
+    }
+}
+
+switch ($Command) {
+    'status' {
+        $state = if (Test-Path $lock) { "locked by '$(Get-LockOwner)'" } else { 'free' }
+        $game = if (Get-Game) { 'running' } else { 'not running' }
+        "Lock: $state. Game: $game."
+    }
+    'start' {
+        if (-not $Owner) { throw '-Owner is required.' }
+        Enter-Lock
+        try {
+            if (Get-Game) { throw 'The game is already running outside this tool (likely being played); not touching it.' }
+            $gameDir = Get-GameDir
+            dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true --nologo -v:q
+            if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+
+            $log = Join-Path $gameDir 'BepInEx\LogOutput.log'
+            $launched = Get-Date
+            Start-Process -FilePath (Join-Path $gameDir 'MechHavoc.exe') -WorkingDirectory $gameDir
+            $deadline = $launched.AddMinutes(3)
+            while ($true) {
+                if ((Test-Path $log) -and (Get-Item $log).LastWriteTime -gt $launched -and
+                    (Select-String -Path $log -Pattern 'Chainloader startup complete' -Quiet)) { break }
+                if ((Get-Date) -gt $deadline) { throw 'BepInEx did not finish loading within 3 minutes.' }
+                Start-Sleep -Seconds 2
+            }
+            "Game running for '$Owner'. BepInEx log: $log"
+        }
+        catch {
+            Stop-Game
+            Remove-Item $lock -Recurse -Force
+            throw
+        }
+    }
+    'stop' {
+        if (-not $Owner) { throw '-Owner is required.' }
+        $holder = Get-LockOwner
+        if ($holder -and $holder -ne $Owner) { throw "The lock is held by '$holder', not '$Owner'." }
+        Stop-Game
+        if (Test-Path $lock) { Remove-Item $lock -Recurse -Force }
+        "Game stopped; lock released."
+    }
+}
