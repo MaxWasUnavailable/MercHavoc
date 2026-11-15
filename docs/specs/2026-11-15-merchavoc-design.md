@@ -64,8 +64,8 @@ MercHavoc.Common  ←  MercHavoc.DevTools
 
 | Plugin | Responsibility |
 |---|---|
-| MercHavoc.Common | Per-class Harmony patching, startup self-check with per-feature requirements, logging abstraction, config helpers. Kept small. |
-| MercHavoc.DevTools | Debug command channel (command registry; other plugins register their commands), content dumps, screenshots, scene jumps. |
+| MercHavoc.Common | Per-class Harmony patching, startup self-check with per-feature requirements, logging abstraction, config helpers, debug command registry (so plugins register commands without depending on DevTools). Kept small. |
+| MercHavoc.DevTools | Debug command channel (runs the commands registered in Common), content dumps, screenshots, scene jumps. |
 | MercHavoc.Damage | Per-section damage for player vehicles: section definitions as data, section effects (item loss, mobility), shield pre-layer, bridge to the vanilla death flow, HUD paper doll, events, section state snapshot/restore. |
 | MercHavoc.Allies | Units under non-player control on any prefab: spawning with a loadout, allied or hostile side, follow/engage/hold orders, a behaviour hook for personalities. Pilotable enemy prefabs land here if the spike succeeds. |
 | MercHavoc.Missions | Runtime mission customisation: enemy mix, objectives, time limits, failure conditions; later map variation. Built inside the game mode first and extracted once its API has settled. |

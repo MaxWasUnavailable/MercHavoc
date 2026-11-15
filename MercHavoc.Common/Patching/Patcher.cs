@@ -1,9 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using MercHavoc.Common.Logging;
+using MercHavoc.Common.Reflection;
 
 namespace MercHavoc.Common.Patching;
 
@@ -21,7 +21,7 @@ public static class Patcher
     {
         var failures = 0;
 
-        foreach (var patchType in LoadableTypes(assembly, logger, ref failures).Where(IsPatchClass))
+        foreach (var patchType in AssemblyTypes.Loadable(assembly, logger, ref failures).Where(IsPatchClass))
             try
             {
                 new PatchClassProcessor(harmony, patchType).Patch();
@@ -37,26 +37,4 @@ public static class Patcher
     }
 
     private static bool IsPatchClass(Type type) => type.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0;
-
-    /// <summary>
-    ///     Returns the assembly's types, skipping (and counting) those that fail to load, e.g. because they reference
-    ///     a game type removed by an update.
-    /// </summary>
-    private static IEnumerable<Type> LoadableTypes(Assembly assembly, ILogger logger, ref int failures)
-    {
-        try
-        {
-            return assembly.GetTypes();
-        }
-        catch (ReflectionTypeLoadException e)
-        {
-            foreach (var loaderException in e.LoaderExceptions.Where(ex => ex != null).Distinct())
-            {
-                failures++;
-                logger.Error($"Failed to load a type: {loaderException!.Message}");
-            }
-
-            return e.Types.Where(t => t != null).Cast<Type>().ToArray();
-        }
-    }
 }

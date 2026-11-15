@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project scaffold: Core domain library, BepInEx plugin, test project, game reference props and decompile tooling.
 - MercHavoc.Common plugin with per-class Harmony patching and logging, shared by the other plugins.
 - MercHavoc.DevTools plugin skeleton.
+- Debug command channel in DevTools (`help`, `dump-state`, `screenshot`, `goto`), with a command registry in Common that any plugin can add commands to.
 - Each plugin deploys into its own folder under `BepInEx/plugins/`.
 
 ### Supported game build

@@ -1,6 +1,7 @@
 using BepInEx;
 using HarmonyLib;
 using MercHavoc.Common;
+using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
 
@@ -23,6 +24,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         logger.Info($"Loading {MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}");
 
         var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, logger);
+        CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, logger);
 
         if (failures == 0)
             logger.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");

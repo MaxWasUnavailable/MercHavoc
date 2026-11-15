@@ -18,6 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj"/>
         <ProjectReference Include="..\MercHavoc.Core\MercHavoc.Core.csproj"/>
     </ItemGroup>
 

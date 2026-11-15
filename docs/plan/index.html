@@ -103,8 +103,8 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
   <h2>Architecture</h2>
   <p>Several BepInEx plugins in one repository; libraries work on their own and the game mode wires them together. Details in the <a href="../specs/2026-11-15-merchavoc-design.md">design spec</a>.</p>
   <div class="layers">
-    <div class="layer"><div class="name">MercHavoc.Common</div><p>Per-class Harmony patching, startup self-check with per-feature requirements, logging, config helpers.</p></div>
-    <div class="layer"><div class="name">MercHavoc.DevTools</div><p>Debug command channel (command registry), content dumps, screenshots, scene jumps. How the agent verifies in-game.</p></div>
+    <div class="layer"><div class="name">MercHavoc.Common</div><p>Per-class Harmony patching, startup self-check with per-feature requirements, logging, config helpers, debug command registry.</p></div>
+    <div class="layer"><div class="name">MercHavoc.DevTools</div><p>Debug command channel, content dumps, screenshots, scene jumps. How the agent verifies in-game.</p></div>
     <div class="layer"><div class="name">MercHavoc.Damage</div><p>Per-section damage for player vehicles: section data, effects, shield pre-layer, HUD paper doll, persisted section state.</p></div>
     <div class="layer"><div class="name">MercHavoc.Allies</div><p>Units under non-player control on any prefab: lancemates, player-type enemies, follow/engage/hold orders.</p></div>
     <div class="layer"><div class="name">MercHavoc.Missions</div><p>Runtime mission customisation: enemy mix, objectives, time limits, failure conditions. Extracted from the game mode once settled.</p></div>

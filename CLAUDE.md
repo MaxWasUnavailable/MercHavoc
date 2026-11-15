@@ -12,11 +12,11 @@ This file covers how to work in the repo and gives a high-level overview. It hol
 ## Layout
 | Path | Purpose |
 |---|---|
-| `MercHavoc.Common` | Shared library plugin (`CommonPlugin`, GUID `MaxWasUnavailable.MercHavoc.Common`): `Patching/Patcher` (applies an assembly's patch classes one by one with the caller's `Harmony` instance, returns a failure count), `Logging/ILogger` and its BepInEx adapter. Patch-free. |
+| `MercHavoc.Common` | Shared library plugin (`CommonPlugin`, GUID `MaxWasUnavailable.MercHavoc.Common`): `Patching/Patcher` (applies an assembly's patch classes one by one with the caller's `Harmony` instance, returns a failure count), `Logging/ILogger` and its BepInEx adapter, `Commands/` (debug command registry: `ICommand`, `CommandRegistry.RegisterAll(assembly)`, `DebugState` values for `dump-state`). Patch-free. |
 | `MercHavoc.DevTools` | Developer tools plugin (`DevToolsPlugin`, GUID `MaxWasUnavailable.MercHavoc.DevTools`): debug command channel, dumps, screenshots, scene jumps. Depends on Common only. |
 | `MercHavoc.Plugin` | Game mode plugin (`MercHavocPlugin`, GUID `MaxWasUnavailable.MercHavoc`): `Patches/`, adapters, UI. Depends on Common. |
 | `MercHavoc.Core` | netstandard2.1 domain model of the game mode. **No Unity, BepInEx, game or logging references**, so it stays unit-testable; domain code returns results and the plugin layer logs. |
-| `MercHavoc.Tests` | net8.0 NUnit + FluentAssertions; references Core only. |
+| `MercHavoc.Tests` | net8.0 NUnit + FluentAssertions; references Core and Common (for Unity-free Common code such as the command registry). |
 | `build/GameReferences.props` | Game DLL references; `Assembly-CSharp(-firstpass)` are publicized. Add Unity module refs here as needed. |
 | `Directory.Build.user.props` | Local `MECHHAVOC_DIR` (gitignored; template in the `.example` file). |
 
@@ -28,9 +28,10 @@ The Justfile wraps the common ones (`just --list`).
 dotnet build                      # builds all; each plugin deploys to <game>\BepInEx\plugins\<AssemblyName>\ if BepInEx exists
 dotnet build -p:DeployToGame=false   # build without touching the game folder
 pwsh tools/game.ps1 start|stop|status -Owner <name>   # locked deploy + launch for in-game checks
-dotnet test                       # Core tests
+dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
 ```
+Debug channel (while the game runs): append command lines to `<game>\BepInEx\config\MercHavoc\commands.txt`; results go to `responses.txt` next to it and the BepInEx log, screenshots to `screenshots\`. `help` lists the commands. A new command is a class implementing `ICommand` in a plugin that calls `CommandRegistry.RegisterAll`. Commands in one batch run in the same frame, so send `screenshot` after a `goto` in a later write.
 Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%\AppData\LocalLow\MidDevelopment\MechHavoc\`; the BepInEx log is `<game>\BepInEx\LogOutput.log`.
 
 ## Way of working

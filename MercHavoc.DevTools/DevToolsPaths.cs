@@ -1,0 +1,18 @@
+using System.IO;
+using BepInEx;
+
+namespace MercHavoc.DevTools;
+
+/// <summary>Files of the debug command channel, under <c>BepInEx/config/MercHavoc/</c>.</summary>
+internal static class DevToolsPaths
+{
+    public static string Root { get; } = Path.Combine(Paths.ConfigPath, "MercHavoc");
+
+    /// <summary>Commands to run, one per line; the channel takes the file and deletes it.</summary>
+    public static string CommandFile { get; } = Path.Combine(Root, "commands.txt");
+
+    /// <summary>Append-only log of commands and their results.</summary>
+    public static string ResponseFile { get; } = Path.Combine(Root, "responses.txt");
+
+    public static string ScreenshotDirectory { get; } = Path.Combine(Root, "screenshots");
+}
