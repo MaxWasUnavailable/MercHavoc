@@ -1,5 +1,6 @@
 using System.Linq;
 using HarmonyLib;
+using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
 
 namespace MercHavoc.Plugin.Patches;
@@ -9,6 +10,7 @@ namespace MercHavoc.Plugin.Patches;
 ///     slot root, so a merc-mode session never touches the vanilla save.
 /// </summary>
 [HarmonyPatch(typeof(DocumentSerializer), nameof(DocumentSerializer.GetPath))]
+[Feature(MercMode.FeatureName)]
 internal static class DocumentSerializerPatch
 {
     /// <summary>True if <paramref name="harmony" /> has applied this patch.</summary>

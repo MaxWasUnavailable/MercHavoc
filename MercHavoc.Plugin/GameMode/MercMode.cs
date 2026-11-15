@@ -1,5 +1,6 @@
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
+using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Saves;
 using Application = UnityEngine.Application;
 
@@ -7,10 +8,16 @@ namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
 ///     The merc-mode switch that patches and features query. Merc mode can only be entered while the save root
-///     redirect is applied, so a merc-mode session never writes the vanilla save.
+///     redirect is applied, so a merc-mode session never writes the vanilla save. The redirect belongs to the
+///     <see cref="FeatureName" /> feature: if the self-check disables it, the redirect is not applied and
+///     <see cref="TryEnter" /> refuses.
 /// </summary>
+[Feature(FeatureName)]
 public static class MercMode
 {
+    /// <summary>The self-check feature of merc mode and the patches it can't run without.</summary>
+    public const string FeatureName = "Merc mode";
+
     private static ILogger? _logger;
     private static bool _saveRedirectApplied;
 

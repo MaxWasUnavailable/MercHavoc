@@ -25,7 +25,7 @@ docs/                        decisions, plan, research
 ## Next steps (P0)
 1. ~~BepInEx smoke test.~~ Done: BepInEx 5.4.23.6 (x64) loads the plugin on Unity 6000.0.59.
 2. **Debug command channel.** DevTools polls `BepInEx/config/MercHavoc/commands.txt` and runs commands from the registry in Common (`help`, `dump-state`, `screenshot`, `goto` exist). Still to add: `dump-vehicles` (prefab hierarchies: colliders, `HitHandler`s, weapon mounts), `dump-items`, `dump-enemies`, `finish-mission`, `fail-mission`, `damage <section> <amount>`, `funds <n>`, `advance-days <n>`, `spawn-ally <vehicleGuid>`. Reuse the existing `DebugButtons` events where they help.
-3. **Startup self-check.** Verify every patched method and every publicized private member the mod relies on still exists. If one is missing, disable the dependent feature and log it.
+3. ~~Startup self-check.~~ Done: `Patcher` checks each feature's patch targets and `[RequiresMember]` declarations before patching, logs one report with the game build, and skips the patch classes of a feature with a missing member.
 4. **Save isolation and the merc-mode boot path** (see [01](01-merc-mode-company-saves.md)).
 
 ## Agent verification loop
