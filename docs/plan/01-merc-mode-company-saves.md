@@ -10,6 +10,7 @@ A separate game mode in which vanilla progression doesn't exist: multiple compan
 - Vanilla documents: `Unlocks.json` (GUID list; items, missions, research), `Resources.json` (4 resources), `LoadoutSelections.json` (one loadout per vehicle *type* + 4 support slots), `Favorites.json`. Written on `SceneLoadManager.OnMissionSceneLoaded` / `OnExitMission`.
 - Managers are `DontDestroyOnLoad` MonoBehaviours with ScriptableObject state: `UnlockDataManager`, `ItemDataManager`, `MissionDataManager`, `ResearchDataManager`, `PlayerInventoryDataManager`, `PlayerLoadoutManager`, `MissionRewardManager`, `RewardDataManager`, `SceneLoadManager`.
 - Scenes: `OpeningScreen`, `PlayerManagerLoaderScreen(_NewGame)`, `MainGameMenu` (Strategic Map / Tech Tree / Engineering tabs and the resource bar), `MissionSelectionScreen`, `VehicleBuilder`, `LoadingScene`, `HudScene`, `MissionEndScene`, `TutorialLoader`, plus 25 map scenes.
+- Persistent roots: `OpeningScreen` creates `_OpeningManagers` (`SceneLoadManager`, Steam, settings); `PlayerManagerLoaderScreen` creates `_Managers` (all data managers, modded vehicle loaders). Both are `DontDestroyOnLoad` without duplicate checks. The game never returns to `OpeningScreen` (`MainGameMenu` has no back-to-title), so reloading it duplicates `_OpeningManagers`.
 
 ## Design
 - **Merc-mode switch.** A separate main-menu entry with a slot picker (D20). When active:
@@ -30,7 +31,8 @@ Calendar + ITickable (RepairQueue, Market, ContractBoard, Upkeep)
 ## Hooks
 - Prefix `DocumentSerializer.GetPath` (publicized private).
 - `SceneLoadManager.OnExitMission` → apply the contract outcome, then save.
-- New-company flow replaces `PlayerManagerLoaderScreen_NewGame` in merc mode.
+- Entry: a cloned title-screen button opens the slot picker; a slot starts through the title's own Continue loader (`OpeningScreenButtonPanel.loader`), so the managers load from the slot root. A new company is founded through the same loader, not `PlayerManagerLoaderScreen_NewGame`.
+- Back to the title: deactivate and destroy `_Managers`, leave merc mode, load `OpeningScreen`, then destroy the reloaded duplicate `_OpeningManagers` before it starts.
 
 ## Verification
 Core: serialization round-trips, migrations, a 90-day seeded calendar simulation. In-game: start a slot and confirm `Saves/Save1` timestamps don't change.

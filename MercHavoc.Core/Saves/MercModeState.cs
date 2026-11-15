@@ -19,10 +19,13 @@ public sealed class MercModeState
     /// <summary>The active slot's save root (<c>Saves/MercHavoc/&lt;slot&gt;</c>), or null when merc mode is off.</summary>
     public string? SaveRoot { get; private set; }
 
+    /// <summary>The folder that holds one subfolder per slot (<c>Saves/MercHavoc</c>).</summary>
+    public static string SlotsRoot(string persistentDataPath) => Path.Combine(persistentDataPath, SavesFolder, ModFolder);
+
     /// <summary>Activates merc mode for <paramref name="slot" /> under the game's persistent data folder.</summary>
     public void Enter(SlotId slot, string persistentDataPath)
     {
-        SaveRoot = Path.Combine(persistentDataPath, SavesFolder, ModFolder, slot.Value);
+        SaveRoot = Path.Combine(SlotsRoot(persistentDataPath), slot.Value);
         Slot = slot;
     }
 

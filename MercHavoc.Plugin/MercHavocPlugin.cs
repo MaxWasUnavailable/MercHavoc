@@ -4,8 +4,11 @@ using MercHavoc.Common;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
+using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
+using MercHavoc.Plugin.UI;
+using Application = UnityEngine.Application;
 
 namespace MercHavoc.Plugin;
 
@@ -35,6 +38,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
+        SessionFlow.Initialize(Log, new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log));
+        MercModeMenu.Create(Log);
 
         if (failures == 0)
             Log.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");
