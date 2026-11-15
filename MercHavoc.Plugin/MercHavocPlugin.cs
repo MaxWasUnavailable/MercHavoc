@@ -34,6 +34,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, Log);
         CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
+        VanillaProgression.Initialize(Log);
 
         if (failures == 0)
             Log.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");
