@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.Common plugin with per-class Harmony patching and logging, shared by the other plugins.
 - MercHavoc.DevTools plugin skeleton.
 - Debug command channel in DevTools (`help`, `dump-state`, `screenshot`, `goto`), with a command registry in Common that any plugin can add commands to.
+- DevTools suppresses the game's Steam stat increments while the `[Steam] SuppressStats` config entry is on (default), so development sessions leave the player's stats untouched.
 - Each plugin deploys into its own folder under `BepInEx/plugins/`.
 - Merc-mode save root: while merc mode is active, the game's documents are read and written under `Saves/MercHavoc/<slot>/` instead of the vanilla save. The `Development.ForceMercModeSlot` config entry starts the game in merc mode for a slot (development aid; empty by default).
 - Startup self-check: each plugin verifies the game members its features patch or use, logs a report with the game build, and disables only the features whose members are missing. Merc mode stays unavailable if the save root redirect fails the check.

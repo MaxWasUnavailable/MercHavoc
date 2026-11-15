@@ -1,8 +1,11 @@
 using System.IO;
 using BepInEx;
+using HarmonyLib;
 using MercHavoc.Common;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
+using MercHavoc.Common.Patching;
+using MercHavoc.DevTools.Patches;
 
 namespace MercHavoc.DevTools;
 
@@ -24,6 +27,12 @@ public sealed class DevToolsPlugin : BaseUnityPlugin
     private void Awake()
     {
         ILogger logger = new BepInExLoggerAdapter(Logger);
+
+        var suppressStats = Config.Bind("Steam", "SuppressStats", true,
+            "Skip the game's Steam stat increments so development sessions don't alter the player's stats.").Value;
+        SteamStatIteratorPatch.Configure(suppressStats, logger);
+        var failures = Patcher.ApplyPatches(typeof(DevToolsPlugin).Assembly, new Harmony(MyPluginInfo.PLUGIN_GUID), logger);
+        if (failures > 0) logger.Error($"{failures} DevTools patch(es) failed to apply");
 
         var enabled = Config.Bind("CommandChannel", "Enabled", ChannelEnabledByDefault,
             "Run debug commands appended to BepInEx/config/MercHavoc/commands.txt; results go to responses.txt next to it and to the log.").Value;
