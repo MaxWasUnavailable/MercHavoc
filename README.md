@@ -23,7 +23,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 
 ## Building
 1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props` and set `MECHHAVOC_DIR`.
-2. `dotnet build`. If BepInEx is installed in that game folder, each plugin is deployed into its own folder automatically.
+2. `just build` (or `dotnet build`; `just --list` shows the other commands). If BepInEx is installed in that game folder, each plugin is deployed into its own folder automatically.
 
 ## License
 LGPL-3.0-or-later. See [LICENSE](LICENSE).

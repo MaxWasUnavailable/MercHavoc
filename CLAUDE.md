@@ -23,6 +23,7 @@ This file covers how to work in the repo and gives a high-level overview. It hol
 Assembly names are the project names prefixed with `MaxWasUnavailable.` (the game mode's is `MaxWasUnavailable.MercHavoc`). Plugins declare `[BepInDependency(CommonPlugin.Guid)]` and reference Common with `Private="false"`, so Common ships only in its own folder. Each plugin project sets `CopyToBepInEx` and deploys to `<game>\BepInEx\plugins\<AssemblyName>\`.
 
 ## Commands
+The Justfile wraps the common ones (`just --list`).
 ```
 dotnet build                      # builds all; each plugin deploys to <game>\BepInEx\plugins\<AssemblyName>\ if BepInEx exists
 dotnet build -p:DeployToGame=false   # build without touching the game folder
