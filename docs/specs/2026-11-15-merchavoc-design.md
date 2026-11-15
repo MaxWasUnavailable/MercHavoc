@@ -17,7 +17,7 @@ MercHavoc adds a separate game mode to MechHavoc in which the player runs an ind
 | Holdout settlements | Minor: escort, evacuation and relief jobs. Low pay, good standing. |
 | Hauler convoys | Minor: convoy escort and recovery jobs. |
 
-The outfit's mobile base is a custom eight-legged walker, far larger than any fieldable chassis, with a launch platform that catapults units into the area of operations.
+The outfit's mobile base is a custom eight-legged walker, far larger than any fieldable chassis, with a launch platform that catapults units into the area of operations. The walker grows with the outfit: upgrades add storage, more and better catapults, better engineering bays and better intel.
 
 The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, the vanilla save is never touched, and merc-mode play doesn't count toward vanilla Steam stats or achievements. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
 
@@ -61,7 +61,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 - **Lore pass** (done, D22–D23). In-game factions, regions and vocabulary, feeding employers, minor factions and terminology.
 
 ### After the MVP
-Reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
+Base walker upgrades (storage, catapults, engineering bays, intel), reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
 
 ## 4. Architecture
 
@@ -117,7 +117,7 @@ Domain logic: lean unit tests on primary success and failure paths. In-game: the
 |---|---|---|
 | P0 Foundation | Plugin split (Common, DevTools), debug channel and dumps, self-check, save root redirect, merc-mode entry with vanilla progression off | The game can be driven unattended; a merc-mode session leaves the vanilla save untouched. |
 | P1 MVP | Company and calendar; unit instances, stock and refit; Damage (spike first); contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Spikes in parallel: lancemates, pilotable enemy prefabs, lore pass. | A multi-month company run where damage, money and losses matter. |
-| P2 Depth | Reputation tiers, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
+| P2 Depth | Base walker upgrades, reputation tiers, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
 | P3 Crew and campaigns | Pilots with skills, injuries, experience and personality-driven behaviour; mini-campaigns | A company's story carries across multi-contract arcs. |
 | P4 Native UI | Cloned vanilla panels: tab header, top bar, strategic map, item cards; gamepad navigation | Looks like part of the game. |
 

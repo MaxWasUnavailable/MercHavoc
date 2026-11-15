@@ -32,6 +32,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D24 | **The base walker is a custom chassis far larger than any fieldable unit**, not a variant of an existing one (e.g. not the Arachne). | |
 | D25 | **Merc mode doesn't count toward vanilla Steam stats or achievements.** The game mode suppresses them itself while merc mode is active, independent of DevTools. | |
 | D26 | **Starting scenarios are data-defined** (funds, starter units and their loadouts, gear). The first is a down-on-their-luck mercenary band with one shabby small mech and a scout vehicle; further scenarios and difficulty presets come later. | Resolves Q4. |
+| D27 | **The base walker is upgradeable:** more storage, more and better catapults, better engineering bays, better intel. | Planned for P2. Upgrades are where storage limits, squad size, refit and repair speed, and contract information can hook in. |
 
 ## Open questions
 
