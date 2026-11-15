@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Plugin.GameMode;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,6 +12,9 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     Adds the merc-mode entry to the title screen's button panel as a copy of the vanilla Options button, below it.
 /// </summary>
+[Feature(MercMode.FeatureName)]
+[RequiresMember(typeof(OpeningScreenButtonPanel), nameof(OpeningScreenButtonPanel._optionsButton))]
+[RequiresMember(typeof(OpeningScreenButtonPanel), nameof(OpeningScreenButtonPanel._continueButton))]
 internal static class TitleEntryButton
 {
     private const string Label = "Mercenaries";

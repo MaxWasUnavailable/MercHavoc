@@ -237,7 +237,7 @@ internal sealed class MercModeMenu : MonoBehaviour
         _error = new GUIStyle(_label) { normal = { textColor = new Color(1f, 0.45f, 0.4f) } };
 
         var background = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
-        background.SetPixel(0, 0, new Color(0.12f, 0.12f, 0.12f, 0.97f));
+        background.SetPixel(0, 0, new Color(0.12f, 0.12f, 0.12f, 1f));
         background.Apply();
         _panel = new GUIStyle { normal = { background = background }, padding = new RectOffset(16, 16, 12, 16) };
     }

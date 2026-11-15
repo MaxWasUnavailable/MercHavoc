@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Saves;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,6 +18,9 @@ namespace MercHavoc.Plugin.GameMode;
 ///     loads them afresh.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
+[Feature(MercMode.FeatureName)]
+[RequiresMember(typeof(OpeningScreenButtonPanel), nameof(OpeningScreenButtonPanel.loader))]
+[RequiresMember(typeof(OpeningScreenButtonPanel), nameof(OpeningScreenButtonPanel._continueButton))]
 internal static class SessionFlow
 {
     internal const string TitleScene = "OpeningScreen";

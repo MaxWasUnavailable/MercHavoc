@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using DataManager;
+using MercHavoc.Common.Requirements;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -10,6 +11,11 @@ namespace MercHavoc.Plugin.GameMode;
 ///     <c>DontDestroyOnLoad</c> root, and they read their documents from the save root once, in Awake and Start.
 ///     Tearing them down and running the loader again is how the game reloads them from another save root.
 /// </summary>
+[Feature(MercMode.FeatureName)]
+[RequiresMember(typeof(UnlockDataManager), nameof(UnlockDataManager.SerializeUnlocks))]
+[RequiresMember(typeof(PlayerInventoryDataManager), nameof(PlayerInventoryDataManager.SerializeInventory))]
+[RequiresMember(typeof(ItemDataManager), nameof(ItemDataManager.SerializeFavorites))]
+[RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager.SerializeInventory))]
 internal static class DataManagers
 {
     /// <summary>True while any document-backed manager is active, i.e. bound to the save root it loaded from.</summary>
