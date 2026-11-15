@@ -40,6 +40,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         VanillaProgression.Initialize(Log);
         SessionFlow.Initialize(Log, new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log));
         MercModeMenu.Create(Log);
+        SteamStatsManagerPatch.Initialize(Log, Harmony);
 
         if (failures == 0)
             Log.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");

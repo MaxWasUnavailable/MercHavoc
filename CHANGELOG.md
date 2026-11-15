@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Startup self-check: each plugin verifies the game members its features patch or use, logs a report with the game build, and disables only the features whose members are missing. Merc mode stays unavailable if the save root redirect fails the check. Services that use game members without a patch (event hooks, private fields) query their feature through `Features.IsEnabled` and stay off when it is disabled; the vanilla progression features (rewards, unlocks, UI) declare their requirements.
 - Vanilla progression is off in merc mode: the vehicle builder lists every item, every mission is selectable, missions award no vanilla resources, and the Tech Tree and Engineering tabs and the resource bar are hidden. Debug commands `merc-progression` and `merc-mission` show this state and drive a mission through the game's flow.
 - Merc-mode entry: a "Mercenaries" button on the title screen opens an outfit picker to found, continue or delete outfits. The main game menu gets a "Title screen" button that returns to the title, leaving merc mode, so you can switch between outfits and the regular game without restarting. The `merc` debug command drives the same flow.
+- Merc-mode play doesn't count toward the player's Steam stats or the achievements built on them: the game mode skips the game's Steam stat writes while merc mode is active, independent of DevTools. `dump-state` shows the number of skipped writes as `merc-steam-stats-suppressed`.
 
 ### Supported game build
 
