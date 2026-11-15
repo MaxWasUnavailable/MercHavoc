@@ -48,7 +48,7 @@ Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%
 - **Events before patches.** Subscribe to the game's static events where they exist; patch only when unavoidable.
 - **Patch classes** are `static`, target one game type each, and use `[HarmonyPatch(typeof(T), nameof(T.Member))]`. They're applied only through `Patcher` (no `PatchAll`), so each class fails in isolation. A patch class must not be needed for unrelated patch classes to work.
 - **Postfix by default.** A skipping prefix (`return false`) only when replacing behaviour, with a comment saying why. Transpilers only as a last resort, and they must verify the IL pattern and leave the method untouched if it doesn't match.
-- **Thin, guarded patches.** Check that merc mode is active first, so vanilla play is unaffected, then delegate to a service. Exceptions in a patch propagate into game code: catch, log and fall through to vanilla behaviour.
+- **Thin, guarded patches.** Check that merc mode is active first, so vanilla play is unaffected, then delegate to a service. Exceptions in a patch propagate into game code: catch, log and fall through to vanilla behaviour, except where the vanilla path would write the vanilla save: those patches fail closed (log and rethrow).
 - **Private members** through the publicizer (`__instance._field`), not reflection. `AccessTools` only for what the publicizer can't reach (compiler-generated or generic members).
 - **Startup self-check.** Every patched method and publicized member the mod relies on is verified at load; a missing one disables the dependent feature and is logged.
 - **Unity objects:** compare with `== null` (Unity's overloaded null check), never `is null` or `?.`/`??` on `UnityEngine.Object`.
