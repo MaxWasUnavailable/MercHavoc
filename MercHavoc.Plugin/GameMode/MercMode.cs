@@ -1,0 +1,46 @@
+using MercHavoc.Common.Logging;
+using MercHavoc.Core.Saves;
+using Application = UnityEngine.Application;
+
+namespace MercHavoc.Plugin.GameMode;
+
+/// <summary>
+///     The merc-mode switch that patches and features query. Merc mode can only be entered while the save root
+///     redirect is applied, so a merc-mode session never writes the vanilla save.
+/// </summary>
+public static class MercMode
+{
+    private static ILogger? _logger;
+    private static bool _saveRedirectApplied;
+
+    /// <summary>The current merc-mode state.</summary>
+    public static MercModeState State { get; } = new();
+
+    internal static void Initialize(ILogger logger, bool saveRedirectApplied)
+    {
+        _logger = logger;
+        _saveRedirectApplied = saveRedirectApplied;
+        if (!saveRedirectApplied)
+            logger.Error("Save root redirect is not applied; merc mode is unavailable");
+    }
+
+    /// <summary>Enters merc mode for the slot with id <paramref name="slotId" />; returns false if that isn't possible.</summary>
+    public static bool TryEnter(string slotId)
+    {
+        if (!_saveRedirectApplied)
+        {
+            _logger?.Error($"Cannot enter merc mode for slot '{slotId}': the save root redirect is not applied");
+            return false;
+        }
+
+        if (!SlotId.TryParse(slotId, out var slot))
+        {
+            _logger?.Error($"Cannot enter merc mode: '{slotId}' is not a valid slot id (letters, digits, '-' and '_')");
+            return false;
+        }
+
+        State.Enter(slot!, Application.persistentDataPath);
+        _logger?.Info($"Merc mode active for slot '{slot}'; save root {State.SaveRoot}");
+        return true;
+    }
+}

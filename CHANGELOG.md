@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin skeleton.
 - Debug command channel in DevTools (`help`, `dump-state`, `screenshot`, `goto`), with a command registry in Common that any plugin can add commands to.
 - Each plugin deploys into its own folder under `BepInEx/plugins/`.
+- Merc-mode save root: while merc mode is active, the game's documents are read and written under `Saves/MercHavoc/<slot>/` instead of the vanilla save. The `Development.ForceMercModeSlot` config entry starts the game in merc mode for a slot (development aid; empty by default).
 
 ### Supported game build
 

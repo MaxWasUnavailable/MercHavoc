@@ -4,6 +4,8 @@ using MercHavoc.Common;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Patches;
 
 namespace MercHavoc.Plugin;
 
@@ -18,17 +20,27 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
 {
     internal static Harmony Harmony { get; } = new(MyPluginInfo.PLUGIN_GUID);
 
+    internal static ILogger Log { get; private set; } = null!;
+
     private void Awake()
     {
-        ILogger logger = new BepInExLoggerAdapter(Logger);
-        logger.Info($"Loading {MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}");
+        Log = new BepInExLoggerAdapter(Logger);
+        Log.Info($"Loading {MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}");
 
-        var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, logger);
-        CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, logger);
+        var forcedSlot = Config.Bind("Development", "ForceMercModeSlot", "",
+            "Development aid: a slot id (letters, digits, '-' and '_') to start the game in merc mode for that slot. " +
+            "Empty starts in vanilla mode.").Value;
+
+        var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, Log);
+        CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
+        MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
 
         if (failures == 0)
-            logger.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");
+            Log.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");
         else
-            logger.Error($"{MyPluginInfo.PLUGIN_NAME} loaded with {failures} patching failure(s); affected features are unavailable");
+            Log.Error($"{MyPluginInfo.PLUGIN_NAME} loaded with {failures} patching failure(s); affected features are unavailable");
+
+        if (forcedSlot != "")
+            MercMode.TryEnter(forcedSlot);
     }
 }
