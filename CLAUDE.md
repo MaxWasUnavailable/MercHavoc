@@ -5,7 +5,7 @@ BepInEx 5 mod for **MechHavoc** (Unity 6000.0.59, Mono) that adds a separate mer
 This file covers how to work in the repo and gives a high-level overview. It holds no status, progress or next steps; those live in `docs/plan/` and `CHANGELOG.md`.
 
 ## Start here
-- `docs/decisions.md`: design decisions (D1–D13) and open questions. **Read it before designing anything.**
+- `docs/decisions.md`: design decisions and open questions. **Read it before designing anything.**
 - `docs/plan/index.html`: roadmap overview. `docs/plan/NN-*.md`: per-feature analysis with game facts (class/member names), design, hooks, verification.
 - `.decomp/Assembly-CSharp/`: decompiled game source (gitignored, reference only). Regenerate with `pwsh tools/decompile.ps1`. Grep it before assuming how the game works, and cite the class/member when a design depends on it.
 

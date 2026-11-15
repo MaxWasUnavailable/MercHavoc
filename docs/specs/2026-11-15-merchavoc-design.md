@@ -19,7 +19,7 @@ MercHavoc adds a separate game mode to MechHavoc in which the player runs an ind
 
 The outfit's mobile base is a custom eight-legged walker, far larger than any fieldable chassis, with a launch platform that catapults units into the area of operations.
 
-The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, and the vanilla save is never touched. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
+The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, the vanilla save is never touched, and merc-mode play doesn't count toward vanilla Steam stats or achievements. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
 
 ## 2. Gameplay
 
@@ -46,7 +46,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 | Area | Contents |
 |---|---|
 | Merc mode | Separate main-menu entry with a slot picker (new / continue / delete); returning to the menu restores vanilla. Multiple company slots on their own save root. |
-| Company | Funds, ledger, calendar (travel, missions, repairs and refits take days), monthly upkeep, bankruptcy. 1–2 starting scenarios. |
+| Company | Funds, ledger, calendar (travel, missions, repairs and refits take days), monthly upkeep, bankruptcy. Data-defined starting scenarios, starting with a down-on-their-luck band (one shabby small mech and a scout vehicle). |
 | Contracts | Generated contracts on vanilla maps; 2–3 objective types the game supports; time limits and failure conditions; difficulty-scaled enemy mix and pay. Employers from the main and opposing factions with flat standing. |
 | Units | Owned instances with own loadout and damage; counted stock; refit in the vanilla builder, filtered by stock, taking days. |
 | Damage | Per-section damage on the piloted unit (MercHavoc.Damage), persisted between missions; destroyed sections disable the items they carry. |
@@ -122,6 +122,4 @@ Domain logic: lean unit tests on primary success and failure paths. In-game: the
 | P4 Native UI | Cloned vanilla panels: tab header, top bar, strategic map, item cards; gamepad navigation | Looks like part of the game. |
 
 ## 6. Open questions
-| # | Question | Resolved by |
-|---|---|---|
-| Q4 | Starting scenarios: funds, starter units and gear, difficulty | MVP implementation |
+None open. Q4 (starting scenarios) is resolved by D26.

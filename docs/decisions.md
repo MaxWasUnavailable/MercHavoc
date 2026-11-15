@@ -30,9 +30,11 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D22 | **Employers:** Planetary Militia (main), United Earth Empire, HIVE as the opposing side hiring through brokers, the Free Systems Coalition, and the minor factions holdout settlements and hauler convoys. | Resolves Q2. All enemy unit groups are HIVE; contracts against human factions need enemy-side player-type units or reskinned HIVE units. |
 | D23 | **Terminology:** currency **Scrip**, the company an **outfit**, a job a **contract**, deployed units a **squad**, a multi-contract arc an **operation**. | Resolves Q1. "Section" stays reserved for per-section damage. |
 | D24 | **The base walker is a custom chassis far larger than any fieldable unit**, not a variant of an existing one (e.g. not the Arachne). | |
+| D25 | **Merc mode doesn't count toward vanilla Steam stats or achievements.** The game mode suppresses them itself while merc mode is active, independent of DevTools. | |
+| D26 | **Starting scenarios are data-defined** (funds, starter units and their loadouts, gear). The first is a down-on-their-luck mercenary band with one shabby small mech and a scout vehicle; further scenarios and difficulty presets come later. | Resolves Q4. |
 
 ## Open questions
 
 | # | Question |
 |---|---|
-| Q4 | Starting conditions per new company (starting funds, starter units, difficulty presets). |
+| – | None open. |
