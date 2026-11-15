@@ -8,6 +8,9 @@ namespace MercHavoc.Plugin.GameMode;
 /// </summary>
 internal static class VanillaProgression
 {
+    /// <summary>The self-check feature of the reward and inventory patches.</summary>
+    internal const string RewardsFeature = "Vanilla rewards off";
+
     internal static void Initialize(ILogger logger)
     {
         VanillaUnlocks.Initialize(logger);

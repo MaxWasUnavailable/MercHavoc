@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Requirements;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -13,8 +14,11 @@ namespace MercHavoc.Plugin.GameMode;
 ///     bar of the base menu, the mission HUD's resource tracker, and the resource columns of the mission end panel.
 ///     Elements are found by component type, falling back to their names; missing ones are logged and skipped.
 /// </summary>
+[Feature(FeatureName)]
+[RequiresMember(typeof(RewardPanelHandler), nameof(RewardPanelHandler._rewardTotalPanelItemHandler))]
 internal static class VanillaProgressionUi
 {
+    private const string FeatureName = "Vanilla progression UI off";
     private const string BaseMenuScene = "MainGameMenu";
 
     private static readonly Dictionary<string, List<string>> HiddenByScene = new();
@@ -23,14 +27,25 @@ internal static class VanillaProgressionUi
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
+        if (!Features.IsEnabled(typeof(VanillaProgressionUi)))
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; merc mode shows the vanilla research and resource UI");
+            return;
+        }
+
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    /// <summary>The elements hidden per scene, as of each scene's last load in merc mode.</summary>
-    internal static string Describe() =>
-        HiddenByScene.Count == 0
+    /// <summary>The elements hidden per scene, as of each scene's last load in merc mode, or "disabled".</summary>
+    internal static string Describe()
+    {
+        if (!Features.IsEnabled(typeof(VanillaProgressionUi)))
+            return "disabled";
+
+        return HiddenByScene.Count == 0
             ? "none"
             : string.Join("; ", HiddenByScene.Select(e => $"{e.Key}: {(e.Value.Count == 0 ? "none" : string.Join(", ", e.Value))}"));
+    }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {

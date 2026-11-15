@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using ManagerData;
+using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace MercHavoc.Plugin.Patches;
 ///     Strips vanilla resources from mission rewards in merc mode. Reward rows keep their type and count (the mission
 ///     end banner depends on the mission row), but carry no resources.
 /// </summary>
+[Feature(VanillaProgression.RewardsFeature)]
 [HarmonyPatch(typeof(RewardDataManager), nameof(RewardDataManager.AddReward))]
 internal static class RewardDataManagerPatch
 {

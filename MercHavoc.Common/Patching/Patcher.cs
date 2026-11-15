@@ -15,7 +15,8 @@ namespace MercHavoc.Common.Patching;
 public static class Patcher
 {
     /// <summary>
-    ///     Runs the startup <see cref="SelfCheck" /> over <paramref name="assembly" /> and logs its report, then applies
+    ///     Runs the startup <see cref="SelfCheck" /> over <paramref name="assembly" />, logs its report and publishes it to
+    ///     <see cref="Features" />, then applies
     ///     the patch classes of every feature that passed with the caller's <paramref name="harmony" /> instance. Returns
     ///     the number of patch classes not applied, including those of disabled features and types that could not be
     ///     loaded.
@@ -26,6 +27,7 @@ public static class Patcher
         var types = AssemblyTypes.Loadable(assembly, logger, ref failures);
 
         var selfCheck = SelfCheck.Run(types);
+        Features.Publish(assembly, selfCheck);
         if (selfCheck.AllPresent)
             logger.Info(selfCheck.Format(GameBuild.Guid));
         else

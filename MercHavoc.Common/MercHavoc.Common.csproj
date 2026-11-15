@@ -18,5 +18,9 @@
         <PackageReference Include="BepInEx.PluginInfoProps"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="MaxWasUnavailable.MercHavoc.Tests"/>
+    </ItemGroup>
+
     <Import Project="..\build\GameReferences.props"/>
 </Project>

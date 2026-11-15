@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using DataManager;
 using MercHavoc.Common.Logging;
+using MercHavoc.Common.Requirements;
 using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -11,13 +12,26 @@ namespace MercHavoc.Plugin.GameMode;
 ///     selectable. Hooks the events the game raises after each unlock check, so the lists stay complete whenever the
 ///     game rebuilds them.
 /// </summary>
+[Feature(FeatureName)]
+[RequiresMember(typeof(ItemDataManager), nameof(ItemDataManager.OnItemsChanged))]
+[RequiresMember(typeof(ItemDataManager), nameof(ItemDataManager._itemsData))]
+[RequiresMember(typeof(MissionDataManager), nameof(MissionDataManager.OnUnlocksChanged))]
+[RequiresMember(typeof(MissionDataManager), nameof(MissionDataManager._missionData))]
 internal static class VanillaUnlocks
 {
+    private const string FeatureName = "Vanilla unlocks off";
+
     private static ILogger _logger = null!;
 
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
+        if (!Features.IsEnabled(typeof(VanillaUnlocks)))
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; merc mode keeps the vanilla unlock gating");
+            return;
+        }
+
         // Subscribed before any game listener, so those see the complete lists.
         ItemDataManager.OnItemsChanged += UnlockAllItems;
         MissionDataManager.OnUnlocksChanged += UnlockAllMissions;
