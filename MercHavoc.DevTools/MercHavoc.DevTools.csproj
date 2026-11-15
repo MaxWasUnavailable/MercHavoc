@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>MaxWasUnavailable.MercHavoc.DevTools</AssemblyName>
+        <RootNamespace>MercHavoc.DevTools</RootNamespace>
+        <Title>MercHavoc.DevTools</Title>
+        <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.DevTools</BepInExPluginGuid>
+        <BepInExPluginName>MercHavoc.DevTools</BepInExPluginName>
+        <Description>Developer tools for MercHavoc: debug command channel, content dumps, screenshots, scene jumps.</Description>
+        <Version>0.1.0</Version>
+        <CopyToBepInEx>true</CopyToBepInEx>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.Analyzers" PrivateAssets="all"/>
+        <PackageReference Include="BepInEx.Core"/>
+        <PackageReference Include="BepInEx.PluginInfoProps"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Common deploys as its own plugin, so it isn't copied next to this one. -->
+        <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj" Private="false"/>
+    </ItemGroup>
+
+    <Import Project="..\build\GameReferences.props"/>
+</Project>

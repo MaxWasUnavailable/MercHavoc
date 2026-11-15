@@ -1,13 +1,12 @@
 using System;
 using BepInEx.Logging;
-using MercHavoc.Core.Logging;
 
-namespace MercHavoc.Plugin.Logging;
+namespace MercHavoc.Common.Logging;
 
 /// <summary>
-///     Exposes a BepInEx <see cref="ManualLogSource" /> as a domain <see cref="ILogger" />.
+///     Exposes a BepInEx <see cref="ManualLogSource" /> as an <see cref="ILogger" />.
 /// </summary>
-internal sealed class BepInExLoggerAdapter(ManualLogSource logger) : ILogger
+public sealed class BepInExLoggerAdapter(ManualLogSource logger) : ILogger
 {
     public void Debug(string message) => logger.LogDebug(message);
 

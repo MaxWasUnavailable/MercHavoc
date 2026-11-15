@@ -1,12 +1,15 @@
 <Project>
-  <!-- Deploys the plugin into the game's BepInEx folder. Skipped when BepInEx isn't installed. -->
+  <!-- Deploys each plugin into its own folder under the game's BepInEx plugins folder. Skipped when BepInEx isn't installed. -->
   <Target Name="DeployToBepInEx" AfterTargets="Build"
           Condition="'$(CopyToBepInEx)' == 'true' AND '$(MECHHAVOC_DIR)' != '' AND Exists('$(MECHHAVOC_DIR)\BepInEx')">
+    <PropertyGroup>
+      <ModFolder>$(ModDestination)\$(AssemblyName)</ModFolder>
+    </PropertyGroup>
     <ItemGroup>
       <DeployFiles Include="$(OutDir)MaxWasUnavailable.MercHavoc*.dll;$(OutDir)MaxWasUnavailable.MercHavoc*.pdb"/>
       <DeployFiles Include="$(MSBuildThisFileDirectory)README.md;$(MSBuildThisFileDirectory)CHANGELOG.md"/>
     </ItemGroup>
-    <Message Text="Deploying @(DeployFiles->Count()) files to $(ModDestination)\$(ModName)" Importance="high"/>
-    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(ModDestination)\$(ModName)"/>
+    <Message Text="Deploying @(DeployFiles->Count()) files to $(ModFolder)" Importance="high"/>
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(ModFolder)"/>
   </Target>
 </Project>

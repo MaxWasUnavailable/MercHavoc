@@ -1,9 +1,9 @@
 using System;
 
-namespace MercHavoc.Core.Logging;
+namespace MercHavoc.Common.Logging;
 
 /// <summary>
-///     Logging abstraction used by the domain, implemented by the plugin on top of BepInEx.
+///     Logging abstraction shared by the MercHavoc plugins, implemented on top of BepInEx.
 /// </summary>
 public interface ILogger
 {

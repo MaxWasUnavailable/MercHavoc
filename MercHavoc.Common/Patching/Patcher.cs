@@ -3,24 +3,25 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
-using MercHavoc.Core.Logging;
+using MercHavoc.Common.Logging;
 
-namespace MercHavoc.Plugin.Patching;
+namespace MercHavoc.Common.Patching;
 
 /// <summary>
-///     Applies every <see cref="HarmonyPatch" /> class in this assembly individually, so one broken patch
+///     Applies every <see cref="HarmonyPatch" /> class in an assembly individually, so one broken patch
 ///     (typically after a game update) is reported instead of aborting the rest.
 /// </summary>
-internal static class Patcher
+public static class Patcher
 {
     /// <summary>
-    ///     Applies all patch classes and returns the number that failed, including patch types that could not be loaded.
+    ///     Applies all patch classes in <paramref name="assembly" /> with the caller's <paramref name="harmony" />
+    ///     instance and returns the number that failed, including patch types that could not be loaded.
     /// </summary>
-    public static int ApplyPatches(Harmony harmony, ILogger logger)
+    public static int ApplyPatches(Assembly assembly, Harmony harmony, ILogger logger)
     {
         var failures = 0;
 
-        foreach (var patchType in LoadableTypes(typeof(Patcher).Assembly, logger, ref failures).Where(IsPatchClass))
+        foreach (var patchType in LoadableTypes(assembly, logger, ref failures).Where(IsPatchClass))
             try
             {
                 new PatchClassProcessor(harmony, patchType).Patch();

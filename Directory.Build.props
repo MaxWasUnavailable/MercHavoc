@@ -10,7 +10,6 @@
     <NoWarn>$(NoWarn);CS0436</NoWarn>
     <MECHHAVOC_MANAGED>$(MECHHAVOC_DIR)\MechHavoc_Data\Managed</MECHHAVOC_MANAGED>
     <ModDestination>$(MECHHAVOC_DIR)\BepInEx\plugins</ModDestination>
-    <ModName>MaxWasUnavailable.MercHavoc</ModName>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 

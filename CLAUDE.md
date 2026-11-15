@@ -12,15 +12,19 @@ This file covers how to work in the repo and gives a high-level overview. It hol
 ## Layout
 | Path | Purpose |
 |---|---|
-| `MercHavoc.Core` | netstandard2.1 domain model. **No Unity, BepInEx or game references**, so it stays unit-testable. |
-| `MercHavoc.Plugin` | BepInEx plugin (`MercHavocPlugin`), `Patching/Patcher` (per-class Harmony patching with a failure count), `Patches/`, adapters, UI. Assembly `MaxWasUnavailable.MercHavoc`. |
+| `MercHavoc.Common` | Shared library plugin (`CommonPlugin`, GUID `MaxWasUnavailable.MercHavoc.Common`): `Patching/Patcher` (applies an assembly's patch classes one by one with the caller's `Harmony` instance, returns a failure count), `Logging/ILogger` and its BepInEx adapter. Patch-free. |
+| `MercHavoc.DevTools` | Developer tools plugin (`DevToolsPlugin`, GUID `MaxWasUnavailable.MercHavoc.DevTools`): debug command channel, dumps, screenshots, scene jumps. Depends on Common only. |
+| `MercHavoc.Plugin` | Game mode plugin (`MercHavocPlugin`, GUID `MaxWasUnavailable.MercHavoc`): `Patches/`, adapters, UI. Depends on Common. |
+| `MercHavoc.Core` | netstandard2.1 domain model of the game mode. **No Unity, BepInEx, game or logging references**, so it stays unit-testable; domain code returns results and the plugin layer logs. |
 | `MercHavoc.Tests` | net8.0 NUnit + FluentAssertions; references Core only. |
 | `build/GameReferences.props` | Game DLL references; `Assembly-CSharp(-firstpass)` are publicized. Add Unity module refs here as needed. |
 | `Directory.Build.user.props` | Local `MECHHAVOC_DIR` (gitignored; template in the `.example` file). |
 
+Assembly names are the project names prefixed with `MaxWasUnavailable.` (the game mode's is `MaxWasUnavailable.MercHavoc`). Plugins declare `[BepInDependency(CommonPlugin.Guid)]` and reference Common with `Private="false"`, so Common ships only in its own folder. Each plugin project sets `CopyToBepInEx` and deploys to `<game>\BepInEx\plugins\<AssemblyName>\`.
+
 ## Commands
 ```
-dotnet build                      # builds all; Plugin deploys to <game>\BepInEx\plugins\MaxWasUnavailable.MercHavoc\ if BepInEx exists
+dotnet build                      # builds all; each plugin deploys to <game>\BepInEx\plugins\<AssemblyName>\ if BepInEx exists
 dotnet test                       # Core tests
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
 ```
@@ -36,7 +40,7 @@ Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%
 - Conventions: central package versions (`Directory.Packages.props`), shared build props, LGPL-3.0-or-later, Keep-a-Changelog.
 
 ## Harmony / BepInEx practices
-- **Plugin lifecycle.** `[BepInPlugin]` with `MyPluginInfo` constants and `[BepInProcess("MechHavoc.exe")]`. Patch once in `Awake`. Never unpatch and put no logic in `OnDestroy`: the game can destroy the BepInEx manager GameObject, and anything tied to it silently stops.
+- **Plugin lifecycle.** `[BepInPlugin]` with `MyPluginInfo` constants and `[BepInProcess("MechHavoc.exe")]`. A plugin that patches owns its `Harmony` instance and patches once in `Awake` with `Patcher.ApplyPatches(typeof(ThePlugin).Assembly, harmony, logger)`. Never unpatch and put no logic in `OnDestroy`: the game can destroy the BepInEx manager GameObject, and anything tied to it silently stops.
 - **Runtime behaviour** (update loops, coroutines, the debug channel) runs on a dedicated mod GameObject with `DontDestroyOnLoad` and `HideFlags.HideAndDontSave`, not on the plugin component.
 - **Events before patches.** Subscribe to the game's static events where they exist; patch only when unavoidable.
 - **Patch classes** are `static`, target one game type each, and use `[HarmonyPatch(typeof(T), nameof(T.Member))]`. They're applied only through `Patcher` (no `PatchAll`), so each class fails in isolation. A patch class must not be needed for unrelated patch classes to work.
@@ -45,7 +49,7 @@ Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%
 - **Private members** through the publicizer (`__instance._field`), not reflection. `AccessTools` only for what the publicizer can't reach (compiler-generated or generic members).
 - **Startup self-check.** Every patched method and publicized member the mod relies on is verified at load; a missing one disables the dependent feature and is logged.
 - **Unity objects:** compare with `== null` (Unity's overloaded null check), never `is null` or `?.`/`??` on `UnityEngine.Object`.
-- **Config** via `Config.Bind` (BepInEx config file). **Logging** via the Core `ILogger` adapter over `ManualLogSource`, not `Debug.Log`.
+- **Config** via `Config.Bind` (BepInEx config file). **Logging** via Common's `ILogger` (`BepInExLoggerAdapter` over the plugin's `ManualLogSource`), not `Debug.Log`.
 
 ## Repository hygiene
 Applies to code, docs, comments, commit messages, issues, PRs and release notes.

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>MaxWasUnavailable.MercHavoc.Common</AssemblyName>
+        <RootNamespace>MercHavoc.Common</RootNamespace>
+        <Title>MercHavoc.Common</Title>
+        <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.Common</BepInExPluginGuid>
+        <BepInExPluginName>MercHavoc.Common</BepInExPluginName>
+        <Description>Shared library for the MercHavoc plugins: per-class Harmony patching and logging.</Description>
+        <Version>0.1.0</Version>
+        <CopyToBepInEx>true</CopyToBepInEx>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.Analyzers" PrivateAssets="all"/>
+        <PackageReference Include="BepInEx.Core"/>
+        <PackageReference Include="BepInEx.PluginInfoProps"/>
+    </ItemGroup>
+
+    <Import Project="..\build\GameReferences.props"/>
+</Project>

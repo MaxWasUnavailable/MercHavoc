@@ -1,8 +1,8 @@
 using BepInEx;
 using HarmonyLib;
-using MercHavoc.Plugin.Logging;
-using MercHavoc.Plugin.Patching;
-using ILogger = MercHavoc.Core.Logging.ILogger;
+using MercHavoc.Common;
+using MercHavoc.Common.Logging;
+using MercHavoc.Common.Patching;
 
 namespace MercHavoc.Plugin;
 
@@ -11,6 +11,7 @@ namespace MercHavoc.Plugin;
 ///     lifetime of the process, independent of this component's GameObject.
 /// </summary>
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+[BepInDependency(CommonPlugin.Guid)]
 [BepInProcess("MechHavoc.exe")]
 public sealed class MercHavocPlugin : BaseUnityPlugin
 {
@@ -21,7 +22,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ILogger logger = new BepInExLoggerAdapter(Logger);
         logger.Info($"Loading {MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}");
 
-        var failures = Patcher.ApplyPatches(Harmony, logger);
+        var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, logger);
 
         if (failures == 0)
             logger.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");

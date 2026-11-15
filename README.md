@@ -16,11 +16,14 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 
 ## Installation
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder.
-2. Copy the `MaxWasUnavailable.MercHavoc` folder into `BepInEx/plugins/`.
+2. Copy the plugin folders into `BepInEx/plugins/`:
+   - `MaxWasUnavailable.MercHavoc.Common`: shared library, required by the others.
+   - `MaxWasUnavailable.MercHavoc`: the game mode.
+   - `MaxWasUnavailable.MercHavoc.DevTools`: optional developer tools.
 
 ## Building
 1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props` and set `MECHHAVOC_DIR`.
-2. `dotnet build`. If BepInEx is installed in that game folder, the plugin is deployed automatically.
+2. `dotnet build`. If BepInEx is installed in that game folder, each plugin is deployed into its own folder automatically.
 
 ## License
 LGPL-3.0-or-later. See [LICENSE](LICENSE).
