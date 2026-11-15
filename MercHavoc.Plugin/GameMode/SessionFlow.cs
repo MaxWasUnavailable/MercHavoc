@@ -31,6 +31,7 @@ internal static class SessionFlow
     private static SlotStore _store = null!;
     private static GameObject? _openingManagersToKeep;
     private static Slot? _pendingSlot;
+    private static CompanyDocument? _pendingCompany;
 
     /// <summary>The active outfit's name, or null in vanilla mode.</summary>
     public static string? ActiveOutfitName { get; private set; }
@@ -89,10 +90,12 @@ internal static class SessionFlow
             throw new InvalidOperationException("Merc mode is unavailable; see the log.");
         var slot = _store.List().FirstOrDefault(s => s.Id == slotId)
                    ?? throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
+        var company = ReadCompany(slot);
         var loader = TitleContinueLoader()
                      ?? throw new InvalidOperationException("The title screen's Continue loader was not found.");
 
         _pendingSlot = slot;
+        _pendingCompany = company;
         try
         {
             loader.LoadScene();
@@ -100,6 +103,7 @@ internal static class SessionFlow
         catch
         {
             _pendingSlot = null;
+            _pendingCompany = null;
             throw;
         }
 
@@ -160,6 +164,19 @@ internal static class SessionFlow
             throw new InvalidOperationException("Game data is still loaded; return to the title screen first.");
     }
 
+    // The slot's company document; null if it has none. A version this build can't read is refused before the load
+    // starts, so the session never runs on a misread company.
+    private static CompanyDocument? ReadCompany(Slot slot)
+    {
+        var company = _store.ReadDocument<CompanyDocument>(slot.Id, CompanyDocument.FileName);
+        if (company == null || company.SchemaVersion == CompanyDocument.CurrentSchemaVersion)
+            return company;
+
+        _logger.Error($"Outfit '{slot.Metadata.Name}' has company document version {company.SchemaVersion}; " +
+                      $"this build reads version {CompanyDocument.CurrentSchemaVersion}");
+        throw new InvalidOperationException($"Outfit '{slot.Metadata.Name}' was saved in a format this version of MercHavoc can't read; see the log.");
+    }
+
     private static SceneLoadHandler? TitleContinueLoader()
     {
         var panel = Object.FindObjectsByType<OpeningScreenButtonPanel>(FindObjectsSortMode.None)
@@ -172,6 +189,7 @@ internal static class SessionFlow
         if (scene.name == TitleScene)
         {
             _pendingSlot = null;
+            _pendingCompany = null;
             RemoveDuplicateOpeningManagers();
         }
         else if (_pendingSlot != null)
@@ -187,7 +205,9 @@ internal static class SessionFlow
     private static void EnterPendingSlot()
     {
         var slot = _pendingSlot!;
+        var company = _pendingCompany;
         _pendingSlot = null;
+        _pendingCompany = null;
 
         if (!MercMode.TryEnter(slot.Id.Value))
         {
@@ -200,7 +220,7 @@ internal static class SessionFlow
         }
 
         ActiveOutfitName = slot.Metadata.Name;
-        ActiveCompany = _store.ReadDocument<CompanyDocument>(slot.Id, StartingScenarios.CompanyFile);
+        ActiveCompany = company;
         try
         {
             _store.MarkPlayed(slot.Id);

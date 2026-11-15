@@ -155,6 +155,8 @@ internal sealed class MercModeMenu : MonoBehaviour
         if (GUILayout.Button("Found outfit", _button, GUILayout.Width(180), GUILayout.Height(40)))
             Run(() => SessionFlow.NewOutfit(_newName));
         GUILayout.EndHorizontal();
+        if (StartingScenarios.LoadProblem != null)
+            GUILayout.Label(StartingScenarios.LoadProblem, _error);
         var scenario = StartingScenarios.All.FirstOrDefault();
         if (scenario != null)
             GUILayout.Label($"Starting scenario: {scenario.Name}\n{scenario.Blurb}", _note);

@@ -31,19 +31,29 @@ internal static class StartingScenarios
     /// <summary>The scenario content file's name.</summary>
     public const string FileName = "scenarios.json";
 
-    /// <summary>The company document's file name in a slot.</summary>
-    public const string CompanyFile = "Company.json";
+    private const string Unavailable = "Starting scenarios are unavailable; see the log.";
 
     private static ILogger _logger = null!;
     private static IReadOnlyList<StartingScenario> _scenarios = [];
 
-    /// <summary>The well-formed scenarios in file order; the first is the default.</summary>
+    /// <summary>The well-formed scenarios in file order; the first is the default. Empty while the feature is disabled.</summary>
     public static IReadOnlyList<StartingScenario> All => _scenarios;
+
+    /// <summary>A player-facing note if loading the scenarios failed in whole or in part; null if all loaded.</summary>
+    public static string? LoadProblem { get; private set; }
 
     internal static void Initialize(ILogger logger, string path)
     {
         _logger = logger;
         DebugState.Register("outfit-company", DescribeCompany);
+
+        if (!Features.IsEnabled(typeof(StartingScenarios)))
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; new outfits can't be founded");
+            LoadProblem = Unavailable;
+            return;
+        }
+
         DebugState.Register("loadout", DescribeLoadout);
 
         ScenarioFile file;
@@ -54,12 +64,15 @@ internal static class StartingScenarios
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             logger.Error($"Could not read the starting scenarios from {path}: {e.Message}");
+            LoadProblem = Unavailable;
             return;
         }
 
         foreach (var error in file.Errors)
             logger.Error($"{FileName}: {error}");
         _scenarios = file.Scenarios;
+        if (file.Errors.Count > 0)
+            LoadProblem = _scenarios.Count == 0 ? Unavailable : "Some starting scenarios failed to load; see the log.";
         logger.Info($"Loaded {_scenarios.Count} starting scenario(s): {string.Join(", ", _scenarios.Select(s => s.Id))}");
     }
 
@@ -69,15 +82,15 @@ internal static class StartingScenarios
     /// <summary>
     ///     The scenario with id <paramref name="id" />, or the default for null, after checking its item references
     ///     against the loaded game items; throws <see cref="InvalidOperationException" /> with a player-facing message if
-    ///     there is no such scenario or it references items the game doesn't have.
+    ///     no scenario is available, there is no such scenario, or it references items the game doesn't have.
     /// </summary>
     public static (StartingScenario Scenario, ContentCatalog Content) Resolve(string? id)
     {
-        var scenario = id == null ? _scenarios.FirstOrDefault() : _scenarios.FirstOrDefault(s => s.Id == id);
-        if (scenario == null)
-            throw new InvalidOperationException(id == null
-                ? "No starting scenario is available; see the log."
-                : $"There is no starting scenario '{id}'.");
+        if (_scenarios.Count == 0)
+            throw new InvalidOperationException(Unavailable);
+
+        var scenario = id == null ? _scenarios[0] : _scenarios.FirstOrDefault(s => s.Id == id)
+                                                    ?? throw new InvalidOperationException($"There is no starting scenario '{id}'.");
 
         var content = GameContent.Catalog();
         var problems = scenario.Validate(content);
@@ -94,7 +107,7 @@ internal static class StartingScenarios
     /// <summary>Writes the company and loadout documents of an outfit founded with <paramref name="scenario" /> into its slot.</summary>
     public static void Found(SlotStore store, SlotId slot, StartingScenario scenario, ContentCatalog content)
     {
-        store.WriteDocument(slot, CompanyFile, CompanyDocument.Found(scenario));
+        store.WriteDocument(slot, CompanyDocument.FileName, CompanyDocument.Found(scenario));
         store.WriteDocument(slot, StartingLoadouts.FileName, StartingLoadouts.Document(scenario.Units, content));
     }
 
@@ -119,13 +132,20 @@ internal static class StartingScenarios
             manager.HandleVehicleSelection(vehicle);
     }
 
+    /// <summary>Units and gear as readable text, with item names where the game has the items.</summary>
+    public static string DescribeContents(IEnumerable<UnitSpec> units, IEnumerable<GearStock> gear)
+    {
+        var name = GameContent.Names();
+        return $"units [{string.Join(", ", units.Select(u => $"{u.Name} ({name(u.Chassis)}, condition {u.Condition:0.##})"))}], " +
+               $"gear [{string.Join(", ", gear.Select(g => $"{g.Count}x {name(g.Item)}"))}]";
+    }
+
     private static string DescribeCompany()
     {
         var company = SessionFlow.ActiveCompany;
         return company == null
             ? "none"
-            : $"scenario {company.ScenarioId}, {company.Funds} Scrip, units [{string.Join(", ", company.Units.Select(u => $"{u.Name} ({u.Chassis}, condition {u.Condition:0.##})"))}], " +
-              $"gear [{string.Join(", ", company.Gear.Select(g => $"{g.Count}x {g.Item}"))}]";
+            : $"scenario {company.ScenarioId}, {company.Funds} Scrip, {DescribeContents(company.Units, company.Gear)}";
     }
 
     private static string DescribeLoadout()

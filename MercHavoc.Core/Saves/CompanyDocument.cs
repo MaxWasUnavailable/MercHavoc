@@ -10,6 +10,9 @@ namespace MercHavoc.Core.Saves;
 /// </summary>
 public sealed class CompanyDocument
 {
+    /// <summary>The document's file name in a slot.</summary>
+    public const string FileName = "Company.json";
+
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
     public const int CurrentSchemaVersion = 1;
 

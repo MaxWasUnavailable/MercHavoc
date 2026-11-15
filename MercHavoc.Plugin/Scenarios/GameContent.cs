@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
 using UnityEngine;
@@ -12,11 +14,22 @@ internal static class GameContent
     ///     on, before any data manager exists.
     /// </summary>
     public static ContentCatalog Catalog() =>
-        new(Resources.FindObjectsOfTypeAll<ItemData>()
-            .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid))
+        new(Items()
             .Select(ToContent)
             .Where(content => content != null)
             .Select(content => content!));
+
+    /// <summary>A function that gives a loaded item's display name, or the identifier itself for an unknown item.</summary>
+    public static Func<string, string> Names()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in Items())
+            names.TryAdd(item.UnlockGuid, item.ItemName);
+        return guid => names.TryGetValue(guid, out var name) ? name : guid;
+    }
+
+    private static IEnumerable<ItemData> Items() =>
+        Resources.FindObjectsOfTypeAll<ItemData>().Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid));
 
     private static ContentItem? ToContent(ItemData item) => item switch
     {

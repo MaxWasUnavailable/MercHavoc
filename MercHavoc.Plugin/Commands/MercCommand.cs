@@ -66,16 +66,15 @@ internal sealed class MercCommand : ICommand
 
     private static string Scenarios()
     {
-        if (StartingScenarios.All.Count == 0)
-            return "No starting scenarios; see the log";
-
-        return string.Join("\n", StartingScenarios.All.Select(s =>
+        var lines = StartingScenarios.All.Select(s =>
         {
             var problems = StartingScenarios.Problems(s);
-            var units = string.Join(", ", s.Units.Select(u => $"{u.Name} ({u.Chassis})"));
             var status = problems.Count == 0 ? "valid" : $"invalid: {string.Join("; ", problems)}";
-            return $"{s.Id} | {s.Name} | {s.StartingFunds} Scrip | units {units} | {s.Gear.Sum(g => g.Count)} gear item(s) | {status}\n  {s.Blurb}";
-        }));
+            return $"{s.Id} | {s.Name} | {s.StartingFunds} Scrip | {StartingScenarios.DescribeContents(s.Units, s.Gear)} | {status}\n  {s.Blurb}";
+        }).ToList();
+        if (StartingScenarios.LoadProblem != null)
+            lines.Insert(0, StartingScenarios.LoadProblem);
+        return lines.Count == 0 ? "No starting scenarios" : string.Join("\n", lines);
     }
 
     private static string Picker(string action)
