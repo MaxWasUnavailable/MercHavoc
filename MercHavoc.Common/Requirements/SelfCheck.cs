@@ -35,7 +35,7 @@ public static class SelfCheck
         return new SelfCheckReport(features.Values.OrderBy(f => f.Name, StringComparer.Ordinal).ToList());
     }
 
-    internal static string FeatureOf(Type type) => type.GetCustomAttribute<FeatureAttribute>(false)?.Name ?? type.Name;
+    internal static string FeatureOf(Type type) => type.GetCustomAttribute<FeatureAttribute>(false)?.Name ?? type.FullName!;
 
     private static bool IsChecked(Type type) =>
         Patcher.IsPatchClass(type) || type.IsDefined(typeof(FeatureAttribute), false) || type.IsDefined(typeof(RequiresMemberAttribute), false);
@@ -49,7 +49,7 @@ public static class SelfCheck
         catch (Exception e)
         {
             // Attribute arguments that reference a type missing from the game fail to load.
-            return [new RequirementCheck(type.Name, $"requirements could not be read: {e.Message}")];
+            return [new RequirementCheck(type.FullName!, $"requirements could not be read: {e.Message}")];
         }
     }
 
