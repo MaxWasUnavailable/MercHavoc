@@ -63,8 +63,11 @@ switch ($Command) {
     'start' {
         if (-not $Owner) { throw '-Owner is required.' }
         Enter-Lock
+        if (Get-Game) {
+            Remove-Item $lock -Recurse -Force
+            throw 'The game is already running outside this tool (likely being played); not touching it.'
+        }
         try {
-            if (Get-Game) { throw 'The game is already running outside this tool (likely being played); not touching it.' }
             $gameDir = Get-GameDir
             dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
