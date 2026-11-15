@@ -1,0 +1,115 @@
+# MercHavoc design
+
+Status: draft for review · Decisions: [decisions.md](../decisions.md) · Feature analyses: [plan/](../plan/index.html)
+
+This spec is the agreed picture of what MercHavoc is, how it is built, and what the first playable version contains. The per-feature analyses in `docs/plan/` hold the game facts and hook details; where they disagree with this spec on scope or phasing, this spec wins.
+
+## 1. Vision and setting
+
+MercHavoc adds a separate game mode to MechHavoc in which the player runs an independent mercenary company on the game's planet. The company is not part of the game's main faction. It takes contracts from whoever pays: the main faction, the opposing faction, and a handful of minor factions. Its mobile base is a large eight-legged walker with a launch platform that catapults units into the area of operations.
+
+The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, and the vanilla save is never touched. Terminology stays distinct from established mech franchises.
+
+## 2. Gameplay
+
+### Core loop
+1. **Contract board.** Contracts are posted per region of the strategic map. Each has an employer, a target faction, a map, objectives, optional time limits, failure conditions, difficulty, pay and a salvage share.
+2. **Preparation.** The player picks a main unit to pilot directly and, once available, AI lancemates. Every unit is an owned instance with its own loadout and damage state. Refitting in the vehicle builder draws from counted stock and takes time.
+3. **Deployment.** Units launch from the base walker into the mission: a vanilla map with a contract-tuned enemy mix and objectives.
+4. **Mission.** Damage is tracked per section: losing an arm loses its weapons; losing locomotion slows the unit; losing the core totals it. Lancemates follow simple orders (follow, engage, hold).
+5. **Debrief.** Pay and objective bonuses, salvage picks according to the salvage share, persistent damage, and losses. A totaled unit is gone, with a small chance of recovery as a heavy wreck; its mounted items roll for survival individually.
+6. **Between contracts.** Repairs and refits cost funds and days. Salvaged chassis pieces assemble into stripped units that need repair and fitting before deployment. The market buys and sells units and gear. The calendar advances; monthly upkeep is due; running out of money ends the company.
+
+### Progression
+Progression comes from growth, not research: a company starts from one of several starting scenarios with weak units and equipment and works up to better units, harder contracts and higher standing. Over time, world events and news change mission conditions, map conditions and the market. Later, mini-campaigns offer multi-contract story arcs.
+
+### Lancemates and pilots
+Lancemates are the player's own units fighting under AI control alongside the main unit. They start with simple orders; later, behaviour is partly driven by the assigned pilot's personality. Pilots (skills, injuries, experience, wages, personality) build on working lancemates.
+
+## 3. Scope
+
+### MVP (first playable version)
+| Area | Contents |
+|---|---|
+| Merc mode | Separate main-menu entry with a slot picker (new / continue / delete); returning to the menu restores vanilla. Multiple company slots on their own save root. |
+| Company | Funds, ledger, calendar (travel, missions, repairs and refits take days), monthly upkeep, bankruptcy. 1–2 starting scenarios. |
+| Contracts | Generated contracts on vanilla maps; 2–3 objective types the game supports; time limits and failure conditions; difficulty-scaled enemy mix and pay. Employers from the main and opposing factions with flat standing. |
+| Units | Owned instances with own loadout and damage; counted stock; refit in the vanilla builder, filtered by stock, taking days. |
+| Damage | Per-section damage on the piloted unit (MercHavoc.Damage), persisted between missions; destroyed sections disable the items they carry. |
+| Repair and loss | Per-section repair (funds + days); permadeath with a recovery roll; per-item survival rolls. |
+| Salvage | Loot tables per enemy type; post-mission picks by salvage share; chassis pieces as salvage and contract rewards, assembling into stripped units. |
+| Market | One market; buy and sell units and gear; prices derived from item data. |
+| UI | IMGUI hub: contracts, unit bay, market, ledger. |
+
+### Spikes alongside the MVP (not blocking it)
+- **Lancemates.** Field the player's units under AI control. Two routes: a player vehicle prefab with an AI driver and isolated player events, or an enemy-style AI unit built from the player loadout. The game's escort vehicle is evidence for the second route: it is an AI unit on the player's side that fights and uses point defence. The spike picks a route.
+- **Pilotable enemy prefabs.** Drive an enemy-type unit from player input (movement, weapons, camera, death flow, HUD). Enemy prefabs already use per-section damage. Success would let salvaged enemy chassis become player units.
+- **Lore pass.** In-game factions, regions and vocabulary, feeding employers, minor factions and terminology.
+
+### After the MVP
+Reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
+
+## 4. Architecture
+
+### Plugins
+The repository ships several BepInEx plugins. Libraries are usable on their own; the game mode wires them together.
+
+```
+MercHavoc.Common  ←  MercHavoc.DevTools
+                  ←  MercHavoc.Damage
+                  ←  MercHavoc.Allies
+                  ←  MercHavoc.Missions
+                  ←  MercHavoc (game mode) → depends on all of the above
+```
+
+| Plugin | Responsibility |
+|---|---|
+| MercHavoc.Common | Per-class Harmony patching, startup self-check with per-feature requirements, logging abstraction, config helpers. Kept small. |
+| MercHavoc.DevTools | Debug command channel (command registry; other plugins register their commands), content dumps, screenshots, scene jumps. |
+| MercHavoc.Damage | Per-section damage for player vehicles: section definitions as data, section effects (item loss, mobility), shield pre-layer, bridge to the vanilla death flow, HUD paper doll, events, section state snapshot/restore. |
+| MercHavoc.Allies | Units under non-player control on any prefab: spawning with a loadout, allied or hostile side, follow/engage/hold orders, a behaviour hook for personalities. Pilotable enemy prefabs land here if the spike succeeds. |
+| MercHavoc.Missions | Runtime mission customisation: enemy mix, objectives, time limits, failure conditions; later map variation. Built inside the game mode first and extracted once its API has settled. |
+| MercHavoc | The game mode: company, slots, contracts, economy, repair and loss, salvage, market, calendar, factions, events, pilots, hub UI. |
+
+Libraries don't depend on each other except through Common; e.g. Damage and Allies integrate only in the game mode. A library has its own Core project only when it carries real domain logic (the game mode and Damage do).
+
+### Layers inside a plugin
+- **Core** (netstandard2.1, no Unity, BepInEx or game references): domain model and rules, written test-first.
+- **Plugin** (BepInEx): adapters between game and domain types, Harmony patches, UI. Thin.
+
+### Key technical approaches
+| Concern | Approach | Details |
+|---|---|---|
+| Save isolation | Prefix `DocumentSerializer.GetPath()` to a per-slot root while merc mode is active | [01](../plan/01-merc-mode-company-saves.md) |
+| Vanilla progression off | Everything known, unlock gating bypassed, resource rewards suppressed, research/resource UI hidden | [01](../plan/01-merc-mode-company-saves.md) |
+| Unit instances | Swap an instance's loadout in and out of the single global `PlayerLoadoutData`; diff stock around builder sessions | [02](../plan/02-ownership-and-inventory.md) |
+| Section damage | Attach the game's own `UnitComponent`/`CoreComponent` system to player vehicles at spawn | [03](../plan/03-component-damage.md) |
+| Contracts | Mutate a template `MissionData` before load and restore it after, so the map's `MissionHandler` activates unchanged | [05](../plan/05-contracts.md) |
+| Lancemates | Spike between AI-driven player prefabs and enemy-style AI units | [10](../plan/10-lance-ai-and-pilots.md) |
+| UI | IMGUI first; cloned vanilla UGUI later | [11](../plan/11-ui.md) |
+
+### Data and persistence
+- Company state per slot (`Company.json` + slot metadata) with a schema version, migrations and atomic writes. Vanilla documents keep working inside the slot root.
+- Content as data files: section definitions per chassis, loot tables, price table, contract templates, employers and factions, starting scenarios. Balance changes don't need a rebuild.
+
+### Errors and game updates
+Every patch class applies in isolation and every feature declares the game members it needs; the startup self-check disables a feature whose requirements are missing and reports it. Patches catch their own exceptions and fall back to vanilla behaviour. After a game update: re-decompile and diff, read the self-check report, run the scripted smoke test, record the supported build.
+
+### Verification
+Domain logic: lean unit tests on primary success and failure paths. In-game: the agent drives the game through the DevTools command channel (dumps, scene jumps, mission finish/fail, damage, time advance) and checks logs and screenshots. Feel and balance: maintainer playtests.
+
+## 5. Roadmap
+| Phase | Contents | Exit |
+|---|---|---|
+| P0 Foundation | Plugin split (Common, DevTools), debug channel and dumps, self-check, save root redirect, merc-mode entry with vanilla progression off | The game can be driven unattended; a merc-mode session leaves the vanilla save untouched. |
+| P1 MVP | Company and calendar; unit instances, stock and refit; Damage (spike first); contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Spikes in parallel: lancemates, pilotable enemy prefabs, lore pass. | A multi-month company run where damage, money and losses matter. |
+| P2 Depth | Reputation tiers, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
+| P3 Crew and campaigns | Pilots with skills, injuries, experience and personality-driven behaviour; mini-campaigns | A company's story carries across multi-contract arcs. |
+| P4 Native UI | Cloned vanilla panels: tab header, top bar, strategic map, item cards; gamepad navigation | Looks like part of the game. |
+
+## 6. Open questions
+| # | Question | Resolved by |
+|---|---|---|
+| Q1 | Currency name and terminology (company, contract, lance, mini-campaign) | Lore pass |
+| Q2 | Employers and minor factions; whether main-faction units exist as enemy prefabs for contracts against that faction | Lore pass |
+| Q4 | Starting scenarios: funds, starter units and gear, difficulty | MVP implementation |

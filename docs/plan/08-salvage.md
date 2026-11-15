@@ -1,6 +1,6 @@
 # 08 — Salvage
 
-**Size:** M · **Phase:** P3
+**Size:** M · **Phase:** P1
 
 ## Game facts
 - Enemies are machines and vehicles (sprite names: Technical, TukTuk, Marauder, Tyrant, Uhlan, Constable, SnapMite, Carrier, Cruiser, Turret…), so salvage fits the theme.

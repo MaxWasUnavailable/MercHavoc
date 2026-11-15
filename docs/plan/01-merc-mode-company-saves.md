@@ -12,7 +12,7 @@ A separate game mode in which vanilla progression doesn't exist: multiple compan
 - Scenes: `OpeningScreen`, `PlayerManagerLoaderScreen(_NewGame)`, `MainGameMenu`, `MissionSelectionScreen` (Strategic Map / Tech Tree / Engineering tabs), `VehicleBuilder`, `LoadingScene`, `HudScene`, `MissionEndScene`, `TutorialLoader`, plus 25 map scenes.
 
 ## Design
-- **Merc-mode switch.** A main-menu entry, or the mod owning the menu (Q3). When active:
+- **Merc-mode switch.** A separate main-menu entry with a slot picker (D20). When active:
   - `DocumentSerializer.GetPath()` → `Saves/MercHavoc/<slot>/` (prefix patch, skip `ImportDemoSave`). Vanilla managers keep working but read and write inside the slot, so the vanilla save stays untouched.
   - Vanilla progression is neutralised: all items count as "known" (no research), mission unlock gating is bypassed, and resource rewards are suppressed (`RewardData.OnReward` resource rows, `PlayerInventoryDataManager.HandleMissionReward`).
   - Hide the vanilla Tech Tree and Engineering tabs and the 4-resource top bar; repurpose them (see [11](11-ui.md)).

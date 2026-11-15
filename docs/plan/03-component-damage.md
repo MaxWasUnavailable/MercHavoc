@@ -1,6 +1,6 @@
 # 03 — Player component (location) damage
 
-**Size:** L · **Phase:** P2 (spike first) · **Core project (D7)**
+**Size:** L · **Phase:** P1 (spike first) · **Plugin:** MercHavoc.Damage · **Core project (D7)**
 
 ## Goal
 Player units take damage per section (e.g. torso, arms, legs; hull, turret, drive). Losing a section disables what's mounted on it, can cripple movement, and can destroy the unit. Section state persists between missions.

@@ -1,6 +1,6 @@
 # 10 — Player units under AI: lancemates, enemies, pilots
 
-**Size:** L (spike first) · **Phase:** P4 · **Pilots gated on this (D8, D10)**
+**Size:** L (spike first) · **Phase:** spikes in P1, lancemates P2, pilots P3 · **Plugin:** MercHavoc.Allies · **Pilots gated on this (D8, D10)**
 
 ## Goal
 Spawn any player-unlockable vehicle (with a loadout) under AI control, both as an allied lancemate and as an enemy. Pilots (skills, injuries, XP) only if the AI works well.

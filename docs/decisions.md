@@ -1,6 +1,6 @@
 # Decision log
 
-Design decisions for the project. Newest first within each date.
+Design decisions for the project, in the order they were made. The agreed overall design is in [specs/2026-11-15-merchavoc-design.md](specs/2026-11-15-merchavoc-design.md).
 
 ## 2026-11-15
 
@@ -19,12 +19,19 @@ Design decisions for the project. Newest first within each date.
 | D11 | **Map repetition is not a concern.** Procedural or randomised map generation is interesting as a research spike. | `plan/06-procedural-maps.md`. |
 | D12 | **The maintainer handles playtesting.** The agent covers automated verification (unit tests, debug channel, logs, screenshots). | |
 | D13 | **Repo conventions:** Directory.Build.props + user props, central package management, GameReferences.props with publicizer, per-class Harmony patching with failure count, logger abstraction, NUnit + FluentAssertions tests, Keep-a-Changelog. | |
+| D14 | **Setting:** an independent mercenary company on the game's planet, working for the main faction, the opposing faction and several minor factions. Its base is a large eight-legged walker with a launch platform that catapults units into the area of operations. | Faction details come from the lore pass (Q2). |
+| D15 | **Deployment:** one directly controlled main unit plus AI lancemates, which are the player's own units. Lancemate orders start as follow / engage / hold; later behaviour is partly driven by pilot personality. | |
+| D16 | **MVP = attrition company management with per-section damage** (spec §3). Lancemates join if the spike makes them cheap. | Replaces the interim pooled-damage persistence. |
+| D17 | **Salvage-built chassis are in the MVP**, from salvage and as contract rewards. | Until player-type enemies exist, loot tables map enemies to pieces of comparable player chassis. |
+| D18 | **Progression:** starting scenarios with weak units and gear; growth through money, better units, harder contracts and standing. World events and news affect missions, maps and the market. Mini-campaigns later. | |
+| D19 | **Multi-plugin repository:** MercHavoc.Common, .DevTools, .Damage, .Allies, .Missions and the MercHavoc game mode, each its own BepInEx plugin. Libraries depend only on Common. | Missions is built inside the game mode first and extracted once its API settles. |
+| D20 | **Merc-mode entry: a separate main-menu entry** with a slot picker; returning to the menu restores vanilla. | Resolves Q3. |
+| D21 | **Spikes alongside the MVP:** lancemate routes (AI-driven player prefab vs enemy-style AI unit) and pilotable enemy prefabs. | |
 
 ## Open questions
 
 | # | Question |
 |---|---|
 | Q1 | Currency name and overall terminology (company, contracts, lance…). Pick something that fits MechHavoc's world. |
-| Q2 | Employers/factions: who hires the company? Check in-game lore (mission descriptions, localization tables) first. |
-| Q3 | How does the player enter merc mode: a separate main-menu entry, or does the mod replace the menu entirely? |
+| Q2 | Employers and minor factions: who hires the company? Check in-game lore (mission descriptions, localization tables) first. Do main-faction units exist as enemy prefabs, for contracts against that faction? |
 | Q4 | Starting conditions per new company (starting funds, starter units, difficulty presets). |

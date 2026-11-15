@@ -1,6 +1,6 @@
 # 07 — Reputation & employers
 
-**Size:** S code, M design · **Phase:** P3
+**Size:** S code, M design · **Phase:** P1 (flat employer standing) → P2 (tiers, minor factions)
 
 ## Game facts
 - No factions in code. The opposition is classified per mission by `EnemyTypeData` and `MissionHIVEType` ("HIVE type").

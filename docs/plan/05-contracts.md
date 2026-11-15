@@ -1,6 +1,6 @@
 # 05 — Contracts
 
-**Size:** M · **Phase:** P1 (generator) → P3 (negotiation, rep gating)
+**Size:** M · **Phase:** P1 (generator, objectives, failure conditions) → P2 (negotiation, reputation gating, world events) · **Plugin:** MercHavoc.Missions (extracted later)
 
 ## Goal
 A rotating contract board replaces the vanilla campaign (D4). Each contract has an employer, a region/map, difficulty, an enemy mix (including player-type units, [10](10-lance-ai-and-pilots.md)), pay, a salvage share and a deadline.

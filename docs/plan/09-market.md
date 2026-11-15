@@ -1,6 +1,6 @@
 # 09 — Markets
 
-**Size:** S logic, M UI · **Phase:** P3
+**Size:** S logic, M UI · **Phase:** P1 (one market) → P2 (regional markets)
 
 ## Game facts
 - Items have no price. Usable signals: vanilla `ResearchNoteData.ResourceCost` (the research cost of the note that unlocks an item), `VehicleDto` cost fields for JSON vehicles, and stats (size, weight, slot cost, HP/armor/shield, mounts).
