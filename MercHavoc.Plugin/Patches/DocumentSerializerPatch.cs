@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using HarmonyLib;
 using MercHavoc.Plugin.GameMode;
@@ -21,22 +20,17 @@ internal static class DocumentSerializerPatch
 
     // Skipping prefix: replaces the vanilla Saves/Save1 root with the slot root. Skipping the original also skips
     // ImportDemoSave, which would move a demo save into Save1.
+    // Fails closed instead of falling back to vanilla: in merc mode a vanilla fallback would write merc data into
+    // the vanilla save. Everything that can fail (slot validation, path building) runs in MercMode.TryEnter, which
+    // leaves merc mode off on failure; here the root is only read.
     [HarmonyPrefix]
     private static bool GetPathPrefix(ref string __result)
     {
-        try
-        {
-            var saveRoot = MercMode.State.SaveRoot;
-            if (saveRoot == null)
-                return true;
-
-            __result = saveRoot;
-            return false;
-        }
-        catch (Exception e)
-        {
-            MercHavocPlugin.Log.Error("Save root redirect failed; using the vanilla save root", e);
+        var saveRoot = MercMode.State.SaveRoot;
+        if (saveRoot == null)
             return true;
-        }
+
+        __result = saveRoot;
+        return false;
     }
 }
