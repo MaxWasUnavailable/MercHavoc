@@ -93,6 +93,8 @@ internal static class SessionFlow
     {
         if (!OnTitleScreen)
             throw new InvalidOperationException("Outfits can only be deleted from the title screen.");
+        if (_pendingSlot != null)
+            throw new InvalidOperationException("An outfit is loading; outfits can't be deleted now.");
         if (MercMode.State.Slot == slotId)
             throw new InvalidOperationException($"Slot '{slotId}' is active and can't be deleted.");
         if (!_store.Delete(slotId))
@@ -133,6 +135,8 @@ internal static class SessionFlow
     {
         if (!OnTitleScreen)
             throw new InvalidOperationException("Outfits can only be started from the title screen.");
+        if (_pendingSlot != null)
+            throw new InvalidOperationException("An outfit is already loading.");
         if (DataManagers.AnyActive)
             throw new InvalidOperationException("Game data is still loaded; return to the title screen first.");
     }

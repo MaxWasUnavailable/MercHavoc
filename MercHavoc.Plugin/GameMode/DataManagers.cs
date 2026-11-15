@@ -58,11 +58,11 @@ internal static class DataManagers
     }
 
     private static IEnumerable<MonoBehaviour> Active() =>
-        new MonoBehaviour[]
-        {
-            Object.FindAnyObjectByType<UnlockDataManager>(),
-            Object.FindAnyObjectByType<PlayerInventoryDataManager>(),
-            Object.FindAnyObjectByType<ItemDataManager>(),
-            Object.FindAnyObjectByType<PlayerLoadoutManager>()
-        }.Where(manager => manager != null);
+        All<UnlockDataManager>()
+            .Concat(All<PlayerInventoryDataManager>())
+            .Concat(All<ItemDataManager>())
+            .Concat(All<PlayerLoadoutManager>());
+
+    private static IEnumerable<MonoBehaviour> All<T>() where T : MonoBehaviour =>
+        Object.FindObjectsByType<T>(FindObjectsSortMode.None);
 }
