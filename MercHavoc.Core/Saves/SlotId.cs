@@ -8,7 +8,7 @@ namespace MercHavoc.Core.Saves;
 /// </summary>
 public sealed record SlotId
 {
-    private static readonly Regex ValidId = new("^[A-Za-z0-9_-]{1,64}$");
+    private static readonly Regex ValidId = new(@"^[A-Za-z0-9_-]{1,64}\z");
 
     private SlotId(string value) => Value = value;
 

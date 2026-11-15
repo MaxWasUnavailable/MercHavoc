@@ -1,3 +1,4 @@
+using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Saves;
 using Application = UnityEngine.Application;
@@ -20,6 +21,8 @@ public static class MercMode
     {
         _logger = logger;
         _saveRedirectApplied = saveRedirectApplied;
+        DebugState.Register("merc-mode", () => State.IsActive ? $"slot {State.Slot}" : "off");
+        DebugState.Register("save-root", () => State.SaveRoot ?? "vanilla");
         if (!saveRedirectApplied)
             logger.Error("Save root redirect is not applied; merc mode is unavailable");
     }
