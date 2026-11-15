@@ -74,12 +74,13 @@ switch ($Command) {
             dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
+            # Removed first so the ready marker can only come from this session's log.
             $log = Join-Path $gameDir 'BepInEx\LogOutput.log'
-            $launched = Get-Date
+            if (Test-Path $log) { Remove-Item $log }
             Start-Process -FilePath (Join-Path $gameDir 'MechHavoc.exe') -WorkingDirectory $gameDir
-            $deadline = $launched.AddMinutes(3)
+            $deadline = (Get-Date).AddMinutes(3)
             while ($true) {
-                if ((Test-Path $log) -and (Get-Item $log).LastWriteTime -gt $launched -and
+                if ((Test-Path $log) -and
                     (Select-String -Path $log -Pattern 'Chainloader startup complete' -Quiet)) { break }
                 if ((Get-Date) -gt $deadline) { throw 'BepInEx did not finish loading within 3 minutes.' }
                 Start-Sleep -Seconds 2
