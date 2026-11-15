@@ -9,7 +9,7 @@ A separate game mode in which vanilla progression doesn't exist: multiple compan
 - `DocumentSerializer` (Newtonsoft JSON) is the only vanilla persistence. Its `GetPath()` hard-codes `persistentDataPath/Saves/Save1` and runs `ImportDemoSave()` (which moves `Demo/` into `Save1` once).
 - Vanilla documents: `Unlocks.json` (GUID list; items, missions, research), `Resources.json` (4 resources), `LoadoutSelections.json` (one loadout per vehicle *type* + 4 support slots), `Favorites.json`. Written on `SceneLoadManager.OnMissionSceneLoaded` / `OnExitMission`.
 - Managers are `DontDestroyOnLoad` MonoBehaviours with ScriptableObject state: `UnlockDataManager`, `ItemDataManager`, `MissionDataManager`, `ResearchDataManager`, `PlayerInventoryDataManager`, `PlayerLoadoutManager`, `MissionRewardManager`, `RewardDataManager`, `SceneLoadManager`.
-- Scenes: `OpeningScreen`, `PlayerManagerLoaderScreen(_NewGame)`, `MainGameMenu`, `MissionSelectionScreen` (Strategic Map / Tech Tree / Engineering tabs), `VehicleBuilder`, `LoadingScene`, `HudScene`, `MissionEndScene`, `TutorialLoader`, plus 25 map scenes.
+- Scenes: `OpeningScreen`, `PlayerManagerLoaderScreen(_NewGame)`, `MainGameMenu` (Strategic Map / Tech Tree / Engineering tabs and the resource bar), `MissionSelectionScreen`, `VehicleBuilder`, `LoadingScene`, `HudScene`, `MissionEndScene`, `TutorialLoader`, plus 25 map scenes.
 
 ## Design
 - **Merc-mode switch.** A separate main-menu entry with a slot picker (D20). When active:
