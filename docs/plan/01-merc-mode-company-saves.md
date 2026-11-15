@@ -1,0 +1,36 @@
+# 01 — Merc mode, company, saves, time
+
+**Size:** M · **Phase:** P0 (isolation and boot) → P1 (company)
+
+## Goal
+A separate game mode in which vanilla progression doesn't exist: multiple company save slots, its own currency, a calendar and running costs. The vanilla save is never touched (D4–D6).
+
+## Game facts
+- `DocumentSerializer` (Newtonsoft JSON) is the only vanilla persistence. Its `GetPath()` hard-codes `persistentDataPath/Saves/Save1` and runs `ImportDemoSave()` (which moves `Demo/` into `Save1` once).
+- Vanilla documents: `Unlocks.json` (GUID list; items, missions, research), `Resources.json` (4 resources), `LoadoutSelections.json` (one loadout per vehicle *type* + 4 support slots), `Favorites.json`. Written on `SceneLoadManager.OnMissionSceneLoaded` / `OnExitMission`.
+- Managers are `DontDestroyOnLoad` MonoBehaviours with ScriptableObject state: `UnlockDataManager`, `ItemDataManager`, `MissionDataManager`, `ResearchDataManager`, `PlayerInventoryDataManager`, `PlayerLoadoutManager`, `MissionRewardManager`, `RewardDataManager`, `SceneLoadManager`.
+- Scenes: `OpeningScreen`, `PlayerManagerLoaderScreen(_NewGame)`, `MainGameMenu`, `MissionSelectionScreen` (Strategic Map / Tech Tree / Engineering tabs), `VehicleBuilder`, `LoadingScene`, `HudScene`, `MissionEndScene`, `TutorialLoader`, plus 25 map scenes.
+
+## Design
+- **Merc-mode switch.** A main-menu entry, or the mod owning the menu (Q3). When active:
+  - `DocumentSerializer.GetPath()` → `Saves/MercHavoc/<slot>/` (prefix patch, skip `ImportDemoSave`). Vanilla managers keep working but read and write inside the slot, so the vanilla save stays untouched.
+  - Vanilla progression is neutralised: all items count as "known" (no research), mission unlock gating is bypassed, and resource rewards are suppressed (`RewardData.OnReward` resource rows, `PlayerInventoryDataManager.HandleMissionReward`).
+  - Hide the vanilla Tech Tree and Engineering tabs and the 4-resource top bar; repurpose them (see [11](11-ui.md)).
+- **Company slots.** `Saves/MercHavoc/<slot>/Company.json` + `slot.json` metadata (name, date, funds, last played) for the slot picker. Atomic writes (temp + replace), with `schemaVersion` and migrations.
+- **Currency** with its own name (Q1). There are no other resources; materials, if any are wanted later, would be new and mod-owned.
+- **Calendar.** Days advance through travel (region distance on the strategic map), missions, waiting and repairs. Monthly upkeep scales with unit weight and the roster; pilot wages too once pilots exist. Debt leads to bankruptcy (slot game over).
+
+## Domain model (Core)
+```
+Company { Id, Name, Funds, Date, Roster<UnitInstance>, Pilots<Pilot>, Stock<ItemId,int>,
+          SalvagePieces<ChassisId,int>, ActiveContract?, Board<Contract>, Reputation, Ledger, RepairQueue }
+Calendar + ITickable (RepairQueue, Market, ContractBoard, Upkeep)
+```
+
+## Hooks
+- Prefix `DocumentSerializer.GetPath` (publicized private).
+- `SceneLoadManager.OnExitMission` → apply the contract outcome, then save.
+- New-company flow replaces `PlayerManagerLoaderScreen_NewGame` in merc mode.
+
+## Verification
+Core: serialization round-trips, migrations, a 90-day seeded calendar simulation. In-game: start a slot and confirm `Saves/Save1` timestamps don't change.

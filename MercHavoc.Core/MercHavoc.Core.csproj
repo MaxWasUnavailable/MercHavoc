@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>MaxWasUnavailable.MercHavoc.Core</AssemblyName>
+        <RootNamespace>MercHavoc.Core</RootNamespace>
+        <Title>MercHavoc.Core</Title>
+        <Description>Engine-agnostic domain model for MercHavoc: company, contracts, economy, repair, salvage.</Description>
+        <Version>0.1.0</Version>
+    </PropertyGroup>
+
+    <!-- Intentionally no Unity, BepInEx or game references: everything here is unit-testable. -->
+</Project>

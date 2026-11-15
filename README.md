@@ -1,0 +1,26 @@
+# MercHavoc
+
+A mercenary-company game mode for MechHavoc, built as a BepInEx 5 mod.
+
+Run a company of mech pilots: take contracts, keep your units patched up between missions, lose them for good when they're totaled, rebuild from salvage and trade on regional markets.
+
+> **Status:** early development, not playable yet. See [docs/plan](docs/plan/index.html) for the roadmap.
+
+## Features (planned)
+- Separate game mode with multiple company save slots. Your regular MechHavoc save is never touched.
+- Procedurally generated contracts across the strategic map's regions.
+- Owned units with per-section damage, repair time and costs.
+- Permadeath for totaled units, recovery from salvage pieces.
+- Regional markets, employers and reputation.
+- AI lancemates and pilots.
+
+## Installation
+1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder.
+2. Copy the `MaxWasUnavailable.MercHavoc` folder into `BepInEx/plugins/`.
+
+## Building
+1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props` and set `MECHHAVOC_DIR`.
+2. `dotnet build`. If BepInEx is installed in that game folder, the plugin is deployed automatically.
+
+## License
+LGPL-3.0-or-later. See [LICENSE](LICENSE).

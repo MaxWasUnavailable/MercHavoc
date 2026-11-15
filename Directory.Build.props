@@ -1,0 +1,29 @@
+<Project>
+  <Import Project="Directory.Build.user.props" Condition="Exists('Directory.Build.user.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+    <MECHHAVOC_MANAGED>$(MECHHAVOC_DIR)\MechHavoc_Data\Managed</MECHHAVOC_MANAGED>
+    <ModDestination>$(MECHHAVOC_DIR)\BepInEx\plugins</ModDestination>
+    <ModName>MaxWasUnavailable.MercHavoc</ModName>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors>MaxWasUnavailable</Authors>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/MaxWasUnavailable/MercHavoc</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/MaxWasUnavailable/MercHavoc</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>mechhavoc;bepinex</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all"/>
+  </ItemGroup>
+</Project>

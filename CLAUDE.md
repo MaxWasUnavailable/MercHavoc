@@ -1,0 +1,63 @@
+# MercHavoc
+
+BepInEx 5 mod for **MechHavoc** (Unity 6000.0.59, Mono) that adds a separate mercenary-company game mode: contracts, owned unit instances with per-section damage, permadeath and salvage-built chassis, markets, reputation, AI lancemates and pilots. The vanilla story, research and resources are disabled in this mode, and the vanilla save is never touched.
+
+This file covers how to work in the repo and gives a high-level overview. It holds no status, progress or next steps; those live in `docs/plan/` and `CHANGELOG.md`.
+
+## Start here
+- `docs/decisions.md`: design decisions (D1–D13) and open questions. **Read it before designing anything.**
+- `docs/plan/index.html`: roadmap overview. `docs/plan/NN-*.md`: per-feature analysis with game facts (class/member names), design, hooks, verification.
+- `.decomp/Assembly-CSharp/`: decompiled game source (gitignored, reference only). Regenerate with `pwsh tools/decompile.ps1`. Grep it before assuming how the game works, and cite the class/member when a design depends on it.
+
+## Layout
+| Path | Purpose |
+|---|---|
+| `MercHavoc.Core` | netstandard2.1 domain model. **No Unity, BepInEx or game references**, so it stays unit-testable. |
+| `MercHavoc.Plugin` | BepInEx plugin (`MercHavocPlugin`), `Patching/Patcher` (per-class Harmony patching with a failure count), `Patches/`, adapters, UI. Assembly `MaxWasUnavailable.MercHavoc`. |
+| `MercHavoc.Tests` | net8.0 NUnit + FluentAssertions; references Core only. |
+| `build/GameReferences.props` | Game DLL references; `Assembly-CSharp(-firstpass)` are publicized. Add Unity module refs here as needed. |
+| `Directory.Build.user.props` | Local `MECHHAVOC_DIR` (gitignored; template in the `.example` file). |
+
+## Commands
+```
+dotnet build                      # builds all; Plugin deploys to <game>\BepInEx\plugins\MaxWasUnavailable.MercHavoc\ if BepInEx exists
+dotnet test                       # Core tests
+pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
+```
+Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%\AppData\LocalLow\MidDevelopment\MechHavoc\`; the BepInEx log is `<game>\BepInEx\LogOutput.log`.
+
+## Way of working
+- Domain logic goes in Core and is written test-first. The plugin layer stays thin: adapters between game and domain types, patches, UI.
+- Keep tests lean: cover the primary success and failure scenarios, share fixtures and builders where they help, and skip edge cases a player can't actually reach.
+- The maintainer playtests; the agent verifies with unit tests, the debug channel, logs and screenshots.
+- Changing the game install (installing or updating BepInEx, editing its config) needs the maintainer's go-ahead. Back up `Saves/` before the mod first runs against a new game build.
+- Never write into `Saves/Save1`. Merc mode uses its own save root.
+- Terminology must stay distinct from established IP (e.g. BattleTech/MechWarrior: no C-Bills, MRB, etc.)
+- Conventions: central package versions (`Directory.Packages.props`), shared build props, LGPL-3.0-or-later, Keep-a-Changelog.
+
+## Harmony / BepInEx practices
+- **Plugin lifecycle.** `[BepInPlugin]` with `MyPluginInfo` constants and `[BepInProcess("MechHavoc.exe")]`. Patch once in `Awake`. Never unpatch and put no logic in `OnDestroy`: the game can destroy the BepInEx manager GameObject, and anything tied to it silently stops.
+- **Runtime behaviour** (update loops, coroutines, the debug channel) runs on a dedicated mod GameObject with `DontDestroyOnLoad` and `HideFlags.HideAndDontSave`, not on the plugin component.
+- **Events before patches.** Subscribe to the game's static events where they exist; patch only when unavoidable.
+- **Patch classes** are `static`, target one game type each, and use `[HarmonyPatch(typeof(T), nameof(T.Member))]`. They're applied only through `Patcher` (no `PatchAll`), so each class fails in isolation. A patch class must not be needed for unrelated patch classes to work.
+- **Postfix by default.** A skipping prefix (`return false`) only when replacing behaviour, with a comment saying why. Transpilers only as a last resort, and they must verify the IL pattern and leave the method untouched if it doesn't match.
+- **Thin, guarded patches.** Check that merc mode is active first, so vanilla play is unaffected, then delegate to a service. Exceptions in a patch propagate into game code: catch, log and fall through to vanilla behaviour.
+- **Private members** through the publicizer (`__instance._field`), not reflection. `AccessTools` only for what the publicizer can't reach (compiler-generated or generic members).
+- **Startup self-check.** Every patched method and publicized member the mod relies on is verified at load; a missing one disables the dependent feature and is logged.
+- **Unity objects:** compare with `== null` (Unity's overloaded null check), never `is null` or `?.`/`??` on `UnityEngine.Object`.
+- **Config** via `Config.Bind` (BepInEx config file). **Logging** via the Core `ILogger` adapter over `ManualLogSource`, not `Debug.Log`.
+
+## Repository hygiene
+Applies to code, docs, comments, commit messages, issues, PRs and release notes.
+- **No secrets:** tokens, keys or credentials, not even in examples.
+- **No machine-specific details:** no absolute local paths, host names or IPs. Use placeholders (`<game>`, `%USERPROFILE%`, `$(MECHHAVOC_DIR)`); local configuration lives in gitignored files such as `Directory.Build.user.props`.
+- **No generated or local artefacts:** logs, save files, crash dumps, scratch files.
+- **No game IP:** decompiled code, extracted assets or bulk string dumps. Class/member names and short descriptions in docs are fine.
+- Review the staged diff against these rules before committing.
+
+## Key game facts (details in docs/plan)
+- Persistence: `DocumentSerializer.GetPath()` → `Saves/Save1` (hard-coded); Newtonsoft JSON documents.
+- Flow events: `SceneLoadManager.OnMissionSceneLoaded/OnExitMission`, `MissionHandler.OnMissionCompleted`, `PlayerExitHandler.OnMissionFinish/OnMissionFailed`, `PlayerHealthManager.OnPlayerDeath`, `P_VehicleSpawner.OnPlayerSpawned/OnPlayerLoadoutSpawned`, `RewardData.OnReward`.
+- Damage: `HitHandler` routes to `UnitComponent` ("Damage 2.0") if present, else to pooled `HealthHandler`. The player currently uses the pooled path.
+- Player prefabs read global static input (`PlayerInputController.OnMove/OnShoot`) and aim at the `"Pointer"`-tagged object; `P_MoveController.MoveVector/Target` are public. Enemy detection is layer-based (layer 6 = player side).
+- Missions: `MissionHandler` activates only when `MissionsData.SelectedMission` is its serialized `_missionData`, so contracts mutate and restore template `MissionData`.

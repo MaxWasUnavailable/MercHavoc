@@ -1,0 +1,31 @@
+# Build output
+bin/
+obj/
+artifacts/
+*.binlog
+
+# IDE (machine-specific; may contain local paths)
+.idea/
+.vs/
+.vscode/
+*.user
+*.DotSettings.user
+*.sln.iml
+
+# Local machine config (game paths)
+Directory.Build.user.props
+
+# Decompiled game source: reference only, never commit (copyrighted)
+.decomp/
+.decomp-*/
+
+# Test results
+TestResults/
+coverage*.xml
+
+# Agent tooling (local settings, worktrees)
+.claude/
+
+# Game logs, saves and dumps: may contain machine paths or personal data
+*.log
+*.dmp

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MercHavoc Plan</title>
+<style>
+:root{
+  --bg:#f4f2ee; --surface:#ffffff; --surface-2:#ebe7df; --ink:#1d1f22; --muted:#5d6168;
+  --line:#d6d0c4; --accent:#c25a00; --accent-soft:#f6e3d1;
+  --s:#2f7d4f; --s-bg:#dcefe3; --m:#a26a00; --m-bg:#f5e8c8; --l:#b3261e; --l-bg:#f6dad7;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --sans:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121417; --surface:#1a1d21; --surface-2:#22262b; --ink:#e7e4de; --muted:#9aa0a8;
+    --line:#30353c; --accent:#ff9a3d; --accent-soft:#3a2614;
+    --s:#6fcf97; --s-bg:#1b3326; --m:#f2c14e; --m-bg:#3a2f12; --l:#ff7b72; --l-bg:#3d1c1a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121417; --surface:#1a1d21; --surface-2:#22262b; --ink:#e7e4de; --muted:#9aa0a8;
+  --line:#30353c; --accent:#ff9a3d; --accent-soft:#3a2614;
+  --s:#6fcf97; --s-bg:#1b3326; --m:#f2c14e; --m-bg:#3a2f12; --l:#ff7b72; --l-bg:#3d1c1a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:1080px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:6px 0 12px;letter-spacing:-.01em}
+h2{font-size:20px;margin:48px 0 14px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:10px;height:10px;background:var(--accent);display:inline-block}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 12px}
+a{color:var(--accent)}
+.kicker{font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--muted);max-width:760px}
+.verdict{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:18px 20px;margin:24px 0}
+.verdict strong{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.stat{background:var(--surface);border:1px solid var(--line);padding:12px 14px}
+.stat b{display:block;font:600 18px var(--mono)}
+.stat span{font-size:13px;color:var(--muted)}
+.loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.node{background:var(--surface);border:1px solid var(--line);padding:10px 12px;font-size:14px;min-width:120px}
+.node small{display:block;color:var(--muted);font-size:12px}
+.arrow{color:var(--accent);font:600 18px var(--mono)}
+.layers{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:180px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);padding:12px 14px}
+.layer .name{font:600 13px var(--mono);color:var(--accent)}
+.layer p{margin:0;font-size:14px}
+@media (max-width:640px){.layer{grid-template-columns:1fr;gap:4px}}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.phase{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column}
+.phase .tag{font:600 12px var(--mono);color:var(--accent)}
+.phase ul{margin:8px 0 10px;padding-left:18px;font-size:14px}
+.phase .exit{margin-top:auto;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font:600 12px var(--mono);padding:2px 8px;border-radius:2px;white-space:nowrap}
+.S{color:var(--s);background:var(--s-bg)} .M{color:var(--m);background:var(--m-bg)} .L{color:var(--l);background:var(--l-bg)}
+.note{background:var(--accent-soft);border:1px solid var(--line);padding:14px 16px;font-size:14px}
+.note h3{margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);padding:14px 16px;font-size:14px}
+.card ol,.card ul{margin:6px 0 0;padding-left:18px}
+code{font:13px var(--mono);background:var(--surface-2);padding:1px 5px}
+footer{margin-top:56px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">BepInEx 5 mod · plan v2 · 2026-11-15</div>
+  <h1>MercHavoc</h1>
+  <p class="lede">A separate mercenary-company game mode for MechHavoc: contracts, owned unit instances with per-section damage, permadeath and salvage-built chassis, markets, reputation, and AI lancemates with pilots.</p>
+
+  <div class="verdict">
+    <strong>Verdict: feasible.</strong> The game is Mono, single-player and driven by ScriptableObjects and static events, so it's easy to hook. It already ships a component damage system ("Damage 2.0") that enemies use and player mechs don't, which makes per-section player damage much more reachable than first thought.
+    The two big unknowns, each with a spike scheduled first: <strong>isolating player vehicle prefabs for AI control</strong> (they listen to global static input) and <strong>section damage balance</strong>. Vanilla progression is switched off entirely; vanilla UI pieces are reused.
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>Unity 6000.0.59</b><span>Mono backend</span></div>
+    <div class="stat"><b>~20k LOC</b><span>game code</span></div>
+    <div class="stat"><b>25 maps</b><span>6 regions on the strategic map</span></div>
+    <div class="stat"><b>Damage 2.0</b><span>UnitComponent path exists in HitHandler</span></div>
+    <div class="stat"><b>Save slots</b><span>own root, vanilla untouched</span></div>
+  </div>
+
+  <h2>Core loop</h2>
+  <div class="loop">
+    <div class="node">Contract board<small>strategic map regions</small></div><span class="arrow">→</span>
+    <div class="node">Negotiate<small>pay ↔ salvage share</small></div><span class="arrow">→</span>
+    <div class="node">Lance &amp; pilots<small>ready instances, fitted from stock</small></div><span class="arrow">→</span>
+    <div class="node">Mission<small>section damage, AI lancemates</small></div><span class="arrow">→</span>
+    <div class="node">Debrief<small>pay, losses, salvage picks</small></div><span class="arrow">→</span>
+    <div class="node">Hub time<small>repairs, assembly, market, upkeep</small></div><span class="arrow">↺</span>
+  </div>
+
+  <h2>Architecture</h2>
+  <div class="layers">
+    <div class="layer"><div class="name">MercHavoc.Core</div><p>netstandard2.1, no engine refs. Company, units, stock, contracts, economy, repair and loss rules, reputation, pilots, calendar. TDD with NUnit + FluentAssertions.</p></div>
+    <div class="layer"><div class="name">MercHavoc.Plugin</div><p>BepInEx entry, per-class Harmony patching, adapters from game events to domain commands, save redirection, section damage attachment, AI driver, UI.</p></div>
+    <div class="layer"><div class="name">Debug channel</div><p>Command file: dump-state/vehicles/items/enemies/map, screenshot, goto, damage, finish/fail mission, spawn-ally, advance-days. How the agent verifies in-game.</p></div>
+    <div class="layer"><div class="name">Data files</div><p>Section maps per chassis, price table, loot tables, employers, contract templates. Balance without rebuilding.</p></div>
+  </div>
+
+  <h2>Roadmap</h2>
+  <div class="phases">
+    <div class="phase"><span class="tag">P0 · Foundation</span><h3>Boot &amp; harness</h3>
+      <ul><li>BepInEx smoke test on Unity 6</li><li>Debug channel, dumps, screenshots</li><li>Startup self-check</li><li>Save root redirect, merc-mode boot, vanilla progression off</li></ul>
+      <div class="exit">Exit: agent can drive the game unattended; Save1 untouched.</div></div>
+    <div class="phase"><span class="tag">P1 · Loop</span><h3>Company &amp; contracts</h3>
+      <ul><li>Company slots, currency, ledger, calendar</li><li>Unit instances + stock in the builder</li><li>Contract generator (template + overrides)</li><li>Pooled damage persistence (interim)</li><li>IMGUI hub</li></ul>
+      <div class="exit">Exit: playable contract chain. Maintainer playtest.</div></div>
+    <div class="phase"><span class="tag">P2 · Sections</span><h3>Component damage</h3>
+      <ul><li>Spike: UnitComponents on a player walker</li><li>Section maps from dump-vehicles</li><li>Weapon/locomotion effects, shield pre-layer, HUD paper-doll</li><li>Per-section repair</li></ul>
+      <div class="exit">Exit: lose an arm, lose its guns, repair it in the hub.</div></div>
+    <div class="phase"><span class="tag">P3 · Economy</span><h3>Salvage, loss, market, rep</h3>
+      <ul><li>Permadeath + recovery roll</li><li>Salvage pieces → stripped chassis</li><li>Loot tables, salvage picks</li><li>Regional markets, employers &amp; rep</li></ul>
+      <div class="exit">Exit: a 3-month company run where money and losses matter.</div></div>
+    <div class="phase"><span class="tag">P4 · Lance</span><h3>AI units &amp; pilots</h3>
+      <ul><li>Spike: AI-driven player prefab, input/event isolation</li><li>Lancemates with simple orders</li><li>Player-type enemies (layer remap)</li><li>Pilots: skills, injuries, XP</li></ul>
+      <div class="exit">Exit: fight alongside your own lance against enemy lances.</div></div>
+    <div class="phase"><span class="tag">P5 · Polish</span><h3>Native UI</h3>
+      <ul><li>Cloned vanilla panels: tabs, top bar, strategic map, item cards</li><li>Gamepad navigation</li></ul>
+      <div class="exit">Exit: looks like part of the game.</div></div>
+    <div class="phase"><span class="tag">Spike · anytime after P1</span><h3>Procedural maps</h3>
+      <ul><li>dump-map</li><li>Generated arena in a shell scene, A* rescan</li><li>Estimate shell / chunk-remix / light randomisation</li></ul>
+      <div class="exit">Exit: an effort estimate backed by a working prototype.</div></div>
+  </div>
+
+  <h2>Feature breakdown</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Area</th><th>Size</th><th>Key finding</th><th>Phase</th></tr></thead>
+    <tbody>
+      <tr><td><a href="00-foundation.md">00 Foundation</a></td><td><span class="pill S">S–M</span></td><td>Core/Plugin/Tests split, publicized game references, per-class patching.</td><td>P0</td></tr>
+      <tr><td><a href="01-merc-mode-company-saves.md">01 Merc mode &amp; saves</a></td><td><span class="pill M">M</span></td><td>Redirect <code>DocumentSerializer.GetPath</code> per slot; neutralise unlocks, research and resources.</td><td>P0–P1</td></tr>
+      <tr><td><a href="02-ownership-and-inventory.md">02 Ownership</a></td><td><span class="pill M">M–L</span></td><td>Builder reads <code>ItemsData.UnlockedItems</code>; one global <code>PlayerLoadoutData</code>, so instances swap their loadout in and out.</td><td>P1</td></tr>
+      <tr><td><a href="03-component-damage.md">03 Component damage</a></td><td><span class="pill L">L</span></td><td><code>HitHandler</code> already prefers <code>UnitComponent</code>; player weapons need a custom mount handler.</td><td>P2</td></tr>
+      <tr><td><a href="04-repair-loss-salvage-assembly.md">04 Repair &amp; loss</a></td><td><span class="pill M">M</span></td><td>Permadeath with recovery roll; N pieces build a stripped chassis.</td><td>P1–P3</td></tr>
+      <tr><td><a href="05-contracts.md">05 Contracts</a></td><td><span class="pill M">M</span></td><td>Mutate/restore template <code>MissionData</code>; runtime enemy lists; threat escalates over time.</td><td>P1/P3</td></tr>
+      <tr><td><a href="06-procedural-maps.md">06 Procedural maps</a></td><td><span class="pill M">spike</span></td><td>Runtime-mutable Tilemaps, runtime minimap/shadows, A* rescan possible.</td><td>spike</td></tr>
+      <tr><td><a href="07-reputation.md">07 Reputation</a></td><td><span class="pill S">S</span></td><td>No factions in code; employers are mod-defined.</td><td>P3</td></tr>
+      <tr><td><a href="08-salvage.md">08 Salvage</a></td><td><span class="pill M">M</span></td><td>Machine enemies; player-type enemies drop their real loadout.</td><td>P3</td></tr>
+      <tr><td><a href="09-market.md">09 Market</a></td><td><span class="pill S">S</span></td><td>No prices; derive from research data once.</td><td>P3</td></tr>
+      <tr><td><a href="10-lance-ai-and-pilots.md">10 Lance AI &amp; pilots</a></td><td><span class="pill L">L</span></td><td>Prefabs listen to static input and the "Pointer" tag; <code>P_MoveController.MoveVector/Target</code> are public; enemy detection is layer-based.</td><td>P4</td></tr>
+      <tr><td><a href="11-ui.md">11 UI</a></td><td><span class="pill L">L</span></td><td>Reuse the tab header, top bar, strategic map and item cards; IMGUI first.</td><td>P1→P5</td></tr>
+      <tr><td><a href="12-risks-and-maintenance.md">12 Risks</a></td><td>—</td><td>Game updates, AI isolation, section balance.</td><td>ongoing</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Open questions</h2>
+  <div class="card"><ul>
+    <li><b>Currency &amp; terminology:</b> distinct from BattleTech/MechWarrior. Name TBD.</li>
+    <li><b>Employers:</b> check in-game lore first.</li>
+    <li><b>Entry:</b> separate main-menu entry, or does the mod own the menu?</li>
+    <li><b>New-company setup:</b> starting funds, starter units, difficulty presets.</li>
+  </ul></div>
+
+  <footer>Decisions: <a href="../decisions.md">docs/decisions.md</a>. Based on a decompile of game build-guid 3750163f58d0481eb12aa4bc14787a7f.</footer>
+</main>
+</body>
+</html>

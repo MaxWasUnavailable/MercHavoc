@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- MechHavoc install root (folder containing MechHavoc.exe). -->
+    <MECHHAVOC_DIR>C:\Path\To\steamapps\common\MechHavoc</MECHHAVOC_DIR>
+  </PropertyGroup>
+</Project>

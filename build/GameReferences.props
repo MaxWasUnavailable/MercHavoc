@@ -1,0 +1,20 @@
+<Project>
+  <!-- MechHavoc assemblies. Publicized so private game state (e.g. HealthHandler._currentHealth) is accessible. -->
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(MECHHAVOC_MANAGED)\Assembly-CSharp.dll" Private="False" Publicize="True"/>
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(MECHHAVOC_MANAGED)\Assembly-CSharp-firstpass.dll" Private="False" Publicize="True"/>
+    <Reference Include="UnityEngine" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.dll" Private="False"/>
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.CoreModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.IMGUIModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.InputLegacyModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.Physics2DModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.Physics2DModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.ScreenCaptureModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.TilemapModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TilemapModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.UI" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UI.dll" Private="False"/>
+    <Reference Include="Unity.InputSystem" HintPath="$(MECHHAVOC_MANAGED)\Unity.InputSystem.dll" Private="False"/>
+    <Reference Include="Unity.TextMeshPro" HintPath="$(MECHHAVOC_MANAGED)\Unity.TextMeshPro.dll" Private="False"/>
+    <Reference Include="Unity.Localization" HintPath="$(MECHHAVOC_MANAGED)\Unity.Localization.dll" Private="False"/>
+    <Reference Include="AstarPathfindingProject" HintPath="$(MECHHAVOC_MANAGED)\AstarPathfindingProject.dll" Private="False"/>
+    <Reference Include="Newtonsoft.Json" HintPath="$(MECHHAVOC_MANAGED)\Newtonsoft.Json.dll" Private="False"/>
+  </ItemGroup>
+</Project>
