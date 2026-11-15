@@ -38,7 +38,7 @@ Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%
 - Domain logic goes in Core and is written test-first. The plugin layer stays thin: adapters between game and domain types, patches, UI.
 - Keep tests lean: cover the primary success and failure scenarios, share fixtures and builders where they help, and skip edge cases a player can't actually reach.
 - The maintainer playtests; the agent verifies with unit tests, the debug channel, logs and screenshots.
-- Agents share one game install: build with `-p:DeployToGame=false`, and run in-game checks only between `tools/game.ps1 start` and `stop`. The script holds a lock across worktrees, deploys, launches, and refuses to touch a game started outside it.
+- Agents share one game install: build and test with `-p:DeployToGame=false`, and run in-game checks only between `tools/game.ps1 start` and `stop`. The script holds a lock across worktrees, deploys, launches, and refuses to touch a game started outside it.
 - Changing the game install (installing or updating BepInEx, editing its config) needs the maintainer's go-ahead. Back up `Saves/` before the mod first runs against a new game build.
 - Never write into `Saves/Save1`. Merc mode uses its own save root.
 - Terminology must stay distinct from established IP (e.g. BattleTech/MechWarrior: no C-Bills, MRB, etc.)

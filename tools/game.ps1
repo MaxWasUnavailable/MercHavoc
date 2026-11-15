@@ -4,9 +4,11 @@
 #   pwsh tools/game.ps1 start -Owner T-003 [-TimeoutMinutes 30]   # wait for the lock, deploy, launch, wait for BepInEx
 #   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the game, release the lock
 #   pwsh tools/game.ps1 status
+#   pwsh tools/game.ps1 send -Line "dump-state"                   # run a debug channel command and print its result
 param(
-    [Parameter(Mandatory)][ValidateSet('start', 'stop', 'status')][string]$Command,
+    [Parameter(Mandatory)][ValidateSet('start', 'stop', 'status', 'send')][string]$Command,
     [string]$Owner,
+    [string]$Line,
     [int]$TimeoutMinutes = 30,
     [int]$StaleMinutes = 45
 )
@@ -88,6 +90,22 @@ switch ($Command) {
             Stop-Game
             Remove-Item $lock -Recurse -Force
             throw
+        }
+    }
+    'send' {
+        if (-not $Line) { throw '-Line is required.' }
+        if (-not (Get-Game)) { throw 'The game is not running.' }
+        $channel = Join-Path (Get-GameDir) 'BepInEx\config\MercHavoc'
+        $responses = Join-Path $channel 'responses.txt'
+        $before = if (Test-Path $responses) { (Get-Content $responses).Count } else { 0 }
+        Add-Content (Join-Path $channel 'commands.txt') $Line
+        $deadline = (Get-Date).AddSeconds(15)
+        while ($true) {
+            $lines = if (Test-Path $responses) { @(Get-Content $responses) } else { @() }
+            $new = $lines | Select-Object -Skip $before
+            if ($new | Where-Object { $_ -match '^(OK|ERROR): ' }) { $new; break }
+            if ((Get-Date) -gt $deadline) { throw 'No response within 15 seconds; is the command channel enabled?' }
+            Start-Sleep -Milliseconds 250
         }
     }
     'stop' {

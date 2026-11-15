@@ -22,6 +22,7 @@ internal sealed class CommandChannel : MonoBehaviour
         var host = new GameObject("MercHavoc.DevTools.CommandChannel") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
         host.AddComponent<CommandChannel>()._logger = logger;
+        File.WriteAllText(DevToolsPaths.ResponseFile, $"# Session started {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n");
     }
 
     private void Update()
@@ -42,8 +43,8 @@ internal sealed class CommandChannel : MonoBehaviour
     }
 
     /// <summary>
-    ///     Moves the command file aside before reading it, so every line runs once and lines appended meanwhile land in a
-    ///     new file. Returns nothing while a writer still holds the file.
+    ///     Moves the command file aside before reading it, so every line runs at most once and lines appended meanwhile
+    ///     land in a new file. Returns nothing while a writer still holds the file.
     /// </summary>
     private static string[] TakeCommands()
     {
@@ -81,6 +82,13 @@ internal sealed class CommandChannel : MonoBehaviour
         else
             _logger.Warn(entry);
 
-        File.AppendAllText(DevToolsPaths.ResponseFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {entry}\n");
+        try
+        {
+            File.AppendAllText(DevToolsPaths.ResponseFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {entry}\n");
+        }
+        catch (IOException e)
+        {
+            _logger.Warn($"Could not write the response for '{line}': {e.Message}");
+        }
     }
 }

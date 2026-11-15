@@ -11,7 +11,7 @@ internal static class DevToolsPaths
     /// <summary>Commands to run, one per line; the channel takes the file and deletes it.</summary>
     public static string CommandFile { get; } = Path.Combine(Root, "commands.txt");
 
-    /// <summary>Append-only log of commands and their results.</summary>
+    /// <summary>Commands and their results for the current game session; reset when the channel starts.</summary>
     public static string ResponseFile { get; } = Path.Combine(Root, "responses.txt");
 
     public static string ScreenshotDirectory { get; } = Path.Combine(Root, "screenshots");

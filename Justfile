@@ -14,7 +14,7 @@ build-only:
 
 # Run the unit tests
 test:
-    dotnet test
+    dotnet test -p:DeployToGame=false
 
 # Decompile the game into .decomp/ (keeps the previous output for diffing)
 decompile:
@@ -27,6 +27,10 @@ game-start owner="maintainer":
 # Stop the game and release the session lock
 game-stop owner="maintainer":
     pwsh tools/game.ps1 stop -Owner {{owner}}
+
+# Run a debug channel command in the running game and print its result
+cmd line:
+    pwsh tools/game.ps1 send -Line "{{line}}"
 
 # Show the session lock and whether the game is running
 game-status:
