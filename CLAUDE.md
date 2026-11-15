@@ -32,7 +32,7 @@ dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
 ```
 Debug channel (while the game runs): append command lines to `<game>\BepInEx\config\MercHavoc\commands.txt`; results go to `responses.txt` next to it and the BepInEx log, screenshots to `screenshots\`. `help` lists the commands. A new command is a class implementing `ICommand` in a plugin that calls `CommandRegistry.RegisterAll`. Commands in one batch run in the same frame, so send `screenshot` after a `goto` in a later write.
-Agent sessions run with DevTools, which suppresses the game's Steam stat increments (config `[Steam] SuppressStats`, default on; `dump-state` shows `steam-stats-suppressed`). Content dumps need a scene: items and vehicles from `MainGameMenu`, enemies from any mission scene.
+Agent sessions run with DevTools, which suppresses the game's Steam stat increments (config `[Steam] SuppressStats`, default on; `dump-state` shows `steam-stats-suppressed`) and keeps the game running while unfocused (`[Session] RunInBackground`, default on; otherwise scene loads stall). Content dumps need a scene: items and vehicles from `MainGameMenu`, enemies from any mission scene.
 Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%\AppData\LocalLow\MidDevelopment\MechHavoc\`; the BepInEx log is `<game>\BepInEx\LogOutput.log`.
 
 ## Way of working
