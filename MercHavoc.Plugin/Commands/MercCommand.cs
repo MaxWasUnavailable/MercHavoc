@@ -15,7 +15,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage => "slots | new <name> | continue <slot> | delete <slot> | title | picker [open|close]";
 
-    public string Description => "Lists, founds, continues or deletes company slots, returns to the title screen, or shows the slot picker.";
+    public string Description => "Lists, founds, continues or deletes outfit slots, returns to the title screen, or shows the slot picker.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -30,11 +30,12 @@ internal sealed class MercCommand : ICommand
                         ? "No slots"
                         : string.Join("\n", slots.Select(s => $"{s.Id} | {s.Metadata.Name} | last played {s.Metadata.LastPlayedUtc:u}"));
                 case "new":
-                    SessionFlow.NewCompany(string.Join(" ", args.Skip(1)));
-                    return $"Founded '{SessionFlow.CompanyName}' (slot {MercMode.State.Slot}); loading";
+                    var founded = SessionFlow.NewOutfit(string.Join(" ", args.Skip(1)));
+                    return $"Founded outfit '{founded.Metadata.Name}' (slot {founded.Id}); loading";
                 case "continue":
-                    SessionFlow.Continue(SlotArgument(args));
-                    return $"Continuing slot {MercMode.State.Slot}; loading";
+                    var continued = SlotArgument(args);
+                    SessionFlow.Continue(continued);
+                    return $"Continuing slot {continued}; loading";
                 case "delete":
                     var slot = SlotArgument(args);
                     SessionFlow.Delete(slot);

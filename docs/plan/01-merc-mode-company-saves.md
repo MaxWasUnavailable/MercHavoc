@@ -31,7 +31,7 @@ Calendar + ITickable (RepairQueue, Market, ContractBoard, Upkeep)
 ## Hooks
 - Prefix `DocumentSerializer.GetPath` (publicized private).
 - `SceneLoadManager.OnExitMission` → apply the contract outcome, then save.
-- Entry: a cloned title-screen button opens the slot picker; a slot starts through the title's own Continue loader (`OpeningScreenButtonPanel.loader`), so the managers load from the slot root. A new company is founded through the same loader, not `PlayerManagerLoaderScreen_NewGame`.
+- Entry: a cloned title-screen button opens the slot picker; a slot starts through the title's own Continue loader (`OpeningScreenButtonPanel.loader`), and merc mode is entered when its first scene (`LoadingScene`) has loaded, before the managers exist, so they load from the slot root; if entering fails, the load is cancelled and the game returns to the title. A new outfit is founded through the same loader, not `PlayerManagerLoaderScreen_NewGame`.
 - Back to the title: deactivate and destroy `_Managers`, leave merc mode, load `OpeningScreen`, then destroy the reloaded duplicate `_OpeningManagers` before it starts.
 
 ## Verification

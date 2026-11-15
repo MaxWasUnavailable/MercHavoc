@@ -3,7 +3,7 @@ using System;
 namespace MercHavoc.Core.Saves;
 
 /// <summary>
-///     The slot picker's view of a company slot, stored as <c>slot.json</c> in the slot's folder.
+///     The slot picker's view of an outfit slot, stored as <c>slot.json</c> in the slot's folder.
 /// </summary>
 public sealed class SlotMetadata
 {
@@ -13,7 +13,7 @@ public sealed class SlotMetadata
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-    /// <summary>The company's display name.</summary>
+    /// <summary>The outfit's display name.</summary>
     public string Name { get; set; } = "";
 
     /// <summary>When the slot was created (UTC).</summary>

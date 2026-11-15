@@ -6,12 +6,12 @@ using System.Text.RegularExpressions;
 namespace MercHavoc.Core.Saves;
 
 /// <summary>
-///     Identifies a company save slot. The id doubles as the slot's folder name, so it is limited to letters,
+///     Identifies an outfit save slot. The id doubles as the slot's folder name, so it is limited to letters,
 ///     digits, '-' and '_', and can't be a Windows device name.
 /// </summary>
 public sealed record SlotId
 {
-    private const string FallbackId = "company";
+    private const string FallbackId = "outfit";
 
     private static readonly Regex ValidId = new(@"^[A-Za-z0-9_-]{1,64}\z");
     private static readonly Regex ReservedName = new(@"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z", RegexOptions.IgnoreCase);
@@ -30,17 +30,17 @@ public sealed record SlotId
     }
 
     /// <summary>
-    ///     Derives a new slot id from a company name: ASCII letters and digits joined by '-', with a numeric suffix
+    ///     Derives a new slot id from an outfit name: ASCII letters and digits joined by '-', with a numeric suffix
     ///     when the id is already in <paramref name="taken" />. Folder names compare case-insensitively.
     /// </summary>
-    public static SlotId ForName(CompanyName name, IEnumerable<SlotId> taken)
+    public static SlotId ForName(OutfitName name, IEnumerable<SlotId> taken)
     {
         var takenIds = new HashSet<string>(taken.Select(id => id.Value), StringComparer.OrdinalIgnoreCase);
         var stem = IdUnsafeRun.Replace(name.Value, "-").Trim('-');
         if (stem.Length == 0)
             stem = FallbackId;
-        if (stem.Length > CompanyName.MaxLength)
-            stem = stem.Substring(0, CompanyName.MaxLength).TrimEnd('-');
+        if (stem.Length > OutfitName.MaxLength)
+            stem = stem.Substring(0, OutfitName.MaxLength).TrimEnd('-');
 
         var candidate = stem;
         SlotId? slot;

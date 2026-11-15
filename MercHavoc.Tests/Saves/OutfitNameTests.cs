@@ -3,12 +3,12 @@ using MercHavoc.Core.Saves;
 
 namespace MercHavoc.Tests.Saves;
 
-public class CompanyNameTests
+public class OutfitNameTests
 {
     [Test]
     public void TryParse_TrimsAndCollapsesWhitespace()
     {
-        CompanyName.TryParse("  Iron   Wolves ", out var name).Should().BeTrue();
+        OutfitName.TryParse("  Iron   Wolves ", out var name).Should().BeTrue();
         name!.Value.Should().Be("Iron Wolves");
     }
 
@@ -17,7 +17,7 @@ public class CompanyNameTests
     [TestCase("A name that is far too long to fit in the slot picker list")]
     public void TryParse_RejectsEmptyOrOverlongNames(string? value)
     {
-        CompanyName.TryParse(value, out var name).Should().BeFalse();
+        OutfitName.TryParse(value, out var name).Should().BeFalse();
         name.Should().BeNull();
     }
 }

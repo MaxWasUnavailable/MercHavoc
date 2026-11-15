@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Merc-mode save root: while merc mode is active, the game's documents are read and written under `Saves/MercHavoc/<slot>/` instead of the vanilla save. The `Development.ForceMercModeSlot` config entry starts the game in merc mode for a slot (development aid; empty by default).
 - Startup self-check: each plugin verifies the game members its features patch or use, logs a report with the game build, and disables only the features whose members are missing. Merc mode stays unavailable if the save root redirect fails the check.
 - Vanilla progression is off in merc mode: the vehicle builder lists every item, every mission is selectable, missions award no vanilla resources, and the Tech Tree and Engineering tabs and the resource bar are hidden. Debug commands `merc-progression` and `merc-mission` show this state and drive a mission through the game's flow.
-- Merc-mode entry: a "Mercenaries" button on the title screen opens a company picker to found, continue or delete company slots. The main game menu gets a "Title screen" button that returns to the title, leaving merc mode, so you can switch between companies and the regular game without restarting. The `merc` debug command drives the same flow.
+- Merc-mode entry: a "Mercenaries" button on the title screen opens an outfit picker to found, continue or delete outfits. The main game menu gets a "Title screen" button that returns to the title, leaving merc mode, so you can switch between outfits and the regular game without restarting. The `merc` debug command drives the same flow.
 
 ### Supported game build
 

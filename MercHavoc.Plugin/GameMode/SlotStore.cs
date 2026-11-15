@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 
 namespace MercHavoc.Plugin.GameMode;
 
-/// <summary>A company slot as listed by the slot picker.</summary>
+/// <summary>An outfit slot as listed by the slot picker.</summary>
 internal sealed class Slot(SlotId id, SlotMetadata metadata)
 {
     public SlotId Id { get; } = id;
@@ -17,7 +17,7 @@ internal sealed class Slot(SlotId id, SlotMetadata metadata)
 }
 
 /// <summary>
-///     Company slots on disk: one folder per slot under <c>Saves/MercHavoc</c>, each with a <c>slot.json</c>
+///     Outfit slots on disk: one folder per slot under <c>Saves/MercHavoc</c>, each with a <c>slot.json</c>
 ///     metadata document next to the game's own documents.
 /// </summary>
 internal sealed class SlotStore(string slotsRoot, ILogger logger)
@@ -39,8 +39,8 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
             .ToList();
     }
 
-    /// <summary>Creates a slot for a new company, with an id derived from its name.</summary>
-    public Slot Create(CompanyName name)
+    /// <summary>Creates a slot for a new outfit, with an id derived from its name.</summary>
+    public Slot Create(OutfitName name)
     {
         var id = SlotId.ForName(name, List().Select(slot => slot.Id));
         var now = DateTime.UtcNow;
@@ -58,12 +58,15 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
         WriteMetadata(id, metadata);
     }
 
-    /// <summary>Deletes the slot's folder with everything in it.</summary>
-    public void Delete(SlotId id)
+    /// <summary>Deletes the slot's folder with everything in it; returns false if there is no such slot.</summary>
+    public bool Delete(SlotId id)
     {
         var path = SlotPath(id);
-        if (Directory.Exists(path))
-            Directory.Delete(path, true);
+        if (!Directory.Exists(path))
+            return false;
+
+        Directory.Delete(path, true);
+        return true;
     }
 
     private string SlotPath(SlotId id) => Path.Combine(slotsRoot, id.Value);

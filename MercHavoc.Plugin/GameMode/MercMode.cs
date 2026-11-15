@@ -25,6 +25,9 @@ public static class MercMode
     /// <summary>The current merc-mode state.</summary>
     public static MercModeState State { get; } = new();
 
+    /// <summary>True if merc mode can be entered at all, i.e. the save root redirect is applied.</summary>
+    public static bool IsAvailable => _saveRedirectApplied;
+
     internal static void Initialize(ILogger logger, bool saveRedirectApplied)
     {
         _logger = logger;

@@ -28,7 +28,7 @@ public class SlotIdTests
     }
 
     [Test]
-    public void ForName_DerivesAFolderSafeIdFromTheCompanyName()
+    public void ForName_DerivesAFolderSafeIdFromTheOutfitName()
     {
         SlotId.ForName(Name("Iron Wolves #2!"), []).Value.Should().Be("Iron-Wolves-2");
     }
@@ -43,14 +43,14 @@ public class SlotIdTests
 
     [TestCase("ÆØÅ")]
     [TestCase("Con")]
-    public void ForName_FallsBackToAValidIdWhenTheNameYieldsNone(string companyName)
+    public void ForName_FallsBackToAValidIdWhenTheNameYieldsNone(string outfitName)
     {
-        SlotId.TryParse(SlotId.ForName(Name(companyName), []).Value, out _).Should().BeTrue();
+        SlotId.TryParse(SlotId.ForName(Name(outfitName), []).Value, out _).Should().BeTrue();
     }
 
-    private static CompanyName Name(string value)
+    private static OutfitName Name(string value)
     {
-        CompanyName.TryParse(value, out var name).Should().BeTrue();
+        OutfitName.TryParse(value, out var name).Should().BeTrue();
         return name!;
     }
 

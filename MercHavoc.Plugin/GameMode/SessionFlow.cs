@@ -10,9 +10,11 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
-///     Moves between the title screen and a company or vanilla session. A session starts from the title screen through
-///     the game's own Continue loader, so the data managers load from whichever save root is active. Returning to the
-///     title tears the managers down and leaves merc mode, so the next session loads them afresh.
+///     Moves between the title screen and an outfit or vanilla session. A session starts from the title screen through
+///     the game's own Continue loader, which shows the loading scene before the scene that creates the data managers.
+///     Merc mode is entered once that load is under way, before any manager exists, and the load is turned back to the
+///     title if it can't be. Returning to the title tears the managers down and leaves merc mode, so the next session
+///     loads them afresh.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class SessionFlow
@@ -23,9 +25,10 @@ internal static class SessionFlow
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
     private static GameObject? _openingManagersToKeep;
+    private static Slot? _pendingSlot;
 
-    /// <summary>The active company's name, or null in vanilla mode.</summary>
-    public static string? CompanyName { get; private set; }
+    /// <summary>The active outfit's name, or null in vanilla mode.</summary>
+    public static string? ActiveOutfitName { get; private set; }
 
     public static bool OnTitleScreen => SceneManager.GetActiveScene().name == TitleScene;
 
@@ -40,54 +43,58 @@ internal static class SessionFlow
 
     public static IReadOnlyList<Slot> Slots() => _store.List();
 
-    /// <summary>Creates a company slot and starts it.</summary>
-    public static void NewCompany(string name)
+    /// <summary>Creates an outfit slot and starts it.</summary>
+    public static Slot NewOutfit(string name)
     {
         RequireSessionStartable();
-        if (!Core.Saves.CompanyName.TryParse(name, out var companyName))
-            throw new InvalidOperationException($"Enter a company name of 1 to {Core.Saves.CompanyName.MaxLength} characters.");
+        if (!OutfitName.TryParse(name, out var outfitName))
+            throw new InvalidOperationException($"Enter an outfit name of 1 to {OutfitName.MaxLength} characters.");
 
-        var slot = _store.Create(companyName!);
-        _logger.Info($"Created company '{slot.Metadata.Name}' in slot '{slot.Id}'");
+        var slot = _store.Create(outfitName!);
+        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}'");
         Continue(slot.Id);
+        return slot;
     }
 
-    /// <summary>Enters merc mode for <paramref name="slotId" /> and loads the game's data from that slot.</summary>
+    /// <summary>
+    ///     Starts the title screen's Continue load for <paramref name="slotId" />; merc mode is entered once the load is
+    ///     under way.
+    /// </summary>
     public static void Continue(SlotId slotId)
     {
         RequireSessionStartable();
+        if (!MercMode.IsAvailable)
+            throw new InvalidOperationException("Merc mode is unavailable; see the log.");
         var slot = _store.List().FirstOrDefault(s => s.Id == slotId)
-                   ?? throw new InvalidOperationException($"There is no company slot '{slotId}'.");
+                   ?? throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
         var loader = TitleContinueLoader()
                      ?? throw new InvalidOperationException("The title screen's Continue loader was not found.");
 
-        if (!MercMode.TryEnter(slotId.Value))
-            throw new InvalidOperationException("Merc mode could not be entered; see the log.");
-
-        CompanyName = slot.Metadata.Name;
+        _pendingSlot = slot;
         try
         {
-            _store.MarkPlayed(slotId);
+            loader.LoadScene();
         }
-        catch (Exception e)
+        catch
         {
-            _logger.Warn($"Could not update slot '{slotId}' metadata: {e.Message}");
+            _pendingSlot = null;
+            throw;
         }
 
-        _logger.Info($"Starting company '{CompanyName}'");
-        loader.LoadScene();
+        _logger.Info($"Loading outfit '{slot.Metadata.Name}'");
     }
 
-    /// <summary>Deletes a company slot. The active slot can't be deleted.</summary>
+    /// <summary>Deletes an outfit slot. The active slot can't be deleted.</summary>
     public static void Delete(SlotId slotId)
     {
         if (!OnTitleScreen)
-            throw new InvalidOperationException("Companies can only be deleted from the title screen.");
+            throw new InvalidOperationException("Outfits can only be deleted from the title screen.");
         if (MercMode.State.Slot == slotId)
             throw new InvalidOperationException($"Slot '{slotId}' is active and can't be deleted.");
+        if (!_store.Delete(slotId))
+            throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
 
-        _store.Delete(slotId);
-        _logger.Info($"Deleted company slot '{slotId}'");
+        _logger.Info($"Deleted outfit slot '{slotId}'");
     }
 
     /// <summary>
@@ -102,11 +109,16 @@ internal static class SessionFlow
         if (MercMode.State.IsActive)
             DataManagers.SaveDocuments();
 
+        LeaveToTitle();
+    }
+
+    private static void LeaveToTitle()
+    {
         var roots = DataManagers.TearDown();
         if (!MercMode.TryExit())
             throw new InvalidOperationException("Merc mode could not be left; see the log.");
 
-        CompanyName = null;
+        ActiveOutfitName = null;
         var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
         _openingManagersToKeep = sceneLoadManager != null ? sceneLoadManager.transform.root.gameObject : null;
         _logger.Info($"Returning to the title screen; tore down {roots} data manager root(s)");
@@ -116,7 +128,7 @@ internal static class SessionFlow
     private static void RequireSessionStartable()
     {
         if (!OnTitleScreen)
-            throw new InvalidOperationException("Companies can only be started from the title screen.");
+            throw new InvalidOperationException("Outfits can only be started from the title screen.");
         if (DataManagers.AnyActive)
             throw new InvalidOperationException("Game data is still loaded; return to the title screen first.");
     }
@@ -128,12 +140,55 @@ internal static class SessionFlow
         return panel != null ? panel.loader : null;
     }
 
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name == TitleScene)
+        {
+            _pendingSlot = null;
+            RemoveDuplicateOpeningManagers();
+        }
+        else if (_pendingSlot != null)
+        {
+            EnterPendingSlot();
+        }
+    }
+
+    // Runs when the first scene of a Continue load has loaded. In the vanilla flow that is the loading scene, so no
+    // data manager exists yet and all of them will load from the slot. If merc mode can't be entered, the managers must
+    // not load from the vanilla save on the outfit's behalf: the pending scene switch is cancelled and the game returns
+    // to the title.
+    private static void EnterPendingSlot()
+    {
+        var slot = _pendingSlot!;
+        _pendingSlot = null;
+
+        if (!MercMode.TryEnter(slot.Id.Value))
+        {
+            _logger.Error($"Could not enter merc mode for outfit '{slot.Metadata.Name}'; returning to the title screen");
+            var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
+            if (sceneLoadManager != null)
+                sceneLoadManager.CancelInvoke();
+            LeaveToTitle();
+            return;
+        }
+
+        ActiveOutfitName = slot.Metadata.Name;
+        try
+        {
+            _store.MarkPlayed(slot.Id);
+        }
+        catch (Exception e)
+        {
+            _logger.Warn($"Could not update slot '{slot.Id}' metadata: {e.Message}");
+        }
+    }
+
     // The title scene creates the game's persistent opening managers (scene loading, Steam, settings). The game never
     // reloads it, so after a return to the title the fresh copies are disabled before they start and the originals
     // stay in charge.
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    private static void RemoveDuplicateOpeningManagers()
     {
-        if (scene.name != TitleScene || _openingManagersToKeep == null)
+        if (_openingManagersToKeep == null)
             return;
 
         var duplicates = Object.FindObjectsByType<SceneLoadManager>(FindObjectsSortMode.None)

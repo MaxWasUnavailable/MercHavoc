@@ -28,7 +28,7 @@ internal sealed class MercModeMenu : MonoBehaviour
     private string? _message;
     private Vector2 _scroll;
     private EventSystem? _suspendedEventSystem;
-    private GUIStyle? _label, _button, _field, _title, _error;
+    private GUIStyle? _label, _button, _field, _title, _error, _panel;
 
     /// <summary>The running menu, for debug commands.</summary>
     public static MercModeMenu? Instance { get; private set; }
@@ -114,8 +114,8 @@ internal sealed class MercModeMenu : MonoBehaviour
         catch (Exception e)
         {
             _slots = [];
-            _message = $"Could not list companies: {e.Message}";
-            _logger.Error("Could not list company slots", e);
+            _message = $"Could not list outfits: {e.Message}";
+            _logger.Error("Could not list outfit slots", e);
         }
     }
 
@@ -130,8 +130,9 @@ internal sealed class MercModeMenu : MonoBehaviour
             var width = 720f;
             var height = 640f;
             var screenWidth = Screen.width / scale;
-            GUILayout.Window(GetInstanceID(), new Rect((screenWidth - width) / 2, (ReferenceHeight - height) / 2, width, height),
-                DrawPicker, "");
+            GUILayout.BeginArea(new Rect((screenWidth - width) / 2, (ReferenceHeight - height) / 2, width, height), _panel);
+            DrawPicker();
+            GUILayout.EndArea();
         }
         else if (SessionFlow.InHub)
         {
@@ -139,22 +140,22 @@ internal sealed class MercModeMenu : MonoBehaviour
         }
     }
 
-    private void DrawPicker(int windowId)
+    private void DrawPicker()
     {
-        GUILayout.Label("Mercenary Company", _title);
+        GUILayout.Label("Mercenaries", _title);
         if (_message != null)
             GUILayout.Label(_message, _error);
 
         GUILayout.Space(8);
-        GUILayout.Label("New company", _label);
+        GUILayout.Label("New outfit", _label);
         GUILayout.BeginHorizontal();
-        _newName = GUILayout.TextField(_newName, Core.Saves.CompanyName.MaxLength, _field, GUILayout.Height(40));
-        if (GUILayout.Button("Found", _button, GUILayout.Width(140), GUILayout.Height(40)))
-            Run(() => SessionFlow.NewCompany(_newName));
+        _newName = GUILayout.TextField(_newName, OutfitName.MaxLength, _field, GUILayout.Height(40));
+        if (GUILayout.Button("Found outfit", _button, GUILayout.Width(180), GUILayout.Height(40)))
+            Run(() => SessionFlow.NewOutfit(_newName));
         GUILayout.EndHorizontal();
 
         GUILayout.Space(16);
-        GUILayout.Label(_slots.Count == 0 ? "No companies yet." : "Companies", _label);
+        GUILayout.Label(_slots.Count == 0 ? "No outfits yet." : "Outfits", _label);
         _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
         foreach (var slot in _slots)
             DrawSlot(slot);
@@ -195,8 +196,8 @@ internal sealed class MercModeMenu : MonoBehaviour
     {
         GUILayout.BeginArea(HubButtonArea);
         GUILayout.BeginHorizontal();
-        if (SessionFlow.CompanyName != null)
-            GUILayout.Label(SessionFlow.CompanyName, _label, GUILayout.MaxWidth(120));
+        if (SessionFlow.ActiveOutfitName != null)
+            GUILayout.Label(SessionFlow.ActiveOutfitName, _label, GUILayout.MaxWidth(120));
         if (GUILayout.Button("Title screen", _button, GUILayout.ExpandHeight(true)))
             Run(SessionFlow.ReturnToTitle);
         GUILayout.EndHorizontal();
@@ -234,5 +235,10 @@ internal sealed class MercModeMenu : MonoBehaviour
         _field = new GUIStyle(GUI.skin.textField) { fontSize = FontSize };
         _title = new GUIStyle(GUI.skin.label) { fontSize = FontSize + 8 };
         _error = new GUIStyle(_label) { normal = { textColor = new Color(1f, 0.45f, 0.4f) } };
+
+        var background = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
+        background.SetPixel(0, 0, new Color(0.12f, 0.12f, 0.12f, 0.97f));
+        background.Apply();
+        _panel = new GUIStyle { normal = { background = background }, padding = new RectOffset(16, 16, 12, 16) };
     }
 }
