@@ -28,7 +28,7 @@ The vanilla campaign, research tree and the four vanilla resources don't exist i
 2. **Preparation.** The player picks a main unit to pilot directly and, once available, AI lancemates. Every unit is an owned instance with its own loadout and damage state. Refitting in the vehicle builder draws from counted stock and takes time.
 3. **Deployment.** Units launch from the base walker into the mission: a vanilla map with a contract-tuned enemy mix and objectives.
 4. **Mission.** Damage is tracked per section: losing an arm or hardpoint loses its weapons. The unit is totaled through the game's own health and death flow (D28); locomotion damage and core destruction as a difficulty setting come later. Lancemates follow simple orders (follow, engage, hold).
-5. **Debrief.** Pay and objective bonuses, salvage picks according to the salvage share, persistent damage, and losses. A totaled unit is gone, with a small chance of recovery as a heavy wreck; its mounted items roll for survival individually.
+5. **Debrief.** Pay and objective bonuses, salvage picks according to the salvage share, persistent damage, and losses. A totaled unit is gone, with a small chance of recovery as a heavy wreck; its mounted items roll for survival individually. Weapons on a destroyed section roll for survival too, even when the unit came back.
 6. **Between contracts.** Repairs and refits cost funds and days. Salvaged chassis pieces assemble into stripped units that need repair and fitting before deployment. The market buys and sells units and gear. The calendar advances; monthly upkeep is due; running out of money ends the company.
 
 ### Progression
@@ -50,7 +50,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 | Contracts | Generated contracts on vanilla maps; 2–3 objective types the game supports; time limits and failure conditions; difficulty-scaled enemy mix and pay. Employers from the main and opposing factions with flat standing. |
 | Units | Owned instances with own loadout and damage; counted stock; refit in the vanilla builder, filtered by stock, taking days. |
 | Damage | Per-section damage on the weapon-carrying sections of the piloted unit (MercHavoc.Damage), persisted between missions; destroyed sections disable the weapons they carry. Death stays on the vanilla health flow. |
-| Repair and loss | Per-section repair (funds + days); permadeath with a recovery roll; per-item survival rolls. |
+| Repair and loss | Per-section repair (funds + days); permadeath with a recovery roll; per-item survival rolls for totaled units and for weapons on destroyed sections. |
 | Salvage | Loot tables per enemy type; post-mission picks by salvage share; chassis pieces as salvage and contract rewards, assembling into stripped units. |
 | Market | One market; buy and sell units and gear; prices derived from item data. |
 | UI | IMGUI hub: contracts, unit bay, market, ledger. |

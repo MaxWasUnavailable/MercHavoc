@@ -34,6 +34,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D26 | **Starting scenarios are data-defined** (funds, starter units and their loadouts, gear). The first is a down-on-their-luck mercenary band with one shabby small mech and a scout vehicle; further scenarios and difficulty presets come later. | Resolves Q4. |
 | D27 | **The base walker is upgradeable:** more storage, more and better catapults, better engineering bays, better intel. | Planned for P2. Upgrades are where storage limits, squad size, refit and repair speed, and contract information can hook in. |
 | D28 | **Per-section damage targets weapon-carrying sections first** (arms, hardpoints): losing one disables its weapons. A unit still dies through the vanilla pooled-HP flow; death by core or section destruction is a possible later difficulty setting. | Locomotion sections come after the arm sections work. |
+| D29 | **Weapons on a destroyed section risk loss after the mission**, even when the unit survives: each rolls for survival in the debrief, like the items of a totaled unit (D9). | |
 
 ## Open questions
 
