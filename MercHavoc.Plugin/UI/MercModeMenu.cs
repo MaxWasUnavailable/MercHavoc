@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -28,7 +30,7 @@ internal sealed class MercModeMenu : MonoBehaviour
     private string? _message;
     private Vector2 _scroll;
     private EventSystem? _suspendedEventSystem;
-    private GUIStyle? _label, _button, _field, _title, _error, _panel;
+    private GUIStyle? _label, _button, _field, _title, _error, _note, _panel;
 
     /// <summary>The running menu, for debug commands.</summary>
     public static MercModeMenu? Instance { get; private set; }
@@ -153,6 +155,9 @@ internal sealed class MercModeMenu : MonoBehaviour
         if (GUILayout.Button("Found outfit", _button, GUILayout.Width(180), GUILayout.Height(40)))
             Run(() => SessionFlow.NewOutfit(_newName));
         GUILayout.EndHorizontal();
+        var scenario = StartingScenarios.All.FirstOrDefault();
+        if (scenario != null)
+            GUILayout.Label($"Starting scenario: {scenario.Name}\n{scenario.Blurb}", _note);
 
         GUILayout.Space(16);
         GUILayout.Label(_slots.Count == 0 ? "No outfits yet." : "Outfits", _label);
@@ -235,6 +240,7 @@ internal sealed class MercModeMenu : MonoBehaviour
         _field = new GUIStyle(GUI.skin.textField) { fontSize = FontSize };
         _title = new GUIStyle(GUI.skin.label) { fontSize = FontSize + 8 };
         _error = new GUIStyle(_label) { normal = { textColor = new Color(1f, 0.45f, 0.4f) } };
+        _note = new GUIStyle(_label) { fontSize = FontSize - 2, normal = { textColor = new Color(0.75f, 0.75f, 0.75f) } };
 
         var background = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
         background.SetPixel(0, 0, new Color(0.12f, 0.12f, 0.12f, 1f));

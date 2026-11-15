@@ -14,8 +14,8 @@ This file covers how to work in the repo and gives a high-level overview. It hol
 |---|---|
 | `MercHavoc.Common` | Shared library plugin (`CommonPlugin`, GUID `MaxWasUnavailable.MercHavoc.Common`): `Patching/Patcher` (applies an assembly's patch classes one by one with the caller's `Harmony` instance, returns a failure count), `Requirements/` (startup self-check: `SelfCheck`, `[Feature]`, `[RequiresMember]`, `Features.IsEnabled`, `GameBuild`), `Logging/ILogger` and its BepInEx adapter, `Commands/` (debug command registry: `ICommand`, `CommandRegistry.RegisterAll(assembly)`, `DebugState` values for `dump-state`). Patch-free. |
 | `MercHavoc.DevTools` | Developer tools plugin (`DevToolsPlugin`, GUID `MaxWasUnavailable.MercHavoc.DevTools`): debug command channel, dumps, screenshots, scene jumps. Depends on Common only. |
-| `MercHavoc.Plugin` | Game mode plugin (`MercHavocPlugin`, GUID `MaxWasUnavailable.MercHavoc`): `Patches/`, adapters, UI. Depends on Common. |
-| `MercHavoc.Core` | netstandard2.1 domain model of the game mode. **No Unity, BepInEx, game or logging references**, so it stays unit-testable; domain code returns results and the plugin layer logs. |
+| `MercHavoc.Plugin` | Game mode plugin (`MercHavocPlugin`, GUID `MaxWasUnavailable.MercHavoc`): `Patches/`, adapters, UI, and `Content/` data files (`ModContent` items, deployed next to the plugin and read at startup). Depends on Common. |
+| `MercHavoc.Core` | netstandard2.1 domain model of the game mode. **No Unity, BepInEx, game or logging references** (only Newtonsoft.Json, which the game ships, for content files), so it stays unit-testable; domain code returns results and the plugin layer logs. |
 | `MercHavoc.Tests` | net8.0 NUnit + FluentAssertions; references Core and Common (for Unity-free Common code such as the command registry). |
 | `build/GameReferences.props` | Game DLL references; `Assembly-CSharp(-firstpass)` are publicized. Add Unity module refs here as needed. |
 | `Directory.Build.user.props` | Local `MECHHAVOC_DIR` (gitignored; template in the `.example` file). |

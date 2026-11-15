@@ -8,5 +8,9 @@
         <Version>0.1.0</Version>
     </PropertyGroup>
 
-    <!-- Intentionally no Unity, BepInEx or game references: everything here is unit-testable. -->
+    <!-- Intentionally no Unity, BepInEx or game references: everything here is unit-testable. Newtonsoft.Json ships
+         with the game, so it isn't deployed or passed on to the plugins, which reference the game's copy. -->
+    <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" PrivateAssets="all"/>
+    </ItemGroup>
 </Project>

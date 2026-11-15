@@ -16,6 +16,9 @@ public sealed class SlotMetadata
     /// <summary>The outfit's display name.</summary>
     public string Name { get; set; } = "";
 
+    /// <summary>Id of the starting scenario the outfit was founded with; null for a slot founded without one.</summary>
+    public string? ScenarioId { get; set; }
+
     /// <summary>When the slot was created (UTC).</summary>
     public DateTime CreatedUtc { get; set; }
 

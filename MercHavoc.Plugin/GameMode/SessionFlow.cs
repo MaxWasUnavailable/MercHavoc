@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Saves;
+using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -34,6 +35,9 @@ internal static class SessionFlow
     /// <summary>The active outfit's name, or null in vanilla mode.</summary>
     public static string? ActiveOutfitName { get; private set; }
 
+    /// <summary>The active outfit's company document, or null in vanilla mode or if the slot has none.</summary>
+    public static CompanyDocument? ActiveCompany { get; private set; }
+
     public static bool OnTitleScreen => SceneManager.GetActiveScene().name == TitleScene;
 
     public static bool InHub => SceneManager.GetActiveScene().name == HubScene;
@@ -47,15 +51,29 @@ internal static class SessionFlow
 
     public static IReadOnlyList<Slot> Slots() => _store.List();
 
-    /// <summary>Creates an outfit slot and starts it.</summary>
-    public static Slot NewOutfit(string name)
+    /// <summary>
+    ///     Creates an outfit slot founded with the starting scenario <paramref name="scenarioId" /> (the default for
+    ///     null) and starts it.
+    /// </summary>
+    public static Slot NewOutfit(string name, string? scenarioId = null)
     {
         RequireSessionStartable();
         if (!OutfitName.TryParse(name, out var outfitName))
             throw new InvalidOperationException($"Enter an outfit name of 1 to {OutfitName.MaxLength} characters.");
 
-        var slot = _store.Create(outfitName!);
-        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}'");
+        var (scenario, content) = StartingScenarios.Resolve(scenarioId);
+        var slot = _store.Create(outfitName!, scenario.Id);
+        try
+        {
+            StartingScenarios.Found(_store, slot.Id, scenario, content);
+        }
+        catch
+        {
+            _store.Delete(slot.Id);
+            throw;
+        }
+
+        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}'");
         Continue(slot.Id);
         return slot;
     }
@@ -125,6 +143,7 @@ internal static class SessionFlow
             throw new InvalidOperationException("Merc mode could not be left; see the log.");
 
         ActiveOutfitName = null;
+        ActiveCompany = null;
         var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
         _openingManagersToKeep = sceneLoadManager != null ? sceneLoadManager.transform.root.gameObject : null;
         _logger.Info($"Returning to the title screen; tore down {roots} data manager root(s)");
@@ -181,6 +200,7 @@ internal static class SessionFlow
         }
 
         ActiveOutfitName = slot.Metadata.Name;
+        ActiveCompany = _store.ReadDocument<CompanyDocument>(slot.Id, StartingScenarios.CompanyFile);
         try
         {
             _store.MarkPlayed(slot.Id);

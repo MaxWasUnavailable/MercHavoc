@@ -1,0 +1,40 @@
+// Starting scenarios for new outfits. Items are referenced by the game's identifiers (the "guid" field in the
+// dump-items output). "condition" is a unit's structural integrity as a fraction of full; it takes effect once units
+// track damage. Funds are in Scrip.
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "scraping-by",
+      "name": "Scraping By",
+      "blurb": "An outfit in name only: a Badger that creaks with every step, a scout car held together with wire and tape, and barely enough Scrip for the first month's upkeep.",
+      "startingFunds": 15000,
+      "units": [
+        {
+          "name": "Creaker",
+          "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
+          "condition": 0.55,
+          "weapons": [
+            { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+            { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+          ],
+          "modules": [
+            { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+          ]
+        },
+        {
+          "name": "Pothole",
+          "chassis": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
+          "condition": 0.8,
+          "weapons": [
+            { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+          ]
+        }
+      ],
+      "gear": [
+        { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, // MG7
+        { "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53", "count": 1 } // RPG
+      ]
+    }
+  ]
+}

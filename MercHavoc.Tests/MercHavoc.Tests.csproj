@@ -15,6 +15,12 @@
         <PackageReference Include="NUnit.Analyzers" PrivateAssets="all"/>
         <PackageReference Include="NUnit3TestAdapter"/>
         <PackageReference Include="FluentAssertions"/>
+        <!-- The test host already brings 13.0.3; Core compiles against the game's 13.0.2 (same assembly version). -->
+        <PackageReference Include="Newtonsoft.Json" VersionOverride="13.0.3"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\MercHavoc.Plugin\Content\scenarios.json" Link="Content\scenarios.json" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>

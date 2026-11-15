@@ -39,14 +39,17 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
             .ToList();
     }
 
-    /// <summary>Creates a slot for a new outfit, with an id derived from its name.</summary>
-    public Slot Create(OutfitName name)
+    /// <summary>
+    ///     Creates a slot for a new outfit founded with the starting scenario <paramref name="scenarioId" />, with an id
+    ///     derived from its name.
+    /// </summary>
+    public Slot Create(OutfitName name, string scenarioId)
     {
         var id = SlotId.ForName(name, List().Select(slot => slot.Id));
         var now = DateTime.UtcNow;
-        var metadata = new SlotMetadata { Name = name.Value, CreatedUtc = now, LastPlayedUtc = now };
+        var metadata = new SlotMetadata { Name = name.Value, ScenarioId = scenarioId, CreatedUtc = now, LastPlayedUtc = now };
         Directory.CreateDirectory(SlotPath(id));
-        WriteMetadata(id, metadata);
+        WriteDocument(id, MetadataFile, metadata);
         return new Slot(id, metadata);
     }
 
@@ -55,7 +58,7 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
     {
         var metadata = ReadMetadata(id);
         metadata.LastPlayedUtc = DateTime.UtcNow;
-        WriteMetadata(id, metadata);
+        WriteDocument(id, MetadataFile, metadata);
     }
 
     /// <summary>Deletes the slot's folder with everything in it; returns false if there is no such slot.</summary>
@@ -69,38 +72,44 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
         return true;
     }
 
-    private string SlotPath(SlotId id) => Path.Combine(slotsRoot, id.Value);
-
-    private SlotMetadata ReadMetadata(SlotId id)
+    /// <summary>Reads the JSON document <paramref name="file" /> in the slot's folder; null if it is missing or unreadable.</summary>
+    public T? ReadDocument<T>(SlotId id, string file) where T : class
     {
-        var file = Path.Combine(SlotPath(id), MetadataFile);
+        var path = Path.Combine(SlotPath(id), file);
         try
         {
-            if (File.Exists(file) && JsonConvert.DeserializeObject<SlotMetadata>(File.ReadAllText(file)) is { } metadata)
-                return metadata;
+            return File.Exists(path) ? JsonConvert.DeserializeObject<T>(File.ReadAllText(path)) : null;
         }
         catch (Exception e) when (e is IOException or JsonException)
         {
-            logger.Warn($"Unreadable slot metadata {file}: {e.Message}");
+            logger.Warn($"Unreadable slot document {path}: {e.Message}");
+            return null;
         }
+    }
 
-        return new SlotMetadata
+    /// <summary>
+    ///     Writes <paramref name="document" /> as indented JSON, as the game writes its documents, to
+    ///     <paramref name="file" /> in the slot's folder. A temporary file is swapped in, so an interrupted write never
+    ///     leaves a truncated document.
+    /// </summary>
+    public void WriteDocument(SlotId id, string file, object document)
+    {
+        var path = Path.Combine(SlotPath(id), file);
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, JsonConvert.SerializeObject(document, Formatting.Indented));
+        if (File.Exists(path))
+            File.Replace(temp, path, null);
+        else
+            File.Move(temp, path);
+    }
+
+    private string SlotPath(SlotId id) => Path.Combine(slotsRoot, id.Value);
+
+    private SlotMetadata ReadMetadata(SlotId id) =>
+        ReadDocument<SlotMetadata>(id, MetadataFile) ?? new SlotMetadata
         {
             Name = id.Value,
             CreatedUtc = Directory.GetCreationTimeUtc(SlotPath(id)),
             LastPlayedUtc = Directory.GetLastWriteTimeUtc(SlotPath(id))
         };
-    }
-
-    // Writes a temporary file and swaps it in, so an interrupted write never leaves a truncated slot.json.
-    private void WriteMetadata(SlotId id, SlotMetadata metadata)
-    {
-        var file = Path.Combine(SlotPath(id), MetadataFile);
-        var temp = file + ".tmp";
-        File.WriteAllText(temp, JsonConvert.SerializeObject(metadata, Formatting.Indented));
-        if (File.Exists(file))
-            File.Replace(temp, file, null);
-        else
-            File.Move(temp, file);
-    }
 }

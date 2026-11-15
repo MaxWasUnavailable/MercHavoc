@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
 
 namespace MercHavoc.Plugin.Commands;
@@ -13,9 +14,11 @@ internal sealed class MercCommand : ICommand
 {
     public string Name => "merc";
 
-    public string Usage => "slots | new <name> | continue <slot> | delete <slot> | title | picker [open|close]";
+    public string Usage => "slots | scenarios | new <name> | continue <slot> | delete <slot> | title | picker [open|close]";
 
-    public string Description => "Lists, founds, continues or deletes outfit slots, returns to the title screen, or shows the slot picker.";
+    public string Description =>
+        "Lists, founds (with the default starting scenario), continues or deletes outfit slots, lists the starting scenarios, " +
+        "returns to the title screen, or shows the slot picker.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -28,7 +31,10 @@ internal sealed class MercCommand : ICommand
                     var slots = SessionFlow.Slots();
                     return slots.Count == 0
                         ? "No slots"
-                        : string.Join("\n", slots.Select(s => $"{s.Id} | {s.Metadata.Name} | last played {s.Metadata.LastPlayedUtc:u}"));
+                        : string.Join("\n", slots.Select(s =>
+                            $"{s.Id} | {s.Metadata.Name} | scenario {s.Metadata.ScenarioId ?? "none"} | last played {s.Metadata.LastPlayedUtc:u}"));
+                case "scenarios":
+                    return Scenarios();
                 case "new":
                     var founded = SessionFlow.NewOutfit(string.Join(" ", args.Skip(1)));
                     return $"Founded outfit '{founded.Metadata.Name}' (slot {founded.Id}); loading";
@@ -57,6 +63,20 @@ internal sealed class MercCommand : ICommand
 
     private static SlotId SlotArgument(IReadOnlyList<string> args) =>
         args.Count > 1 && SlotId.TryParse(args[1], out var slot) ? slot! : throw new CommandException("Expected a slot id");
+
+    private static string Scenarios()
+    {
+        if (StartingScenarios.All.Count == 0)
+            return "No starting scenarios; see the log";
+
+        return string.Join("\n", StartingScenarios.All.Select(s =>
+        {
+            var problems = StartingScenarios.Problems(s);
+            var units = string.Join(", ", s.Units.Select(u => $"{u.Name} ({u.Chassis})"));
+            var status = problems.Count == 0 ? "valid" : $"invalid: {string.Join("; ", problems)}";
+            return $"{s.Id} | {s.Name} | {s.StartingFunds} Scrip | units {units} | {s.Gear.Sum(g => g.Count)} gear item(s) | {status}\n  {s.Blurb}";
+        }));
+    }
 
     private static string Picker(string action)
     {

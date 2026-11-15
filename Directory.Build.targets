@@ -8,6 +8,7 @@
     <ItemGroup>
       <DeployFiles Include="$(OutDir)MaxWasUnavailable.MercHavoc*.dll;$(OutDir)MaxWasUnavailable.MercHavoc*.pdb"/>
       <DeployFiles Include="$(MSBuildThisFileDirectory)README.md;$(MSBuildThisFileDirectory)CHANGELOG.md"/>
+      <DeployFiles Include="@(ModContent)"/>
     </ItemGroup>
     <Message Text="Deploying @(DeployFiles->Count()) files to $(ModFolder)" Importance="high"/>
     <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(ModFolder)"/>

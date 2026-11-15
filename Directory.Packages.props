@@ -6,6 +6,8 @@
     <PackageVersion Include="BepInEx.Core" Version="5.4.21" />
     <PackageVersion Include="BepInEx.PluginInfoProps" Version="2.1.0" />
     <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
+    <!-- The version the game ships; Core compiles against it and loads the game's copy at runtime. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.2" />
   </ItemGroup>
   <ItemGroup>
     <!-- Testing -->

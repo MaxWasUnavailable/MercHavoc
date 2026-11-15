@@ -1,3 +1,4 @@
+using System.IO;
 using BepInEx;
 using HarmonyLib;
 using MercHavoc.Common;
@@ -7,6 +8,7 @@ using MercHavoc.Common.Patching;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
 using Application = UnityEngine.Application;
 
@@ -38,6 +40,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
+        StartingScenarios.Initialize(Log, Path.Combine(Path.GetDirectoryName(Info.Location)!, StartingScenarios.FileName));
         SessionFlow.Initialize(Log, new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log));
         MercModeMenu.Create(Log);
         SteamStatsManagerPatch.Initialize(Log, Harmony);
