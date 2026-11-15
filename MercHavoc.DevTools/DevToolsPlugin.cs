@@ -33,7 +33,7 @@ public sealed class DevToolsPlugin : BaseUnityPlugin
         SteamStatIteratorPatch.Configure(suppressStats, logger);
         UnityEngine.Application.runInBackground = Config.Bind("Session", "RunInBackground", true,
             "Keep the game running while its window is unfocused, so scene loads and the command channel don't stall.").Value;
-        var failures =Patcher.ApplyPatches(typeof(DevToolsPlugin).Assembly, new Harmony(MyPluginInfo.PLUGIN_GUID), logger);
+        var failures = Patcher.ApplyPatches(typeof(DevToolsPlugin).Assembly, new Harmony(MyPluginInfo.PLUGIN_GUID), logger);
         if (failures > 0) logger.Error($"{failures} DevTools patch(es) failed to apply");
 
         var enabled = Config.Bind("CommandChannel", "Enabled", ChannelEnabledByDefault,
