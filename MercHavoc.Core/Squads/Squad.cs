@@ -20,6 +20,9 @@ public enum LancemateRefusal
     /// <summary>It is in work on the timeline.</summary>
     InWork,
 
+    /// <summary>It is a wreck waiting for repair.</summary>
+    Wrecked,
+
     /// <summary>It is already in the squad.</summary>
     AlreadyInSquad,
 
@@ -29,8 +32,8 @@ public enum LancemateRefusal
 
 /// <summary>
 ///     The units an outfit fields as lancemates beside its selected unit, in the order they joined. A lancemate deploys
-///     only while it can (<see cref="Refusal" />): it is still on the roster, it isn't the selected unit and it isn't in
-///     work.
+///     only while it can (<see cref="Refusal" />): it is still on the roster, it isn't the selected unit, it isn't in
+///     work and it isn't a wreck.
 /// </summary>
 public sealed class Squad
 {
@@ -58,7 +61,9 @@ public sealed class Squad
             return LancemateRefusal.NoSuchUnit;
         if (unit == company.SelectedUnit)
             return LancemateRefusal.SelectedUnit;
-        return company.Timeline.JobOf(unitId) != null ? LancemateRefusal.InWork : LancemateRefusal.None;
+        return company.Timeline.JobOf(unitId) != null ? LancemateRefusal.InWork
+            : unit.Wrecked ? LancemateRefusal.Wrecked
+            : LancemateRefusal.None;
     }
 
     /// <summary>Adds the unit <paramref name="unitId" /> as a lancemate if it can deploy and the squad has room; returns why not otherwise.</summary>

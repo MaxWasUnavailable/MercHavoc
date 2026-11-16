@@ -33,4 +33,20 @@ public sealed class SeededRandom(long seed)
 
     /// <summary>A uniformly picked item.</summary>
     public T Pick<T>(IReadOnlyList<T> items) => items[Range(0, items.Count - 1)];
+
+    /// <summary>True with probability <paramref name="probability" />: never at 0 or below, always at 1 or above.</summary>
+    public bool Chance(double probability) => (NextULong() >> 11) * (1.0 / (1UL << 53)) < probability;
+
+    /// <summary>A sequence seeded from <paramref name="text" />, the same for the same text on every runtime.</summary>
+    public static SeededRandom From(string text)
+    {
+        // FNV-1a over the UTF-16 code units.
+        unchecked
+        {
+            var hash = 14695981039346656037UL;
+            foreach (var c in text)
+                hash = (hash ^ c) * 1099511628211UL;
+            return new SeededRandom((long)hash);
+        }
+    }
 }

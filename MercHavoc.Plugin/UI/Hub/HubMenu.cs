@@ -14,8 +14,8 @@ namespace MercHavoc.Plugin.UI.Hub;
 ///     a "Hub" button and the "Title screen" button, and under it the next event on the outfit's timeline. Notices for
 ///     the player (<see cref="Notify" />) show under the bar. The hub is a window with a tab per registered
 ///     <see cref="IHubTab" />; while it is open the vanilla menu behind it takes no input, and closing it hands the
-///     strategic map back. An outfit that has ended keeps the hub open, showing how it ended and only the way back to
-///     the title screen.
+///     strategic map back. An open debrief opens the hub on its tab once per contract. An outfit that has ended keeps
+///     the hub open, showing how it ended, its latest ledger entries and only the way back to the title screen.
 /// </summary>
 internal sealed class HubMenu : MonoBehaviour
 {
@@ -25,6 +25,7 @@ internal sealed class HubMenu : MonoBehaviour
     private const float BarWidth = 1000f;
     private const float BarMargin = 30f;
     private const float BarMessageWidth = 800f;
+    private const int EndedLedgerEntries = 10;
 
     private readonly UguiInputBlock _inputBlock = new();
     private readonly HashSet<IHubTab> _failedTabs = [];
@@ -33,6 +34,7 @@ internal sealed class HubMenu : MonoBehaviour
     private string? _message;
     private Action? _pending;
     private Vector2 _scroll;
+    private string? _debriefShown;
 
     /// <summary>The running overlay, for debug commands.</summary>
     public static HubMenu? Instance { get; private set; }
@@ -92,6 +94,11 @@ internal sealed class HubMenu : MonoBehaviour
 
         if (company.HasEnded && !IsOpen)
             Open();
+        else if (company.Debrief is { Closed: false } debrief && debrief.ContractId != _debriefShown && HubTabs.Find(DebriefTab.TabTitle) != null)
+        {
+            _debriefShown = debrief.ContractId;
+            Open(DebriefTab.TabTitle);
+        }
 
         // The scene's event system may not exist yet when the hub opens.
         if (IsOpen)
@@ -253,6 +260,9 @@ internal sealed class HubMenu : MonoBehaviour
         GUILayout.Label("An ended outfit can't be played on. It stays listed on the title screen.", style.Label);
         if (_message != null)
             GUILayout.Label(_message, style.Error);
+        GUILayout.Space(12);
+        GUILayout.Label("Last ledger entries", style.Heading);
+        LedgerTab.DrawEntries(style, company, EndedLedgerEntries);
         GUILayout.FlexibleSpace();
         if (MenuButton.Draw("Title screen", style.Button, GUILayout.Height(48)))
             Defer(SessionFlow.ReturnToTitle);

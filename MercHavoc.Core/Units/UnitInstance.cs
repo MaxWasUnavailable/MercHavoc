@@ -7,7 +7,8 @@ namespace MercHavoc.Core.Units;
 public sealed class UnitInstance
 {
     /// <summary>Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact.</summary>
-    public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null)
+    public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null,
+        bool wrecked = false)
     {
         Id = id;
         Name = name;
@@ -15,6 +16,7 @@ public sealed class UnitInstance
         Condition = condition;
         Loadout = loadout;
         Sections = sections ?? [];
+        Wrecked = wrecked;
     }
 
     /// <summary>The unit's number in its outfit, unique there.</summary>
@@ -27,7 +29,12 @@ public sealed class UnitInstance
     public string Chassis { get; }
 
     /// <summary>Structural integrity as a fraction of full, above 0 and at most 1.</summary>
-    public double Condition { get; }
+    public double Condition { get; internal set; }
+
+    /// <summary>
+    ///     True for a recovered wreck or a chassis assembled from salvage pieces: it can't deploy until it is repaired.
+    /// </summary>
+    public bool Wrecked { get; internal set; }
 
     /// <summary>The condition of the unit's damaged or destroyed weapon sections; a section not listed is intact.</summary>
     public IReadOnlyList<SectionCondition> Sections { get; internal set; }

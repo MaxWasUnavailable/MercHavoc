@@ -6,6 +6,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
@@ -14,10 +15,10 @@ using UnityEngine;
 namespace MercHavoc.Plugin.UI.Hub;
 
 /// <summary>
-///     The hub's unit bay: the outfit's units with their chassis, condition, state, squad membership and loadout, the
-///     selected one marked, and the stock with counts. Any unit can be selected, also one sharing its chassis with the
-///     selected unit, and the vehicle builder opens on the selected unit. Units join and leave the squad
-///     (<see cref="OutfitSquad" />) here.
+///     The hub's unit bay: the outfit's units with their chassis, condition, state, squad membership, loadout and
+///     repair, the selected one marked, and the stock and chassis pieces with counts. Any unit can be selected, also
+///     one sharing its chassis with the selected unit, a damaged unit can be repaired, and the vehicle builder opens
+///     on the selected unit. Units join and leave the squad (<see cref="OutfitSquad" />) here.
 /// </summary>
 [Feature(UnitBay.FeatureName)]
 internal sealed class UnitBayTab : IHubTab
@@ -88,6 +89,8 @@ internal sealed class UnitBayTab : IHubTab
             GUILayout.Label(selected ? $"{unit} (selected)" : unit.ToString(), selected ? style.Heading : style.Label);
             GUILayout.Label(string.Join("  |  ", Facts(company, unit, squad)), style.Note);
             GUILayout.Label(Loadout(unit.Loadout), style.Note);
+            if (UnitRepairs.Quote(unit) is { IsEmpty: false } quote)
+                GUILayout.Label($"Repair: {UnitRepairs.Describe(quote)}", style.Note);
             GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
             GUILayout.BeginVertical(GUILayout.Width(ActionWidth));
@@ -97,6 +100,9 @@ internal sealed class UnitBayTab : IHubTab
                 context.Run(() => UnitBay.Select(unit.Id));
             if (squad != null)
                 DrawSquadButton(context, squad, unit, selected);
+            if (company.Timeline.JobOf(unit.Id) == null && UnitRepairs.Quote(unit) is { IsEmpty: false } &&
+                MenuButton.Draw($"Repair {unit}", style.Button, GUILayout.Width(ActionWidth)))
+                context.Run(() => UnitRepairs.Repair(unit.Id));
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
             GUILayout.Space(6);
@@ -124,7 +130,9 @@ internal sealed class UnitBayTab : IHubTab
     {
         yield return _names!(unit.Chassis);
         yield return $"{unit.Condition.ToString("0%", CultureInfo.InvariantCulture)} condition";
-        yield return company.Timeline.JobOf(unit.Id) is { } job ? $"in work until {HubText.Date(job.Completes)}" : "ready";
+        yield return company.Timeline.JobOf(unit.Id) is { } job ? $"in work until {HubText.Date(job.Completes)}"
+            : unit.Wrecked ? "wreck: repair it to deploy"
+            : "ready";
         if (unit.Sections.Count > 0)
             yield return UnitSections.Describe(unit, _names!);
         if (squad != null && squad.Lancemates.Contains(unit.Id))
@@ -155,5 +163,14 @@ internal sealed class UnitBayTab : IHubTab
             GUILayout.Label("Nothing in stock.", style.Note);
         foreach (var item in items.OrderBy(item => _names!(item.Item), StringComparer.OrdinalIgnoreCase))
             GUILayout.Label($"{item.Count}x {_names!(item.Item)}", style.Label);
+
+        var pieces = context.Company.ChassisPieces.Items;
+        if (pieces.Count == 0)
+            return;
+        GUILayout.Space(12);
+        GUILayout.Label("Chassis pieces", style.Heading);
+        var needed = OutfitDebrief.Rules?.Salvage;
+        foreach (var piece in pieces.OrderBy(piece => _names!(piece.Item), StringComparer.OrdinalIgnoreCase))
+            GUILayout.Label($"{_names!(piece.Item)}: {piece.Count}{(needed == null ? "" : $" of {needed.PiecesFor(piece.Item)}")} pieces", style.Label);
     }
 }

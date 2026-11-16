@@ -1,3 +1,4 @@
+using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
 using UnityEngine;
 
@@ -23,7 +24,13 @@ internal sealed class LedgerTab : IHubTab
 
         GUILayout.Space(12);
         GUILayout.Label("Recent entries", style.Heading);
-        foreach (var entry in company.Ledger.Recent(RecentEntries))
+        DrawEntries(style, company, RecentEntries);
+    }
+
+    /// <summary>Draws the latest <paramref name="count" /> ledger entries, newest first, with their day and amount.</summary>
+    internal static void DrawEntries(MenuStyle style, Company company, int count)
+    {
+        foreach (var entry in company.Ledger.Recent(count))
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Day {entry.Date.Day}", style.Note, GUILayout.Width(90));

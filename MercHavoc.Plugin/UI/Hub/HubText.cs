@@ -25,12 +25,14 @@ internal static class HubText
     };
 
     /// <summary>
-    ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done" or "Upkeep due: 15,500 Scrip",
-    ///     with the refit's items or the upkeep's breakdown if <paramref name="details" /> is set.
+    ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done", "Repair of #1 Creaker done" or
+    ///     "Upkeep due: 15,500 Scrip", with the refit's items, the repair's parts or the upkeep's breakdown if
+    ///     <paramref name="details" /> is set.
     /// </summary>
     public static string Event(Company company, TimelineEvent timelineEvent, bool details) => timelineEvent switch
     {
         JobCompletion { Job: RefitJob refit } => $"Refit of {company.Unit(refit.UnitId)} done" + (details ? $" ({UnitBay.Describe(refit.Change)})" : ""),
+        JobCompletion { Job: RepairJob repair } => $"Repair of {company.Unit(repair.UnitId)} done" + (details ? $" ({string.Join(", ", repair.Parts)})" : ""),
         JobCompletion completion => $"Job on {company.Unit(completion.Job.UnitId)} done",
         UpkeepDue due => $"Upkeep due: {Scrip(due.Upkeep.Amount)}" + (details ? $" ({due.Upkeep.Breakdown})" : ""),
         _ => timelineEvent.ToString()

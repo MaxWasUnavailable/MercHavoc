@@ -71,6 +71,7 @@ internal static class OutfitSquad
         LancemateRefusal.NoSuchUnit => "the outfit has no such unit",
         LancemateRefusal.SelectedUnit => "it is the main unit",
         LancemateRefusal.InWork => "it is in work",
+        LancemateRefusal.Wrecked => "it is a wreck waiting for repair",
         LancemateRefusal.AlreadyInSquad => "it is already in the squad",
         LancemateRefusal.SquadFull => $"the squad has {Squad.MaxLancemates} lancemates",
         _ => refusal.ToString()

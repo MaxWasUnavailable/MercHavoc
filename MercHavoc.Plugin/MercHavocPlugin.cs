@@ -9,6 +9,7 @@ using MercHavoc.Common.Patching;
 using MercHavoc.Core.Saves;
 using MercHavoc.Damage;
 using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
@@ -52,6 +53,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
+        OutfitDebrief.Initialize(Log, Path.Combine(contentFolder, OutfitDebrief.FileName));
         var slots = new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log);
         ActiveOutfit.Initialize(Log, slots);
         OutfitSquad.Initialize(Log, slots);

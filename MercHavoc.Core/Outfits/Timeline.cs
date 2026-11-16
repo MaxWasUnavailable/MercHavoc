@@ -22,6 +22,14 @@ public abstract record ScheduledJob(int UnitId, CalendarDate Start, CalendarDate
 public sealed record RefitJob(int UnitId, CalendarDate Start, CalendarDate Completes, LoadoutChange Change)
     : ScheduledJob(UnitId, Start, Completes);
 
+/// <summary>A repair in work. The unit is repaired from the start; the job only holds it.</summary>
+/// <param name="UnitId">The unit repaired.</param>
+/// <param name="Start">The day the repair started.</param>
+/// <param name="Completes">The day the repair is done.</param>
+/// <param name="Parts">The sections repaired, and <see cref="RepairQuote.Hull" /> if the hull was.</param>
+public sealed record RepairJob(int UnitId, CalendarDate Start, CalendarDate Completes, IReadOnlyList<string> Parts)
+    : ScheduledJob(UnitId, Start, Completes);
+
 /// <summary>The engineering bay's capacity.</summary>
 /// <param name="ParallelJobs">How many jobs can be in work at once.</param>
 public sealed record EngineeringBay(int ParallelJobs);

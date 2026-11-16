@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
@@ -45,8 +46,8 @@ public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdo
 }
 
 /// <summary>
-///     An outfit's company: its calendar and timeline of jobs, its funds as a ledger, its units and the items it keeps
-///     in stock, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
+///     An outfit's company: its calendar and timeline of jobs, its funds as a ledger, its units, the items and chassis
+///     pieces it keeps in stock, the debrief of its last contract, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
 ///     events in date order: jobs complete on their day, and upkeep is charged on each month rollover, after the jobs
 ///     completing that day. An outfit whose funds are negative once upkeep is charged is bankrupt. Losing units never
 ///     ends an outfit; only bankruptcy or retirement do.
@@ -57,14 +58,15 @@ public sealed class Company
 
     /// <summary>
     ///     Restores a company from its parts. A <paramref name="selectedUnitId" /> of null selects the first unit; a
-    ///     <paramref name="nextUnitId" /> of null numbers the next unit after the highest id among the units.
+    ///     <paramref name="nextUnitId" /> of null numbers the next unit after the highest id among the units. Without
+    ///     <paramref name="chassisPieces" /> it has none.
     /// </summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or the selected unit or a unit a job holds
     ///     isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int? selectedUnitId, int? nextUnitId, Stock stock,
-        Ledger ledger, Timeline timeline, OutfitEnd? end)
+        Ledger ledger, Timeline timeline, OutfitEnd? end, Stock? chassisPieces = null, Debrief? debrief = null)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -82,6 +84,8 @@ public sealed class Company
         Ledger = ledger;
         Timeline = timeline;
         End = end;
+        ChassisPieces = chassisPieces ?? new Stock([]);
+        Debrief = debrief;
         SelectedUnit = selectedUnitId == null ? _units.FirstOrDefault() : Unit(selectedUnitId.Value);
     }
 
@@ -102,6 +106,12 @@ public sealed class Company
 
     /// <summary>The items in stock; items fitted to units are not counted here.</summary>
     public Stock Stock { get; }
+
+    /// <summary>The chassis pieces in stock, counted per chassis identifier.</summary>
+    public Stock ChassisPieces { get; }
+
+    /// <summary>The debrief of the last settled contract, or null before the first.</summary>
+    public Debrief? Debrief { get; internal set; }
 
     /// <summary>Every change to the outfit's funds.</summary>
     public Ledger Ledger { get; }
@@ -152,6 +162,50 @@ public sealed class Company
             throw new ArgumentException($"Unit {unit} is in work", nameof(unitId));
         _units.Remove(unit);
         return unit;
+    }
+
+    /// <summary>
+    ///     Takes the totaled unit <paramref name="unitId" /> off the roster with its fitted items. If it was the selected
+    ///     unit, the first unit that can deploy is selected, else the first unit, else none.
+    /// </summary>
+    /// <exception cref="ArgumentException">The outfit has no such unit, or it is in work.</exception>
+    internal void LoseUnit(int unitId)
+    {
+        var unit = Unit(unitId);
+        if (Timeline.JobOf(unitId) != null)
+            throw new ArgumentException($"Unit {unit} is in work", nameof(unitId));
+        _units.Remove(unit);
+        if (SelectedUnit == unit)
+            SelectedUnit = _units.FirstOrDefault(u => !u.Wrecked && Timeline.JobOf(u.Id) == null) ?? _units.FirstOrDefault();
+    }
+
+    /// <summary>Makes the unit <paramref name="unitId" /> a wreck at no more than <paramref name="condition" />.</summary>
+    internal void Wreck(int unitId, double condition)
+    {
+        var unit = Unit(unitId);
+        unit.Condition = Math.Min(unit.Condition, condition);
+        unit.Wrecked = true;
+    }
+
+    /// <summary>
+    ///     Adds <paramref name="count" /> pieces of <paramref name="chassis" /> and assembles a stripped unit, named
+    ///     <paramref name="chassisName" /> of the chassis, from each full set (<see cref="SalvageRules.PiecesFor" />).
+    ///     A stripped unit has nothing fitted and is a wreck at the rules' condition. Returns the units assembled.
+    /// </summary>
+    internal IReadOnlyList<UnitInstance> AddChassisPieces(string chassis, int count, SalvageRules rules, Func<string, string> chassisName)
+    {
+        ChassisPieces.Add(chassis, count);
+        var needed = Math.Max(1, rules.PiecesFor(chassis));
+        var assembled = new List<UnitInstance>();
+        while (ChassisPieces.Count(chassis) >= needed)
+        {
+            ChassisPieces.Add(chassis, -needed);
+            var unit = AddUnit(chassisName(chassis), chassis);
+            Wreck(unit.Id, rules.StrippedCondition);
+            assembled.Add(unit);
+        }
+
+        return assembled;
     }
 
     /// <summary>Puts <paramref name="count" /> of <paramref name="item" /> in stock.</summary>
@@ -226,6 +280,46 @@ public sealed class Company
         }
 
         return new RefitOutcome(unit, change, RefitRefusal.None, [], cost, job);
+    }
+
+    /// <summary>
+    ///     Repairs the unit <paramref name="unitId" />: its damaged sections and hull are restored, and a wreck can deploy
+    ///     again once done. It costs the quote's Scrip (<see cref="RepairQuote.For" />), and the unit is in work for the
+    ///     quote's days as a job on the timeline. A repair is refused, changing nothing, while the unit is in work, while
+    ///     items on its destroyed sections haven't rolled for survival (<see cref="Debriefing.RollItemsAtRisk" />), when
+    ///     it has nothing to repair, when the funds don't cover it, or when the engineering bay has no room for another job.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
+    public RepairOutcome Repair(int unitId, RepairRates rates, EngineeringBay bay)
+    {
+        RequireRunning();
+        var unit = Unit(unitId);
+        var quote = RepairQuote.For(unit, rates);
+        var refusal = Timeline.JobOf(unitId) != null ? RepairRefusal.UnitInWork
+            : Debriefing.HasItemsAtRisk(unit) ? RepairRefusal.ItemsAtRisk
+            : quote.IsEmpty ? RepairRefusal.NothingToRepair
+            : quote.Cost > Funds ? RepairRefusal.InsufficientFunds
+            : quote.Days > 0 && Timeline.Jobs.Count >= bay.ParallelJobs ? RepairRefusal.BaysBusy
+            : RepairRefusal.None;
+        if (refusal != RepairRefusal.None)
+            return new RepairOutcome(unit, quote, refusal, null);
+
+        var parts = quote.Lines.Select(line => line.Part).ToList();
+        if (quote.Cost > 0)
+            Ledger.Record(Date, LedgerEntryKind.Repair, -quote.Cost, $"Repair of {unit.Name}: {string.Join(", ", parts)}");
+        unit.Sections = [];
+        unit.Condition = 1;
+        unit.Wrecked = false;
+
+        RepairJob? job = null;
+        if (quote.Days > 0)
+        {
+            job = new RepairJob(unitId, Date, Date.AddDays(quote.Days), parts);
+            Timeline.Schedule(job);
+        }
+
+        return new RepairOutcome(unit, quote, RepairRefusal.None, job);
     }
 
     /// <summary>

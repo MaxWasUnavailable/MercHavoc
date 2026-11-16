@@ -21,8 +21,8 @@ namespace MercHavoc.Plugin.Units;
 ///     loadout manager starts and when another unit is selected; what the vehicle builder fitted is read back as a
 ///     refit of that unit when the builder closes, when a mission loads, and before another unit is selected. While
 ///     the builder is open, its lists offer only the outfit's chassis and the items that can still be fitted, and
-///     nothing to fit on a unit in work. A mission doesn't launch while the selected unit is in work or has a pending
-///     refit that would put it in work (<see cref="DeployRefusal" />).
+///     nothing to fit on a unit in work. A mission doesn't launch without a selected unit, or while it is in work, a
+///     wreck, or has a pending refit that would put it in work (<see cref="DeployRefusal" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
@@ -48,6 +48,17 @@ internal static class UnitBay
         DebugState.Register("loadout", DescribeLoadout);
         SceneLoadManager.OnMissionSceneLoaded += CommitSafely;
         BuilderPanel.Initialize(logger);
+    }
+
+    /// <summary>
+    ///     Swaps the outfit's selected unit into the loaded loadout manager's active loadout, after something other than a
+    ///     refit changed its loadout or the selection; does nothing without a manager or an outfit.
+    /// </summary>
+    public static void SwapInSelected()
+    {
+        var manager = Manager();
+        if (manager != null)
+            SwapInSelected(manager);
     }
 
     /// <summary>Swaps the outfit's selected unit into the active loadout; does nothing when no outfit is being played.</summary>
@@ -166,19 +177,23 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Why a mission can't launch now, for the player, or null if it can: the selected unit is in work, or the
-    ///     active loadout holds a refit of it that would put it in work.
+    ///     Why a mission can't launch now, for the player, or null if it can: the outfit has no units, the selected unit
+    ///     is in work or a wreck, or the active loadout holds a refit of it that would put it in work.
     /// </summary>
     public static string? DeployRefusal()
     {
         var company = ActiveOutfit.Company;
-        var unit = company?.SelectedUnit;
-        if (company == null || company.HasEnded || unit == null)
+        if (company == null || company.HasEnded)
             return null;
+        var unit = company.SelectedUnit;
+        if (unit == null)
+            return "The outfit has no units to deploy. Buy one at the hub's Market tab.";
 
         if (company.Timeline.JobOf(unit.Id) is { } job)
             return $"{unit.Name} is in work until {HubText.Date(job.Completes)} and can't deploy. " +
                    "Select another unit, or wait in the hub's Timeline tab.";
+        if (unit.Wrecked)
+            return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the hub's Unit bay tab, or select another unit.";
         if (Pending() is { IsEmpty: false } change && EconomyRates.Refit is { Days: > 0 } rates)
             return $"{unit.Name} has a pending refit ({Describe(change)}) that puts it in work for {rates.Days} day(s). " +
                    "Close the vehicle builder to start the refit, or undo the changes to deploy.";

@@ -93,6 +93,25 @@ internal static class ActiveOutfit
         return company.Refit(unitId, loadout, refit, bay);
     }
 
+    /// <summary>
+    ///     Repairs the unit <paramref name="unitId" />, charging Scrip and scheduling the repair as a job; a refused
+    ///     repair changes nothing (see <see cref="RepairOutcome.Refusal" />).
+    /// </summary>
+    public static RepairOutcome Repair(int unitId)
+    {
+        var company = RunningCompany();
+        var repair = EconomyRates.Repair ?? throw new InvalidOperationException(RatesUnavailable);
+        var bay = EconomyRates.Bay ?? throw new InvalidOperationException(RatesUnavailable);
+        try
+        {
+            return company.Repair(unitId, repair, bay);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+    }
+
     private static Company RunningCompany()
     {
         var company = Company ?? throw new InvalidOperationException("No outfit is being played.");

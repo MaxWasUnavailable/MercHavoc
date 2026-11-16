@@ -1,8 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DataManager;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Squads;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Patches;
+using MercHavoc.Plugin.Squads;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -12,8 +18,10 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The accepted contract's mission while it is played: launches it on its overridden template mission, records how
-///     it ends from the game's events (objectives completed, mission failed, unit destroyed), runs the time limit, and
-///     once the game leaves the mission restores the template and hands the report to <see cref="OutfitContracts" />.
+///     it ends from the game's events (objectives completed, mission failed, unit destroyed), runs the time limit,
+///     counts the enemies destroyed (<see cref="CoreComponentPatch" />), notes whether the main unit was destroyed
+///     whatever the ending and keeps the squad's report, and once the game
+///     leaves the mission restores the template and hands the report and outcome to <see cref="OutfitContracts" />.
 ///     An expired time limit fails the mission through the game's own failure flow.
 /// </summary>
 /// <remarks>
@@ -37,6 +45,9 @@ internal sealed class ContractRun : MonoBehaviour
 {
     /// <summary>The self-check feature of contracts.</summary>
     public const string FeatureName = "Contracts";
+
+    /// <summary>The self-check feature of counting destroyed enemies for salvage.</summary>
+    public const string SalvageFeatureName = "Salvage";
 
     // The game's loading scene, shown between leaving one scene and loading the next.
     private const string LoadingScene = "LoadingScene";
@@ -67,8 +78,15 @@ internal sealed class ContractRun : MonoBehaviour
         SceneLoadManager.OnExitMission += OnExitMission;
         MissionHandler.OnMissionCompleted += OnMissionCompleted;
         PlayerExitHandler.OnMissionFailed += () => Record(ContractEnding.ObjectiveFailed);
-        PlayerHealthManager.OnPlayerDeath += () => Record(ContractEnding.UnitLost);
+        PlayerHealthManager.OnPlayerDeath += OnPlayerDeath;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        SquadDeployment.Reported += report =>
+        {
+            if (_run != null)
+                _run.Squad = report;
+        };
+        if (!Features.IsEnabled(typeof(CoreComponentPatch)))
+            logger.Warn($"Feature '{SalvageFeatureName}' is disabled; destroyed enemies leave no salvage");
 
         var host = new GameObject("MercHavoc.ContractRun") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
@@ -89,7 +107,7 @@ internal sealed class ContractRun : MonoBehaviour
         var enemyType = contract.Enemies.EnemyType == null ? null : MissionTemplates.FindEnemyType(contract.Enemies.EnemyType);
 
         var applied = MissionOverride.Apply(mission, contract, enemyType);
-        _run = new Run(contract, mission, applied);
+        _run = new Run(contract, mission, applied, ActiveOutfit.Company?.SelectedUnit?.Id);
         try
         {
             missionManager.SelectMission(mission);
@@ -103,6 +121,15 @@ internal sealed class ContractRun : MonoBehaviour
         }
 
         _logger.Info($"Contract '{contract.Name}' ({contract.Id}) launching mission '{mission.name}': {applied.Describe()}");
+    }
+
+    /// <summary>Counts an enemy destroyed in the running contract's mission, by its name, for the salvage.</summary>
+    public static void RecordKill(string enemy)
+    {
+        if (_run is not { Started: true } run)
+            return;
+        run.Kills.Add(enemy);
+        _logger.Info($"Contract '{run.Contract.Name}': destroyed {enemy} ({run.Kills.Count} so far)");
     }
 
     /// <summary>Sets the running contract's remaining time, for testing the time limit.</summary>
@@ -156,6 +183,18 @@ internal sealed class ContractRun : MonoBehaviour
             Record(ContractEnding.Completed);
     }
 
+    // The main unit counts as destroyed whatever the ending, also on the way out after the objectives are done.
+    private static void OnPlayerDeath()
+    {
+        if (_run is { Started: true } run && !run.MainUnitDestroyed)
+        {
+            run.MainUnitDestroyed = true;
+            _logger.Info($"Contract '{run.Contract.Name}': the main unit was destroyed");
+        }
+
+        Record(ContractEnding.UnitLost);
+    }
+
     private static void Record(ContractEnding ending)
     {
         if (_run is not { Started: true } run || run.Tracker.Ending != null)
@@ -194,7 +233,8 @@ internal sealed class ContractRun : MonoBehaviour
         _logger.Info($"Restored mission '{run.Mission.name}' after contract '{run.Contract.Name}': {why}");
         try
         {
-            OutfitContracts.Settle(run.Tracker.Report(run.BonusCompleted));
+            OutfitContracts.Settle(run.Tracker.Report(run.BonusCompleted),
+                new MissionOutcome(run.MainUnitId, run.MainUnitDestroyed, run.Squad?.Lancemates ?? [], run.Kills, run.Contract.SalvageSharePercent));
         }
         catch (Exception e)
         {
@@ -234,11 +274,15 @@ internal sealed class ContractRun : MonoBehaviour
         GUI.Label(new Rect(Screen.width / 2f - 200, 8, 400, 24), $"Contract: {run.Contract.Name}{time}{status}");
     }
 
-    private sealed class Run(Contract contract, MissionData mission, MissionOverride applied)
+    private sealed class Run(Contract contract, MissionData mission, MissionOverride applied, int? mainUnitId)
     {
         private MissionHandler? _handler;
 
         public Contract Contract { get; } = contract;
+        public int? MainUnitId { get; } = mainUnitId;
+        public bool MainUnitDestroyed { get; set; }
+        public List<string> Kills { get; } = [];
+        public SquadReport? Squad { get; set; }
         public MissionData Mission { get; } = mission;
         public string SceneName { get; } = mission.MapData == null ? "" : mission.MapData.MissionScene;
         public MissionOverride Override { get; } = applied;

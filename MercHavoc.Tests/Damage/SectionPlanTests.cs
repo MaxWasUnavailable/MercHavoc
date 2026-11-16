@@ -22,13 +22,13 @@ public class SectionPlanTests
     public void Build_RestoresStateBySectionName()
     {
         var plan = SectionPlan.Build([LeftArm, RightArm], 400, 60, [
-            new SectionState("arm-right", 0, 0, ["gun"]),
+            new SectionState("arm-right", 0, 0, ["gun"], [1]),
             new SectionState("arm-left", 0.4, 0.5, []),
             new SectionState("turret", 0.5, 1, [])
         ]);
 
         plan.Sections[0].Should().BeEquivalentTo(new { Structure = 40.0, Armor = 15.0, Destroyed = false });
-        plan.Sections[1].Should().BeEquivalentTo(new { Structure = 0.0, Destroyed = true, Items = new[] { "gun" } });
+        plan.Sections[1].Should().BeEquivalentTo(new { Structure = 0.0, Destroyed = true, Items = new[] { "gun" }, Mounts = new[] { 1 } });
         plan.Unmatched.Should().ContainSingle(s => s.Section == "turret");
     }
 }

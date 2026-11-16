@@ -51,7 +51,7 @@ internal static class UnitSections
 
     /// <summary>The unit's sections as the Damage library restores them.</summary>
     public static IEnumerable<SectionState> States(UnitInstance unit) =>
-        unit.Sections.Select(section => new SectionState(section.Section, section.Structure, section.Armor, section.Items));
+        unit.Sections.Select(section => new SectionState(section.Section, section.Structure, section.Armor, section.Items, section.Mounts));
 
     /// <summary>The unit's damaged and destroyed sections as readable text, or empty when every section is intact.</summary>
     public static string Describe(UnitInstance unit, Func<string, string> itemName) =>
@@ -115,7 +115,7 @@ internal static class UnitSections
 
         var damaged = vehicle.Snapshot()
             .Where(state => state.Structure < 1 || state.Armor < 1)
-            .Select(state => new SectionCondition(state.Section, state.Structure, state.Armor, state.Items));
+            .Select(state => new SectionCondition(state.Section, state.Structure, state.Armor, state.Items, state.Mounts));
         fielded.Company.RecordSections(fielded.UnitId, damaged);
     }
 }

@@ -23,7 +23,10 @@ public enum LedgerEntryKind
     Purchase,
 
     /// <summary>Selling units or items at the market.</summary>
-    Sale
+    Sale,
+
+    /// <summary>Repairing a unit's sections and hull.</summary>
+    Repair
 }
 
 /// <summary>A dated change to an outfit's funds.</summary>

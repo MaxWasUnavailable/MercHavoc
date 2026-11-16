@@ -11,7 +11,15 @@ namespace MercHavoc.Damage.Core;
 /// <param name="Structure">The structure it starts with; 0 means it starts destroyed.</param>
 /// <param name="Armor">The armor it starts with.</param>
 /// <param name="Items">For a section that starts destroyed, the items it carried when it was destroyed.</param>
-public sealed record PlannedSection(SectionDefinition Definition, double MaxStructure, double MaxArmor, double Structure, double Armor, IReadOnlyList<string> Items)
+/// <param name="Mounts">The weapon mount of each of <paramref name="Items" />, in the same order; empty when not known.</param>
+public sealed record PlannedSection(
+    SectionDefinition Definition,
+    double MaxStructure,
+    double MaxArmor,
+    double Structure,
+    double Armor,
+    IReadOnlyList<string> Items,
+    IReadOnlyList<int> Mounts)
 {
     /// <summary>True if the section starts destroyed.</summary>
     public bool Destroyed => Structure <= 0;
@@ -44,9 +52,9 @@ public sealed class SectionPlan
             var maxStructure = maxHealth * definition.StructureShare;
             var maxSectionArmor = maxArmor * definition.ArmorShare;
             if (!byName.TryGetValue(definition.Name, out var state))
-                return new PlannedSection(definition, maxStructure, maxSectionArmor, maxStructure, maxSectionArmor, []);
+                return new PlannedSection(definition, maxStructure, maxSectionArmor, maxStructure, maxSectionArmor, [], []);
             return new PlannedSection(definition, maxStructure, maxSectionArmor, maxStructure * Clamp(state.Structure), maxSectionArmor * Clamp(state.Armor),
-                state.Destroyed ? state.Items : []);
+                state.Destroyed ? state.Items : [], state.Destroyed ? state.Mounts : []);
         }).ToList();
 
         var names = new HashSet<string>(definitions.Select(d => d.Name));

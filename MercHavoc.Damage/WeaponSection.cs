@@ -110,7 +110,7 @@ public sealed class WeaponSection : MonoBehaviour
     {
         Unit._currentStructureHealth = (float)planned.Structure;
         Unit._currentArmorValue = (float)planned.Armor;
-        State = SectionState.Of(SectionName, planned.Structure, planned.MaxStructure, planned.Armor, planned.MaxArmor, planned.Items);
+        State = SectionState.Of(SectionName, planned.Structure, planned.MaxStructure, planned.Armor, planned.MaxArmor, planned.Items, planned.Mounts);
         if (!planned.Destroyed)
             return;
 
@@ -126,7 +126,7 @@ public sealed class WeaponSection : MonoBehaviour
             return;
         Unit.DamageComponent(damage, type);
         if (!Unit.IsDestroyed)
-            RefreshState(State.Items);
+            RefreshState(State.Items, State.Mounts);
         SectionDamage.Logger.Debug($"Section '{SectionName}' hit for {damage:0.##} {type}: {Summary()}");
         SectionDamage.RaiseDamaged(Vehicle, this);
     }
@@ -142,23 +142,36 @@ public sealed class WeaponSection : MonoBehaviour
             Hitbox.enabled = false;
         var rows = Vehicle.Role == VehicleRole.Player ? WeaponRows.MarkDestroyed(MountIds.ToList()) : 0;
 
-        RefreshState(_restoring ? State.Items : CarriedItems());
+        if (_restoring)
+        {
+            RefreshState(State.Items, State.Mounts);
+        }
+        else
+        {
+            var carried = CarriedItems();
+            RefreshState(carried.Select(c => c.Item).ToList(), carried.Select(c => c.Mount).ToList());
+        }
+
         SectionDamage.Logger.Info($"Section '{SectionName}' {(_restoring ? "restored as destroyed" : "destroyed")}: " +
                                   $"{weapons.Count} weapon object(s) offline on mount(s) {string.Join(",", MountIds)}, {rows} HUD row(s) marked, " +
-                                  $"items [{string.Join(", ", State.Items)}]");
+                                  $"items [{CarriedText()}]");
         if (!_restoring)
             SectionDamage.RaiseDestroyed(Vehicle, this);
     }
 
-    // The game identifiers of the weapons fitted on the section's mounts.
-    private List<string> CarriedItems()
+    // The game identifiers of the weapons fitted on the section's mounts, with their mounts.
+    private List<(int Mount, string Item)> CarriedItems()
     {
         var weapons = Vehicle.Loadout.SelectedWeaponItems;
-        return MountIds.Where(id => id >= 0 && id < weapons.Length && weapons[id] != null).Select(id => weapons[id].UnlockGuid).ToList();
+        return MountIds.Where(id => id >= 0 && id < weapons.Length && weapons[id] != null).Select(id => (id, weapons[id].UnlockGuid)).ToList();
     }
 
-    private void RefreshState(IReadOnlyList<string> items) =>
-        State = SectionState.Of(SectionName, Unit._currentStructureHealth, Unit._structureHealth, Unit._currentArmorValue, Unit._armorValue, items);
+    // The recorded items as "mount:item", or the item alone where the mount isn't known.
+    private string CarriedText() =>
+        string.Join(", ", State.Items.Select((item, i) => i < State.Mounts.Count ? $"{State.Mounts[i]}:{item}" : item));
+
+    private void RefreshState(IReadOnlyList<string> items, IReadOnlyList<int> mounts) =>
+        State = SectionState.Of(SectionName, Unit._currentStructureHealth, Unit._structureHealth, Unit._currentArmorValue, Unit._armorValue, items, mounts);
 
     private static Collider2D ShapeHitbox(GameObject hitboxObject, Transform root, IReadOnlyCollection<P_WeaponSpawner> mounts)
     {
@@ -211,7 +224,7 @@ public sealed class WeaponSection : MonoBehaviour
         }
 
         return $"{Summary()}, mounts [{string.Join(",", MountIds)}], " +
-               $"weapons active {Mounts.Sum(m => m.GetComponentsInChildren<PlayerWeaponHandler>().Length)}, items [{string.Join(", ", State.Items)}], " +
+               $"weapons active {Mounts.Sum(m => m.GetComponentsInChildren<PlayerWeaponHandler>().Length)}, items [{CarriedText()}], " +
                $"{hits}, root {Root.name}";
     }
 }

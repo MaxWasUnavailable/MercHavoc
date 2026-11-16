@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MercHavoc.Core.Debriefs;
+
+/// <summary>The chances of losing units and items in a debrief.</summary>
+/// <param name="RecoveryChanceCompleted">The chance that a totaled unit is recovered as a wreck when the contract was completed.</param>
+/// <param name="RecoveryChanceFailed">The chance that a totaled unit is recovered as a wreck when the contract failed.</param>
+/// <param name="WreckCondition">The condition a recovered wreck is left with, as a fraction of full.</param>
+/// <param name="ItemSurvival">The chance that each item fitted to a totaled unit survives.</param>
+/// <param name="SectionItemSurvival">The chance that each item on a section destroyed in the mission survives on a unit that came back.</param>
+public sealed record LossRules(
+    double RecoveryChanceCompleted,
+    double RecoveryChanceFailed,
+    double WreckCondition,
+    double ItemSurvival,
+    double SectionItemSurvival);
+
+/// <summary>How salvage turns into units, and what completing a contract adds to it.</summary>
+/// <param name="PiecesPerChassis">The chassis pieces that assemble a unit, for a chassis without its own number.</param>
+/// <param name="ChassisPieces">The pieces that assemble a unit, by chassis identifier.</param>
+/// <param name="StrippedCondition">The condition of a unit assembled from pieces, as a fraction of full.</param>
+/// <param name="ContractReward">The loot table rolled once for each completed contract; its drop is granted outright.</param>
+public sealed record SalvageRules(
+    int PiecesPerChassis,
+    IReadOnlyDictionary<string, int> ChassisPieces,
+    double StrippedCondition,
+    IReadOnlyList<LootEntry> ContractReward)
+{
+    private readonly Dictionary<string, int> _pieces = new(ChassisPieces.ToDictionary(p => p.Key, p => p.Value), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The pieces that assemble a unit of <paramref name="chassis" />.</summary>
+    public int PiecesFor(string chassis) => _pieces.TryGetValue(chassis, out var pieces) ? pieces : PiecesPerChassis;
+}
+
+/// <summary>Everything a debrief is resolved by.</summary>
+/// <param name="Losses">The chances of losing units and items.</param>
+/// <param name="Salvage">How salvage turns into units.</param>
+/// <param name="Loot">What destroyed enemies drop.</param>
+public sealed record DebriefRules(LossRules Losses, SalvageRules Salvage, LootTables Loot);

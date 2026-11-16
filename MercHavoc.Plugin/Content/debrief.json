@@ -1,0 +1,200 @@
+// Debrief rules: losses, salvage and loot tables. Placeholder values, to be tuned in playtesting.
+// losses: a unit totaled in a mission (the main unit when the mission ended with it lost, a destroyed lancemate) is
+// recovered as a wreck with "recoveryChance" ("completed" or "failed" contract), left at "wreckCondition", else lost.
+// Each item fitted to a totaled unit survives with "itemSurvival": a wreck keeps it fitted, a lost unit's goes to stock.
+// Each item on a weapon section destroyed in the mission survives with "sectionItemSurvival", even on a unit that came
+// back. A wreck can't deploy until it is repaired.
+// salvage: a completed contract rolls "contractReward" once and grants its drop outright, and each destroyed enemy's
+// loot table into the salvage pool; the contract's salvage share of the pool (rounded) is how many pieces the outfit
+// picks. "piecesPerChassis" chassis pieces (or the chassis's own number in "chassisPieces") assemble a stripped unit:
+// nothing fitted, a wreck at "strippedCondition" that needs repair and fitting before it deploys.
+// lootTables: by enemy name (the game's core name of the unit, as in the dump-enemies output). Each entry drops an
+// "item" or a "chassisPiece" (keyed by the game's identifier, the "guid" field in the dump-items output), or nothing
+// without either, with a "weight" against the table's other entries. Enemies without a table drop nothing.
+{
+  "schemaVersion": 1,
+  "losses": {
+    "recoveryChance": { "completed": 0.3, "failed": 0.1 },
+    "wreckCondition": 0.15,
+    "itemSurvival": 0.5,
+    "sectionItemSurvival": 0.6
+  },
+  "salvage": {
+    "piecesPerChassis": 3,
+    "chassisPieces": {
+      "156ee86e-7ea6-4670-b82d-40b143a1644d": 4, // Falcon
+      "49ee721e-15fc-454b-8455-778d3f1befdf": 4, // Mathilde
+      "5de31e57-fc45-4160-bd5b-38564cc34860": 4 // Buster H-1
+    },
+    "strippedCondition": 0.3,
+    "contractReward": [
+      { "chassisPiece": "e1eff2a9-093f-4713-b939-5b78e2527cb5", "weight": 1 }, // Badger
+      { "chassisPiece": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", "weight": 1 }, // Scout Car
+      { "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "weight": 2 }, // Improvised Armor
+      { "weight": 6 }
+    ]
+  },
+  "lootTables": {
+    // HIVE Industrial
+    "SK-LW-13 Swarf": [
+      { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "weight": 2 }, // MG7
+      { "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "weight": 1 }, // Improvised Armor
+      { "chassisPiece": "e1eff2a9-093f-4713-b939-5b78e2527cb5", "weight": 1 }, // Badger
+      { "weight": 6 }
+    ],
+    "DR-SP-01 Workhand": [
+      { "item": "3f3aad1d-1cf3-4a51-aca9-6555cd5275f1", "weight": 1 }, // GL20
+      { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "weight": 1 }, // MG7
+      { "weight": 8 }
+    ],
+    "CR-SP-02 Snapmite": [
+      { "item": "b9094303-44af-4fbf-a6c3-c46a0513f643", "weight": 1 }, // Rocket Pod
+      { "weight": 9 }
+    ],
+    "MX-SP-10 Lifter": [
+      { "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "weight": 2 }, // HMG
+      { "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "weight": 1 }, // Improvised Armor
+      { "chassisPiece": "e1eff2a9-093f-4713-b939-5b78e2527cb5", "weight": 1 }, // Badger
+      { "weight": 6 }
+    ],
+    "MX-RK-10 Lifter-RK": [
+      { "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d", "weight": 2 }, // Missile Pod
+      { "item": "53d78f95-6657-4642-8b04-c87887fda6d3", "weight": 1 }, // MRL4
+      { "chassisPiece": "e1eff2a9-093f-4713-b939-5b78e2527cb5", "weight": 1 }, // Badger
+      { "weight": 6 }
+    ],
+    "MX-GL-16 Rivet": [
+      { "item": "27c2da9d-a63d-4d6c-bfda-35cf7bc38118", "weight": 2 }, // GL40
+      { "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42", "weight": 1 }, // Twin HMG
+      { "chassisPiece": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", "weight": 1 }, // Uhlan
+      { "weight": 6 }
+    ],
+    "MX-CN-16 Rivet-CN": [
+      { "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110", "weight": 2 }, // AC-20
+      { "item": "4e726cf4-94e6-481e-a645-cb7d11acf5e6", "weight": 1 }, // RCL
+      { "chassisPiece": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", "weight": 1 }, // Uhlan
+      { "weight": 6 }
+    ],
+    "MX-SP-14 Barrier": [
+      { "item": "38726261-a2f2-4483-b868-52a3b37d95f9", "weight": 2 }, // Plasteel Plating I
+      { "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1", "weight": 1 }, // Reinf. Structure I
+      { "weight": 7 }
+    ],
+    "MX-SP-24 Bastion": [
+      { "item": "4283f0eb-349b-4951-ade8-97aaef95b999", "weight": 2 }, // AC-20-HB
+      { "item": "38726261-a2f2-4483-b868-52a3b37d95f9", "weight": 1 }, // Plasteel Plating I
+      { "chassisPiece": "60e9cbee-4164-42e8-8a6e-7153ffc6162f", "weight": 1 }, // Raider-LT
+      { "weight": 5 }
+    ],
+    "CR-LW-15 Anchor": [
+      { "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "weight": 2 }, // HMG
+      { "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42", "weight": 1 }, // Twin HMG
+      { "chassisPiece": "d8253f88-8e42-428d-bf52-9f1b7f305c6f", "weight": 1 }, // L1A1
+      { "weight": 5 }
+    ],
+    "MX-LW-22 Slagger": [
+      { "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8", "weight": 2 }, // Plasma Cutter
+      { "item": "493c5c1a-a1d0-4da6-99dc-90737ac962e4", "weight": 1 }, // Flanker 6x2
+      { "chassisPiece": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", "weight": 1 }, // Uhlan
+      { "weight": 5 }
+    ],
+    "CR-PL-21 Auger": [
+      { "item": "5aa5e38b-f132-4ae5-9115-b963869c34bc", "weight": 2 }, // PL-Grenadier
+      { "item": "4bbec506-8b48-4d79-b071-a469660a127f", "weight": 1 }, // Plasma Jet (light)
+      { "chassisPiece": "49ee721e-15fc-454b-8455-778d3f1befdf", "weight": 1 }, // Mathilde
+      { "weight": 4 }
+    ],
+    "CR-RK-21 Auger-RK": [
+      { "item": "ca3fad42-9cbd-44ac-b096-108420d7f05f", "weight": 2 }, // MML8
+      { "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "weight": 1 }, // MRL10
+      { "chassisPiece": "49ee721e-15fc-454b-8455-778d3f1befdf", "weight": 1 }, // Mathilde
+      { "weight": 4 }
+    ],
+    "CR-EX-34 Scavenger": [
+      { "item": "953ae423-6f50-4610-a0f5-745ae5c24497", "weight": 1 }, // Rail Cannon (light)
+      { "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9", "weight": 2 }, // LW Structure I
+      { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "weight": 4 }
+    ],
+    "CR-RK-34 Scavenger-RK": [
+      { "item": "3b2db141-7513-41d8-9243-1958c8fd09d2", "weight": 1 }, // MRL20
+      { "item": "ec744d90-3a2d-4fb9-aea0-c6e12863546a", "weight": 2 }, // Swarm-Rs
+      { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "weight": 4 }
+    ],
+    "TM-PL-19 Pylon-PL": [
+      { "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5", "weight": 1 }, // PL-L
+      { "weight": 4 }
+    ],
+    "TM-RK-19 Pylon-RK": [
+      { "item": "b9094303-44af-4fbf-a6c3-c46a0513f643", "weight": 1 }, // Rocket Pod
+      { "weight": 4 }
+    ],
+    "Surveyor": [
+      { "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72", "weight": 1 }, // Observer I
+      { "item": "4195953c-839b-470e-9b90-be59663a313a", "weight": 1 }, // Amplifier I
+      { "weight": 6 }
+    ],
+    // HIVE Haven
+    "Hound": [
+      { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "weight": 2 }, // MG7
+      { "item": "ad384ef8-23df-437c-9e2d-6408028158d5", "weight": 1 }, // AMR
+      { "chassisPiece": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", "weight": 1 }, // Scout Car
+      { "weight": 6 }
+    ],
+    "Fast Response": [
+      { "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "weight": 2 }, // HMG
+      { "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53", "weight": 1 }, // RPG
+      { "chassisPiece": "4be5b732-34cd-48be-ad1a-d367c1dbce27", "weight": 1 }, // Technical
+      { "weight": 6 }
+    ],
+    "Constable": [
+      { "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110", "weight": 2 }, // AC-20
+      { "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42", "weight": 1 }, // Twin HMG
+      { "chassisPiece": "e1eff2a9-093f-4713-b939-5b78e2527cb5", "weight": 1 }, // Badger
+      { "weight": 6 }
+    ],
+    "Enforcement": [
+      { "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d", "weight": 2 }, // Missile Pod
+      { "item": "53d78f95-6657-4642-8b04-c87887fda6d3", "weight": 1 }, // MRL4
+      { "chassisPiece": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", "weight": 1 }, // Uhlan
+      { "weight": 6 }
+    ],
+    "Enforcer": [
+      { "item": "4283f0eb-349b-4951-ade8-97aaef95b999", "weight": 2 }, // AC-20-HB
+      { "item": "7b4e42d1-c78d-4dc0-8484-ca183a652da5", "weight": 1 }, // Dual AC-20
+      { "chassisPiece": "5de31e57-fc45-4160-bd5b-38564cc34860", "weight": 1 }, // Buster H-1
+      { "weight": 4 }
+    ],
+    "RIOT": [
+      { "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716", "weight": 2 }, // Breacher
+      { "item": "c9383fea-389c-4641-a454-fd17e75f3460", "weight": 1 }, // GL40-AB
+      { "chassisPiece": "60e9cbee-4164-42e8-8a6e-7153ffc6162f", "weight": 1 }, // Raider-LT
+      { "weight": 6 }
+    ],
+    "H.C.U. Monitor": [
+      { "item": "9f42cef3-a570-4b30-9f74-e4a543c73036", "weight": 2 }, // L-8
+      { "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72", "weight": 1 }, // Observer I
+      { "chassisPiece": "e1add138-5d4a-49b4-8695-5f7f4219ebe5", "weight": 1 }, // HT E28
+      { "weight": 6 }
+    ],
+    "H.C.U. Interceptor": [
+      { "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f", "weight": 2 }, // L-16
+      { "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e", "weight": 1 }, // BEAM
+      { "chassisPiece": "b7929b3e-67b9-4da9-8416-49e7dcf2f402", "weight": 1 }, // Photon
+      { "weight": 5 }
+    ],
+    "Cruiser": [
+      { "item": "b9094303-44af-4fbf-a6c3-c46a0513f643", "weight": 2 }, // Rocket Pod
+      { "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "weight": 1 }, // HMG
+      { "chassisPiece": "03ea8529-b17b-49df-b2e0-6b37d3a27555", "weight": 1 }, // C Truck
+      { "weight": 6 }
+    ],
+    "Armed Response": [
+      { "item": "d8eb560b-9dcd-4bc7-9829-c15130962149", "weight": 2 }, // Hooligan-20mm
+      { "item": "ba0f60dc-8cf8-4e2c-95b3-7a2baf00d8ae", "weight": 1 }, // Cluster Pod
+      { "chassisPiece": "97c5a423-0f39-432d-9164-1aa49fafbba4", "weight": 1 }, // Jackrabbit
+      { "weight": 4 }
+    ]
+  }
+}

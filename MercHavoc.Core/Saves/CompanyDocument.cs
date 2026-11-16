@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
@@ -37,12 +39,14 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 6 holds the
-///     calendar day, the units with their ids, loadouts and section conditions, the next unit id, the selected unit,
-///     the stock, the ledger (entries may reference what they settle, such as a contract), the jobs in work and how the
-///     outfit ended. Older versions are migrated on read: version 5 has no section conditions, so its units are
-///     undamaged; version 4 also has no jobs and numbers the next unit after its highest id; version 3 also has no
-///     ledger references; version 2 (units without ids, gear) numbers the units from 1 in roster order and stocks the
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 7 holds the
+///     calendar day, the units with their ids, loadouts, section conditions (a destroyed section's items with their
+///     mounts) and whether they are wrecks, the next unit id, the selected unit, the stock and chassis pieces, the
+///     ledger (entries may reference what they settle, such as a contract), the jobs in work (refits and repairs), the
+///     last contract's debrief and how the outfit ended. Older versions are migrated on read: version 6 has no wrecks,
+///     chassis pieces, repairs, debrief or item mounts (its destroyed sections' items are matched to the loadout by
+///     item); version 5 also has no section conditions, so its units are undamaged; version 4 also has no jobs and
+///     numbers the next unit after its highest id; version 3 also has no ledger references; version 2 (units without ids, gear) numbers the units from 1 in roster order and stocks the
 ///     gear; version 1 (funds without a ledger) is read as founded on day 1 with its funds as starting funds.
 /// </summary>
 public sealed class CompanyDocument
@@ -51,7 +55,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -74,11 +78,17 @@ public sealed class CompanyDocument
     /// <summary>The items in stock.</summary>
     public List<GearStock> Stock { get; set; } = [];
 
+    /// <summary>The chassis pieces in stock, by chassis identifier.</summary>
+    public List<GearStock> ChassisPieces { get; set; } = [];
+
     /// <summary>The ledger entries, oldest first.</summary>
     public List<LedgerEntryDocument> Ledger { get; set; } = [];
 
     /// <summary>The jobs in work, in completion order.</summary>
     public List<JobDocument> Jobs { get; set; } = [];
+
+    /// <summary>The debrief of the last settled contract, or null before the first.</summary>
+    public DebriefDocument? Debrief { get; set; }
 
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
@@ -92,10 +102,12 @@ public sealed class CompanyDocument
         NextUnitId = company.NextUnitId,
         SelectedUnit = company.SelectedUnit?.Id,
         Stock = company.Stock.Items.ToList(),
+        ChassisPieces = company.ChassisPieces.Items.ToList(),
         Ledger = company.Ledger.Entries
             .Select(entry => new LedgerEntryDocument { Day = entry.Date.Day, Kind = entry.Kind, Amount = entry.Amount, Description = entry.Description, Reference = entry.Reference })
             .ToList(),
         Jobs = company.Timeline.Jobs.Select(JobDocument.From).ToList(),
+        Debrief = company.Debrief == null ? null : DebriefDocument.From(company.Debrief),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
@@ -115,8 +127,8 @@ public sealed class CompanyDocument
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
                 2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
-                // Versions 3 to 5 are version 6 without section conditions; 3 and 4 also lack jobs and the next unit id.
-                3 or 4 or 5 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
+                // Versions 3 to 6 are version 7 without its additions; their fields default to none.
+                3 or 4 or 5 or 6 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}")
             };
@@ -136,7 +148,9 @@ public sealed class CompanyDocument
         new Stock(Stock),
         ToLedger(Ledger),
         new Timeline(Jobs.Select(job => job.ToJob())),
-        ToEnd(End));
+        ToEnd(End),
+        new Stock(ChassisPieces),
+        Debrief?.ToDebrief());
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
         new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));
@@ -192,6 +206,9 @@ public sealed class UnitDocument
     /// <summary>Structural integrity as a fraction of full.</summary>
     public double Condition { get; set; } = 1;
 
+    /// <summary>True for a wreck, which can't deploy until repaired.</summary>
+    public bool Wrecked { get; set; }
+
     /// <summary>The conditions of the damaged or destroyed weapon sections.</summary>
     public List<SectionConditionDocument> Sections { get; set; } = [];
 
@@ -214,6 +231,7 @@ public sealed class UnitDocument
         Name = unit.Name,
         Chassis = unit.Chassis,
         Condition = unit.Condition,
+        Wrecked = unit.Wrecked,
         Sections = unit.Sections.Select(SectionConditionDocument.From).ToList(),
         Weapons = unit.Loadout.Weapons.ToList(),
         Modules = unit.Loadout.Modules.ToList(),
@@ -222,7 +240,8 @@ public sealed class UnitDocument
     };
 
     internal UnitInstance ToUnit() =>
-        new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, Supports, WeaponGroups), Sections.Select(section => section.ToCondition()).ToList());
+        new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, Supports, WeaponGroups), Sections.Select(section => section.ToCondition()).ToList(),
+            Wrecked);
 }
 
 /// <summary>A stored <see cref="SectionCondition" />.</summary>
@@ -240,16 +259,20 @@ public sealed class SectionConditionDocument
     /// <summary>The items the section carried when it was destroyed.</summary>
     public List<string> Items { get; set; } = [];
 
+    /// <summary>The weapon mount of each item, in the same order; empty in records without mounts.</summary>
+    public List<int> Mounts { get; set; } = [];
+
     /// <summary>The document that stores <paramref name="condition" />.</summary>
     public static SectionConditionDocument From(SectionCondition condition) => new()
     {
         Section = condition.Section,
         Structure = condition.Structure,
         Armor = condition.Armor,
-        Items = condition.Items.ToList()
+        Items = condition.Items.ToList(),
+        Mounts = condition.Mounts.ToList()
     };
 
-    internal SectionCondition ToCondition() => new(Section, Structure, Armor, Items);
+    internal SectionCondition ToCondition() => new(Section, Structure, Armor, Items, Mounts);
 }
 
 /// <summary>A stored <see cref="LedgerEntry" />.</summary>
@@ -277,7 +300,10 @@ public sealed class LedgerEntryDocument
 public enum JobKind
 {
     /// <summary>A <see cref="RefitJob" />.</summary>
-    Refit
+    Refit,
+
+    /// <summary>A <see cref="RepairJob" />.</summary>
+    Repair
 }
 
 /// <summary>A stored <see cref="ScheduledJob" />.</summary>
@@ -302,6 +328,10 @@ public sealed class JobDocument
     /// <summary>For a refit, the items removed.</summary>
     public List<GearStock> Removed { get; set; } = [];
 
+    /// <summary>For a repair, the parts repaired; left out of the JSON for other jobs.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public List<string>? Parts { get; set; }
+
     /// <summary>The document that stores <paramref name="job" />.</summary>
     public static JobDocument From(ScheduledJob job) => job switch
     {
@@ -314,12 +344,21 @@ public sealed class JobDocument
             Fitted = refit.Change.Fitted.ToList(),
             Removed = refit.Change.Removed.ToList()
         },
+        RepairJob repair => new JobDocument
+        {
+            Kind = JobKind.Repair,
+            Unit = repair.UnitId,
+            StartDay = repair.Start.Day,
+            CompletesDay = repair.Completes.Day,
+            Parts = repair.Parts.ToList()
+        },
         _ => throw new ArgumentException($"Jobs of type {job.GetType().Name} can't be stored", nameof(job))
     };
 
     internal ScheduledJob ToJob() => Kind switch
     {
         JobKind.Refit => new RefitJob(Unit, new CalendarDate(StartDay), new CalendarDate(CompletesDay), new LoadoutChange(Fitted, Removed)),
+        JobKind.Repair => new RepairJob(Unit, new CalendarDate(StartDay), new CalendarDate(CompletesDay), Parts ?? []),
         _ => throw new FormatException($"Unknown job kind {Kind}")
     };
 }
@@ -333,4 +372,122 @@ public sealed class OutfitEndDocument
 
     /// <summary>The day it ended.</summary>
     public int Day { get; set; }
+}
+
+/// <summary>A stored <see cref="Debriefs.Debrief" />.</summary>
+public sealed class DebriefDocument
+{
+    /// <summary>The contract's id.</summary>
+    public string ContractId { get; set; } = "";
+
+    /// <summary>The contract's name.</summary>
+    public string ContractName { get; set; } = "";
+
+    /// <summary>The employer's name.</summary>
+    public string EmployerName { get; set; } = "";
+
+    /// <summary>How the mission ended.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public ContractEnding Ending { get; set; }
+
+    /// <summary>The day the mission ended.</summary>
+    public int Day { get; set; }
+
+    /// <summary>Scrip earned.</summary>
+    public int Pay { get; set; }
+
+    /// <summary>The change in standing with the employer.</summary>
+    public int StandingChange { get; set; }
+
+    /// <summary>The units that deployed and what became of them.</summary>
+    public List<UnitFateDocument> Units { get; set; } = [];
+
+    /// <summary>The enemies destroyed, once per enemy.</summary>
+    public List<string> Kills { get; set; } = [];
+
+    /// <summary>Salvage the contract granted outright.</summary>
+    public List<SalvageDocument> Rewards { get; set; } = [];
+
+    /// <summary>The salvage to pick from.</summary>
+    public List<SalvageDocument> SalvagePool { get; set; } = [];
+
+    /// <summary>How many pieces of the pool may be claimed.</summary>
+    public int Picks { get; set; }
+
+    /// <summary>The indexes in the pool that were claimed.</summary>
+    public List<int> Claimed { get; set; } = [];
+
+    /// <summary>The units assembled from chassis pieces.</summary>
+    public List<string> Assembled { get; set; } = [];
+
+    /// <summary>True once the picks are claimed.</summary>
+    public bool Closed { get; set; }
+
+    /// <summary>The document that stores <paramref name="debrief" />.</summary>
+    public static DebriefDocument From(Debrief debrief) => new()
+    {
+        ContractId = debrief.ContractId,
+        ContractName = debrief.ContractName,
+        EmployerName = debrief.EmployerName,
+        Ending = debrief.Ending,
+        Day = debrief.Date.Day,
+        Pay = debrief.Pay,
+        StandingChange = debrief.StandingChange,
+        Units = debrief.Units.Select(UnitFateDocument.From).ToList(),
+        Kills = debrief.Kills.ToList(),
+        Rewards = debrief.Rewards.Select(SalvageDocument.From).ToList(),
+        SalvagePool = debrief.SalvagePool.Select(SalvageDocument.From).ToList(),
+        Picks = debrief.Picks,
+        Claimed = debrief.Claimed.ToList(),
+        Assembled = debrief.Assembled.ToList(),
+        Closed = debrief.Closed
+    };
+
+    internal Debrief ToDebrief() => new(ContractId, ContractName, EmployerName, Ending, new CalendarDate(Day), Pay, StandingChange,
+        Units.Select(fate => fate.ToFate()).ToList(), Kills, Rewards.Select(salvage => salvage.ToSalvage()).ToList(),
+        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Assembled, Closed);
+}
+
+/// <summary>A stored <see cref="UnitFate" />.</summary>
+public sealed class UnitFateDocument
+{
+    /// <summary>The unit's id.</summary>
+    public int UnitId { get; set; }
+
+    /// <summary>The unit's name.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>What became of it.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public UnitFateKind Fate { get; set; }
+
+    /// <summary>The items lost.</summary>
+    public List<string> ItemsLost { get; set; } = [];
+
+    /// <summary>The items kept.</summary>
+    public List<string> ItemsKept { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="fate" />.</summary>
+    public static UnitFateDocument From(UnitFate fate) => new()
+    {
+        UnitId = fate.UnitId, Name = fate.Name, Fate = fate.Fate, ItemsLost = fate.ItemsLost.ToList(), ItemsKept = fate.ItemsKept.ToList()
+    };
+
+    internal UnitFate ToFate() => new(UnitId, Name, Fate, ItemsLost, ItemsKept);
+}
+
+/// <summary>A stored <see cref="Salvage" />.</summary>
+public sealed class SalvageDocument
+{
+    /// <summary>What it is.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public SalvageKind Kind { get; set; }
+
+    /// <summary>The game's identifier of the item or chassis.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>The document that stores <paramref name="salvage" />.</summary>
+    public static SalvageDocument From(Salvage salvage) => new() { Kind = salvage.Kind, Id = salvage.Id };
+
+    internal Salvage ToSalvage() => new(Kind, Id);
 }

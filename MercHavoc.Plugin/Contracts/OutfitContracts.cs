@@ -4,7 +4,9 @@ using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 using UnityEngine.SceneManagement;
@@ -18,10 +20,10 @@ namespace MercHavoc.Plugin.Contracts;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A settlement is written to the contracts document first and then applied to the company, whose ledger entry
-///         references the contract (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when
-///         the main game menu loads, they are reconciled with the company: a settled contract the company lacks is
-///         applied, and a contract still accepted with no mission running (the game closed during its mission, or its
+///         A settlement is written to the contracts document first and then applied to the company: its debrief
+///         (<see cref="OutfitDebrief.Resolve" />), then the ledger entry referencing the contract
+///         (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game menu loads,
+///         they are reconciled with the company: a settled contract the company lacks is applied without a debrief, and a contract still accepted with no mission running (the game closed during its mission, or its
 ///         settlement failed) is settled as a withdrawal.
 ///     </para>
 ///     <para>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</para>
@@ -83,7 +85,7 @@ internal static class OutfitContracts
             if (book.Accepted != null)
             {
                 _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as a withdrawal");
-                Settle(new MissionReport(ContractEnding.Withdrawn, 0));
+                Settle(new MissionReport(ContractEnding.Withdrawn, 0), MissionOutcome.Unknown);
             }
             else if (book.ApplyLastTo(company, upkeep) is { } days)
             {
@@ -139,7 +141,7 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
         if (EconomyRates.Upkeep == null)
             throw new InvalidOperationException("The economy rates are unavailable; see the log.");
-        if (UnitBay.DeployRefusal() is { } refusal)
+        if ((OutfitDebrief.AcceptRefusal(company) ?? UnitBay.DeployRefusal()) is { } refusal)
             throw new InvalidOperationException(refusal);
 
         var board = Board();
@@ -169,10 +171,10 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     Settles the accepted contract by its mission's report: writes the contracts, then applies the settlement to the
-    ///     company and saves it.
+    ///     Settles the accepted contract by its mission's report: writes the contracts, then resolves the debrief from the
+    ///     mission's <paramref name="outcome" /> into the company, applies the settlement to it and saves it.
     /// </summary>
-    internal static void Settle(MissionReport report)
+    internal static void Settle(MissionReport report, MissionOutcome outcome)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         var book = Load(company);
@@ -182,6 +184,18 @@ internal static class OutfitContracts
         Save(book);
         _logger.Info($"Settled contract '{record.Name}': {record.Ending}, {record.Pay} Scrip, " +
                      $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}");
+
+        if (!company.Ledger.HasReference(record.ContractId))
+        {
+            try
+            {
+                OutfitDebrief.Resolve(company, record, outcome);
+            }
+            catch (Exception e)
+            {
+                _logger.Error($"Could not resolve the debrief of contract '{record.Name}'; it settles without one", e);
+            }
+        }
 
         if (book.ApplyLastTo(company, upkeep) is { } days)
             LogDays(days);

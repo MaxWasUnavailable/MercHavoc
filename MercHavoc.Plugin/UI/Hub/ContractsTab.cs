@@ -119,7 +119,8 @@ internal sealed class ContractsTab : IHubTab
         return names;
     }
 
-    private static string Describe(ContractEnding ending) => ending switch
+    /// <summary>"completed", "time ran out", "unit lost" and so on.</summary>
+    internal static string Describe(ContractEnding ending) => ending switch
     {
         ContractEnding.Completed => "completed",
         ContractEnding.TimeLimitExpired => "time ran out",

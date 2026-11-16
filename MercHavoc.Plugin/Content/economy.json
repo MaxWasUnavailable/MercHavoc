@@ -4,6 +4,10 @@
 // "guid" field in the dump-items output). An outfit that can't pay its upkeep goes bankrupt.
 // A refit (fitting or removing items in the vehicle builder) costs "costPerItem" for each item fitted or removed and
 // puts the unit in work for "days": it can't deploy or be refitted until then. Moving an item to another mount is free.
+// A repair restores every damaged weapon section and the hull of a unit and puts it in work. A destroyed section costs
+// "sectionCost" and takes "destroyedSectionDays"; a damaged one costs its share of "sectionCost" and takes
+// "damagedSectionDays"; lost armor costs its share of "armorCost" and takes no time. The hull costs its share of
+// "hullCost" for the condition lost and takes that share of "hullDays", at least one day.
 // The engineering bay works on up to "parallelJobs" units at once.
 {
   "schemaVersion": 1,
@@ -18,6 +22,14 @@
   "refit": {
     "days": 2,
     "costPerItem": 150
+  },
+  "repair": {
+    "sectionCost": 1500,
+    "armorCost": 300,
+    "damagedSectionDays": 1,
+    "destroyedSectionDays": 3,
+    "hullCost": 12000,
+    "hullDays": 10
   },
   "engineeringBay": {
     "parallelJobs": 4

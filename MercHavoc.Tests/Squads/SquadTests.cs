@@ -41,10 +41,12 @@ public class SquadTests
     [TestCase(1, LancemateRefusal.SelectedUnit)]
     [TestCase(9, LancemateRefusal.NoSuchUnit)]
     [TestCase(4, LancemateRefusal.InWork)]
+    [TestCase(5, LancemateRefusal.Wrecked)]
     public void Add_AUnitThatCantDeploy_IsRefused(int unitId, LancemateRefusal refusal)
     {
         var company = Outfit();
         PutInWork(company, 4);
+        company.Wreck(5, 0.1);
         var squad = new Squad();
 
         squad.Add(company, unitId).Should().Be(refusal);

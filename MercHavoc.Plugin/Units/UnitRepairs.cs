@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Debriefs;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Hub;
+
+namespace MercHavoc.Plugin.Units;
+
+/// <summary>Repairs of the active outfit's units, for the hub and the debug channel.</summary>
+/// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
+internal static class UnitRepairs
+{
+    /// <summary>What repairing <paramref name="unit" /> takes now, or null without repair rates.</summary>
+    public static RepairQuote? Quote(UnitInstance unit) => EconomyRates.Repair is { } rates ? RepairQuote.For(unit, rates) : null;
+
+    /// <summary>"arm-left 1,500 Scrip 3 days, hull 900 Scrip 1 day: 2,400 Scrip, 4 days".</summary>
+    public static string Describe(RepairQuote quote) =>
+        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} {HubText.Scrip(line.Cost)} {Days(line.Days)}"))}: " +
+        $"{HubText.Scrip(quote.Cost)}, {Days(quote.Days)}";
+
+    /// <summary>
+    ///     Repairs the unit <paramref name="unitId" />; a refused repair throws with the reason. Items on its destroyed
+    ///     sections that no debrief rolled (a contract settled without one) roll for survival first.
+    /// </summary>
+    public static RepairOutcome Repair(int unitId)
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        if (company.Units.FirstOrDefault(u => u.Id == unitId) is { } atRisk && Debriefing.HasItemsAtRisk(atRisk) &&
+            !company.HasEnded && company.Timeline.JobOf(unitId) == null && OutfitDebrief.Rules is { } rules)
+        {
+            var lost = Debriefing.RollItemsAtRisk(company, unitId, rules.Losses);
+            MercHavocPlugin.Log.Info($"Rolled the items on the destroyed sections of unit {atRisk} before its repair; lost [{string.Join(", ", lost.Select(GameContent.Names()))}]");
+        }
+
+        var outcome = ActiveOutfit.Repair(unitId);
+        if (!outcome.Succeeded)
+            throw new InvalidOperationException(Refusal(company, outcome));
+
+        MercHavocPlugin.Log.Info($"Repaired unit {outcome.Unit}: {Describe(outcome.Quote)}" +
+                                 (outcome.Job == null ? "" : $", in work until day {outcome.Job.Completes.Day}"));
+        return outcome;
+    }
+
+    private static string Refusal(Company company, RepairOutcome outcome) => outcome.Refusal switch
+    {
+        RepairRefusal.NothingToRepair => $"{outcome.Unit.Name} has nothing to repair.",
+        RepairRefusal.ItemsAtRisk => $"The weapons on {outcome.Unit.Name}'s destroyed sections can't be checked while the debrief rules are unavailable; see the log.",
+        RepairRefusal.UnitInWork =>
+            $"{outcome.Unit.Name} is in work until {HubText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be repaired now.",
+        RepairRefusal.InsufficientFunds =>
+            $"The repair of {outcome.Unit.Name} costs {HubText.Scrip(outcome.Quote.Cost)}; the outfit has {HubText.Scrip(company.Funds)}.",
+        RepairRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be repaired now.",
+        _ => $"The repair of {outcome.Unit.Name} was refused."
+    };
+
+    private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+}

@@ -1,0 +1,76 @@
+using System.IO;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
+
+namespace MercHavoc.Tests.Debriefs;
+
+public class DebriefFileTests
+{
+    private static string File(string hound = """{ "item": "gun-guid", "weight": 2 }, { "chassisPiece": "mech-guid", "weight": 1 }, { "weight": 1 }""") => $$"""
+        {
+          // Comments are allowed.
+          "schemaVersion": 1,
+          "losses": { "recoveryChance": { "completed": 0.3, "failed": 0.1 }, "wreckCondition": 0.15, "itemSurvival": 0.5, "sectionItemSurvival": 0.6 },
+          "salvage": { "piecesPerChassis": 3, "chassisPieces": { "MECH-GUID": 4 }, "strippedCondition": 0.3, "contractReward": [ { "weight": 1 } ] },
+          "lootTables": { "Hound": [ {{hound}} ] }
+        }
+        """;
+
+    [Test]
+    public void Parse_ReadsLossRulesSalvageRulesAndLootTables()
+    {
+        var file = DebriefFile.Parse(File());
+
+        file.Errors.Should().BeEmpty();
+        var rules = file.Rules!;
+        rules.Losses.Should().Be(new LossRules(0.3, 0.1, 0.15, 0.5, 0.6));
+        rules.Salvage.PiecesFor("mech-guid").Should().Be(4);
+        rules.Salvage.PiecesFor("car-guid").Should().Be(3);
+        rules.Loot.Has("hound").Should().BeTrue();
+        rules.Loot.Tables["Hound"].Should().Equal(
+            new LootEntry(new Salvage(SalvageKind.Item, "gun-guid"), 2),
+            new LootEntry(new Salvage(SalvageKind.ChassisPiece, "mech-guid"), 1),
+            new LootEntry(null, 1));
+    }
+
+    [TestCase("""{ "item": "gun-guid", "chassisPiece": "mech-guid", "weight": 1 }""", "both")]
+    [TestCase("""{ "item": "gun-guid", "weight": 0 }""", "weight")]
+    public void Parse_RejectsBadLootEntries(string entry, string error)
+    {
+        var file = DebriefFile.Parse(File(entry));
+
+        file.Rules.Should().BeNull();
+        file.Errors.Should().ContainSingle().Which.Should().Contain(error);
+    }
+
+    [Test]
+    public void Parse_RejectsMissingSections() =>
+        DebriefFile.Parse("""{ "schemaVersion": 1 }""").Errors.Should().ContainSingle().Which.Should().Contain("losses is missing");
+
+    [Test]
+    public void LootTables_RollByWeight()
+    {
+        var tables = DebriefFile.Parse(File()).Rules!.Loot;
+        var random = new SeededRandom(7);
+        var drops = new System.Collections.Generic.Dictionary<string, int>();
+        for (var i = 0; i < 400; i++)
+        {
+            var key = tables.Roll("Hound", random)?.Kind.ToString() ?? "nothing";
+            drops[key] = drops.TryGetValue(key, out var n) ? n + 1 : 1;
+        }
+
+        drops["Item"].Should().BeInRange(160, 240);
+        drops["ChassisPiece"].Should().BeInRange(70, 130);
+        drops["nothing"].Should().BeInRange(70, 130);
+        tables.Roll("Unknown", random).Should().BeNull();
+    }
+
+    [Test]
+    public void ShippedFile_IsValid()
+    {
+        var file = DebriefFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "debrief.json")));
+
+        file.Errors.Should().BeEmpty();
+    }
+}

@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Squads;
+using MercHavoc.Core.Units;
+
+namespace MercHavoc.Tests.Debriefs;
+
+public class DebriefingTests
+{
+    private const string Mech = "mech-guid";
+    private const string Gun = "gun-guid";
+    private const string Plate = "plate-guid";
+    private const string Hound = "Hound";
+
+    private static readonly Func<string, string> Names = id => id == Mech ? "Badger" : id;
+
+    // Unit 1 deploys as the main unit, unit 2 as a lancemate; unit 3 stays home.
+    private static readonly StartingScenario Scenario = new("broke", "Broke", "", 5000,
+        [
+            new UnitSpec("Creaker", Mech, 1, [new WeaponFit(0, Gun)], [new ModuleFit(0, 0, Plate)]),
+            new UnitSpec("Rattler", Mech, 1, [new WeaponFit(0, Gun)], []),
+            new UnitSpec("Spare", Mech, 1, [], [])
+        ],
+        []);
+
+    // Rolls with a chance of 0 or 1 always fail or succeed, whatever the seed.
+    private static DebriefRules Rules(double recovery = 0, double itemSurvival = 1, double sectionItemSurvival = 1,
+        IReadOnlyList<LootEntry>? hound = null, IReadOnlyList<LootEntry>? reward = null) =>
+        new(new LossRules(recovery, recovery, 0.1, itemSurvival, sectionItemSurvival),
+            new SalvageRules(3, new Dictionary<string, int>(), 0.3, reward ?? []),
+            new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { [Hound] = hound ?? [new LootEntry(new Salvage(SalvageKind.Item, Gun), 1)] }));
+
+    private static ContractRecord Record(ContractEnding ending) =>
+        new("c1", "Raid", "militia", "Militia", ending, ending == ContractEnding.Completed ? 9000 : 0, 1, 2, CalendarDate.First);
+
+    private static MissionOutcome Outcome(bool lancemateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false) =>
+        new(1, mainDestroyed, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : 1, 1)], List(kills, Hound), share);
+
+    private static IReadOnlyList<string> List(int count, string item)
+    {
+        var list = new List<string>();
+        for (var i = 0; i < count; i++)
+            list.Add(item);
+        return list;
+    }
+
+    [Test]
+    public void Resolve_LosesATotaledMainUnit_KeepingItsSurvivingItemsAndSelectingAnother()
+    {
+        var company = Company.Found(Scenario);
+
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Names);
+
+        company.Units.Should().NotContain(unit => unit.Id == 1);
+        company.SelectedUnit!.Id.Should().Be(2);
+        company.Stock.Count(Gun).Should().Be(1);
+        company.Stock.Count(Plate).Should().Be(1);
+        debrief.Units[0].Should().BeEquivalentTo(new { UnitId = 1, Fate = UnitFateKind.Lost, ItemsKept = new[] { Gun, Plate }, ItemsLost = Array.Empty<string>() });
+        debrief.Units[1].Fate.Should().Be(UnitFateKind.Returned);
+    }
+
+    [Test]
+    public void Resolve_TotalsAMainUnitDestroyedAfterTheMissionWasCompleted()
+    {
+        var company = Company.Found(Scenario);
+
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainDestroyed: true), Rules(), Names);
+
+        company.Units.Should().NotContain(unit => unit.Id == 1);
+        debrief.Should().BeEquivalentTo(new { Ending = ContractEnding.Completed, Pay = 9000 });
+        debrief.Units[0].Fate.Should().Be(UnitFateKind.Lost);
+    }
+
+    [Test]
+    public void Resolve_RecoversATotaledLancemateAsAWreckThatLostItsItems()
+    {
+        var company = Company.Found(Scenario);
+
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(lancemateDestroyed: true), Rules(recovery: 1, itemSurvival: 0),
+            Names);
+
+        company.Unit(2).Should().BeEquivalentTo(new { Wrecked = true, Condition = 0.1, Loadout = UnitLoadout.Empty });
+        company.Stock.Count(Gun).Should().Be(0);
+        debrief.Units[1].Should().BeEquivalentTo(new { UnitId = 2, Fate = UnitFateKind.Recovered, ItemsLost = new[] { Gun } });
+    }
+
+    [Test]
+    public void Resolve_RollsTheItemsOfDestroyedSectionsOnAUnitThatCameBack()
+    {
+        var company = Company.Found(Scenario);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun])]);
+
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0), Names);
+
+        company.Unit(1).Loadout.Weapons.Should().BeEmpty();
+        company.Unit(1).Sections.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Destroyed = true, Items = Array.Empty<string>() });
+        debrief.Units[0].Should().BeEquivalentTo(new { Fate = UnitFateKind.Returned, ItemsLost = new[] { Gun } });
+    }
+
+    [Test]
+    public void Resolve_DropsALostSectionItemFromItsOwnMount_KeepingTheSameItemElsewhere()
+    {
+        var company = Company.Found(Scenario);
+        company.Unit(1).Loadout = company.Unit(1).Loadout with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] };
+        company.RecordSections(1, [new SectionCondition("arm-right", 0, 0, [Gun], [1])]);
+
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0), Names);
+
+        company.Unit(1).Loadout.Weapons.Should().Equal(new WeaponFit(0, Gun));
+    }
+
+    [Test]
+    public void Resolve_LosingEveryUnitLeavesTheOutfitRunning()
+    {
+        var company = new Company("broke", CalendarDate.First, [new UnitInstance(1, "Creaker", Mech, 1, UnitLoadout.Empty)], null, null,
+            new Stock([]), new Core.Economy.Ledger([]), new Timeline([]), null);
+
+        Debriefing.Resolve(company, Record(ContractEnding.UnitLost), new MissionOutcome(1, false, [], [], 0), Rules(), Names);
+
+        company.Units.Should().BeEmpty();
+        company.SelectedUnit.Should().BeNull();
+        company.HasEnded.Should().BeFalse();
+    }
+
+    [Test]
+    public void Resolve_OffersTheKillsSalvageWithPicksByTheShare_OnlyOnCompletion()
+    {
+        var completed = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome(kills: 5, share: 40), Rules(), Names);
+        var failed = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Withdrawn), Outcome(kills: 5, share: 40), Rules(), Names);
+
+        completed.SalvagePool.Should().HaveCount(5).And.AllBeEquivalentTo(new Salvage(SalvageKind.Item, Gun));
+        completed.Picks.Should().Be(2);
+        completed.Closed.Should().BeFalse();
+        failed.SalvagePool.Should().BeEmpty();
+        failed.Picks.Should().Be(0);
+    }
+
+    [Test]
+    public void Resolve_HappensOncePerContract()
+    {
+        var company = Company.Found(Scenario);
+        var first = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Names);
+
+        var second = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Names);
+
+        second.Should().BeSameAs(first);
+        company.Stock.Count(Gun).Should().Be(1);
+    }
+
+    [Test]
+    public void Close_ClaimsThePicksAndAssemblesAStrippedUnitFromEnoughChassisPieces()
+    {
+        var company = Company.Found(Scenario);
+        var piece = new LootEntry(new Salvage(SalvageKind.ChassisPiece, Mech), 1);
+        var rules = Rules(hound: [piece], reward: [piece]);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4, share: 50), rules, Names);
+
+        var debrief = Debriefing.Close(company, [0, 3], rules.Salvage, Names);
+
+        var assembled = company.Units[^1];
+        assembled.Should().BeEquivalentTo(new { Id = 4, Name = "Badger", Chassis = Mech, Condition = 0.3, Wrecked = true, Loadout = UnitLoadout.Empty });
+        company.ChassisPieces.Count(Mech).Should().Be(0);
+        debrief.Should().BeEquivalentTo(new { Closed = true, Claimed = new[] { 0, 3 }, Assembled = new[] { "#4 Badger" } });
+    }
+
+    [Test]
+    public void Close_RefusesMorePicksThanTheShareAllows()
+    {
+        var company = Company.Found(Scenario);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4, share: 25), Rules(), Names);
+
+        var close = () => Debriefing.Close(company, [0, 1], Rules().Salvage, Names);
+
+        close.Should().Throw<InvalidOperationException>();
+        company.Debrief!.Closed.Should().BeFalse();
+    }
+
+    [Test]
+    public void Close_WithoutSalvageRules_ClosesWithoutPicks()
+    {
+        var company = Company.Found(Scenario);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4), Rules(), Names);
+
+        Debriefing.Close(company, [], null, Names).Closed.Should().BeTrue();
+    }
+}
