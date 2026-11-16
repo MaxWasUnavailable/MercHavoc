@@ -39,11 +39,11 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 7 holds the
-///     calendar day, the units with their ids, loadouts, section conditions (a destroyed section's items with their
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 8 holds the
+///     calendar day, the units with their ids, variants, loadouts, section conditions (a destroyed section's items with their
 ///     mounts) and whether they are wrecks, the next unit id, the selected unit, the stock and chassis pieces, the
 ///     ledger (entries may reference what they settle, such as a contract), the jobs in work (refits and repairs), the
-///     last contract's debrief and how the outfit ended. Older versions are migrated on read: version 6 has no wrecks,
+///     last contract's debrief and how the outfit ended. Older versions are migrated on read: version 7 has no variants; version 6 also has no wrecks,
 ///     chassis pieces, repairs, debrief or item mounts (its destroyed sections' items are matched to the loadout by
 ///     item); version 5 also has no section conditions, so its units are undamaged; version 4 also has no jobs and
 ///     numbers the next unit after its highest id; version 3 also has no ledger references; version 2 (units without ids, gear) numbers the units from 1 in roster order and stocks the
@@ -55,7 +55,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 7;
+    public const int CurrentSchemaVersion = 8;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -127,8 +127,8 @@ public sealed class CompanyDocument
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
                 2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
-                // Versions 3 to 6 are version 7 without its additions; their fields default to none.
-                3 or 4 or 5 or 6 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
+                // Versions 3 to 7 are version 8 without its additions; their fields default to none.
+                3 or 4 or 5 or 6 or 7 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}")
             };
@@ -203,6 +203,9 @@ public sealed class UnitDocument
     /// <summary>Identifier of the chassis.</summary>
     public string Chassis { get; set; } = "";
 
+    /// <summary>Id of the variant the unit was built as, or null for a plain chassis.</summary>
+    public string? Variant { get; set; }
+
     /// <summary>Structural integrity as a fraction of full.</summary>
     public double Condition { get; set; } = 1;
 
@@ -230,6 +233,7 @@ public sealed class UnitDocument
         Id = unit.Id,
         Name = unit.Name,
         Chassis = unit.Chassis,
+        Variant = unit.Variant,
         Condition = unit.Condition,
         Wrecked = unit.Wrecked,
         Sections = unit.Sections.Select(SectionConditionDocument.From).ToList(),
@@ -241,7 +245,7 @@ public sealed class UnitDocument
 
     internal UnitInstance ToUnit() =>
         new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, Supports, WeaponGroups), Sections.Select(section => section.ToCondition()).ToList(),
-            Wrecked);
+            Wrecked, Variant);
 }
 
 /// <summary>A stored <see cref="SectionCondition" />.</summary>

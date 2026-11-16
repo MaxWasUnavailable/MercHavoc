@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Tests.Economy;
 
@@ -42,6 +44,13 @@ public class MarketTests
         new(item, name, kind, notes);
 
     private static Market Market(PricingRules? rules = null) => new(Items, rules ?? Rules);
+
+    private static readonly UnitLoadout GunnerLoadout = UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)], Modules = [new ModuleFit(0, 0, Plate)] };
+
+    private static Variant Variant(string id, UnitLoadout loadout, int? price = null, VariantAvailability availability = VariantAvailability.Market) =>
+        new(id, $"Badger {id}", null, Mech, loadout, [availability], price);
+
+    private static Market WithVariants(params Variant[] variants) => new(Items, Rules, variants);
 
     [Test]
     public void Prices_DeriveFromTheResearchValueTimesTheKindFactorRoundedToTheStep()
@@ -171,6 +180,65 @@ public class MarketTests
         company.Units.Should().Contain(unit);
         company.Funds.Should().Be(6000);
         company.Ledger.Entries[^1].Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -24000, Description = "Bought unit #3 Badger" });
+    }
+
+    [Test]
+    public void Variants_ArePricedAtTheirChassisPlusTheirItemsUnlessTheyFixAPrice()
+    {
+        var market = WithVariants(Variant("g2", GunnerLoadout), Variant("s1", UnitLoadout.Empty, 20000));
+
+        // 24000 for the chassis, 2 x 1500 for the guns and 9400 for the plating.
+        market.FindVariant("g2")!.Price.Should().Be(36400);
+        market.FindVariant("s1")!.Price.Should().Be(20000);
+        market.Variants.Select(offer => offer.Variant.Id).Should().Equal("g2", "s1");
+    }
+
+    [Test]
+    public void Variants_WithAnUntradedItemAZeroPriceOrNotForTheMarket_AreNotSold()
+    {
+        var market = WithVariants(
+            Variant("proto", UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Prototype)] }),
+            Variant("gone", UnitLoadout.Empty, 0),
+            Variant("story", UnitLoadout.Empty, availability: VariantAvailability.Scenarios));
+
+        market.Variants.Should().BeEmpty();
+        market.VariantProblems.Should().Equal("Variant 'proto' isn't for sale: its chassis or one of its items isn't traded");
+    }
+
+    [Test]
+    public void Variants_WithAFixedPriceBelowWhatTheMarketPaysForTheirParts_AreNotSold()
+    {
+        // The market pays 12000 for the chassis, 2 x 750 for the guns and 4700 for the plating.
+        var market = WithVariants(Variant("pump", GunnerLoadout, 18150), Variant("fair", GunnerLoadout, 18200));
+
+        market.Variants.Select(offer => offer.Variant.Id).Should().Equal("fair");
+        market.VariantProblems.Should().Equal("Variant 'pump' isn't for sale: its price 18150 is below the 18200 the market pays for its chassis and items");
+    }
+
+    [Test]
+    public void BuyVariant_PaysAndAddsAUnitOfTheVariantWithItsLoadoutFitted()
+    {
+        var company = Company.Found(Scenario);
+
+        var unit = WithVariants(Variant("g2", GunnerLoadout, 25000)).BuyVariant(company, "g2");
+
+        unit.Should().BeEquivalentTo(new { Id = 3, Name = "Badger g2", Chassis = Mech, Condition = 1.0, Variant = "g2", Loadout = GunnerLoadout });
+        company.Units.Should().Contain(unit);
+        company.Stock.Count(Gun).Should().Be(2);
+        company.Funds.Should().Be(5000);
+        company.Ledger.Entries[^1].Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -25000, Description = "Bought unit #3 Badger g2" });
+    }
+
+    [Test]
+    public void BuyVariant_IsRefusedWhenTheFundsDontCoverIt()
+    {
+        var company = Company.Found(Scenario);
+
+        var buy = () => WithVariants(Variant("g2", GunnerLoadout)).BuyVariant(company, "g2");
+
+        buy.Should().Throw<InvalidOperationException>().WithMessage("*36,400 Scrip*30,000*");
+        company.Units.Should().HaveCount(2);
+        company.Funds.Should().Be(30000);
     }
 
     [Test]

@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
@@ -17,7 +18,8 @@ namespace MercHavoc.Plugin.GameMode;
 /// <summary>
 ///     The market the outfit being played trades at. Prices follow the pricing rules in <see cref="FileName" /> (next
 ///     to the plugin, read once at startup) applied to the items in the game's item list and the research notes that
-///     unlock them. The research notes are loaded from the main game menu on, so the market opens there.
+///     unlock them; it also sells the variants (<see cref="UnitVariants" />) that appear on it. The research notes are
+///     loaded from the main game menu on, so the market opens there.
 /// </summary>
 /// <remarks>
 ///     Every trade saves the company. Actions throw <see cref="InvalidOperationException" /> with a player-facing message
@@ -93,8 +95,11 @@ internal static class OutfitMarket
             return null;
         }
 
-        _market = new Market(Bases(notes), _rules);
-        _logger.Info($"Opened the market with {_market.Items.Count} items for sale");
+        var variants = UnitVariants.Current.In(VariantAvailability.Market).ToList();
+        _market = new Market(Bases(notes), _rules, variants);
+        _logger.Info($"Opened the market with {_market.Items.Count} items and {_market.Variants.Count} variants for sale");
+        foreach (var problem in _market.VariantProblems)
+            _logger.Warn(problem);
         return _market;
     }
 
@@ -105,17 +110,22 @@ internal static class OutfitMarket
     public static LedgerEntry Sell(string item, int count) => Trade(market => market.Sell(Running(), item, count));
 
     /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, swapped in if it becomes the selected unit.</summary>
-    public static UnitInstance BuyUnit(string chassis)
+    public static UnitInstance BuyUnit(string chassis) => BuyUnit((market, company) => market.BuyUnit(company, chassis));
+
+    private static UnitInstance BuyUnit(Func<Market, Company, UnitInstance> buy)
     {
         var market = Required();
         var company = Running();
         var selected = company.SelectedUnit;
-        var unit = market.BuyUnit(company, chassis);
+        var unit = buy(market, company);
         _logger.Info($"Outfit '{ActiveOutfit.Name}': bought unit {unit}");
         ActiveOutfit.Save();
         UnitBay.FollowSelection(selected);
         return unit;
     }
+
+    /// <summary>Buys a unit of the variant <paramref name="id" /> with its loadout fitted, swapped in if it becomes the selected unit.</summary>
+    public static UnitInstance BuyVariant(string id) => BuyUnit((market, company) => market.BuyVariant(company, id));
 
     /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock.</summary>
     public static LedgerEntry SellUnit(int unitId) => Trade(market => market.SellUnit(Running(), unitId));

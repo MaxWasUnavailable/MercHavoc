@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Core.Scenarios;
 
@@ -8,19 +9,33 @@ namespace MercHavoc.Core.Scenarios;
 /// <param name="Count">How many are in stock.</param>
 public sealed record GearStock(string Item, int Count);
 
-/// <summary>A unit as data: its name, chassis, condition and fitted loadout.</summary>
+/// <summary>A unit as data: its name, chassis, condition and fitted loadout, and the variant it is built as.</summary>
 /// <param name="Name">The unit's name.</param>
-/// <param name="Chassis">Identifier of the chassis.</param>
+/// <param name="Chassis">Identifier of the chassis; empty for a unit of a variant not yet resolved (<see cref="Of" />).</param>
 /// <param name="Condition">Structural integrity as a fraction of full, above 0 and at most 1.</param>
 /// <param name="Weapons">Fitted weapons by mount.</param>
 /// <param name="Modules">Fitted modules by mount and slot.</param>
+/// <param name="Supports">Fitted support items by slot; null for none.</param>
+/// <param name="Variant">Id of the variant the unit is built as, or null for none.</param>
 public sealed record UnitSpec(
     string Name,
     string Chassis,
     double Condition,
     IReadOnlyList<WeaponFit> Weapons,
-    IReadOnlyList<ModuleFit> Modules)
+    IReadOnlyList<ModuleFit> Modules,
+    IReadOnlyList<SupportFit>? Supports = null,
+    string? Variant = null)
 {
-    /// <summary>The fitted weapons and modules as a loadout, with the default weapon grouping.</summary>
-    public UnitLoadout Loadout => new(Weapons, Modules, [], []);
+    /// <summary>The fitted weapons, modules and support items as a loadout, with the default weapon grouping.</summary>
+    public UnitLoadout Loadout => new(Weapons, Modules, Supports ?? [], []);
+
+    /// <summary>This unit built as <paramref name="variant" />: its chassis and loadout, and its id.</summary>
+    public UnitSpec Of(Variant variant) => this with
+    {
+        Chassis = variant.Chassis,
+        Weapons = variant.Loadout.Weapons,
+        Modules = variant.Loadout.Modules,
+        Supports = variant.Loadout.Supports,
+        Variant = variant.Id
+    };
 }

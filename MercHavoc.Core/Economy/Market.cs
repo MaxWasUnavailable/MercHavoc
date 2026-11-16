@@ -5,6 +5,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Core.Economy;
 
@@ -40,11 +41,17 @@ public sealed record PricingRules(
 /// <param name="Price">Scrip the market sells it for.</param>
 public sealed record MarketItem(string Item, string Name, ContentKind Kind, int Price);
 
+/// <summary>A variant the market sells as a unit.</summary>
+/// <param name="Variant">The variant.</param>
+/// <param name="Price">Scrip the market sells a unit of it for.</param>
+public sealed record MarketVariant(Variant Variant, int Price);
+
 /// <summary>
 ///     The market: buys and sells units and items for Scrip. An item's price is its research value (the resource cost
 ///     of the most expensive research note that unlocks it, at the rules' resource values) times its kind's factor, or
 ///     the rules' override for it. The market sells any amount; it buys at a fraction of the price, and a unit's
-///     chassis at that fraction times the unit's condition. Units are bought bare; a sold unit's fitted items go back to
+///     chassis at that fraction times the unit's condition. A chassis is bought bare; a variant comes with its loadout
+///     fitted, priced at its chassis plus its items unless it fixes its own price. A sold unit's fitted items go back to
 ///     stock, so they can be sold separately or fitted elsewhere.
 /// </summary>
 /// <remarks>A refused trade throws <see cref="InvalidOperationException" /> with a player-facing message and changes nothing.</remarks>
@@ -52,9 +59,15 @@ public sealed class Market
 {
     private readonly Dictionary<string, MarketItem> _items = new(StringComparer.OrdinalIgnoreCase);
     private readonly PricingRules _rules;
+    private readonly Dictionary<string, MarketVariant> _variants = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Creates the market for <paramref name="items" />; the first basis for an identifier wins.</summary>
-    public Market(IEnumerable<PriceBasis> items, PricingRules rules)
+    /// <summary>
+    ///     Creates the market for <paramref name="items" /> and the <paramref name="variants" /> that appear on it; the
+    ///     first basis for an identifier wins. A variant without a fixed price is sold only if its chassis and every
+    ///     item it carries are traded; one with a fixed price only if the price is at least what the market pays for
+    ///     its chassis and items, so buying it and selling the unit never makes Scrip.
+    /// </summary>
+    public Market(IEnumerable<PriceBasis> items, PricingRules rules, IEnumerable<Variant>? variants = null)
     {
         _rules = rules;
         var overrides = new Dictionary<string, int>(rules.Overrides.ToDictionary(o => o.Key, o => o.Value), StringComparer.OrdinalIgnoreCase);
@@ -69,10 +82,26 @@ public sealed class Market
         }
 
         Items = _items.Values.OrderBy(item => item.Kind).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+        var problems = new List<string>();
+        foreach (var variant in (variants ?? []).Where(v => v.AppearsIn(VariantAvailability.Market) && !_variants.ContainsKey(v.Id)))
+            if (Offer(variant, problems) is { } offer)
+                _variants.Add(variant.Id, offer);
+        Variants = _variants.Values.OrderBy(offer => offer.Variant.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        VariantProblems = problems;
     }
 
     /// <summary>The items the market trades, by kind and name.</summary>
     public IReadOnlyList<MarketItem> Items { get; }
+
+    /// <summary>The variants the market sells, by name.</summary>
+    public IReadOnlyList<MarketVariant> Variants { get; }
+
+    /// <summary>Why variants that appear on the market aren't sold; a variant whose fixed price is 0 isn't sold by design and isn't listed.</summary>
+    public IReadOnlyList<string> VariantProblems { get; }
+
+    /// <summary>The variant with id <paramref name="id" /> on sale, or null if the market doesn't sell it.</summary>
+    public MarketVariant? FindVariant(string id) => _variants.TryGetValue(id, out var found) ? found : null;
 
     /// <summary>The traded item with identifier <paramref name="item" />, or null if the market doesn't trade it.</summary>
     public MarketItem? Find(string item) => _items.TryGetValue(item, out var found) ? found : null;
@@ -139,6 +168,20 @@ public sealed class Market
         return unit;
     }
 
+    /// <summary>Buys a unit of the variant <paramref name="id" />, undamaged and with its loadout fitted, named after the variant.</summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended, the market doesn't sell the variant, or the funds don't cover it.</exception>
+    public UnitInstance BuyVariant(Company company, string id)
+    {
+        company.RequireRunning();
+        var offer = FindVariant(id) ?? throw new InvalidOperationException($"The market doesn't sell the variant '{id}'.");
+        var variant = offer.Variant;
+        RequireFunds(company, offer.Price, $"A {variant.Name}");
+
+        var unit = company.AddUnit(variant.Name, variant.Chassis, variant.Loadout, variant.Id);
+        company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -offer.Price, $"Bought unit {unit}");
+        return unit;
+    }
+
     /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock.</summary>
     /// <exception cref="InvalidOperationException">
     ///     The outfit has ended, has no such unit, the unit is the selected one or in work, or the market doesn't trade its chassis.
@@ -160,6 +203,29 @@ public sealed class Market
         var returned = fitted.Count == 0 ? "" : $"; {fitted.Count} fitted item{(fitted.Count == 1 ? "" : "s")} returned to stock";
         return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, price,
             $"Sold unit {unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition){returned}");
+    }
+
+    // The variant on sale at its fixed price, or at its chassis's price plus that of each item it carries; null if it
+    // isn't sold, with the reason in problems unless its fixed price is 0.
+    private MarketVariant? Offer(Variant variant, List<string> problems)
+    {
+        var parts = variant.Loadout.Items.Prepend(variant.Chassis).Select(Find).ToList();
+        var traded = parts.Where(part => part != null).Select(part => part!).ToList();
+        if (variant.Price is { } fixedPrice)
+        {
+            if (fixedPrice == 0)
+                return null;
+            var resale = traded.Sum(part => (long)SellPrice(part));
+            if (fixedPrice >= resale)
+                return new MarketVariant(variant, fixedPrice);
+            problems.Add($"Variant '{variant.Id}' isn't for sale: its price {fixedPrice} is below the {resale} the market pays for its chassis and items");
+            return null;
+        }
+
+        if (traded.Count == parts.Count)
+            return new MarketVariant(variant, (int)Math.Min(int.MaxValue, traded.Sum(part => (long)part.Price)));
+        problems.Add($"Variant '{variant.Id}' isn't for sale: its chassis or one of its items isn't traded");
+        return null;
     }
 
     private MarketItem Gear(string item)

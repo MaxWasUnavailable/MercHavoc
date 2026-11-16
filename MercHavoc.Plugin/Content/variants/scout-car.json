@@ -1,0 +1,31 @@
+// Variants of the Scout Car. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
+  "variants": [
+    {
+      "id": "scout-car-p1",
+      "designation": "Scout Car P-1",
+      "nickname": "Runabout",
+      "availability": [ "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+      ]
+    },
+    {
+      "id": "scout-car-h2",
+      "designation": "Scout Car H-2",
+      "nickname": "Hotfoot",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

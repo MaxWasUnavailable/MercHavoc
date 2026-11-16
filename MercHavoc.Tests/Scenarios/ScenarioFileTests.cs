@@ -1,25 +1,22 @@
 using System.IO;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
+using static MercHavoc.Tests.Scenarios.TestContent;
 
 namespace MercHavoc.Tests.Scenarios;
 
 public class ScenarioFileTests
 {
-    private const string Mech = "mech-guid";
-    private const string Scout = "scout-guid";
-    private const string Gun = "gun-guid";
-    private const string Plate = "plate-guid";
-
-    private static readonly ContentCatalog Content = new([
-        new ContentItem(Mech, ContentKind.Vehicle, WeaponMounts: 2, ModuleMounts: 3),
-        new ContentItem(Scout, ContentKind.Vehicle, WeaponMounts: 4, ModuleMounts: 3),
-        new ContentItem(Gun, ContentKind.Equipment),
-        new ContentItem(Plate, ContentKind.Module)
+    private static readonly VariantBook Variants = new([
+        new Variant("mech-g2", "Mech G-2", null, Mech, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Rocket)], Supports = [new SupportFit(0, Mortar)] },
+            [VariantAvailability.Scenarios]),
+        new Variant("mech-shop", "Mech S-1", null, Mech, UnitLoadout.Empty, [VariantAvailability.Market])
     ]);
 
-    private static string File(string chassis = Mech, string weapon = Gun) => $$"""
+    private static string File(string chassis = Mech, string weapon = Gun, string extraUnit = "") => $$"""
         {
           // Comments are allowed.
           "schemaVersion": 1,
@@ -37,13 +34,15 @@ public class ScenarioFileTests
                   "weapons": [ { "mount": 1, "item": "{{weapon}}" } ],
                   "modules": [ { "mount": 0, "slot": 0, "item": "{{Plate}}" } ]
                 },
-                { "name": "Pothole", "chassis": "{{Scout}}", "condition": 1.0 }
+                { "name": "Pothole", "chassis": "{{Scout}}", "condition": 1.0 }{{extraUnit}}
               ],
               "gear": [ { "item": "{{Gun}}", "count": 2 } ]
             }
           ]
         }
         """;
+
+    private static StartingScenario Scenario(string extraUnit) => ScenarioFile.Parse(File(extraUnit: extraUnit)).Scenarios.Single();
 
     [Test]
     public void Parse_ReadsAValidFile()
@@ -67,10 +66,11 @@ public class ScenarioFileTests
             Chassis = Mech,
             Condition = 0.5,
             Weapons = new[] { new WeaponFit(1, Gun) },
-            Modules = new[] { new ModuleFit(0, 0, Plate) }
+            Modules = new[] { new ModuleFit(0, 0, Plate) },
+            Variant = (string?)null
         });
         scenario.Units[1].Weapons.Should().BeEmpty();
-        scenario.Validate(Content).Should().BeEmpty();
+        scenario.Validate(Catalog).Should().BeEmpty();
     }
 
     [Test]
@@ -78,9 +78,57 @@ public class ScenarioFileTests
     {
         var scenario = ScenarioFile.Parse(File(chassis: "no-such-mech", weapon: "no-such-gun")).Scenarios[0];
 
-        scenario.Validate(Content).Should().BeEquivalentTo(
+        scenario.Validate(Catalog).Should().BeEquivalentTo(
             "Scenario 'broke', unit 'Creaker': unknown chassis 'no-such-mech'",
             "Scenario 'broke', unit 'Creaker': unknown weapon 'no-such-gun'");
+    }
+
+    [Test]
+    public void Validate_ReportsItemsTheChassisMountsDontTake()
+    {
+        var scenario = ScenarioFile.Parse(File(weapon: Rocket)).Scenarios[0];
+
+        scenario.Validate(Catalog).Should().Equal("Scenario 'broke', unit 'Creaker': weapon mount 1 takes Ballistic items, not 'rocket-guid' (Rocket)");
+    }
+
+    [Test]
+    public void Resolve_BuildsAUnitThatNamesAVariantAsIt()
+    {
+        var scenario = Scenario("""
+            , { "name": "Rattler", "variant": "mech-g2", "condition": 0.8 }
+            """);
+
+        scenario.Validate(Catalog, Variants).Should().BeEmpty();
+        scenario.Resolve(Variants).Units[2].Should().BeEquivalentTo(new UnitSpec("Rattler", Mech, 0.8, [new WeaponFit(0, Rocket)], [],
+            [new SupportFit(0, Mortar)], "mech-g2"));
+    }
+
+    [Test]
+    public void Validate_ReportsAVariantThatIsUnknownNotForScenariosOrOfAnotherChassis()
+    {
+        var scenario = Scenario($$"""
+            ,
+            { "name": "Ghost", "variant": "no-such-variant" },
+            { "name": "Shopper", "variant": "mech-shop" },
+            { "name": "Mixup", "variant": "mech-g2", "chassis": "{{Scout}}" }
+            """);
+
+        scenario.Validate(Catalog, Variants).Should().BeEquivalentTo(
+            "Scenario 'broke', unit 'Ghost': unknown variant 'no-such-variant'",
+            "Scenario 'broke', unit 'Shopper': variant 'mech-shop' isn't available to scenarios",
+            "Scenario 'broke', unit 'Mixup': variant 'mech-g2' is built on chassis 'mech-guid', not 'scout-guid'");
+    }
+
+    [Test]
+    public void Parse_RefusesAUnitOfAVariantWithItsOwnLoadout()
+    {
+        var file = ScenarioFile.Parse(File(extraUnit: $$"""
+            , { "name": "Rattler", "variant": "mech-g2", "weapons": [ { "mount": 0, "item": "{{Gun}}" } ] }
+            """));
+
+        file.Scenarios.Should().BeEmpty();
+        file.Errors.Should().Equal(
+            "Scenario 'broke', unit 'Rattler': a unit of a variant takes its loadout from the variant; leave out weapons, modules and supports");
     }
 
     [Test]
@@ -93,11 +141,17 @@ public class ScenarioFileTests
     }
 
     [Test]
-    public void ShippedScenarios_Parse()
+    public void ShippedScenarios_ParseAndNameShippedVariantsForScenarios()
     {
-        var file = ScenarioFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "scenarios.json")));
+        var content = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
+        var file = ScenarioFile.Parse(System.IO.File.ReadAllText(Path.Combine(content, "scenarios.json")));
+        var variants = VariantBook.Parse(Directory.GetFiles(Path.Combine(content, "variants"), "*.json")
+            .Select(path => (Path.GetFileName(path), System.IO.File.ReadAllText(path))));
 
         file.Errors.Should().BeEmpty();
         file.Scenarios.Should().NotBeEmpty();
+        var named = file.Scenarios.SelectMany(s => s.Units).Where(u => u.Variant != null).ToList();
+        named.Should().NotBeEmpty();
+        named.Should().OnlyContain(u => variants.Find(u.Variant!) != null && variants.Find(u.Variant!)!.AppearsIn(VariantAvailability.Scenarios));
     }
 }

@@ -11,10 +11,14 @@ public sealed class UnitInstance
     /// <summary>The condition below which a unit is reported as badly damaged.</summary>
     public const double LowCondition = 0.5;
 
-    /// <summary>Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact.</summary>
+    /// <summary>
+    ///     Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact, and
+    ///     without <paramref name="variant" /> it is a plain chassis.
+    /// </summary>
     public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null,
-        bool wrecked = false)
+        bool wrecked = false, string? variant = null)
     {
+        Variant = variant;
         Id = id;
         Name = name;
         Chassis = chassis;
@@ -32,6 +36,9 @@ public sealed class UnitInstance
 
     /// <summary>Identifier of the chassis.</summary>
     public string Chassis { get; }
+
+    /// <summary>Id of the variant the unit was built as, or null for a plain chassis.</summary>
+    public string? Variant { get; }
 
     /// <summary>Structural integrity as a fraction of full, above 0 and at most 1.</summary>
     public double Condition { get; internal set; }
@@ -57,7 +64,8 @@ public sealed class UnitInstance
     public UnitLoadout Loadout { get; internal set; }
 
     /// <summary>The unit numbered <paramref name="id" /> built from a starter unit.</summary>
-    public static UnitInstance FromSpec(int id, UnitSpec spec) => new(id, spec.Name, spec.Chassis, spec.Condition, spec.Loadout);
+    public static UnitInstance FromSpec(int id, UnitSpec spec) =>
+        new(id, spec.Name, spec.Chassis, spec.Condition, spec.Loadout, variant: spec.Variant);
 
     /// <inheritdoc />
     public override string ToString() => $"#{Id} {Name}";

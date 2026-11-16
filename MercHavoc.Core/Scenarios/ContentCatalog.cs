@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Scenarios;
 
@@ -19,9 +20,11 @@ public enum ContentKind
 /// <summary>A game item by its stable identifier, with the facts content validation needs.</summary>
 /// <param name="Guid">The game's identifier for the item.</param>
 /// <param name="Kind">What the item is.</param>
-/// <param name="WeaponMounts">For a vehicle, its number of weapon mounts.</param>
-/// <param name="ModuleMounts">For a vehicle, its number of module mounts.</param>
-public sealed record ContentItem(string Guid, ContentKind Kind, int WeaponMounts = 0, int ModuleMounts = 0);
+/// <param name="Type">For equipment and modules, the game's name of its item type.</param>
+/// <param name="Size">For equipment, the game's name of its size.</param>
+/// <param name="SlotCost">For a module, the number of module slots it fills.</param>
+/// <param name="Mounts">For a vehicle, what it can fit; null means nothing.</param>
+public sealed record ContentItem(string Guid, ContentKind Kind, string Type = "", string Size = "", int SlotCost = 1, ChassisMounts? Mounts = null);
 
 /// <summary>The game items that content files can reference, looked up by identifier.</summary>
 public sealed class ContentCatalog

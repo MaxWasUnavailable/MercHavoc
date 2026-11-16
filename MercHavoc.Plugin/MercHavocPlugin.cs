@@ -54,6 +54,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
+        UnitVariants.Initialize(Log, Path.Combine(contentFolder, UnitVariants.FolderName));
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));

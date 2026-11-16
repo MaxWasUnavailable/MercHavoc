@@ -41,7 +41,7 @@ internal static class UnitBayReport
 
         var name = GameContent.Names();
         return string.Join("\n", company.Units.Select(unit =>
-            $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | " +
+            $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)}{(unit.Variant == null ? "" : $" ({unit.Variant})")} | condition {unit.Condition:0.##} | " +
             $"{MercText.State(company.StateOf(unit))} | " +
             $"{Describe(unit.Loadout)}" +
             (unit.Sections.Count == 0 ? "" : $" | sections {UnitSections.Describe(unit, name)}")));
@@ -85,7 +85,8 @@ internal static class UnitBayReport
 
     private static Company Company() => ActiveOutfit.Company ?? throw new CommandException("No outfit is being played");
 
-    private static string Describe(UnitLoadout loadout)
+    /// <summary>The loadout as one line of item names by mount and slot.</summary>
+    public static string Describe(UnitLoadout loadout)
     {
         var name = GameContent.Names();
         return $"weapons [{string.Join(", ", loadout.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}] | " +

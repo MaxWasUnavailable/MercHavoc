@@ -152,10 +152,13 @@ public sealed class Company
         : unit.Wrecked ? new UnitState(UnitReadiness.Wreck, null)
         : new UnitState(UnitReadiness.Ready, null);
 
-    /// <summary>Adds an undamaged unit of chassis <paramref name="chassis" /> with nothing fitted, numbered <see cref="NextUnitId" />.</summary>
-    public UnitInstance AddUnit(string name, string chassis)
+    /// <summary>
+    ///     Adds an undamaged unit of chassis <paramref name="chassis" />, numbered <see cref="NextUnitId" />, with
+    ///     <paramref name="loadout" /> fitted (nothing without one) and built as <paramref name="variant" /> if given.
+    /// </summary>
+    public UnitInstance AddUnit(string name, string chassis, UnitLoadout? loadout = null, string? variant = null)
     {
-        var unit = new UnitInstance(NextUnitId++, name, chassis, 1, UnitLoadout.Empty);
+        var unit = new UnitInstance(NextUnitId++, name, chassis, 1, loadout ?? UnitLoadout.Empty, variant: variant);
         _units.Add(unit);
         SelectedUnit ??= unit;
         return unit;

@@ -1,24 +1,19 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Scenarios;
 
 /// <summary>
-///     A parsed starting scenario content file: JSON with a <c>schemaVersion</c> and a list of <c>scenarios</c>.
+///     A parsed starting scenario content file: JSON with a <c>schemaVersion</c> and a list of <c>scenarios</c>. A
+///     unit is either a <c>variant</c>, which gives its chassis and loadout, or a <c>chassis</c> with its own loadout.
 ///     Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class ScenarioFile
 {
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
-
-    /// <summary>The number of weapon mounts a loadout can address.</summary>
-    public const int MaxWeaponMounts = 16;
-
-    private static readonly Regex ValidId = new(@"^[a-z0-9]+(-[a-z0-9]+)*\z");
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
@@ -84,8 +79,8 @@ public sealed class ScenarioFile
 
         var id = dto.Id ?? "";
         var where = $"Scenario '{(id == "" ? $"#{index + 1}" : id)}'";
-        if (!ValidId.IsMatch(id))
-            errors.Add($"{where}: the id must be lowercase letters and digits separated by single '-'");
+        if (!ContentId.IsValid(id))
+            errors.Add($"{where}: {ContentId.Rule}");
         if (string.IsNullOrWhiteSpace(dto.Name))
             errors.Add($"{where}: the name is missing");
         if (dto.StartingFunds < 0)
@@ -104,29 +99,17 @@ public sealed class ScenarioFile
         var where = named ? $"{scenarioWhere}, unit '{dto.Name}'" : $"{scenarioWhere}, unit #{index + 1}";
         if (!named)
             errors.Add($"{where}: the name is missing");
-        if (string.IsNullOrWhiteSpace(dto.Chassis))
+        if (dto.Variant != null && string.IsNullOrWhiteSpace(dto.Variant))
+            errors.Add($"{where}: the variant is blank; leave it out instead");
+        if (dto.Variant == null && string.IsNullOrWhiteSpace(dto.Chassis))
             errors.Add($"{where}: the chassis is missing");
+        if (dto.Variant != null && LoadoutJson.Any(dto.Weapons, dto.Modules, dto.Supports))
+            errors.Add($"{where}: a unit of a variant takes its loadout from the variant; leave out weapons, modules and supports");
         if (dto.Condition is not (> 0 and <= 1))
             errors.Add($"{where}: condition must be above 0 and at most 1");
 
-        var weapons = (dto.Weapons ?? []).Select(w => w ?? new WeaponDto()).ToList();
-        foreach (var weapon in weapons)
-            if (weapon.Mount is < 0 or >= MaxWeaponMounts || string.IsNullOrWhiteSpace(weapon.Item))
-                errors.Add($"{where}: each weapon needs an item and a mount from 0 to {MaxWeaponMounts - 1}");
-        foreach (var mount in weapons.GroupBy(w => w.Mount).Where(g => g.Count() > 1))
-            errors.Add($"{where}: weapon mount {mount.Key} is used more than once");
-
-        var modules = (dto.Modules ?? []).Select(m => m ?? new ModuleDto()).ToList();
-        foreach (var module in modules)
-            if (module.Mount < 0 || module.Slot < 0 || string.IsNullOrWhiteSpace(module.Item))
-                errors.Add($"{where}: each module needs an item, a mount and a slot");
-
-        return new UnitSpec(
-            dto.Name ?? "",
-            dto.Chassis ?? "",
-            dto.Condition,
-            weapons.Select(w => new WeaponFit(w.Mount, w.Item ?? "")).ToList(),
-            modules.Select(m => new ModuleFit(m.Mount, m.Slot, m.Item ?? "")).ToList());
+        var loadout = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors);
+        return new UnitSpec(dto.Name ?? "", dto.Chassis ?? "", dto.Condition, loadout.Weapons, loadout.Modules, loadout.Supports, dto.Variant);
     }
 
     private static GearStock ToGear(GearDto? dto, string where, List<string> errors)
@@ -158,23 +141,12 @@ public sealed class ScenarioFile
     private sealed class UnitDto
     {
         public string? Name { get; set; }
+        public string? Variant { get; set; }
         public string? Chassis { get; set; }
         public double Condition { get; set; } = 1;
-        public List<WeaponDto?>? Weapons { get; set; }
-        public List<ModuleDto?>? Modules { get; set; }
-    }
-
-    private sealed class WeaponDto
-    {
-        public int Mount { get; set; } = -1;
-        public string? Item { get; set; }
-    }
-
-    private sealed class ModuleDto
-    {
-        public int Mount { get; set; } = -1;
-        public int Slot { get; set; } = -1;
-        public string? Item { get; set; }
+        public List<LoadoutJson.WeaponDto?>? Weapons { get; set; }
+        public List<LoadoutJson.ModuleDto?>? Modules { get; set; }
+        public List<LoadoutJson.SupportDto?>? Supports { get; set; }
     }
 
     private sealed class GearDto

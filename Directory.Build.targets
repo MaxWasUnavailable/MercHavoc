@@ -16,6 +16,7 @@
       <DeployFiles Include="@(ModContent)"/>
     </ItemGroup>
     <Message Text="Deploying @(DeployFiles->Count()) files to $(ModFolder)" Importance="high"/>
-    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(ModFolder)"/>
+    <!-- A file with Subfolder metadata (ending in a separator) deploys into that folder under the plugin's. -->
+    <Copy SourceFiles="@(DeployFiles)" DestinationFiles="@(DeployFiles->'$(ModFolder)\%(Subfolder)%(Filename)%(Extension)')"/>
   </Target>
 </Project>

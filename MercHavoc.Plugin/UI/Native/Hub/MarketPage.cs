@@ -9,6 +9,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Text;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Native.UnitBay;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
@@ -16,8 +17,9 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons and support, modules) and
 ///     for the outfit's units and stock, a tile per entry with its price, condition or count, and beside them the
-///     selected entry with its prices, its buy or sell button and the game's stats of the item. Buying a chassis adds a
-///     bare unit; selling a unit returns its fitted items to stock. The selected unit and a unit in work can't be sold,
+///     selected entry with its prices, its buy or sell button and the game's stats of the item. The chassis view lists
+///     each chassis followed by its variants; a variant shows its loadout. Buying a chassis adds a bare unit and buying a
+///     variant a unit with the variant's loadout fitted; selling a unit returns its fitted items to stock. The selected unit and a unit in work can't be sold,
 ///     and a buy the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes.
 /// </summary>
 [Feature(OutfitMarket.FeatureName)]
@@ -25,6 +27,7 @@ internal sealed class MarketPage : IHubPage
 {
     private const float FilterWidth = 260f;
     private const float PaneSpacing = 24f;
+    private const string VariantPrefix = "variant:";
 
     private static readonly (View View, string Label)[] Views =
         [(View.Chassis, "Chassis"), (View.Equipment, "Weapons and support"), (View.Modules, "Modules"), (View.Units, "Your units"), (View.Stock, "Your stock")];
@@ -100,8 +103,29 @@ internal sealed class MarketPage : IHubPage
     {
         View.Units => company.Units.Select(u => (u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%")).ToList(),
         View.Stock => company.Stock.Items.Select(g => (g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}")).ToList(),
-        _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(i => (i.Item, i.Item, i.Name, Formats.Amount(i.Price))).ToList()
+        View.Chassis => ChassisEntries(market),
+        _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(Entry).ToList()
     };
+
+    // Each chassis for sale followed by its variants; variants of a chassis that isn't sold bare come last.
+    private static List<(string Id, string Item, string Caption, string Badge)> ChassisEntries(Market market)
+    {
+        var variants = market.Variants.ToLookup(offer => offer.Variant.Chassis, StringComparer.OrdinalIgnoreCase);
+        var entries = new List<(string, string, string, string)>();
+        foreach (var chassis in market.Items.Where(i => i.Kind == ContentKind.Vehicle))
+        {
+            entries.Add(Entry(chassis));
+            entries.AddRange(variants[chassis.Item].Select(Entry));
+        }
+
+        entries.AddRange(market.Variants.Where(offer => market.Find(offer.Variant.Chassis) is not { Kind: ContentKind.Vehicle }).Select(Entry));
+        return entries;
+    }
+
+    private static (string, string, string, string) Entry(MarketItem item) => (item.Item, item.Item, item.Name, Formats.Amount(item.Price));
+
+    private static (string, string, string, string) Entry(MarketVariant offer) =>
+        (VariantPrefix + offer.Variant.Id, offer.Variant.Chassis, offer.Variant.Name, Formats.Amount(offer.Price));
 
     // The selected tile's entry, or the funds when none is selected or it is gone.
     private void BuildDetails(Transform column, PageContext context, Market market)
@@ -115,6 +139,10 @@ internal sealed class MarketPage : IHubPage
                 break;
             case View.Stock when _selected != null && company.Stock.Count(_selected) > 0:
                 BuildStock(column, context, market, _selected);
+                break;
+            case View.Chassis when _selected != null && _selected.StartsWith(VariantPrefix, StringComparison.Ordinal) &&
+                                   market.FindVariant(_selected.Substring(VariantPrefix.Length)) is { } offer:
+                BuildVariant(column, context, offer);
                 break;
             case View.Chassis or View.Equipment or View.Modules when _selected != null && market.Find(_selected) is { } item:
                 BuildForSale(column, context, item);
@@ -143,7 +171,28 @@ internal sealed class MarketPage : IHubPage
         NativeWidgets.Button(column, $"{(unit ? "Buy unit for" : "Buy 1 for")} {MercText.Scrip(item.Price)}", buy, affordable);
         if (!affordable)
             NativeWidgets.Label(column, "The funds don't cover it.", NativeWidgets.MutedColor);
+        if (unit)
+            NativeWidgets.Label(column, "A bare chassis, with nothing fitted.", NativeWidgets.MutedColor);
         Properties(column, item.Item);
+    }
+
+    private void BuildVariant(Transform column, PageContext context, MarketVariant offer)
+    {
+        var company = context.Company;
+        var variant = offer.Variant;
+        NativeWidgets.Header(column, variant.Name);
+        NativeWidgets.PropertyRow(column, "Chassis", _items!.Name(variant.Chassis));
+        NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(offer.Price));
+        NativeWidgets.PropertyRow(column, "Owned", company.Units.Count(u => string.Equals(u.Variant, variant.Id, StringComparison.OrdinalIgnoreCase)).ToString());
+        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
+        var affordable = company.Funds >= offer.Price;
+        NativeWidgets.Button(column, $"Buy unit for {MercText.Scrip(offer.Price)}", () => Trade(context, () => $"Bought unit {OutfitMarket.BuyVariant(variant.Id)}"),
+            affordable);
+        if (!affordable)
+            NativeWidgets.Label(column, "The funds don't cover it.", NativeWidgets.MutedColor);
+        NativeWidgets.Label(column, "Comes with its loadout fitted.", NativeWidgets.MutedColor);
+        UnitDetail.Loadout(column, variant.Loadout, _items!);
+        Properties(column, variant.Chassis);
     }
 
     private void BuildUnit(Transform column, PageContext context, Market market, Core.Units.UnitInstance unit)

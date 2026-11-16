@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Enemy forces of a contract can enter by drop pod (`"entry": "pod"` in `forces.json`): the pod comes down in view near the player, an objective or the extraction and the enemies come out as it opens; the garrison force's heavy unit drops in next to the player once a required objective is done.
 - A contract's mission logs a warning for each enemy unit placed on the map rather than spawned for the contract or targeted by its objectives; the debug command `merc-mission enemies` lists the enemy units alive by origin.
+- Unit variants: named, ready-fitted builds of a chassis, defined per chassis in `variants/`, with starter variants of the Badger, Scout Car and Buster H-1. The market's Chassis page lists them after their chassis with their loadout and price, starting scenarios can name them (Scraping By's units are variants), and the Unit Bay shows a unit's variant.
+- Loadouts in scenarios and variants are checked against the chassis's mounts the way the vehicle builder places items.
 
 ## [0.1.0] - 2026-11-16
 

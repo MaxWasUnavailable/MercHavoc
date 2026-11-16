@@ -1,21 +1,32 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>The game items currently loaded, as a content catalog keyed by <see cref="UnlockableData.UnlockGuid" />.</summary>
 internal static class GameContent
 {
+    // The length of PlayerLoadoutData.SelectedSupportItems: every chassis has the same support slots.
+    private const int SupportSlots = 4;
+
     /// <summary>
     ///     Builds the catalog from every loaded <see cref="ItemData" /> asset. The items are loaded from the title screen
-    ///     on, before any data manager exists.
+    ///     on, before any data manager exists. The vehicle builder's support slots aren't chassis data (its
+    ///     <c>SupportSlotListHandler</c> holds one mount for all of them), so they take every size and the equipment types
+    ///     no chassis's weapon mount takes.
     /// </summary>
-    public static ContentCatalog Catalog() =>
-        new(GameItems.Load().All
-            .Select(ToContent)
+    public static ContentCatalog Catalog()
+    {
+        var items = GameItems.Load().All.ToList();
+        var supports = Enumerable.Repeat(SupportMount(items), SupportSlots).ToList();
+        return new ContentCatalog(items
+            .Select(item => ToContent(item, supports))
             .Where(content => content != null)
             .Select(content => content!));
+    }
 
     /// <summary>A function that gives a loaded item's display name, or the identifier itself for an unknown item.</summary>
     public static Func<string, string> Names() => GameItems.Load().Name;
@@ -29,11 +40,33 @@ internal static class GameContent
         _ => null
     };
 
-    private static ContentItem? ToContent(ItemData item) => item switch
+    private static ContentItem? ToContent(ItemData item, IReadOnlyList<EquipmentMountSpec> supports) => item switch
     {
-        VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle,
-            vehicle.WeaponMounts == null ? 0 : vehicle.WeaponMounts.Count,
-            vehicle.ModulesMounts == null ? 0 : vehicle.ModulesMounts.Count),
-        _ => KindOf(item) is { } kind ? new ContentItem(item.UnlockGuid, kind) : null
+        VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: new ChassisMounts(
+            (vehicle.WeaponMounts ?? []).Select(mount => mount == null ? new EquipmentMountSpec([], []) : Mount(mount)).ToList(),
+            (vehicle.ModulesMounts ?? []).Select(mount => new ModuleMountSpec(mount == null ? 0 : Math.Max(0, mount.ModuleSlots),
+                mount == null || mount.ModuleMountType == null ? [] : TypeNames(mount.ModuleMountType.AllowedModuleTypes))).ToList(),
+            supports)),
+        EquipmentItemData equipment => new ContentItem(item.UnlockGuid, ContentKind.Equipment, TypeName(item.ItemType), equipment.Size.ToString()),
+        ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost),
+        _ => null
     };
+
+    private static EquipmentMountSpec Mount(EquipmentMount mount) =>
+        new((mount.AllowedSizes ?? []).Select(size => size.ToString()).ToList(), TypeNames(mount.AllowedTypes));
+
+    private static EquipmentMountSpec SupportMount(IReadOnlyList<ItemData> items)
+    {
+        var weaponTypes = items.OfType<VehicleItemData>()
+            .SelectMany(vehicle => vehicle.WeaponMounts ?? [])
+            .SelectMany(mount => mount == null ? [] : TypeNames(mount.AllowedTypes))
+            .ToHashSet();
+        var supportTypes = items.OfType<EquipmentItemData>().Select(item => TypeName(item.ItemType)).Where(type => type != "" && !weaponTypes.Contains(type));
+        return new EquipmentMountSpec(Enum.GetNames(typeof(P_EquipmentClassifications.Size)), supportTypes.Distinct().ToList());
+    }
+
+    private static IReadOnlyList<string> TypeNames(IEnumerable<ItemTypeData>? types) =>
+        (types ?? []).Select(TypeName).Where(name => name != "").ToList();
+
+    private static string TypeName(ItemTypeData? type) => type == null ? "" : type.TypeName ?? "";
 }

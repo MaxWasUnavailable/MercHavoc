@@ -17,7 +17,7 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 /// <summary>
 ///     The unit bay's detail column for a unit: "Select" and "Open vehicle builder" (with why nothing can be fitted on a
 ///     unit in work), a warning for a destroyed weapon section or low condition, the chassis picture tinted by section
-///     damage with each section's condition (<see cref="SectionPicture" />), the unit's chassis, condition, state and squad
+///     damage with each section's condition (<see cref="SectionPicture" />), the unit's chassis, variant, condition, state and squad
 ///     membership, its loadout, its repair quote per part with "Repair", the squad with "Add to squad" or "Remove from
 ///     squad", and the chassis' stats.
 /// </summary>
@@ -50,15 +50,14 @@ internal static class UnitDetail
 
         NativeWidgets.SubHeader(parent, "Unit");
         NativeWidgets.PropertyRow(parent, "Chassis", items.Name(unit.Chassis));
+        if (unit.Variant != null)
+            NativeWidgets.PropertyRow(parent, "Variant", UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant);
         Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
         if (squad != null)
             NativeWidgets.PropertyRow(parent, "Squad", Membership(company, squad, unit));
 
-        NativeWidgets.SubHeader(parent, "Loadout");
-        NativeWidgets.PropertyRow(parent, "Weapons", Counted(unit.Loadout.Weapons.Select(w => w.Item), items));
-        NativeWidgets.PropertyRow(parent, "Modules", Counted(unit.Loadout.Modules.Select(m => m.Item), items));
-        NativeWidgets.PropertyRow(parent, "Support", Counted(unit.Loadout.Supports.Select(s => s.Item), items));
+        Loadout(parent, unit.Loadout, items);
 
         if (UnitRepairs.Quote(unit) is { IsEmpty: false } quote)
         {
@@ -116,6 +115,15 @@ internal static class UnitDetail
         return Squad.Refusal(company, unit.Id) is var refusal and not LancemateRefusal.None
             ? $"Lancemate, stays behind: {OutfitSquad.Describe(refusal)}"
             : "Lancemate";
+    }
+
+    /// <summary>A "Loadout" sub-header with the weapons, modules and support items of <paramref name="loadout" />, counted by name.</summary>
+    public static void Loadout(Transform parent, UnitLoadout loadout, GameItems items)
+    {
+        NativeWidgets.SubHeader(parent, "Loadout");
+        NativeWidgets.PropertyRow(parent, "Weapons", Counted(loadout.Weapons.Select(w => w.Item), items));
+        NativeWidgets.PropertyRow(parent, "Modules", Counted(loadout.Modules.Select(m => m.Item), items));
+        NativeWidgets.PropertyRow(parent, "Support", Counted(loadout.Supports.Select(s => s.Item), items));
     }
 
     // A destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired.

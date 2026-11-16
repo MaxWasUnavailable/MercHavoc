@@ -38,6 +38,7 @@
         <ModContent Include="Content\market.json"/>
         <ModContent Include="Content\debrief.json"/>
         <ModContent Include="Content\release-notes.json"/>
+        <ModContent Include="Content\variants\*.json" Subfolder="variants\"/>
     </ItemGroup>
 
     <Import Project="..\build\GameReferences.props"/>

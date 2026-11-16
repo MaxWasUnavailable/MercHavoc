@@ -12,7 +12,8 @@ namespace MercHavoc.Plugin.Commands;
 /// <summary>The <c>merc market</c> subcommand: the market's prices and the active outfit's trades.</summary>
 internal static class MarketReport
 {
-    public const string Usage = "market [list [chassis|equipment|modules] | buy <item-guid> [count] | sell <item-guid> [count] | sell unit <id>]";
+    public const string Usage =
+        "market [list [chassis|variants|equipment|modules] | buy <item-guid> [count] | buy variant <id> | sell <item-guid> [count] | sell unit <id>]";
 
     /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
     public static string Run(IReadOnlyList<string> args)
@@ -22,6 +23,8 @@ internal static class MarketReport
         {
             case "list":
                 return List(args.Count > 2 ? args[2].ToLowerInvariant() : null);
+            case "buy" when args.Count == 4 && args[2].ToLowerInvariant() == "variant":
+                return $"Bought unit {OutfitMarket.BuyVariant(args[3])}";
             case "buy" when args.Count is 3 or 4:
                 var item = Market().Find(args[2]);
                 var count = Count(args);
@@ -40,6 +43,8 @@ internal static class MarketReport
     private static string List(string? kind)
     {
         var market = Market();
+        if (kind == "variants")
+            return Variants(market);
         var filter = kind switch
         {
             null => (ContentKind?)null,
@@ -65,6 +70,15 @@ internal static class MarketReport
         }
 
         return string.Join("\n", lines);
+    }
+
+    private static string Variants(Market market)
+    {
+        var name = GameContent.Names();
+        return market.Variants.Count == 0
+            ? "No variants for sale"
+            : string.Join("\n", market.Variants.Select(offer =>
+                $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {offer.Price} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}"));
     }
 
     private static Market Market() => OutfitMarket.Current(out var unavailable) ?? throw new CommandException(unavailable);

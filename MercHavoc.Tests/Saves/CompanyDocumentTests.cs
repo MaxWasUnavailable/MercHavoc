@@ -27,6 +27,7 @@ public class CompanyDocumentTests
         company.Refit(1, UnitLoadout.Empty with { Supports = [new SupportFit(2, "gun-guid")], WeaponGroups = [new WeaponGroup(true, [0, 1])] },
             new RefitRates(40, 0), new EngineeringBay(1));
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0.5, ["gun-guid"], [1]), new SectionCondition("arm-right", 0.75, 1, [])]);
+        company.AddUnit("Rattler", "mech-guid", UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "gun-guid")] }, "mech-g2");
         company.Advance(30, new UpkeepRates(1000, 500, new Dictionary<string, int>()));
         company.Retire();
 
@@ -34,7 +35,8 @@ public class CompanyDocumentTests
 
         read.Failure.Should().Be(CompanyReadFailure.None);
         read.Company.Should().BeEquivalentTo(company);
-        read.Company!.Timeline.Jobs.Should().ContainSingle().Which.Should().BeOfType<RefitJob>()
+        read.Company!.Units[1].Variant.Should().Be("mech-g2");
+        read.Company.Timeline.Jobs.Should().ContainSingle().Which.Should().BeOfType<RefitJob>()
             .Which.Change.Removed.Should().Contain(new GearStock("plate-guid", 1));
     }
 
@@ -166,7 +168,7 @@ public class CompanyDocumentTests
     }
 
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 8 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 9 }", CompanyReadFailure.UnsupportedVersion)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": ", CompanyReadFailure.Malformed)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": 0 }", CompanyReadFailure.Malformed)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]

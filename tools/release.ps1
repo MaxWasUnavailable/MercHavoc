@@ -90,7 +90,12 @@ function Set-ReleaseNotesRelease([string]$Text) {
 function Test-Package {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
     try { $entries = @($archive.Entries | ForEach-Object FullName) } finally { $archive.Dispose() }
-    $folders = $entries | ForEach-Object { if ($_ -match '^BepInEx/plugins/([^/]+)/[^/]+$') { $Matches[1] } else { throw "Unexpected package entry: $_" } } | Sort-Object -Unique
+    # Plugin files sit directly in their folder; only the game mode has a subfolder, its variant content files.
+    $folders = $entries | ForEach-Object {
+        if ($_ -match '^BepInEx/plugins/([^/]+)/[^/]+$') { $Matches[1] }
+        elseif ($_ -match '^BepInEx/plugins/(MaxWasUnavailable\.MercHavoc)/variants/[^/]+\.json$') { $Matches[1] }
+        else { throw "Unexpected package entry: $_" }
+    } | Sort-Object -Unique
     $missing = $packagedPlugins | Where-Object { $_ -notin $folders }
     $extra = $folders | Where-Object { $_ -notin $packagedPlugins }
     if ($missing) { throw "The package is missing plugin folder(s): $($missing -join ', ')" }
@@ -99,6 +104,7 @@ function Test-Package {
         if ("BepInEx/plugins/$plugin/$plugin.dll" -notin $entries) { throw "The package is missing $plugin.dll." }
     }
     if ('BepInEx/plugins/MaxWasUnavailable.MercHavoc/release-notes.json' -notin $entries) { throw 'The package is missing the game mode content.' }
+    if (-not ($entries -match '^BepInEx/plugins/MaxWasUnavailable\.MercHavoc/variants/[^/]+\.json$')) { throw 'The package is missing the unit variants.' }
     $entries | ForEach-Object { "    $_" }
 }
 

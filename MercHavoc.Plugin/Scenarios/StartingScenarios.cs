@@ -13,7 +13,8 @@ namespace MercHavoc.Plugin.Scenarios;
 /// <summary>
 ///     The starting scenarios shipped as content (<see cref="FileName" /> next to the plugin, read once at startup),
 ///     and founding an outfit with one: the slot gets the outfit's company document with the starter units and their
-///     loadouts. Item references are checked against the loaded game items when an outfit is founded.
+///     loadouts. Item and variant references are checked against the loaded game items and the variants
+///     (<see cref="UnitVariants" />) when an outfit is founded, and a unit that names a variant is built as it.
 /// </summary>
 [Feature(FeatureName)]
 internal static class StartingScenarios
@@ -66,13 +67,14 @@ internal static class StartingScenarios
         logger.Info($"Loaded {_scenarios.Count} starting scenario(s): {string.Join(", ", _scenarios.Select(s => s.Id))}");
     }
 
-    /// <summary>The problems with <paramref name="scenario" />'s item references among the loaded game items.</summary>
-    public static IReadOnlyList<string> Problems(StartingScenario scenario) => scenario.Validate(GameContent.Catalog());
+    /// <summary>The problems with <paramref name="scenario" />'s item and variant references among the loaded game items and the variants.</summary>
+    public static IReadOnlyList<string> Problems(StartingScenario scenario) => scenario.Validate(GameContent.Catalog(), UnitVariants.Current);
 
     /// <summary>
-    ///     The scenario with id <paramref name="id" />, or the default for null, after checking its item references
-    ///     against the loaded game items; throws <see cref="InvalidOperationException" /> with a player-facing message if
-    ///     no scenario is available, there is no such scenario, or it references items the game doesn't have.
+    ///     The scenario with id <paramref name="id" />, or the default for null, after checking its references against
+    ///     the loaded game items and the variants, with its units built as the variants they name; throws
+    ///     <see cref="InvalidOperationException" /> with a player-facing message if no scenario is available, there is no
+    ///     such scenario, or it references items or variants that aren't there.
     /// </summary>
     public static StartingScenario Resolve(string? id)
     {
@@ -82,8 +84,8 @@ internal static class StartingScenarios
         var scenario = id == null ? _scenarios[0] : _scenarios.FirstOrDefault(s => s.Id == id)
                                                     ?? throw new InvalidOperationException($"There is no starting scenario '{id}'.");
 
-        var content = GameContent.Catalog();
-        var problems = scenario.Validate(content);
+        var variants = UnitVariants.Current;
+        var problems = scenario.Validate(GameContent.Catalog(), variants);
         if (problems.Count > 0)
         {
             foreach (var problem in problems)
@@ -91,7 +93,7 @@ internal static class StartingScenarios
             throw new InvalidOperationException($"The starting scenario '{scenario.Name}' doesn't match the game's items; see the log.");
         }
 
-        return scenario;
+        return scenario.Resolve(variants);
     }
 
     /// <summary>The documents of an outfit founded with <paramref name="scenario" />, by file name.</summary>
@@ -102,7 +104,8 @@ internal static class StartingScenarios
     public static string DescribeContents(IEnumerable<UnitSpec> units, IEnumerable<GearStock> gear)
     {
         var name = GameContent.Names();
-        return $"units [{string.Join(", ", units.Select(u => $"{u.Name} ({name(u.Chassis)}, condition {u.Condition:0.##})"))}], " +
+        string Build(UnitSpec unit) => unit.Variant == null ? name(unit.Chassis) : UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant;
+        return $"units [{string.Join(", ", units.Select(u => $"{u.Name} ({Build(u)}, condition {u.Condition:0.##})"))}], " +
                $"gear [{string.Join(", ", gear.Select(g => $"{g.Count}x {name(g.Item)}"))}]";
     }
 }
