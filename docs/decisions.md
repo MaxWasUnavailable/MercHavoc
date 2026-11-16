@@ -36,6 +36,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D28 | **Per-section damage targets weapon-carrying sections first** (arms, hardpoints): losing one disables its weapons. A unit still dies through the vanilla pooled-HP flow; death by core or section destruction is a possible later difficulty setting. | Locomotion sections come after the arm sections work. |
 | D29 | **Weapons on a destroyed section risk loss after the mission**, even when the unit survives: each rolls for survival in the debrief, like the items of a totaled unit (D9). | |
 | D30 | **Losing units never ends a run automatically**, even with no unit left and none affordable. Only bankruptcy ends an outfit; the player can also retire (forfeit) it. A retired or bankrupt outfit stays readable but can't be continued. | |
+| D31 | **Time runs on a timeline.** Refits and repairs are scheduled jobs with completion dates; a unit in work can't deploy. Time passes through contracts and an explicit wait that stops at the next event (job done, upkeep due). The hub shows the queue. | Engineering-bay upgrades (D27) add parallel or faster jobs. |
 
 ## Open questions
 
