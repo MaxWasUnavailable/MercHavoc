@@ -153,6 +153,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
       <tr><td><a href="09-market.md">09 Market</a></td><td><span class="pill S">S</span></td><td>Prices derived from vanilla research costs with overrides in <code>market.json</code>.</td><td>P1→P2</td></tr>
       <tr><td><a href="10-lance-ai-and-pilots.md">10 Lance AI &amp; pilots</a></td><td><span class="pill L">L</span></td><td>Spike done: the player's own prefab with an AI driver (controller-mode <code>MoveVector</code>, own aim transform, <code>PlayerWeaponHandler.Shoot</code>) after sweeping its player-scoped static events; no patches. Sides are serialized layer masks (6 player, 9 enemy).</td><td>P2→P3</td></tr>
       <tr><td><a href="11-ui.md">11 UI</a></td><td><span class="pill L">L</span></td><td>Reuse the tab header, top bar, strategic map and item cards; IMGUI first.</td><td>P1→P4</td></tr>
+      <tr><td><a href="13-pilotable-enemy-chassis.md">13 Enemy chassis</a></td><td><span class="pill L">L</span></td><td>Feasible without patches: an enemy unit prefab with its AI stripped, sides flipped (layers and serialized masks, projectile templates) and a pilot driving its path agent, targeter and unit weapons; camera, HUD and death flow bridged.</td><td>after MVP</td></tr>
       <tr><td><a href="12-risks-and-maintenance.md">12 Risks</a></td><td>—</td><td>Game updates, AI isolation, section balance.</td><td>ongoing</td></tr>
     </tbody>
   </table>
