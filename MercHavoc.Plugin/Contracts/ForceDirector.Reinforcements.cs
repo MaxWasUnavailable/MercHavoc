@@ -23,7 +23,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         <see cref="MissionOverride" /> wrote onto the mission), the extraction open while
 ///         <see cref="MissionHandler._exitObject" /> is active (also while a group's temporary extraction runs), the
 ///         player's unit (<see cref="PlayerHealthHandler" />) and its <see cref="HealthHandler" />, every living enemy
-///         <see cref="CoreComponent" /> off the player's layer, the force's units and the deployed lancemates. Triggers on
+///         unit (<see cref="EnemyUnits" />), the force's units and the deployed lancemates. Triggers on
 ///         an objective group the contract doesn't have are dropped with a warning. Each reinforcement due fields its
 ///         copies like <see cref="Spawn" /> and shows its notice (<see cref="HudNotices" />).
 ///     </para>
@@ -133,7 +133,7 @@ internal sealed partial class ForceDirector
                 Group = handler != null && handler._active ? handler._objGroupIndex + 1 : 0,
                 ExtractionAvailable = open,
                 ExtractionDistance = open && player != null ? Vector2.Distance(player.position, exit!.transform.position) : null,
-                Enemies = Object.FindObjectsByType<CoreComponent>(FindObjectsSortMode.None).Count(c => c.gameObject.layer != PlayerSideLayer && !c._onDeathInvoked),
+                Enemies = EnemyUnits.Living().Count(),
                 ForceFielded = _fieldedUnits,
                 ForceDestroyed = _fieldedUnits - Units().Count,
                 HealthPercent = health == null || health._maxHealth <= 0 ? null : health._currentHealth * 100.0 / health._maxHealth,

@@ -24,9 +24,6 @@ namespace MercHavoc.Plugin.Commands;
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._coreName))]
 internal sealed class MissionCommand : ICommand
 {
-    // The layer of the player's side.
-    private const int PlayerSideLayer = 6;
-
     public string Name => "merc-mission";
 
     public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop]";
@@ -34,8 +31,8 @@ internal sealed class MissionCommand : ICommand
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
         "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
-        "by default) through their essential components, or lists the enemy spawners still bringing in enemies, with stop " +
-        "deactivating them so the enemies are finite (merc mode only).";
+        "by default) through their essential components, or lists the enemy spawners still bringing in enemies and " +
+        "counts the enemy units alive, with stop deactivating the spawners other than the contract's force (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -106,8 +103,7 @@ internal sealed class MissionCommand : ICommand
     {
         var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
         var from = player == null ? Vector3.zero : player.transform.position;
-        var enemies = Object.FindObjectsByType<CoreComponent>(FindObjectsSortMode.None)
-            .Where(core => !core._onDeathInvoked && core.gameObject.layer != PlayerSideLayer)
+        var enemies = EnemyUnits.Living()
             .OrderBy(core => (core.transform.position - from).sqrMagnitude)
             .Take(count)
             .ToList();
@@ -121,11 +117,11 @@ internal sealed class MissionCommand : ICommand
 
     private static string Spawns(bool stop)
     {
-        if (EnemySpawns.Current().Ongoing is not { } ongoing)
+        if (EnemySpawns.Current() is not { Ongoing: { } ongoing, Alive: var alive })
             throw new CommandException("The enemy spawners can't be checked");
         if (stop)
             return EnemySpawns.Stop() is { Count: > 0 } stopped ? $"Deactivated {string.Join(", ", stopped)}" : "No ongoing spawners";
-        return ongoing.Count > 0 ? $"Still spawning: {string.Join(", ", ongoing)}" : "The enemies are finite";
+        return $"{(ongoing.Count > 0 ? $"Still spawning: {string.Join(", ", ongoing)}" : "Nothing is spawning")}; enemy units alive: {alive}";
     }
 
     private static List<MissionData> Missions()

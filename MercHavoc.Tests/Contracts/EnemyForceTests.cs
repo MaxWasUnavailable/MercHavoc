@@ -5,30 +5,55 @@ namespace MercHavoc.Tests.Contracts;
 
 public class EnemyForceTests
 {
+    private static readonly Contract WithForce = ContractFixtures.Contract() with { Force = ForceFixtures.Force() };
+    private static readonly MissionEnemies Arriving = new(["sector 'Sector_0'"], 0);
+
     [Test]
-    public void Finite_WithoutOngoingSpawners()
+    public void Finite_WithAFiniteForceAndNothingArriving()
     {
-        EnemyForce.Finite(ContractFixtures.Contract(), MissionSpawns.None).Should().BeTrue();
+        EnemyForce.Finite(WithForce, MissionEnemies.Cleared).Should().BeTrue();
     }
 
     [Test]
-    public void Finite_NotWhileASpawnerIsOngoing()
+    public void Finite_NeverWithoutAForce()
     {
-        EnemyForce.Finite(ContractFixtures.Contract(), new MissionSpawns(["sector 'Sector_0'"])).Should().BeFalse();
+        EnemyForce.Finite(ContractFixtures.Contract(), MissionEnemies.Cleared).Should().BeFalse();
+    }
+
+    [Test]
+    public void Finite_NotWhileEnemiesAreArriving()
+    {
+        EnemyForce.Finite(WithForce, Arriving).Should().BeFalse();
     }
 
     [Test]
     public void Finite_NotWithAForceThatIsntFinite()
     {
-        var endless = ContractFixtures.Contract() with { Force = ForceFixtures.Force(times: null) };
-
-        EnemyForce.Finite(endless, MissionSpawns.None).Should().BeFalse();
-        EnemyForce.Finite(endless with { Force = ForceFixtures.Force() }, MissionSpawns.None).Should().BeTrue();
+        EnemyForce.Finite(WithForce with { Force = ForceFixtures.Force(times: null) }, MissionEnemies.Cleared).Should().BeFalse();
     }
 
     [Test]
-    public void Finite_NotWhenTheSpawnersAreUnknown()
+    public void Finite_NotWhenTheEnemiesAreUnknown()
     {
-        EnemyForce.Finite(ContractFixtures.Contract(), MissionSpawns.Unknown).Should().BeFalse();
+        EnemyForce.Finite(WithForce, MissionEnemies.Unknown).Should().BeFalse();
+    }
+
+    [Test]
+    public void AreaSafe_WithAFiniteForceAndNoEnemyLeft()
+    {
+        EnemyForce.AreaSafe(WithForce, MissionEnemies.Cleared).Should().BeTrue();
+    }
+
+    [TestCase(1)]
+    [TestCase(null)]
+    public void AreaSafe_NotWhileEnemiesMayBeAlive(int? alive)
+    {
+        EnemyForce.AreaSafe(WithForce, MissionEnemies.Cleared with { Alive = alive }).Should().BeFalse();
+    }
+
+    [Test]
+    public void AreaSafe_NotWhileEnemiesAreArriving()
+    {
+        EnemyForce.AreaSafe(WithForce, Arriving).Should().BeFalse();
     }
 }

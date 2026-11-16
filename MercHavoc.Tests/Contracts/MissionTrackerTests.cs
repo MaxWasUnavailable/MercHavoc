@@ -7,6 +7,7 @@ public class MissionTrackerTests
 {
     private static readonly string[] EveryObjective = ["Obj_Radar", "Obj_SAM"];
     private static readonly string[] RequiredOnly = ["Obj_Radar"];
+    private static readonly Contract WithForce = ContractFixtures.Contract() with { Force = ForceFixtures.Force() };
 
     [Test]
     public void Report_KeepsTheFirstEnding()
@@ -26,12 +27,12 @@ public class MissionTrackerTests
     }
 
     [Test]
-    public void RecordExit_WithEveryObjectiveDoneAndFiniteEnemiesIsCompleted()
+    public void RecordExit_WithEveryObjectiveDoneAndTheAreaSafeIsCompleted()
     {
         var tracker = new MissionTracker();
         tracker.Record(ContractEnding.Completed);
 
-        tracker.RecordExit(ContractFixtures.Contract(), EveryObjective, MissionSpawns.None);
+        tracker.RecordExit(WithForce, EveryObjective, MissionEnemies.Cleared);
 
         tracker.Ending.Should().Be(ContractEnding.Completed);
         tracker.ExitReason.Should().BeNull();
@@ -43,22 +44,36 @@ public class MissionTrackerTests
         var tracker = new MissionTracker();
         tracker.Record(ContractEnding.UnitLost);
 
-        tracker.RecordExit(ContractFixtures.Contract(), EveryObjective, MissionSpawns.None);
+        tracker.RecordExit(WithForce, EveryObjective, MissionEnemies.Cleared);
 
         tracker.Ending.Should().Be(ContractEnding.UnitLost);
         tracker.ExitReason.Should().BeNull();
     }
 
-    [TestCase(false, true, ExitReason.ObjectivesNotDone, TestName = "RecordExit_WithABonusObjectiveLeftIsAbandoned")]
-    [TestCase(false, false, ExitReason.ObjectivesNotDone, TestName = "RecordExit_WithObjectivesLeftAndOngoingSpawnsIsAbandonedForTheObjectives")]
-    [TestCase(true, false, ExitReason.EnemiesStillArriving, TestName = "RecordExit_WithOngoingSpawnsIsAbandoned")]
-    public void RecordExit_UnlessTheAreaIsSafeIsAbandoned(bool bonusDone, bool enemiesFinite, ExitReason reason)
+    [TestCase(false, true, 0, ExitReason.ObjectivesNotDone, TestName = "RecordExit_WithABonusObjectiveLeftIsAbandoned")]
+    [TestCase(false, false, 1, ExitReason.ObjectivesNotDone, TestName = "RecordExit_WithObjectivesLeftAndEnemiesIsAbandonedForTheObjectives")]
+    [TestCase(true, false, 1, ExitReason.EnemiesStillArriving, TestName = "RecordExit_WithEnemiesArrivingIsAbandoned")]
+    [TestCase(true, true, 1, ExitReason.EnemiesRemain, TestName = "RecordExit_WithAnEnemyAliveIsAbandoned")]
+    public void RecordExit_UnlessTheAreaIsSafeIsAbandoned(bool bonusDone, bool nothingArriving, int alive, ExitReason reason)
     {
         var tracker = new MissionTracker();
         tracker.Record(ContractEnding.Completed);
-        var spawns = enemiesFinite ? MissionSpawns.None : new MissionSpawns(["sector 'Sector_0'"]);
+        var enemies = new MissionEnemies(nothingArriving ? [] : ["sector 'Sector_0'"], alive);
 
-        tracker.RecordExit(ContractFixtures.Contract(), bonusDone ? EveryObjective : RequiredOnly, spawns);
+        tracker.RecordExit(WithForce, bonusDone ? EveryObjective : RequiredOnly, enemies);
+
+        tracker.Ending.Should().Be(ContractEnding.Withdrawn);
+        tracker.ExitReason.Should().Be(reason);
+    }
+
+    [TestCase(true, ExitReason.ExtractionRequired, TestName = "RecordExit_WithoutAForceIsAbandonedForTheExtraction")]
+    [TestCase(false, ExitReason.ObjectivesNotDone, TestName = "RecordExit_WithoutAForceAndObjectivesLeftIsAbandonedForTheObjectives")]
+    public void RecordExit_WithoutAForceIsAbandoned(bool bonusDone, ExitReason reason)
+    {
+        var tracker = new MissionTracker();
+        tracker.Record(ContractEnding.Completed);
+
+        tracker.RecordExit(ContractFixtures.Contract(), bonusDone ? EveryObjective : RequiredOnly, MissionEnemies.Cleared);
 
         tracker.Ending.Should().Be(ContractEnding.Withdrawn);
         tracker.ExitReason.Should().Be(reason);

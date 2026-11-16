@@ -4,6 +4,7 @@ using AI.Commanding;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using Units.ComponentSystem;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 using Object = UnityEngine.Object;
@@ -11,8 +12,9 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The loaded mission's enemy spawners that keep bringing in enemies (<see cref="MissionSpawns" />, from which
-///     <see cref="EnemyForce.Finite" /> decides), each counted while its object is active:
+///     The loaded mission's enemies (<see cref="MissionEnemies" />, from which <see cref="EnemyForce.AreaSafe" /> decides):
+///     the living enemy units (<see cref="EnemyUnits" />) and the spawners that keep bringing in enemies, each counted
+///     while its object is active:
 ///     <list type="bullet">
 ///         <item>
 ///             an <see cref="AICommandSector" /> that can still respawn: its <c>SpawnNewUnitRoutine</c> tops it up while
@@ -39,23 +41,29 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(AICommandWaves), nameof(AICommandWaves._spawnAreas))]
 [RequiresMember(typeof(Sector), nameof(Sector.CalculateCurrentSpawnPoints))]
 [RequiresMember(typeof(E_Spawner), nameof(E_Spawner.Active))]
+[RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
 internal static class EnemySpawns
 {
     internal static void Initialize(ILogger logger)
     {
         if (!Features.IsEnabled(typeof(EnemySpawns)))
-            logger.Warn("The mission's enemy spawners can't be checked; the escape menu's Exit abandons every contract");
-        DebugState.Register("enemy-spawns", () => Current().Ongoing switch
+            logger.Warn("The mission's enemies can't be checked; the escape menu's Exit abandons every contract");
+        DebugState.Register("enemy-spawns", () => Current() switch
         {
-            null => "unknown",
-            { Count: 0 } => "finite",
-            var ongoing => $"ongoing: {string.Join(", ", ongoing)}"
+            { Ongoing: null } => "unknown",
+            { Ongoing.Count: 0, Alive: var alive } => $"none arriving; {alive} alive",
+            { Ongoing: var ongoing, Alive: var alive } => $"arriving: {string.Join(", ", ongoing)}; {alive} alive"
         });
     }
 
-    /// <summary>The loaded mission's spawners that keep bringing in enemies, or unknown when they can't be checked.</summary>
-    public static MissionSpawns Current() =>
-        Features.IsEnabled(typeof(EnemySpawns)) ? new MissionSpawns(Spawners().Select(s => s.Name).Concat(ForceDirector.Ongoing()).ToList()) : MissionSpawns.Unknown;
+    /// <summary>
+    ///     The loaded mission's spawners that keep bringing in enemies and its living enemy units, or unknown when they
+    ///     can't be checked.
+    /// </summary>
+    public static MissionEnemies Current() =>
+        Features.IsEnabled(typeof(EnemySpawns))
+            ? new MissionEnemies(Spawners().Select(s => s.Name).Concat(ForceDirector.Ongoing()).ToList(), EnemyUnits.Living().Count())
+            : MissionEnemies.Unknown;
 
     /// <summary>Deactivates the loaded mission's ongoing spawners, other than the contract's force, for testing; returns their names.</summary>
     public static IReadOnlyList<string> Stop()

@@ -29,6 +29,8 @@ public static class EndingText
     {
         ExitReason.ObjectivesNotDone => "objectives not done",
         ExitReason.EnemiesStillArriving => "enemies are still arriving",
+        ExitReason.EnemiesRemain => "enemies remain",
+        ExitReason.ExtractionRequired => "this contract ends at the extraction",
         _ => reason.ToString()
     };
 }

@@ -14,8 +14,14 @@ public enum ExitReason
     /// <summary>An objective of the contract, required or bonus, was not completed.</summary>
     ObjectivesNotDone,
 
-    /// <summary>Every objective was completed, but the mission's enemies were not finite.</summary>
-    EnemiesStillArriving
+    /// <summary>Every objective was completed, but the contract has no force of its own, so only the extraction completes it.</summary>
+    ExtractionRequired,
+
+    /// <summary>Every objective was completed, but the mission's enemies were not finite (<see cref="EnemyForce.Finite" />).</summary>
+    EnemiesStillArriving,
+
+    /// <summary>Every objective was completed and the enemies were finite, but some were alive.</summary>
+    EnemiesRemain
 }
 
 /// <summary>
@@ -35,16 +41,19 @@ public sealed class MissionTracker
 
     /// <summary>
     ///     Records leaving the mission through the escape menu's Exit: the contract is completed only when every one of
-    ///     its objectives, bonus ones included, is in <paramref name="completedObjectives" /> (by id) and the mission's
-    ///     enemies are finite (<see cref="EnemyForce.Finite" />), so the area is safe; otherwise it is abandoned. A failure
-    ///     recorded before stays. An abandonment keeps its <see cref="ExitReason" />: objectives left before enemies.
+    ///     its objectives, bonus ones included, is in <paramref name="completedObjectives" /> (by id) and the area is safe
+    ///     (<see cref="EnemyForce.AreaSafe" />); otherwise it is abandoned. A failure recorded before stays. An abandonment
+    ///     keeps its <see cref="ExitReason" />: objectives left, then no force of its own, then enemies arriving, then
+    ///     enemies alive.
     /// </summary>
-    public void RecordExit(Contract contract, IReadOnlyCollection<string> completedObjectives, MissionSpawns spawns)
+    public void RecordExit(Contract contract, IReadOnlyCollection<string> completedObjectives, MissionEnemies enemies)
     {
         if (Ending is not (null or ContractEnding.Completed))
             return;
         ExitReason = !contract.Objectives.All(o => completedObjectives.Contains(o.Id)) ? Contracts.ExitReason.ObjectivesNotDone
-            : !EnemyForce.Finite(contract, spawns) ? Contracts.ExitReason.EnemiesStillArriving
+            : contract.Force == null ? Contracts.ExitReason.ExtractionRequired
+            : !EnemyForce.Finite(contract, enemies) ? Contracts.ExitReason.EnemiesStillArriving
+            : !EnemyForce.AreaSafe(contract, enemies) ? Contracts.ExitReason.EnemiesRemain
             : null;
         Ending = ExitReason == null ? ContractEnding.Completed : ContractEnding.Withdrawn;
     }

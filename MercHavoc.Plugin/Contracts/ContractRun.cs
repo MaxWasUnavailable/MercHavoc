@@ -167,10 +167,10 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>
     ///     Records leaving the running contract's mission through the escape menu's Exit: completed only when every
-    ///     objective of the contract, bonus ones included, is completed and the mission's enemies are finite
-    ///     (<see cref="EnemyForce.Finite" /> over the scene's <see cref="EnemySpawns" />), otherwise abandoned
-    ///     (<see cref="MissionTracker.RecordExit" />). When the objectives or the spawners can't be read, the contract is
-    ///     abandoned.
+    ///     objective of the contract, bonus ones included, is completed and the area is safe (<see cref="EnemyForce.AreaSafe" />
+    ///     over the scene's <see cref="EnemySpawns" />: a finite force with nothing armed and no enemy unit alive),
+    ///     otherwise abandoned (<see cref="MissionTracker.RecordExit" />). A contract without a force is abandoned. When
+    ///     the objectives or the enemies can't be read, the contract is abandoned.
     /// </summary>
     public static void RecordExit()
     {
@@ -178,31 +178,33 @@ internal sealed class ContractRun : MonoBehaviour
             return;
 
         List<string> completed;
-        MissionSpawns spawns;
+        MissionEnemies enemies;
         try
         {
             completed = run.Objectives().GroupBy(o => o.MissionObjectiveData.name)
                 .Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed))
                 .Select(g => g.Key)
                 .ToList();
-            spawns = EnemySpawns.Current();
+            enemies = EnemySpawns.Current();
         }
         catch (Exception e)
         {
-            _logger.Error("Could not check the objectives and enemy spawners for the escape menu's Exit; abandoning the contract", e);
+            _logger.Error("Could not check the objectives and enemies for the escape menu's Exit; abandoning the contract", e);
             completed = [];
-            spawns = MissionSpawns.Unknown;
+            enemies = MissionEnemies.Unknown;
         }
 
-        run.Tracker.RecordExit(run.Contract, completed, spawns);
-        var spawning = spawns.Ongoing switch
+        run.Tracker.RecordExit(run.Contract, completed, enemies);
+        var spawning = enemies.Ongoing switch
         {
             null => "unknown",
             { Count: 0 } => "none",
             var ongoing => string.Join(", ", ongoing)
         };
-        _logger.Info($"Contract '{run.Contract.Name}' left through the escape menu's Exit: {run.Tracker.Ending} " +
-                     $"(objectives completed: {(completed.Count == 0 ? "none" : string.Join(", ", completed))}; still spawning: {spawning})");
+        _logger.Info($"Contract '{run.Contract.Name}' left through the escape menu's Exit: {run.Tracker.Ending}" +
+                     (run.Tracker.ExitReason is { } reason ? $", {reason}" : "") +
+                     $". Objectives completed: {(completed.Count == 0 ? "none" : string.Join(", ", completed))}; " +
+                     $"force: {run.Contract.Force?.Id ?? "none"}; still spawning: {spawning}; enemy units alive: {enemies.Alive?.ToString() ?? "unknown"}");
     }
 
     /// <summary>The running contract's mission handler, or null when none is running or its scene isn't loaded.</summary>

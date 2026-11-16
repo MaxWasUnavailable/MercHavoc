@@ -66,9 +66,6 @@ internal sealed partial class ForceDirector : MonoBehaviour
     // Seconds between checks for destroyed copies.
     private const float CheckInterval = 1f;
 
-    // The layer of the player's side.
-    private const int PlayerSideLayer = 6;
-
     private static ILogger _logger = null!;
     private static Field? _field;
 
@@ -336,7 +333,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         {
             var ours = _groups.Values.SelectMany(g => g).Where(g => g != null).ToHashSet();
             var others = Object.FindObjectsByType<UnitGroup>(FindObjectsSortMode.None).Count(g => !ours.Contains(g.gameObject) && Alive(g.gameObject));
-            var enemies = Object.FindObjectsByType<CoreComponent>(FindObjectsSortMode.None).Count(c => c.gameObject.layer != PlayerSideLayer && !c._onDeathInvoked);
+            var enemies = EnemyUnits.Living().Count();
             var lines = new List<string>
             {
                 $"Force '{Force.Id}' of contract '{contract.Name}': {Summary()}{(_plan?.Reason is { } reason ? $" ({reason})" : "")}",
