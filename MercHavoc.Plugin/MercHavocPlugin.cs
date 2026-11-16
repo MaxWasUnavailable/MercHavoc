@@ -15,6 +15,7 @@ using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
+using MercHavoc.Plugin.UI.Branding;
 using MercHavoc.Plugin.UI.Hub;
 using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
@@ -73,6 +74,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         HubMenu.Create(Log);
         SquadPanel.Create(Log, Config);
+        MenuBranding.Create(Log);
         SteamStatsManagerPatch.Initialize(Log, Harmony);
 
         if (failures == 0)
