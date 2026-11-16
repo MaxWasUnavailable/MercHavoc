@@ -28,10 +28,29 @@ internal sealed class GameItems
     /// <summary>The item <paramref name="guid" />, or null when it isn't loaded.</summary>
     public ItemData? Find(string guid) => _items.TryGetValue(guid, out var item) && item != null ? item : null;
 
-    /// <summary>The item's display name, or the identifier itself for an item that isn't loaded.</summary>
+    /// <summary>The item's display name (see <see cref="DisplayName" />), or the identifier itself for an item that isn't loaded.</summary>
     public string Name(string guid)
     {
         var item = Find(guid);
-        return item != null ? item.ItemName : guid;
+        return item != null ? DisplayName(item) : guid;
+    }
+
+    /// <summary>
+    ///     The name the game's own screens show for <paramref name="item" />, such as the vehicle builder: its localized
+    ///     name (<see cref="ItemData.LocalizedNameString" />) when it has one, else its <see cref="ItemData.ItemName" />.
+    /// </summary>
+    public static string DisplayName(ItemData item)
+    {
+        var localized = item.LocalizedNameString;
+        if (localized == null || localized.IsEmpty)
+            return item.ItemName;
+        try
+        {
+            return localized.GetLocalizedString() is { Length: > 0 } name ? name : item.ItemName;
+        }
+        catch (Exception)
+        {
+            return item.ItemName;
+        }
     }
 }

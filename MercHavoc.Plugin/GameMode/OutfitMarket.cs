@@ -150,7 +150,7 @@ internal static class OutfitMarket
             .SelectMany(list => list.Items)
             .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid))
             .Select(item => GameContent.KindOf(item) is { } kind
-                ? new PriceBasis(item.UnlockGuid, item.ItemName, kind, costs[item.UnlockGuid].ToList())
+                ? new PriceBasis(item.UnlockGuid, GameItems.DisplayName(item), kind, costs[item.UnlockGuid].ToList())
                 : null)
             .Where(basis => basis != null)
             .Select(basis => basis!);

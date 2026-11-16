@@ -254,7 +254,7 @@ internal static class UnitBay
         if (state.Readiness == UnitReadiness.Wreck)
             return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the Unit Bay, or select another unit.";
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
-            return $"{unit.Name} can't deploy: the active loadout is on a {active.ItemName} chassis, not on its {GameContent.Names()(unit.Chassis)}. " +
+            return $"{unit.Name} can't deploy: the active loadout is on a {GameItems.DisplayName(active)} chassis, not on its {GameContent.Names()(unit.Chassis)}. " +
                    "Open the vehicle builder from the Unit Bay to swap it in.";
         if (Pending() is { IsEmpty: false } change && EconomyRates.Refit is { Days: > 0 } rates)
             return $"{unit.Name} has a pending refit ({Describe(change)}) that puts it in work for {rates.Days} day(s). " +
