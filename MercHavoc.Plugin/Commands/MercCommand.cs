@@ -30,7 +30,8 @@ internal sealed class MercCommand : ICommand
         "lists the market's prices or buys and sells units and items there, " +
         "returns to the title screen, shows the slot picker, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
         "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
-        "times out a running contract's mission for testing, and describes the game's missions for authoring templates.";
+        "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
+        "the game mode adds, and describes the game's missions for authoring templates.";
 
     public string Execute(IReadOnlyList<string> args)
     {

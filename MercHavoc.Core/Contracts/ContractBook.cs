@@ -137,6 +137,19 @@ public sealed class ContractBook
         return _board[index];
     }
 
+    /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="objectives" />, for testing; returns it.</summary>
+    /// <exception cref="InvalidOperationException">There is no such contract on the board, or none of the objectives is required.</exception>
+    public Contract ChangeObjectives(string id, IReadOnlyList<ContractObjective> objectives)
+    {
+        var index = _board.FindIndex(c => c.Id == id);
+        if (index < 0)
+            throw new InvalidOperationException($"There is no contract '{id}' on the board");
+        if (!objectives.Any(o => o.Required))
+            throw new InvalidOperationException("A contract needs a required objective");
+        _board[index] = _board[index] with { Objectives = objectives };
+        return _board[index];
+    }
+
     /// <summary>Puts the accepted contract back on the board, as if it hadn't been accepted.</summary>
     public void CancelAcceptance()
     {

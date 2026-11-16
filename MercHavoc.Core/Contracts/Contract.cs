@@ -23,10 +23,11 @@ public enum ContractEnding
 }
 
 /// <summary>An objective of a contract.</summary>
-/// <param name="Id">The game's objective asset name.</param>
+/// <param name="Id">The game's objective asset name, or for an objective the game mode adds, its content id.</param>
 /// <param name="Label">Objective type for the player.</param>
 /// <param name="Required">True for a main objective; false for a bonus objective.</param>
-public sealed record ContractObjective(string Id, string Label, bool Required);
+/// <param name="Spec">What an objective the game mode adds asks; null for one of the mission's own objectives.</param>
+public sealed record ContractObjective(string Id, string Label, bool Required, ObjectiveSpec? Spec = null);
 
 /// <summary>The enemy force of a contract's mission.</summary>
 /// <param name="EnemyType">The game's enemy type asset to field, or null for the map's own units.</param>

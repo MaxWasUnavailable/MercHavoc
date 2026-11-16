@@ -91,6 +91,8 @@ public class ForceFileTests
         "template 'town-sweep': force 'haven-garrison' fields faction 'haven', which isn't one of its targets")]
     [TestCase("\"basePay\": 2000", "\"basePay\": 2000, \"forces\": [\"haven-garrison\"]",
         "template 'town-sweep': force 'haven-garrison' names objective 'Obj_Radar', which it doesn't have")]
+    [TestCase("\"label\": \"Destroy Radar\", \"required\": true", "\"kind\": \"survive\", \"label\": \"Hold out\", \"required\": true, \"seconds\": 60",
+        "template 'gateway-raid': force 'haven-garrison' spawns near objective 'Obj_Radar', a survive objective, which has no place")]
     public void Parse_ReportsBrokenReferencesFromTheTemplates(string from, string to, string error)
     {
         var file = ForceFixtures.Parse(contracts: ContractFixtures.Json.Replace(from, to));

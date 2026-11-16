@@ -15,7 +15,10 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | time <seconds> | missions | scene]";
+        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | " +
+        $"objective <n> {ObjectiveUsage}]";
+
+    private const string ObjectiveUsage = "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | only";
 
     private const int RecentContracts = 5;
 
@@ -38,6 +41,13 @@ internal static class ContractCommand
             case "complete":
                 var completed = ContractRun.CompleteObjectives(args.Count > 1 && args[1].ToLowerInvariant() == "all");
                 return $"Completed the targets of {completed} objective(s)";
+            case "fail":
+                if (args.Count < 2)
+                    throw new CommandException("Usage: merc contract fail <objective>");
+                var failed = ContractRun.FailObjective(args[1]);
+                return failed == 0 ? $"Objective '{args[1]}' has no target left to fail" : $"Failed {failed} target(s) of objective '{args[1]}'";
+            case "objective":
+                return Objective(args);
             case "time":
                 if (args.Count < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
                     throw new CommandException("Usage: merc contract time <seconds>");
@@ -50,6 +60,57 @@ internal static class ContractCommand
             default:
                 throw new CommandException($"Usage: merc {Usage}");
         }
+    }
+
+    // objective <n> survive|reach ... gives a board contract an objective the game mode adds; objective <n> only drops the
+    // mission's own objectives.
+    private static string Objective(IReadOnlyList<string> args)
+    {
+        if (args.Count < 3 || !int.TryParse(args[1], out var index))
+            throw new CommandException($"Usage: merc contract objective <n> {ObjectiveUsage}");
+        var kind = args[2].ToLowerInvariant();
+        var changed = kind switch
+        {
+            "only" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Where(o => o.Spec != null).ToList()),
+            "survive" or "reach" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Append(Added(c, kind, args.Skip(3).ToList())).ToList()),
+            _ => throw new CommandException($"Usage: merc contract objective <n> {ObjectiveUsage}")
+        };
+        return $"Contract '{changed.Name}' objectives: " + string.Join(", ", changed.Objectives.Select(o =>
+            $"{o.Id} '{o.Label}' ({(o.Required ? "required" : "bonus")}{(o.Spec == null ? "" : $", {o.Spec}")})"));
+    }
+
+    private static ContractObjective Added(Contract contract, string kind, List<string> rest)
+    {
+        ObjectiveSpec spec;
+        if (kind == "survive")
+        {
+            if (rest.Count == 0 || !int.TryParse(rest[0], out var seconds) || seconds < 1)
+                throw new CommandException("Usage: merc contract objective <n> survive <seconds> [bonus] [label...]");
+            spec = ObjectiveSpec.Survive(seconds);
+            rest.RemoveAt(0);
+        }
+        else
+        {
+            var place = rest.Count == 0 ? null : ForcePlacement.Parse(rest[0]);
+            if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
+                throw new CommandException("Usage: merc contract objective <n> reach <sectors|sector:<name>|waveArea|nearObjective:<id>|nearExtraction> " +
+                                           "[radius] [bonus] [label...]");
+            rest.RemoveAt(0);
+            var radius = ObjectiveSpec.DefaultRadius;
+            if (rest.Count > 0 && double.TryParse(rest[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var given))
+            {
+                radius = given;
+                rest.RemoveAt(0);
+            }
+
+            spec = ObjectiveSpec.Reach(place, radius);
+        }
+
+        var bonus = rest.Count > 0 && rest[0].ToLowerInvariant() == "bonus";
+        if (bonus)
+            rest.RemoveAt(0);
+        var label = rest.Count > 0 ? string.Join(" ", rest) : kind == "survive" ? "Hold out" : "Reach the marker";
+        return new ContractObjective($"{kind}-{contract.Objectives.Count(o => o.Spec != null) + 1}", label, !bonus, spec);
     }
 
     private static string List()

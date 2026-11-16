@@ -42,7 +42,7 @@ public class ContractFileTests
     }
 
     [Test]
-    public void Parse_RequiresTwoObjectivesWithARequiredOne()
+    public void Parse_RequiresARequiredObjective()
     {
         var json = ContractFixtures.Json.Replace(
             """{ "id": "Obj_Elimination", "label": "Elimination", "required": true },""", "");
@@ -50,8 +50,70 @@ public class ContractFileTests
         var file = ContractFile.Parse(json);
 
         file.Content.Should().BeNull();
-        file.Errors.Should().Contain(e => e.Contains("town-sweep") && e.Contains("at least 2 objectives"))
-            .And.Contain(e => e.Contains("town-sweep") && e.Contains("required objective"));
+        file.Errors.Should().ContainSingle().Which.Should().Contain("town-sweep").And.Contain("required objective");
+    }
+
+    [Test]
+    public void Parse_ReadsObjectiveKinds()
+    {
+        var file = ContractFile.Parse(ContractFixtures.WithObjectiveKinds);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("hold-the-town")!.Objectives.Should().BeEquivalentTo(new[]
+        {
+            new ObjectiveOption("Obj_Elimination", "Elimination", false),
+            new ObjectiveOption("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
+            new ObjectiveOption("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.Sector, "North"), 40))
+        }, o => o.WithStrictOrdering());
+    }
+
+    [Test]
+    public void Parse_ReportsObjectiveKindsWithBadParameters()
+    {
+        var json = ContractFixtures.WithObjectiveKinds
+            .Replace("\"seconds\": 180", "\"seconds\": 0")
+            .Replace("\"place\": \"sector:North\"", "\"place\": \"nearPlayer\"")
+            .Replace("""{ "id": "Obj_Elimination", "label": "Elimination", "required": false }""",
+                """{ "id": "Obj_Elimination", "label": "Elimination", "required": false, "radius": 5 }""")
+            .Replace("""{ "id": "Obj_Cargo", "label": "Destroy Cargo", "required": false }""",
+                """{ "id": "Obj_Cargo", "kind": "escort", "label": "Escort", "required": false }""");
+
+        var file = ContractFile.Parse(json);
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().HaveCount(4)
+            .And.Contain(e => e.Contains("'hold'") && e.Contains("seconds"))
+            .And.Contain(e => e.Contains("'relay'") && e.Contains("nearPlayer"))
+            .And.Contain(e => e.Contains("'Obj_Elimination'") && e.Contains("radius"))
+            .And.Contain(e => e.Contains("'Obj_Cargo'") && e.Contains("escort"));
+    }
+
+    [Test]
+    public void Parse_ReportsAKindWithoutLabelAndAPlaceAtASurviveObjective()
+    {
+        var json = ContractFixtures.WithObjectiveKinds
+            .Replace("\"label\": \"Hold out\"", "\"label\": \"\"")
+            .Replace("\"place\": \"sector:North\"", "\"place\": \"nearObjective:hold\"");
+
+        var file = ContractFile.Parse(json);
+
+        file.Errors.Should().HaveCount(2)
+            .And.Contain(e => e.Contains("'hold'") && e.Contains("label"))
+            .And.Contain(e => e.Contains("'relay'") && e.Contains("survive"));
+    }
+
+    [Test]
+    public void Parse_KeepsContractsWithinTheMostObjectives()
+    {
+        var json = ContractFixtures.WithObjectiveKinds
+            .Replace("""{ "id": "Obj_Elimination", "label": "Elimination", "required": false }""",
+                """{ "id": "Obj_Elimination", "label": "Elimination", "required": true }""")
+            .Replace("\"label\": \"Hold out\", \"required\": true", "\"label\": \"Hold out\", \"required\": false")
+            .Replace("\"radius\": 40 }", "\"radius\": 40 }, { \"id\": \"scout\", \"kind\": \"reach\", \"label\": \"Scout\", \"place\": \"waveArea\" }");
+
+        var file = ContractFile.Parse(json);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("hold-the-town").And.Contain($"exceed {ContractFile.MaxObjectives}");
     }
 
     [Test]

@@ -26,11 +26,12 @@ public sealed record Employer(string Id, string Name, double PayMultiplier, int 
 /// <param name="Kind">What sort of faction it is, for briefings; empty if not set.</param>
 public sealed record TargetFaction(string Id, string Name, string? EnemyType, string Kind = "");
 
-/// <summary>An objective of a template's mission that a contract can include.</summary>
-/// <param name="Id">The game's objective asset name.</param>
+/// <summary>An objective a contract of a template can include: one of its mission's objectives, or one the game mode adds.</summary>
+/// <param name="Id">The game's objective asset name, or for an objective the game mode adds, its content id.</param>
 /// <param name="Label">Objective type for the player.</param>
 /// <param name="Required">True for a main objective the contract must complete; false for a bonus objective.</param>
-public sealed record ObjectiveOption(string Id, string Label, bool Required);
+/// <param name="Spec">What an objective the game mode adds asks; null for one of the mission's own objectives.</param>
+public sealed record ObjectiveOption(string Id, string Label, bool Required, ObjectiveSpec? Spec = null);
 
 /// <summary>A kind of contract on one of the game's missions.</summary>
 /// <param name="Id">Content id.</param>
@@ -41,7 +42,9 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required);
 /// <param name="Native">Id of the faction whose units the map fields by itself.</param>
 /// <param name="Employers">Ids of the employers that post it.</param>
 /// <param name="Targets">Ids of the factions it can be fought against.</param>
-/// <param name="Objectives">The mission's objectives a contract picks from, in the mission's order.</param>
+/// <param name="Objectives">
+///     The objectives a contract picks from, in the mission's order; every contract includes those the game mode adds.
+/// </param>
 /// <param name="Difficulty">The range of contract difficulty, 1 to 10.</param>
 /// <param name="Days">Days the contract takes on the outfit's calendar.</param>
 /// <param name="TimeLimitMinutes">The range of the in-mission time limit, or null for no limit.</param>
@@ -63,6 +66,12 @@ public sealed record ContractTemplate(
 {
     /// <summary>Ids of the forces (<see cref="ForceContent" />) its contracts can field; empty for the map's own spawning.</summary>
     public IReadOnlyList<string> Forces { get; init; } = [];
+
+    /// <summary>
+    ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive), so
+    ///     a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
+    /// </summary>
+    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive });
 }
 
 /// <summary>How pay scales.</summary>

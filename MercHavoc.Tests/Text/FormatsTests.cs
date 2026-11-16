@@ -23,6 +23,11 @@ public class FormatsTests
     [Test]
     public void Day_IsTheDatesShortForm() => Formats.Day(new CalendarDate(37)).Should().Be("Day 37");
 
+    [TestCase(0, "0:00")]
+    [TestCase(65, "1:05")]
+    [TestCase(754, "12:34")]
+    public void Clock_ShowsMinutesAndSeconds(int seconds, string expected) => Formats.Clock(seconds).Should().Be(expected);
+
     [TestCase(1, "1 day")]
     [TestCase(3, "3 days")]
     public void Days_IsPluralised(int days, string expected) => Formats.Days(days).Should().Be(expected);

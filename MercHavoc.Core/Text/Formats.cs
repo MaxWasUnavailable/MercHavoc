@@ -21,6 +21,9 @@ public static class Formats
     /// <summary>"Day 37": the short form of <see cref="Date" />, for date columns.</summary>
     public static string Day(CalendarDate date) => $"Day {date.Day}";
 
+    /// <summary>"12:05": minutes and seconds.</summary>
+    public static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
     /// <summary>"1 day" or "3 days".</summary>
     public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
 

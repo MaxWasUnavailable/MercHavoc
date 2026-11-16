@@ -38,7 +38,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{template.Mission}' not found"];
 
-        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required)).ToList();
+        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec)).ToList();
         problems.AddRange(template.Targets
             .Where(t => t != template.Native)
             .Select(content.Faction)
@@ -54,7 +54,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{contract.Mission}' not found"];
 
-        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required)).ToList();
+        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec)).ToList();
         if (contract.Enemies.EnemyType is { } enemyType && FindEnemyType(enemyType) == null)
             problems.Add($"enemy type '{enemyType}' not found");
         return problems;
@@ -70,13 +70,16 @@ internal static class MissionTemplates
     /// <summary>
     ///     The objectives of <paramref name="contract" />, each labelled as the mission HUD names it, unless that leaves
     ///     objectives with different contract labels named alike (<see cref="ObjectiveLabels.AsOnTheHud" />); an
-    ///     objective the game doesn't have keeps the contract's own label.
+    ///     objective the game doesn't have keeps the contract's own label. An objective the game mode adds is named as the
+    ///     HUD names it when it activates (<see cref="ObjectiveCheck.Label" />: a survive objective with its full time).
     /// </summary>
     public static IReadOnlyList<ContractObjective> HudObjectives(Contract contract)
     {
         var mission = Find(contract.Mission);
         var data = mission?.GetMissionObjectives().Where(o => o != null).ToList() ?? [];
-        return ObjectiveLabels.AsOnTheHud(contract.Objectives, id => HudName(data.FirstOrDefault(d => d.name == id)));
+        var added = contract.Objectives.Where(o => o.Spec != null).ToDictionary(o => o.Id, o => ObjectiveCheck.For(o).Label);
+        return ObjectiveLabels.AsOnTheHud(contract.Objectives,
+            id => added.TryGetValue(id, out var label) ? label : HudName(data.FirstOrDefault(d => d.name == id)));
     }
 
     // Mirrors HudObjectiveItem: the type's localized name when it has one, else its Name.
@@ -91,10 +94,17 @@ internal static class MissionTemplates
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required)
+    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec)
     {
         var objective = mission.GetMissionObjectives().FirstOrDefault(o => o != null && o.name == id);
-        if (objective == null)
+        if (spec != null)
+        {
+            if (!ContractObjectives.Available)
+                yield return $"objective '{id}' is a {spec.Kind} objective, but feature '{ContractObjectives.FeatureName}' is disabled";
+            if (objective != null)
+                yield return $"objective '{id}' has a kind, but mission '{mission.name}' has an objective of that name";
+        }
+        else if (objective == null)
             yield return $"objective '{id}' not found in mission '{mission.name}'";
         else if ((objective.ObjectiveType == MissionObjectiveData.ObjectiveTypes.Main) != required)
             yield return $"objective '{id}' is a {objective.ObjectiveType} objective; the template has it as {(required ? "required" : "a bonus")}";
@@ -103,9 +113,10 @@ internal static class MissionTemplates
 
 /// <summary>
 ///     A contract's terms written onto its template mission's <c>MissionData</c>: difficulty, spawn and point limit
-///     modifiers, enemy type, and the objective groups narrowed to the contract's objectives (empty groups dropped).
-///     The objective groups are replaced with new lists rather than edited, and <see cref="Restore" /> puts every
-///     overridden value back.
+///     modifiers, enemy type, and the objective groups narrowed to the contract's objectives (empty groups dropped), with
+///     the objectives the game mode adds (<see cref="ContractObjectives" />) in the first group, or in a group of their own
+///     when none is left. The objective groups are replaced with new lists rather than edited, and <see cref="Restore" />
+///     puts every overridden value back and destroys the added objectives' data.
 /// </summary>
 internal sealed class MissionOverride
 {
@@ -128,18 +139,35 @@ internal sealed class MissionOverride
 
     /// <summary>
     ///     Writes <paramref name="contract" />'s terms onto <paramref name="mission" />. The contract's modifiers multiply
-    ///     the mission's own, so missions tuned up by the game stay tuned up.
+    ///     the mission's own, so missions tuned up by the game stay tuned up. When it fails partway, everything written so
+    ///     far is restored before the exception is thrown on.
     /// </summary>
     public static MissionOverride Apply(MissionData mission, Contract contract, EnemyTypeData? enemyType)
     {
         var applied = new MissionOverride(mission);
+        try
+        {
+            applied.Write(contract, enemyType);
+        }
+        catch
+        {
+            applied.Restore();
+            throw;
+        }
+
+        return applied;
+    }
+
+    private void Write(Contract contract, EnemyTypeData? enemyType)
+    {
+        var mission = _mission;
         var objectives = contract.Objectives.Select(o => o.Id).ToHashSet();
         mission.MissionDifficulty = contract.Difficulty;
-        mission.SpawnModifier = applied._spawnModifier * (float)contract.Enemies.SpawnModifier;
-        mission.PointLimitModifier = applied._pointLimitModifier * (float)contract.Enemies.PointLimitModifier;
+        mission.SpawnModifier = _spawnModifier * (float)contract.Enemies.SpawnModifier;
+        mission.PointLimitModifier = _pointLimitModifier * (float)contract.Enemies.PointLimitModifier;
         if (enemyType != null)
             mission.EnemyTypeData = enemyType;
-        mission.ObjectiveGroups = applied._objectiveGroups
+        mission.ObjectiveGroups = _objectiveGroups
             .Select(group => new MissionData.ObjectivesGroup
             {
                 AllowTemporaryExtraction = group.AllowTemporaryExtraction,
@@ -147,8 +175,11 @@ internal sealed class MissionOverride
             })
             .Where(group => group.Objectives.Count > 0)
             .ToList();
-        return applied;
+        AddObjectives(contract);
     }
+
+    /// <summary>The data of the objectives the game mode adds to the mission, in the contract's order.</summary>
+    public IReadOnlyList<MissionObjectiveData> Added { get; private set; } = [];
 
     /// <summary>Puts the mission's own values back.</summary>
     public void Restore()
@@ -158,6 +189,33 @@ internal sealed class MissionOverride
         _mission.PointLimitModifier = _pointLimitModifier;
         _mission.EnemyTypeData = _enemyType;
         _mission.ObjectiveGroups = _objectiveGroups;
+        foreach (var data in Added)
+            ContractObjectives.Destroy(data);
+        Added = [];
+    }
+
+    // Puts the objectives the game mode adds in the first group, looking like the mission's objectives of their type.
+    private void AddObjectives(Contract contract)
+    {
+        var added = contract.Objectives.Where(o => o.Spec != null).ToList();
+        if (added.Count == 0)
+            return;
+
+        var types = _objectiveGroups.SelectMany(g => g.Objectives ?? []).Where(o => o != null && o.ObjectiveTypeData != null).ToList();
+        var created = new List<MissionObjectiveData>();
+        Added = created;
+        foreach (var objective in added)
+            created.Add(ContractObjectives.Create(objective, Look(types, objective.Required)));
+        if (_mission.ObjectiveGroups.Count == 0)
+            _mission.ObjectiveGroups.Add(new MissionData.ObjectivesGroup { Objectives = [] });
+        _mission.ObjectiveGroups[0].Objectives.AddRange(Added);
+    }
+
+    private static ObjectiveTypeData? Look(IReadOnlyList<MissionObjectiveData> objectives, bool required)
+    {
+        var type = required ? MissionObjectiveData.ObjectiveTypes.Main : MissionObjectiveData.ObjectiveTypes.Secondary;
+        var look = objectives.Where(o => o.ObjectiveType == type).Concat(objectives).FirstOrDefault();
+        return look == null ? null : look.ObjectiveTypeData;
     }
 
     /// <summary>The overridden values, for the log.</summary>

@@ -49,6 +49,21 @@ internal static class ContractFixtures
         }
         """;
 
+    /// <summary><see cref="Json" /> with a third template whose required objective is one the game mode adds.</summary>
+    public static readonly string WithObjectiveKinds = Json.Replace("\"templates\": [", """
+        "templates": [
+            {
+              "id": "hold-the-town", "name": "Hold the town", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town",
+              "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
+              "objectives": [
+                { "id": "Obj_Elimination", "label": "Elimination", "required": false },
+                { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180 },
+                { "id": "relay", "kind": "reach", "label": "Reach the relay", "required": false, "place": "sector:North", "radius": 40 }
+              ],
+              "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 2500
+            },
+        """);
+
     public static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
 
     public static ContractContent Content() => ContractFile.Parse(Json).Content!;

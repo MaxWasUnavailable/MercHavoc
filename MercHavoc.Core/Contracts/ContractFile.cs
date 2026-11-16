@@ -14,10 +14,13 @@ public sealed class ContractFile
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
-    /// <summary>A contract has at least this many objectives.</summary>
+    /// <summary>A contract has at least this many objectives, where its template has as many.</summary>
     public const int MinObjectives = 2;
 
-    /// <summary>A contract has at most this many objectives.</summary>
+    /// <summary>
+    ///     A contract has at most this many objectives: a template's objectives with a kind, which every contract includes,
+    ///     and a required objective of the mission when none of them is required, fit within it.
+    /// </summary>
     public const int MaxObjectives = 3;
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
@@ -70,7 +73,7 @@ public sealed class ContractFile
         var employers = (file.Employers ?? [])
             .Select(e => new Employer(e.Id, e.Name, e.PayMultiplier, e.StandingGain, e.StandingLoss, e.Targets ?? [], e.Kind))
             .ToList();
-        var templates = (file.Templates ?? []).Select(ToTemplate).ToList();
+        var templates = (file.Templates ?? []).Select(t => ToTemplate(t, errors)).ToList();
 
         CheckIds("faction", factions.Select(f => f.Id), errors);
         CheckIds("employer", employers.Select(e => e.Id), errors);
@@ -112,12 +115,15 @@ public sealed class ContractFile
             yield return $"unknown employer '{id}'";
         if (!employers.Any(e => template.Employers.Contains(e.Id) && e.Targets.Any(template.Targets.Contains)))
             yield return "none of its employers hires against one of its targets";
-        if (template.Objectives.Count < MinObjectives)
-            yield return $"needs at least {MinObjectives} objectives";
         if (!template.Objectives.Any(o => o.Required))
             yield return "needs a required objective";
         if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
             yield return "objective ids must be unique";
+        var kinds = template.Objectives.Where(o => o.Spec != null).ToList();
+        if (kinds.Count + (kinds.Any(o => o.Required) ? 0 : 1) > MaxObjectives)
+            yield return $"its objectives with a kind, and a required objective when none of them is required, exceed {MaxObjectives}";
+        foreach (var objective in kinds.Where(o => o.Spec!.Place is { Kind: ForcePlacementKind.NearObjective } place && template.HasNoPlace(place.Target!)))
+            yield return $"objective '{objective.Id}': place '{objective.Spec!.Place!.Target}' is a survive objective, which has no place";
         if (template.Difficulty.Min < 1 || template.Difficulty.Max > 10 || template.Difficulty.Min > template.Difficulty.Max)
             yield return "difficulty must be a range within 1 to 10";
         if (template.Days < 1)
@@ -140,13 +146,59 @@ public sealed class ContractFile
         }
     }
 
-    private static ContractTemplate ToTemplate(TemplateDto t) => new(
-        t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
-        (t.Objectives ?? []).Select(o => new ObjectiveOption(o.Id, o.Label, o.Required)).ToList(),
-        Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
+    private static ContractTemplate ToTemplate(TemplateDto t, List<string> errors)
     {
-        Forces = t.Forces ?? []
-    };
+        var objectives = t.Objectives ?? [];
+        var ids = objectives.Select(o => o.Id).ToList();
+        return new ContractTemplate(
+            t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
+            objectives.Select(o => new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, $"template '{t.Id}': objective '{o.Id}'", errors))).ToList(),
+            Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
+        {
+            Forces = t.Forces ?? []
+        };
+    }
+
+    // The spec of an objective with a kind, null for one of the mission's own; parameters that don't fit its kind are errors.
+    private static ObjectiveSpec? Spec(ObjectiveDto o, IReadOnlyList<string> ids, string entry, List<string> errors)
+    {
+        var problems = new List<string>();
+        ObjectiveSpec? spec = null;
+        if (o.Kind != null && o.Label == "")
+            problems.Add("an objective with a kind needs a label");
+        switch (o.Kind)
+        {
+            case null:
+                if (o.Seconds != null || o.Place != null || o.Radius != null)
+                    problems.Add("seconds, place and radius need a kind");
+                break;
+            case "survive":
+                if (o.Seconds is not >= 1)
+                    problems.Add("survive needs seconds of at least 1");
+                if (o.Place != null || o.Radius != null)
+                    problems.Add("survive takes no place or radius");
+                spec = ObjectiveSpec.Survive(o.Seconds ?? 0);
+                break;
+            case "reach":
+                var place = o.Place == null ? null : ForcePlacement.Parse(o.Place);
+                if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
+                    problems.Add($"reach needs a place: sectors, sector:<name>, waveArea, nearObjective:<id> or nearExtraction, not '{o.Place}'");
+                else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
+                    problems.Add($"place '{o.Place}' names no other objective of the template");
+                if (o.Radius is <= 0)
+                    problems.Add("radius must be positive");
+                if (o.Seconds != null)
+                    problems.Add("reach takes no seconds");
+                spec = ObjectiveSpec.Reach(place ?? ForcePlacement.Sectors, o.Radius ?? ObjectiveSpec.DefaultRadius);
+                break;
+            default:
+                problems.Add($"unknown kind '{o.Kind}'; expected survive or reach");
+                break;
+        }
+
+        errors.AddRange(problems.Select(p => $"{entry}: {p}"));
+        return spec;
+    }
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
 
@@ -226,5 +278,9 @@ public sealed class ContractFile
         public string Id { get; set; } = "";
         public string Label { get; set; } = "";
         public bool Required { get; set; }
+        public string? Kind { get; set; }
+        public int? Seconds { get; set; }
+        public string? Place { get; set; }
+        public double? Radius { get; set; }
     }
 }

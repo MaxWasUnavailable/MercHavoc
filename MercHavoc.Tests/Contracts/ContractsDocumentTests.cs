@@ -12,7 +12,15 @@ public class ContractsDocumentTests
     [Test]
     public void RoundTrip_KeepsBoardAcceptedStandingAndHistory()
     {
-        var accepted = ContractFixtures.Contract(600) with { Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) };
+        var accepted = ContractFixtures.Contract(600) with
+        {
+            Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)),
+            Objectives =
+            [
+                new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
+                new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40))
+            ]
+        };
         var book = new ContractBook(-5, [ContractFixtures.Contract() with { Id = "c-2", Briefing = "Hit the gate." }], accepted,
             new Dictionary<string, int> { ["militia"] = 4 },
             [
@@ -58,7 +66,24 @@ public class ContractsDocumentTests
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book!.Board.Single().Force.Should().BeNull();
         read.Book.Accepted!.Force.Should().BeNull();
-        JsonConvert.SerializeObject(ContractsDocument.From(read.Book)).Should().Contain("\"SchemaVersion\":2");
+        JsonConvert.SerializeObject(ContractsDocument.From(read.Book)).Should().Contain("\"SchemaVersion\":3");
+    }
+
+    [Test]
+    public void Read_LoadsAVersion2DocumentAsContractsWithTheGamesObjectivesOnly()
+    {
+        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()], null,
+            new Dictionary<string, int>(), [])));
+        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
+        old["SchemaVersion"] = 2;
+        foreach (var objective in old["Board"]![0]!["Objectives"]!.Children<Newtonsoft.Json.Linq.JObject>())
+            objective.Remove("Spec");
+
+        var read = ContractsDocument.Read(old.ToString());
+
+        read.Failure.Should().Be(ContractsReadFailure.None);
+        read.Book!.Board.Single().Objectives.Should().BeEquivalentTo(ContractFixtures.Contract().Objectives)
+            .And.OnlyContain(o => o.Spec == null);
     }
 
     [Test]

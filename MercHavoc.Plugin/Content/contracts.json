@@ -1,7 +1,12 @@
 // Contract content. Placeholder values, to be tuned in playtesting.
 // A contract is generated from a template: one of the game's missions ("mission" is its asset name and "objectives"
 // are its objective asset names, as `merc contract missions` lists them; "required" marks the mission's Main objectives,
-// the others are bonus objectives). Each contract takes 2 or 3 of the listed objectives, at least one of them required.
+// the others are bonus objectives). Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed),
+// at least one of them required.
+// An objective with a "kind" is one the game mode adds to the mission, with an id of its own and a "label" for the HUD;
+// every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the
+// mission when none of them is required, can't be more than 3. Kinds: "survive" with "seconds" to hold out once it is active, and "reach"
+// with a "place" (sectors, sector:<name>, waveArea, nearObjective:<id>, nearExtraction) and a "radius" (default 30).
 // "native" is the faction the map fields by itself; another target faction is fielded through its "enemyType".
 // Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier, plus pay.bonusPerObjective x the
 // multiplier per completed bonus objective. Enemy spawn and point limit modifiers grow per difficulty level above 1.

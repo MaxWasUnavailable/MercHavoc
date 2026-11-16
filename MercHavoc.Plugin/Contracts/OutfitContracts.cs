@@ -147,6 +147,18 @@ internal static class OutfitContracts
         return contract;
     }
 
+    /// <summary>Gives the board's contract at <paramref name="index" /> <paramref name="objectives" />, for testing; returns it.</summary>
+    public static Contract ChangeObjectives(int index, Func<Contract, IReadOnlyList<ContractObjective>> objectives)
+    {
+        var board = Board();
+        if (index < 0 || index >= board.Count)
+            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
+        var book = Book();
+        var contract = book.ChangeObjectives(board[index].Id, objectives(board[index]));
+        Save(book);
+        return contract;
+    }
+
     /// <summary>Accepts the board's contract at <paramref name="index" /> and loads its mission.</summary>
     public static Contract Accept(int index)
     {

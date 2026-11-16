@@ -6,7 +6,8 @@ namespace MercHavoc.Core.Contracts;
 
 /// <summary>
 ///     Generates contracts from templates, seeded: a template, then an employer that posts it and a target faction both
-///     accept, difficulty, 2 to 3 of the template's objectives with at least one required, a time limit if the template
+///     accept, difficulty, 2 to 3 of the template's objectives (fewer when it has fewer, more when it has more that the
+///     game mode adds, which are always included) with at least one required, a time limit if the template
 ///     has one, a salvage share, and pay scaled by difficulty and employer. A template that lists forces fields one of
 ///     those of the target's faction, resolved for the contract's difficulty and objectives
 ///     (<see cref="ForceContent.Resolve" />) from a sequence seeded by the contract's id, so the rest of the board doesn't
@@ -78,12 +79,15 @@ public sealed class ContractGenerator
         return _forces.Resolve(random.Pick(candidates), difficulty, objectives.Select(o => o.Id).ToList(), random);
     }
 
-    // One required objective, then others up to the count, kept in the template's order.
+    // Every objective the game mode adds, a required one of the mission's own unless one of those is required, then
+    // others up to the count, kept in the template's order.
     private static IReadOnlyList<ContractObjective> PickObjectives(SeededRandom random, IReadOnlyList<ObjectiveOption> options)
     {
-        var count = random.Range(ContractFile.MinObjectives, Math.Min(ContractFile.MaxObjectives, options.Count));
-        var chosen = new List<ObjectiveOption> { random.Pick(options.Where(o => o.Required).ToList()) };
-        var rest = options.Where(o => o != chosen[0]).ToList();
+        var count = random.Range(Math.Min(ContractFile.MinObjectives, options.Count), Math.Min(ContractFile.MaxObjectives, options.Count));
+        var chosen = options.Where(o => o.Spec != null).ToList();
+        if (!chosen.Any(o => o.Required))
+            chosen.Add(random.Pick(options.Where(o => o.Required).ToList()));
+        var rest = options.Where(o => !chosen.Contains(o)).ToList();
         while (chosen.Count < count)
         {
             var next = random.Pick(rest);
@@ -91,7 +95,7 @@ public sealed class ContractGenerator
             rest.Remove(next);
         }
 
-        return options.Where(chosen.Contains).Select(o => new ContractObjective(o.Id, o.Label, o.Required)).ToList();
+        return options.Where(chosen.Contains).Select(o => new ContractObjective(o.Id, o.Label, o.Required, o.Spec)).ToList();
     }
 
     private int Round(double amount)

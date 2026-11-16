@@ -124,11 +124,11 @@ internal sealed class ContractRun : MonoBehaviour
         var enemyType = contract.Enemies.EnemyType == null ? null : MissionTemplates.FindEnemyType(contract.Enemies.EnemyType);
 
         var applied = MissionOverride.Apply(mission, contract, enemyType);
-        UnitHull.Forget();
-        _run = new Run(contract, mission, applied, ActiveOutfit.Company?.SelectedUnit?.Id);
-        ForceDirector.Begin(contract, _run.SceneName);
         try
         {
+            UnitHull.Forget();
+            _run = new Run(contract, mission, applied, ActiveOutfit.Company?.SelectedUnit?.Id);
+            ForceDirector.Begin(contract, _run.SceneName);
             missionManager.SelectMission(mission);
             sceneLoadManager.LoadMissionScene();
         }
@@ -249,6 +249,21 @@ internal sealed class ContractRun : MonoBehaviour
         return objectives.Count;
     }
 
+    /// <summary>
+    ///     Fails the targets of the running contract's objective <paramref name="id" /> through the game's objective flow.
+    ///     For testing; returns the number of targets failed.
+    /// </summary>
+    public static int FailObjective(string id)
+    {
+        if (_run is not { Started: true } run)
+            throw new InvalidOperationException("No contract mission is being played.");
+        var targets = run.Objectives().Where(o => o.MissionObjectiveData.name == id)
+            .SelectMany(o => o.Targets ?? []).Where(t => t != null && !t.TargetCompleted && !t.TargetFailed).ToList();
+        foreach (var target in targets)
+            target.OnTargetFailed();
+        return targets.Count;
+    }
+
     private static void OnMissionLoaded(MissionData mission)
     {
         if (_run == null)
@@ -260,6 +275,8 @@ internal sealed class ContractRun : MonoBehaviour
         }
 
         _run.Started = true;
+        if (_run.ObjectivesMissing)
+            Record(ContractEnding.ObjectiveFailed);
         if (_run.Contract.TimeLimitSeconds is { } limit)
             _run.Deadline = Time.time + limit;
 
@@ -304,17 +321,52 @@ internal sealed class ContractRun : MonoBehaviour
         End("the mission was left");
     }
 
-    // A single-mode scene load other than the loading scene, or than the first load of the contract's mission scene,
-    // means the mission scene is gone without the game's exit flow.
+    // The first load of the contract's mission scene gets the objectives the game mode adds, before its mission handler
+    // starts. Any other single-mode scene load but the loading scene means the mission scene is gone without the game's
+    // exit flow.
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (_run == null || mode != LoadSceneMode.Single || scene.name == LoadingScene)
             return;
         if (!_run.Started && scene.name == _run.SceneName)
+        {
+            AddObjectives(_run);
             return;
+        }
 
         _logger.Warn($"Scene '{scene.name}' replaced the mission of contract '{_run.Contract.Name}' without the mission exit");
         End($"scene '{scene.name}' was loaded");
+    }
+
+    // Without its added objectives the mission could complete without them, so a failure to add them fails the mission
+    // through the game's defeat flow before its handler starts; the ending is recorded once the run has started.
+    private static void AddObjectives(Run run)
+    {
+        if (run.Override.Added.Count == 0 || run.ObjectivesAdded)
+            return;
+        run.ObjectivesAdded = true;
+        try
+        {
+            var handler = run.Handler();
+            if (handler == null)
+                throw new InvalidOperationException($"The mission scene has no handler for '{run.Mission.name}'.");
+            ContractObjectives.Inject(handler, run.Contract, run.Override.Added, _logger);
+            return;
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Contract '{run.Contract.Name}': could not add its objectives to the mission; the mission fails", e);
+        }
+
+        run.ObjectivesMissing = true;
+        try
+        {
+            PlayerExitHandler.FailMission();
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not fail the mission", e);
+        }
     }
 
     // Restores the template mission and settles the contract with what the run recorded.
@@ -390,6 +442,8 @@ internal sealed class ContractRun : MonoBehaviour
         public MissionOverride Override { get; } = applied;
         public MissionTracker Tracker { get; } = new();
         public bool Started { get; set; }
+        public bool ObjectivesAdded { get; set; }
+        public bool ObjectivesMissing { get; set; }
         public float? Deadline { get; set; }
         public ConcludedRun? Concluded { get; set; }
 

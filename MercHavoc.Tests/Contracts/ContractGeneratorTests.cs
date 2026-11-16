@@ -51,6 +51,37 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_KeepsTheBoardsOfTemplatesWithoutKinds()
+    {
+        var generator = new ContractGenerator(Content, Content.Templates);
+
+        var board = generator.Generate(7, 4)
+            .Select(c => $"{c.TemplateId} {c.EmployerId} {c.TargetId} {c.Difficulty} {string.Join("+", c.Objectives.Select(o => o.Id))} {c.Pay}");
+
+        board.Should().Equal(
+            "town-sweep militia industrial 2 Obj_Elimination+Obj_Cargo 4000",
+            "town-sweep militia industrial 1 Obj_Elimination+Obj_Cargo 3000",
+            "town-sweep militia industrial 1 Obj_Elimination+Obj_Cargo 3000",
+            "gateway-raid broker haven 5 Obj_Radar+Obj_SAM+Obj_Turrets 13500");
+    }
+
+    [Test]
+    public void Generate_AlwaysIncludesTheObjectivesTheGameModeAdds()
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithObjectiveKinds).Content!;
+        var generator = new ContractGenerator(content, [content.Template("hold-the-town")!]);
+
+        var contracts = Enumerable.Range(0, 20).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+
+        contracts.Should().AllSatisfy(c => c.Objectives.Where(o => o.Spec != null).Should().BeEquivalentTo(new[]
+        {
+            new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
+            new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.Sector, "North"), 40))
+        }));
+        contracts.Select(c => c.Objectives.Count).Distinct().Should().BeEquivalentTo([2, 3]);
+    }
+
+    [Test]
     public void Generate_FieldsAForceOfTheTargetsFactionWhereTheTemplateListsOne()
     {
         var generator = new ContractGenerator(Content, Content.Templates, ForceFixtures.Content());

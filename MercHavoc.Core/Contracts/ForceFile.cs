@@ -251,6 +251,9 @@ public sealed class ForceFile
                 yield return $"force '{id}' fields faction '{force.Faction}', which isn't one of its targets";
             foreach (var objective in force.ObjectiveIds().Where(o => template.Objectives.All(t => t.Id != o)))
                 yield return $"force '{id}' names objective '{objective}', which it doesn't have";
+            var placements = force.Start.Select(s => s.At).Concat(force.Reinforcements.Select(r => r.Spawn.At));
+            foreach (var objective in placements.Select(ForceDefinition.ObjectiveOf).Where(o => o != null && template.HasNoPlace(o)).Distinct())
+                yield return $"force '{id}' spawns near objective '{objective}', a survive objective, which has no place";
         }
     }
 
