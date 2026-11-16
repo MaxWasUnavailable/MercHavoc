@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using System.Linq;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+
+namespace MercHavoc.Tests.Contracts;
+
+public class BriefingContentTests
+{
+    private static readonly ContractContent Content = ContractFixtures.Content();
+
+    private static BriefingContent Briefings(params string[] parts)
+    {
+        var json = $$"""{ "schemaVersion": 1, "parts": [ {{string.Join(",", parts.Select(p => $$"""{ "lines": [ {{p}} ] }"""))}} ] }""";
+        var file = BriefingFile.Parse(json, Content);
+        file.Errors.Should().BeEmpty();
+        return file.Content!;
+    }
+
+    [Test]
+    public void Write_FillsThePlaceholdersFromTheContract()
+    {
+        var briefings = Briefings("""
+            { "text": "" },
+            { "when": { "employer": "militia" }, "text": "{employer} vs {target} at {map}, {region}: {objective}. {contract}, difficulty {difficulty}, {days} days, {pay}, {bonus} per bonus, {salvage} salvage, {timeLimit} min." }
+            """);
+
+        var contract = ContractFixtures.Contract(900);
+        contract = contract with { Objectives = [..contract.Objectives, new ContractObjective("Obj_Turrets", "Destroy Turret", true)] };
+
+        briefings.Write(contract, Content).Should().Be(
+            "Planetary Militia vs HIVE Industrial at Dune Gateway, Open Dunes: Destroy Radar, Destroy Turret. Gateway raid, difficulty 3, 3 days, " +
+            "7,000 Scrip, 500 Scrip per bonus, 20% salvage, 15 min.");
+    }
+
+    [Test]
+    public void Write_TakesTheMostSpecificMatchingLines()
+    {
+        var briefings = Briefings("""
+            { "text": "Generic." },
+            { "when": { "employer": "militia" }, "text": "Militia." },
+            { "when": { "employerKind": "military", "difficulty": { "min": 3 } }, "text": "Hard military." },
+            { "when": { "employer": "broker", "difficulty": { "min": 3 }, "map": "Dune Gateway" }, "text": "Broker." }
+            """);
+        var contract = ContractFixtures.Contract();
+
+        briefings.Write(contract, Content).Should().Be("Hard military.");
+        briefings.Write(contract with { Difficulty = 2 }, Content).Should().Be("Militia.");
+        briefings.Write(contract with { EmployerId = "unknown", Difficulty = 2 }, Content).Should().Be("Generic.");
+    }
+
+    [Test]
+    public void Write_MatchesTheMainObjectivesAndTargetKinds()
+    {
+        var briefings = Briefings("""
+            { "text": "Generic." },
+            { "when": { "objective": "Elimination" }, "text": "Elimination." },
+            { "when": { "objective": "Destroy Radar", "targetKind": "hive" }, "text": "Radar." }
+            """);
+
+        briefings.Write(ContractFixtures.Contract(), Content).Should().Be("Radar.");
+        briefings.Write(ContractFixtures.Contract() with { TargetId = "unknown" }, Content).Should().Be("Generic.");
+    }
+
+    [Test]
+    public void Write_PicksAmongEqualLinesByTheContractId()
+    {
+        var briefings = Briefings("""{ "text": "A." }, { "text": "B." }, { "text": "C." }""");
+        var contract = ContractFixtures.Contract();
+
+        var ids = Enumerable.Range(0, 100).Select(n => $"c-{n}").ToList();
+
+        var texts = ids.Select(id => briefings.Write(contract with { Id = id }, Content)).ToList();
+
+        texts.Distinct().Should().HaveCount(3);
+        ids.Select(id => briefings.Write(contract with { Id = id, Difficulty = 4 }, Content)).Should().Equal(texts);
+    }
+
+    [Test]
+    public void Write_LeavesOutLinesWhoseDataIsMissing()
+    {
+        var briefings = Briefings("""
+            { "text": "No rush." },
+            { "when": { "employer": "militia" }, "text": "{timeLimit} minutes." },
+            { "when": { "employer": "militia" }, "text": "{employer} waits." }
+            """);
+        var contract = ContractFixtures.Contract();
+
+        briefings.Write(contract, Content).Should().Be("Planetary Militia waits.");
+        briefings.Write(contract with { EmployerName = "" }, Content).Should().Be("No rush.");
+        briefings.Write(contract with { EmployerName = "", TimeLimitSeconds = 600 }, Content).Should().Be("10 minutes.");
+    }
+
+    [Test]
+    public void Write_JoinsOneLinePerPartAndSkipsEmptyLines()
+    {
+        var briefings = Briefings(
+            """{ "text": "{employer} calls." }""",
+            """{ "text": "" }""",
+            """{ "text": "Hit {target}." }""");
+
+        briefings.Write(ContractFixtures.Contract(), Content).Should().Be("Planetary Militia calls. Hit HIVE Industrial.");
+        briefings.Write(ContractFixtures.Contract() with { EmployerName = "", TargetName = "" }, Content).Should().BeNull();
+    }
+
+    [Test]
+    public void Fill_NeverLeavesBraces()
+    {
+        var values = new Dictionary<string, string?> { ["map"] = "Mill", ["timeLimit"] = null };
+
+        BriefingText.Fill("At {map}.", values).Should().Be("At Mill.");
+        BriefingText.Fill("{timeLimit} min.", values).Should().BeNull();
+        BriefingText.Fill("{boss} at {map}.", values).Should().BeNull();
+        BriefingText.Fill("At {map", values).Should().BeNull();
+    }
+}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
@@ -12,7 +13,7 @@ public class ContractsDocumentTests
     public void RoundTrip_KeepsBoardAcceptedStandingAndHistory()
     {
         var accepted = ContractFixtures.Contract(600);
-        var book = new ContractBook(-5, [ContractFixtures.Contract() with { Id = "c-2" }], accepted,
+        var book = new ContractBook(-5, [ContractFixtures.Contract() with { Id = "c-2", Briefing = "Hit the gate." }], accepted,
             new Dictionary<string, int> { ["militia"] = 4 },
             [
                 new ContractRecord("c-0", "Town sweep", "militia", "Planetary Militia", ContractEnding.UnitLost, 0, -2, 2, new CalendarDate(3)),
@@ -25,6 +26,21 @@ public class ContractsDocumentTests
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book.Should().BeEquivalentTo(book);
         json.Should().Contain("\"UnitLost\"");
+    }
+
+    [Test]
+    public void Read_LoadsContractsStoredWithoutABriefing()
+    {
+        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()], null,
+            new Dictionary<string, int>(), [])));
+        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
+        ((Newtonsoft.Json.Linq.JObject)old["Board"]![0]!).Remove("Briefing");
+
+        var read = ContractsDocument.Read(old.ToString());
+
+        read.Failure.Should().Be(ContractsReadFailure.None);
+        read.Book!.Board.Single().Should().BeEquivalentTo(ContractFixtures.Contract());
+        read.Book.Board.Single().Briefing.Should().BeNull();
     }
 
     [Test]

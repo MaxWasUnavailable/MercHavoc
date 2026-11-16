@@ -85,6 +85,34 @@ public sealed class ContractBook
         return true;
     }
 
+    /// <summary>
+    ///     Gives the board's and the accepted contract a briefing from <paramref name="write" /> where they have none and it
+    ///     writes one; returns true if any changed.
+    /// </summary>
+    public bool Brief(Func<Contract, string?> write)
+    {
+        var changed = false;
+        for (var i = 0; i < _board.Count; i++)
+        {
+            if (Briefed(_board[i], write) is { } briefed)
+            {
+                _board[i] = briefed;
+                changed = true;
+            }
+        }
+
+        if (Accepted != null && Briefed(Accepted, write) is { } accepted)
+        {
+            Accepted = accepted;
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static Contract? Briefed(Contract contract, Func<Contract, string?> write) =>
+        contract.Briefing == null && write(contract) is { } briefing ? contract with { Briefing = briefing } : null;
+
     /// <summary>Accepts the board's contract <paramref name="id" />.</summary>
     /// <exception cref="InvalidOperationException">A contract is already accepted, or there is no such contract.</exception>
     public Contract Accept(string id)

@@ -72,7 +72,8 @@ internal static class ContractCommand
         return $"{c.Name} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map} ({c.Mission}) | difficulty {c.Difficulty} | " +
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
                $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | " +
-               $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##}";
+               $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +
+               $"briefing: {c.Briefing ?? "none"}";
     }
 
     private static string Report()

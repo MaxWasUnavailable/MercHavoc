@@ -16,12 +16,12 @@ internal static class ContractFixtures
           "pay": { "perDifficulty": 1000, "bonusPerObjective": 500, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 30 } },
           "enemies": { "spawnModifierPerDifficulty": 0.1, "pointLimitModifierPerDifficulty": 0.05 },
           "factions": [
-            { "id": "industrial", "name": "HIVE Industrial" },
-            { "id": "haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven" }
+            { "id": "industrial", "name": "HIVE Industrial", "kind": "hive" },
+            { "id": "haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven", "kind": "hive" }
           ],
           "employers": [
-            { "id": "militia", "name": "Planetary Militia", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["industrial", "haven"] },
-            { "id": "broker", "name": "HIVE broker", "payMultiplier": 1.5, "standingGain": 1, "standingLoss": 4, "targets": ["haven"] }
+            { "id": "militia", "name": "Planetary Militia", "kind": "military", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["industrial", "haven"] },
+            { "id": "broker", "name": "HIVE broker", "kind": "broker", "payMultiplier": 1.5, "standingGain": 1, "standingLoss": 4, "targets": ["haven"] }
           ],
           "templates": [
             {

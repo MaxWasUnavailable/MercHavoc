@@ -5,22 +5,23 @@
 // "native" is the faction the map fields by itself; another target faction is fielded through its "enemyType".
 // Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier, plus pay.bonusPerObjective x the
 // multiplier per completed bonus objective. Enemy spawn and point limit modifiers grow per difficulty level above 1.
+// An employer's or faction's "kind" groups them for briefing conditions (briefings.json).
 {
   "schemaVersion": 1,
   "boardSize": 5,
   "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 40 } },
   "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 },
   "factions": [
-    { "id": "hive-industrial", "name": "HIVE Industrial" },
-    { "id": "hive-haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven" }
+    { "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive" },
+    { "id": "hive-haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven", "kind": "hive" }
   ],
   "employers": [
-    { "id": "militia", "name": "Planetary Militia", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "uee", "name": "United Earth Empire", "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "hive-broker", "name": "HIVE broker", "payMultiplier": 1.6, "standingGain": 1, "standingLoss": 4, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "coalition", "name": "Free Systems Coalition", "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "holdouts", "name": "Holdout settlements", "payMultiplier": 0.7, "standingGain": 4, "standingLoss": 1, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "haulers", "name": "Hauler convoys", "payMultiplier": 0.9, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] }
+    { "id": "militia", "name": "Planetary Militia", "kind": "military", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "uee", "name": "United Earth Empire", "kind": "military", "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "hive-broker", "name": "HIVE broker", "kind": "broker", "payMultiplier": 1.6, "standingGain": 1, "standingLoss": 4, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent", "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "holdouts", "name": "Holdout settlements", "kind": "civilian", "payMultiplier": 0.7, "standingGain": 4, "standingLoss": 1, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "haulers", "name": "Hauler convoys", "kind": "civilian", "payMultiplier": 0.9, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] }
   ],
   "templates": [
     {

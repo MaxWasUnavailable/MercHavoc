@@ -15,6 +15,8 @@ public class ContractFileTests
         content.BoardSize.Should().Be(4);
         content.Employers.Should().HaveCount(2);
         content.Faction("haven")!.EnemyType.Should().Be("EnemyTypeData_Haven");
+        content.Faction("haven")!.Kind.Should().Be("hive");
+        content.Employer("broker")!.Kind.Should().Be("broker");
         var template = content.Templates[0];
         template.Should().BeEquivalentTo(new
         {

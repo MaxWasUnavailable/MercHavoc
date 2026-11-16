@@ -66,9 +66,9 @@ public sealed class ContractFile
         if (enemies.SpawnModifierPerDifficulty < 0 || enemies.PointLimitModifierPerDifficulty < 0)
             errors.Add("enemies modifiers can't be negative");
 
-        var factions = (file.Factions ?? []).Select(f => new TargetFaction(f.Id, f.Name, f.EnemyType)).ToList();
+        var factions = (file.Factions ?? []).Select(f => new TargetFaction(f.Id, f.Name, f.EnemyType, f.Kind)).ToList();
         var employers = (file.Employers ?? [])
-            .Select(e => new Employer(e.Id, e.Name, e.PayMultiplier, e.StandingGain, e.StandingLoss, e.Targets ?? []))
+            .Select(e => new Employer(e.Id, e.Name, e.PayMultiplier, e.StandingGain, e.StandingLoss, e.Targets ?? [], e.Kind))
             .ToList();
         var templates = (file.Templates ?? []).Select(ToTemplate).ToList();
 
@@ -186,6 +186,7 @@ public sealed class ContractFile
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
         public string? EnemyType { get; set; }
+        public string Kind { get; set; } = "";
     }
 
     private sealed class EmployerDto
@@ -196,6 +197,7 @@ public sealed class ContractFile
         public int StandingGain { get; set; }
         public int StandingLoss { get; set; }
         public List<string>? Targets { get; set; }
+        public string Kind { get; set; } = "";
     }
 
     private sealed class TemplateDto

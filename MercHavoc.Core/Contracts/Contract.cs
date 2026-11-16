@@ -54,6 +54,7 @@ public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double Po
 /// <param name="SalvageSharePercent">The outfit's share of the salvage.</param>
 /// <param name="StandingGain">Standing gained with the employer on completion.</param>
 /// <param name="StandingLoss">Standing lost with the employer on failure.</param>
+/// <param name="Briefing">The briefing for the player (<see cref="BriefingContent" />), or null if none is written yet.</param>
 public sealed record Contract(
     string Id,
     string TemplateId,
@@ -74,7 +75,8 @@ public sealed record Contract(
     int BonusPerObjective,
     int SalvageSharePercent,
     int StandingGain,
-    int StandingLoss)
+    int StandingLoss,
+    string? Briefing = null)
 {
     /// <summary>The endings that fail this contract.</summary>
     public IReadOnlyList<ContractEnding> FailureConditions() =>

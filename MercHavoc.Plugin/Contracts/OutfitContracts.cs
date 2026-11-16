@@ -112,18 +112,26 @@ internal static class OutfitContracts
         }
     }
 
-    /// <summary>The contracts on offer, posting a new board if there is none.</summary>
+    /// <summary>
+    ///     The contracts on offer, posting a new board if there is none. Contracts without a briefing, such as those
+    ///     saved before briefings existed, get one.
+    /// </summary>
     public static IReadOnlyList<Contract> Board()
     {
         var book = Book();
+        var changed = false;
         if (book.Accepted == null && book.Board.Count == 0)
         {
             var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
             book.PostBoard(Generator(content), content.BoardSize);
-            Save(book);
+            changed = true;
             _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
         }
 
+        if (ContractRules.Content is { } contracts && ContractRules.Briefings is { } briefings)
+            changed |= book.Brief(contract => briefings.Write(contract, contracts));
+        if (changed)
+            Save(book);
         return book.Board;
     }
 

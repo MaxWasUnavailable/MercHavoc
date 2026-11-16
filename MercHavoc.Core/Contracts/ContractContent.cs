@@ -13,7 +13,8 @@ public sealed record IntRange(int Min, int Max);
 /// <param name="StandingGain">Standing gained with the employer for a completed contract.</param>
 /// <param name="StandingLoss">Standing lost with the employer for a failed contract.</param>
 /// <param name="Targets">Ids of the factions it hires the outfit against.</param>
-public sealed record Employer(string Id, string Name, double PayMultiplier, int StandingGain, int StandingLoss, IReadOnlyList<string> Targets);
+/// <param name="Kind">What sort of employer it is, for briefings; empty if not set.</param>
+public sealed record Employer(string Id, string Name, double PayMultiplier, int StandingGain, int StandingLoss, IReadOnlyList<string> Targets, string Kind = "");
 
 /// <summary>A faction contracts are fought against.</summary>
 /// <param name="Id">Content id.</param>
@@ -22,7 +23,8 @@ public sealed record Employer(string Id, string Name, double PayMultiplier, int 
 ///     The game's enemy type asset that fields this faction's units on a map whose own units belong to another faction;
 ///     null if it can only be fought on its own maps.
 /// </param>
-public sealed record TargetFaction(string Id, string Name, string? EnemyType);
+/// <param name="Kind">What sort of faction it is, for briefings; empty if not set.</param>
+public sealed record TargetFaction(string Id, string Name, string? EnemyType, string Kind = "");
 
 /// <summary>An objective of a template's mission that a contract can include.</summary>
 /// <param name="Id">The game's objective asset name.</param>

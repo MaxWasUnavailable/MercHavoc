@@ -1,0 +1,96 @@
+// Contract briefings, shown on the contract board. Format and rules: docs/plan/05-contracts.md, "Briefings".
+// A briefing is one line of each part, in order. "when" limits a line to contracts that match every condition it lists
+// (a text, or a list of texts of which one must match; "difficulty" is { "min": n, "max": n }). Of the lines that match,
+// the ones with the most conditions are used, one picked per contract. Every part needs a fallback line without
+// conditions and without the optional placeholders {timeLimit} and {bonus}; an empty text says nothing.
+// Placeholders: {contract} {employer} {target} {map} {region} {objective} {difficulty} {days} {pay} {bonus} {salvage}
+// {timeLimit}. Conditions: template, employer, employerKind, target, targetKind, region, map, objective, difficulty.
+// Map names read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
+// {objective} is a list of the game's objective labels ("Destroy Radar, Destroy SAM"): use it after "Objectives:".
+// Keep a whole briefing under about 60 words, or it runs off the details panel.
+{
+  "schemaVersion": 1,
+  "parts": [
+    {
+      "name": "opening",
+      "lines": [
+        { "text": "{employer} has posted a contract for the outfit." },
+        { "text": "New contract on the board from {employer}." },
+
+        { "when": { "employer": "militia" }, "text": "{employer} command is stretched across too many outposts and is buying outside help again." },
+        { "when": { "employer": "militia" }, "text": "A {employer} liaison sends the offer, with an apology for the rates." },
+        { "when": { "employer": "uee" }, "text": "Transmission from orbit: {employer} blockade command wants work done planetside, without its own people." },
+        { "when": { "employer": "uee" }, "text": "{employer} pays well, asks few questions and expects the same courtesy." },
+        { "when": { "employer": "hive-broker" }, "text": "A {employer} makes contact over a scrambled channel. One HIVE strain wants another set back." },
+        { "when": { "employer": "hive-broker" }, "text": "The offer comes through a {employer}. The client stays anonymous; the Scrip is real." },
+        { "when": { "employer": "coalition" }, "text": "{employer} contacts the outfit through a dead drop. They pay on time and never say why." },
+        { "when": { "employer": "coalition" }, "text": "A {employer} courier hands over the terms and is gone before anyone can ask questions." },
+        { "when": { "employerKind": "civilian" }, "text": "Word comes in from the {employer}: they have pooled what they can." },
+        { "when": { "employer": "holdouts" }, "text": "The {employer} send a plain request and a modest purse. Nobody else is coming." },
+        { "when": { "employer": "haulers" }, "text": "The {employer} want their routes open again; every stalled run costs them." }
+      ]
+    },
+    {
+      "name": "task",
+      "lines": [
+        { "text": "{target} holds the {map} area. Objectives: {objective}." },
+        { "text": "The job is at {map} in the {region}, against {target}. Objectives: {objective}." },
+
+        { "when": { "template": "checkpoint-strike" }, "text": "{target} has turned the checkpoint at {map} into an air-defence nest. The SAM sites come down first." },
+        { "when": { "template": "checkpoint-strike" }, "text": "Nothing gets past {map} since {target} took the checkpoint. Clear its SAM cover." },
+        { "when": { "template": "grounded-ships" }, "text": "Ships grounded at {map} are being stripped by {target}. Destroy them before anything flies again." },
+        { "when": { "template": "grounded-ships" }, "text": "{target} is patching up downed ships at {map}. Make sure they never leave the ground." },
+        { "when": { "template": "road-sabotage" }, "text": "{target} machines are working the road at {map}. Wreck them and whatever they haul." },
+        { "when": { "template": "road-sabotage" }, "text": "A supply road at {map} feeds {target} production. Sabotage the machines along it." },
+        { "when": { "template": "factory-salvage" }, "text": "The {map} area is full of usable material, and {target} is sitting on it. Collect what you can." },
+        { "when": { "template": "factory-salvage" }, "text": "Salvage run at {map}: recover materials from under the noses of {target}." },
+        { "when": { "template": "frozen-outpost-raid" }, "text": "{target} keeps a listening outpost at {map}. Burn it out before the next storm hides it. Objectives: {objective}." },
+        { "when": { "template": "mill-artillery" }, "text": "{target} guns at {map} are shelling the valley. Silence them." },
+        { "when": { "template": "mill-artillery" }, "text": "The guns in the {map} area have to go: {target} has them zeroed on the nearest settlement." },
+        { "when": { "template": "convoy-escort" }, "text": "A Tortoise transport has to get through the {map} area in one piece, and {target} knows the route." },
+        { "when": { "template": "convoy-escort" }, "text": "Escort duty: one Tortoise, one road through {map}, and {target} waiting along it." },
+        { "when": { "template": "mill-cleanup" }, "text": "{target} has overrun the {map} area. Clear it out, sector by sector." },
+        { "when": { "template": "mill-cleanup" }, "text": "Clean-up at {map}: thin out {target} until the place is safe to work again." },
+        { "when": { "template": "depot-demolition" }, "text": "{target} stockpiles ordnance at {map}. Blow it before it gets used." },
+        { "when": { "template": "gateway-raid" }, "text": "{target} watches the dunes from {map}, and the client wants it blind. Objectives: {objective}." },
+        { "when": { "template": "prototype-retrieval" }, "text": "A {target} prototype has been sighted at {map}. Bring it down; the client will collect the pieces." },
+        { "when": { "template": "barbican-assault" }, "text": "{target} has fortified the {map} area. Objectives: {objective}." },
+        { "when": { "template": "pass-convoy" }, "text": "A Tortoise has to cross the pass at {map} under the guns of {target}. Get it through." },
+        { "when": { "template": "scavenger-hunt" }, "text": "{target} scavengers are stripping wrecks around {map}. Hunt them down before they haul it home." },
+        { "when": { "template": "outskirt-diversion" }, "text": "Somebody needs {target} looking the wrong way. Make noise at {map}. Objectives: {objective}." },
+        { "when": { "template": "compound-strike" }, "text": "{target} keeps an ordnance store at {map}. Destroy it." },
+        { "when": { "template": "field-sabotage" }, "text": "{target} runs its supplies by air through {map}. Cut the line. Objectives: {objective}." },
+        { "when": { "template": "respite-relief" }, "text": "The people sheltering at {map} are under {target} siege. Break it. Objectives: {objective}." },
+        { "when": { "template": "crossing-escort" }, "text": "A Tortoise has to make the crossing at {map}, and {target} holds the high ground." },
+        { "when": { "template": "respite-escort" }, "text": "Evacuation from {map}: one Tortoise full of people, and {target} on every road out." },
+        { "when": { "template": "zwinger-artillery" }, "text": "{target} has dug its guns in at {map}. Objectives: {objective}." },
+        { "when": { "template": "city-gates" }, "text": "{target} holds the city gates at {map} with police-pattern units. Objectives: {objective}." },
+        { "when": { "template": "signal-jam" }, "text": "{target} jammers at {map} are blinding the whole district. Knock them out." }
+      ]
+    },
+    {
+      "name": "intel",
+      "lines": [
+        { "text": "" },
+
+        { "when": { "target": "hive-haven", "region": ["Outskirts", "Open Dunes", "Frozen Wastes"] }, "text": "Haven this far out means reverse-engineered police hardware." },
+        { "when": { "objective": "Escort Tortoise" }, "text": "The Tortoise only moves while your unit stays close." }
+      ]
+    },
+    {
+      "name": "closing",
+      "lines": [
+        { "text": "Pay is {pay}, with {days} days on the calendar." },
+        { "text": "{pay} on completion, plus {salvage} of whatever is left standing." },
+        { "text": "Once the squad is launched, the window is {timeLimit} minutes." },
+        { "text": "Every bonus objective adds {bonus}." },
+
+        { "when": { "difficulty": { "max": 2 } }, "text": "Light resistance expected. Good work for a green outfit." },
+        { "when": { "difficulty": { "max": 2 } }, "text": "Should be a quiet one. Estimates have been wrong before." },
+        { "when": { "difficulty": { "min": 6 } }, "text": "Expect {target} in strength." },
+        { "when": { "difficulty": { "min": 6 } }, "text": "The threat is rated severe; the pay reflects it." },
+        { "when": { "employer": "hive-broker" }, "text": "Payment comes from an account that won't exist tomorrow." }
+      ]
+    }
+  ]
+}

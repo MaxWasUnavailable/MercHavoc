@@ -68,7 +68,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         CompanyAutosave.Initialize(Log);
         // Before the contract run, so the squad report is out before a contract settles.
         SquadDeployment.Initialize(Log);
-        ContractRules.Initialize(Log, Path.Combine(contentFolder, ContractRules.FileName));
+        ContractRules.Initialize(Log, contentFolder);
         OutfitContracts.Initialize(Log, slots);
         ContractRun.Initialize(Log);
         ContractOnlyMissions.Initialize(Log);

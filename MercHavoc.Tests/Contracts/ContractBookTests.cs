@@ -164,6 +164,23 @@ public class ContractBookTests
     }
 
     [Test]
+    public void Brief_WritesMissingBriefingsOnly()
+    {
+        var book = new ContractBook(7, [ContractFixtures.Contract() with { Id = "c-2" }, ContractFixtures.Contract() with { Id = "c-3", Briefing = "Kept." }],
+            null, new Dictionary<string, int>(), []);
+        book.Accept("c-2");
+        book.CancelAcceptance();
+        book.Accept("c-3");
+
+        book.Brief(c => $"Briefing of {c.Id}.").Should().BeTrue();
+
+        book.Board.Single().Briefing.Should().Be("Briefing of c-2.");
+        book.Accepted!.Briefing.Should().Be("Kept.");
+        book.Brief(_ => "Again.").Should().BeFalse();
+        ContractBook.New(1).Brief(_ => null).Should().BeFalse();
+    }
+
+    [Test]
     public void Contract_FailureConditionsIncludeTheTimeLimitOnlyWhenSet()
     {
         ContractFixtures.Contract().FailureConditions().Should().NotContain(ContractEnding.TimeLimitExpired)
