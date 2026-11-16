@@ -17,10 +17,10 @@ internal static class UnitRepairs
     /// <summary>What repairing <paramref name="unit" /> takes now, or null without repair rates.</summary>
     public static RepairQuote? Quote(UnitInstance unit) => EconomyRates.Repair is { } rates ? RepairQuote.For(unit, rates) : null;
 
-    /// <summary>"arm-left 1,500 Scrip 3 days, hull 900 Scrip 1 day: 2,400 Scrip, 4 days".</summary>
+    /// <summary>"arm-left (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
     public static string Describe(RepairQuote quote) =>
-        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} {HubText.Scrip(line.Cost)} {Days(line.Days)}"))}: " +
-        $"{HubText.Scrip(quote.Cost)}, {Days(quote.Days)}";
+        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} ({HubText.Scrip(line.Cost)}, {Days(line.Days)})"))}; " +
+        $"total {HubText.Scrip(quote.Cost)}, {Days(quote.Days)}";
 
     /// <summary>
     ///     Repairs the unit <paramref name="unitId" />; a refused repair throws with the reason. Items on its destroyed
