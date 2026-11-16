@@ -30,8 +30,13 @@ function Get-LockOwner { if (Test-Path $ownerFile) { (Get-Content $ownerFile -Ra
 
 function Get-Game { Get-Process MechHavoc -ErrorAction SilentlyContinue }
 
-# A lock is stale once it is older than StaleMinutes and its owner's game is no longer running.
-function Test-LockStale { (Test-Path $lock) -and -not (Get-Game) -and ((Get-Date) - (Get-Item $lock).CreationTime).TotalMinutes -gt $StaleMinutes }
+# A lock is stale once it is older than StaleMinutes and its owner's game is no longer running. Its age is the owner
+# file's write time: a lock directory recreated soon after removal inherits the old one's creation time (NTFS tunnelling).
+function Test-LockStale {
+    if (-not (Test-Path $lock) -or (Get-Game)) { return $false }
+    $taken = if (Test-Path $ownerFile) { (Get-Item $ownerFile).LastWriteTime } else { (Get-Item $lock).LastWriteTime }
+    ((Get-Date) - $taken).TotalMinutes -gt $StaleMinutes
+}
 
 function Stop-Game {
     Get-Game | Stop-Process -Force
