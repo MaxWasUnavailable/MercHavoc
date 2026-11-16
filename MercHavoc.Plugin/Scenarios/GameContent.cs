@@ -16,11 +16,12 @@ internal static class GameContent
     ///     Builds the catalog from every loaded <see cref="ItemData" /> asset. The items are loaded from the title screen
     ///     on, before any data manager exists. The vehicle builder's support slots aren't chassis data (its
     ///     <c>SupportSlotListHandler</c> holds one mount for all of them), so they take every size and the equipment types
-    ///     no chassis's weapon mount takes.
+    ///     no chassis's weapon mount takes. With <paramref name="vanillaOnly" />, the catalog leaves out JSON-modded items
+    ///     (<see cref="IsVanilla" />).
     /// </summary>
-    public static ContentCatalog Catalog()
+    public static ContentCatalog Catalog(bool vanillaOnly = false)
     {
-        var items = GameItems.Load().All.ToList();
+        var items = GameItems.Load().All.Where(item => !vanillaOnly || IsVanilla(item)).ToList();
         var supports = Enumerable.Repeat(SupportMount(items), SupportSlots).ToList();
         var modifierTypes = Enum.GetNames(typeof(MountModifier.MountModifierType)).Where(type => type != nameof(MountModifier.MountModifierType.None));
         return new ContentCatalog(items
@@ -28,6 +29,13 @@ internal static class GameContent
             .Where(content => content != null)
             .Select(content => content!), modifierTypes);
     }
+
+    /// <summary>The loaded chassis the game ships, ordered by display name.</summary>
+    public static IReadOnlyList<VehicleItemData> VanillaChassis() =>
+        GameItems.Load().All.OfType<VehicleItemData>().Where(IsVanilla).OrderBy(GameItems.DisplayName, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>Whether the game ships <paramref name="item" />, as opposed to a JSON vehicle mod (Workshop or local).</summary>
+    public static bool IsVanilla(ItemData item) => !item.IsModded && !item.IsLocalMod;
 
     /// <summary>A function that gives a loaded item's display name, or the identifier itself for an unknown item.</summary>
     public static Func<string, string> Names() => GameItems.Load().Name;

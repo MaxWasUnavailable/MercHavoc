@@ -1,0 +1,22 @@
+// Variants of the Dragonder. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "39c5d44d-9255-4ba1-9ba3-35851d3a4c50", // Dragonder
+  "variants": [
+    {
+      "id": "dragonder-r1",
+      "designation": "Dragonder R-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 2, "item": "3b2db141-7513-41d8-9243-1958c8fd09d2" } // MRL20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    }
+  ]
+}

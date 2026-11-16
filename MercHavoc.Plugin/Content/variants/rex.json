@@ -1,0 +1,23 @@
+// Variants of the REX. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "497164b9-82b3-495b-bb63-4541909d6041", // REX
+  "variants": [
+    {
+      "id": "rex-r1",
+      "designation": "REX R-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "3b2db141-7513-41d8-9243-1958c8fd09d2" }, // MRL20
+        { "mount": 1, "item": "3b2db141-7513-41d8-9243-1958c8fd09d2" }, // MRL20
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 4, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
+    }
+  ]
+}

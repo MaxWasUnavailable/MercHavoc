@@ -1,0 +1,27 @@
+// Variants of the Conqueror HBT. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "b115c8c6-15a2-48a3-88c9-e9a7ea80a689", // Conqueror HBT
+  "variants": [
+    {
+      "id": "conqueror-hbt-t1",
+      "designation": "Conqueror HBT T-1",
+      "nickname": "Doorknocker",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 2, "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0" } // Buckshot Cannon
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "c3db9663-804f-48db-8e0b-49d18029f327" }, // AMT-MG
+        { "mount": 3, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 4, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 4, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

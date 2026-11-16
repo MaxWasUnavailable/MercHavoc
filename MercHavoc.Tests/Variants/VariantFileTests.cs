@@ -86,6 +86,14 @@ public class VariantFileTests
     }
 
     [Test]
+    public void WithoutVariants_ListsTheChassisNoVariantIsBuiltOn()
+    {
+        var book = Book(File());
+
+        book.WithoutVariants([Scout, Mech.ToUpperInvariant(), "other-chassis"]).Should().Equal(Scout, "other-chassis");
+    }
+
+    [Test]
     public void Checked_LeavesOutVariantsWhoseLoadoutDoesntFitTheChassis()
     {
         var book = Book(File($$"""
@@ -112,6 +120,7 @@ public class VariantFileTests
 
         files.Should().NotBeEmpty();
         book.Errors.Should().BeEmpty();
+        files.Should().OnlyContain(file => VariantFile.Parse(file.Item2, file.Item1).Variants.Count > 0, "every file holds at least one variant");
         book.In(VariantAvailability.Market).Should().NotBeEmpty();
     }
 }

@@ -1,0 +1,23 @@
+// Variants of the Goblin. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "cc98c1e3-14fd-416a-85b3-9bfc4035694e", // Goblin
+  "variants": [
+    {
+      "id": "goblin-e1",
+      "designation": "Goblin E-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "c754663e-0efd-441d-9f07-46d2d1b877f6" }, // PL-S-Repeater
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 2, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" }, // BEAM
+        { "mount": 3, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" } // BEAM
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

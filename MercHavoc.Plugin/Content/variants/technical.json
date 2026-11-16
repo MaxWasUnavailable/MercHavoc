@@ -1,0 +1,21 @@
+// Variants of the Technical. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "4be5b732-34cd-48be-ad1a-d367c1dbce27", // Technical
+  "variants": [
+    {
+      "id": "technical-b1",
+      "designation": "Technical B-1",
+      "nickname": "Flatbed",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

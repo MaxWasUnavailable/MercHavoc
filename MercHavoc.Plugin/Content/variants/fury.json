@@ -1,0 +1,23 @@
+// Variants of the Fury. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "25a46132-d469-4434-8bb8-c8b9b3f5188b", // Fury
+  "variants": [
+    {
+      "id": "fury-g1",
+      "designation": "Fury G-1",
+      "nickname": "Last Mile",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09" }, // Scout Cannon
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    }
+  ]
+}

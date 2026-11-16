@@ -53,6 +53,13 @@ public sealed class VariantBook
     /// <summary>The variant with id <paramref name="id" />, or null if there is none.</summary>
     public Variant? Find(string id) => _variants.TryGetValue(id, out var variant) ? variant : null;
 
+    /// <summary>The chassis among <paramref name="chassis" /> that no variant in this book is built on, in the order given.</summary>
+    public IReadOnlyList<string> WithoutVariants(IEnumerable<string> chassis)
+    {
+        var covered = new HashSet<string>(All.Select(variant => variant.Chassis), StringComparer.OrdinalIgnoreCase);
+        return chassis.Where(guid => !covered.Contains(guid)).ToList();
+    }
+
     /// <summary>The variants that appear in <paramref name="place" />.</summary>
     public IEnumerable<Variant> In(VariantAvailability place) => All.Where(variant => variant.AppearsIn(place));
 

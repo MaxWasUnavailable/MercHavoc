@@ -1,0 +1,21 @@
+// Variants of the Badger-PM. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "08fe4c12-a466-441e-ae4a-12b44b29a252", // Badger-PM
+  "variants": [
+    {
+      "id": "badger-pm-r1",
+      "designation": "Badger-PM R-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 1, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 2, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ]
+    }
+  ]
+}

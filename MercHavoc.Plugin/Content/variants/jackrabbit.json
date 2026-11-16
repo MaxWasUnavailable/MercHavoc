@@ -1,0 +1,24 @@
+// Variants of the Jackrabbit. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "97c5a423-0f39-432d-9164-1aa49fafbba4", // Jackrabbit
+  "variants": [
+    {
+      "id": "jackrabbit-r1",
+      "designation": "Jackrabbit R-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ],
+      "supports": [
+        { "slot": 0, "item": "5a8e53eb-d654-4cef-abb9-85894d510d9c" } // Rocket Barrage
+      ]
+    }
+  ]
+}

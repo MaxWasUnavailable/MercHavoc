@@ -1,0 +1,21 @@
+// Variants of the TT-Boom. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "b0d7b698-e52c-4552-8ea6-5a1e496da44a", // TT-Boom
+  "variants": [
+    {
+      "id": "tt-boom-b1",
+      "designation": "TT-Boom B-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "4283f0eb-349b-4951-ade8-97aaef95b999" }, // AC-20-HB
+        { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

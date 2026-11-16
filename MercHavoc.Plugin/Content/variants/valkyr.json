@@ -1,0 +1,22 @@
+// Variants of the Valkyr. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "57b173e1-de81-4c66-840e-fafe15818591", // Valkyr
+  "variants": [
+    {
+      "id": "valkyr-e1",
+      "designation": "Valkyr E-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8" }, // Plasma Cutter
+        { "mount": 1, "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8" }, // Plasma Cutter
+        { "mount": 2, "item": "929024c0-37d1-4d3a-b592-4fbefa380465" } // Rail Cannon
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
+      ]
+    }
+  ]
+}

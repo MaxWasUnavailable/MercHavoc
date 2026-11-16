@@ -44,6 +44,9 @@ internal static class UnitVariants
         logger.Info($"Loaded {_parsed.All.Count} variant(s) from {files.Count} file(s)");
     }
 
+    /// <summary>The well-formed variants of the content files, before their item references are checked.</summary>
+    public static VariantBook Parsed => _parsed;
+
     /// <summary>
     ///     The variants whose item references match the loaded game items. The check runs once the game's items are
     ///     loaded (from the title screen on); before that, no variant is available.

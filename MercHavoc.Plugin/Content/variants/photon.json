@@ -1,0 +1,21 @@
+// Variants of the Photon. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "b7929b3e-67b9-4da9-8416-49e7dcf2f402", // Photon
+  "variants": [
+    {
+      "id": "photon-e1",
+      "designation": "Photon E-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "c754663e-0efd-441d-9f07-46d2d1b877f6" }, // PL-S-Repeater
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 3, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
+      ]
+    }
+  ]
+}

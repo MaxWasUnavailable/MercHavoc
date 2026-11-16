@@ -1,0 +1,21 @@
+// Variants of the Uhlan-BL. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "d1420e45-81be-43b0-b5e5-f5a476e06c65", // Uhlan-BL
+  "variants": [
+    {
+      "id": "uhlan-bl-b1",
+      "designation": "Uhlan-BL B-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
+        { "mount": 1, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

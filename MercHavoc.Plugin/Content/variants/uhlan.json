@@ -1,0 +1,22 @@
+// Variants of the Uhlan. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", // Uhlan
+  "variants": [
+    {
+      "id": "uhlan-r1",
+      "designation": "Uhlan R-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 2, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+        { "mount": 3, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" } // Missile Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ]
+    }
+  ]
+}

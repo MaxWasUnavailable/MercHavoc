@@ -1,0 +1,22 @@
+// Variants of the Raider-LT. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "60e9cbee-4164-42e8-8a6e-7153ffc6162f", // Raider-LT
+  "variants": [
+    {
+      "id": "raider-lt-b1",
+      "designation": "Raider-LT B-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

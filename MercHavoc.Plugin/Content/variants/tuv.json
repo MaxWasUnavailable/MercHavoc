@@ -1,0 +1,21 @@
+// Variants of the T.U.V. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "44a1a206-01a0-4da2-9f5e-2ee8f575b8c2", // T.U.V.
+  "variants": [
+    {
+      "id": "tuv-r1",
+      "designation": "T.U.V. R-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 1, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 2, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+        { "mount": 3, "item": "493c5c1a-a1d0-4da6-99dc-90737ac962e4" } // Flanker 6x2
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+// Variants of the HT C32. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "1c5fa045-d3c0-4445-9748-bc9b03e80df8", // HT C32
+  "variants": [
+    {
+      "id": "ht-c32-e1",
+      "designation": "HT C32 E-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" }, // BEAM
+        { "mount": 1, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" }, // BEAM
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ]
+    }
+  ]
+}

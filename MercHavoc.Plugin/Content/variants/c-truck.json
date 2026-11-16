@@ -1,0 +1,20 @@
+// Variants of the C Truck. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "03ea8529-b17b-49df-b2e0-6b37d3a27555", // C Truck
+  "variants": [
+    {
+      "id": "c-truck-g1",
+      "designation": "C Truck G-1",
+      "nickname": "Milk Run",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

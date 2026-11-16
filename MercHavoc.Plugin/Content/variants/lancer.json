@@ -1,0 +1,21 @@
+// Variants of the Lancer. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "f9317840-2cff-4153-b4fc-88d69c11f9ad", // Lancer
+  "variants": [
+    {
+      "id": "lancer-b1",
+      "designation": "Lancer B-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" } // AC-20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    }
+  ]
+}

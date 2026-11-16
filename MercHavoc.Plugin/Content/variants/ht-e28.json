@@ -1,0 +1,22 @@
+// Variants of the HT E28. See badger.json for the format.
+{
+  "schemaVersion": 1,
+  "chassis": "e1add138-5d4a-49b4-8695-5f7f4219ebe5", // HT E28
+  "variants": [
+    {
+      "id": "ht-e28-e1",
+      "designation": "HT E28 E-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8" }, // Plasma Cutter
+        { "mount": 1, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 2, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" }, // L-8
+        { "mount": 3, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" } // L-8
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
+      ]
+    }
+  ]
+}
