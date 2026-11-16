@@ -7,7 +7,6 @@
         <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.DevTools</BepInExPluginGuid>
         <BepInExPluginName>MercHavoc.DevTools</BepInExPluginName>
         <Description>Developer tools for MercHavoc: debug command channel, content dumps, screenshots, scene jumps.</Description>
-        <Version>0.1.0</Version>
         <CopyToBepInEx>true</CopyToBepInEx>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
     </PropertyGroup>

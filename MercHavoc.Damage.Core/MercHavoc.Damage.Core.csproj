@@ -5,7 +5,6 @@
         <RootNamespace>MercHavoc.Damage.Core</RootNamespace>
         <Title>MercHavoc.Damage.Core</Title>
         <Description>Engine-agnostic rules of MercHavoc.Damage: section maps, arm discovery, section state, explosion hit filtering.</Description>
-        <Version>0.1.0</Version>
     </PropertyGroup>
 
     <!-- Intentionally no Unity, BepInEx or game references: everything here is unit-testable. Newtonsoft.Json ships

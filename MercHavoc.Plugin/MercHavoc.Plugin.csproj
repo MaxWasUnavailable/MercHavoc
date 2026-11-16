@@ -7,7 +7,6 @@
         <BepInExPluginGuid>MaxWasUnavailable.MercHavoc</BepInExPluginGuid>
         <BepInExPluginName>MercHavoc</BepInExPluginName>
         <Description>A persistent mercenary company campaign for MechHavoc.</Description>
-        <Version>0.1.0</Version>
         <CopyToBepInEx>true</CopyToBepInEx>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
     </PropertyGroup>

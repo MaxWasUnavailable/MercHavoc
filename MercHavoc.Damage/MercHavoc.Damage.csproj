@@ -7,7 +7,6 @@
         <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.Damage</BepInExPluginGuid>
         <BepInExPluginName>MercHavoc.Damage</BepInExPluginName>
         <Description>Per-section damage for MechHavoc player vehicles: weapon sections that take their weapons down with them.</Description>
-        <Version>0.1.0</Version>
         <CopyToBepInEx>true</CopyToBepInEx>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
     </PropertyGroup>

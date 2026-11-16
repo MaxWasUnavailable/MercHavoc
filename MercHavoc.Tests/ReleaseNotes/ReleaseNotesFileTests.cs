@@ -66,14 +66,9 @@ public class ReleaseNotesFileTests
         var file = ReleaseNotesFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "release-notes.json")));
 
         file.Errors.Should().BeEmpty();
-        file.History!.Releases[0].Version.Should().Be(PluginVersion());
+        file.History!.Releases[0].Version.Should().Be(ModVersion());
     }
 
-    // The plugin's <Version>, read from its project file.
-    private static string PluginVersion()
-    {
-        var project = System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "MercHavoc.Plugin.csproj"));
-        var start = project.IndexOf("<Version>", System.StringComparison.Ordinal) + "<Version>".Length;
-        return project.Substring(start, project.IndexOf("</Version>", start, System.StringComparison.Ordinal) - start);
-    }
+    // The shared <Version> of Directory.Build.props, which every MercHavoc assembly carries.
+    private static string ModVersion() => typeof(ReleaseNotesFile).Assembly.GetName().Version!.ToString(3);
 }
