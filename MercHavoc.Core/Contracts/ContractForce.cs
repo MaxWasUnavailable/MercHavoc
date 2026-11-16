@@ -1,0 +1,117 @@
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>Where spawned groups enter the map.</summary>
+[JsonConverter(typeof(StringEnumConverter))]
+public enum ForcePlacementKind
+{
+    /// <summary>The mission's spawn sectors.</summary>
+    Sectors,
+
+    /// <summary>A wave spawn area, with the area's incoming markers.</summary>
+    WaveArea,
+
+    /// <summary>Near the objective <see cref="ForcePlacement.Target" />.</summary>
+    NearObjective,
+
+    /// <summary>Near the extraction.</summary>
+    NearExtraction,
+
+    /// <summary>Near the player's unit, at the game's minimum spawn distance.</summary>
+    NearPlayer,
+
+    /// <summary>The spawn sector named <see cref="ForcePlacement.Target" />.</summary>
+    Sector
+}
+
+/// <summary>Where spawned groups enter the map.</summary>
+/// <param name="Kind">The kind of place.</param>
+/// <param name="Target">The objective id or sector name for the kinds that name one; null otherwise.</param>
+public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = null)
+{
+    /// <summary>The mission's spawn sectors, the default.</summary>
+    public static readonly ForcePlacement Sectors = new(ForcePlacementKind.Sectors);
+}
+
+/// <summary>What spawned groups do.</summary>
+[JsonConverter(typeof(StringEnumConverter))]
+public enum ForceOrder
+{
+    /// <summary>Hold their sector, as the game's own groups do.</summary>
+    Defend,
+
+    /// <summary>Join the sectors under attack.</summary>
+    Reinforce,
+
+    /// <summary>Close on the player's unit.</summary>
+    Hunt
+}
+
+/// <summary>Spawning a group again once all its units are destroyed.</summary>
+/// <param name="Times">How many times; null for without end.</param>
+/// <param name="DelaySeconds">Seconds between the last unit's destruction and the respawn.</param>
+public sealed record ForceRespawn(int? Times, double DelaySeconds);
+
+/// <summary>Groups a contract's force spawns together.</summary>
+/// <param name="Lance">The lance's content id.</param>
+/// <param name="Groups">The game's unit group asset names of one copy of the lance.</param>
+/// <param name="Count">How many copies of the lance to spawn.</param>
+/// <param name="At">Where they enter the map.</param>
+/// <param name="Order">What they do.</param>
+/// <param name="Respawn">Spawning them again once destroyed, or null for never.</param>
+public sealed record ForceSpawn(
+    string Lance,
+    IReadOnlyList<string> Groups,
+    int Count,
+    ForcePlacement At,
+    ForceOrder Order,
+    ForceRespawn? Respawn = null)
+{
+    /// <summary>True when it respawns without end.</summary>
+    [JsonIgnore]
+    public bool RespawnsEndlessly => Respawn is { Times: null };
+}
+
+/// <summary>A spawn of a contract's force that waits for a mission event.</summary>
+/// <param name="Spawn">What spawns, where, and what it does.</param>
+/// <param name="When">What it waits for.</param>
+/// <param name="Times">How many times it fires; null for without end.</param>
+/// <param name="DelaySeconds">Seconds between firing and spawning.</param>
+/// <param name="Notice">Text shown to the player when it spawns, or null.</param>
+public sealed record ForceReinforcement(ForceSpawn Spawn, ForceTrigger When, int? Times, double DelaySeconds, string? Notice = null)
+{
+    /// <summary>True when it brings in enemies without end.</summary>
+    [JsonIgnore]
+    public bool IsEndless => Times == null || Spawn.RespawnsEndlessly;
+}
+
+/// <summary>
+///     The enemy force of a contract, resolved from a force in the force content (<see cref="ForceContent" />) when the
+///     contract was generated: lances by group names, counts by difficulty. It is kept with the contract, so content edits
+///     don't change it.
+/// </summary>
+/// <param name="Id">The force's content id.</param>
+/// <param name="Faction">The faction its lances belong to.</param>
+/// <param name="Ambient">True when the mission's own spawning keeps running alongside the force.</param>
+/// <param name="Start">What spawns when the mission starts.</param>
+/// <param name="Reinforcements">What spawns on mission events.</param>
+public sealed record ContractForce(
+    string Id,
+    string Faction,
+    bool Ambient,
+    IReadOnlyList<ForceSpawn> Start,
+    IReadOnlyList<ForceReinforcement> Reinforcements)
+{
+    /// <summary>
+    ///     True when the force fields a finite number of enemies: it isn't ambient, nothing respawns without end and every
+    ///     reinforcement fires a bounded number of times. It is conservative: a <c>"forever"</c> trigger counts as endless
+    ///     even where the mission bounds it, as with <see cref="ForceTriggerKind.ObjectiveCompleted" /> on any or required
+    ///     objectives, or <see cref="ForceTriggerKind.LancemateLost" />; such content states a <c>times</c> to stay finite.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsFinite => !Ambient && !Start.Any(s => s.RespawnsEndlessly) && !Reinforcements.Any(r => r.IsEndless);
+}

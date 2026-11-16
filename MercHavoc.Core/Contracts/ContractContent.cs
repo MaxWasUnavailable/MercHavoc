@@ -59,7 +59,11 @@ public sealed record ContractTemplate(
     IntRange Difficulty,
     int Days,
     IntRange? TimeLimitMinutes,
-    int BasePay);
+    int BasePay)
+{
+    /// <summary>Ids of the forces (<see cref="ForceContent" />) its contracts can field; empty for the map's own spawning.</summary>
+    public IReadOnlyList<string> Forces { get; init; } = [];
+}
 
 /// <summary>How pay scales.</summary>
 /// <param name="PerDifficulty">Scrip added per difficulty level.</param>

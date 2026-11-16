@@ -18,7 +18,8 @@ public static class EnemyForce
 {
     /// <summary>
     ///     True when <paramref name="contract" />'s mission has no spawner left that keeps bringing in enemies; false while
-    ///     one is, or when the spawners are unknown.
+    ///     one is, when the spawners are unknown, or when the contract's force isn't finite (<see cref="ContractForce.IsFinite" />).
     /// </summary>
-    public static bool Finite(Contract contract, MissionSpawns spawns) => spawns.Ongoing is { Count: 0 };
+    public static bool Finite(Contract contract, MissionSpawns spawns) =>
+        contract.Force is not { IsFinite: false } && spawns.Ongoing is { Count: 0 };
 }

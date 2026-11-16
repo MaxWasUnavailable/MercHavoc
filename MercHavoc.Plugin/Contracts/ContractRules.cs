@@ -7,8 +7,8 @@ using MercHavoc.Core.Contracts;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The contract content shipped as data (<see cref="FileName" /> and the briefings in <see cref="BriefingsFileName" />
-///     next to the plugin, read once at startup).
+///     The contract content shipped as data (<see cref="FileName" />, the briefings in <see cref="BriefingsFileName" /> and
+///     the enemy forces in <see cref="ForcesFileName" /> next to the plugin, read once at startup).
 /// </summary>
 internal static class ContractRules
 {
@@ -18,11 +18,17 @@ internal static class ContractRules
     /// <summary>The briefing content file's name.</summary>
     public const string BriefingsFileName = "briefings.json";
 
+    /// <summary>The force content file's name.</summary>
+    public const string ForcesFileName = "forces.json";
+
     /// <summary>The contract content, or null if the file couldn't be loaded.</summary>
     public static ContractContent? Content { get; private set; }
 
     /// <summary>The briefing content, or null if it or the contract content couldn't be loaded.</summary>
     public static BriefingContent? Briefings { get; private set; }
+
+    /// <summary>The force content, or null if it or the contract content couldn't be loaded; contracts then field no force.</summary>
+    public static ForceContent? Forces { get; private set; }
 
     internal static void Initialize(ILogger logger, string folder)
     {
@@ -45,6 +51,25 @@ internal static class ContractRules
         logger.Info($"Loaded contract content: {Content.Templates.Count} template(s), {Content.Employers.Count} employer(s), " +
                     $"{Content.Factions.Count} faction(s)");
         LoadBriefings(logger, Path.Combine(folder, BriefingsFileName), Content);
+        LoadForces(logger, Path.Combine(folder, ForcesFileName), Content);
+    }
+
+    private static void LoadForces(ILogger logger, string path, ContractContent content)
+    {
+        if (Read(logger, path) is not { } json)
+        {
+            logger.Error("Contracts field no forces");
+            return;
+        }
+
+        var file = ForceFile.Parse(json, content);
+        foreach (var error in file.Errors)
+            logger.Error($"{ForcesFileName}: {error}");
+        Forces = file.Content;
+        if (Forces == null)
+            logger.Error($"{ForcesFileName} has problems; contracts field no forces");
+        else
+            logger.Info($"Loaded force content: {Forces.Forces.Count} force(s), {Forces.Lances.Count} lance(s)");
     }
 
     private static void LoadBriefings(ILogger logger, string path, ContractContent content)

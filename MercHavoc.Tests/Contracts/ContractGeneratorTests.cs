@@ -51,6 +51,30 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_FieldsAForceOfTheTargetsFactionWhereTheTemplateListsOne()
+    {
+        var generator = new ContractGenerator(Content, Content.Templates, ForceFixtures.Content());
+
+        var contracts = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+
+        generator.Generate(42, 4).Should().BeEquivalentTo(generator.Generate(42, 4), o => o.WithStrictOrdering());
+        contracts.Where(c => c.TemplateId == "town-sweep").Should().OnlyContain(c => c.Force == null);
+        var raids = contracts.Where(c => c.TemplateId == "gateway-raid").ToList();
+        raids.Where(c => c.TargetId == "haven").Should().NotBeEmpty().And.OnlyContain(c => c.Force!.Id == "haven-garrison");
+        raids.Where(c => c.TargetId == "industrial").Select(c => c.Force!.Id).Distinct().Should().BeEquivalentTo("industrial-waves", "industrial-patrol");
+    }
+
+    [Test]
+    public void Generate_LeavesTheRestOfTheBoardAsWithoutForces()
+    {
+        var withForces = new ContractGenerator(Content, Content.Templates, ForceFixtures.Content()).Generate(7, 4);
+        var without = new ContractGenerator(Content, Content.Templates).Generate(7, 4);
+
+        without.Should().OnlyContain(c => c.Force == null);
+        withForces.Select(c => c with { Force = null }).Should().BeEquivalentTo(without, o => o.WithStrictOrdering());
+    }
+
+    [Test]
     public void Generate_ScalesPayAndEnemiesWithDifficultyAndEmployer()
     {
         var generator = new ContractGenerator(Content, Content.Templates);

@@ -1,0 +1,96 @@
+using System.IO;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+
+namespace MercHavoc.Tests.Contracts;
+
+public class ForceFileTests
+{
+    [Test]
+    public void Parse_ReadsLancesAndForces()
+    {
+        var file = ForceFixtures.Parse();
+
+        file.Errors.Should().BeEmpty();
+        var content = file.Content!;
+        content.Lance("industrial-crew")!.Groups.Should().Equal("Industrial_Defense_Lifter", "Industrial_Defense_Rivet");
+        var garrison = content.Force("haven-garrison")!;
+        garrison.Should().BeEquivalentTo(new { Faction = "haven", Ambient = false });
+        garrison.Start.Should().ContainSingle().Which.Should().BeEquivalentTo(new SpawnDefinition(
+            "haven-patrol", new IntRange(1, 4), ForcePlacement.Sectors, ForceOrder.Defend, null));
+        garrison.Reinforcements[0].Should().BeEquivalentTo(new ReinforcementDefinition(
+            new SpawnDefinition("haven-heavy", new IntRange(1, 1), new ForcePlacement(ForcePlacementKind.NearObjective, "Obj_Radar"), ForceOrder.Hunt, null),
+            new ForceTrigger(ForceTriggerKind.ObjectiveCompleted, Objective: "Obj_Radar"), 1, 0, "Heavy unit inbound."));
+        garrison.Reinforcements[1].Should().BeEquivalentTo(new { When = new ForceTrigger(ForceTriggerKind.AfterSeconds, 120), Times = 1, DelaySeconds = 5 });
+        var waves = content.Force("industrial-waves")!;
+        waves.Start[0].Respawn.Should().Be(new ForceRespawn(null, 30));
+        waves.Reinforcements[0].Should().BeEquivalentTo(new { When = new ForceTrigger(ForceTriggerKind.EverySeconds, 90), Times = (int?)null });
+        content.Force("industrial-patrol")!.Ambient.Should().BeTrue();
+    }
+
+    [TestCase("\"lance\": \"haven-heavy\"", "\"lance\": \"haven-boss\"", "force 'haven-garrison': unknown lance 'haven-boss'")]
+    [TestCase("\"faction\": \"haven\", \"groups\": [\"Haven_Defense_Constable\"]", "\"faction\": \"pirates\", \"groups\": [\"Haven_Defense_Constable\"]",
+        "lance 'haven-patrol': unknown faction 'pirates'")]
+    [TestCase("\"lance\": \"haven-heavy\"", "\"lance\": \"industrial-crew\"", "force 'haven-garrison': mixes the factions")]
+    [TestCase("\"groups\": [\"Haven_Reinforcement_Peacekeeper\"]", "\"groups\": []", "lance 'haven-heavy': needs unit group names")]
+    [TestCase("{ \"id\": \"haven-heavy\"", "{ \"id\": \"haven-patrol\"", "lance id 'haven-patrol' is used twice")]
+    [TestCase("\"id\": \"industrial-patrol\"", "\"id\": \"industrial-waves\"", "force id 'industrial-waves' is used twice")]
+    public void Parse_ReportsBrokenReferencesInTheFile(string from, string to, string error)
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace(from, to));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Contain(e => e.StartsWith(error));
+    }
+
+    [TestCase("\"haven-garrison\", \"industrial-waves\"", "\"haven-guard\", \"industrial-waves\"", "template 'gateway-raid': unknown force 'haven-guard'")]
+    [TestCase("\"basePay\": 2000", "\"basePay\": 2000, \"forces\": [\"haven-garrison\"]",
+        "template 'town-sweep': force 'haven-garrison' fields faction 'haven', which isn't one of its targets")]
+    [TestCase("\"basePay\": 2000", "\"basePay\": 2000, \"forces\": [\"haven-garrison\"]",
+        "template 'town-sweep': force 'haven-garrison' names objective 'Obj_Radar', which it doesn't have")]
+    public void Parse_ReportsBrokenReferencesFromTheTemplates(string from, string to, string error)
+    {
+        var file = ForceFixtures.Parse(contracts: ContractFixtures.Json.Replace(from, to));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Contain(error);
+    }
+
+    [TestCase("{ \"afterSeconds\": 120 }", "{ \"afterSeconds\": 120, \"enemiesAtMost\": 2 }", "when needs exactly one of")]
+    [TestCase("{ \"afterSeconds\": 120 }", "{ \"unitHealthBelowPercent\": 150 }", "when unitHealthBelowPercent has an invalid value")]
+    [TestCase("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"times\": \"forever\"", "when afterSeconds can happen only once, so times must be 1")]
+    [TestCase("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"times\": 0", "times must be at least 1 or \"forever\"")]
+    [TestCase("\"at\": \"nearObjective:Obj_Radar\"", "\"at\": \"nearObjective\"", "unknown at 'nearObjective'")]
+    [TestCase("\"order\": \"hunt\"", "\"order\": \"flank\"", "unknown order 'flank'")]
+    [TestCase("\"delaySeconds\": 5", "\"delaySeconds\": -5", "delaySeconds can't be negative")]
+    [TestCase("\"order\": \"hunt\"", "\"order\": \"hunt\", \"respawn\": { \"delaySeconds\": -1 }", "respawn.delaySeconds can't be negative")]
+    [TestCase("{ \"afterSeconds\": 120 }", "{ \"everySeconds\": 0 }", "when everySeconds has an invalid value")]
+    [TestCase("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 3, \"max\": 2 }", "count must be at least 1")]
+    public void Parse_ChecksSpawnsAndTriggers(string from, string to, string error)
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace(from, to));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Contain(e => e.StartsWith("force 'haven-garrison': ") && e.Contains(error));
+    }
+
+    [Test]
+    public void Parse_RejectsUnknownFieldsAndOtherSchemaVersions()
+    {
+        ForceFixtures.Parse(ForceFixtures.Json.Replace("\"ambient\"", "\"ambiant\"")).Errors.Should().ContainSingle().Which.Should().Contain("ambiant");
+        ForceFixtures.Parse("""{ "schemaVersion": 2 }""").Errors.Should().ContainSingle(e => e.Contains("schemaVersion"));
+        ForceFixtures.Parse("{ nope").Errors.Should().ContainSingle();
+    }
+
+    [Test]
+    public void ShippedFile_ParsesAgainstTheShippedContracts()
+    {
+        var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
+        var contracts = ContractFile.Parse(File.ReadAllText(Path.Combine(folder, "contracts.json")));
+
+        var file = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts.Content!);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Forces.Should().NotBeEmpty();
+    }
+}

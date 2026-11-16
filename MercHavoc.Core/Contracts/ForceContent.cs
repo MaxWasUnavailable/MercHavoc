@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>Unit groups of one faction that a force spawns together.</summary>
+/// <param name="Id">Content id.</param>
+/// <param name="Faction">The faction's content id.</param>
+/// <param name="Groups">The game's unit group asset names.</param>
+public sealed record Lance(string Id, string Faction, IReadOnlyList<string> Groups);
+
+/// <summary>A spawn of a force definition.</summary>
+/// <param name="Lance">The lance's id.</param>
+/// <param name="Count">
+///     How many copies of the lance: <see cref="IntRange.Min" /> at difficulty 1 up to <see cref="IntRange.Max" /> at 10.
+/// </param>
+/// <param name="At">Where they enter the map.</param>
+/// <param name="Order">What they do.</param>
+/// <param name="Respawn">Spawning them again once destroyed, or null for never.</param>
+public sealed record SpawnDefinition(string Lance, IntRange Count, ForcePlacement At, ForceOrder Order, ForceRespawn? Respawn);
+
+/// <summary>A reinforcement of a force definition.</summary>
+/// <param name="Spawn">What spawns.</param>
+/// <param name="When">What it waits for.</param>
+/// <param name="Times">How many times it fires; null for without end.</param>
+/// <param name="DelaySeconds">Seconds between firing and spawning.</param>
+/// <param name="Notice">Text shown to the player when it spawns, or null.</param>
+public sealed record ReinforcementDefinition(SpawnDefinition Spawn, ForceTrigger When, int? Times, double DelaySeconds, string? Notice);
+
+/// <summary>An enemy force contracts can field.</summary>
+/// <param name="Id">Content id.</param>
+/// <param name="Faction">The faction its lances belong to.</param>
+/// <param name="Ambient">True when the mission's own spawning keeps running alongside the force.</param>
+/// <param name="Start">What spawns when the mission starts.</param>
+/// <param name="Reinforcements">What spawns on mission events.</param>
+public sealed record ForceDefinition(
+    string Id,
+    string Faction,
+    bool Ambient,
+    IReadOnlyList<SpawnDefinition> Start,
+    IReadOnlyList<ReinforcementDefinition> Reinforcements)
+{
+    /// <summary>The objective ids its spawns refer to, by placement or trigger.</summary>
+    public IEnumerable<string> ObjectiveIds() =>
+        Start.Select(s => ObjectiveOf(s.At))
+            .Concat(Reinforcements.SelectMany(r => new[] { ObjectiveOf(r.Spawn.At), r.When.ObjectiveId }))
+            .Where(id => id != null)
+            .Select(id => id!)
+            .Distinct();
+
+    internal static string? ObjectiveOf(ForcePlacement at) => at.Kind == ForcePlacementKind.NearObjective ? at.Target : null;
+}
+
+/// <summary>The force content: lances and the forces built from them (<see cref="ForceFile" />).</summary>
+public sealed class ForceContent(IReadOnlyList<Lance> lances, IReadOnlyList<ForceDefinition> forces)
+{
+    /// <summary>All lances.</summary>
+    public IReadOnlyList<Lance> Lances { get; } = lances;
+
+    /// <summary>All forces.</summary>
+    public IReadOnlyList<ForceDefinition> Forces { get; } = forces;
+
+    /// <summary>The lance with <paramref name="id" />, or null.</summary>
+    public Lance? Lance(string id) => Lances.FirstOrDefault(l => l.Id == id);
+
+    /// <summary>The force with <paramref name="id" />, or null.</summary>
+    public ForceDefinition? Force(string id) => Forces.FirstOrDefault(f => f.Id == id);
+
+    /// <summary>
+    ///     <paramref name="force" /> as fielded by a contract of <paramref name="difficulty" /> with
+    ///     <paramref name="objectiveIds" />: each count scaled from its minimum at difficulty 1 to its maximum at 10, a
+    ///     fraction rounded up with that probability, drawn from <paramref name="random" />. Spawns that come to no copies, or
+    ///     that refer to an objective the contract doesn't have, are left out. Null when nothing is left to spawn, so the
+    ///     contract keeps the map's own spawning.
+    /// </summary>
+    public ContractForce? Resolve(ForceDefinition force, int difficulty, IReadOnlyCollection<string> objectiveIds, SeededRandom random)
+    {
+        var start = force.Start
+            .Where(s => Fits(s, null, objectiveIds))
+            .Select(s => ResolveSpawn(s, difficulty, random))
+            .Where(s => s.Count > 0)
+            .ToList();
+        var reinforcements = force.Reinforcements
+            .Where(r => Fits(r.Spawn, r.When, objectiveIds))
+            .Select(r => new ForceReinforcement(ResolveSpawn(r.Spawn, difficulty, random), r.When, r.Times, r.DelaySeconds, r.Notice))
+            .Where(r => r.Spawn.Count > 0)
+            .ToList();
+        return start.Count == 0 && reinforcements.Count == 0
+            ? null
+            : new ContractForce(force.Id, force.Faction, force.Ambient, start, reinforcements);
+    }
+
+    private static bool Fits(SpawnDefinition spawn, ForceTrigger? when, IReadOnlyCollection<string> objectiveIds) =>
+        new[] { ForceDefinition.ObjectiveOf(spawn.At), when?.ObjectiveId }.All(id => id == null || objectiveIds.Contains(id));
+
+    private ForceSpawn ResolveSpawn(SpawnDefinition spawn, int difficulty, SeededRandom random)
+    {
+        var scaled = spawn.Count.Min + (spawn.Count.Max - spawn.Count.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
+        var whole = (int)Math.Floor(scaled);
+        var count = whole + (random.Chance(scaled - whole) ? 1 : 0);
+        return new ForceSpawn(spawn.Lance, Lance(spawn.Lance)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn);
+    }
+}

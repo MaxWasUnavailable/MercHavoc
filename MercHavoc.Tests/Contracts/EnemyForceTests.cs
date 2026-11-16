@@ -18,6 +18,15 @@ public class EnemyForceTests
     }
 
     [Test]
+    public void Finite_NotWithAForceThatIsntFinite()
+    {
+        var endless = ContractFixtures.Contract() with { Force = ForceFixtures.Force(times: null) };
+
+        EnemyForce.Finite(endless, MissionSpawns.None).Should().BeFalse();
+        EnemyForce.Finite(endless with { Force = ForceFixtures.Force() }, MissionSpawns.None).Should().BeTrue();
+    }
+
+    [Test]
     public void Finite_NotWhenTheSpawnersAreUnknown()
     {
         EnemyForce.Finite(ContractFixtures.Contract(), MissionSpawns.Unknown).Should().BeFalse();

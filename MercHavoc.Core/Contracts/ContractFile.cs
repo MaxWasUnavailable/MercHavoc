@@ -143,7 +143,10 @@ public sealed class ContractFile
     private static ContractTemplate ToTemplate(TemplateDto t) => new(
         t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
         (t.Objectives ?? []).Select(o => new ObjectiveOption(o.Id, o.Label, o.Required)).ToList(),
-        Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay);
+        Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
+    {
+        Forces = t.Forces ?? []
+    };
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
 
@@ -215,6 +218,7 @@ public sealed class ContractFile
         public int Days { get; set; }
         public RangeDto? TimeLimitMinutes { get; set; }
         public int BasePay { get; set; }
+        public List<string>? Forces { get; set; }
     }
 
     private sealed class ObjectiveDto

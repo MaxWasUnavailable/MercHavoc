@@ -245,7 +245,7 @@ internal static class OutfitContracts
 
         if (usable.Count == 0)
             throw new InvalidOperationException("No contract template matches the game's missions; see the log.");
-        return new ContractGenerator(content, usable);
+        return new ContractGenerator(content, usable, ContractRules.Forces);
     }
 
     private static void Save(ContractBook book) =>

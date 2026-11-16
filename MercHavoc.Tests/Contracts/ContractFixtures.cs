@@ -33,7 +33,8 @@ internal static class ContractFixtures
                 { "id": "Obj_Ships", "label": "Destroy Ship", "required": false },
                 { "id": "Obj_Turrets", "label": "Destroy Turret", "required": true }
               ],
-              "difficulty": { "min": 2, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 4000
+              "difficulty": { "min": 2, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 4000,
+              "forces": ["haven-garrison", "industrial-waves", "industrial-patrol"]
             },
             {
               "id": "town-sweep", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town",

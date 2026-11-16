@@ -12,7 +12,7 @@ public class ContractsDocumentTests
     [Test]
     public void RoundTrip_KeepsBoardAcceptedStandingAndHistory()
     {
-        var accepted = ContractFixtures.Contract(600);
+        var accepted = ContractFixtures.Contract(600) with { Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) };
         var book = new ContractBook(-5, [ContractFixtures.Contract() with { Id = "c-2", Briefing = "Hit the gate." }], accepted,
             new Dictionary<string, int> { ["militia"] = 4 },
             [
@@ -41,6 +41,24 @@ public class ContractsDocumentTests
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book!.Board.Single().Should().BeEquivalentTo(ContractFixtures.Contract());
         read.Book.Board.Single().Briefing.Should().BeNull();
+    }
+
+    [Test]
+    public void Read_LoadsAVersion1DocumentAsContractsWithoutAForce()
+    {
+        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()],
+            ContractFixtures.Contract() with { Id = "c-2" }, new Dictionary<string, int>(), [])));
+        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
+        old["SchemaVersion"] = 1;
+        ((Newtonsoft.Json.Linq.JObject)old["Board"]![0]!).Remove("Force");
+        ((Newtonsoft.Json.Linq.JObject)old["Accepted"]!).Remove("Force");
+
+        var read = ContractsDocument.Read(old.ToString());
+
+        read.Failure.Should().Be(ContractsReadFailure.None);
+        read.Book!.Board.Single().Force.Should().BeNull();
+        read.Book.Accepted!.Force.Should().BeNull();
+        JsonConvert.SerializeObject(ContractsDocument.From(read.Book)).Should().Contain("\"SchemaVersion\":2");
     }
 
     [Test]

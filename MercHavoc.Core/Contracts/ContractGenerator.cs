@@ -7,20 +7,28 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     Generates contracts from templates, seeded: a template, then an employer that posts it and a target faction both
 ///     accept, difficulty, 2 to 3 of the template's objectives with at least one required, a time limit if the template
-///     has one, a salvage share, and pay scaled by difficulty and employer.
+///     has one, a salvage share, and pay scaled by difficulty and employer. A template that lists forces fields one of
+///     those of the target's faction, resolved for the contract's difficulty and objectives
+///     (<see cref="ForceContent.Resolve" />) from a sequence seeded by the contract's id, so the rest of the board doesn't
+///     depend on it; a force left with nothing to spawn gives none.
 /// </summary>
 public sealed class ContractGenerator
 {
     private readonly ContractContent _content;
+    private readonly ForceContent? _forces;
     private readonly IReadOnlyList<ContractTemplate> _templates;
 
-    /// <summary>Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates.</summary>
-    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates)
+    /// <summary>
+    ///     Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates, with the forces
+    ///     of <paramref name="forces" />; without force content, contracts field none.
+    /// </summary>
+    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates, ForceContent? forces = null)
     {
         if (templates.Count == 0)
             throw new ArgumentException("At least one template is needed", nameof(templates));
         _content = content;
         _templates = templates;
+        _forces = forces;
     }
 
     /// <summary>Generates <paramref name="count" /> contracts; the same seed gives the same contracts.</summary>
@@ -55,7 +63,19 @@ public sealed class ContractGenerator
 
         return new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, employer.StandingGain, employer.StandingLoss);
+            pay, bonus, salvage, employer.StandingGain, employer.StandingLoss, Force: PickForce(id, template, target, difficulty, objectives));
+    }
+
+    private ContractForce? PickForce(string id, ContractTemplate template, TargetFaction target, int difficulty, IReadOnlyList<ContractObjective> objectives)
+    {
+        if (_forces == null)
+            return null;
+        var candidates = template.Forces.Select(_forces.Force).Where(f => f != null && f.Faction == target.Id).Select(f => f!).ToList();
+        if (candidates.Count == 0)
+            return null;
+
+        var random = SeededRandom.From($"{id}/force");
+        return _forces.Resolve(random.Pick(candidates), difficulty, objectives.Select(o => o.Id).ToList(), random);
     }
 
     // One required objective, then others up to the count, kept in the template's order.

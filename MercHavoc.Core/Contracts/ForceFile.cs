@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>
+///     A parsed force content file: JSON with a <c>schemaVersion</c>, <c>lances</c> (unit groups of a faction) and
+///     <c>forces</c> (start spawns and reinforcements of lances). Comments are allowed and unknown fields are errors.
+///     References are checked against each other and against the contract content: lance factions, and the forces, their
+///     factions and the objectives they name for every template that lists them. Unit group names are checked by the game
+///     mode in a mission.
+/// </summary>
+public sealed class ForceFile
+{
+    /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    /// <summary>The <c>times</c> value of a reinforcement or respawn without end.</summary>
+    public const string Forever = "forever";
+
+    private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
+    private static readonly JsonSerializer Serializer = JsonSerializer.Create(Settings);
+
+    private ForceFile(ForceContent? content, IReadOnlyList<string> errors)
+    {
+        Content = content;
+        Errors = errors;
+    }
+
+    /// <summary>The content, or null if the file has problems.</summary>
+    public ForceContent? Content { get; }
+
+    /// <summary>Problems found in the file.</summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>Parses a force content file against <paramref name="contracts" />. Problems are reported in <see cref="Errors" />, never thrown.</summary>
+    public static ForceFile Parse(string json, ContractContent contracts)
+    {
+        FileDto? file;
+        try
+        {
+            file = JsonConvert.DeserializeObject<FileDto>(json, Settings);
+        }
+        catch (JsonException e)
+        {
+            return Failed($"Invalid force file: {e.Message}");
+        }
+
+        if (file == null)
+            return Failed("Invalid force file: it is empty");
+        if (file.SchemaVersion != CurrentSchemaVersion)
+            return Failed($"Unsupported force file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
+
+        var errors = new List<string>();
+        var lances = (file.Lances ?? []).Select(l => new Lance(l.Id, l.Faction, l.Groups ?? [])).ToList();
+        CheckIds("lance", lances.Select(l => l.Id), errors);
+        foreach (var lance in lances)
+        {
+            if (contracts.Faction(lance.Faction) == null)
+                errors.Add($"lance '{lance.Id}': unknown faction '{lance.Faction}'");
+            if (lance.Groups.Count == 0 || lance.Groups.Any(string.IsNullOrWhiteSpace))
+                errors.Add($"lance '{lance.Id}': needs unit group names");
+        }
+
+        var forces = (file.Forces ?? []).Select(f => ToForce(f, lances, errors)).ToList();
+        CheckIds("force", forces.Select(f => f.Id), errors);
+        foreach (var template in contracts.Templates)
+            errors.AddRange(Check(template, forces).Select(e => $"template '{template.Id}': {e}"));
+
+        return errors.Count > 0 ? new ForceFile(null, errors) : new ForceFile(new ForceContent(lances, forces), []);
+    }
+
+    private static ForceDefinition ToForce(ForceDto dto, IReadOnlyList<Lance> lances, List<string> errors)
+    {
+        var problems = new List<string>();
+        var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", problems)).ToList();
+        var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", problems)).ToList();
+        var spawns = start.Concat(reinforcements.Select(r => r.Spawn)).ToList();
+        if (spawns.Count == 0)
+            problems.Add("needs a start spawn or a reinforcement");
+
+        problems.AddRange(spawns.Select(s => s.Lance).Distinct().Where(id => lances.All(l => l.Id != id)).Select(id => $"unknown lance '{id}'"));
+        var factions = spawns.Select(s => lances.FirstOrDefault(l => l.Id == s.Lance)?.Faction).Where(f => f != null).Distinct().ToList();
+        if (factions.Count > 1)
+            problems.Add($"mixes the factions {string.Join(", ", factions)}");
+
+        errors.AddRange(problems.Select(p => $"force '{dto.Id}': {p}"));
+        return new ForceDefinition(dto.Id, factions.FirstOrDefault() ?? "", dto.Ambient, start, reinforcements);
+    }
+
+    private static SpawnDefinition ToSpawn(SpawnDto dto, string entry, List<string> problems)
+    {
+        var count = Count(dto.Count, entry, problems);
+        var at = Placement(dto.At, entry, problems);
+        var order = Order(dto.Order, entry, problems);
+        ForceRespawn? respawn = null;
+        if (dto.Respawn != null)
+        {
+            if (dto.Respawn.DelaySeconds < 0)
+                problems.Add($"{entry}: respawn.delaySeconds can't be negative");
+            respawn = new ForceRespawn(Times(dto.Respawn.Times, $"{entry}: respawn", problems), dto.Respawn.DelaySeconds);
+        }
+
+        return new SpawnDefinition(dto.Lance, count, at, order, respawn);
+    }
+
+    private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
+    {
+        var spawn = ToSpawn(dto, entry, problems);
+        var when = Trigger(dto.When, entry, problems);
+        var times = Times(dto.Times, entry, problems);
+        if (times != 1 && !when.Repeats)
+            problems.Add($"{entry}: when {Key(when.Kind)} can happen only once, so times must be 1");
+        if (dto.DelaySeconds < 0)
+            problems.Add($"{entry}: delaySeconds can't be negative");
+        return new ReinforcementDefinition(spawn, when, times, dto.DelaySeconds, string.IsNullOrWhiteSpace(dto.Notice) ? null : dto.Notice);
+    }
+
+    private static IntRange Count(JToken? token, string entry, List<string> problems)
+    {
+        IntRange count;
+        if (IsAbsent(token))
+            return new IntRange(1, 1);
+        if (token!.Type == JTokenType.Integer)
+            count = new IntRange(token.Value<int>(), token.Value<int>());
+        else if (token.Type == JTokenType.Object && ToObject<RangeDto>(token, entry, problems) is { } range)
+            count = new IntRange(range.Min, range.Max);
+        else
+        {
+            problems.Add($"{entry}: count must be a number or a range");
+            return new IntRange(1, 1);
+        }
+
+        if (count.Min < 0 || count.Max < Math.Max(1, count.Min))
+            problems.Add($"{entry}: count must be at least 1, or a range from at least 0 up to at least 1");
+        return count;
+    }
+
+    // 1 when absent; null for "forever".
+    private static int? Times(JToken? token, string entry, List<string> problems)
+    {
+        if (IsAbsent(token))
+            return 1;
+        if (token!.Type == JTokenType.Integer && token.Value<int>() >= 1)
+            return token.Value<int>();
+        if (token.Type == JTokenType.String && token.Value<string>() == Forever)
+            return null;
+        problems.Add($"{entry}: times must be at least 1 or \"{Forever}\"");
+        return 1;
+    }
+
+    private static ForcePlacement Placement(string? at, string entry, List<string> problems)
+    {
+        if (at == null)
+            return ForcePlacement.Sectors;
+        var parts = at.Split([':'], 2);
+        var target = parts.Length == 2 ? parts[1] : null;
+        ForcePlacementKind? kind = parts[0] switch
+        {
+            "sectors" => ForcePlacementKind.Sectors,
+            "waveArea" => ForcePlacementKind.WaveArea,
+            "nearObjective" => ForcePlacementKind.NearObjective,
+            "nearExtraction" => ForcePlacementKind.NearExtraction,
+            "nearPlayer" => ForcePlacementKind.NearPlayer,
+            "sector" => ForcePlacementKind.Sector,
+            _ => null
+        };
+        var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector;
+        if (kind == null || named != !string.IsNullOrEmpty(target))
+        {
+            problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer or sector:<name>");
+            return ForcePlacement.Sectors;
+        }
+
+        return new ForcePlacement(kind.Value, target);
+    }
+
+    private static ForceOrder Order(string? order, string entry, List<string> problems)
+    {
+        switch (order)
+        {
+            case null or "defend":
+                return ForceOrder.Defend;
+            case "reinforce":
+                return ForceOrder.Reinforce;
+            case "hunt":
+                return ForceOrder.Hunt;
+            default:
+                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce or hunt");
+                return ForceOrder.Defend;
+        }
+    }
+
+    private static ForceTrigger Trigger(WhenDto? when, string entry, List<string> problems)
+    {
+        var triggers = new List<(ForceTrigger Trigger, bool Valid)>();
+        if (when != null)
+        {
+            if (when.AfterSeconds is { } after)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.AfterSeconds, after), after >= 0));
+            if (when.EverySeconds is { } every)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.EverySeconds, every), every > 0));
+            if (when.ObjectiveCompleted is { } completed)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.ObjectiveCompleted, Objective: completed), completed != ""));
+            if (when.ObjectiveFailed is { } failed)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.ObjectiveFailed, Objective: failed), failed != ""));
+            if (when.ObjectiveGroup is { } group)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.ObjectiveGroup, group), group >= 1));
+            if (when.ExtractionAvailable is { } extraction)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.ExtractionAvailable), extraction));
+            if (when.NearExtraction is { } radius)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.NearExtraction, radius), radius > 0));
+            if (when.EnemiesAtMost is { } enemies)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.EnemiesAtMost, enemies), enemies >= 0));
+            if (when.ForceDestroyedPercent is { } destroyed)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.ForceDestroyedPercent, destroyed), destroyed is >= 1 and <= 100));
+            if (when.UnitHealthBelowPercent is { } health)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.UnitHealthBelowPercent, health), health is >= 1 and <= 100));
+            if (when.LancemateLost is { } lost)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.LancemateLost), lost));
+        }
+
+        if (triggers.Count != 1)
+        {
+            problems.Add($"{entry}: when needs exactly one of {string.Join(", ", Enum.GetValues(typeof(ForceTriggerKind)).Cast<ForceTriggerKind>().Select(Key))}");
+            return new ForceTrigger(ForceTriggerKind.AfterSeconds);
+        }
+
+        if (!triggers[0].Valid)
+            problems.Add($"{entry}: when {Key(triggers[0].Trigger.Kind)} has an invalid value");
+        return triggers[0].Trigger;
+    }
+
+    private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
+    {
+        foreach (var id in template.Forces)
+        {
+            var force = forces.FirstOrDefault(f => f.Id == id);
+            if (force == null)
+            {
+                yield return $"unknown force '{id}'";
+                continue;
+            }
+
+            if (!template.Targets.Contains(force.Faction))
+                yield return $"force '{id}' fields faction '{force.Faction}', which isn't one of its targets";
+            foreach (var objective in force.ObjectiveIds().Where(o => template.Objectives.All(t => t.Id != o)))
+                yield return $"force '{id}' names objective '{objective}', which it doesn't have";
+        }
+    }
+
+    private static T? ToObject<T>(JToken token, string entry, List<string> problems) where T : class
+    {
+        try
+        {
+            return token.ToObject<T>(Serializer);
+        }
+        catch (JsonException e)
+        {
+            problems.Add($"{entry}: {e.Message}");
+            return null;
+        }
+    }
+
+    private static bool IsAbsent(JToken? token) => token == null || token.Type == JTokenType.Null;
+
+    private static string Key(ForceTriggerKind kind) => char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString().Substring(1);
+
+    private static void CheckIds(string kind, IEnumerable<string> ids, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        foreach (var id in ids)
+        {
+            if (id == "")
+                errors.Add($"a {kind} has no id");
+            else if (!seen.Add(id))
+                errors.Add($"{kind} id '{id}' is used twice");
+        }
+    }
+
+    private static ForceFile Failed(string error) => new(null, [error]);
+
+    // The file's JSON shape. Field names match case-insensitively.
+    private sealed class FileDto
+    {
+        public int SchemaVersion { get; set; }
+        public List<LanceDto>? Lances { get; set; }
+        public List<ForceDto>? Forces { get; set; }
+    }
+
+    private sealed class LanceDto
+    {
+        public string Id { get; set; } = "";
+        public string Faction { get; set; } = "";
+        public List<string>? Groups { get; set; }
+    }
+
+    private sealed class ForceDto
+    {
+        public string Id { get; set; } = "";
+        public bool Ambient { get; set; }
+        public List<SpawnDto>? Start { get; set; }
+        public List<ReinforcementDto>? Reinforcements { get; set; }
+    }
+
+    private class SpawnDto
+    {
+        public string Lance { get; set; } = "";
+        public JToken? Count { get; set; }
+        public string? At { get; set; }
+        public string? Order { get; set; }
+        public RespawnDto? Respawn { get; set; }
+    }
+
+    private sealed class ReinforcementDto : SpawnDto
+    {
+        public WhenDto? When { get; set; }
+        public JToken? Times { get; set; }
+        public double DelaySeconds { get; set; }
+        public string? Notice { get; set; }
+    }
+
+    private sealed class RespawnDto
+    {
+        public JToken? Times { get; set; }
+        public double DelaySeconds { get; set; }
+    }
+
+    private sealed class RangeDto
+    {
+        public int Min { get; set; }
+        public int Max { get; set; }
+    }
+
+    private sealed class WhenDto
+    {
+        public double? AfterSeconds { get; set; }
+        public double? EverySeconds { get; set; }
+        public string? ObjectiveCompleted { get; set; }
+        public string? ObjectiveFailed { get; set; }
+        public int? ObjectiveGroup { get; set; }
+        public bool? ExtractionAvailable { get; set; }
+        public double? NearExtraction { get; set; }
+        public int? EnemiesAtMost { get; set; }
+        public int? ForceDestroyedPercent { get; set; }
+        public int? UnitHealthBelowPercent { get; set; }
+        public bool? LancemateLost { get; set; }
+    }
+}
