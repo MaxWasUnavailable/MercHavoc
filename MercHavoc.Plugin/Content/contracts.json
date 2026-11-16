@@ -8,7 +8,8 @@
 // mission when none of them is required, can't be more than 3. Kinds: "survive" with "seconds" to hold out once it is active, "reach"
 // with a "place" (sectors, sector:<name>, waveArea, nearObjective:<id>, nearExtraction) and a "radius" (default 30),
 // "destroy" with an optional "tag": it counts the units of the contract's force whose spawns have that "tag" in
-// forces.json (without one, the force's targets) and completes once every one fielded is destroyed; its template needs
+// forces.json (without one, the force's targets) and completes once every one fielded is destroyed, and fails once one
+// escapes (a convoy unit at its route's end); its template needs
 // "forces", one for each target faction, that field such units; and "recover" with the cargo's "place", a "deliverTo"
 // place (default nearExtraction), a "radius" around it (default 30) and a "deliverLabel", the HUD name once the cargo is
 // picked up; the "label" is also the pick-up prompt.
@@ -285,6 +286,16 @@
       ],
       "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
       "forces": ["industrial-foreman"]
+    },
+    {
+      "id": "convoy-intercept", "name": "Convoy intercept", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 5 }, "days": 2, "basePay": 4500,
+      "forces": ["industrial-convoy"]
     }
   ]
 }

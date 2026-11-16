@@ -21,6 +21,9 @@ public sealed class ForceFile
     /// <summary>The <c>times</c> value of a reinforcement or respawn without end.</summary>
     public const string Forever = "forever";
 
+    /// <summary>The largest speed factor of a convoy or escort spawn.</summary>
+    public const double MaxSpeed = 2;
+
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
     private static readonly JsonSerializer Serializer = JsonSerializer.Create(Settings);
 
@@ -78,9 +81,13 @@ public sealed class ForceFile
         var problems = new List<string>();
         var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", true, problems)).ToList();
         var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", problems)).ToList();
-        var spawns = start.Concat(reinforcements.Select(r => r.Spawn)).ToList();
+        var entries = start.Select((s, i) => (Entry: $"start {i + 1}", Spawn: s))
+            .Concat(reinforcements.Select((r, i) => (Entry: $"reinforcement {i + 1}", r.Spawn))).ToList();
+        var spawns = entries.Select(e => e.Spawn).ToList();
         if (spawns.Count == 0)
             problems.Add("needs a start spawn or a reinforcement");
+        if (spawns.All(s => s.Order != ForceOrder.Convoy))
+            problems.AddRange(entries.Where(e => e.Spawn.Order == ForceOrder.Escort).Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn in its force"));
 
         problems.AddRange(spawns.Select(s => s.Lance).Distinct().Where(id => lances.All(l => l.Id != id)).Select(id => $"unknown lance '{id}'"));
         var factions = spawns.Select(s => lances.FirstOrDefault(l => l.Id == s.Lance)?.Faction).Where(f => f != null).Distinct().ToList();
@@ -112,7 +119,14 @@ public sealed class ForceFile
             problems.Add($"{entry}: tag can't be empty");
         else if (dto.Tag != null && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't have a tag");
-        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag);
+        var column = order is ForceOrder.Convoy or ForceOrder.Escort;
+        if (column && dto.At != null)
+            problems.Add($"{entry}: a convoy or escort spawn enters at its route's start, so it has no at");
+        if (dto.Speed != null && !column)
+            problems.Add($"{entry}: speed is only for convoy and escort spawns");
+        else if (dto.Speed is <= 0 or > MaxSpeed)
+            problems.Add($"{entry}: speed must be above 0 and at most {MaxSpeed}");
+        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1);
     }
 
     private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
@@ -180,8 +194,12 @@ public sealed class ForceFile
                 return ForceOrder.Reinforce;
             case "hunt":
                 return ForceOrder.Hunt;
+            case "convoy":
+                return ForceOrder.Convoy;
+            case "escort":
+                return ForceOrder.Escort;
             default:
-                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce or hunt");
+                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy or escort");
                 return ForceOrder.Defend;
         }
     }
@@ -342,6 +360,7 @@ public sealed class ForceFile
         public bool? Target { get; set; }
         public string? Entry { get; set; }
         public string? Tag { get; set; }
+        public double? Speed { get; set; }
     }
 
     private sealed class ReinforcementDto : SpawnDto

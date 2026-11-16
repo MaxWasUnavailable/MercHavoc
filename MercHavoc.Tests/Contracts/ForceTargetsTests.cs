@@ -141,4 +141,18 @@ public class ForceTargetsTests
 
         targets.Tally("target-squad").Should().Be(new TargetTally(2, 0, 1));
     }
+
+    [Test]
+    public void Unfieldable_FailsTheTagAndTheTargetsOfTheSpawn_EvenWithUnitsInTheField()
+    {
+        var targets = new ForceTargets();
+        targets.Fielded(Marked, [30]);
+        targets.Fielded(Target, [10]);
+
+        targets.Unfieldable(Marked.Spawn with { Target = true });
+
+        targets.Tally("target-squad").Unfieldable.Should().BeTrue();
+        targets.Tally(null).Unfieldable.Should().BeTrue();
+        targets.GivenUp.Should().BeFalse();
+    }
 }

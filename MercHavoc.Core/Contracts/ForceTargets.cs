@@ -35,7 +35,7 @@ public sealed class ForceTargets
 
     /// <summary>
     ///     The tags of start spawns none of whose units was fielded and that no reinforcement carries, so their units can't
-    ///     be destroyed (<see cref="StartFielded" />).
+    ///     be destroyed (<see cref="StartFielded" />), and of spawns made <see cref="Unfieldable" />.
     /// </summary>
     public IReadOnlyCollection<string> UnfieldableTags => _unfieldableTags;
 
@@ -54,6 +54,19 @@ public sealed class ForceTargets
         _unfieldableTags.UnionWith(spawns.Where(s => s.Tag != null).Select(s => s.Tag!)
             .Where(tag => !_tagged.ContainsKey(tag) && !later.Any(s => s.Counts(tag))));
         return GivenUp;
+    }
+
+    /// <summary>
+    ///     Makes the units of <paramref name="spawn" /> unfieldable as the objectives counting them need them, such as a
+    ///     convoy that can't be routed: its tag, and the targets when it is a target, so destroy objectives counting them
+    ///     fail whatever is in the field.
+    /// </summary>
+    public void Unfieldable(ForceSpawn spawn)
+    {
+        if (spawn.Tag is { } tag)
+            _unfieldableTags.Add(tag);
+        if (spawn.Target)
+            _targetsUnfieldable = true;
     }
 
     /// <summary>Counts <paramref name="units" /> (unit ids) of <paramref name="copy" /> as targets and by tag where its spawn is.</summary>

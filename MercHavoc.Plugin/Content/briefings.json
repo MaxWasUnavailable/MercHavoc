@@ -67,7 +67,9 @@
         { "when": { "template": "city-gates" }, "text": "{target} holds the city gates at {map} with police-pattern units. Objectives: {objective}." },
         { "when": { "template": "signal-jam" }, "text": "{target} jammers at {map} are blinding the whole district. Knock them out." },
         { "when": { "template": "foreman-hit" }, "text": "A {target} foreman runs the works at {map}. Take it out; the client wants it quiet, so bring one squadmate at most." },
-        { "when": { "template": "foreman-hit" }, "text": "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad." }
+        { "when": { "template": "foreman-hit" }, "text": "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad." },
+        { "when": { "template": "convoy-intercept" }, "text": "A {target} crawler convoy is hauling cargo through {map} under heavy guard. Stop it before it gets clear." },
+        { "when": { "template": "convoy-intercept" }, "text": "{target} crawlers are moving cargo across {map}. If one reaches the far side, the job's blown." }
       ]
     },
     {

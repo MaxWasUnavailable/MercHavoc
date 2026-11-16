@@ -70,7 +70,19 @@ public enum ForceOrder
     Reinforce,
 
     /// <summary>Close on the player's unit.</summary>
-    Hunt
+    Hunt,
+
+    /// <summary>
+    ///     Drive the force's convoy route (<see cref="ConvoyRoute" />) from its start, firing on what they see on the way;
+    ///     a unit that reaches the route's end escapes (<see cref="ForceTargets.Escape" />).
+    /// </summary>
+    Convoy,
+
+    /// <summary>
+    ///     Keep station around the lead of the force's convoy (<see cref="EscortFormation" />), firing on what they see; close
+    ///     on the player's unit once no convoy unit is left in the field.
+    /// </summary>
+    Escort
 }
 
 /// <summary>How spawned groups enter the map.</summary>
@@ -108,6 +120,7 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 ///     A name the contract's destroy objectives (<see cref="ObjectiveKind.Destroy" />) count its units by, or null. A spawn
 ///     that respawns has none.
 /// </param>
+/// <param name="Speed">The factor on its units' speed, for <see cref="ForceOrder.Convoy" /> and <see cref="ForceOrder.Escort" />.</param>
 public sealed record ForceSpawn(
     string Lance,
     IReadOnlyList<string> Groups,
@@ -117,7 +130,8 @@ public sealed record ForceSpawn(
     ForceRespawn? Respawn = null,
     bool Target = false,
     ForceEntry Entry = ForceEntry.Ground,
-    string? Tag = null)
+    string? Tag = null,
+    double Speed = 1)
 {
     /// <summary>True when it respawns without end.</summary>
     [JsonIgnore]

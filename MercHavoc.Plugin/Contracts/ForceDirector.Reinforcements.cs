@@ -24,7 +24,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         <see cref="MissionOverride" /> wrote onto the mission), the extraction open while
 ///         <see cref="MissionHandler._exitObject" /> is active (also while a group's temporary extraction runs), the
 ///         player's unit (<see cref="PlayerUnit" />) and its <see cref="HealthHandler" />, every living enemy
-///         unit (<see cref="EnemyUnits" />), the force's units and the deployed lancemates. Triggers on
+///         unit (<see cref="EnemyUnits" />), the force's units (escaped convoy units not counted as destroyed) and the
+///         deployed lancemates. Triggers on
 ///         an objective group the contract doesn't have are dropped with a warning. Each reinforcement due fields its
 ///         copies like <see cref="Spawn" /> and shows its notice (<see cref="HudNotices" />).
 ///     </para>
@@ -99,6 +100,7 @@ internal sealed partial class ForceDirector
                 Hunt();
             }
 
+            Steer(now);
             HideMarkers(now);
         }
 
@@ -137,7 +139,7 @@ internal sealed partial class ForceDirector
                 ExtractionDistance = open && player is { } position ? Vector2.Distance(position, exit!.transform.position) : null,
                 Enemies = EnemyUnits.Living().Count(),
                 ForceFielded = _fieldedUnits,
-                ForceDestroyed = _fieldedUnits - Units().Count,
+                ForceDestroyed = _fieldedUnits - Units().Count - _escaped,
                 HealthPercent = health == null || health._maxHealth <= 0 ? null : health._currentHealth * 100.0 / health._maxHealth,
                 LancematesLost = lancemates.Count(a => a.IsDestroyed),
                 LancematesAlive = lancemates.Count(a => !a.IsDestroyed && !a.IsStoodDown)
@@ -193,12 +195,13 @@ internal sealed partial class ForceDirector
             }
         }
 
-        // Sends the units of the hunting copies' living groups to points around the player's unit.
+        // Sends the units of the hunting copies' living groups, and of the escorts once their convoy is gone, to points
+        // around the player's unit.
         private void Hunt()
         {
             if (PlayerUnit.Position() is not { } target)
                 return;
-            foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt))
+            foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt || c.Spawn.Order == ForceOrder.Escort && ConvoyGone))
             foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
             foreach (var unit in group.GetComponentsInChildren<Unit>().Where(u => u._unitPosition != null))
                 unit.SetTargetPosition(target + Random.insideUnitCircle * HuntSpread);

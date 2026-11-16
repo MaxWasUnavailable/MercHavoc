@@ -110,7 +110,8 @@ internal static class MapEnemies
     }
 
     /// <summary>
-    ///     Takes <paramref name="units" /> off the map without their death, for testing: a core is deactivated, a vehicle
+    ///     Takes <paramref name="units" /> off the map without their death, for testing and for escaping convoy units
+    ///     (<see cref="ForceDirector" />): a core is deactivated, a vehicle
     ///     destroyed. Returns their names.
     /// </summary>
     public static IReadOnlyList<string> Remove(IEnumerable<EnemyUnit> units)

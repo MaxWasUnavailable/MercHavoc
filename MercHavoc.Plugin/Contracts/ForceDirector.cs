@@ -30,14 +30,15 @@ namespace MercHavoc.Plugin.Contracts;
 ///         past its player-distance switch, the site picked by <see cref="SpawnSites" />) and is handed to a sector
 ///         (<see cref="AICommandSector.AssignUnitGroup" />), which sends it to a defend point, as the game does with its
 ///         own groups. <see cref="ForceOrder.Defend" /> groups are <see cref="UnitGroupType.Defense" />, which sectors
-///         keep; <see cref="ForceOrder.Reinforce" /> and <see cref="ForceOrder.Hunt" /> groups are
-///         <see cref="UnitGroupType.Attack" />, which sectors move to the sectors the player is in. A spawn that enters by
-///         drop pod (<see cref="ForceEntry.Pod" />) spawns its groups where its pod lands once it opens.
+///         keep; the other orders' groups are <see cref="UnitGroupType.Attack" />, which sectors move to the sectors the
+///         player is in. Convoy and escort copies spawn at their route's start and steer themselves (the convoy part). A
+///         spawn that enters by drop pod (<see cref="ForceEntry.Pod" />) spawns its groups where its pod lands once it opens.
 ///     </para>
 ///     <para>
 ///         A copy is destroyed once none of its groups has a living unit (<see cref="EnemyUnits.In" />: a
 ///         <see cref="CoreComponent" /> or an enemy-side AI vehicle); its respawn, if it has one, comes after the delay while
-///         the mission is played. <see cref="Spawn" /> fields further copies, for reinforcements.
+///         the mission is played. A copy whose units escaped (the convoy part) leaves the field for good instead.
+///         <see cref="Spawn" /> fields further copies, for reinforcements.
 ///     </para>
 ///     <para>
 ///         The units of copies of target spawns (<see cref="ForceSpawn.Target" />) and of tagged spawns
@@ -300,8 +301,15 @@ internal sealed partial class ForceDirector : MonoBehaviour
             var time = Time.timeSinceLevelLoad;
             foreach (var copy in Roster.Alive.ToList().Where(c => !Landing(c.Id) && Destroyed(c.Id)))
             {
-                Roster.Destroyed(copy.Id, time);
                 _groups.Remove(copy.Id);
+                if (EscapedOf(copy.Id) is var escaped and > 0)
+                {
+                    Roster.Withdraw(copy.Id);
+                    _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} left the field, {escaped} unit(s) escaped");
+                    continue;
+                }
+
+                Roster.Destroyed(copy.Id, time);
                 _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} destroyed" +
                              (copy.CanRespawn ? $", respawning in {copy.Spawn.Respawn!.DelaySeconds:0.#}s" : ""));
             }
@@ -314,7 +322,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // coming down.
         public int SpawnCopy(ForceCopy copy)
         {
-            var site = Site(copy.Spawn.At);
+            var site = InColumn(copy.Spawn.Order) ? RouteStart() : Site(copy.Spawn.At);
             if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site) is { } dropping)
                 return dropping;
             return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true));
@@ -336,6 +344,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
             _groups[copy.Id] = spawned;
             TrackTargets(copy, spawned);
+            FormColumn(copy, spawned);
             CopySpawned(spawned, site!);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
@@ -386,6 +395,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 $"  #{c.Id} '{c.Spawn.Lance}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Lance}' respawns at {p.At:0}s"));
             lines.AddRange(Landings().Select(l => $"  {l}"));
+            lines.AddRange(ConvoyStatus());
             lines.AddRange(ScheduleStatus());
             return string.Join("\n", lines);
         }
@@ -466,12 +476,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors.
         private Site? Site(ForcePlacement at)
         {
-            var command = Object.FindAnyObjectByType<AICommand>();
-            var sectors = command == null ? [] : command._sectors.Where(s => s != null).ToList();
-            var sectorSites = sectors.SelectMany(s => s._sectorSpawnPoints.Where(p => p != null).Select(p => new Site(p, s, s.GetInstanceID(), $"sector '{s.name}'"))).ToList();
-            var waveSites = Object.FindObjectsByType<WaveSpawnArea>(FindObjectsSortMode.None)
-                .SelectMany(a => a._spawnPoints.Where(p => p != null).Select(p => new Site(p, WaveSector(a, p, sectors), a.GetInstanceID(), $"wave area '{a.name}'", a)))
-                .ToList();
+            var (sectorSites, waveSites) = Sites();
 
             var playerPosition = PlayerUnit.Position() is { } player ? ToVector(player) : new Numerics.Vector2(float.MaxValue, float.MaxValue);
             Site? Nearest(IReadOnlyList<Site> sites, Vector3? anchor, string what)

@@ -1,12 +1,15 @@
 // Enemy forces contracts can field instead of the map's own spawning, with examples of each kind: a finite garrison
-// with reinforcements on mission events, endless waves, a respawning and refilling holdout, and an ambient ambush.
+// with reinforcements on mission events, endless waves, a respawning and refilling holdout, a target squad, a convoy with
+// escorts, and an ambient ambush.
 // A lance is unit groups of one faction ("groups" are the game's UnitGroupData asset names, as `dump-enemies` lists
 // them; a force with a group the mission scene doesn't load falls back to the map's own spawning). A force spawns
 // copies of its lances at the start and as reinforcements. A template lists the forces its contracts can field
 // ("forces" in contracts.json); a contract fields one of those of its target's faction.
 // Spawn fields: "lance", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>; default sectors), "order"
-// (defend, reinforce, hunt; default defend), "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once
+// (defend, reinforce, hunt, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
+// convoy's lead and hunt once the convoy is gone; default defend; convoy and escort spawns enter at the route's start, so
+// they take no "at", and take a "speed" factor, above 0 and at most 2), "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once
 // all of its units are destroyed), "target" (its units count for the contract's elimination objectives; default true
 // for a start spawn without "respawn", false otherwise; a spawn with "respawn" can't be a target), "tag" (a name the
 // contract's destroy objectives count its units by; a spawn with "respawn" can't have one) and "entry" (ground: at a
@@ -27,7 +30,9 @@
     { "id": "industrial-workcrew", "faction": "hive-industrial", "groups": ["Industrial_Defense_Lifter", "Industrial_Defense_Rivet"] },
     { "id": "industrial-raiders", "faction": "hive-industrial", "groups": ["Industrial_Reinforcement_Swarf", "Industrial_Reinforcement_Rivet"] },
     { "id": "industrial-heavy", "faction": "hive-industrial", "groups": ["Industrial_Reinforcement_Scavenger"] },
-    { "id": "industrial-foreman-squad", "faction": "hive-industrial", "groups": ["Industrial_Defense_Bastion"] }
+    { "id": "industrial-foreman-squad", "faction": "hive-industrial", "groups": ["Industrial_Defense_Bastion"] },
+    { "id": "industrial-crawler-convoy", "faction": "hive-industrial", "groups": ["Industrial_Defense_Anchor_Small"] },
+    { "id": "industrial-convoy-guard", "faction": "hive-industrial", "groups": ["Industrial_Defense_Bastion"] }
   ],
   "forces": [
     {
@@ -66,6 +71,16 @@
       ],
       "reinforcements": [
         { "lance": "industrial-raiders", "when": { "objectiveCompleted": "foreman" }, "order": "hunt", "delaySeconds": 10, "notice": "The foreman's crew wants payback." }
+      ]
+    },
+    {
+      "id": "industrial-convoy",
+      "start": [
+        { "lance": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy" },
+        { "lance": "industrial-convoy-guard", "count": { "min": 1, "max": 3 }, "order": "escort", "tag": "convoy-guard" }
+      ],
+      "reinforcements": [
+        { "lance": "industrial-raiders", "when": { "forceDestroyedPercent": 25 }, "at": "waveArea", "order": "hunt", "notice": "The convoy calls for help." }
       ]
     },
     {

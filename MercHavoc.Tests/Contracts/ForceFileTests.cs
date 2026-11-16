@@ -153,6 +153,39 @@ public class ForceFileTests
         file.Content!.Force("haven-garrison")!.Start[0].Tag.Should().Be("target-squad");
     }
 
+    [Test]
+    public void Parse_ReadsConvoyAndEscortOrdersWithTheirSpeed()
+    {
+        var json = ForceFixtures.Json
+            .Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 1, \"max\": 4 }, \"order\": \"convoy\", \"speed\": 0.8")
+            .Replace("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"order\": \"escort\", \"speed\": 2");
+
+        var file = ForceFixtures.Parse(json);
+
+        file.Errors.Should().BeEmpty();
+        var garrison = file.Content!.Force("haven-garrison")!;
+        garrison.Start[0].Should().BeEquivalentTo(new { Order = ForceOrder.Convoy, Speed = 0.8 });
+        garrison.Reinforcements[1].Spawn.Should().BeEquivalentTo(new { Order = ForceOrder.Escort, Speed = 2.0 });
+        garrison.Reinforcements[0].Spawn.Speed.Should().Be(1);
+        file.Content.Resolve(garrison, 1, ["Obj_Radar"], SeededRandom.From("x"))!.Start[0].Speed.Should().Be(0.8);
+    }
+
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"at\": \"waveArea\"", "start 1: a convoy or escort spawn enters at its route's start, so it has no at")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"speed\": 0", "start 1: speed must be above 0 and at most 2")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"hunt\"", "reinforcement 2: an escort spawn needs a convoy spawn in its force")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"hunt\", \"speed\": 1.2", "reinforcement 2: speed is only for convoy and escort spawns")]
+    public void Parse_ChecksConvoyAndEscortSpawns(string from, string to, string error)
+    {
+        var json = ForceFixtures.Json
+            .Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 1, \"max\": 4 }, \"order\": \"convoy\"")
+            .Replace("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"order\": \"escort\"");
+
+        var file = ForceFixtures.Parse(json.Replace(from, to));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Contain($"force 'haven-garrison': {error}");
+    }
+
     [TestCase("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }", "", "",
         "template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' has no spawn tagged 'target-squad'")]
     [TestCase("", "", "\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": 1, \"target\": false",

@@ -25,12 +25,13 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] [ground|pod] | kill [units] | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's unit groups against the loaded scene, fields copies " +
         "of a lance through the force director, destroys the force's units (all, or a number) through their essential " +
-        "components or health, gives a board contract a force or adds a reinforcement to it (merc mode only).";
+        "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
+        "reinforcement to it (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -49,6 +50,8 @@ internal sealed class ForceCommand : ICommand
                     return Spawn(args);
                 case "kill":
                     return Kill(args.Count > 1 ? Number(args[1]) : int.MaxValue);
+                case "escape":
+                    return $"{ForceDirector.EscapeConvoy()} convoy unit(s) escaped";
                 case "attach":
                     return Attach(args);
                 case "reinforce":
