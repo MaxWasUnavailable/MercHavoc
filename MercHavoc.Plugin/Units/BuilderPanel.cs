@@ -75,6 +75,24 @@ internal static class BuilderPanel
         HiddenLaunchButtons.Clear();
     }
 
+    /// <summary>Whether the builder panel's content is shown.</summary>
+    public static bool IsOpen()
+    {
+        var panel = Object.FindAnyObjectByType<VehicleBuilderPanel>();
+        return panel != null && panel._content != null && panel._content.activeInHierarchy;
+    }
+
+    /// <summary>
+    ///     What happens when the builder closes, by its Close button or by Escape/Back: shows the launch buttons
+    ///     <see cref="Open" /> hid and refits the selected unit with what was fitted.
+    /// </summary>
+    public static void OnClosed()
+    {
+        ShowLaunchButtons();
+        if (MercMode.State.IsActive && ActiveOutfit.Company != null)
+            UnitBay.CommitSafely();
+    }
+
     /// <summary>
     ///     Selects <paramref name="vehicle" /> through the builder's chassis selection, which rebuilds its slot cards and
     ///     lists from the active loadout, and recomputes its stats, which the game only does for a different chassis.

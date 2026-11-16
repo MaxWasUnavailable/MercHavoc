@@ -13,12 +13,12 @@ internal sealed class UiCommand : ICommand
 {
     public string Name => "ui";
 
-    public string Usage => "list [text] | click <index> | graphics [text] | fonts";
+    public string Usage => "list [text] | click <index> | escape | back | graphics [text] | fonts";
 
     public string Description =>
         "Lists the active, interactable UI buttons and toggles in hierarchy order (index, path, label; toggles marked [on] or [off]), " +
         "optionally those whose line contains <text>, or clicks the one with that index: a button through its onClick event, " +
-        "a toggle by switching it on. 'graphics' lists the active texts and images instead (path, screen rect, " +
+        "a toggle by switching it on. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts.";
 
@@ -42,6 +42,13 @@ internal sealed class UiCommand : ICommand
                 return graphics.Count == 0 ? "No texts or images" : string.Join("\n", graphics);
             case "fonts":
                 return string.Join("\n", Fonts());
+            case "escape":
+            case "back":
+                var navigation = Object.FindAnyObjectByType<PanelNavigation>();
+                if (navigation == null)
+                    throw new CommandException("The scene has no panel navigation");
+                navigation.ClosePanel(args[0].ToLowerInvariant() == "escape");
+                return $"Sent {args[0].ToLowerInvariant()} to the panel navigation";
             case "click":
                 if (args.Count < 2 || !int.TryParse(args[1], out var index) || index < 0 || index >= controls.Count)
                     throw new CommandException($"Usage: {Name} click <0..{controls.Count - 1}>");

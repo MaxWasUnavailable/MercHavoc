@@ -1,6 +1,5 @@
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
@@ -16,8 +15,6 @@ internal static class VehicleBuilderPanelPatch
     [HarmonyPostfix]
     private static void ClosePanelPostfix()
     {
-        BuilderPanel.ShowLaunchButtons();
-        if (MercMode.State.IsActive && ActiveOutfit.Company != null)
-            UnitBay.CommitSafely();
+        BuilderPanel.OnClosed();
     }
 }
