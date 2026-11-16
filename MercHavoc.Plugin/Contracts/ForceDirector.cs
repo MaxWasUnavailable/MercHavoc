@@ -73,6 +73,9 @@ internal sealed partial class ForceDirector : MonoBehaviour
     // Seconds between checks for destroyed copies.
     private const float CheckInterval = 1f;
 
+    // What objectives counting the force read when it can't field what they count.
+    private static readonly TargetTally Unfieldable = new(0, 0, Unfieldable: true);
+
     private static ILogger _logger = null!;
     private static Field? _field;
 
@@ -93,19 +96,19 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
     /// <summary>
     ///     The units of the running contract's force that a destroy objective of <paramref name="tag" /> counts
-    ///     (<see cref="ForceTargets.Tally" />): unfieldable when the force falls back to the map's own spawning or has no
-    ///     such spawn; null when no force is being fielded (none was, or it stopped after a failure), so the objective
-    ///     keeps its last count, and until the force is planned in the mission scene.
+    ///     (<see cref="ForceTargets.Tally" />): unfieldable when no force is being fielded (none, the feature off, or it
+    ///     stopped after an error), when it falls back to the map's own spawning or has no such spawn; null until the force
+    ///     is planned in the mission scene.
     /// </summary>
     public static TargetTally? Tally(string? tag)
     {
         if (_field == null)
-            return null;
+            return Unfieldable;
         return _field.PlanInScene() switch
         {
             null => null,
-            { Mode: ForceMode.MapSpawning } => new TargetTally(0, 0, Unfieldable: true),
-            _ => _field.Force.Fields(tag) ? _field.Targets.Tally(tag) : new TargetTally(0, 0, Unfieldable: true)
+            { Mode: ForceMode.MapSpawning } => Unfieldable,
+            _ => _field.Force.Fields(tag) ? _field.Targets.Tally(tag) : Unfieldable
         };
     }
 
@@ -117,13 +120,12 @@ internal sealed partial class ForceDirector : MonoBehaviour
     /// </summary>
     public static TargetTally? Fielding()
     {
-        var unfieldable = new TargetTally(0, 0, Unfieldable: true);
         if (_field == null)
-            return unfieldable;
+            return Unfieldable;
         return _field.PlanInScene() switch
         {
             null => null,
-            { Mode: ForceMode.MapSpawning } => unfieldable,
+            { Mode: ForceMode.MapSpawning } => Unfieldable,
             _ when !_field.Started => new TargetTally(0, 0),
             _ => new TargetTally(_field.FieldedUnits, _field.FieldedUnits - _field.Units().Count,
                 Unfieldable: _field.FieldedUnits == 0 && Ongoing().Count == 0)

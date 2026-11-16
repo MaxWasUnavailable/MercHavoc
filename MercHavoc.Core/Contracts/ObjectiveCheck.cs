@@ -43,7 +43,10 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
 /// <param name="Fielded">The units fielded so far.</param>
 /// <param name="Destroyed">The units destroyed so far.</param>
 /// <param name="Escaped">The units that got away so far.</param>
-/// <param name="Unfieldable">True when none of the units was fielded and none can be any more, so they can't be destroyed.</param>
+/// <param name="Unfieldable">
+///     True when the units can't be counted any more: none was fielded and none can be, a spawn that fields them failed
+///     (<see cref="ForceTargets.Unfieldable" />), or the force stopped being fielded after an error.
+/// </param>
 public readonly record struct TargetTally(int Fielded, int Destroyed, int Escaped = 0, bool Unfieldable = false);
 
 /// <summary>Where an objective the game mode added stands.</summary>
@@ -143,7 +146,7 @@ public abstract class ObjectiveCheck
     }
 
     // Counts the units destroyed of those fielded; completes once every fielded unit is destroyed, and fails once one
-    // escapes or when none can be fielded.
+    // escapes or once they can't be fielded any more, keeping the count it had.
     private sealed class DestroyCheck(string label) : ObjectiveCheck(label)
     {
         public override string Label => BaseLabel;
@@ -152,9 +155,11 @@ public abstract class ObjectiveCheck
         {
             if (input.Targets is not { } targets)
                 return ObjectiveCheckState.Active;
+            if (targets.Unfieldable)
+                return ObjectiveCheckState.Failed;
             Progress = targets.Destroyed;
             Quota = targets.Fielded;
-            if (targets.Escaped > 0 || targets.Unfieldable)
+            if (targets.Escaped > 0)
                 return ObjectiveCheckState.Failed;
             return targets.Fielded > 0 && targets.Destroyed >= targets.Fielded ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
         }

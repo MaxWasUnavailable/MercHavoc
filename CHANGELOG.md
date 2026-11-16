@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In every contract, the enemy units the map places itself (active at load, or in the contract mission's own objects) are removed as the mission loads, before anything spawns, so units of another faction than the contract's target appear only as objective targets; the targets of the contract's objectives stay, with a warning in the log for each one of another faction. `merc-mission enemies` lists the enemy units alive with their position as force, objective target, left or from a map spawner.
 - The merc-mode status bar is part of the game menu's header, in the game's font, beside the tab toggles: the outfit, the date, the funds, the next upkeep with a countdown and the next job when it comes first, each a value over a caption. The funds are green when they cover the next two upkeeps, orange when they cover only the next and red when they don't (the upkeep turns red with them), and a countdown of three days or less is orange. The fields shrink or drop the job and outfit name rather than run into the toggles. `dump-state` shows `status-bar` with each field's value, caption and tones.
 - Merc mode has no "Title screen" button in the game menu: the game's escape menu leads back to the title screen. The ended-outfit window keeps its own.
+- A destroy objective fails, with an error and the count it had, when the contract's force stops being fielded after an error, as a protect objective until cleared does; a required one fails the mission.
 
 ## [0.2.0] - 2026-11-16
 

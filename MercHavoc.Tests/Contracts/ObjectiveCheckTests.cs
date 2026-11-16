@@ -204,6 +204,19 @@ public class ObjectiveCheckTests
     }
 
     [Test]
+    public void Destroy_StaysActiveWhileTheForceRuns_AndFailsWithItsCountOnceTheForceStops()
+    {
+        var check = Destroy();
+
+        check.Update(Tally(new TargetTally(2, 1)));
+        check.Update(Tally(new TargetTally(2, 1)));
+        check.State.Should().Be(ObjectiveCheckState.Active);
+
+        check.Update(Tally(new TargetTally(0, 0, Unfieldable: true)));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Failed, Progress = 1, Quota = 2 });
+    }
+
+    [Test]
     public void PickPlace_IsSeededAndKeepsAwayFromThePlayersUnit()
     {
         Vector2[] places = [new(0, 0), new(500, 0), new(0, 600), new(-700, 0)];
