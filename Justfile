@@ -35,3 +35,7 @@ cmd line:
 # Show the session lock and whether the game is running
 game-status:
     pwsh tools/game.ps1 status
+
+# Cut a release on a clean main: tests, version stamps, commit, tag and artifacts/MercHavoc-<version>.zip (-DryRun changes nothing)
+release version *flags:
+    pwsh tools/release.ps1 -Version {{version}} {{flags}}

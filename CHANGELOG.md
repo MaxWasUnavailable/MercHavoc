@@ -41,6 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release notes for each version, opened by clicking the MercHavoc version in the menus.
 - Shared MercHavoc.Common plugin with per-feature Harmony patching and a startup self-check that disables only the features whose game members are missing.
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
-- Unit-test project for the domain model, and tooling for decompiling the game and launching it for in-game checks.
+- Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
 [Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/commits/main

@@ -1,0 +1,53 @@
+# Release checklist
+
+Every concluded epic ends in a release: its own version, changelog section, tag and package. Main stays playable between releases.
+
+## Version
+The one MercHavoc version is `<Version>` in `Directory.Build.props`. Every plugin's `MyPluginInfo.PLUGIN_VERSION` (BepInEx's `Loading [MercHavoc x.y.z]` lines, the game mode's `Loading MercHavoc vx.y.z`, the menu version line) and every assembly version come from it. Between releases it holds the version in development, and the newest entry of `MercHavoc.Plugin/Content/release-notes.json` carries the same version with `"date": "unreleased"`; a unit test keeps the two in step. When the first player-facing change of the next version lands, raise `<Version>` and add the release notes entry together.
+
+## Before the release
+1. `main` holds everything for the release and the working tree is clean.
+2. `CHANGELOG.md` has the release's entries under `## [Unreleased]`.
+3. The newest `release-notes.json` entry is unreleased and holds the player notes. The release script sets its version and date.
+4. Tests are green: `just test`.
+
+## In-game smoke run
+On `main`, in merc mode, through `tools/game.ps1` (it deploys the build, DevTools included, and holds the game lock):
+
+1. Record the vanilla save hashes with the game stopped:
+   ```
+   $save1 = "$env:USERPROFILE\AppData\LocalLow\MidDevelopment\MechHavoc\Saves\Save1"
+   function Get-Save1Hashes { Get-ChildItem $save1 -File -Recurse | Get-FileHash | ForEach-Object { "$($_.Hash) $($_.Path)" } }
+   $before = Get-Save1Hashes
+   ```
+2. `just game-start release`.
+3. From the title screen's Mercenaries entry, found an outfit, buy a unit on the Hub's Market and fit it in the Unit Bay.
+4. Accept a contract on the Strategic Map and run it to the after-action report; confirm the report.
+5. Return to the title screen through the game menu's Title screen button (the outfit is saved after every completed action) and continue the outfit from the Mercenaries entry: the date, Scrip, units and fits are as they were.
+6. `just game-stop release`; `Compare-Object $before (Get-Save1Hashes)` prints nothing.
+7. In `<game>\BepInEx\LogOutput.log`: no errors from a MercHavoc source, and each `Self-check on game build ...` line (Allies, Damage, the game mode, DevTools) ends in `0 missing`.
+
+The debug channel's `merc` and `gui` commands can drive steps 3 to 5 (`just cmd "help"`).
+
+## Release
+1. `just release x.y.z -DryRun`: shows every step, runs the tests and builds `artifacts/MercHavoc-x.y.z.zip` without changing, committing or tagging anything. The dry run also works off `main` and only warns there.
+2. `just release x.y.z`, which in order:
+   - refuses unless it is on a clean `main`, the tag `vx.y.z` is new and `x.y.z` is newer than the latest release;
+   - runs the tests;
+   - sets `<Version>` to `x.y.z`, turns `## [Unreleased]` into `## [x.y.z] - <date>` under a fresh empty Unreleased section (with the comparison links), and dates the newest release notes entry;
+   - builds Release without deploying and writes `artifacts/MercHavoc-x.y.z.zip`, then checks its layout; a failure here restores the stamped files;
+   - commits `Release x.y.z` and creates the annotated tag `vx.y.z`.
+
+   Nothing is pushed.
+
+## The package
+`artifacts/MercHavoc-x.y.z.zip` extracts into the game folder (BepInEx 5 installed):
+
+```
+BepInEx/plugins/MaxWasUnavailable.MercHavoc.Common/
+BepInEx/plugins/MaxWasUnavailable.MercHavoc.Allies/
+BepInEx/plugins/MaxWasUnavailable.MercHavoc.Damage/    (with Damage.Core and the section content files)
+BepInEx/plugins/MaxWasUnavailable.MercHavoc/           (with Core and the game mode's content files)
+```
+
+Each folder also holds `README.md`, `CHANGELOG.md` and `LICENSE`. DevTools is a developer plugin and is not packaged; the player plugins need nothing from it (merc-mode Steam stats are guarded by the game mode itself).

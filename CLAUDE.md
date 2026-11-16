@@ -33,7 +33,9 @@ dotnet build -p:DeployToGame=false   # build without touching the game folder
 pwsh tools/game.ps1 start|stop|status -Owner <name>   # locked deploy + launch for in-game checks
 dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
+just release x.y.z [-DryRun]      # tests, version stamps, commit, tag vx.y.z, artifacts/MercHavoc-x.y.z.zip; clean main only; checklist in docs/release.md
 ```
+The version lives only in `Directory.Build.props` (`<Version>`); the newest `release-notes.json` entry must match it.
 Debug channel (while the game runs): append command lines to `<game>\BepInEx\config\MercHavoc\commands.txt`; results go to `responses.txt` next to it and the BepInEx log, screenshots to `screenshots\`. `help` lists the commands. A new command is a class implementing `ICommand` in a plugin that calls `CommandRegistry.RegisterAll`. Commands in one batch run in the same frame, so send `screenshot` after a `goto` in a later write. `gui list` / `gui click <label> [n]` press the merc-mode IMGUI buttons (status bar, ended-outfit window, picker, squad order panel); `merc tab <map|hub|bay> [<sub-page>]` shows a menu tab, `ui list` / `ui click <label> [n]` press UGUI buttons and toggles (the game's and the native merc tabs'), `ui scroll` moves a scroll view, `ui tree <path>` dumps a hierarchy.
 DevTools suppresses the game's Steam stat increments (config `[Steam] SuppressStats`, default on; `dump-state` shows `steam-stats-suppressed`) and keeps the game running while unfocused (`[Session] RunInBackground`, default on; otherwise scene loads stall). Content dumps need a scene: items and vehicles from `MainGameMenu`, enemies from any mission scene.
 Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%\AppData\LocalLow\MidDevelopment\MechHavoc\`; the BepInEx log is `<game>\BepInEx\LogOutput.log`.
