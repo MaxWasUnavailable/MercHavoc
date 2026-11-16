@@ -12,7 +12,8 @@ namespace MercHavoc.Plugin.GameMode;
 /// <summary>
 ///     The outfit being played and its company. The company is saved into the outfit's slot when the game saves its own
 ///     documents (entering and leaving a mission, see <see cref="CompanyAutosave" />), on returning to the title screen,
-///     and as soon as the outfit goes bankrupt.
+///     and right after every action that changes it outside a mission: waiting, refits and repairs here, and the actions
+///     of <c>OutfitMarket</c>, <c>UnitBay</c>, <c>UnitRepairs</c> and <c>OutfitDebrief</c>.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class ActiveOutfit
@@ -78,7 +79,10 @@ internal static class ActiveOutfit
         }
     }
 
-    /// <summary>Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way.</summary>
+    /// <summary>
+    ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way,
+    ///     and saves the company.
+    /// </summary>
     public static CalendarAdvance Wait(int days)
     {
         var company = RunningCompany();
@@ -87,46 +91,58 @@ internal static class ActiveOutfit
 
         var advance = company.Advance(days, Upkeep());
         Report(advance);
+        Save();
         return advance;
     }
 
-    /// <summary>Lets days pass until the next event on the outfit's timeline and resolves that day's events.</summary>
+    /// <summary>Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company.</summary>
     public static CalendarAdvance WaitUntilNextEvent()
     {
         var advance = RunningCompany().WaitUntilNextEvent(Upkeep());
         Report(advance);
+        Save();
         return advance;
     }
 
     /// <summary>
     ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />, charging Scrip and scheduling the
-    ///     refit as a job; a refused refit changes nothing (see <see cref="RefitOutcome.Refusal" />).
+    ///     refit as a job, and saves the company if the unit's loadout changed; a refused refit changes nothing (see
+    ///     <see cref="RefitOutcome.Refusal" />).
     /// </summary>
     public static RefitOutcome Refit(int unitId, UnitLoadout loadout)
     {
         var company = RunningCompany();
         var refit = EconomyRates.Refit ?? throw new InvalidOperationException(RatesUnavailable);
         var bay = EconomyRates.Bay ?? throw new InvalidOperationException(RatesUnavailable);
-        return company.Refit(unitId, loadout, refit, bay);
+        var before = company.Unit(unitId).Loadout;
+        var outcome = company.Refit(unitId, loadout, refit, bay);
+        if (outcome.Succeeded && !outcome.Unit.Loadout.SameAs(before))
+            Save();
+        return outcome;
     }
 
     /// <summary>
-    ///     Repairs the unit <paramref name="unitId" />, charging Scrip and scheduling the repair as a job; a refused
-    ///     repair changes nothing (see <see cref="RepairOutcome.Refusal" />).
+    ///     Repairs the unit <paramref name="unitId" />, charging Scrip, scheduling the repair as a job and saving the
+    ///     company; a refused repair changes nothing (see <see cref="RepairOutcome.Refusal" />).
     /// </summary>
     public static RepairOutcome Repair(int unitId)
     {
         var company = RunningCompany();
         var repair = EconomyRates.Repair ?? throw new InvalidOperationException(RatesUnavailable);
         var bay = EconomyRates.Bay ?? throw new InvalidOperationException(RatesUnavailable);
+        RepairOutcome outcome;
         try
         {
-            return company.Repair(unitId, repair, bay);
+            outcome = company.Repair(unitId, repair, bay);
         }
         catch (ArgumentException e)
         {
             throw new InvalidOperationException(e.Message);
         }
+
+        if (outcome.Succeeded)
+            Save();
+        return outcome;
     }
 
     private static Company RunningCompany()
@@ -146,10 +162,7 @@ internal static class ActiveOutfit
         foreach (var charge in advance.Charges)
             _logger.Info($"Outfit '{Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (advance.WentBankrupt)
-        {
             _logger.Warn($"Outfit '{Name}' went bankrupt on {advance.To} with {Company!.Funds} Scrip");
-            Save();
-        }
     }
 
     private static string Describe()

@@ -93,22 +93,15 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Refits the selected unit with what is fitted now, then selects <paramref name="unitId" /> and swaps it in. An
-    ///     open vehicle builder switches to the unit as if its chassis card had been picked.
+    ///     Refits the selected unit with what is fitted now, then selects <paramref name="unitId" />, saving the company
+    ///     if the selection changed, and swaps the unit in. An open vehicle builder switches to the unit as if its chassis
+    ///     card had been picked.
     /// </summary>
     public static UnitInstance Select(int unitId)
     {
         var company = RunningCompany();
         Commit();
-        try
-        {
-            company.SelectUnit(unitId);
-        }
-        catch (ArgumentException e)
-        {
-            throw new InvalidOperationException(e.Message);
-        }
-
+        SelectAndSave(company, unitId);
         SwapInAndShow();
         return company.SelectedUnit!;
     }
@@ -166,8 +159,8 @@ internal static class UnitBay
 
     /// <summary>
     ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: refits the selected unit with what is
-    ///     fitted now, selects the outfit's unit of that chassis (the selected one if it has it) and stages its loadout.
-    ///     Returns false if the outfit has no unit of that chassis, so the switch must not happen.
+    ///     fitted now, selects the outfit's unit of that chassis (the selected one if it has it), saving the company, and
+    ///     stages its loadout. Returns false if the outfit has no unit of that chassis, so the switch must not happen.
     /// </summary>
     public static bool SwitchToChassis(VehicleItemData vehicle)
     {
@@ -186,14 +179,32 @@ internal static class UnitBay
             return false;
         }
 
-        company.SelectUnit(unit.Id);
+        SelectAndSave(company, unit.Id);
         UnitLoadouts.Stage(manager, vehicle, unit.Loadout);
         return true;
     }
 
+    // Selects the unit and saves the company if that changed the selection.
+    private static void SelectAndSave(Company company, int unitId)
+    {
+        var previous = company.SelectedUnit;
+        try
+        {
+            company.SelectUnit(unitId);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+
+        if (company.SelectedUnit != previous)
+            ActiveOutfit.Save();
+    }
+
     /// <summary>
     ///     Refits the selected unit with what is fitted in the active loadout, if that loadout is on the unit's chassis
-    ///     and differs from it. A refused refit swaps the unit's loadout back in and tells the player why.
+    ///     and differs from it, saving the company (<see cref="ActiveOutfit.Refit" />). A refused refit swaps the unit's
+    ///     loadout back in and tells the player why.
     ///     Returns the refit, or null if there was nothing to refit.
     /// </summary>
     public static RefitOutcome? Commit()

@@ -12,7 +12,7 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc units</c>, <c>merc stock</c> and <c>merc refit</c> subcommands: the active outfit's units, stock and
-///     pending refit. <c>add</c> puts a bare unit or items into the outfit, as a development aid.
+///     pending refit. <c>add</c> puts a bare unit or items into the outfit and saves it, as a development aid.
 /// </summary>
 internal static class UnitBayReport
 {
@@ -29,6 +29,7 @@ internal static class UnitBayReport
         {
             var selected = company.SelectedUnit;
             company.AddUnit(string.Join(" ", args.Skip(3)), Item(args[2], ContentKind.Vehicle));
+            ActiveOutfit.Save();
             UnitBay.FollowSelection(selected);
         }
         else if (action != "")
@@ -54,6 +55,7 @@ internal static class UnitBayReport
             if (args[1].ToLowerInvariant() != "add" || args.Count != 4 || !int.TryParse(args[3], out var count) || count < 1)
                 throw new CommandException("Usage: merc stock [add <item-guid> <count>]");
             company.AddStock(Item(args[2], ContentKind.Equipment, ContentKind.Module), count);
+            ActiveOutfit.Save();
         }
 
         var name = GameContent.Names();

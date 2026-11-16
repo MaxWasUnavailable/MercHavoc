@@ -19,7 +19,10 @@ namespace MercHavoc.Plugin.GameMode;
 ///     to the plugin, read once at startup) applied to the items in the game's item list and the research notes that
 ///     unlock them. The research notes are loaded from the main game menu on, so the market opens there.
 /// </summary>
-/// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
+/// <remarks>
+///     Every trade saves the company. Actions throw <see cref="InvalidOperationException" /> with a player-facing message
+///     when not possible.
+/// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(ItemsData), nameof(ItemsData.Items))]
 [RequiresMember(typeof(ResearchNoteData), nameof(ResearchNoteData.Unlocks))]
@@ -109,6 +112,7 @@ internal static class OutfitMarket
         var selected = company.SelectedUnit;
         var unit = market.BuyUnit(company, chassis);
         _logger.Info($"Outfit '{ActiveOutfit.Name}': bought unit {unit}");
+        ActiveOutfit.Save();
         UnitBay.FollowSelection(selected);
         return unit;
     }
@@ -120,6 +124,7 @@ internal static class OutfitMarket
     {
         var entry = trade(Required());
         _logger.Info($"Outfit '{ActiveOutfit.Name}': {entry.Description} ({entry.Amount} Scrip)");
+        ActiveOutfit.Save();
         return entry;
     }
 

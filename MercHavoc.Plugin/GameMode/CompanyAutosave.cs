@@ -20,7 +20,7 @@ internal static class CompanyAutosave
         _logger = logger;
         if (!Features.IsEnabled(typeof(CompanyAutosave)))
         {
-            logger.Warn($"Feature '{FeatureName}' is disabled; outfit companies are saved only on returning to the title screen");
+            logger.Warn($"Feature '{FeatureName}' is disabled; outfit companies aren't saved on entering and leaving a mission");
             return;
         }
 

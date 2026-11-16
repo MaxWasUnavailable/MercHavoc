@@ -45,6 +45,13 @@ public sealed record UnitLoadout(
             .Concat(Modules.Select(module => module.Item))
             .Concat(Supports.Select(support => support.Item));
 
+    /// <summary>True if <paramref name="other" /> fits the same items on the same mounts and slots, with the same weapon groups.</summary>
+    public bool SameAs(UnitLoadout other) =>
+        Weapons.SequenceEqual(other.Weapons) && Modules.SequenceEqual(other.Modules) && Supports.SequenceEqual(other.Supports) &&
+        WeaponGroups.Count == other.WeaponGroups.Count &&
+        WeaponGroups.Zip(other.WeaponGroups, (group, otherGroup) => group.Salvo == otherGroup.Salvo && group.Mounts.SequenceEqual(otherGroup.Mounts))
+            .All(same => same);
+
     /// <summary>How many of <paramref name="item" /> are fitted.</summary>
     public int Count(string item) => Items.Count(fitted => string.Equals(fitted, item, StringComparison.OrdinalIgnoreCase));
 

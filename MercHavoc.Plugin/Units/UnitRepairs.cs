@@ -23,22 +23,29 @@ internal static class UnitRepairs
         $"total {HubText.Scrip(quote.Cost)}, {Days(quote.Days)}";
 
     /// <summary>
-    ///     Repairs the unit <paramref name="unitId" />; a refused repair throws with the reason. Items on its destroyed
-    ///     sections that no debrief rolled (a contract settled without one) roll for survival first.
+    ///     Repairs the unit <paramref name="unitId" /> and saves the company; a refused repair throws with the reason.
+    ///     Items on its destroyed sections that no debrief rolled (a contract settled without one) roll for survival
+    ///     first, and the roll is saved also when the repair is refused.
     /// </summary>
     public static RepairOutcome Repair(int unitId)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        var rolled = false;
         if (company.Units.FirstOrDefault(u => u.Id == unitId) is { } atRisk && Debriefing.HasItemsAtRisk(atRisk) &&
             !company.HasEnded && company.Timeline.JobOf(unitId) == null && OutfitDebrief.Rules is { } rules)
         {
             var lost = Debriefing.RollItemsAtRisk(company, unitId, rules.Losses);
+            rolled = true;
             MercHavocPlugin.Log.Info($"Rolled the items on the destroyed sections of unit {atRisk} before its repair; lost [{string.Join(", ", lost.Select(GameContent.Names()))}]");
         }
 
         var outcome = ActiveOutfit.Repair(unitId);
         if (!outcome.Succeeded)
+        {
+            if (rolled)
+                ActiveOutfit.Save();
             throw new InvalidOperationException(Refusal(company, outcome));
+        }
 
         MercHavocPlugin.Log.Info($"Repaired unit {outcome.Unit}: {Describe(outcome.Quote)}" +
                                  (outcome.Job == null ? "" : $", in work until day {outcome.Job.Completes.Day}"));
