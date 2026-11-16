@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Requirements;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MercHavoc.Plugin.UI.Native;
+
+/// <summary>
+///     The parts of the main game menu the native widgets are copied from, found in the Engineering tab: its item list
+///     (<see cref="WorkshopNodeListBuilder" />) and its item card (<see cref="UnlockInformationPanelHandler" />). Each is
+///     found by component type where one marks it, else by its name under a typed parent. Scene parts are only valid
+///     while the scene that holds them is loaded.
+/// </summary>
+[Feature(MenuTabs.FeatureName)]
+[RequiresMember(typeof(UnlockInformationPanelHandler), nameof(UnlockInformationPanelHandler._itemDescriptionText))]
+internal sealed class NativeTemplates
+{
+    private NativeTemplates(IReadOnlyDictionary<string, GameObject> parts, GridLayoutGroup tileGrid)
+    {
+        Button = parts[nameof(Button)];
+        FilterButton = parts[nameof(FilterButton)];
+        Text = parts[nameof(Text)];
+        Header = parts[nameof(Header)];
+        SubHeader = parts[nameof(SubHeader)];
+        PropertyRow = parts[nameof(PropertyRow)];
+        PropertiesList = parts[nameof(PropertiesList)];
+        ItemInformation = parts[nameof(ItemInformation)];
+        ScrollList = parts[nameof(ScrollList)];
+        Tile = parts[nameof(Tile)];
+        Backdrop = parts[nameof(Backdrop)];
+        TileGrid = tileGrid;
+    }
+
+    /// <summary>The templates of the main game menu loaded last, or null when they were not all found.</summary>
+    public static NativeTemplates? Current { get; private set; }
+
+    /// <summary>The item card's Close button (white, 18-point label).</summary>
+    public GameObject Button { get; }
+
+    /// <summary>The item list's Vehicles filter button (grey, 18-point label).</summary>
+    public GameObject FilterButton { get; }
+
+    /// <summary>The item card's description text (white, 18 point).</summary>
+    public GameObject Text { get; }
+
+    /// <summary>The item card's Description window header: a white bar with a dark 18-point title.</summary>
+    public GameObject Header { get; }
+
+    /// <summary>The stat card's sub-header row prefab (<see cref="ItemPropertiesList.SubHeaderPrefab" />).</summary>
+    public GameObject SubHeader { get; }
+
+    /// <summary>The stat card's property row prefab (<see cref="ItemPropertiesList" /> list item), name and value.</summary>
+    public GameObject PropertyRow { get; }
+
+    /// <summary>The stat card's list of an item's extra properties (<see cref="ItemPropertiesList" />).</summary>
+    public GameObject PropertiesList { get; }
+
+    /// <summary>The stat card's rows (<see cref="ItemInformationPanel" />): type, size and the stats of each kind of item.</summary>
+    public GameObject ItemInformation { get; }
+
+    /// <summary>The item list's scroll view: a masked viewport with a vertical scrollbar.</summary>
+    public GameObject ScrollList { get; }
+
+    /// <summary>The item list's tile prefab (<c>ResearchNoteCard</c>, with <see cref="UiResearchNoteHandler" />).</summary>
+    public GameObject Tile { get; }
+
+    /// <summary>The Engineering tab's window behind the item card (background, border, grid lines).</summary>
+    public GameObject Backdrop { get; }
+
+    /// <summary>The item list's tile grid, for its cell size and spacing.</summary>
+    public GridLayoutGroup TileGrid { get; }
+
+    /// <summary>Forgets the templates, whose scene parts go with the scene that held them.</summary>
+    public static void Clear() => Current = null;
+
+    /// <summary>
+    ///     Finds the templates among <paramref name="transforms" /> (a scene's objects, inactive ones included) and makes
+    ///     them <see cref="Current" />; returns the names of the missing ones, empty when all were found.
+    /// </summary>
+    public static IReadOnlyList<string> Resolve(IReadOnlyList<Transform> transforms)
+    {
+        Current = null;
+        var list = transforms.Select(t => t.GetComponent<WorkshopNodeListBuilder>()).FirstOrDefault(c => c != null);
+        var card = list == null || list.transform.parent == null
+            ? null
+            : list.transform.parent.GetComponentInChildren<UnlockInformationPanelHandler>(true);
+        var tiles = list == null
+            ? null
+            : list.GetComponentsInChildren<PrefabList>(true).FirstOrDefault(p => p.ListItemPrefab != null && p.ListItemPrefab.GetComponent<UiResearchNoteHandler>() != null);
+        var properties = card == null
+            ? null
+            : card.GetComponentsInChildren<ItemPropertiesList>(true).FirstOrDefault(p =>
+                p.ListItemPrefab != null && p.ListItemPrefab.GetComponentInChildren<ItemPropertyCardHandler>(true) != null);
+        var description = card == null || card._itemDescriptionText == null ? null : card._itemDescriptionText.gameObject;
+
+        var parts = new Dictionary<string, GameObject?>
+        {
+            [nameof(Button)] = Named<Button>(card, "CloseButton"),
+            [nameof(FilterButton)] = Named<Button>(list, "VehiclesButton"),
+            [nameof(Text)] = description,
+            [nameof(Header)] = WindowHeader(description),
+            [nameof(SubHeader)] = properties == null ? null : properties.SubHeaderPrefab,
+            [nameof(PropertyRow)] = properties == null ? null : properties.ListItemPrefab,
+            [nameof(PropertiesList)] = properties == null ? null : properties.gameObject,
+            [nameof(ItemInformation)] = card == null ? null : ObjectOf(card.GetComponentInChildren<ItemInformationPanel>(true)),
+            [nameof(ScrollList)] = list == null ? null : ObjectOf(list.GetComponentInChildren<ScrollRect>(true)),
+            [nameof(Tile)] = tiles == null ? null : tiles.ListItemPrefab,
+            [nameof(Backdrop)] = card == null || card.transform.parent == null ? null : card.transform.parent.gameObject
+        };
+        var grid = tiles == null ? null : tiles.GetComponent<GridLayoutGroup>();
+
+        var missing = parts.Where(p => p.Value == null).Select(p => p.Key).ToList();
+        if (grid == null)
+            missing.Add(nameof(TileGrid));
+        if (missing.Count == 0)
+            Current = new NativeTemplates(parts.ToDictionary(p => p.Key, p => p.Value!), grid!);
+        return missing;
+    }
+
+    private static GameObject? Named<T>(Component? root, string name) where T : Component =>
+        root == null ? null : ObjectOf(root.GetComponentsInChildren<T>(true).FirstOrDefault(c => c.name == name));
+
+    private static GameObject? ObjectOf(Component? component) => component == null ? null : component.gameObject;
+
+    // The header bar of the window the description text sits in: Window/Content/Text next to Window/Header.
+    private static GameObject? WindowHeader(GameObject? description)
+    {
+        var window = description == null || description.transform.parent == null ? null : description.transform.parent.parent;
+        var header = window == null ? null : window.Find("Header");
+        return header != null && header.GetComponent<Image>() != null && header.GetComponentInChildren<TMP_Text>(true) != null
+            ? header.gameObject
+            : null;
+    }
+}

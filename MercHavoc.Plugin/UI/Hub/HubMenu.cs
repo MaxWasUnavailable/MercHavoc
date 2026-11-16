@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
@@ -25,6 +26,9 @@ internal sealed class HubMenu : MonoBehaviour
     private static readonly Rect VanillaButtonArea = new(1140, 22, 250, 56);
     private const float BarWidth = 1000f;
     private const float BarMargin = 30f;
+    private const float BarGap = 12f;
+    private const float HubButtonWidth = 120f;
+    private const float TitleButtonWidth = 150f;
     private const float BarMessageWidth = 800f;
     private const int EndedLedgerEntries = 10;
 
@@ -155,14 +159,22 @@ internal sealed class HubMenu : MonoBehaviour
 
     private void DrawBar(MenuStyle style, float screenWidth, Company company)
     {
-        var area = new Rect(screenWidth - BarMargin - BarWidth, 24, BarWidth, 48);
+        // The bar starts after the menu's tab toggles, so it never covers them.
+        var left = screenWidth - BarMargin - BarWidth;
+        if (MenuTabs.HeaderEnd is { } headerEnd)
+            left = Mathf.Max(left, headerEnd * MenuStyle.ReferenceHeight / Screen.height + BarGap);
+        var area = new Rect(left, 24, screenWidth - BarMargin - left, 48);
+        var buttonsWidth = (company.HasEnded ? 0 : HubButtonWidth) + TitleButtonWidth + BarGap;
+        var textWidth = Mathf.Max(0f, area.width - buttonsWidth);
+        var status = company.End is { } end ? Slot.Describe(end) : HubText.Date(company.Date);
         GUILayout.BeginArea(area);
         GUILayout.BeginHorizontal(GUILayout.ExpandHeight(true));
-        GUILayout.FlexibleSpace();
-        var status = company.End is { } end ? Slot.Describe(end) : HubText.Date(company.Date);
-        GUILayout.Label($"{ActiveOutfit.Name}  |  {status}  |  {HubText.Scrip(company.Funds)}", style.Inline, GUILayout.ExpandHeight(true));
-        GUILayout.Space(12);
-        if (!company.HasEnded && MenuButton.Draw(IsOpen ? "Close hub" : "Hub", style.Button, GUILayout.Width(130), GUILayout.ExpandHeight(true)))
+        GUILayout.BeginVertical(GUILayout.Width(textWidth));
+        GUILayout.Label($"{ActiveOutfit.Name}  |  {status}  |  {HubText.Scrip(company.Funds)}", style.BarLine, GUILayout.Width(textWidth), GUILayout.Height(24));
+        GUILayout.Label(company.HasEnded ? "" : NextEvent(company) ?? "", style.BarLine, GUILayout.Width(textWidth), GUILayout.Height(24));
+        GUILayout.EndVertical();
+        GUILayout.Space(BarGap);
+        if (!company.HasEnded && MenuButton.Draw(IsOpen ? "Close hub" : "Hub", style.Button, GUILayout.Width(HubButtonWidth), GUILayout.ExpandHeight(true)))
             Defer(() =>
             {
                 if (IsOpen)
@@ -170,31 +182,22 @@ internal sealed class HubMenu : MonoBehaviour
                 else
                     Open();
             });
-        if (MenuButton.Draw("Title screen", style.Button, GUILayout.Width(160), GUILayout.ExpandHeight(true)))
+        if (MenuButton.Draw("Title screen", style.Button, GUILayout.Width(TitleButtonWidth), GUILayout.ExpandHeight(true)))
             Defer(SessionFlow.ReturnToTitle);
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
 
-        var below = area.yMax;
-        if (!company.HasEnded && NextEvent(company) is { } next)
-        {
-            var content = new GUIContent(next);
-            var width = Mathf.Min(style.BarNote.CalcSize(content).x, area.width);
-            GUI.Label(new Rect(area.xMax - width, below + 2, width, 32), content, style.BarNote);
-            below += 34;
-        }
-
         if (!IsOpen)
-            DrawBarMessage(style, area.xMax - BarMessageWidth, below);
+            DrawBarMessage(style, screenWidth - BarMargin - BarMessageWidth, area.yMax);
     }
 
-    // "Next: Refit of #1 Creaker done, Month 1, day 3 (day 3), in 2 days", or null without economy rates.
+    // "Next: Refit of #1 Creaker done, in 2 days", or null without economy rates.
     private static string? NextEvent(Company company)
     {
         if (EconomyRates.Upkeep is not { } upkeep)
             return null;
         var next = company.Upcoming(upkeep)[0];
-        return $"Next: {HubText.Event(company, next, false)}, {HubText.Date(next.Date)}, {HubText.DaysLeft(company.Date, next.Date)}";
+        return $"Next: {HubText.Event(company, next, false)}, {HubText.DaysLeft(company.Date, next.Date)}";
     }
 
     private void DrawBarMessage(MenuStyle style, float x, float y)

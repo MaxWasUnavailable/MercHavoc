@@ -17,6 +17,7 @@ using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.UI.Branding;
 using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
 
@@ -73,6 +74,9 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         MercModeMenu.Create(Log);
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         HubMenu.Create(Log);
+        TabPages.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
+        // After VanillaProgression, which hides the vanilla content of the tabs this fills.
+        MenuTabs.Initialize(Log);
         SquadPanel.Create(Log, Config);
         MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);

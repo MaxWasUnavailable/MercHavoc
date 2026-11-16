@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates: up to three of the outfit's units deploy with the player and take follow, engage and hold orders from a mission HUD panel.
 - Menu branding with the MercHavoc title, a burning logo stamp and the mod version.
 - The mod's menus and panels use the game's pixel font.
+- In merc mode the game menu's tabs read Strategic Map, Hub and Unit Bay; the Hub and Unit Bay tabs replace the tech tree and engineering list with a link to the outfit hub, drawn with a widget kit copied from the game's own UI parts.
 - Release notes for each version, opened by clicking the MercHavoc version in the menus.
 - Shared MercHavoc.Common plugin with per-feature Harmony patching and a startup self-check that disables only the features whose game members are missing.
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.

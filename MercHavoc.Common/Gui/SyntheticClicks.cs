@@ -94,9 +94,7 @@ public static class SyntheticClicks
         public int Index { get; } = index;
         public int QueuedFrame { get; } = queuedFrame;
 
-        public bool Matches(string candidate) => exact
-            ? string.Equals(candidate, label, StringComparison.OrdinalIgnoreCase)
-            : candidate.StartsWith(label, StringComparison.OrdinalIgnoreCase);
+        public bool Matches(string candidate) => LabelMatch.Matches(candidate, label, exact);
     }
 }
 

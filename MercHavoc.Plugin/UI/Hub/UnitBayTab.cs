@@ -22,11 +22,14 @@ namespace MercHavoc.Plugin.UI.Hub;
 [Feature(UnitBay.FeatureName)]
 internal sealed class UnitBayTab : IHubTab
 {
+    /// <summary>The tab's title.</summary>
+    public const string TabTitle = "Unit bay";
+
     private const float ActionWidth = 300;
 
     private Func<string, string>? _names;
 
-    public string Title => "Unit bay";
+    public string Title => TabTitle;
 
     public int Order => 20;
 

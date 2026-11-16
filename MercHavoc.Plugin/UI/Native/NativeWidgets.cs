@@ -1,0 +1,323 @@
+using System;
+using MercHavoc.Common.Requirements;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.UI.Native;
+
+/// <summary>
+///     The native widget kit: parts copied from the main game menu (<see cref="NativeTemplates" />) through
+///     <see cref="NativeClone" />, in the game's font, colours and button sounds, laid out by the kit's own
+///     <see cref="Column" />, <see cref="Row" />, <see cref="ScrollList" /> and <see cref="TileGrid" /> containers.
+///     Widgets take their height from the part they copy and the width their container gives them; adjust either
+///     through <see cref="Layout" />. Only usable in the main game menu while <see cref="MenuTabs.IsInstalled" />.
+/// </summary>
+[Feature(MenuTabs.FeatureName)]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
+internal static class NativeWidgets
+{
+    private const float DefaultSpacing = 6f;
+
+    /// <summary>The colour of a refused action's message.</summary>
+    public static readonly Color RefusalColor = new(1f, 0.45f, 0.4f);
+
+    /// <summary>The colour of secondary text.</summary>
+    public static readonly Color MutedColor = new(0.7f, 0.7f, 0.7f);
+
+    /// <summary>The fill of a selected filter button, the orange the game marks an unlockable item with.</summary>
+    public static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
+
+    private static NativeTemplates Templates =>
+        NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available in the main game menu while the native menu tabs are installed.");
+
+    /// <summary>
+    ///     A container that stacks its children top to bottom at their preferred heights, each as wide as it is, or, without
+    ///     <paramref name="expandWidth" />, at its preferred width, left-aligned.
+    /// </summary>
+    public static RectTransform Column(Transform parent, float spacing = DefaultSpacing, bool expandWidth = true) =>
+        Group<VerticalLayoutGroup>(parent, "MercHavoc.Column", spacing, expandWidth);
+
+    /// <summary>
+    ///     A container that places its children left to right at the height of the tallest, sharing its width, or, without
+    ///     <paramref name="expandWidth" />, each at its preferred width from the left.
+    /// </summary>
+    public static RectTransform Row(Transform parent, float spacing = DefaultSpacing, bool expandWidth = true) =>
+        Group<HorizontalLayoutGroup>(parent, "MercHavoc.Row", spacing, expandWidth);
+
+    /// <summary>
+    ///     A scroll view filling the space its container leaves, copied from the Engineering tab's item list; returns the
+    ///     content to add widgets to, which stacks them like a <see cref="Column" />.
+    /// </summary>
+    public static RectTransform ScrollList(Transform parent, float spacing = DefaultSpacing)
+    {
+        var copy = NativeClone.Stage(Templates.ScrollList, "MercHavoc.ScrollList");
+        NativeClone.Strip(copy);
+        var scroll = copy.GetComponent<ScrollRect>();
+        // The list's grey background is made transparent; it still catches the scroll wheel between widgets.
+        var background = copy.GetComponent<Image>();
+        if (background != null)
+            background.color = Color.clear;
+        var viewport = scroll.viewport;
+        for (var i = viewport.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(viewport.GetChild(i).gameObject);
+
+        scroll.horizontal = false;
+        if (scroll.horizontalScrollbar != null)
+            scroll.horizontalScrollbar.gameObject.SetActive(false);
+        scroll.horizontalScrollbar = null;
+        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+        Stretch(viewport);
+        var content = NewRect(viewport, "MercHavoc.ScrollContent");
+        scroll.content = content;
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(0.5f, 1f);
+        content.offsetMin = content.offsetMax = Vector2.zero;
+        Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), spacing, true);
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        NativeClone.Place(copy, parent);
+        Stretch((RectTransform)copy.transform);
+        var layout = Layout(copy);
+        layout.flexibleWidth = layout.flexibleHeight = 1f;
+        layout.minHeight = 120f;
+        return content;
+    }
+
+    /// <summary>A grid of <see cref="Tile" />s, <paramref name="columns" /> wide, in the Engineering tab's cell size and spacing.</summary>
+    public static RectTransform TileGrid(Transform parent, int columns = 3)
+    {
+        var template = Templates.TileGrid;
+        var rect = NewRect(parent, "MercHavoc.TileGrid");
+        var grid = rect.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = template.cellSize;
+        grid.spacing = template.spacing;
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = columns;
+        grid.childAlignment = TextAnchor.UpperLeft;
+        return rect;
+    }
+
+    /// <summary>The card's white button, as wide as its container, running <paramref name="onClick" /> with the game's click sound.</summary>
+    public static Button Button(Transform parent, string label, Action onClick, bool interactable = true) =>
+        MakeButton(Templates.Button, parent, label, onClick, interactable);
+
+    /// <summary>
+    ///     The item list's filter button, for filters and sub-tabs; a <paramref name="selected" /> one is filled with
+    ///     <see cref="SelectedColor" />, without hover or press tints, so it differs from a disabled button. Pressing it
+    ///     runs <paramref name="onClick" /> as for any other.
+    /// </summary>
+    public static Button FilterButton(Transform parent, string label, Action onClick, bool selected = false)
+    {
+        var button = MakeButton(Templates.FilterButton, parent, label, onClick, true);
+        if (selected && button.targetGraphic != null)
+        {
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic.color = SelectedColor;
+        }
+
+        return button;
+    }
+
+    /// <summary>Wrapping 18-point text in the game's text colour, or in <paramref name="color" />.</summary>
+    public static TMP_Text Label(Transform parent, string text, Color? color = null)
+    {
+        var label = Text(Templates, parent, text, null, TextAlignmentOptions.TopLeft);
+        if (color is { } c)
+            label.color = c;
+        return label;
+    }
+
+    /// <summary>A window header: a white bar with a dark title.</summary>
+    public static TMP_Text Header(Transform parent, string title)
+    {
+        var template = Templates.Header;
+        var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Header {title}");
+        FixHeight(copy, template);
+        var text = copy.GetComponentInChildren<TMP_Text>(true);
+        text.gameObject.SetActive(true);
+        text.text = title;
+        return text;
+    }
+
+    /// <summary>A stat card sub-header row (centred title).</summary>
+    public static ItemPropertyCardHandler SubHeader(Transform parent, string title) =>
+        PropertyCard(Templates.SubHeader, parent, title, "");
+
+    /// <summary>
+    ///     A stat card row with a name and a value. The returned handler sets the row the game's way: with an
+    ///     <see cref="ItemPropertyTypeData" /> for its icon and colour, or a coloured modifier.
+    /// </summary>
+    public static ItemPropertyCardHandler PropertyRow(Transform parent, string name, string value)
+    {
+        var row = PropertyCard(Templates.PropertyRow, parent, name, value);
+        // Without a property type the row's colour band is black rather than the prefab's.
+        row._itemPropertyTypeData = null;
+        return row;
+    }
+
+    /// <summary>
+    ///     The stat card's rows for <paramref name="item" />, filled by the game as the Engineering card shows them: type,
+    ///     size, the stats of its kind (a chassis' health, armour, speed, weight and specials; a weapon's rate of fire,
+    ///     magazine, reload, spread) with their icons and colours (<see cref="ItemInformationPanel.SetItemData" />), then
+    ///     its extra properties (<see cref="ItemPropertiesList.BuildList" />). Returns a column holding both; add merc rows
+    ///     with <see cref="PropertyRow" /> after it.
+    /// </summary>
+    public static RectTransform ItemProperties(Transform parent, ItemData item)
+    {
+        var column = Column(parent, 0f);
+        column.name = "MercHavoc.ItemProperties";
+
+        var stats = NativeClone.Stage(Templates.ItemInformation, "MercHavoc.ItemStats");
+        NativeClone.Strip(stats, typeof(ItemInformationPanel), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+        var panel = stats.GetComponent<ItemInformationPanel>();
+        // Enabled, the panel would follow the vehicle builder's hovered cards; disabled, it shows only this item. Its
+        // references to the card's name, description and extra property list are outside the copy and cleared, so the
+        // extra properties come from the list copied below.
+        panel.enabled = false;
+        NativeClone.Place(stats, column);
+        panel.SetItemData(item);
+        var rows = stats.GetComponentInChildren<ContentSizeFitter>();
+        if (rows != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)rows.transform);
+            Layout(stats).preferredHeight = ((RectTransform)rows.transform).rect.height;
+        }
+
+        var extras = NativeClone.Stage(Templates.PropertiesList, "MercHavoc.ItemExtras");
+        NativeClone.Strip(extras, typeof(ItemPropertiesList), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+        for (var i = extras.transform.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(extras.transform.GetChild(i).gameObject);
+        var list = extras.GetComponent<ItemPropertiesList>();
+        list.ContentList = extras.transform;
+        NativeClone.Place(extras, column);
+        list.BuildList(item);
+        return column;
+    }
+
+    /// <summary>Empty space of <paramref name="height" /> units in a column.</summary>
+    public static LayoutElement Spacer(Transform parent, float height)
+    {
+        var layout = Layout(NewRect(parent, "MercHavoc.Spacer"));
+        layout.minHeight = layout.preferredHeight = height;
+        return layout;
+    }
+
+    /// <summary>An item tile (see <see cref="NativeTile" />) for <paramref name="item" />, or an empty one for null.</summary>
+    public static NativeTile Tile(Transform parent, ItemData? item, string caption, Action onClick) =>
+        NativeTile.Create(Templates, parent, item, caption, onClick);
+
+    /// <summary>The layout element of <paramref name="widget" />, added if it has none, to set its size in a container.</summary>
+    public static LayoutElement Layout(Component widget) => Layout(widget.gameObject);
+
+    /// <summary>The Engineering tab's window (dark background and border), stretched over <paramref name="parent" />.</summary>
+    internal static RectTransform Backdrop(Transform parent)
+    {
+        var copy = NativeClone.Stage(Templates.Backdrop, "MercHavoc.Backdrop");
+        // The window's background and border are its leaf images. The parts with children are the vanilla card and
+        // texts; the grid lines would show through every transparent widget, as the kit's text and rows are.
+        for (var i = copy.transform.childCount - 1; i >= 0; i--)
+        {
+            var child = copy.transform.GetChild(i);
+            if (child.childCount > 0 || child.GetComponent<Image>() == null)
+                Object.DestroyImmediate(child.gameObject);
+        }
+        NativeClone.Strip(copy);
+        foreach (var button in copy.GetComponentsInChildren<Button>(true))
+            Object.DestroyImmediate(button);
+        NativeClone.Place(copy, parent);
+        var rect = (RectTransform)copy.transform;
+        Stretch(rect);
+        return rect;
+    }
+
+    /// <summary>A copy of the template text with <paramref name="text" />, optionally resized and realigned.</summary>
+    internal static TMP_Text Text(NativeTemplates templates, Transform parent, string text, float? size, TextAlignmentOptions alignment)
+    {
+        var copy = NativeClone.Instantiate(templates.Text, parent, "MercHavoc.Text");
+        var label = copy.GetComponent<TMP_Text>();
+        label.text = text;
+        if (size is { } s)
+            label.fontSize = s;
+        label.alignment = alignment;
+        label.textWrappingMode = TextWrappingModes.Normal;
+        // The template's margins pad it inside its window; the kit's containers space their widgets themselves.
+        label.margin = Vector4.zero;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    private static Button MakeButton(GameObject template, Transform parent, string label, Action onClick, bool interactable)
+    {
+        var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Button {label}");
+        FixHeight(copy, template);
+        var text = copy.GetComponentInChildren<TMP_Text>(true);
+        text.gameObject.SetActive(true);
+        text.text = label;
+        var button = copy.GetComponent<Button>();
+        button.interactable = interactable;
+        button.onClick.AddListener(() => onClick());
+        return button;
+    }
+
+    private static ItemPropertyCardHandler PropertyCard(GameObject template, Transform parent, string name, string value)
+    {
+        var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Property {name}", typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+        FixHeight(copy, template);
+        var card = copy.GetComponentInChildren<ItemPropertyCardHandler>(true);
+        card.SetItemProperty(name, value);
+        return card;
+    }
+
+    private static RectTransform Group<T>(Transform parent, string name, float spacing, bool expandWidth) where T : HorizontalOrVerticalLayoutGroup
+    {
+        var rect = NewRect(parent, name);
+        Configure(rect.gameObject.AddComponent<T>(), spacing, expandWidth);
+        Layout(rect).flexibleWidth = 1f;
+        return rect;
+    }
+
+    private static void Configure(HorizontalOrVerticalLayoutGroup group, float spacing, bool expandWidth)
+    {
+        group.spacing = spacing;
+        group.childControlWidth = group.childControlHeight = true;
+        group.childForceExpandWidth = expandWidth;
+        group.childForceExpandHeight = false;
+        group.childAlignment = TextAnchor.UpperLeft;
+    }
+
+    // A new, stretched rect: filling a plain parent, or laid out by a parent's layout group.
+    private static RectTransform NewRect(Transform parent, string name)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        Stretch(rect);
+        return rect;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    // Keeps the height of the copied part in a layout group.
+    private static void FixHeight(GameObject copy, GameObject template)
+    {
+        var layout = Layout(copy);
+        if (layout.preferredHeight <= 0f)
+            layout.preferredHeight = ((RectTransform)template.transform).rect.height;
+        if (layout.minHeight <= 0f)
+            layout.minHeight = layout.preferredHeight;
+    }
+
+    private static LayoutElement Layout(GameObject gameObject)
+    {
+        var layout = gameObject.GetComponent<LayoutElement>();
+        return layout != null ? layout : gameObject.AddComponent<LayoutElement>();
+    }
+}

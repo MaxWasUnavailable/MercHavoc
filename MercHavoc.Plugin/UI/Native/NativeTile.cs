@@ -1,0 +1,170 @@
+using System;
+using System.Linq;
+using MercHavoc.Common.Requirements;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.UI.Native;
+
+/// <summary>
+///     An item tile copied from the Engineering tab's list: the item's type colour and icon in the header strip, its
+///     weapon size, and its preview, with a caption in a strip under the preview, an optional badge at the top right and
+///     a selected state (a tint over the preview). The parts are found through the references of the original's
+///     <see cref="UiResearchNoteHandler" /> before it is stripped. The whole card is one button.
+/// </summary>
+[Feature(MenuTabs.FeatureName)]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._typeIconHandler))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemPreviewImage))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemTypeColourImage))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._noteAvailableColourImage))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._availableColor))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._unlockedIndicator))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._canUnlockIndicator))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._hasEngineeringConnectionImage))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._engineeringIcon))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._weaponTypeListData))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemSizeIconPortable))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemSizeIconSmall))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemSizeIconMedium))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemSizeIconLarge))]
+[RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._itemSizeIconTitan))]
+internal sealed class NativeTile
+{
+    private const float CaptionSize = 14f;
+    private const float CaptionHeight = 20f;
+    private const float PreviewInset = 4f;
+    private const float BadgeSize = 14f;
+    private const float SelectedAlpha = 0.3f;
+
+    private readonly Image? _selection;
+    private readonly Color _highlight;
+    private readonly TMP_Text _badge;
+
+    private NativeTile(GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? selection, Color highlight)
+    {
+        GameObject = gameObject;
+        Button = button;
+        Caption = caption;
+        _badge = badge;
+        _selection = selection;
+        _highlight = highlight;
+    }
+
+    /// <summary>The tile's root object, laid out by its parent.</summary>
+    public GameObject GameObject { get; }
+
+    /// <summary>The button covering the tile; its label (for <c>ui click</c>) is the caption.</summary>
+    public Button Button { get; }
+
+    /// <summary>The caption under the preview.</summary>
+    public TMP_Text Caption { get; }
+
+    /// <summary>Shows <paramref name="text" /> (a count, a condition) at the preview's top right, or nothing for null.</summary>
+    public NativeTile Badge(string? text)
+    {
+        _badge.text = text ?? "";
+        _badge.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        return this;
+    }
+
+    /// <summary>Tints the preview in the colour the game gives an unlockable item, or clears the tint.</summary>
+    public NativeTile Selected(bool selected)
+    {
+        if (_selection != null)
+            _selection.color = new Color(_highlight.r, _highlight.g, _highlight.b, selected ? SelectedAlpha : 0f);
+        return this;
+    }
+
+    internal static NativeTile Create(NativeTemplates templates, Transform parent, ItemData? item, string caption, Action onClick)
+    {
+        var copy = NativeClone.Stage(templates.Tile, $"MercHavoc.Tile {caption}");
+        var note = copy.GetComponent<UiResearchNoteHandler>();
+        var preview = note._itemPreviewImage;
+        var typeColour = note._itemTypeColourImage;
+        var typeIcon = note._typeIconHandler;
+        var selection = note._noteAvailableColourImage;
+        var highlight = note._availableColor;
+        var sizes = new[] { note._itemSizeIconPortable, note._itemSizeIconSmall, note._itemSizeIconMedium, note._itemSizeIconLarge, note._itemSizeIconTitan };
+        var isWeapon = item is EquipmentItemData && note._weaponTypeListData != null && note._weaponTypeListData.ItemTypeList.Contains(item.ItemType);
+        foreach (var indicator in new[] { note._unlockedIndicator, note._canUnlockIndicator })
+            if (indicator != null)
+                indicator.SetActive(false);
+        if (note._hasEngineeringConnectionImage != null)
+            note._hasEngineeringConnectionImage.enabled = false;
+        if (note._engineeringIcon != null)
+            note._engineeringIcon.gameObject.SetActive(false);
+
+        NativeClone.Strip(copy, typeof(TypeIconHandler));
+
+        // The card's sound-playing button takes the clicks; the item card that draws over it moves under it, so the
+        // caption is the button's label. The other buttons would only duplicate it.
+        var button = copy.GetComponentsInChildren<Button>(true).OrderBy(b => b.GetComponent<ButtonDataSetter>() == null).First();
+        foreach (var other in copy.GetComponentsInChildren<Button>(true).Where(b => b != button))
+            Object.DestroyImmediate(other);
+        var card = preview != null ? preview.transform.parent : null;
+        if (card != null && !card.IsChildOf(button.transform))
+            card.SetParent(button.transform, true);
+        foreach (var text in (card != null ? card : copy.transform).GetComponentsInChildren<TMP_Text>(true))
+            text.gameObject.SetActive(false);
+
+        if (item != null)
+        {
+            if (preview != null)
+            {
+                preview.sprite = item.Preview32;
+                preview.preserveAspect = true;
+            }
+
+            if (item.ItemType != null)
+            {
+                if (typeIcon != null)
+                    typeIcon.ItemType = item.ItemType;
+                if (typeColour != null)
+                    typeColour.color = new Color(item.ItemType.TypeColor.r, item.ItemType.TypeColor.g, item.ItemType.TypeColor.b, typeColour.color.a);
+            }
+        }
+
+        // The preview keeps the card above the caption's strip.
+        if (preview != null)
+        {
+            var rect = preview.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(PreviewInset, CaptionHeight + PreviewInset);
+            rect.offsetMax = new Vector2(-PreviewInset, -PreviewInset);
+        }
+
+        var size = isWeapon ? (int)((EquipmentItemData)item!).Size : -1;
+        for (var i = 0; i < sizes.Length; i++)
+            if (sizes[i] != null)
+                sizes[i].gameObject.SetActive(i == size);
+
+        button.interactable = true;
+        button.onClick.AddListener(() => onClick());
+        NativeClone.Place(copy, parent);
+
+        var face = card != null ? card : button.transform;
+        var captionText = NativeWidgets.Text(templates, face, caption, CaptionSize, TextAlignmentOptions.Bottom);
+        captionText.overflowMode = TextOverflowModes.Ellipsis;
+        captionText.textWrappingMode = TextWrappingModes.NoWrap;
+        Inset(captionText.rectTransform, CaptionHeight, false);
+        var badge = NativeWidgets.Text(templates, face, "", BadgeSize, TextAlignmentOptions.TopRight);
+        badge.overflowMode = TextOverflowModes.Overflow;
+        Inset(badge.rectTransform, CaptionHeight, true);
+        var tile = new NativeTile(copy, button, captionText, badge, selection, highlight);
+        return tile.Badge(null).Selected(false);
+    }
+
+    // Places a text in a strip of the given height along its parent's top or bottom edge, inset by a few units.
+    private static void Inset(RectTransform rect, float height, bool top)
+    {
+        var edge = top ? 1f : 0f;
+        rect.anchorMin = new Vector2(0f, edge);
+        rect.anchorMax = new Vector2(1f, edge);
+        rect.pivot = new Vector2(0.5f, edge);
+        rect.anchoredPosition = new Vector2(0f, top ? -2f : 2f);
+        rect.sizeDelta = new Vector2(-8f, height);
+    }
+}

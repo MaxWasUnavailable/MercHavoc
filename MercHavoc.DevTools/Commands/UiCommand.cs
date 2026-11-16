@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Gui;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,14 +17,18 @@ internal sealed class UiCommand : ICommand
 {
     public string Name => "ui";
 
-    public string Usage => "list [text] | click <index> | escape | back | graphics [text] | fonts";
+    private const int DefaultTreeDepth = 3;
+
+    public string Usage => "list [text] | click <index> | click <label> [n] | escape | back | graphics [text] | fonts | tree <path> [depth]";
 
     public string Description =>
         "Lists the active, interactable UI buttons and toggles in hierarchy order (index, path, label; toggles marked [on] or [off]), " +
-        "optionally those whose line contains <text>, or clicks the one with that index: a button through its onClick event, " +
-        "a toggle by switching it on. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
+        "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
+        "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
-        "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts.";
+        "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
+        "'tree' writes the hierarchy under every object whose path ('<scene>:<root>/.../<name>') ends with <path> to dumps/ui-tree.txt: " +
+        $"inactive objects marked (off), screen rects and components, down to <depth> levels (default {DefaultTreeDepth}).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -50,18 +58,111 @@ internal sealed class UiCommand : ICommand
                 navigation.ClosePanel(args[0].ToLowerInvariant() == "escape");
                 return $"Sent {args[0].ToLowerInvariant()} to the panel navigation";
             case "click":
-                if (args.Count < 2 || !int.TryParse(args[1], out var index) || index < 0 || index >= controls.Count)
-                    throw new CommandException($"Usage: {Name} click <0..{controls.Count - 1}>");
-                var target = controls[index];
+                var target = Target(controls, args.Skip(1).ToList());
                 if (target is Button button)
                     button.onClick.Invoke();
                 else if (target is Toggle toggle)
                     toggle.isOn = true;
                 return $"Clicked {Describe(target)}";
+            case "tree":
+                return Tree(args);
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
     }
+
+    // A control by its index, or by its label with an optional index among the controls with matching labels.
+    private Selectable Target(IReadOnlyList<Selectable> controls, List<string> args)
+    {
+        if (args.Count == 1 && int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var index))
+            return index < controls.Count ? controls[index] : throw new CommandException($"Usage: {Name} click <0..{controls.Count - 1}>");
+
+        var n = 0;
+        if (args.Count > 1 && int.TryParse(args[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var nth))
+        {
+            n = nth;
+            args.RemoveAt(args.Count - 1);
+        }
+
+        if (args.Count == 0)
+            throw new CommandException($"Usage: {Name} click <index> | click <label> [n]");
+        var label = string.Join(" ", args);
+        var matches = LabelMatch.Find(controls.Select(Label).ToList(), label);
+        if (matches.Count == 0)
+            throw new CommandException($"No active, interactable button or toggle '{label}'");
+        if (n >= matches.Count)
+            throw new CommandException($"Buttons and toggles '{label}' have indices 0..{matches.Count - 1}");
+        return controls[matches[n]];
+    }
+
+    private string Tree(IReadOnlyList<string> args)
+    {
+        var words = args.Skip(1).ToList();
+        var depth = DefaultTreeDepth;
+        if (words.Count > 1 && int.TryParse(words[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var d))
+        {
+            depth = d;
+            words.RemoveAt(words.Count - 1);
+        }
+
+        if (words.Count == 0)
+            throw new CommandException($"Usage: {Name} tree <path> [depth]");
+        var path = string.Join(" ", words);
+        var roots = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(t => t.gameObject.scene.IsValid() && ScenePath(t).EndsWith(path, StringComparison.Ordinal))
+            .OrderBy(t => HierarchyKey(t), StringComparer.Ordinal)
+            .ToList();
+        if (roots.Count == 0)
+            throw new CommandException($"No object's path ends with '{path}'");
+
+        var text = new StringBuilder();
+        foreach (var root in roots)
+        {
+            text.AppendLine(ScenePath(root));
+            Dump(root, 0, depth, text);
+        }
+
+        Directory.CreateDirectory(DevToolsPaths.DumpDirectory);
+        var file = System.IO.Path.Combine(DevToolsPaths.DumpDirectory, "ui-tree.txt");
+        File.WriteAllText(file, text.ToString());
+        return $"Wrote the hierarchy under {roots.Count} object(s) to {file}";
+    }
+
+    private static void Dump(Transform transform, int level, int depth, StringBuilder text)
+    {
+        var components = transform.GetComponents<Component>()
+            .Where(c => c != null && c is not Transform && c is not CanvasRenderer)
+            .Select(c => c switch
+            {
+                TMP_Text label => $"TMP \"{Shorten(label.text)}\" {(label.font != null ? label.font.name : "-")} {label.fontSize:0.#} #{ColorUtility.ToHtmlStringRGBA(label.color)}",
+                Image image => $"Image {(image.sprite != null ? image.sprite.name : "-")} #{ColorUtility.ToHtmlStringRGBA(image.color)}",
+                CanvasGroup group => $"CanvasGroup alpha {group.alpha:0.##}",
+                Graphic graphic => $"{graphic.GetType().Name} material {(graphic.material != null ? graphic.material.name : "-")}",
+                _ => c.GetType().Name
+            });
+        var rect = transform is RectTransform rectTransform ? $" {ScreenRect(rectTransform)}" : "";
+        if (transform.localPosition.z != 0f || transform.localScale != Vector3.one)
+            rect += $" z {transform.localPosition.z:0.##} scale {transform.localScale}";
+        var indent = new string(' ', level * 2);
+        text.AppendLine($"{indent}{(transform.gameObject.activeSelf ? "" : "(off) ")}{transform.name}{rect} [{string.Join(", ", components)}]");
+        if (level >= depth)
+        {
+            if (transform.childCount > 0)
+                text.AppendLine($"{indent}  ... {transform.childCount} children");
+            return;
+        }
+
+        foreach (Transform child in transform)
+            Dump(child, level + 1, depth, text);
+    }
+
+    private static string Shorten(string? text)
+    {
+        var line = (text ?? "").Replace("\n", " ");
+        return line.Length > 40 ? line.Substring(0, 40) + "..." : line;
+    }
+
+    private static string ScenePath(Transform transform) => $"{transform.gameObject.scene.name}:{Path(transform)}";
 
     private static List<Selectable> Controls() =>
         Object.FindObjectsByType<Selectable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
