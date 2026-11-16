@@ -12,37 +12,33 @@ namespace MercHavoc.Plugin.Commands;
 /// <summary>The <c>merc squad</c> subcommand: the active outfit's lancemates, after adding or removing one if asked.</summary>
 internal static class SquadCommand
 {
-    public const string Usage = "squad [add <unit-id> | remove <unit-id> | clear]";
+    public const string Usage = "squad [add <unit-id> | remove <unit-id> | clear | order <follow|engage|hold|next> [unit-id]]";
 
     public static string Execute(IReadOnlyList<string> args)
     {
         if (!SquadDeployment.IsAvailable)
             throw new CommandException($"Feature '{SquadDeployment.FeatureName}' is disabled");
         var company = ActiveOutfit.Company ?? throw new CommandException("No outfit is being played");
-        var squad = SquadDeployment.Squad;
 
         var action = args.Count > 1 ? args[1].ToLowerInvariant() : "";
         if (action == "add" && args.Count == 3 && int.TryParse(args[2], out var added))
-        {
-            if (squad.Add(company, added) is var refusal and not LancemateRefusal.None)
-                throw new CommandException($"Unit #{added} can't join the squad: {Describe(refusal)}");
-        }
+            OutfitSquad.Add(added);
         else if (action == "remove" && args.Count == 3 && int.TryParse(args[2], out var removed))
         {
-            if (!squad.Remove(removed))
+            if (!OutfitSquad.Remove(removed))
                 throw new CommandException($"Unit #{removed} isn't in the squad");
         }
         else if (action == "clear")
         {
-            foreach (var unitId in squad.Lancemates.ToList())
-                squad.Remove(unitId);
+            foreach (var unitId in OutfitSquad.Squad.Lancemates.ToList())
+                OutfitSquad.Remove(unitId);
         }
+        else if (action == "order" && args.Count >= 3)
+            return SquadOrders.Give(args[2], args.Count > 3 ? args[3] : null);
         else if (action != "")
-        {
             throw new CommandException($"Usage: merc {Usage}");
-        }
 
-        return Report(company, squad);
+        return Report(company, OutfitSquad.Squad);
     }
 
     private static string Report(Company company, Squad squad)
@@ -54,7 +50,7 @@ internal static class SquadCommand
             var refusal = Squad.Refusal(company, unitId);
             var unit = company.Units.FirstOrDefault(u => u.Id == unitId);
             var chassis = unit == null ? "" : $" {unit.Name} | {name(unit.Chassis)} |";
-            return $"Lancemate #{unitId}:{chassis} {(refusal == LancemateRefusal.None ? "deploys" : $"stays behind: {Describe(refusal)}")}";
+            return $"Lancemate #{unitId}:{chassis} {(refusal == LancemateRefusal.None ? "deploys" : $"stays behind: {OutfitSquad.Describe(refusal)}")}";
         }));
         if (squad.Lancemates.Count == 0)
             lines.Add("No lancemates");
@@ -63,14 +59,4 @@ internal static class SquadCommand
             lines.Add($"Last report: {SquadDeployment.Describe(report)}");
         return string.Join("\n", lines);
     }
-
-    private static string Describe(LancemateRefusal refusal) => refusal switch
-    {
-        LancemateRefusal.NoSuchUnit => "the outfit has no such unit",
-        LancemateRefusal.SelectedUnit => "it is the main unit",
-        LancemateRefusal.InWork => "it is in work",
-        LancemateRefusal.AlreadyInSquad => "it is already in the squad",
-        LancemateRefusal.SquadFull => $"the squad has {Squad.MaxLancemates} lancemates",
-        _ => refusal.ToString()
-    };
 }

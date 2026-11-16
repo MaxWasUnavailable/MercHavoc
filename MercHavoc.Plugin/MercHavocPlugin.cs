@@ -54,6 +54,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
         var slots = new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log);
         ActiveOutfit.Initialize(Log, slots);
+        OutfitSquad.Initialize(Log, slots);
         // Before the autosave, so a refit committed as a mission loads is saved with it.
         UnitBay.Initialize(Log);
         UnitSections.Initialize(Log);
@@ -68,6 +69,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         MercModeMenu.Create(Log);
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         HubMenu.Create(Log);
+        SquadPanel.Create(Log, Config);
         SteamStatsManagerPatch.Initialize(Log, Harmony);
 
         if (failures == 0)

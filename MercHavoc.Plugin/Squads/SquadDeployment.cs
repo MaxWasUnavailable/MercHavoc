@@ -4,7 +4,6 @@ using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Core.Saves;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
@@ -20,8 +19,8 @@ namespace MercHavoc.Plugin.Squads;
 ///     spawn and the mission scene's load in either order), each lancemate that can deploy
 ///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout, following the player.
 ///     How the lancemates came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when
-///     the mission is left, before the contract settles, or when another scene replaces it. The squad is kept in memory
-///     for the outfit being played.
+///     the mission is left, before the contract settles, or when another scene replaces it. The squad itself is the
+///     outfit's (<see cref="OutfitSquad" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
@@ -37,30 +36,12 @@ internal static class SquadDeployment
 
     private static readonly List<Lancemate> Lancemates = [];
     private static ILogger _logger = null!;
-    private static Squad _squad = new();
-    private static SlotId? _squadSlot;
     private static bool _inMission;
     private static GameObject? _player;
     private static bool _deployed;
 
     /// <summary>True if lancemates can deploy: this feature and allied units are available.</summary>
     public static bool IsAvailable => Features.IsEnabled(typeof(SquadDeployment)) && AlliedUnits.IsAvailable;
-
-    /// <summary>The squad of the outfit being played; each outfit starts with an empty one.</summary>
-    public static Squad Squad
-    {
-        get
-        {
-            var slot = ActiveOutfit.SlotId;
-            if (slot != _squadSlot)
-            {
-                _squadSlot = slot;
-                _squad = new Squad();
-            }
-
-            return _squad;
-        }
-    }
 
     /// <summary>The lancemates deployed in the current mission: the unit and its allied unit.</summary>
     public static IEnumerable<(int UnitId, AlliedUnit Ally)> Deployed =>
@@ -124,7 +105,8 @@ internal static class SquadDeployment
         var company = ActiveOutfit.Company;
         if (!MercMode.State.IsActive || company == null || company.HasEnded)
             return;
-        var units = Squad.Deployable(company);
+        var units = OutfitSquad.Squad.Deployable(company);
+        SquadOrders.Address(null);
         if (units.Count == 0)
             return;
 
@@ -208,9 +190,8 @@ internal static class SquadDeployment
 
     private static string Describe()
     {
-        var squad = ActiveOutfit.Company == null ? "no outfit" : $"lancemates [{string.Join(", ", Squad.Lancemates.Select(id => $"#{id}"))}]";
         var deployed = string.Join(", ", Deployed.Select(d => $"#{d.UnitId} {d.Ally.State}"));
-        return $"{squad}; deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
+        return $"deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
     }
 
     // A deployed lancemate and how it stands, kept for the report once its allied unit is gone with the scene.

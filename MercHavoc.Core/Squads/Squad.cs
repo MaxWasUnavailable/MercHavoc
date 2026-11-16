@@ -37,7 +37,15 @@ public sealed class Squad
     /// <summary>The most lancemates a squad fields beside the selected unit.</summary>
     public const int MaxLancemates = 3;
 
-    private readonly List<int> _lancemates = [];
+    private readonly List<int> _lancemates;
+
+    /// <summary>An empty squad.</summary>
+    public Squad() : this([])
+    {
+    }
+
+    /// <summary>A squad with the units <paramref name="lancemates" /> as stored, in order.</summary>
+    public Squad(IEnumerable<int> lancemates) => _lancemates = lancemates.Distinct().ToList();
 
     /// <summary>The ids of the units chosen as lancemates, in the order they joined.</summary>
     public IReadOnlyList<int> Lancemates => _lancemates;
@@ -66,6 +74,14 @@ public sealed class Squad
 
     /// <summary>Takes the unit <paramref name="unitId" /> out of the squad; false if it wasn't in it.</summary>
     public bool Remove(int unitId) => _lancemates.Remove(unitId);
+
+    /// <summary>Takes the units that are no longer on the roster (sold or lost) out of the squad; returns their ids.</summary>
+    public IReadOnlyList<int> Prune(Company company)
+    {
+        var gone = _lancemates.Where(id => Refusal(company, id) == LancemateRefusal.NoSuchUnit).ToList();
+        _lancemates.RemoveAll(gone.Contains);
+        return gone;
+    }
 
     /// <summary>The lancemates that deploy now, in squad order.</summary>
     public IReadOnlyList<UnitInstance> Deployable(Company company) =>

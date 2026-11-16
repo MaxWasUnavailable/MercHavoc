@@ -5,6 +5,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Squads;
 
@@ -78,6 +79,35 @@ public class SquadTests
 
         squad.Deployable(company).Select(unit => unit.Id).Should().Equal(2);
         squad.Lancemates.Should().Equal(2, 3, 4);
+    }
+
+    [Test]
+    public void Prune_DropsUnitsNoLongerOnTheRoster()
+    {
+        var company = Outfit();
+        var squad = new Squad([2, 9, 3]);
+
+        squad.Prune(company).Should().Equal(9);
+
+        squad.Lancemates.Should().Equal(2, 3);
+    }
+
+    [Test]
+    public void Document_RoundTripsTheLancemates()
+    {
+        var json = JsonConvert.SerializeObject(SquadDocument.From(new Squad([3, 2])));
+        var read = SquadDocument.Read(json);
+
+        read.Failure.Should().Be(SquadReadFailure.None);
+        read.Squad!.Lancemates.Should().Equal(3, 2);
+    }
+
+    [Test]
+    public void Document_ReportsMissingUnsupportedAndMalformedDocuments()
+    {
+        SquadDocument.Read(null).Failure.Should().Be(SquadReadFailure.Missing);
+        SquadDocument.Read("""{ "SchemaVersion": 99, "Lancemates": [] }""").Failure.Should().Be(SquadReadFailure.UnsupportedVersion);
+        SquadDocument.Read("[]").Failure.Should().Be(SquadReadFailure.Malformed);
     }
 
     [Test]

@@ -91,6 +91,7 @@ public static class AlliedUnits
         DebugState.Register("allies", () => All.Count == 0 ? "none" : string.Join("; ", All.Select(unit => $"[{unit.Index}] {unit.name} {unit.State}")));
         DebugState.Register("ally-subscriptions-blocked", () => PlayerEventGuard.Blocked);
         DebugState.Register("ally-triggers-ignored", () => CollisionTriggerPatch.Ignored);
+        DebugState.Register("ally-collisions-ignored", () => UnitCollisionDamagePatch.Ignored);
     }
 
     /// <summary>
@@ -147,6 +148,10 @@ public static class AlliedUnits
     /// <summary>True if <paramref name="component" /> belongs to an allied unit, its detached avoidance object included.</summary>
     public static bool Owns(Component? component) =>
         OwnedRoots.Count > 0 && component != null && OwnedRoots.Contains(component.transform.root);
+
+    /// <summary>True if <paramref name="component" /> belongs to an allied unit or to the player's vehicle.</summary>
+    public static bool IsPlayerSide(Component? component) =>
+        Owns(component) || (component != null && PlayerVehicle != null && component.transform.IsChildOf(PlayerVehicle.transform));
 
     /// <summary>A spot near <paramref name="center" /> clear of terrain and units.</summary>
     public static Vector2 FreeSpotNear(Vector2 center)

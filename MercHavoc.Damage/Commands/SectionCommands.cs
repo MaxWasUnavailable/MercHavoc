@@ -14,21 +14,24 @@ using Object = UnityEngine.Object;
 
 namespace MercHavoc.Damage.Commands;
 
-/// <summary>Lists the player vehicle's sections, its pooled health, the shoot-input listeners and the HUD weapon rows.</summary>
+/// <summary>Lists a vehicle's sections, its pooled health, the shoot-input listeners and the HUD weapon rows.</summary>
 internal sealed class SectionsCommand : ICommand
 {
     public string Name => "sections";
 
-    public string Usage => "";
+    public string Usage => "[@vehicle]";
 
-    public string Description => "Lists the player vehicle's weapon sections, pooled health, shoot-input listeners and HUD weapon rows.";
+    public string Description =>
+        "Lists the weapon sections and pooled health of the player's vehicle, or of the vehicle numbered @n among the vehicles with " +
+        "sections (allied units), and the player's shoot-input listeners and HUD weapon rows.";
 
     public string Execute(IReadOnlyList<string> args)
     {
-        var vehicle = Sectioned.Player();
+        var vehicle = Sectioned.Target(args, out _);
         var pooled = vehicle.Pooled;
         var lines = new List<string>
         {
+            $"vehicles: {string.Join(", ", SectionDamage.Vehicles.Select((v, i) => $"@{i + 1} {v.name} ({v.Role})"))}",
             $"vehicle: {vehicle.name} ({vehicle.Loadout.SelectedVehicleItem.ItemName}), role {vehicle.Role}",
             $"pooled: health {pooled._currentHealth:0.##}/{pooled._maxHealth:0.##}, armor {pooled._currentArmor:0.##}/{pooled._maxArmor:0.##}, " +
             $"shield {pooled._currentShield:0.##}/{pooled._maxShield:0.##}, dead {pooled.IsDead}",
@@ -47,27 +50,27 @@ internal sealed class DamageCommand : ICommand
 {
     public string Name => "damage";
 
-    public string Usage => "<section|hull> <amount> [Kinetic|Explosive|Fire|Laser|Plasma|EMP] [times]";
+    public string Usage => "<section|hull> <amount> [Kinetic|Explosive|Fire|Laser|Plasma|EMP] [times] [@vehicle]";
 
     public string Description =>
-        "Hits a weapon section of the player's vehicle, or its hull, through the hit handler, as a projectile does (once, or the given number of times); " +
-        "a section that shares hull hits takes the hit alone, as a hull hit that struck it.";
+        "Hits a weapon section of the player's vehicle (or of the vehicle @n, see 'sections'), or its hull, through the hit handler, as a projectile " +
+        "does (once, or the given number of times); a section that shares hull hits takes the hit alone, as a hull hit that struck it.";
 
-    public string Execute(IReadOnlyList<string> args)
+    public string Execute(IReadOnlyList<string> allArgs)
     {
+        var vehicle = Sectioned.Target(allArgs, out var args);
         if (args.Count < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var amount))
             throw new CommandException($"Usage: {Name} {Usage}");
         var type = args.Count > 2 && Enum.TryParse<DamageType>(args[2], true, out var parsed) ? parsed : DamageType.Kinetic;
         var times = args.Count > 3 && int.TryParse(args[3], out var count) ? count : 1;
 
-        var vehicle = Sectioned.Player();
         var section = args[0].Equals("hull", StringComparison.OrdinalIgnoreCase) ? null : Sectioned.Section(vehicle, args[0]);
         Action hit = section != null && section.Hits == null
             ? () => section.TakeHullHit(amount, type)
             : () => Sectioned.HitHandler(vehicle, args[0]).HandleHit(amount, type);
         for (var i = 0; i < times; i++)
             hit();
-        return new SectionsCommand().Execute([]);
+        return new SectionsCommand().Execute(allArgs.Skip(args.Count).ToList());
     }
 }
 
@@ -216,6 +219,23 @@ internal sealed class SectionAttachCommand : ICommand
 internal static class Sectioned
 {
     public static SectionedVehicle Player() => SectionDamage.Player ?? throw new CommandException("The player's vehicle has no weapon sections");
+
+    /// <summary>The vehicle a trailing <c>@n</c> names (1-based among the vehicles with sections), else the player's; <paramref name="rest" /> holds the other arguments.</summary>
+    public static SectionedVehicle Target(IReadOnlyList<string> args, out IReadOnlyList<string> rest)
+    {
+        var last = args.Count > 0 ? args[args.Count - 1] : "";
+        if (!last.StartsWith("@"))
+        {
+            rest = args;
+            return Player();
+        }
+
+        rest = args.Take(args.Count - 1).ToList();
+        var vehicles = SectionDamage.Vehicles;
+        return int.TryParse(last.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) && index >= 1 && index <= vehicles.Count
+            ? vehicles[index - 1]
+            : throw new CommandException($"No vehicle {last}; {vehicles.Count} vehicle(s) have sections");
+    }
 
     public static WeaponSection Section(SectionedVehicle vehicle, string name) =>
         vehicle.Find(name) ?? throw new CommandException($"No section '{name}'; sections: {string.Join(", ", vehicle.Sections.Select(s => s.SectionName))}");
