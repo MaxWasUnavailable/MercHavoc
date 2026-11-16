@@ -1,0 +1,96 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MercHavoc.Plugin.UI.Native.Hub;
+
+/// <summary>
+///     Layout helpers of the hub pages: text lines of fixed-width label cells and a last label taking the rest of the
+///     line (for long lists, where a property row per entry would cost too much), panes sharing a row's width, and the
+///     number of tiles a pane fits.
+/// </summary>
+internal static class HubRows
+{
+    /// <summary>The colour of an amount earned.</summary>
+    public static readonly Color IncomeColor = new(0.55f, 0.9f, 0.55f);
+
+    /// <summary>
+    ///     Adds a row of <paramref name="cells" />, each <see cref="Cell.Width" /> wide, then <paramref name="text" /> in
+    ///     the rest of the row, wrapping.
+    /// </summary>
+    public static RectTransform Line(Transform parent, string text, Color? color, params Cell[] cells)
+    {
+        var row = NativeWidgets.Row(parent, 16f, false);
+        foreach (var cell in cells)
+        {
+            var label = NativeWidgets.Label(row, cell.Text, cell.Color);
+            var layout = NativeWidgets.Layout(label);
+            layout.minWidth = layout.preferredWidth = cell.Width;
+            label.alignment = cell.RightAligned ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
+        }
+
+        var rest = NativeWidgets.Label(row, text, color);
+        var restLayout = NativeWidgets.Layout(rest);
+        restLayout.flexibleWidth = 1f;
+        restLayout.preferredWidth = 0f;
+        return row;
+    }
+
+    /// <summary>
+    ///     A column in <paramref name="row" /> that takes <paramref name="weight" /> shares of the row's width whatever its
+    ///     content, and with <paramref name="fillHeight" /> the row's height, for a scroll list to fill.
+    /// </summary>
+    public static RectTransform Pane(Transform row, float weight, bool fillHeight = false)
+    {
+        var column = NativeWidgets.Column(row);
+        var layout = NativeWidgets.Layout(column);
+        layout.minWidth = layout.preferredWidth = 0f;
+        layout.flexibleWidth = weight;
+        if (fillHeight)
+            layout.flexibleHeight = 1f;
+        return column;
+    }
+
+    /// <summary>
+    ///     How many tiles fit side by side in a scroll list beside its scrollbar, in a pane taking <paramref name="share" />
+    ///     of <paramref name="root" />'s width (laid out already) beside panes <paramref name="spacing" /> apart.
+    /// </summary>
+    public static int TileColumns(RectTransform root, float share, float spacing)
+    {
+        const float scrollbarWidth = 24f;
+        var template = NativeTemplates.Current!.TileGrid;
+        var width = (root.rect.width - spacing) * share - scrollbarWidth;
+        return Mathf.Max(1, Mathf.FloorToInt((width + template.spacing.x) / (template.cellSize.x + template.spacing.x)));
+    }
+
+    /// <summary>
+    ///     Lays out what <paramref name="root" /> holds now, before the end of the frame, so its rects can be read. The
+    ///     layout rebuilder only descends through objects with a layout group, which a page root has not, so each child
+    ///     is laid out from itself.
+    /// </summary>
+    public static void LayOut(RectTransform root)
+    {
+        foreach (RectTransform child in root)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(child);
+    }
+
+    /// <summary>The colour of a signed amount: <see cref="IncomeColor" /> for a gain, the refusal colour for a loss.</summary>
+    public static Color? AmountColor(int amount) => amount > 0 ? IncomeColor : amount < 0 ? NativeWidgets.RefusalColor : null;
+
+    /// <summary>A fixed-width cell of a <see cref="Line" />.</summary>
+    internal readonly struct Cell
+    {
+        public Cell(string text, float width, Color? color = null, bool rightAligned = false)
+        {
+            Text = text;
+            Width = width;
+            Color = color;
+            RightAligned = rightAligned;
+        }
+
+        public string Text { get; }
+        public float Width { get; }
+        public Color? Color { get; }
+        public bool RightAligned { get; }
+    }
+}
