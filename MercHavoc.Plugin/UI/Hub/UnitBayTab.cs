@@ -89,6 +89,8 @@ internal sealed class UnitBayTab : IHubTab
         yield return _names!(unit.Chassis);
         yield return $"{unit.Condition.ToString("0%", CultureInfo.InvariantCulture)} condition";
         yield return company.Timeline.JobOf(unit.Id) is { } job ? $"in work until {HubText.Date(job.Completes)}" : "ready";
+        if (unit.Sections.Count > 0)
+            yield return UnitSections.Describe(unit, _names!);
     }
 
     private string Loadout(UnitLoadout loadout) =>

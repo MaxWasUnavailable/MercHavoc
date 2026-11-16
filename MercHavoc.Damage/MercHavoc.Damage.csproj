@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>MaxWasUnavailable.MercHavoc.Damage</AssemblyName>
+        <RootNamespace>MercHavoc.Damage</RootNamespace>
+        <Title>MercHavoc.Damage</Title>
+        <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.Damage</BepInExPluginGuid>
+        <BepInExPluginName>MercHavoc.Damage</BepInExPluginName>
+        <Description>Per-section damage for MechHavoc player vehicles: weapon sections that take their weapons down with them.</Description>
+        <Version>0.1.0</Version>
+        <CopyToBepInEx>true</CopyToBepInEx>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" PrivateAssets="all" ExcludeAssets="runtime"/>
+        <PackageReference Include="BepInEx.Analyzers" PrivateAssets="all"/>
+        <PackageReference Include="BepInEx.Core"/>
+        <PackageReference Include="BepInEx.PluginInfoProps"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Common deploys as its own plugin, so it isn't copied next to this one. -->
+        <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj" Private="false"/>
+        <ProjectReference Include="..\MercHavoc.Damage.Core\MercHavoc.Damage.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Content files deployed next to the plugin and read at startup. -->
+        <ModContent Include="Content\sections.json"/>
+    </ItemGroup>
+
+    <Import Project="..\build\GameReferences.props"/>
+</Project>

@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using ManagerData;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
+using MercHavoc.Damage;
+using MercHavoc.Damage.Core;
+using MercHavoc.Plugin.GameMode;
+using UnityEngine;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+
+namespace MercHavoc.Plugin.Units;
+
+/// <summary>
+///     Per-section damage on the outfit's units. In merc mode the player's spawned vehicle gets weapon sections in the
+///     condition its unit came back in from its last mission, and every hit on a section records the sections'
+///     condition on the unit, so the company saved when the mission is left holds it. Only damaged sections are kept;
+///     a destroyed section keeps the items it carried for the debrief's loss rolls.
+/// </summary>
+[Feature(FeatureName)]
+[RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
+[RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerLoadoutSpawned))]
+internal static class UnitSections
+{
+    /// <summary>The self-check feature of unit section damage.</summary>
+    public const string FeatureName = "Unit sections";
+
+    private static readonly Dictionary<SectionedVehicle, (Company Company, int UnitId)> Fielded = new();
+    private static ILogger _logger = null!;
+    private static PlayerLoadoutData? _loadout;
+
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        if (!Features.IsEnabled(typeof(UnitSections)) || !SectionDamage.IsAvailable)
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; units take the game's pooled damage only");
+            return;
+        }
+
+        P_VehicleSpawner.OnPlayerLoadoutSpawned += loadout => _loadout = loadout;
+        P_VehicleSpawner.OnPlayerSpawned += OnPlayerSpawned;
+        SectionDamage.SectionDamaged += Record;
+    }
+
+    /// <summary>The unit's sections as the Damage library restores them.</summary>
+    public static IEnumerable<SectionState> States(UnitInstance unit) =>
+        unit.Sections.Select(section => new SectionState(section.Section, section.Structure, section.Armor, section.Items));
+
+    /// <summary>The unit's damaged and destroyed sections as readable text, or empty when every section is intact.</summary>
+    public static string Describe(UnitInstance unit, Func<string, string> itemName) =>
+        string.Join(", ", unit.Sections.Select(s => s.Destroyed
+            ? $"{s.Section} destroyed{(s.Items.Count == 0 ? "" : $" ({string.Join(", ", s.Items.Select(itemName))})")}"
+            : $"{s.Section} {s.Structure.ToString("0%", CultureInfo.InvariantCulture)}"));
+
+    private static void OnPlayerSpawned(GameObject vehicle)
+    {
+        if (!MercMode.State.IsActive)
+            return;
+
+        try
+        {
+            Field(vehicle);
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not attach weapon sections to the player's unit; it takes the game's pooled damage only", e);
+        }
+    }
+
+    private static void Field(GameObject vehicle)
+    {
+        var company = ActiveOutfit.Company;
+        var unit = company?.SelectedUnit;
+        var loadout = _loadout;
+        if (company == null || unit == null || loadout == null || loadout.SelectedVehicleItem == null)
+            return;
+        if (loadout.SelectedVehicleItem.UnlockGuid != unit.Chassis)
+        {
+            _logger.Warn($"The spawned vehicle '{loadout.SelectedVehicleItem.ItemName}' isn't unit {unit}'s chassis; no weapon sections attached");
+            return;
+        }
+
+        Fielded.Keys.Where(v => v == null).ToList().ForEach(v => Fielded.Remove(v));
+        var sectioned = SectionDamage.Attach(vehicle, loadout, States(unit), VehicleRole.Player);
+        if (sectioned == null)
+            return;
+        Fielded[sectioned] = (company, unit.Id);
+        _logger.Info($"Unit {unit} deployed with weapon sections: {sectioned.Describe()}");
+    }
+
+    private static void Record(SectionedVehicle vehicle, WeaponSection section)
+    {
+        if (!Fielded.TryGetValue(vehicle, out var fielded) || fielded.Company != ActiveOutfit.Company)
+            return;
+
+        var damaged = vehicle.Snapshot()
+            .Where(state => state.Structure < 1 || state.Armor < 1)
+            .Select(state => new SectionCondition(state.Section, state.Structure, state.Armor, state.Items));
+        fielded.Company.RecordSections(fielded.UnitId, damaged);
+    }
+}

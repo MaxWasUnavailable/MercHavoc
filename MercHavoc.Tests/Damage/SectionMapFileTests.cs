@@ -1,0 +1,62 @@
+using System.IO;
+using FluentAssertions;
+using MercHavoc.Damage.Core;
+
+namespace MercHavoc.Tests.Damage;
+
+public class SectionMapFileTests
+{
+    private const string Badger = "badger-guid";
+
+    private static string File(string sections) => $$"""
+        {
+          // Comments are allowed.
+          "schemaVersion": 1,
+          "chassis": [
+            { "chassis": "{{Badger}}", "sections": [ {{sections}} ] }
+          ]
+        }
+        """;
+
+    private const string LeftArm = """{ "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.2 }""";
+    private const string RightArm = """{ "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.2 }""";
+
+    [Test]
+    public void Parse_ReadsTheSectionsPerChassis()
+    {
+        var file = SectionMapFile.Parse(File($"{LeftArm}, {RightArm}"));
+
+        file.Errors.Should().BeEmpty();
+        file.Map.For(Badger).Should().Equal(
+            new SectionDefinition("arm-left", "Torso/Arms/ArmMount_Left", 0.25, 0.2),
+            new SectionDefinition("arm-right", "Torso/Arms/ArmMount_Right", 0.25, 0.2));
+        file.Map.For("other").Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_LeavesOutAChassisWithInvalidSections()
+    {
+        var file = SectionMapFile.Parse(File($$"""{{LeftArm}}, { "name": "arm-left", "root": "", "structure": 0, "armor": 2 }"""));
+
+        file.Map.For(Badger).Should().BeNull();
+        file.Errors.Should().Contain(e => e.Contains("arm-left") && e.Contains("more than once"))
+            .And.Contain(e => e.Contains("root"))
+            .And.Contain(e => e.Contains("share"));
+    }
+
+    [Test]
+    public void Parse_ReportsUnknownFieldsAndVersions()
+    {
+        SectionMapFile.Parse(File("""{ "name": "arm-left", "root": "Arm", "structure": 0.2, "armour": 0.2 }""")).Errors.Should().NotBeEmpty();
+        SectionMapFile.Parse("""{ "schemaVersion": 2, "chassis": [] }""").Errors.Should().ContainSingle(e => e.Contains("schemaVersion"));
+    }
+
+    [Test]
+    public void ShippedContentFile_Parses()
+    {
+        var file = SectionMapFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "sections.json")));
+
+        file.Errors.Should().BeEmpty();
+        file.Map.For("e1eff2a9-093f-4713-b939-5b78e2527cb5").Should().NotBeNullOrEmpty("the starting scenario's Badger is mapped");
+    }
+}

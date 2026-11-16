@@ -7,6 +7,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
 using MercHavoc.Core.Saves;
+using MercHavoc.Damage;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
@@ -26,6 +27,7 @@ namespace MercHavoc.Plugin;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency(CommonPlugin.Guid)]
 [BepInDependency(AlliesPlugin.Guid)]
+[BepInDependency(DamagePlugin.Guid)]
 [BepInProcess("MechHavoc.exe")]
 public sealed class MercHavocPlugin : BaseUnityPlugin
 {
@@ -54,6 +56,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ActiveOutfit.Initialize(Log, slots);
         // Before the autosave, so a refit committed as a mission loads is saved with it.
         UnitBay.Initialize(Log);
+        UnitSections.Initialize(Log);
         CompanyAutosave.Initialize(Log);
         // Before the contract run, so the squad report is out before a contract settles.
         SquadDeployment.Initialize(Log);

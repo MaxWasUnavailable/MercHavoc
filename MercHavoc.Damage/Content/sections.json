@@ -1,0 +1,59 @@
+// Weapon sections per chassis. "chassis" is the game's vehicle identifier (the "guid" field in the dump-vehicles
+// output). A section's "root" is the path of its root transform, matched against the end of the transform paths below
+// the vehicle; the weapon mounts below the root go down with the section. "structure" and "armor" are the section's
+// shares of the vehicle's maximum health and armor (placeholder values, to be tuned in playtesting).
+// Chassis not listed here get one section per arm that carries a weapon mount, each with a quarter of the totals.
+{
+  "schemaVersion": 1,
+  "chassis": [
+    {
+      "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+      ]
+    },
+    {
+      "chassis": "08fe4c12-a466-441e-ae4a-12b44b29a252", // Badger-M
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+      ]
+    },
+    {
+      "chassis": "586a37e4-20d9-4934-a2b9-85aabbec16d1", // CS-Gunner
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+      ]
+    },
+    {
+      "chassis": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", // Uhlan
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+      ]
+    },
+    {
+      "chassis": "d1420e45-81be-43b0-b5e5-f5a476e06c65", // Uhlan-BL
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+      ]
+    },
+    {
+      "chassis": "f9317840-2cff-4153-b4fc-88d69c11f9ad", // Uhlan-BL (Lancer layout: two mounts on the left arm)
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.3, "armor": 0.3 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.2, "armor": 0.2 }
+      ]
+    },
+    {
+      "chassis": "39c5d44d-9255-4ba1-9ba3-35851d3a4c50", // Dragonder
+      "sections": [
+        { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+      ]
+    }
+  ]
+}

@@ -193,4 +193,17 @@ public class CompanyUnitsTests
         company.SelectedUnit!.Name.Should().Be("Rattler");
         company.Invoking(c => c.SelectUnit(9)).Should().Throw<ArgumentException>();
     }
+
+    [Test]
+    public void RecordSections_ReplacesTheUnitsSectionConditions()
+    {
+        var company = Company.Found(Scenario);
+
+        company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [])]);
+        company.RecordSections(2, [new SectionCondition("arm-left", 0, 0, [Gun])]);
+
+        company.Unit(2).Sections.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Section = "arm-left", Destroyed = true, Items = new[] { Gun } });
+        company.Unit(1).Sections.Should().BeEmpty();
+        company.Invoking(c => c.RecordSections(9, [])).Should().Throw<ArgumentException>();
+    }
 }

@@ -23,11 +23,13 @@
         <None Include="..\MercHavoc.Plugin\Content\scenarios.json" Link="Content\scenarios.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\economy.json" Link="Content\economy.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\market.json" Link="Content\market.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Damage\Content\sections.json" Link="Content\sections.json" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj"/>
         <ProjectReference Include="..\MercHavoc.Core\MercHavoc.Core.csproj"/>
+        <ProjectReference Include="..\MercHavoc.Damage.Core\MercHavoc.Damage.Core.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

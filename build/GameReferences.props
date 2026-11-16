@@ -13,6 +13,7 @@
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TextRenderingModule.dll" Private="False"/>
     <Reference Include="UnityEngine.TilemapModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TilemapModule.dll" Private="False"/>
     <Reference Include="UnityEngine.UI" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UI.dll" Private="False"/>
+    <Reference Include="UnityEngine.UIModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UIModule.dll" Private="False"/>
     <Reference Include="Unity.InputSystem" HintPath="$(MECHHAVOC_MANAGED)\Unity.InputSystem.dll" Private="False"/>
     <Reference Include="Unity.TextMeshPro" HintPath="$(MECHHAVOC_MANAGED)\Unity.TextMeshPro.dll" Private="False"/>
     <Reference Include="Unity.Localization" HintPath="$(MECHHAVOC_MANAGED)\Unity.Localization.dll" Private="False"/>

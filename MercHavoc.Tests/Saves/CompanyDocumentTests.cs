@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
@@ -23,6 +24,7 @@ public class CompanyDocumentTests
         var company = Company.Found(Scenario);
         company.Refit(1, UnitLoadout.Empty with { Supports = [new SupportFit(2, "gun-guid")], WeaponGroups = [new WeaponGroup(true, [0, 1])] },
             new RefitRates(40, 0), new EngineeringBay(1));
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0.5, ["gun-guid"]), new SectionCondition("arm-right", 0.75, 1, [])]);
         company.Advance(30, new UpkeepRates(1000, 500, new Dictionary<string, int>()));
         company.Retire();
 
@@ -103,6 +105,19 @@ public class CompanyDocumentTests
     }
 
     [Test]
+    public void Read_ReadsVersion5AsUndamaged()
+    {
+        var company = Company.Found(Scenario);
+        var version5 = Regex.Replace(Write(company), @"\s*""Sections"": \[\],", "")
+            .Replace($"\"SchemaVersion\": {CompanyDocument.CurrentSchemaVersion}", "\"SchemaVersion\": 5");
+
+        var read = CompanyDocument.Read(version5);
+
+        read.Failure.Should().Be(CompanyReadFailure.None);
+        read.Company!.Units[0].Sections.Should().BeEmpty();
+    }
+
+    [Test]
     public void Read_ReadsVersion3AsIs()
     {
         var company = Company.Found(Scenario);
@@ -115,7 +130,7 @@ public class CompanyDocumentTests
     }
 
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 6 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 7 }", CompanyReadFailure.UnsupportedVersion)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": ", CompanyReadFailure.Malformed)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": 0 }", CompanyReadFailure.Malformed)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]

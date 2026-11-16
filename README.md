@@ -19,6 +19,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 2. Copy the plugin folders into `BepInEx/plugins/`:
    - `MaxWasUnavailable.MercHavoc.Common`: shared library, required by the others.
    - `MaxWasUnavailable.MercHavoc.Allies`: AI-controlled allied units, required by the game mode.
+   - `MaxWasUnavailable.MercHavoc.Damage`: per-section damage for player vehicles, required by the game mode.
    - `MaxWasUnavailable.MercHavoc`: the game mode.
    - `MaxWasUnavailable.MercHavoc.DevTools`: optional developer tools.
 

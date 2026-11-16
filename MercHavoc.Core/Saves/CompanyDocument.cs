@@ -37,12 +37,13 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 5 holds the
-///     calendar day, the units with their ids and loadouts, the next unit id, the selected unit, the stock, the ledger
-///     (entries may reference what they settle, such as a contract), the jobs in work and how the outfit ended. Older
-///     versions are migrated on read: version 4 has no jobs and numbers the next unit after its highest id; version 3
-///     also has no ledger references; version 2 (units without ids, gear) numbers the units from 1 in roster order and
-///     stocks the gear; version 1 (funds without a ledger) is read as founded on day 1 with its funds as starting funds.
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 6 holds the
+///     calendar day, the units with their ids, loadouts and section conditions, the next unit id, the selected unit,
+///     the stock, the ledger (entries may reference what they settle, such as a contract), the jobs in work and how the
+///     outfit ended. Older versions are migrated on read: version 5 has no section conditions, so its units are
+///     undamaged; version 4 also has no jobs and numbers the next unit after its highest id; version 3 also has no
+///     ledger references; version 2 (units without ids, gear) numbers the units from 1 in roster order and stocks the
+///     gear; version 1 (funds without a ledger) is read as founded on day 1 with its funds as starting funds.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -50,7 +51,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 5;
+    public const int CurrentSchemaVersion = 6;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -114,8 +115,8 @@ public sealed class CompanyDocument
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
                 2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
-                // Versions 3 and 4 are version 5 without jobs and the next unit id.
-                3 or 4 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
+                // Versions 3 to 5 are version 6 without section conditions; 3 and 4 also lack jobs and the next unit id.
+                3 or 4 or 5 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}")
             };
@@ -191,6 +192,9 @@ public sealed class UnitDocument
     /// <summary>Structural integrity as a fraction of full.</summary>
     public double Condition { get; set; } = 1;
 
+    /// <summary>The conditions of the damaged or destroyed weapon sections.</summary>
+    public List<SectionConditionDocument> Sections { get; set; } = [];
+
     /// <summary>Fitted weapons by mount.</summary>
     public List<WeaponFit> Weapons { get; set; } = [];
 
@@ -210,13 +214,42 @@ public sealed class UnitDocument
         Name = unit.Name,
         Chassis = unit.Chassis,
         Condition = unit.Condition,
+        Sections = unit.Sections.Select(SectionConditionDocument.From).ToList(),
         Weapons = unit.Loadout.Weapons.ToList(),
         Modules = unit.Loadout.Modules.ToList(),
         Supports = unit.Loadout.Supports.ToList(),
         WeaponGroups = unit.Loadout.WeaponGroups.ToList()
     };
 
-    internal UnitInstance ToUnit() => new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, Supports, WeaponGroups));
+    internal UnitInstance ToUnit() =>
+        new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, Supports, WeaponGroups), Sections.Select(section => section.ToCondition()).ToList());
+}
+
+/// <summary>A stored <see cref="SectionCondition" />.</summary>
+public sealed class SectionConditionDocument
+{
+    /// <summary>The section's name.</summary>
+    public string Section { get; set; } = "";
+
+    /// <summary>Remaining structure as a fraction of full.</summary>
+    public double Structure { get; set; } = 1;
+
+    /// <summary>Remaining armor as a fraction of full.</summary>
+    public double Armor { get; set; } = 1;
+
+    /// <summary>The items the section carried when it was destroyed.</summary>
+    public List<string> Items { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="condition" />.</summary>
+    public static SectionConditionDocument From(SectionCondition condition) => new()
+    {
+        Section = condition.Section,
+        Structure = condition.Structure,
+        Armor = condition.Armor,
+        Items = condition.Items.ToList()
+    };
+
+    internal SectionCondition ToCondition() => new(Section, Structure, Armor, Items);
 }
 
 /// <summary>A stored <see cref="LedgerEntry" />.</summary>

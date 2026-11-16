@@ -166,6 +166,10 @@ public sealed class Company
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
     public void SelectUnit(int unitId) => SelectedUnit = Unit(unitId);
 
+    /// <summary>Records the condition of the weapon sections of the unit <paramref name="unitId" />, replacing what it had.</summary>
+    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
+    public void RecordSections(int unitId, IEnumerable<SectionCondition> sections) => Unit(unitId).Sections = sections.ToList();
+
     /// <summary>
     ///     How many of <paramref name="item" /> can still be fitted while the unit <paramref name="unitId" /> is being
     ///     refitted to <paramref name="fitting" />: the stock, plus what the unit had fitted, minus what is fitted now.

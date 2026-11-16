@@ -33,7 +33,8 @@ internal static class UnitBayReport
         var name = GameContent.Names();
         return string.Join("\n", company.Units.Select(unit =>
             $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | " +
-            $"{(company.Timeline.JobOf(unit.Id) is { } job ? $"in work until day {job.Completes.Day}" : "ready")} | {Describe(unit.Loadout)}"));
+            $"{(company.Timeline.JobOf(unit.Id) is { } job ? $"in work until day {job.Completes.Day}" : "ready")} | {Describe(unit.Loadout)}" +
+            (unit.Sections.Count == 0 ? "" : $" | sections {UnitSections.Describe(unit, name)}")));
     }
 
     /// <summary>Lists the items in stock, after adding some if asked.</summary>

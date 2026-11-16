@@ -24,6 +24,9 @@
         <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj" Private="false"/>
         <ProjectReference Include="..\MercHavoc.Allies\MercHavoc.Allies.csproj" Private="false"/>
         <ProjectReference Include="..\MercHavoc.Core\MercHavoc.Core.csproj"/>
+        <!-- Library plugins deploy in their own folders, so they aren't copied next to this one. -->
+        <ProjectReference Include="..\MercHavoc.Damage\MercHavoc.Damage.csproj" Private="false"/>
+        <ProjectReference Include="..\MercHavoc.Damage.Core\MercHavoc.Damage.Core.csproj" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>

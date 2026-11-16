@@ -1,18 +1,20 @@
+using System.Collections.Generic;
 using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Units;
 
-/// <summary>A unit the outfit owns: one chassis with its own name, condition and loadout.</summary>
+/// <summary>A unit the outfit owns: one chassis with its own name, condition, section damage and loadout.</summary>
 public sealed class UnitInstance
 {
-    /// <summary>Restores a unit from its parts.</summary>
-    public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout)
+    /// <summary>Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact.</summary>
+    public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null)
     {
         Id = id;
         Name = name;
         Chassis = chassis;
         Condition = condition;
         Loadout = loadout;
+        Sections = sections ?? [];
     }
 
     /// <summary>The unit's number in its outfit, unique there.</summary>
@@ -26,6 +28,9 @@ public sealed class UnitInstance
 
     /// <summary>Structural integrity as a fraction of full, above 0 and at most 1.</summary>
     public double Condition { get; }
+
+    /// <summary>The condition of the unit's damaged or destroyed weapon sections; a section not listed is intact.</summary>
+    public IReadOnlyList<SectionCondition> Sections { get; internal set; }
 
     /// <summary>What the unit has fitted. Fitted items belong to the unit, not to the outfit's stock.</summary>
     public UnitLoadout Loadout { get; internal set; }
