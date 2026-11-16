@@ -20,9 +20,9 @@ namespace MercHavoc.Core.Debriefs;
 ///     recovered wreck keeps them, a lost unit takes them with it, and a destroyed section keeps them for its repair to
 ///     restore. A deployed unit that came back takes
 ///     the hull health it had left as its condition, when known. Losing units never ends the outfit.
-///     A completed contract rolls its reward, granted outright, and each destroyed enemy's loot table into the salvage
-///     pool, from which the salvage share sets the picks. Chassis pieces assemble stripped units as soon as there are
-///     enough.
+///     A completed contract rolls its reward, granted outright, and each destroyed enemy's salvage into the pool
+///     (<see cref="Kill.RollSalvage" />: a HIVE unit's loot table, an enemy vehicle's wreck), from which the salvage share
+///     sets the picks. Chassis pieces assemble stripped units as soon as there are enough.
 /// </remarks>
 public static class Debriefing
 {
@@ -49,14 +49,14 @@ public static class Debriefing
         {
             if (LootTables.Roll(rules.Salvage.ContractReward, random) is { } reward)
                 rewards.Add(reward);
-            pool.AddRange(outcome.Kills.Select(kill => rules.Loot.Roll(kill, random)).OfType<Salvage>());
+            pool.AddRange(outcome.Kills.SelectMany(kill => kill.RollSalvage(rules, random)));
             picks = Math.Min(pool.Count, (int)Math.Round(pool.Count * outcome.SalvageSharePercent / 100.0, MidpointRounding.AwayFromZero));
         }
 
         var fates = rolls.Select(roll => roll.Apply(company)).ToList();
         var assembled = rewards.SelectMany(salvage => Grant(company, salvage, rules.Salvage, chassisName)).ToList();
         var debrief = new Debrief(record.ContractId, record.Name, record.EmployerName, record.Ending, record.Date, record.Pay, record.StandingChange,
-            fates, outcome.Kills.ToList(), rewards, pool, picks, [], assembled, false, record.Bonus);
+            fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], assembled, false, record.Bonus);
         company.Debrief = debrief;
         return debrief;
     }

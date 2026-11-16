@@ -25,14 +25,14 @@ public sealed record Salvage(SalvageKind Kind, string Id);
 /// <param name="Weight">Its weight against the table's other entries, at least 1.</param>
 public sealed record LootEntry(Salvage? Drop, int Weight);
 
-/// <summary>Loot tables by enemy: each destroyed enemy drops one entry of its table, picked by weight.</summary>
+/// <summary>Loot tables by HIVE unit: each destroyed unit drops one entry of its table, picked by weight.</summary>
 public sealed class LootTables
 {
-    /// <summary>Creates the tables, keyed by enemy name (ignoring case).</summary>
+    /// <summary>Creates the tables, keyed by core name (ignoring case).</summary>
     public LootTables(IReadOnlyDictionary<string, IReadOnlyList<LootEntry>> tables) =>
         Tables = new Dictionary<string, IReadOnlyList<LootEntry>>(tables.ToDictionary(t => t.Key, t => t.Value), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The tables by enemy name.</summary>
+    /// <summary>The tables by core name.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<LootEntry>> Tables { get; }
 
     /// <summary>True if <paramref name="enemy" /> has a table.</summary>

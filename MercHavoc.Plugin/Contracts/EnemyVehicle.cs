@@ -6,7 +6,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>The registration of an enemy-side AI vehicle by <see cref="EnemyVehicles" />, on the vehicle's root.</summary>
 internal sealed class EnemyVehicle : MonoBehaviour
 {
-    /// <summary>The name the vehicle's kill is counted and shown by.</summary>
+    /// <summary>The name the vehicle's kill is shown by.</summary>
     public string Name { get; set; } = "";
 
     /// <summary>The vehicle's radar marker object, or null without one.</summary>

@@ -22,11 +22,13 @@ public sealed record LossRules(
 /// <param name="ChassisPieces">The pieces that assemble a unit, by chassis identifier.</param>
 /// <param name="StrippedCondition">The condition of a unit assembled from pieces, as a fraction of full.</param>
 /// <param name="ContractReward">The loot table rolled once for each completed contract; its drop is granted outright.</param>
+/// <param name="WreckPieces">The chassis pieces a destroyed enemy vehicle leaves in the salvage pool.</param>
 public sealed record SalvageRules(
     int PiecesPerChassis,
     IReadOnlyDictionary<string, int> ChassisPieces,
     double StrippedCondition,
-    IReadOnlyList<LootEntry> ContractReward)
+    IReadOnlyList<LootEntry> ContractReward,
+    int WreckPieces)
 {
     private readonly Dictionary<string, int> _pieces = new(ChassisPieces.ToDictionary(p => p.Key, p => p.Value), StringComparer.OrdinalIgnoreCase);
 
@@ -37,5 +39,5 @@ public sealed record SalvageRules(
 /// <summary>Everything a debrief is resolved by.</summary>
 /// <param name="Losses">The chances of losing units and items.</param>
 /// <param name="Salvage">How salvage turns into units.</param>
-/// <param name="Loot">What destroyed enemies drop.</param>
+/// <param name="Loot">What destroyed HIVE units drop.</param>
 public sealed record DebriefRules(LossRules Losses, SalvageRules Salvage, LootTables Loot);

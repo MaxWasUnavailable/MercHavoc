@@ -58,7 +58,7 @@ internal static class MissionDebrief
 
         var kills = run.Outcome.Kills;
         NativeWidgets.SubHeader(list, "Enemies destroyed");
-        NativeWidgets.Label(list, kills.Count == 0 ? "None." : $"{Counted(kills, name => name)}.", kills.Count == 0 ? NativeWidgets.MutedColor : null);
+        NativeWidgets.Label(list, kills.Count == 0 ? "None." : $"{Counted(kills.Select(kill => kill.Name), name => name)}.", kills.Count == 0 ? NativeWidgets.MutedColor : null);
     }
 
     private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)

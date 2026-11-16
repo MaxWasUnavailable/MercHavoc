@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Protect objectives (`"kind": "protect"` in `contracts.json`): the contract builds depots with health on the map, or puts the installations of one of the mission's objectives on the player's side, and enemies attack them. Losing too many of them (`lose`: any, all or a number) fails the objective; it completes after `until` seconds, once the area is cleared (`"until": "cleared"`), or, as a bonus objective without either, when the mission is completed with its sites standing.
 - Force order `assault` in `forces.json`: the enemies go for the nearest standing site of the contract's protect objectives, and close on the player's unit when none stands.
 - A stock variant for every chassis the game ships that had none, 30 in all, each sold on the market and open to starting scenarios, so the variants need no vehicle mods. The debug command `merc variants` checks the shipped variants and starting scenarios against the game's own items alone and lists the vanilla chassis without a variant.
+- A destroyed enemy vehicle leaves its wreck in the salvage pool of a completed contract: pieces of its chassis (`wreckPieces` in `debrief.json`) and each item it was fitted with that survives the item survival chance, except the weapons on its destroyed sections. A wreck that can't be read leaves nothing, and enemy vehicles never take a loot table, whatever their name.
 
 ### Changed
 

@@ -220,13 +220,13 @@ internal sealed class ContractRun : MonoBehaviour
     /// <summary>The running contract's mission objectives in the loaded scene; empty when none is running.</summary>
     public static MissionObjective[] Objectives() => _run?.Objectives() ?? [];
 
-    /// <summary>Counts an enemy destroyed in the running contract's mission, by its name, for the salvage.</summary>
-    public static void RecordKill(string enemy)
+    /// <summary>Counts an enemy destroyed in the running contract's mission, for the debrief and the salvage.</summary>
+    public static void RecordKill(Kill kill)
     {
         if (_run is not { Started: true, Concluded: null } run)
             return;
-        run.Kills.Add(enemy);
-        _logger.Info($"Contract '{run.Contract.Name}': destroyed {enemy} ({run.Kills.Count} so far)");
+        run.Kills.Add(kill);
+        _logger.Info($"Contract '{run.Contract.Name}': destroyed {kill.Name} ({run.Kills.Count} so far)");
     }
 
     /// <summary>Sets the running contract's remaining time, for testing the time limit.</summary>
@@ -435,7 +435,7 @@ internal sealed class ContractRun : MonoBehaviour
         public Contract Contract { get; } = contract;
         public int? MainUnitId { get; } = mainUnitId;
         public bool MainUnitDestroyed { get; set; }
-        public List<string> Kills { get; } = [];
+        public List<Kill> Kills { get; } = [];
         public SquadReport? Squad { get; set; }
         public MissionData Mission { get; } = mission;
         public string SceneName { get; } = mission.MapData == null ? "" : mission.MapData.MissionScene;

@@ -8,7 +8,10 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Damage;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
@@ -36,7 +39,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     At its death (<see cref="AiVehicles.Destroyed" />, raised from its health's <see cref="HealthHandler.OnDeath" />) the
 ///     radar marker and the lights that were on go off, the kill feed shows "[name] Destroyed" as for a core
 ///     (<see cref="HudCombatLogHandler.HandleCoreDestroyed" />), and in merc mode the running contract counts the kill
-///     (<see cref="ContractRun.RecordKill" />) and the game gets the elimination score
+///     (<see cref="ContractRun.RecordKill" />) with its wreck (<see cref="Wreck" />), which its salvage is rolled from, and
+///     the game gets the elimination score
 ///     (<see cref="EliminationScoringHandler.Score()" />), which elimination objectives and the AI command's threat level add
 ///     up; while the contract's force has targets, <see cref="Patches.EliminationTargetPatch" /> leaves the score out of
 ///     elimination objectives, as for a HIVE unit.
@@ -102,8 +106,8 @@ internal static class EnemyVehicles
     }
 
     /// <summary>
-    ///     The name <paramref name="vehicle" />'s kill is counted and shown by: its variant's name when spawned from one,
-    ///     else its chassis's.
+    ///     The name <paramref name="vehicle" />'s kill is shown by: its variant's name when spawned from one, else its
+    ///     chassis's.
     /// </summary>
     public static string NameOf(AiVehicle vehicle)
     {
@@ -160,13 +164,42 @@ internal static class EnemyVehicles
         if (!MercMode.State.IsActive)
             return;
 
-        Step(vehicle, "count the kill", () => ContractRun.RecordKill(name));
+        Step(vehicle, "count the kill", () => ContractRun.RecordKill(new VehicleKill(name, Wreck(vehicle))));
         Step(vehicle, "score the elimination", () =>
         {
             if (mark == null || mark.Scoring == null)
                 throw new InvalidOperationException("it was not registered");
             mark.Scoring.Score();
         });
+    }
+
+    /// <summary>
+    ///     What is left of the destroyed <paramref name="vehicle" />: its chassis, the loadout it fought with and, with
+    ///     weapon sections attached, their condition. Null, with an error logged, when the vehicle can't be read, so its
+    ///     kill leaves no salvage.
+    /// </summary>
+    public static VehicleWreck? Wreck(AiVehicle vehicle)
+    {
+        try
+        {
+            var loadout = vehicle.Loadout;
+            if (loadout == null || loadout.SelectedVehicleItem == null)
+                throw new InvalidOperationException("it has no loadout");
+
+            var sectioned = vehicle.GetComponent<SectionedVehicle>();
+            IReadOnlyList<SectionCondition> sections = sectioned == null
+                ? []
+                : sectioned.Snapshot().Select(s => new SectionCondition(s.Section, s.Structure, s.Armor, s.Items, s.Mounts)).ToList();
+            var wreck = new VehicleWreck(loadout.SelectedVehicleItem.UnlockGuid, UnitLoadouts.Read(loadout), sections);
+            _logger.Info($"Enemy vehicle {vehicle.name} wrecked: chassis {loadout.SelectedVehicleItem.ItemName}, salvageable items " +
+                         $"[{string.Join(", ", wreck.Items)}], {sections.Count(s => s.Destroyed)} of {sections.Count} section(s) destroyed");
+            return wreck;
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Enemy vehicle {vehicle.name} destroyed: could not read its wreck; its kill leaves no salvage", e);
+            return null;
+        }
     }
 
     private static void Step(AiVehicle vehicle, string what, Action step)

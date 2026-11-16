@@ -9,14 +9,14 @@ namespace MercHavoc.Core.Debriefs;
 /// <param name="MainUnitId">The unit the player fielded, or null if unknown.</param>
 /// <param name="MainUnitDestroyed">True if the main unit was destroyed, also after the mission's ending (such as on the way out).</param>
 /// <param name="Lancemates">How the lancemates came out of it.</param>
-/// <param name="Kills">The name of each enemy destroyed, once per enemy.</param>
+/// <param name="Kills">Each enemy destroyed, once per enemy.</param>
 /// <param name="SalvageSharePercent">The contract's salvage share.</param>
 /// <param name="MainUnitHull">The main unit's hull health left as a fraction of full, or null if unknown.</param>
 public sealed record MissionOutcome(
     int? MainUnitId,
     bool MainUnitDestroyed,
     IReadOnlyList<LancemateOutcome> Lancemates,
-    IReadOnlyList<string> Kills,
+    IReadOnlyList<Kill> Kills,
     int SalvageSharePercent,
     double? MainUnitHull = null)
 {
@@ -57,7 +57,7 @@ public sealed record UnitFate(int UnitId, string Name, UnitFateKind Fate, IReadO
 /// <param name="Pay">Scrip earned, bonuses included.</param>
 /// <param name="StandingChange">The change in standing with the employer.</param>
 /// <param name="Units">The units that deployed: the main unit first, then the lancemates.</param>
-/// <param name="Kills">The enemies destroyed, once per enemy.</param>
+/// <param name="Kills">The names of the enemies destroyed, once per enemy.</param>
 /// <param name="Rewards">Salvage the completed contract granted outright.</param>
 /// <param name="SalvagePool">The salvage the destroyed enemies left, to pick from.</param>
 /// <param name="Picks">How many pieces of the pool the outfit may claim.</param>

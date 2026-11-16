@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using Units.ComponentSystem;
@@ -29,7 +30,7 @@ internal static class CoreComponentPatch
         try
         {
             if (__instance.gameObject.layer != PlayerSideLayer)
-                ContractRun.RecordKill(__instance._coreName);
+                ContractRun.RecordKill(new CoreKill(__instance._coreName));
         }
         catch (Exception e)
         {

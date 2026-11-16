@@ -160,7 +160,7 @@ public class LockedItemsTests
         var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.UnitLost, 0, 1, 2, CalendarDate.First, 0);
         var outcome = new MissionOutcome(1, true, [], [], 50, null);
         DebriefRules Rules(double recovery) => new(new LossRules(recovery, recovery, 0.1, 0, 0),
-            new SalvageRules(3, new Dictionary<string, int>(), 0.3, []), new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>>()));
+            new SalvageRules(3, new Dictionary<string, int>(), 0.3, [], 1), new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>>()));
 
         var recovered = Company.Found(Scenario);
         Debriefing.Resolve(recovered, record, outcome, Rules(1), id => id);

@@ -4,13 +4,15 @@
 // Each item fitted to a totaled unit survives with "itemSurvival": a wreck keeps it fitted, a lost unit's goes to stock.
 // Each item on a weapon section destroyed in the mission survives with "sectionItemSurvival", even on a unit that came
 // back. A wreck can't deploy until it is repaired.
-// salvage: a completed contract rolls "contractReward" once and grants its drop outright, and each destroyed enemy's
-// loot table into the salvage pool; the contract's salvage share of the pool (rounded) is how many pieces the outfit
-// picks. "piecesPerChassis" chassis pieces (or the chassis's own number in "chassisPieces") assemble a stripped unit:
-// nothing fitted, a wreck at "strippedCondition" that needs repair and fitting before it deploys.
-// lootTables: by enemy name (the game's core name of the unit, as in the dump-enemies output). Each entry drops an
+// salvage: a completed contract rolls "contractReward" once and grants its drop outright, and each destroyed enemy into
+// the salvage pool: a HIVE unit its loot table, an enemy vehicle its wreck ("wreckPieces" pieces of its chassis, and each
+// item fitted on it, but those on destroyed sections, that survives with "itemSurvival"). The contract's salvage share
+// of the pool (rounded) is how many pieces the outfit picks. "piecesPerChassis" chassis pieces (or the chassis's own
+// number in "chassisPieces") assemble a stripped unit: nothing fitted, a wreck at "strippedCondition" that needs repair
+// and fitting before it deploys.
+// lootTables: by HIVE unit (the game's core name of the unit, as in the dump-enemies output). Each entry drops an
 // "item" or a "chassisPiece" (keyed by the game's identifier, the "guid" field in the dump-items output), or nothing
-// without either, with a "weight" against the table's other entries. Enemies without a table drop nothing.
+// without either, with a "weight" against the table's other entries. HIVE units without a table drop nothing.
 {
   "schemaVersion": 1,
   "losses": {
@@ -32,7 +34,8 @@
       { "chassisPiece": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", "weight": 1 }, // Scout Car
       { "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "weight": 2 }, // Improvised Armor
       { "weight": 6 }
-    ]
+    ],
+    "wreckPieces": 1
   },
   "lootTables": {
     // HIVE Industrial

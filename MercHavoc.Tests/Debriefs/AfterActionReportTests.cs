@@ -27,7 +27,7 @@ public class AfterActionReportTests
     // A totaled unit is always recovered; a mech takes 3 pieces, a scout 2. The tests set the salvage pool themselves.
     private static DebriefRules Rules() =>
         new(new LossRules(1, 1, 0.1, 1, 1),
-            new SalvageRules(3, new Dictionary<string, int> { [Scout] = 2 }, 0.3, []),
+            new SalvageRules(3, new Dictionary<string, int> { [Scout] = 2 }, 0.3, [], 1),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>>()));
 
     private static Debrief Debrief(Company company, params Salvage[] pool) =>
@@ -96,7 +96,7 @@ public class AfterActionReportTests
         var picks = new SalvagePicks(Debrief(company, Piece(Scout)));
         picks.Toggle(0);
 
-        var assembly = picks.Assembly(company, new SalvageRules(3, new Dictionary<string, int> { [Scout] = 0 }, 0.3, []));
+        var assembly = picks.Assembly(company, new SalvageRules(3, new Dictionary<string, int> { [Scout] = 0 }, 0.3, [], 1));
 
         assembly.Should().Equal(new ChassisAssembly(Scout, 0, 1, 1));
         assembly[0].Units.Should().Be(1);

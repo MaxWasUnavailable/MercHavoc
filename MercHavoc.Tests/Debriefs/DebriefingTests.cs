@@ -18,6 +18,7 @@ public class DebriefingTests
     private const string Mech = "mech-guid";
     private const string Gun = "gun-guid";
     private const string Plate = "plate-guid";
+    private const string Cannon = "cannon-guid";
     private const string Hound = "Hound";
 
     private static readonly Func<string, string> Names = id => id == Mech ? "Badger" : id;
@@ -33,9 +34,9 @@ public class DebriefingTests
 
     // Rolls with a chance of 0 or 1 always fail or succeed, whatever the seed.
     private static DebriefRules Rules(double recovery = 0, double itemSurvival = 1, double sectionItemSurvival = 1,
-        IReadOnlyList<LootEntry>? hound = null, IReadOnlyList<LootEntry>? reward = null) =>
+        IReadOnlyList<LootEntry>? hound = null, IReadOnlyList<LootEntry>? reward = null, int wreckPieces = 1) =>
         new(new LossRules(recovery, recovery, 0.1, itemSurvival, sectionItemSurvival),
-            new SalvageRules(3, new Dictionary<string, int>(), 0.3, reward ?? []),
+            new SalvageRules(3, new Dictionary<string, int>(), 0.3, reward ?? [], wreckPieces),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { [Hound] = hound ?? [new LootEntry(new Salvage(SalvageKind.Item, Gun), 1)] }));
 
     private static ContractRecord Record(ContractEnding ending) =>
@@ -44,16 +45,19 @@ public class DebriefingTests
 
     private static MissionOutcome Outcome(bool lancemateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false,
         double? mainHull = null, double lancemateHealth = 1) =>
-        new(1, mainDestroyed, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : lancemateHealth, 1)], List(kills, Hound), share,
-            mainHull);
+        Outcome([..Enumerable.Repeat<Kill>(new CoreKill(Hound), kills)], share, lancemateDestroyed, mainDestroyed, mainHull, lancemateHealth);
 
-    private static IReadOnlyList<string> List(int count, string item)
-    {
-        var list = new List<string>();
-        for (var i = 0; i < count; i++)
-            list.Add(item);
-        return list;
-    }
+    private static MissionOutcome Outcome(IReadOnlyList<Kill> kills, int share = 100, bool lancemateDestroyed = false, bool mainDestroyed = false,
+        double? mainHull = null, double lancemateHealth = 1) =>
+        new(1, mainDestroyed, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : lancemateHealth, 1)], kills, share, mainHull);
+
+    // An enemy Badger G-2 with a gun on each arm and an armour plate, destroyed with the given sections.
+    private static VehicleKill Foe(string name = "Badger G-2", params SectionCondition[] sections) =>
+        new(name, new VehicleWreck(Mech, new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Gun)], [new ModuleFit(0, 0, Plate)], [], []), sections));
+
+    private static Salvage Item(string id) => new(SalvageKind.Item, id);
+
+    private static Salvage Piece(string chassis) => new(SalvageKind.ChassisPiece, chassis);
 
     [Test]
     public void Resolve_LosesATotaledMainUnit_KeepingItsSurvivingItemsAndSelectingAnother()
@@ -165,6 +169,66 @@ public class DebriefingTests
         completed.Closed.Should().BeFalse();
         failed.SalvagePool.Should().BeEmpty();
         failed.Picks.Should().Be(0);
+    }
+
+    [Test]
+    public void Resolve_PoolsADestroyedEnemyVehiclesChassisPiecesAndItems()
+    {
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(wreckPieces: 2), Names);
+
+        debrief.SalvagePool.Should().Equal(Piece(Mech), Piece(Mech), Item(Gun), Item(Gun), Item(Plate));
+        debrief.Picks.Should().Be(5);
+        debrief.Kills.Should().Equal("Badger G-2");
+    }
+
+    [Test]
+    public void Resolve_LeavesOutTheItemsOnAnEnemyVehiclesDestroyedSections()
+    {
+        var foe = Foe(sections: [new SectionCondition("arm-right", 0, 0, [Gun], [1]), new SectionCondition("arm-left", 0.5, 1, [Gun], [0])]);
+
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules(), Names);
+
+        debrief.SalvagePool.Should().Equal(Piece(Mech), Item(Gun), Item(Plate));
+    }
+
+    [Test]
+    public void Resolve_LeavesOutOnlyTheWeaponOnAnEnemyVehiclesDestroyedArm()
+    {
+        var loadout = new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], [], []);
+        var foe = new VehicleKill("Badger G-2", new VehicleWreck(Mech, loadout,
+            [new SectionCondition("arm-left", 0, 0, [Gun], [0]), new SectionCondition("arm-right", 0.5, 1, [Cannon], [1])]));
+
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules(), Names);
+
+        debrief.SalvagePool.Should().Equal(Piece(Mech), Item(Cannon), Item(Plate));
+    }
+
+    [Test]
+    public void Resolve_LeavesNoChassisPiecesOfAnEnemyVehicle_WithoutWreckPieces()
+    {
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(wreckPieces: 0), Names);
+
+        debrief.SalvagePool.Should().Equal(Item(Gun), Item(Gun), Item(Plate));
+    }
+
+    [Test]
+    public void Resolve_RollsEachOfAnEnemyVehiclesItemsForSurvival()
+    {
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(itemSurvival: 0), Names);
+
+        debrief.SalvagePool.Should().Equal(Piece(Mech));
+    }
+
+    [Test]
+    public void Resolve_SalvagesAnEnemyVehicleOnlyFromItsWreck_NeverFromTheLootTableOfItsName()
+    {
+        var kills = new Kill[] { new VehicleKill(Hound, null), Foe(Hound), new CoreKill(Hound) };
+
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome(kills),
+            Rules(hound: [new LootEntry(Item(Plate), 1)]), Names);
+
+        debrief.SalvagePool.Should().Equal(Piece(Mech), Item(Gun), Item(Gun), Item(Plate), Item(Plate));
+        debrief.Kills.Should().Equal(Hound, Hound, Hound);
     }
 
     [Test]

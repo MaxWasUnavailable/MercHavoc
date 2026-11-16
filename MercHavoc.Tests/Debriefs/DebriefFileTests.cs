@@ -12,7 +12,7 @@ public class DebriefFileTests
           // Comments are allowed.
           "schemaVersion": 1,
           "losses": { "recoveryChance": { "completed": 0.3, "failed": 0.1 }, "wreckCondition": 0.15, "itemSurvival": 0.5, "sectionItemSurvival": 0.6 },
-          "salvage": { "piecesPerChassis": 3, "chassisPieces": { "MECH-GUID": 4 }, "strippedCondition": 0.3, "contractReward": [ { "weight": 1 } ] },
+          "salvage": { "piecesPerChassis": 3, "chassisPieces": { "MECH-GUID": 4 }, "strippedCondition": 0.3, "contractReward": [ { "weight": 1 } ], "wreckPieces": 2 },
           "lootTables": { "Hound": [ {{hound}} ] }
         }
         """;
@@ -27,6 +27,7 @@ public class DebriefFileTests
         rules.Losses.Should().Be(new LossRules(0.3, 0.1, 0.15, 0.5, 0.6));
         rules.Salvage.PiecesFor("mech-guid").Should().Be(4);
         rules.Salvage.PiecesFor("car-guid").Should().Be(3);
+        rules.Salvage.WreckPieces.Should().Be(2);
         rules.Loot.Has("hound").Should().BeTrue();
         rules.Loot.Tables["Hound"].Should().Equal(
             new LootEntry(new Salvage(SalvageKind.Item, "gun-guid"), 2),
@@ -39,6 +40,16 @@ public class DebriefFileTests
     public void Parse_RejectsBadLootEntries(string entry, string error)
     {
         var file = DebriefFile.Parse(File(entry));
+
+        file.Rules.Should().BeNull();
+        file.Errors.Should().ContainSingle().Which.Should().Contain(error);
+    }
+
+    [TestCase(", \"wreckPieces\": 2", "", "wreckPieces is missing")]
+    [TestCase(", \"wreckPieces\": 2", ", \"wreckPieces\": -1", "wreckPieces must be at least 0")]
+    public void Parse_RejectsAMissingOrNegativeWreckPieces(string field, string replacement, string error)
+    {
+        var file = DebriefFile.Parse(File().Replace(field, replacement));
 
         file.Rules.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain(error);

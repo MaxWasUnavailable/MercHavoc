@@ -7,7 +7,8 @@ namespace MercHavoc.Core.Debriefs;
 /// <summary>
 ///     A parsed debrief content file: JSON with a <c>schemaVersion</c>, the <c>losses</c> rules (recovery chances on a
 ///     completed and a failed contract, a wreck's condition, item survival chances), the <c>salvage</c> rules (pieces
-///     per chassis, a stripped unit's condition, the contract reward table) and the <c>lootTables</c> by enemy name. A
+///     per chassis, a stripped unit's condition, the contract reward table, the chassis pieces an enemy vehicle's wreck
+///     leaves) and the <c>lootTables</c> by HIVE core name. A
 ///     loot entry names an <c>item</c> or a <c>chassisPiece</c> by the game's identifier, or neither for nothing, with
 ///     a <c>weight</c>. Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall
 ///     back to a default.
@@ -70,6 +71,10 @@ public sealed class DebriefFile
             errors.Add("salvage.strippedCondition must be above 0 and at most 1");
         if (salvage.PiecesPerChassis < 1)
             errors.Add("salvage.piecesPerChassis must be at least 1");
+        if (salvage.WreckPieces == null)
+            errors.Add("salvage.wreckPieces is missing");
+        else if (salvage.WreckPieces < 0)
+            errors.Add("salvage.wreckPieces must be at least 0");
         var pieces = salvage.ChassisPieces ?? new Dictionary<string, int>();
         errors.AddRange(pieces.Where(p => p.Value < 1).Select(p => $"salvage.chassisPieces '{p.Key}' must be at least 1"));
 
@@ -81,7 +86,7 @@ public sealed class DebriefFile
             ? new DebriefFile(null, errors)
             : new DebriefFile(new DebriefRules(
                 new LossRules(recovery.Completed, recovery.Failed, losses.WreckCondition, losses.ItemSurvival, losses.SectionItemSurvival),
-                new SalvageRules(salvage.PiecesPerChassis, pieces, salvage.StrippedCondition, reward),
+                new SalvageRules(salvage.PiecesPerChassis, pieces, salvage.StrippedCondition, reward, salvage.WreckPieces ?? 0),
                 new LootTables(tables)), []);
     }
 
@@ -136,6 +141,7 @@ public sealed class DebriefFile
         public Dictionary<string, int>? ChassisPieces { get; set; }
         public double StrippedCondition { get; set; }
         public List<EntryDto>? ContractReward { get; set; }
+        public int? WreckPieces { get; set; }
     }
 
     private sealed class EntryDto
