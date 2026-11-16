@@ -123,9 +123,12 @@ public sealed class ContractFile
         var kinds = template.Objectives.Where(o => o.Spec != null).ToList();
         if (kinds.Count + (kinds.Any(o => o.Required) ? 0 : 1) > MaxObjectives)
             yield return $"its objectives with a kind, and a required objective when none of them is required, exceed {MaxObjectives}";
-        foreach (var objective in kinds.Where(o => o.Spec!.Place is { Kind: ForcePlacementKind.NearObjective } place && template.HasNoPlace(place.Target!)))
-            yield return $"objective '{objective.Id}': place '{objective.Spec!.Place!.Target}' is a {template.KindName(objective.Spec.Place.Target!)} objective, " +
-                         "which has no place";
+        var placesWithout = from objective in kinds
+            from place in new[] { objective.Spec!.Place, objective.Spec.DeliverTo }
+            where place is { Kind: ForcePlacementKind.NearObjective } && template.HasNoPlace(place.Target!)
+            select $"objective '{objective.Id}': place '{place!.Target}' is a {template.KindName(place.Target!)} objective, which has no place";
+        foreach (var problem in placesWithout)
+            yield return problem;
         if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0)
             yield return "a destroy objective needs forces that field what it counts";
         if (template.MaxSquadmates is < 0 or > Squad.MaxLancemates)
@@ -176,42 +179,67 @@ public sealed class ContractFile
         switch (o.Kind)
         {
             case null:
-                if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null)
-                    problems.Add("seconds, place, radius and tag need a kind");
+                if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null || o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("seconds, place, radius, tag, deliverTo and deliverLabel need a kind");
                 break;
             case "survive":
                 if (o.Seconds is not >= 1)
                     problems.Add("survive needs seconds of at least 1");
                 if (o.Place != null || o.Radius != null || o.Tag != null)
                     problems.Add("survive takes no place, radius or tag");
+                if (o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("only recover takes deliverTo and deliverLabel");
                 spec = ObjectiveSpec.Survive(o.Seconds ?? 0);
                 break;
             case "reach":
-                var place = o.Place == null ? null : ForcePlacement.Parse(o.Place);
-                if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
-                    problems.Add($"reach needs a place: sectors, sector:<name>, waveArea, nearObjective:<id> or nearExtraction, not '{o.Place}'");
-                else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
-                    problems.Add($"place '{o.Place}' names no other objective of the template");
+                var place = Place(o, "place", o.Place, ids, problems);
                 if (o.Radius is <= 0)
                     problems.Add("radius must be positive");
                 if (o.Seconds != null || o.Tag != null)
                     problems.Add("reach takes no seconds or tag");
-                spec = ObjectiveSpec.Reach(place ?? ForcePlacement.Sectors, o.Radius ?? ObjectiveSpec.DefaultRadius);
+                if (o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("only recover takes deliverTo and deliverLabel");
+                spec = ObjectiveSpec.Reach(place, o.Radius ?? ObjectiveSpec.DefaultRadius);
+                break;
+            case "recover":
+                var pickUp = Place(o, "place", o.Place, ids, problems);
+                var deliverTo = o.DeliverTo == null ? ObjectiveSpec.DefaultDelivery : Place(o, "deliverTo", o.DeliverTo, ids, problems);
+                if (string.IsNullOrEmpty(o.DeliverLabel))
+                    problems.Add("recover needs a deliverLabel");
+                if (o.Radius is <= 0)
+                    problems.Add("radius must be positive");
+                if (o.Seconds != null || o.Tag != null)
+                    problems.Add("recover takes no seconds or tag");
+                spec = ObjectiveSpec.Recover(pickUp, o.DeliverLabel ?? "", deliverTo, o.Radius ?? ObjectiveSpec.DefaultRadius);
                 break;
             case "destroy":
                 if (o.Seconds != null || o.Place != null || o.Radius != null)
                     problems.Add("destroy takes no seconds, place or radius");
                 if (o.Tag == "")
                     problems.Add("destroy's tag can't be empty; leave it out to count the force's targets");
+                if (o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("only recover takes deliverTo and deliverLabel");
                 spec = ObjectiveSpec.Destroy(o.Tag);
                 break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach or destroy");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy or recover");
                 break;
         }
 
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec;
+    }
+
+    // A place of objective o, given as field; an unknown place, nearPlayer, or nearObjective naming no other objective of
+    // the template is a problem, and reads as the spawn sectors.
+    private static ForcePlacement Place(ObjectiveDto o, string field, string? at, IReadOnlyList<string> ids, List<string> problems)
+    {
+        var place = at == null ? null : ForcePlacement.Parse(at);
+        if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
+            problems.Add($"{o.Kind} needs a {field}: sectors, sector:<name>, waveArea, nearObjective:<id> or nearExtraction, not '{at}'");
+        else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
+            problems.Add($"{field} '{at}' names no other objective of the template");
+        return place ?? ForcePlacement.Sectors;
     }
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
@@ -298,5 +326,7 @@ public sealed class ContractFile
         public string? Place { get; set; }
         public double? Radius { get; set; }
         public string? Tag { get; set; }
+        public string? DeliverTo { get; set; }
+        public string? DeliverLabel { get; set; }
     }
 }

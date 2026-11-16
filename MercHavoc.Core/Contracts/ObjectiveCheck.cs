@@ -10,12 +10,15 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="DeltaSeconds">Mission time since the last update.</param>
 /// <param name="PlayerDistance">
 ///     The distance from the player's unit to the objective's place, for objectives that have a place; null when either is
-///     unknown or the objective has none.
+///     unknown or the objective has none. Recover: the distance to the delivery point once the cargo is carried.
 /// </param>
 public readonly record struct ObjectiveInput(double DeltaSeconds, double? PlayerDistance)
 {
     /// <summary>Destroy: the units of the contract's force the objective counts; null while they can't be counted yet.</summary>
     public TargetTally? Targets { get; init; }
+
+    /// <summary>Recover: whether the player's unit has picked up the objective's cargo.</summary>
+    public bool Carried { get; init; }
 }
 
 /// <summary>Units of a contract's force that an objective counts (<see cref="ForceTargets.Tally" />).</summary>
@@ -67,6 +70,7 @@ public abstract class ObjectiveCheck
         { Kind: ObjectiveKind.Survive } spec => new SurviveCheck(objective.Label, spec.Seconds),
         { Kind: ObjectiveKind.Reach } spec => new ReachCheck(objective.Label, spec.Radius),
         { Kind: ObjectiveKind.Destroy } => new DestroyCheck(objective.Label),
+        { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
         _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
     };
 
@@ -136,15 +140,43 @@ public abstract class ObjectiveCheck
             return targets.Fielded > 0 && targets.Destroyed >= targets.Fielded ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
         }
     }
+
+    // Switches to the delivery label once the player's unit carries the cargo, and completes once it brings the cargo
+    // within the radius of the delivery point.
+    private sealed class RecoverCheck : ObjectiveCheck
+    {
+        private readonly string _deliverLabel;
+        private readonly double _radius;
+        private bool _carried;
+
+        public RecoverCheck(string label, string deliverLabel, double radius) : base(label)
+        {
+            _deliverLabel = deliverLabel;
+            _radius = radius;
+            Quota = 1;
+        }
+
+        public override string Label => _carried ? _deliverLabel : BaseLabel;
+
+        private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+        {
+            _carried |= input.Carried;
+            if (!_carried || input.PlayerDistance is not { } distance || distance > _radius)
+                return ObjectiveCheckState.Active;
+            Progress = 1;
+            return ObjectiveCheckState.Completed;
+        }
+    }
 }
 
-/// <summary>Picking the place of a reach objective among the candidates its placement gives on the map.</summary>
+/// <summary>Picking the place of a reach or recover objective among the candidates its placement gives on the map.</summary>
 public static class ObjectivePlaces
 {
     /// <summary>
     ///     The index of a place among <paramref name="places" />, picked from a sequence seeded by <paramref name="seed" />
-    ///     (the contract's and objective's ids) among those at least <see cref="SpawnSites.MinPlayerDistance" /> from the
-    ///     player's unit; the farthest when none is that far. Any place when the player's unit is unknown.
+    ///     (the contract's and objective's ids) among those at least <see cref="SpawnSites.MinPlayerDistance" /> from
+    ///     <paramref name="player" /> (the player's unit); the farthest when none is that far. Any place when
+    ///     <paramref name="player" /> is unknown.
     /// </summary>
     public static int Pick(IReadOnlyList<Vector2> places, Vector2? player, string seed)
     {
@@ -152,5 +184,18 @@ public static class ObjectivePlaces
         var sites = places.Select((p, i) => new SpawnSite(i, p)).ToList();
         var from = player ?? new Vector2(float.MaxValue, float.MaxValue);
         return SpawnSites.Spread(sites, from, new Dictionary<int, int>(), n => random.Range(0, n - 1));
+    }
+
+    /// <summary>
+    ///     The index of a recover objective's delivery point among <paramref name="places" />, picked as
+    ///     <see cref="Pick" /> does away from the <paramref name="cargo" />'s place, among the places farther than the
+    ///     delivery <paramref name="radius" /> from it, so picking up the cargo never delivers it; null when there is none.
+    /// </summary>
+    public static int? PickDelivery(IReadOnlyList<Vector2> places, Vector2 cargo, double radius, string seed)
+    {
+        var deliverable = Enumerable.Range(0, places.Count).Where(i => Vector2.Distance(places[i], cargo) > radius).ToList();
+        if (deliverable.Count == 0)
+            return null;
+        return deliverable[Pick(deliverable.Select(i => places[i]).ToList(), cargo, seed)];
     }
 }

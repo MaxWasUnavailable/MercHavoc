@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Destroy objectives (`"kind": "destroy"`) count the units of the contract's force tagged for them (`"tag"` on a spawn in `forces.json`), or its targets, with the hunted unit marked on the tac map, radar and HUD; the Foreman hit contract at Dune Compound sends the outfit after a HIVE foreman.
 - Contract templates can cap the squadmates that deploy beside the main unit (`maxSquadmates`); the contract details show the cap.
 - Debug command `merc contract template <n> <id>` replaces a board contract with one from the given template.
+- Recover objectives (`"kind": "recover"` in `contracts.json`): pick up cargo at a marked place with the interact key, then deliver it, by default to the extraction; the HUD switches from the pick-up label to the delivery label once the cargo is aboard. The debug command `merc-mission interact` presses the interact key.
 
 ### Changed
 

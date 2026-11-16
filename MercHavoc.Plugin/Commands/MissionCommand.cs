@@ -23,16 +23,19 @@ namespace MercHavoc.Plugin.Commands;
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._essentialComponents))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._coreName))]
+[RequiresMember(typeof(Interactor), nameof(Interactor._selectedInteractable))]
+[RequiresMember(typeof(Interactor), nameof(Interactor.Interact))]
 internal sealed class MissionCommand : ICommand
 {
     public string Name => "merc-mission";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop] | enemies [remove [<count>]]";
+    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
         "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
-        "by default) through their essential components, or lists the enemy spawners still bringing in enemies and " +
+        "by default) through their essential components, presses the interact key for the player's unit (the interactable " +
+        "it has in reach, as the HUD prompt shows), or lists the enemy spawners still bringing in enemies and " +
         "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
         "enemy units alive as force, objective target, left or from a map spawner, with remove taking the nearest ones (one " +
         "by default) off the map without their death (merc mode only).";
@@ -57,6 +60,8 @@ internal sealed class MissionCommand : ICommand
                 return "Mission exited";
             case "die":
                 return Die();
+            case "interact":
+                return Interact();
             case "kill":
                 return Kill(args.Count > 1 && int.TryParse(args[1], out var count) ? count : 1);
             case "spawns":
@@ -101,6 +106,21 @@ internal sealed class MissionCommand : ICommand
         var damage = health._currentHealth;
         health.ApplyDamage(damage);
         return $"Dealt {damage:0} damage to the player's unit";
+    }
+
+    // Interacts as the interact key does (PlayerInputController.OnInteract -> Interactor.Interact): with the interactable
+    // the player's unit has selected.
+    private static string Interact()
+    {
+        var interactor = Object.FindAnyObjectByType<Interactor>();
+        if (interactor == null)
+            throw new CommandException("No player unit in the scene");
+        var selected = interactor._selectedInteractable;
+        if (selected == null)
+            throw new CommandException("Nothing to interact with in reach of the player's unit");
+        var prompt = selected.InteractionPrompt;
+        interactor.Interact();
+        return $"Interacted with '{prompt}'";
     }
 
     // Destroys the essential components of the nearest enemy cores, so they die through the game's own core flow.

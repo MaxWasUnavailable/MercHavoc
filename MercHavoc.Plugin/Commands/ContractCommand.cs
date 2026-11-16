@@ -18,7 +18,10 @@ internal static class ContractCommand
         "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | template <n> <id> | " +
         $"objective <n> {ObjectiveUsage}]";
 
-    private const string ObjectiveUsage = "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | only";
+    private const string ObjectiveUsage =
+        "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | recover <place> [<deliverTo>] [radius] [bonus] | only";
+
+    private const string Places = "sectors|sector:<name>|waveArea|nearObjective:<id>|nearExtraction";
 
     private const int RecentContracts = 5;
 
@@ -76,7 +79,7 @@ internal static class ContractCommand
         var changed = kind switch
         {
             "only" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Where(o => o.Spec != null).ToList()),
-            "survive" or "reach" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Append(Added(c, kind, args.Skip(3).ToList())).ToList()),
+            "survive" or "reach" or "recover" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Append(Added(c, kind, args.Skip(3).ToList())).ToList()),
             _ => throw new CommandException($"Usage: merc contract objective <n> {ObjectiveUsage}")
         };
         return $"Contract '{changed.Name}' objectives: " + string.Join(", ", changed.Objectives.Select(o =>
@@ -95,11 +98,10 @@ internal static class ContractCommand
         }
         else
         {
-            var place = rest.Count == 0 ? null : ForcePlacement.Parse(rest[0]);
-            if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
-                throw new CommandException("Usage: merc contract objective <n> reach <sectors|sector:<name>|waveArea|nearObjective:<id>|nearExtraction> " +
-                                           "[radius] [bonus] [label...]");
-            rest.RemoveAt(0);
+            var place = TakePlace(rest) ?? throw new CommandException(kind == "reach"
+                ? $"Usage: merc contract objective <n> reach <{Places}> [radius] [bonus] [label...]"
+                : $"Usage: merc contract objective <n> recover <{Places}> [<deliverTo>] [radius] [bonus]");
+            var deliverTo = kind == "recover" ? TakePlace(rest) ?? ObjectiveSpec.DefaultDelivery : null;
             var radius = ObjectiveSpec.DefaultRadius;
             if (rest.Count > 0 && double.TryParse(rest[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var given))
             {
@@ -107,14 +109,29 @@ internal static class ContractCommand
                 rest.RemoveAt(0);
             }
 
-            spec = ObjectiveSpec.Reach(place, radius);
+            spec = deliverTo == null ? ObjectiveSpec.Reach(place, radius) : ObjectiveSpec.Recover(place, "Deliver cargo", deliverTo, radius);
         }
 
         var bonus = rest.Count > 0 && rest[0].ToLowerInvariant() == "bonus";
         if (bonus)
             rest.RemoveAt(0);
-        var label = rest.Count > 0 ? string.Join(" ", rest) : kind == "survive" ? "Hold out" : "Reach the marker";
+        var label = rest.Count > 0 ? string.Join(" ", rest) : kind switch
+        {
+            "survive" => "Hold out",
+            "reach" => "Reach the marker",
+            _ => "Recover cargo"
+        };
         return new ContractObjective($"{kind}-{contract.Objectives.Count(o => o.Spec != null) + 1}", label, !bonus, spec);
+    }
+
+    // Takes the first of rest when it is a place an objective can have.
+    private static ForcePlacement? TakePlace(List<string> rest)
+    {
+        var place = rest.Count == 0 ? null : ForcePlacement.Parse(rest[0]);
+        if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
+            return null;
+        rest.RemoveAt(0);
+        return place;
     }
 
     private static string List()
