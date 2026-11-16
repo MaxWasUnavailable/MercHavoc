@@ -67,6 +67,16 @@ public class ForceFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheEntry_GroundByDefault()
+    {
+        var garrison = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"order\": \"hunt\"", "\"order\": \"hunt\", \"entry\": \"pod\""))
+            .Content!.Force("haven-garrison")!;
+
+        garrison.Reinforcements[0].Spawn.Entry.Should().Be(ForceEntry.Pod);
+        garrison.Start[0].Entry.Should().Be(ForceEntry.Ground);
+    }
+
+    [Test]
     public void Parse_AcceptsARespawningSpawnThatIsntATarget()
     {
         var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }",
@@ -95,6 +105,7 @@ public class ForceFileTests
     [TestCase("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"times\": 0", "times must be at least 1 or \"forever\"")]
     [TestCase("\"at\": \"nearObjective:Obj_Radar\"", "\"at\": \"nearObjective\"", "unknown at 'nearObjective'")]
     [TestCase("\"order\": \"hunt\"", "\"order\": \"flank\"", "unknown order 'flank'")]
+    [TestCase("\"order\": \"hunt\"", "\"order\": \"hunt\", \"entry\": \"parachute\"", "unknown entry 'parachute'")]
     [TestCase("\"delaySeconds\": 5", "\"delaySeconds\": -5", "delaySeconds can't be negative")]
     [TestCase("\"order\": \"hunt\"", "\"order\": \"hunt\", \"respawn\": { \"delaySeconds\": -1 }", "respawn.delaySeconds can't be negative")]
     [TestCase("{ \"afterSeconds\": 120 }", "{ \"everySeconds\": 0 }", "when everySeconds has an invalid value")]

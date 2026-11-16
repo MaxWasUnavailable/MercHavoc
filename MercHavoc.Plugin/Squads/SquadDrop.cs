@@ -27,14 +27,6 @@ namespace MercHavoc.Plugin.Squads;
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner._objectsToChildToPlayer))]
-[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._strikePrefabs))]
-[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._delay))]
-[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._indicatorMaxSize))]
-[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._indicatorMinSize))]
-[RequiresMember(typeof(DropPodHandler), nameof(DropPodHandler._content))]
-[RequiresMember(typeof(DropPodHandler), nameof(DropPodHandler._openDelay))]
-[RequiresMember(typeof(DropPodHandler), nameof(DropPodHandler._collisionLayers))]
-[RequiresMember(typeof(DropPodHandler), nameof(DropPodHandler.OnOpen))]
 internal static class SquadDrop
 {
     /// <summary>The self-check feature of the entry by drop pod.</summary>
@@ -114,16 +106,18 @@ internal static class SquadDrop
             return;
         }
 
-        var plan = new DropPlan(pods.Strike._delay, pods.Pod._openDelay);
+        var plan = pods.Plan;
         var cargo = new PodCargo(unit, carried);
         try
         {
-            PodDrop.Begin(unit, cargo, pods, plan.CallAt(place), plan.InPodSeconds, () =>
+            var spot = unit.GetComponentInChildren<Rigidbody2D>() is { } body && body != null ? body.position : (Vector2)unit.transform.position;
+            PodDrop.Begin(unit.scene, spot, cargo.Size, pods, plan.CallAt(place), plan.InPodSeconds, () =>
             {
+                cargo.Reveal();
                 onOut();
                 Drops.Add($"{who} out at {Time.timeSinceLevelLoad:0.0}s");
                 _logger.Info($"The {who} is out of its drop pod");
-            }, _logger);
+            }, _logger, cargo.Hold);
         }
         catch
         {

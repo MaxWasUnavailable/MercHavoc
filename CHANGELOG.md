@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Enemy forces of a contract can enter by drop pod (`"entry": "pod"` in `forces.json`): the pod comes down in view near the player, an objective or the extraction and the enemies come out as it opens; the garrison force's heavy unit drops in next to the player once a required objective is done.
+
 ## [0.1.0] - 2026-11-16
 
 ### Added

@@ -8,17 +8,19 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
-///     One unit's drop, run in the unit's scene: once called, a copy of the game's pod strike comes down on the unit's
-///     spot as a support strike does (target indicator, falling shell, impact, pod), with the pod scaled to the unit
-///     and emptied of its turret or drone; once the pod has opened, the unit is revealed and released.
+///     One drop pod, run in its scene: once called, a copy of the game's pod strike comes down on a spot as a support
+///     strike does (target indicator, falling shell, impact, pod), with the pod scaled to its cargo and emptied of its
+///     turret or drone; once the pod has opened, its cargo is let out. The pod brings no side of its own: it is on the
+///     Default layer with no collider and deals no damage.
 /// </summary>
 internal sealed class PodDrop : MonoBehaviour
 {
-    private PodCargo _cargo = null!;
     private PodStrike _pods = null!;
     private Action _onOut = null!;
+    private Action? _whileInPod;
     private ILogger _logger = null!;
     private Vector2 _spot;
+    private float _cargoSize;
     private float _callIn;
     private float _inPod;
     private GameObject? _templates;
@@ -26,20 +28,23 @@ internal sealed class PodDrop : MonoBehaviour
     private bool _out;
 
     /// <summary>
-    ///     Starts the drop of <paramref name="unit" />, hidden as <paramref name="cargo" />: its pod is called in
-    ///     <paramref name="callIn" /> seconds and opens <paramref name="inPod" /> seconds later, when
-    ///     <paramref name="onOut" /> runs.
+    ///     Starts a drop on <paramref name="spot" /> in <paramref name="scene" /> for cargo of
+    ///     <paramref name="cargoSize" />: its pod is called in <paramref name="callIn" /> seconds and opens
+    ///     <paramref name="inPod" /> seconds later, when <paramref name="onOut" /> runs; <paramref name="whileInPod" />
+    ///     runs every frame until then. A drop cut short (its scene unloaded) still runs <paramref name="onOut" />.
     /// </summary>
-    public static void Begin(GameObject unit, PodCargo cargo, PodStrike pods, float callIn, float inPod, Action onOut, ILogger logger)
+    public static void Begin(Scene scene, Vector2 spot, float cargoSize, PodStrike pods, float callIn, float inPod, Action onOut, ILogger logger,
+        Action? whileInPod = null)
     {
         var host = new GameObject("MercHavoc drop pod");
-        SceneManager.MoveGameObjectToScene(host, unit.scene);
+        SceneManager.MoveGameObjectToScene(host, scene);
         var drop = host.AddComponent<PodDrop>();
-        drop._cargo = cargo;
         drop._pods = pods;
         drop._onOut = onOut;
+        drop._whileInPod = whileInPod;
         drop._logger = logger;
-        drop._spot = unit.GetComponentInChildren<Rigidbody2D>() is { } body && body != null ? body.position : (Vector2)unit.transform.position;
+        drop._spot = spot;
+        drop._cargoSize = cargoSize;
         drop._callIn = callIn;
         drop._inPod = inPod;
         drop.StartCoroutine(drop.Run());
@@ -48,7 +53,7 @@ internal sealed class PodDrop : MonoBehaviour
     private void LateUpdate()
     {
         if (!_out)
-            _cargo.Hold();
+            _whileInPod?.Invoke();
     }
 
     private IEnumerator Run()
@@ -69,14 +74,14 @@ internal sealed class PodDrop : MonoBehaviour
             _templates.SetActive(false);
             _templates.transform.SetParent(transform, false);
 
-            var scale = DropPlan.PodScale(_cargo.Size, _pods.PodSize());
+            var scale = DropPlan.PodScale(_cargoSize, _pods.PodSize());
             var pod = Instantiate(_pods.Pod.gameObject, _templates.transform);
             pod.transform.localScale = Vector3.Scale(pod.transform.localScale, new Vector3(scale, scale, 1f));
             var handler = pod.GetComponent<DropPodHandler>();
             if (handler._content != null)
                 DestroyImmediate(handler._content);
             handler._content = null;
-            // The pod checks its spot for colliders before it opens; the hidden unit stands there.
+            // The pod checks its spot for colliders before it opens; the cargo may stand there already.
             handler._collisionLayers = 0;
 
             _strike = Instantiate(_pods.Strike.gameObject, _templates.transform);
@@ -89,7 +94,7 @@ internal sealed class PodDrop : MonoBehaviour
         }
         catch (Exception e)
         {
-            _logger.Error("Could not call a drop pod; the unit comes out at once", e);
+            _logger.Error("Could not call a drop pod; its cargo comes out at once", e);
             Out();
         }
     }
@@ -102,12 +107,11 @@ internal sealed class PodDrop : MonoBehaviour
         StopAllCoroutines();
         try
         {
-            _cargo.Reveal();
             _onOut();
         }
         catch (Exception e)
         {
-            _logger.Error("Could not bring a unit out of its drop pod", e);
+            _logger.Error("Could not let the cargo out of a drop pod", e);
         }
 
         if (_strike != null)
@@ -115,7 +119,6 @@ internal sealed class PodDrop : MonoBehaviour
         Destroy(gameObject);
     }
 
-    // A drop cut short (its scene unloaded) still gives the unit back.
     private void OnDestroy()
     {
         if (!_out)

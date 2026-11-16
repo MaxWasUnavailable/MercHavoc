@@ -97,6 +97,7 @@ public sealed class ForceFile
         var count = Count(dto.Count, entry, problems);
         var at = Placement(dto.At, entry, problems);
         var order = Order(dto.Order, entry, problems);
+        var entryKind = Entry(dto.Entry, entry, problems);
         ForceRespawn? respawn = null;
         if (dto.Respawn != null)
         {
@@ -107,7 +108,7 @@ public sealed class ForceFile
 
         if (dto.Target == true && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't be a target");
-        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null));
+        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind);
     }
 
     private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
@@ -178,6 +179,20 @@ public sealed class ForceFile
             default:
                 problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce or hunt");
                 return ForceOrder.Defend;
+        }
+    }
+
+    private static ForceEntry Entry(string? kind, string entry, List<string> problems)
+    {
+        switch (kind)
+        {
+            case null or "ground":
+                return ForceEntry.Ground;
+            case "pod":
+                return ForceEntry.Pod;
+            default:
+                problems.Add($"{entry}: unknown entry '{kind}'; expected ground or pod");
+                return ForceEntry.Ground;
         }
     }
 
@@ -301,6 +316,7 @@ public sealed class ForceFile
         public string? Order { get; set; }
         public RespawnDto? Respawn { get; set; }
         public bool? Target { get; set; }
+        public string? Entry { get; set; }
     }
 
     private sealed class ReinforcementDto : SpawnDto

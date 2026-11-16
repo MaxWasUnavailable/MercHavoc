@@ -30,7 +30,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="AICommandSector.AssignUnitGroup" />), which sends it to a defend point, as the game does with its
 ///         own groups. <see cref="ForceOrder.Defend" /> groups are <see cref="UnitGroupType.Defense" />, which sectors
 ///         keep; <see cref="ForceOrder.Reinforce" /> and <see cref="ForceOrder.Hunt" /> groups are
-///         <see cref="UnitGroupType.Attack" />, which sectors move to the sectors the player is in.
+///         <see cref="UnitGroupType.Attack" />, which sectors move to the sectors the player is in. A spawn that enters by
+///         drop pod (<see cref="ForceEntry.Pod" />) spawns its groups where its pod lands once it opens.
 ///     </para>
 ///     <para>
 ///         A copy is destroyed once none of its groups has a living <see cref="CoreComponent" />; its respawn, if it has one,
@@ -132,15 +133,20 @@ internal sealed partial class ForceDirector : MonoBehaviour
         return field.Roster.Field(spawn).Sum(field.SpawnCopy);
     }
 
-    /// <summary>What still brings in the force's enemies: its start while it isn't fielded yet, copies that can still respawn and armed reinforcements.</summary>
+    /// <summary>
+    ///     What still brings in the force's enemies: its start while it isn't fielded yet, copies coming down in drop pods,
+    ///     copies that can still respawn and armed reinforcements.
+    /// </summary>
     public static IReadOnlyList<string> Ongoing()
     {
         if (_field?.PlanInScene() is not { Mode: not ForceMode.MapSpawning })
             return [];
         if (!_field.Started)
             return [$"force '{_field.Force.Id}' start"];
-        return _field.Roster.Alive.Where(c => c.CanRespawn).Concat(_field.Roster.Pending.Select(p => p.Copy))
-            .Select(c => $"force respawn '{c.Spawn.Lance}' #{c.Id}").Concat(_field.ArmedReinforcements()).ToList();
+        return _field.Landings()
+            .Concat(_field.Roster.Alive.Where(c => c.CanRespawn).Concat(_field.Roster.Pending.Select(p => p.Copy))
+                .Select(c => $"force respawn '{c.Spawn.Lance}' #{c.Id}"))
+            .Concat(_field.ArmedReinforcements()).ToList();
     }
 
     /// <summary>The running contract's force in the field, for testing.</summary>
@@ -259,14 +265,14 @@ internal sealed partial class ForceDirector : MonoBehaviour
             var copies = Roster.Start();
             var groups = copies.Sum(SpawnCopy);
             _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} lance(s), {groups} group(s); {TargetStatus()}");
-            CheckStartTargets();
+            CheckStartTargetsOnceLanded();
             StartSchedule(contract);
         }
 
         public void CheckCopies()
         {
             var time = Time.timeSinceLevelLoad;
-            foreach (var copy in Roster.Alive.ToList().Where(c => Destroyed(c.Id)))
+            foreach (var copy in Roster.Alive.ToList().Where(c => !Landing(c.Id) && Destroyed(c.Id)))
             {
                 Roster.Destroyed(copy.Id, time);
                 _groups.Remove(copy.Id);
@@ -278,12 +284,21 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 SpawnCopy(copy);
         }
 
-        // Spawns one copy's groups at one site; returns the number of groups spawned. A copy that spawns no group is
-        // withdrawn, so it neither counts as destroyed nor respawns.
+        // Spawns one copy's groups at one site, or drops them in a pod near it; returns the number of groups spawned or
+        // coming down.
         public int SpawnCopy(ForceCopy copy)
         {
             var site = Site(copy.Spawn.At);
-            var spawned = site == null ? new List<GameObject>() : SpawnGroups(copy, site);
+            if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site) is { } dropping)
+                return dropping;
+            return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true));
+        }
+
+        // Spawns one copy's groups with spawn and hands them to the site's sector; returns the number of groups spawned. A
+        // copy that spawns no group is withdrawn, so it neither counts as destroyed nor respawns.
+        private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn)
+        {
+            var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn);
             if (spawned.Count == 0)
             {
                 Roster.Withdraw(copy.Id);
@@ -303,14 +318,14 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return spawned.Count;
         }
 
-        private List<GameObject> SpawnGroups(ForceCopy copy, Site site)
+        private List<GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn)
         {
             var spawned = new List<GameObject>();
             foreach (var name in copy.Spawn.Groups)
             {
                 if (!_data.TryGetValue(name, out var data) || data.Prefab == null)
                     continue;
-                var group = site.Point.Spawn(data.Prefab, ignoreEnabled: true);
+                var group = spawn(data.Prefab);
                 if (group == null)
                     continue;
                 spawned.Add(group);
@@ -344,6 +359,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             lines.AddRange(Roster.Alive.Select(c =>
                 $"  #{c.Id} '{c.Spawn.Lance}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Lance}' respawns at {p.At:0}s"));
+            lines.AddRange(Landings().Select(l => $"  {l}"));
             lines.AddRange(ScheduleStatus());
             return string.Join("\n", lines);
         }
@@ -437,14 +453,32 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     Warn($"Force '{Force.Id}': the map has no wave areas; spawning over the sectors");
                     return Spread(sectorSites);
                 case ForcePlacementKind.NearObjective:
-                    return Nearest(all, ObjectivePosition(at.Target), $"objective '{at.Target}'");
+                    return Nearest(all, Anchor(at), $"objective '{at.Target}'");
                 case ForcePlacementKind.NearExtraction:
-                    var handler = ContractRun.Handler();
-                    return Nearest(all, handler == null || handler._exitObject == null ? null : handler._exitObject.transform.position, "the extraction");
+                    return Nearest(all, Anchor(at), "the extraction");
                 case ForcePlacementKind.NearPlayer:
-                    return Nearest(all, player == null ? null : player.position, "the player's unit");
+                    return Nearest(all, Anchor(at), "the player's unit");
                 default:
                     return Spread(sectorSites);
+            }
+        }
+
+        // The place a placement is near: its objective, the extraction or the player's unit; null for the others, or
+        // when the place isn't found.
+        private static Vector3? Anchor(ForcePlacement at)
+        {
+            switch (at.Kind)
+            {
+                case ForcePlacementKind.NearObjective:
+                    return ObjectivePosition(at.Target);
+                case ForcePlacementKind.NearExtraction:
+                    var handler = ContractRun.Handler();
+                    return handler == null || handler._exitObject == null ? null : handler._exitObject.transform.position;
+                case ForcePlacementKind.NearPlayer:
+                    var player = Player();
+                    return player == null ? null : player.position;
+                default:
+                    return null;
             }
         }
 

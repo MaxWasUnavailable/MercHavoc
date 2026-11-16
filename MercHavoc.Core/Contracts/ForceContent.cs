@@ -19,7 +19,15 @@ public sealed record Lance(string Id, string Faction, IReadOnlyList<string> Grou
 /// <param name="Order">What they do.</param>
 /// <param name="Respawn">Spawning them again once destroyed, or null for never.</param>
 /// <param name="Target">True when its units are targets of the contract's elimination objectives (<see cref="ForceSpawn.Target" />).</param>
-public sealed record SpawnDefinition(string Lance, IntRange Count, ForcePlacement At, ForceOrder Order, ForceRespawn? Respawn, bool Target = false);
+/// <param name="Entry">How they enter the map.</param>
+public sealed record SpawnDefinition(
+    string Lance,
+    IntRange Count,
+    ForcePlacement At,
+    ForceOrder Order,
+    ForceRespawn? Respawn,
+    bool Target = false,
+    ForceEntry Entry = ForceEntry.Ground);
 
 /// <summary>A reinforcement of a force definition.</summary>
 /// <param name="Spawn">What spawns.</param>
@@ -100,6 +108,6 @@ public sealed class ForceContent(IReadOnlyList<Lance> lances, IReadOnlyList<Forc
         var scaled = spawn.Count.Min + (spawn.Count.Max - spawn.Count.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
         var whole = (int)Math.Floor(scaled);
         var count = whole + (random.Chance(scaled - whole) ? 1 : 0);
-        return new ForceSpawn(spawn.Lance, Lance(spawn.Lance)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn, spawn.Target);
+        return new ForceSpawn(spawn.Lance, Lance(spawn.Lance)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry);
     }
 }

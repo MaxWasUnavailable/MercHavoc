@@ -73,6 +73,20 @@ public enum ForceOrder
     Hunt
 }
 
+/// <summary>How spawned groups enter the map.</summary>
+[JsonConverter(typeof(StringEnumConverter))]
+public enum ForceEntry
+{
+    /// <summary>At a spawn point of the placement, out of the player's sight, as the game's own groups do.</summary>
+    Ground,
+
+    /// <summary>
+    ///     In one of the game's support drop pods, seen coming down: near the placement's objective, extraction or player's
+    ///     unit (<see cref="PodLanding" />), else at its spawn point; the groups come out as the pod opens.
+    /// </summary>
+    Pod
+}
+
 /// <summary>Spawning a group again once all its units are destroyed.</summary>
 /// <param name="Times">How many times; null for without end.</param>
 /// <param name="DelaySeconds">Seconds between the last unit's destruction and the respawn.</param>
@@ -89,6 +103,7 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 ///     True when its units are targets: the contract's elimination objectives count them (<see cref="ForceTargets" />). A
 ///     spawn that respawns is never a target.
 /// </param>
+/// <param name="Entry">How they enter the map.</param>
 public sealed record ForceSpawn(
     string Lance,
     IReadOnlyList<string> Groups,
@@ -96,7 +111,8 @@ public sealed record ForceSpawn(
     ForcePlacement At,
     ForceOrder Order,
     ForceRespawn? Respawn = null,
-    bool Target = false)
+    bool Target = false,
+    ForceEntry Entry = ForceEntry.Ground)
 {
     /// <summary>True when it respawns without end.</summary>
     [JsonIgnore]

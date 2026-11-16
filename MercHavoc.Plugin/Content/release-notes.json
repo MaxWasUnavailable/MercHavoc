@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.2.0",
+      "date": "unreleased",
+      "highlights": [
+        "Enemy reinforcements can arrive by drop pod: watch out for the heavy unit that lands next to you once you complete a garrison contract's main objective."
+      ],
+      "general": []
+    },
+    {
       "version": "0.1.0",
       "date": "2026-11-16",
       "highlights": [

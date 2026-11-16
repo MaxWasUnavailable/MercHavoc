@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Squads;
+using MercHavoc.Plugin.Squads;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace MercHavoc.Plugin.Contracts;
+
+/// <summary>
+///     The force's entry by drop pod (<see cref="ForceEntry.Pod" />).
+/// </summary>
+/// <remarks>
+///     A copy that enters by pod has one of the game's support pod strikes (<see cref="PodStrike" />) come down for it as
+///     the squad's drop does (<see cref="PodDrop" />), scaled to its largest unit. Near an objective, the extraction or the
+///     player's unit the pod lands on the first spot of <see cref="PodLanding" /> that is walkable and clear
+///     (<see cref="PodStrike.CanLand" />) and away from the pods still landing, in the player's view; for the other placements, or without such a spot, it
+///     lands on the placement's spawn point. Once the pod has opened, the copy's groups are spawned on its spot and handed
+///     to the spawn point's sector as any other copy's. Until then the copy is landing: it isn't destroyed, and
+///     <see cref="Ongoing" /> lists it. Without a loaded pod strike, or with the drop entry feature disabled, the copy
+///     enters by the ground.
+/// </remarks>
+internal sealed partial class ForceDirector
+{
+    // How far from the pod's spot a group spawns, as a spawn point spreads its groups.
+    private const float LandingSpread = 1f;
+
+    private sealed partial class Field
+    {
+        private readonly Dictionary<int, PodLandingSite> _landing = new();
+        private bool _startTargetsUnchecked;
+
+        // The copies coming down in pods, for Ongoing and the status.
+        public IEnumerable<string> Landings() => _landing.Select(l => $"force drop pod '{l.Value.Lance}' #{l.Key}");
+
+        private bool Landing(int copy) => _landing.ContainsKey(copy);
+
+        // Checks the start's targets now, or once its pods have landed.
+        private void CheckStartTargetsOnceLanded()
+        {
+            _startTargetsUnchecked = _landing.Count > 0;
+            if (!_startTargetsUnchecked)
+                CheckStartTargets();
+        }
+
+        // Drops the copy's groups in a pod near the site's placement; returns the number of groups it carries, or null when
+        // no pod can come down, so the copy enters by the ground.
+        private int? DropCopy(ForceCopy copy, Site site)
+        {
+            if (!Features.IsEnabled(typeof(PodStrike)))
+            {
+                Warn($"Force '{Force.Id}': feature '{SquadDrop.FeatureName}' is disabled; drop pod spawns enter by the ground");
+                return null;
+            }
+
+            var pods = PodStrike.Find();
+            if (pods == null)
+            {
+                Warn($"Force '{Force.Id}': no support pod strike is loaded; drop pod spawns enter by the ground");
+                return null;
+            }
+
+            var prefabs = copy.Spawn.Groups.Select(g => _data.TryGetValue(g, out var data) ? data.Prefab : null).Where(p => p != null).ToList();
+            if (prefabs.Count == 0)
+                return null;
+
+            var size = PodStrike.CargoSize(prefabs.Select(p => p!));
+            var clearance = pods.Clearance(DropPlan.PodScale(size, pods.PodSize()), size);
+            var spot = LandingSpot(copy.Spawn.At, site, pods, clearance);
+            var plan = pods.Plan;
+            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Lance, spot, clearance);
+            try
+            {
+                PodDrop.Begin(SceneManager.GetSceneByName(scene), spot, size, pods, 0f, plan.InPodSeconds, () => Landed(copy, site, spot), _logger);
+            }
+            catch
+            {
+                _landing.Remove(copy.Id);
+                throw;
+            }
+
+            var player = Player();
+            _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} drops by pod '{pods.Pod.name}' (size {size:0.#}) near {site.Name}" +
+                         (player == null ? "" : $", {Vector2.Distance(spot, player.position):0} units from the player's unit") +
+                         $"; out in {plan.InPodSeconds:0.0}s");
+            return prefabs.Count;
+        }
+
+        // The first walkable, clear spot near the placement's place, away from the pods still landing, else the site's spawn
+        // point.
+        private Vector2 LandingSpot(ForcePlacement at, Site site, PodStrike pods, float clearance)
+        {
+            Vector2 point = site.Point.transform.position;
+            if (Anchor(at) is not { } anchor)
+                return point;
+
+            var player = Player();
+            var playerPosition = player == null ? new System.Numerics.Vector2(float.MaxValue, float.MaxValue) : ToVector(player.position);
+            foreach (var spot in PodLanding.Candidates(ToVector(anchor), playerPosition, Random.value))
+            {
+                var candidate = new Vector2(spot.X, spot.Y);
+                if (_landing.Values.All(l => Vector2.Distance(l.Spot, candidate) > l.Clearance + clearance) && pods.CanLand(candidate, clearance))
+                    return candidate;
+            }
+
+            Warn($"Force '{Force.Id}': no clear spot for a drop pod near {at.Kind}; it lands on {site.Name}'s spawn point");
+            return point;
+        }
+
+        // Spawns the copy's groups on the pod's spot once it has opened, while its contract still runs.
+        private void Landed(ForceCopy copy, Site site, Vector2 spot)
+        {
+            _landing.Remove(copy.Id);
+            if (_field != this || !ContractRun.Playing)
+                return;
+            Enter(copy, site, prefab => Object.Instantiate(prefab, spot + Random.insideUnitCircle * LandingSpread, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))));
+            if (_startTargetsUnchecked && _landing.Count == 0)
+            {
+                _startTargetsUnchecked = false;
+                CheckStartTargets();
+            }
+        }
+    }
+
+    // A pod coming down: the lance it carries, where it lands and the radius it needs clear.
+    private sealed class PodLandingSite(string lance, Vector2 spot, float clearance)
+    {
+        public string Lance { get; } = lance;
+        public Vector2 Spot { get; } = spot;
+        public float Clearance { get; } = clearance;
+    }
+}

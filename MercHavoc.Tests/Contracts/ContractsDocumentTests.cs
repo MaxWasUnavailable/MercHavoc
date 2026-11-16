@@ -62,6 +62,21 @@ public class ContractsDocumentTests
     }
 
     [Test]
+    public void Read_LoadsForceSpawnsStoredWithoutAnEntryAsGround()
+    {
+        var pod = ForceFixtures.Spawn() with { Entry = ForceEntry.Pod };
+        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [],
+            ContractFixtures.Contract() with { Force = ForceFixtures.Force() with { Start = [pod] } }, new Dictionary<string, int>(), [])));
+        json.Should().Contain("\"Entry\":\"Pod\"");
+        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
+        ((Newtonsoft.Json.Linq.JObject)old["Accepted"]!["Force"]!["Start"]![0]!).Remove("Entry");
+
+        var read = ContractsDocument.Read(old.ToString());
+
+        read.Book!.Accepted!.Force!.Start.Single().Entry.Should().Be(ForceEntry.Ground);
+    }
+
+    [Test]
     public void Read_ReportsMissingAndUnsupportedDocuments()
     {
         ContractsDocument.Read(null).Failure.Should().Be(ContractsReadFailure.Missing);

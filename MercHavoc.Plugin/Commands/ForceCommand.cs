@@ -19,13 +19,13 @@ namespace MercHavoc.Plugin.Commands;
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._essentialComponents))]
 internal sealed class ForceCommand : ICommand
 {
-    private const string AttachUsage = "attach <n> <force> | attach <n> lance|group <lance or unit group> [count] [respawn <times|forever> [delay]]";
+    private const string AttachUsage = "attach <n> <force> | attach <n> lance|group <lance or unit group> [count] [pod <at>] [respawn <times|forever> [delay]]";
 
     private const string ReinforceUsage = "reinforce <n> <lance> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]";
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] | kill [units] | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] [ground|pod] | kill [units] | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's unit groups against the loaded scene, fields copies " +
@@ -81,15 +81,18 @@ internal sealed class ForceCommand : ICommand
     private static string Spawn(IReadOnlyList<string> args)
     {
         if (args.Count < 2)
-            throw new CommandException("Usage: force spawn <lance> [count] [at] [order]");
+            throw new CommandException("Usage: force spawn <lance> [count] [at] [order] [ground|pod]");
         var lance = Lance(args[1]);
         var count = args.Count > 2 ? Number(args[2]) : 1;
         var at = args.Count > 3 ? ForcePlacement.Parse(args[3]) ?? throw new CommandException($"Unknown at '{args[3]}'") : ForcePlacement.Sectors;
         var order = args.Count > 4
             ? Enum.TryParse<ForceOrder>(args[4], true, out var parsed) ? parsed : throw new CommandException($"Unknown order '{args[4]}'")
             : ForceOrder.Defend;
+        var entry = args.Count > 5
+            ? Enum.TryParse<ForceEntry>(args[5], true, out var parsedEntry) ? parsedEntry : throw new CommandException($"Unknown entry '{args[5]}'")
+            : ForceEntry.Ground;
 
-        var groups = ForceDirector.Spawn(new ForceSpawn(lance.Id, lance.Groups, count, at, order));
+        var groups = ForceDirector.Spawn(new ForceSpawn(lance.Id, lance.Groups, count, at, order, Entry: entry));
         return $"Fielded {count} cop{(count == 1 ? "y" : "ies")} of lance '{lance.Id}': {groups} group(s)";
     }
 
@@ -171,26 +174,36 @@ internal sealed class ForceCommand : ICommand
                ?? throw new CommandException($"Force '{id}' has nothing to spawn on contract '{contract.Name}'");
     }
 
-    // force attach <n> lance|group <lance or unit group> [count] [respawn <times|forever> [delay]]; a unit group by asset name
-    // forms a lance of its own, also when no scene loads it.
+    // force attach <n> lance|group <lance or unit group> [count] [pod <at>] [respawn <times|forever> [delay]]; a unit group by
+    // asset name forms a lance of its own, also when no scene loads it.
     private static ContractForce LanceForce(IReadOnlyList<string> args)
     {
         if (args.Count < 4)
             throw new CommandException($"Usage: force {AttachUsage}");
         var lance = args[2].ToLowerInvariant() == "group" ? new Lance(args[3], "", [args[3]]) : Lance(args[3]);
         var count = args.Count > 4 ? Number(args[4]) : 1;
-        ForceRespawn? respawn = null;
-        if (args.Count > 5)
+        var next = 5;
+        var entry = ForceEntry.Ground;
+        var at = ForcePlacement.Sectors;
+        if (args.Count > next + 1 && args[next].ToLowerInvariant() == "pod")
         {
-            if (args[5].ToLowerInvariant() != "respawn" || args.Count < 7)
+            entry = ForceEntry.Pod;
+            at = ForcePlacement.Parse(args[next + 1]) ?? throw new CommandException($"Unknown at '{args[next + 1]}'");
+            next += 2;
+        }
+
+        ForceRespawn? respawn = null;
+        if (args.Count > next)
+        {
+            if (args[next].ToLowerInvariant() != "respawn" || args.Count < next + 2)
                 throw new CommandException($"Usage: force {AttachUsage}");
-            int? times = args[6].ToLowerInvariant() == "forever" ? null : Number(args[6]);
-            var delay = args.Count > 7 ? Number(args[7]) : 0;
+            int? times = args[next + 1].ToLowerInvariant() == "forever" ? null : Number(args[next + 1]);
+            var delay = args.Count > next + 2 ? Number(args[next + 2]) : 0;
             respawn = new ForceRespawn(times, delay);
         }
 
         return new ContractForce($"lance-{lance.Id}", lance.Faction, false,
-            [new ForceSpawn(lance.Id, lance.Groups, count, ForcePlacement.Sectors, ForceOrder.Defend, respawn, respawn == null)], []);
+            [new ForceSpawn(lance.Id, lance.Groups, count, at, ForceOrder.Defend, respawn, respawn == null, entry)], []);
     }
 
     private static ForceContent Content() =>

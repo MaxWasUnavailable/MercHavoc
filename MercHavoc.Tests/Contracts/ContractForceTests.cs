@@ -90,6 +90,17 @@ public class ContractForceTests
     }
 
     [Test]
+    public void Resolve_KeepsTheEntry()
+    {
+        var content = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"order\": \"hunt\"", "\"order\": \"hunt\", \"entry\": \"pod\"")).Content!;
+
+        var force = content.Resolve(content.Force("haven-garrison")!, 5, ["Obj_Radar"], new SeededRandom(1))!;
+
+        force.Reinforcements[0].Spawn.Entry.Should().Be(ForceEntry.Pod);
+        force.Start.Single().Entry.Should().Be(ForceEntry.Ground);
+    }
+
+    [Test]
     public void HasTargets_WhenAStartSpawnOrReinforcementIsATarget()
     {
         ForceFixtures.Force().HasTargets.Should().BeFalse();

@@ -164,7 +164,7 @@ internal sealed partial class ForceDirector
             _fieldedUnits += groups.Sum(g => LivingCores(g).Count());
             var player = Player();
             if (player != null)
-                _logger.Info($"Force '{Force.Id}': {site.Name} spawn point is {Vector2.Distance(site.Point.transform.position, player.position):0} units from the player's unit");
+                _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(groups[0].transform.position, player.position):0} units from the player's unit");
             if (site.Area == null)
                 return;
             if (site.Area._marker != null)

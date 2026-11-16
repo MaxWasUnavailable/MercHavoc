@@ -7,8 +7,10 @@
 // Spawn fields: "lance", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>; default sectors), "order"
 // (defend, reinforce, hunt; default defend), "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once
-// all of its units are destroyed) and "target" (its units count for the contract's elimination objectives; default true
-// for a start spawn without "respawn", false otherwise; a spawn with "respawn" can't be a target).
+// all of its units are destroyed), "target" (its units count for the contract's elimination objectives; default true
+// for a start spawn without "respawn", false otherwise; a spawn with "respawn" can't be a target) and "entry" (ground: at a
+// spawn point out of the player's sight; pod: in a support drop pod, seen coming down near the objective, the extraction or
+// the player's unit for those placements, else at the spawn point; the groups come out as the pod opens; default ground).
 // Reinforcements add "when" (one of afterSeconds, everySeconds, objectiveCompleted (an objective id, "required" or
 // "any"), objectiveFailed, objectiveGroup (the contract's objective groups, from 1, in the mission's order),
 // extractionAvailable, nearExtraction (a distance), enemiesAtMost (every active enemy unit on the map),
@@ -32,7 +34,7 @@
         { "lance": "haven-patrol", "count": { "min": 1, "max": 3 } }
       ],
       "reinforcements": [
-        { "lance": "haven-heavy", "when": { "objectiveCompleted": "required" }, "at": "waveArea", "order": "hunt", "notice": "Heavy unit inbound." },
+        { "lance": "haven-heavy", "when": { "objectiveCompleted": "required" }, "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." },
         { "lance": "haven-response", "when": { "extractionAvailable": true }, "at": "nearExtraction", "delaySeconds": 10 }
       ]
     },
