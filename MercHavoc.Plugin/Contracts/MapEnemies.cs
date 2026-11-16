@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     Removes the enemy units a contract's mission map places itself, in an initial pass over its scene before anything
 ///     spawns, so a contract's enemies are the ones spawned for it (the map's sectors and waves, which field the
 ///     contract's target faction, or the contract's force) and the objective targets of its own objectives
-///     (<see cref="MapClearance" />). <see cref="List" /> and <see cref="Remove(IEnumerable{CoreComponent})" /> serve the
+///     (<see cref="MapClearance" />). <see cref="List" /> and <see cref="Remove(IEnumerable{EnemyUnit})" /> serve the
 ///     debug command.
 /// </summary>
 /// <remarks>
@@ -88,31 +88,44 @@ internal static class MapEnemies
 
     /// <summary>
     ///     The active enemy units of the loaded mission, each with what it is: force, objective target, left (another
-    ///     mission's or carrying an objective target) or from the map's spawners.
+    ///     mission's or carrying an objective target), from the map's spawners, or an enemy-side vehicle.
     /// </summary>
     public static IReadOnlyList<string> List()
     {
         var (clearance, objects) = Classify();
-        var force = ForceDirector.Units().ToHashSet();
+        var force = ForceDirector.Units().Select(u => u.Id).ToHashSet();
         IEnumerable<string> Lines(IEnumerable<MapUnit> units, string what) => units.Where(u => u.Active).Select(unit =>
         {
             var core = objects[unit.Id].GetComponent<CoreComponent>();
-            return $"{Describe(unit, objects)} at {Position(objects[unit.Id])}: {(force.Contains(core) ? "force" : what)}";
+            return $"{Describe(unit, objects)} at {Position(objects[unit.Id].transform.position)}: {(force.Contains(core.GetInstanceID()) ? "force" : what)}";
         });
+        var vehicles = EnemyUnits.LivingVehicles().Select(EnemyUnit.Of).Select(unit =>
+            $"{unit.Name} ({unit.GameObject!.name}) at {Position(unit.Position)}: {(force.Contains(unit.Id) ? "force" : "enemy vehicle")}");
 
         return Lines(clearance.Removed, "map spawner")
             .Concat(Lines(clearance.Targets, "objective target"))
             .Concat(Lines(clearance.Left, "left"))
+            .Concat(vehicles)
             .ToList();
     }
 
-    /// <summary>Takes <paramref name="units" /> off the map without their death, for testing; returns their names.</summary>
-    public static IReadOnlyList<string> Remove(IEnumerable<CoreComponent> units)
+    /// <summary>
+    ///     Takes <paramref name="units" /> off the map without their death, for testing: a core is deactivated, a vehicle
+    ///     destroyed. Returns their names.
+    /// </summary>
+    public static IReadOnlyList<string> Remove(IEnumerable<EnemyUnit> units)
     {
         var removed = units.ToList();
+        var names = removed.Select(u => u.Name).ToList();
         foreach (var unit in removed)
-            Remove(unit.gameObject);
-        return removed.Select(u => u._coreName).ToList();
+        {
+            if (unit.Core != null)
+                Remove(unit.Core.gameObject);
+            else if (unit.Vehicle != null)
+                Object.Destroy(unit.Vehicle.gameObject);
+        }
+
+        return names;
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -141,9 +154,9 @@ internal static class MapEnemies
         var (clearance, objects) = Classify();
         foreach (var unit in clearance.Removed)
             _logger.Info($"Contract '{contract.Name}': removed the map's enemy unit {Describe(unit, objects)}{(unit.Active ? "" : " (inactive)")} " +
-                         $"at {Position(objects[unit.Id])}");
+                         $"at {Position(objects[unit.Id].transform.position)}");
         foreach (var unit in clearance.Left)
-            _logger.Info($"Contract '{contract.Name}': left the enemy unit {Describe(unit, objects)} at {Position(objects[unit.Id])}, " +
+            _logger.Info($"Contract '{contract.Name}': left the enemy unit {Describe(unit, objects)} at {Position(objects[unit.Id].transform.position)}, " +
                          (objects[unit.Id].GetComponent<ObjectiveTarget>() == null ? "in another mission's objects" : "carrying an objective target"));
         // The map's own units belong to its native faction; the contract fields an enemy type only for another one.
         if (contract.Enemies.EnemyType != null)
@@ -169,7 +182,7 @@ internal static class MapEnemies
             return id;
         }
 
-        var units = EnemyUnits.Living(inactive: true).Select(c =>
+        var units = EnemyUnits.LivingCores(inactive: true).Select(c =>
         {
             var group = c.GetComponentInParent<UnitGroup>(true);
             return new MapUnit(Id(c.gameObject), group == null ? null : Id(group.gameObject), Path(c.transform), InactiveSelf(c.transform));
@@ -184,7 +197,7 @@ internal static class MapEnemies
         return $"{core._coreName} ({core.name}{group})";
     }
 
-    private static string Position(GameObject unit) => $"({unit.transform.position.x:0}, {unit.transform.position.y:0})";
+    private static string Position(Vector2 position) => $"({position.x:0}, {position.y:0})";
 
     private static MapObjects SceneObjects()
     {

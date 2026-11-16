@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Allies;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using Units.ComponentSystem;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -8,9 +10,11 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The loaded scene's living enemy units: every <see cref="CoreComponent" /> on the enemy layer whose death hasn't run
-///     (<see cref="CoreComponent._onDeathInvoked" />). Neutral cores (on the default layer, such as beacons) don't count.
-///     Classes using it declare that member too.
+///     The loaded scene's living enemy units (<see cref="EnemyUnit" />): every <see cref="CoreComponent" /> on the enemy
+///     layer whose death hasn't run (<see cref="CoreComponent._onDeathInvoked" />), and every enemy-side AI vehicle
+///     (<see cref="AiVehicles" />) still in the fight. Neutral cores (on the default layer, such as beacons) don't count.
+///     The vehicles are read from <see cref="AiVehicles" /> itself, so one counts whether or not <see cref="EnemyVehicles" />
+///     registered it. Classes using it declare <see cref="CoreComponent._onDeathInvoked" /> too.
 /// </summary>
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
 internal static class EnemyUnits
@@ -18,8 +22,27 @@ internal static class EnemyUnits
     /// <summary>The layer of enemy units and their cores.</summary>
     public const int EnemyLayer = 9;
 
-    /// <summary>The living enemy units in the loaded scenes; with <paramref name="inactive" /> also those on inactive objects.</summary>
-    public static IEnumerable<CoreComponent> Living(bool inactive = false) =>
+    /// <summary>The living enemy units of both kinds on active objects in the loaded scenes.</summary>
+    public static IEnumerable<EnemyUnit> Living() =>
+        LivingCores().Select(EnemyUnit.Of).Concat(LivingVehicles().Select(EnemyUnit.Of));
+
+    /// <summary>The living enemy cores in the loaded scenes; with <paramref name="inactive" /> also those on inactive objects.</summary>
+    public static IEnumerable<CoreComponent> LivingCores(bool inactive = false) =>
         Object.FindObjectsByType<CoreComponent>(inactive ? FindObjectsInactive.Include : FindObjectsInactive.Exclude, FindObjectsSortMode.None)
             .Where(c => !c._onDeathInvoked && c.gameObject.layer == EnemyLayer);
+
+    /// <summary>The enemy-side AI vehicles on active objects that are still in the fight (<see cref="Fighting" />).</summary>
+    public static IEnumerable<AiVehicle> LivingVehicles() =>
+        AiVehicles.OnSide(UnitSide.Enemy).Where(v => v.gameObject.activeInHierarchy && Fighting(v));
+
+    /// <summary>The living enemy units of both kinds on active objects under <paramref name="root" />, itself included.</summary>
+    public static IEnumerable<EnemyUnit> In(GameObject root) =>
+        root.GetComponentsInChildren<CoreComponent>().Where(c => !c._onDeathInvoked).Select(EnemyUnit.Of)
+            .Concat(root.GetComponentsInChildren<AiVehicle>().Where(v => v.Side == UnitSide.Enemy && Fighting(v)).Select(EnemyUnit.Of));
+
+    /// <summary>
+    ///     True while <paramref name="vehicle" /> is in the fight: until its health's <c>OnDeath</c> has run
+    ///     (<see cref="AiVehicle.IsDestroyed" />), and unless it was stood down, which leaves it unable to be destroyed.
+    /// </summary>
+    public static bool Fighting(AiVehicle vehicle) => !vehicle.IsDestroyed && !vehicle.IsStoodDown;
 }

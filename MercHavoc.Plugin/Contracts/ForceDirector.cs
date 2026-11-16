@@ -35,14 +35,16 @@ namespace MercHavoc.Plugin.Contracts;
 ///         drop pod (<see cref="ForceEntry.Pod" />) spawns its groups where its pod lands once it opens.
 ///     </para>
 ///     <para>
-///         A copy is destroyed once none of its groups has a living <see cref="CoreComponent" />; its respawn, if it has one,
-///         comes after the delay while the mission is played. <see cref="Spawn" /> fields further copies, for reinforcements.
+///         A copy is destroyed once none of its groups has a living unit (<see cref="EnemyUnits.In" />: a
+///         <see cref="CoreComponent" /> or an enemy-side AI vehicle); its respawn, if it has one, comes after the delay while
+///         the mission is played. <see cref="Spawn" /> fields further copies, for reinforcements.
 ///     </para>
 ///     <para>
 ///         The units of copies of target spawns (<see cref="ForceSpawn.Target" />) and of tagged spawns
-///         (<see cref="ForceSpawn.Tag" />) are tracked as <see cref="Targets" /> from when they are fielded; one whose
-///         <see cref="CoreComponent" /> dies counts as destroyed. Destroy objectives read them through <see cref="Tally" />
-///         and <see cref="TargetPosition" />.
+///         (<see cref="ForceSpawn.Tag" />) are tracked as <see cref="Targets" /> from when they are fielded, by the instance
+///         id of their core or vehicle (<see cref="EnemyUnit.Id" />); one counts as destroyed once its death has run (its
+///         <see cref="CoreComponent" />'s, or its vehicle's <see cref="HealthHandler.OnDeath" />) or it is gone. Destroy
+///         objectives read them through <see cref="Tally" /> and <see cref="TargetPosition" />.
 ///     </para>
 /// </remarks>
 [Feature(FeatureName)]
@@ -177,7 +179,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
     public static string Status() => _field?.Status() ?? "No contract force is being fielded";
 
     /// <summary>The living units of the force's groups in the field.</summary>
-    public static IReadOnlyList<CoreComponent> Units() => _field?.Units() ?? [];
+    public static IReadOnlyList<EnemyUnit> Units() => _field?.Units() ?? [];
 
     /// <summary>Counts a sector spawn the director refused.</summary>
     public static void CountRefusedSpawn()
@@ -232,7 +234,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private readonly Dictionary<int, List<GameObject>> _groups = new();
         private readonly Dictionary<int, int> _load = new();
         private readonly HashSet<string> _warned = [];
-        private readonly Dictionary<int, (CoreComponent Unit, ForceSpawn Spawn)> _targetUnits = new();
+        private readonly Dictionary<int, (EnemyUnit Unit, ForceSpawn Spawn)> _targetUnits = new();
         private Dictionary<string, UnitGroupData> _data = new();
         private ForcePlan? _plan;
         private float? _playingSince;
@@ -388,31 +390,28 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return string.Join("\n", lines);
         }
 
-        public IReadOnlyList<CoreComponent> Units() =>
-            _groups.Values.SelectMany(g => g).Where(g => g != null).SelectMany(LivingCores).ToList();
+        public IReadOnlyList<EnemyUnit> Units() =>
+            _groups.Values.SelectMany(g => g).Where(g => g != null).SelectMany(EnemyUnits.In).ToList();
 
         private bool Destroyed(int copy) => !_groups.TryGetValue(copy, out var groups) || !groups.Any(Alive);
 
-        private static bool Alive(GameObject group) => group != null && LivingCores(group).Any();
-
-        private static IEnumerable<CoreComponent> LivingCores(GameObject group) =>
-            group.GetComponentsInChildren<CoreComponent>().Where(c => !c._onDeathInvoked);
+        private static bool Alive(GameObject group) => group != null && EnemyUnits.In(group).Any();
 
         // Counts the units of a fielded copy as targets if its spawn is one, and by its tag if it has one.
         private void TrackTargets(ForceCopy copy, IEnumerable<GameObject> groups)
         {
             if (!copy.Spawn.Target && copy.Spawn.Tag == null)
                 return;
-            var units = groups.SelectMany(LivingCores).ToList();
+            var units = groups.SelectMany(EnemyUnits.In).ToList();
             foreach (var unit in units)
-                _targetUnits[unit.GetInstanceID()] = (unit, copy.Spawn);
-            Targets.Fielded(copy, units.Select(u => u.GetInstanceID()));
+                _targetUnits[unit.Id] = (unit, copy.Spawn);
+            Targets.Fielded(copy, units.Select(u => u.Id));
         }
 
         // Counts the target and tagged units destroyed since the last check.
         public void CheckTargets()
         {
-            foreach (var (id, spawn) in _targetUnits.Where(u => u.Value.Unit == null || u.Value.Unit._onDeathInvoked)
+            foreach (var (id, spawn) in _targetUnits.Where(u => !u.Value.Unit.Alive)
                          .Select(u => (u.Key, u.Value.Spawn)).ToList())
             {
                 _targetUnits.Remove(id);
@@ -438,14 +437,15 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 _logger.Warn($"Force '{Force.Id}': none of its '{tag}' spawns was fielded and none can be; their destroy objectives fail");
         }
 
-        // The position of a living unit counted for tag: where it moves, as the object of its UnitPosition.
+        // The position of a living unit counted for tag: where it moves, as the object of a core's UnitPosition or a
+        // vehicle's body.
         public Vector3? TargetPosition(string? tag)
         {
-            var unit = _targetUnits.Values.FirstOrDefault(u => u.Spawn.Counts(tag) && u.Unit != null && !u.Unit._onDeathInvoked).Unit;
-            if (unit == null)
+            var unit = _targetUnits.Values.FirstOrDefault(u => u.Spawn.Counts(tag) && u.Unit.Alive).Unit;
+            if (unit is not { Alive: true })
                 return null;
-            var moving = unit.GetComponent<Unit>();
-            return moving != null && moving._unitPosition != null ? moving._unitPosition.transform.position : unit.transform.position;
+            var moving = unit.Core == null ? null : unit.Core.GetComponent<Unit>();
+            return moving != null && moving._unitPosition != null ? moving._unitPosition.transform.position : unit.Position;
         }
 
         public string TargetStatus()

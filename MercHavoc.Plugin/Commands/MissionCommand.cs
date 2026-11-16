@@ -1,11 +1,15 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using DataManager;
+using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using Units.ComponentSystem;
 using UnityEngine;
@@ -15,7 +19,7 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     Drives a mission through the game's own flow: select and load, finish (end screen), exit (after-mission
-///     handlers), and the player's unit or enemy units destroyed. Merc mode only, since loading and exiting a mission
+///     handlers), the player's unit or enemy units destroyed, and an enemy-side vehicle of a variant spawned. Merc mode only, since loading and exiting a mission
 ///     write the active save. <c>start</c> loads the mission without a contract, past merc mode's contract-only rule
 ///     (<see cref="ContractOnlyMissions" />).
 /// </summary>
@@ -29,16 +33,17 @@ internal sealed class MissionCommand : ICommand
 {
     public string Name => "merc-mission";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]]";
+    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | foe <variant> [<dx> <dy>]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
         "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
-        "by default) through their essential components, presses the interact key for the player's unit (the interactable " +
+        "by default) through their essential components or health, presses the interact key for the player's unit (the interactable " +
         "it has in reach, as the HUD prompt shows), or lists the enemy spawners still bringing in enemies and " +
         "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
         "enemy units alive as force, objective target, left or from a map spawner, with remove taking the nearest ones (one " +
-        "by default) off the map without their death (merc mode only).";
+        "by default) off the map without their death, or spawns an enemy-side vehicle of a variant 60 units ahead of the " +
+        "player's unit unless an offset is given (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -68,6 +73,8 @@ internal sealed class MissionCommand : ICommand
                 return Spawns(args.Count > 1 && args[1].ToLowerInvariant() == "stop");
             case "enemies":
                 return Enemies(args);
+            case "foe":
+                return Foe(args);
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
@@ -123,16 +130,40 @@ internal sealed class MissionCommand : ICommand
         return $"Interacted with '{prompt}'";
     }
 
-    // Destroys the essential components of the nearest enemy cores, so they die through the game's own core flow.
+    // Destroys the nearest enemy units through their own death flow (EnemyUnit.Kill).
     private static string Kill(int count)
     {
         var enemies = Nearest(count);
         if (enemies.Count == 0)
             throw new CommandException("No enemy units in the scene");
 
-        foreach (var component in enemies.SelectMany(core => core._essentialComponents).Where(c => c != null && !c.IsDestroyed))
-            component.DestroyComponent();
-        return $"Destroyed {string.Join(", ", enemies.Select(core => core._coreName))}";
+        var names = enemies.Select(unit => unit.Name).ToList();
+        foreach (var unit in enemies)
+            unit.Kill();
+        return $"Destroyed {string.Join(", ", names)}";
+    }
+
+    // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit.
+    private static string Foe(IReadOnlyList<string> args)
+    {
+        if (args.Count < 2)
+            throw new CommandException("Usage: merc-mission foe <variant> [<dx> <dy>]");
+        var variant = UnitVariants.Current.Find(args[1]) ?? throw new CommandException($"No variant '{args[1]}'");
+        var player = PlayerUnit.Position() ?? throw new CommandException("No player unit in the scene");
+        var offset = args.Count > 3 && float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var dx) &&
+                     float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var dy)
+            ? new Vector2(dx, dy)
+            : new Vector2(0f, 60f);
+        try
+        {
+            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset));
+            vehicle.Command(AiOrder.Engage);
+            return $"{vehicle.Describe()}\nkill name '{EnemyVehicles.NameOf(vehicle)}'";
+        }
+        catch (InvalidOperationException e)
+        {
+            throw new CommandException(e.Message);
+        }
     }
 
     private static string Enemies(IReadOnlyList<string> args)
@@ -147,10 +178,10 @@ internal sealed class MissionCommand : ICommand
     }
 
     // The living enemy units nearest the player's unit.
-    private static List<CoreComponent> Nearest(int count)
+    private static List<EnemyUnit> Nearest(int count)
     {
         var from = PlayerUnit.Position() ?? Vector2.zero;
-        return EnemyUnits.Living().OrderBy(core => ((Vector2)core.transform.position - from).sqrMagnitude).Take(count).ToList();
+        return EnemyUnits.Living().OrderBy(unit => (unit.Position - from).sqrMagnitude).Take(count).ToList();
     }
 
     private static string Spawns(bool stop)

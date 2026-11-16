@@ -163,7 +163,7 @@ internal sealed partial class ForceDirector
         // Counts a spawned copy's units and switches its wave area's markers on.
         private void CopySpawned(IReadOnlyList<GameObject> groups, Site site)
         {
-            _fieldedUnits += groups.Sum(g => LivingCores(g).Count());
+            _fieldedUnits += groups.Sum(g => EnemyUnits.In(g).Count());
             if (PlayerUnit.Position() is { } player)
                 _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(groups[0].transform.position, player):0} units from the player's unit");
             if (site.Area == null)

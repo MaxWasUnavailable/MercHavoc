@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contract templates can cap the squadmates that deploy beside the main unit (`maxSquadmates`); the contract details show the cap.
 - Debug command `merc contract template <n> <id>` replaces a board contract with one from the given template.
 - Recover objectives (`"kind": "recover"` in `contracts.json`): pick up cargo at a marked place with the interact key, then deliver it, by default to the extraction; the HUD switches from the pick-up label to the delivery label once the cargo is aboard. The debug command `merc-mission interact` presses the interact key.
+- Enemy-side player vehicles count as enemies in the game mode as HIVE units do: they keep the area from being safe for the escape menu's Exit, show on the radar until destroyed, appear in the kill feed and the debrief's enemies destroyed, score for the game's elimination objectives and can be the contract force's targets; their wrecks' lights and radar dots go off. The debug command `merc-mission foe <variant>` spawns a variant on the enemy side, and `merc-mission enemies`, `kill` and `force kill` include enemy vehicles.
 
 ### Changed
 

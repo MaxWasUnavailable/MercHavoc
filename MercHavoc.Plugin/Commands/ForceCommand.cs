@@ -30,7 +30,7 @@ internal sealed class ForceCommand : ICommand
     public string Description =>
         "Shows the running contract's force, checks the force content's unit groups against the loaded scene, fields copies " +
         "of a lance through the force director, destroys the force's units (all, or a number) through their essential " +
-        "components, gives a board contract a force or adds a reinforcement to it (merc mode only).";
+        "components or health, gives a board contract a force or adds a reinforcement to it (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -96,12 +96,12 @@ internal sealed class ForceCommand : ICommand
         return $"Fielded {count} cop{(count == 1 ? "y" : "ies")} of lance '{lance.Id}': {groups} group(s)";
     }
 
-    // Destroys the essential components of up to count of the force's units, so they die through the game's own core flow.
+    // Destroys up to count of the force's units through their own death flow (EnemyUnit.Kill).
     private static string Kill(int count)
     {
         var units = ForceDirector.Units().Take(count).ToList();
-        foreach (var component in units.SelectMany(core => core._essentialComponents).Where(c => c != null && !c.IsDestroyed))
-            component.DestroyComponent();
+        foreach (var unit in units)
+            unit.Kill();
         return $"Destroyed {units.Count} unit(s) of the force";
     }
 

@@ -207,7 +207,7 @@ Human factions field variants: a catalogue entry names a variant, whose availabi
 
 ## Hooks
 - Generation: `ContractGenerator.PickForce` (Core), with the catalogues and recipes parsed and checked like `ForceFile`; the faction-offer rule where the generator picks a template's target.
-- Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)).
+- Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-lance-ai-and-pilots.md)).
 - Catalogue group names are checked in a mission scene, where all groups are loaded (`force check`).
 - Modded items: `OutfitMarket.Bases`, `GameContent.Catalog` / `GameItems` (`IsModded`, membership of `ItemsData.Items`), `VariantBook.Checked`, `StartingScenario` checks, `debrief.json` loot entries.
 
