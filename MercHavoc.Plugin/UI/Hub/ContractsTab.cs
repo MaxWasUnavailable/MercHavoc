@@ -68,8 +68,8 @@ internal sealed class ContractsTab : IHubTab
         GUILayout.EndHorizontal();
 
         GUILayout.Label($"{c.Region}: {c.Map}, difficulty {c.Difficulty}, {c.Days} day{(c.Days == 1 ? "" : "s")}", style.Label);
-        foreach (var objective in c.Objectives)
-            GUILayout.Label($"  {(objective.Required ? "Objective" : "Bonus")}: {objective.Label}", style.Label);
+        foreach (var objective in MissionTemplates.ObjectiveLines(c))
+            GUILayout.Label($"  {(objective.Required ? "Objective" : "Bonus")}: {objective.Text}", style.Label);
         GUILayout.Label(c.TimeLimitSeconds is { } seconds ? $"Time limit: {seconds / 60} min" : "No time limit", style.Label);
         GUILayout.Label($"Fails on: {string.Join(", ", c.FailureConditions().Select(Describe))}", style.Label);
         GUILayout.Label($"Pay {HubText.Scrip(c.Pay)}, +{HubText.Scrip(c.BonusPerObjective)} per bonus objective, " +
