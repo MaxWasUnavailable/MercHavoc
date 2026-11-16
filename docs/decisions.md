@@ -15,23 +15,23 @@ Design decisions for the project, in the order they were made. The agreed overal
 | D7 | **Player component (location) destruction is a core project**, not a stretch goal. | Player mechs currently use pooled HP; see `plan/03-component-damage.md`. |
 | D8 | **Player-unlockable units must be fieldable as AI** (enemies and lancemates). | See `plan/10-lance-ai-and-pilots.md`. |
 | D9 | **Mech loss:** totaled = permadeath, with a small recovery chance; otherwise lost. Chassis **salvage pieces** (e.g. 3 of one chassis) build a **stripped** chassis that still needs repair time and must be fitted with weapons/modules. | |
-| D10 | **Pilots are in scope if lance AI works properly.** | Gated on the lance AI spike. |
+| D10 | **Pilots are in scope if lance AI works properly.** | Pilots need lancemates. |
 | D11 | **Map repetition is not a concern.** Procedural or randomised map generation is interesting as a research spike. | `plan/06-procedural-maps.md`. |
-| D12 | **The maintainer handles playtesting.** The agent covers automated verification (unit tests, debug channel, logs, screenshots). | |
+| D12 | **The maintainer handles playtesting.** In-game checks run through the debug command channel, alongside unit tests, logs and screenshots. | |
 | D13 | **Repo conventions:** Directory.Build.props + user props, central package management, GameReferences.props with publicizer, per-class Harmony patching with failure count, logger abstraction, NUnit + FluentAssertions tests, Keep-a-Changelog. | |
 | D14 | **Setting:** an independent mercenary company on the game's planet, working for the main faction, the opposing faction and several minor factions. Its base is a large eight-legged walker with a launch platform that catapults units into the area of operations. | Employers in D22, base in D24. |
 | D15 | **Deployment:** one directly controlled main unit plus AI lancemates, which are the player's own units. Lancemate orders start as follow / engage / hold; later behaviour is partly driven by pilot personality. | |
-| D16 | **MVP = attrition company management with per-section damage** (spec §3). Lancemates join if the spike makes them cheap. | Replaces the interim pooled-damage persistence. |
+| D16 | **MVP = attrition company management with per-section damage** (spec §3). Lancemates are part of it. | |
 | D17 | **Salvage-built chassis are in the MVP**, from salvage and as contract rewards. | Until player-type enemies exist, loot tables map enemies to pieces of comparable player chassis. |
 | D18 | **Progression:** starting scenarios with weak units and gear; growth through money, better units, harder contracts and standing. World events and news affect missions, maps and the market. Mini-campaigns later. | |
 | D19 | **Multi-plugin repository:** MercHavoc.Common, .DevTools, .Damage, .Allies, .Missions and the MercHavoc game mode, each its own BepInEx plugin. Libraries depend only on Common. | Missions is built inside the game mode first and extracted once its API settles. |
-| D20 | **Merc-mode entry: a separate main-menu entry** with a slot picker; returning to the menu restores vanilla. | Resolves Q3. |
-| D21 | **Spikes alongside the MVP:** lancemate routes (AI-driven player prefab vs enemy-style AI unit) and pilotable enemy prefabs. | |
-| D22 | **Employers:** Planetary Militia (main), United Earth Empire, HIVE as the opposing side hiring through brokers, the Free Systems Coalition, and the minor factions holdout settlements and hauler convoys. | Resolves Q2. All enemy unit groups are HIVE; contracts against human factions need enemy-side player-type units or reskinned HIVE units. |
-| D23 | **Terminology:** currency **Scrip**, the company an **outfit**, a job a **contract**, deployed units a **squad**, a multi-contract arc an **operation**. | Resolves Q1. "Section" stays reserved for per-section damage. |
+| D20 | **Merc-mode entry: a separate main-menu entry** with a slot picker; returning to the menu restores vanilla. | |
+| D21 | **Alongside the MVP:** lancemates as AI-driven player vehicle prefabs (not enemy-style AI units), and pilotable enemy prefabs. | |
+| D22 | **Employers:** Planetary Militia (main), United Earth Empire, HIVE as the opposing side hiring through brokers, the Free Systems Coalition, and the minor factions holdout settlements and hauler convoys. | All enemy unit groups are HIVE; contracts against human factions need enemy-side player-type units or reskinned HIVE units. |
+| D23 | **Terminology:** currency **Scrip**, the company an **outfit**, a job a **contract**, deployed units a **squad**, a multi-contract arc an **operation**. | "Section" stays reserved for per-section damage. |
 | D24 | **The base walker is a custom chassis far larger than any fieldable unit**, not a variant of an existing one (e.g. not the Arachne). | |
 | D25 | **Merc mode doesn't count toward vanilla Steam stats or achievements.** The game mode suppresses them itself while merc mode is active, independent of DevTools. | |
-| D26 | **Starting scenarios are data-defined** (funds, starter units and their loadouts, gear). The first is a down-on-their-luck mercenary band with one shabby small mech and a scout vehicle; further scenarios and difficulty presets come later. | Resolves Q4. |
+| D26 | **Starting scenarios are data-defined** (funds, starter units and their loadouts, gear). The first is a down-on-their-luck mercenary band with one shabby small mech and a scout vehicle; further scenarios and difficulty presets come later. | |
 | D27 | **The base walker is upgradeable:** more storage, more and better catapults, better engineering bays, better intel. | Planned for P2. Upgrades are where storage limits, squad size, refit and repair speed, and contract information can hook in. |
 | D28 | **Per-section damage targets weapon-carrying sections first** (arms, hardpoints): losing one disables its weapons. A unit still dies through the vanilla pooled-HP flow; death by core or section destruction is a possible later difficulty setting. | Locomotion sections come after the arm sections work. |
 | D29 | **Weapons on a destroyed section risk loss after the mission**, even when the unit survives: each rolls for survival in the debrief, like the items of a totaled unit (D9). | |

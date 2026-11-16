@@ -5,7 +5,7 @@
 ## Question
 How hard is it to build or randomise mission maps at runtime?
 
-## Findings so far
+## Findings
 - Maps are 2D **Unity Tilemaps** with runtime destruction: `DestructibleTilemap` (+ `DestructibleTilemapAO`, `Destroyer`, `UnitCollisionDamageHandler`) calls `Tilemap.SetTile(s)` while playing, so the tilemaps are modifiable at runtime by design.
 - A **minimap is generated at runtime** (`MinimapGenerator`), as are shadow meshes (`ShadowMeshGenerator`). Both suggest no baked map-specific data for those.
 - Pathfinding: **AstarPathfindingProject**. Game code never calls `AstarPath.Scan()`, so graphs are probably scanned on load (an `AstarPath` setting) or prebaked. A runtime rescan is a supported A* API either way.
@@ -21,4 +21,4 @@ How hard is it to build or randomise mission maps at runtime?
 ## Spike plan
 1. `dump-map` command: tilemap layers, tile asset names per layer, collider setup (Tilemap/Composite), A* graph type and settings, sector components, light occluders.
 2. In a shell scene, replace the terrain with a generated arena (noise-based walls + clutter), rescan A*, spawn a sector, and check enemies path and the player can fight.
-3. Report back with effort estimates for approaches 1–3.
+3. Estimate the effort of approaches 1–3.

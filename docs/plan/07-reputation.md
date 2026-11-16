@@ -4,7 +4,7 @@
 
 ## Game facts
 - No factions in code. The opposition is classified per mission by `EnemyTypeData` and `MissionHIVEType` ("HIVE type").
-- Asset strings show a "Militia" (HQ, outposts, transports) and many machine enemy types (Technical, TukTuk, Marauder, Tyrant, Uhlan, Constable, SnapMite, Carrier, Cruiser…). Read mission descriptions and localization tables before inventing employers (Q2).
+- Asset strings show a "Militia" (HQ, outposts, transports) and many machine enemy types (Technical, TukTuk, Marauder, Tyrant, Uhlan, Constable, SnapMite, Carrier, Cruiser…).
 
 ## Design
 - 3–5 mod-defined employers, each mostly posting contracts against certain enemy types and regions.

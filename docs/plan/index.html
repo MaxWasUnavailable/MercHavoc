@@ -73,13 +73,13 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
 </head>
 <body>
 <main>
-  <div class="kicker">BepInEx 5 mod · plan v3 · 2026-11-15</div>
+  <div class="kicker">BepInEx 5 mod · design plan · 2026-11-15</div>
   <h1>MercHavoc</h1>
   <p class="lede">A separate mercenary-company game mode for MechHavoc: contracts, owned unit instances with per-section damage, permadeath and salvage-built chassis, markets, reputation, and AI lancemates with pilots.</p>
 
   <div class="verdict">
-    <strong>Verdict: feasible.</strong> The game is Mono, single-player and driven by ScriptableObjects and static events, so it's easy to hook. It already ships a component damage system ("Damage 2.0") that enemies use and player mechs don't, which makes per-section player damage much more reachable than first thought.
-    The two big unknowns, each with a spike scheduled first: <strong>isolating player vehicle prefabs for AI control</strong> (they listen to global static input) and <strong>section damage balance</strong>. Vanilla progression is switched off entirely; vanilla UI pieces are reused.
+    <strong>Verdict: feasible.</strong> The game is Mono, single-player and driven by ScriptableObjects and static events, so it's easy to hook. It already ships a component damage system ("Damage 2.0") that enemies use and player mechs don't, which makes per-section player damage reachable.
+    The two main risks: <strong>isolating player vehicle prefabs for AI control</strong> (they listen to global static input) and <strong>section damage balance</strong>. Vanilla progression is switched off entirely; vanilla UI pieces are reused.
   </div>
 
   <div class="stats">
@@ -104,7 +104,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
   <p>Several BepInEx plugins in one repository; libraries work on their own and the game mode wires them together. Details in the <a href="../specs/2026-11-15-merchavoc-design.md">design spec</a>.</p>
   <div class="layers">
     <div class="layer"><div class="name">MercHavoc.Common</div><p>Per-class Harmony patching, startup self-check with per-feature requirements, logging, config helpers, debug command registry.</p></div>
-    <div class="layer"><div class="name">MercHavoc.DevTools</div><p>Debug command channel, content dumps, screenshots, scene jumps. How the agent verifies in-game.</p></div>
+    <div class="layer"><div class="name">MercHavoc.DevTools</div><p>Debug command channel, content dumps, screenshots, scene jumps. Used for in-game checks.</p></div>
     <div class="layer"><div class="name">MercHavoc.Damage</div><p>Per-section damage for player vehicles: section data, effects, shield pre-layer, HUD paper doll, persisted section state.</p></div>
     <div class="layer"><div class="name">MercHavoc.Allies</div><p>Units under non-player control on any prefab: lancemates, player-type enemies, follow/engage/hold orders.</p></div>
     <div class="layer"><div class="name">MercHavoc.Missions</div><p>Runtime mission customisation: enemy mix, objectives, time limits, failure conditions. Extracted from the game mode once settled.</p></div>
@@ -117,11 +117,11 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
       <ul><li>BepInEx smoke test on Unity 6</li><li>Common and DevTools plugins</li><li>Debug channel, dumps, screenshots</li><li>Startup self-check</li><li>Save root redirect, merc-mode entry, vanilla progression off</li></ul>
       <div class="exit">Exit: the game can be driven unattended; Save1 untouched.</div></div>
     <div class="phase"><span class="tag">P1 · MVP</span><h3>Company, damage, contracts</h3>
-      <ul><li>Company, slots, calendar, upkeep</li><li>Unit instances, stock, timed refits</li><li>Per-section damage (spike first)</li><li>Contracts with objectives and failure conditions</li><li>Repair, permadeath, salvage, chassis assembly</li><li>One market; IMGUI hub</li></ul>
+      <ul><li>Company, slots, calendar, upkeep</li><li>Unit instances, stock, timed refits</li><li>Per-section damage</li><li>Contracts with objectives and failure conditions</li><li>Repair, permadeath, salvage, chassis assembly</li><li>One market; IMGUI hub</li></ul>
       <div class="exit">Exit: a multi-month company run where damage, money and losses matter.</div></div>
-    <div class="phase"><span class="tag">Spikes · during P1</span><h3>Control &amp; lore</h3>
-      <ul><li>Lancemates: AI-driven player prefab vs enemy-style AI unit</li><li>Pilotable enemy prefabs</li><li>Lore pass: factions, terminology</li></ul>
-      <div class="exit">Exit: a chosen lancemate route and an employer list.</div></div>
+    <div class="phase"><span class="tag">Alongside P1</span><h3>Control &amp; lore</h3>
+      <ul><li>Lancemates: AI-driven player prefab</li><li>Pilotable enemy prefabs</li><li>Lore: factions, terminology</li></ul>
+      <div class="exit">Exit: lancemates under AI control and an employer list.</div></div>
     <div class="phase"><span class="tag">P2 · Depth</span><h3>World &amp; standing</h3>
       <ul><li>Reputation tiers, minor factions</li><li>Regional markets</li><li>World events and news</li><li>Lancemates with orders, player-type enemies</li><li>Extract MercHavoc.Missions</li></ul>
       <div class="exit">Exit: contracts and market react to the world and the company.</div></div>
@@ -161,7 +161,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
 
   <h2>Open questions</h2>
   <div class="card"><ul>
-    <li><b>Starting scenarios:</b> funds, starter units and gear, difficulty.</li>
+    <li>None open.</li>
   </ul></div>
 
   <footer>Decisions: <a href="../decisions.md">docs/decisions.md</a>. Based on a decompile of game build-guid 3750163f58d0481eb12aa4bc14787a7f.</footer>

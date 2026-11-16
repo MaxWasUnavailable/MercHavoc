@@ -20,7 +20,7 @@ Rolls are seeded from the contract id (`SeededRandom.From`), and a debrief resol
 
 ## Plugin
 - `OutfitContracts.Settle(report, outcome)` resolves the debrief (`OutfitDebrief.Resolve`) before the contract's ledger entry and days, so units lost don't count toward upkeep charged on the way; lost lancemates leave the squad. A contract applied by the crash reconciliation has no debrief.
-- A contract can't be accepted while the debrief is open, nor a mission launched with no unit or a wrecked selected unit (`UnitBay.DeployRefusal`). Replays return to base (T-039), so the debrief always follows the one mission exit.
+- A contract can't be accepted while the debrief is open, nor a mission launched with no unit or a wrecked selected unit (`UnitBay.DeployRefusal`). Replays return to base, so the debrief always follows the one mission exit.
 - Hub: the Debrief tab (opened once per open debrief on returning to the main game menu) shows pay and standing, each deployed unit's fate, items lost and kept, damage with a repair button, enemies destroyed, the contract reward and the salvage pool with pick buttons up to the share and "Claim … and close debrief". The Unit bay tab shows wrecks, repair quotes with a repair button and chassis pieces; the Timeline lists repair completions. The ended-outfit view lists the last ledger entries under its banner.
 - Commands: `merc debrief [close [<pick>...]]`, `merc repair <unit-id>`, `merc-mission kill [<count>]`.
 

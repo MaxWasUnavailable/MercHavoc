@@ -1,8 +1,8 @@
 # MercHavoc design
 
-Status: draft for review · Decisions: [decisions.md](../decisions.md) · Feature analyses: [plan/](../plan/index.html)
+Decisions: [decisions.md](../decisions.md) · Feature analyses: [plan/](../plan/index.html)
 
-This spec is the agreed picture of what MercHavoc is, how it is built, and what the first playable version contains. The per-feature analyses in `docs/plan/` hold the game facts and hook details; where they disagree with this spec on scope or phasing, this spec wins.
+This spec is the picture of what MercHavoc is, how it is built, and what the first playable version contains. The per-feature analyses in `docs/plan/` hold the game facts and hook details; where they disagree with this spec on scope or phasing, this spec wins.
 
 ## 1. Vision and setting
 
@@ -55,10 +55,10 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 | Market | One market; buy and sell units and gear; prices derived from item data. |
 | UI | IMGUI hub: contracts, unit bay, market, ledger. |
 
-### Spikes alongside the MVP (not blocking it)
-- **Lancemates.** Field the player's units under AI control. Two routes: a player vehicle prefab with an AI driver and isolated player events, or an enemy-style AI unit built from the player loadout. The game's escort vehicle is evidence for the second route: it is an AI unit on the player's side that fights and uses point defence. The spike picks a route.
-- **Pilotable enemy prefabs.** Drive an enemy-type unit from player input (movement, weapons, camera, death flow, HUD). Enemy prefabs already use per-section damage. Success would let salvaged enemy chassis become player units.
-- **Lore pass** (done, D22–D23). In-game factions, regions and vocabulary, feeding employers, minor factions and terminology.
+### Unit control alongside the MVP (not blocking it)
+- **Lancemates.** The player's units under AI control: a player vehicle prefab with an AI driver and isolated player events, which keeps the player's chassis, loadout and section damage ([10](../plan/10-lance-ai-and-pilots.md)). The game's escort vehicle shows an enemy-style AI unit can fight on the player's side, but it would lose the player's chassis.
+- **Pilotable enemy prefabs.** An enemy-type unit driven from player input (movement, weapons, camera, death flow, HUD). Enemy prefabs already use per-section damage. It lets salvaged enemy chassis become player units ([13](../plan/13-pilotable-enemy-chassis.md)).
+- **Lore** (D22–D23). In-game factions, regions and vocabulary feed employers, minor factions and terminology.
 
 ### After the MVP
 Base walker upgrades (storage, catapults, engineering bays, intel), locomotion section damage, core destruction as a difficulty setting, reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
@@ -81,7 +81,7 @@ MercHavoc.Common  ←  MercHavoc.DevTools
 | MercHavoc.Common | Per-class Harmony patching, startup self-check with per-feature requirements, logging abstraction, config helpers, debug command registry (so plugins register commands without depending on DevTools). Kept small. |
 | MercHavoc.DevTools | Debug command channel (runs the commands registered in Common), content dumps, screenshots, scene jumps. |
 | MercHavoc.Damage | Per-section damage for player vehicles: section definitions as data, section effects (item loss, mobility), shield pre-layer, bridge to the vanilla death flow, HUD paper doll, events, section state snapshot/restore. |
-| MercHavoc.Allies | Units under non-player control on any prefab: spawning with a loadout, allied or hostile side, follow/engage/hold orders, a behaviour hook for personalities. Pilotable enemy prefabs land here if the spike succeeds. |
+| MercHavoc.Allies | Units under non-player control on any prefab: spawning with a loadout, allied or hostile side, follow/engage/hold orders, a behaviour hook for personalities. Pilotable enemy prefabs are a separate feature ([13](../plan/13-pilotable-enemy-chassis.md)). |
 | MercHavoc.Missions | Runtime mission customisation: enemy mix, objectives, time limits, failure conditions; later map variation. Built inside the game mode first and extracted once its API has settled. |
 | MercHavoc | The game mode: company, slots, contracts, economy, repair and loss, salvage, market, calendar, factions, events, pilots, hub UI. |
 
@@ -99,7 +99,7 @@ Libraries don't depend on each other except through Common; e.g. Damage and Alli
 | Unit instances | Swap an instance's loadout in and out of the single global `PlayerLoadoutData`; diff stock around builder sessions | [02](../plan/02-ownership-and-inventory.md) |
 | Section damage | Attach the game's own `UnitComponent`/`CoreComponent` system to player vehicles at spawn | [03](../plan/03-component-damage.md) |
 | Contracts | Mutate a template `MissionData` before load and restore it after, so the map's `MissionHandler` activates unchanged | [05](../plan/05-contracts.md) |
-| Lancemates | Spike between AI-driven player prefabs and enemy-style AI units | [10](../plan/10-lance-ai-and-pilots.md) |
+| Lancemates | AI driver on the player's own vehicle prefab, player events isolated | [10](../plan/10-lance-ai-and-pilots.md) |
 | UI | IMGUI first; cloned vanilla UGUI later | [11](../plan/11-ui.md) |
 
 ### Data and persistence
@@ -110,16 +110,16 @@ Libraries don't depend on each other except through Common; e.g. Damage and Alli
 Every patch class applies in isolation and every feature declares the game members it needs; the startup self-check disables a feature whose requirements are missing and reports it. Patches catch their own exceptions and fall back to vanilla behaviour. After a game update: re-decompile and diff, read the self-check report, run the scripted smoke test, record the supported build.
 
 ### Verification
-Domain logic: lean unit tests on primary success and failure paths. In-game: the agent drives the game through the DevTools command channel (dumps, scene jumps, mission finish/fail, damage, time advance) and checks logs and screenshots. Feel and balance: maintainer playtests.
+Domain logic: lean unit tests on primary success and failure paths. In-game: checks drive the game through the DevTools command channel (dumps, scene jumps, mission finish/fail, damage, time advance) and checks logs and screenshots. Feel and balance: maintainer playtests.
 
 ## 5. Roadmap
 | Phase | Contents | Exit |
 |---|---|---|
 | P0 Foundation | Plugin split (Common, DevTools), debug channel and dumps, self-check, save root redirect, merc-mode entry with vanilla progression off | The game can be driven unattended; a merc-mode session leaves the vanilla save untouched. |
-| P1 MVP | Company and calendar; unit instances, stock and refit; Damage (spike first); contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Spikes in parallel: lancemates, pilotable enemy prefabs, lore pass. | A multi-month company run where damage, money and losses matter. |
+| P1 MVP | Company and calendar; unit instances, stock and refit; Damage; contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Alongside: lancemates, pilotable enemy prefabs, lore. | A multi-month company run where damage, money and losses matter. |
 | P2 Depth | Base walker upgrades, reputation tiers, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
 | P3 Crew and campaigns | Pilots with skills, injuries, experience and personality-driven behaviour; mini-campaigns | A company's story carries across multi-contract arcs. |
 | P4 Native UI | Cloned vanilla panels: tab header, top bar, strategic map, item cards; gamepad navigation | Looks like part of the game. |
 
 ## 6. Open questions
-None open. Q4 (starting scenarios) is resolved by D26.
+None open.

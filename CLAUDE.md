@@ -35,14 +35,14 @@ dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
 ```
 Debug channel (while the game runs): append command lines to `<game>\BepInEx\config\MercHavoc\commands.txt`; results go to `responses.txt` next to it and the BepInEx log, screenshots to `screenshots\`. `help` lists the commands. A new command is a class implementing `ICommand` in a plugin that calls `CommandRegistry.RegisterAll`. Commands in one batch run in the same frame, so send `screenshot` after a `goto` in a later write. `gui list` / `gui click <label> [n]` press the merc-mode IMGUI buttons (hub, picker, squad order panel); `ui` covers the game's own UGUI buttons.
-Agent sessions run with DevTools, which suppresses the game's Steam stat increments (config `[Steam] SuppressStats`, default on; `dump-state` shows `steam-stats-suppressed`) and keeps the game running while unfocused (`[Session] RunInBackground`, default on; otherwise scene loads stall). Content dumps need a scene: items and vehicles from `MainGameMenu`, enemies from any mission scene.
+DevTools suppresses the game's Steam stat increments (config `[Steam] SuppressStats`, default on; `dump-state` shows `steam-stats-suppressed`) and keeps the game running while unfocused (`[Session] RunInBackground`, default on; otherwise scene loads stall). Content dumps need a scene: items and vehicles from `MainGameMenu`, enemies from any mission scene.
 Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%\AppData\LocalLow\MidDevelopment\MechHavoc\`; the BepInEx log is `<game>\BepInEx\LogOutput.log`.
 
 ## Way of working
 - Domain logic goes in Core and is written test-first. The plugin layer stays thin: adapters between game and domain types, patches, UI.
 - Keep tests lean: cover the primary success and failure scenarios, share fixtures and builders where they help, and skip edge cases a player can't actually reach.
-- The maintainer playtests; the agent verifies with unit tests, the debug channel, logs and screenshots.
-- Agents share one game install: build and test with `-p:DeployToGame=false`, and run in-game checks only between `tools/game.ps1 start` and `stop`. The script holds a lock across worktrees, deploys, launches, and refuses to touch a game started outside it.
+- The maintainer playtests; unit tests, the debug channel, logs and screenshots cover the rest.
+- One game install is shared by all worktrees: build and test with `-p:DeployToGame=false`, and run in-game checks only between `tools/game.ps1 start` and `stop`. The script holds a lock across worktrees, deploys, launches, and refuses to touch a game started outside it.
 - Changing the game install (installing or updating BepInEx, editing its config) needs the maintainer's go-ahead. Back up `Saves/` before the mod first runs against a new game build.
 - Never write into `Saves/Save1`. Merc mode uses its own save root.
 - Terminology must stay distinct from established IP (e.g. BattleTech/MechWarrior: no C-Bills, MRB, etc.)
