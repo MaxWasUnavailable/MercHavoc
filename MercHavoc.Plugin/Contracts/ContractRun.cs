@@ -9,6 +9,7 @@ using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
+using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.Units;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 using UnityEngine;
@@ -57,6 +58,10 @@ internal sealed class ContractRun : MonoBehaviour
 
     // The game's loading scene, shown between leaving one scene and loading the next.
     private const string LoadingScene = "LoadingScene";
+
+    // The contract line at the top of the mission HUD, on the menus' reference screen.
+    private const float HudLineTop = 8f;
+    private const float HudLinePadding = 8f;
 
     private static ILogger _logger = null!;
     private static Run? _run;
@@ -349,7 +354,12 @@ internal sealed class ContractRun : MonoBehaviour
         var remaining = RemainingSeconds;
         var time = remaining is { } seconds ? $" | {(int)seconds / 60}:{(int)seconds % 60:00} left" : "";
         var status = run.Tracker.Ending is { } ending ? $" | {ending}" : "";
-        GUI.Label(new Rect(Screen.width / 2f - 200, 8, 400, 24), $"Contract: {run.Contract.Name}{time}{status}");
+        var (style, screenWidth) = MenuStyle.Begin();
+        var text = new GUIContent($"Contract: {run.Contract.Name}{time}{status}");
+        var size = style.HudLine.CalcSize(text);
+        var rect = new Rect((screenWidth - size.x) / 2f - HudLinePadding, HudLineTop, size.x + HudLinePadding * 2, size.y + HudLinePadding);
+        GUI.Box(rect, GUIContent.none, style.Panel);
+        GUI.Label(rect, text, style.HudLine);
     }
 
     private sealed class Run(Contract contract, MissionData mission, MissionOverride applied, int? mainUnitId)

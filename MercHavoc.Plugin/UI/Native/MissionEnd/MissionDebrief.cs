@@ -38,7 +38,7 @@ internal static class MissionDebrief
         NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending, run.ExitReason)}.", record.Success ? null : NativeWidgets.RefusalColor);
 
         NativeWidgets.SubHeader(list, "Objectives");
-        foreach (var objective in MissionTemplates.HudObjectives(run.Contract).OrderBy(o => o.Required ? 0 : 1))
+        foreach (var objective in ObjectiveLabels.Numbered(MissionTemplates.HudObjectives(run.Contract).OrderBy(o => o.Required ? 0 : 1).ToList()))
         {
             var state = run.Objectives.TryGetValue(objective.Id, out var found) ? found : MissionObjective.ObjectiveState.inactive;
             Line(list, objective.Required ? objective.Label : $"{objective.Label} (bonus)", Result(state), state switch

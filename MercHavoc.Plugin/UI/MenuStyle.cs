@@ -45,6 +45,7 @@ internal sealed class MenuStyle
             font = font, fontSize = FontSize - 3, wordWrap = false, alignment = TextAnchor.MiddleRight, clipping = TextClipping.Clip,
             padding = new RectOffset(), margin = new RectOffset()
         };
+        HudLine = new GUIStyle(Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
     }
 
     public GUIStyle Label { get; }
@@ -75,6 +76,9 @@ internal sealed class MenuStyle
 
     /// <summary>A smaller right-aligned line of the status bar, clipped to its width.</summary>
     public GUIStyle BarLine { get; }
+
+    /// <summary>A centred single line over the mission HUD, such as the running contract.</summary>
+    public GUIStyle HudLine { get; }
 
     /// <summary>
     ///     Scales the GUI to the reference screen and returns the styles with the reference screen's width. Call at the

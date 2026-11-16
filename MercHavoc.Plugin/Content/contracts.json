@@ -245,9 +245,9 @@
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
-        { "id": "Obj_CityGates_Assassination_Interceptor", "label": "Destroy Target", "required": true },
-        { "id": "Obj_CityGates_Assassination_Peacekeeper", "label": "Destroy Target", "required": true },
-        { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Target", "required": true },
+        { "id": "Obj_CityGates_Assassination_Interceptor", "label": "Destroy Interceptor", "required": true },
+        { "id": "Obj_CityGates_Assassination_Peacekeeper", "label": "Destroy Peacekeeper", "required": true },
+        { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Warden", "required": true },
         { "id": "Obj_CityGates_Ordnance", "label": "Destroy Ordnance", "required": false }
       ],
       "difficulty": { "min": 5, "max": 7 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500

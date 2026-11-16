@@ -68,14 +68,15 @@ internal static class MissionTemplates
     public static IReadOnlyList<ObjectiveLine> ObjectiveLines(Contract contract) => ObjectiveSummary.Lines(HudObjectives(contract));
 
     /// <summary>
-    ///     The objectives of <paramref name="contract" />, each labelled as the mission HUD names it; an objective the game
-    ///     doesn't have keeps the contract's own label.
+    ///     The objectives of <paramref name="contract" />, each labelled as the mission HUD names it, unless that leaves
+    ///     objectives with different contract labels named alike (<see cref="ObjectiveLabels.AsOnTheHud" />); an
+    ///     objective the game doesn't have keeps the contract's own label.
     /// </summary>
     public static IReadOnlyList<ContractObjective> HudObjectives(Contract contract)
     {
         var mission = Find(contract.Mission);
         var data = mission?.GetMissionObjectives().Where(o => o != null).ToList() ?? [];
-        return contract.Objectives.Select(o => o with { Label = HudName(data.FirstOrDefault(d => d.name == o.Id)) ?? o.Label }).ToList();
+        return ObjectiveLabels.AsOnTheHud(contract.Objectives, id => HudName(data.FirstOrDefault(d => d.name == id)));
     }
 
     // Mirrors HudObjectiveItem: the type's localized name when it has one, else its Name.

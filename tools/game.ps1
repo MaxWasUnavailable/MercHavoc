@@ -98,6 +98,8 @@ switch ($Command) {
     'send' {
         if (-not $Line) { throw '-Line is required.' }
         if (-not (Get-Game)) { throw 'The game is not running.' }
+        # The channel files are UTF-8; the console's code page would garble non-ASCII text (the objective lists' multiplication sign) for the caller.
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
         $channel = Join-Path (Get-GameDir) 'BepInEx\config\MercHavoc'
         $responses = Join-Path $channel 'responses.txt'
         $before = if (Test-Path $responses) { (Get-Content $responses).Count } else { 0 }
