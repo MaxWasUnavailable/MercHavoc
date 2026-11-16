@@ -6,7 +6,10 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Lists only the weapons, support items and modules the selected unit can still be fitted with.</summary>
+/// <summary>
+///     Lists only the weapons, support items and modules the selected unit can still be fitted with, each card labelled
+///     with how many are left to fit.
+/// </summary>
 [HarmonyPatch(typeof(EquipmentItemListBuilder))]
 [Feature(UnitBay.FeatureName)]
 [RequiresMember(typeof(EquipmentItemListBuilder), nameof(EquipmentItemListBuilder._itemsData))]
@@ -19,8 +22,11 @@ internal static class EquipmentItemListBuilderPatch
 
     [HarmonyPatch(nameof(EquipmentItemListBuilder.LoadEquipmentLists))]
     [HarmonyFinalizer]
-    private static void LoadEquipmentListsFinalizer(EquipmentItemListBuilder __instance, List<ItemData>? __state) =>
+    private static void LoadEquipmentListsFinalizer(EquipmentItemListBuilder __instance, List<ItemData>? __state)
+    {
         BuilderItems.Restore(__instance._itemsData, __state);
+        BuilderCards.Label(__instance);
+    }
 
     [HarmonyPatch(nameof(EquipmentItemListBuilder.LoadModuleLists))]
     [HarmonyPrefix]
@@ -29,6 +35,9 @@ internal static class EquipmentItemListBuilderPatch
 
     [HarmonyPatch(nameof(EquipmentItemListBuilder.LoadModuleLists))]
     [HarmonyFinalizer]
-    private static void LoadModuleListsFinalizer(EquipmentItemListBuilder __instance, List<ItemData>? __state) =>
+    private static void LoadModuleListsFinalizer(EquipmentItemListBuilder __instance, List<ItemData>? __state)
+    {
         BuilderItems.Restore(__instance._itemsData, __state);
+        BuilderCards.Label(__instance);
+    }
 }

@@ -47,6 +47,7 @@ internal static class UnitBay
 
         DebugState.Register("loadout", DescribeLoadout);
         SceneLoadManager.OnMissionSceneLoaded += CommitSafely;
+        BuilderPanel.Initialize(logger);
     }
 
     /// <summary>Swaps the outfit's selected unit into the active loadout; does nothing when no outfit is being played.</summary>
@@ -66,7 +67,10 @@ internal static class UnitBay
         UnitLoadouts.Apply(manager, vehicle, unit.Loadout);
     }
 
-    /// <summary>Refits the selected unit with what is fitted now, then selects <paramref name="unitId" /> and swaps it in.</summary>
+    /// <summary>
+    ///     Refits the selected unit with what is fitted now, then selects <paramref name="unitId" /> and swaps it in. An
+    ///     open vehicle builder switches to the unit as if its chassis card had been picked.
+    /// </summary>
     public static UnitInstance Select(int unitId)
     {
         var company = RunningCompany();
@@ -82,8 +86,24 @@ internal static class UnitBay
 
         var manager = Manager();
         if (manager != null)
+        {
             SwapInSelected(manager);
+            if (manager._playerLoadoutData != null && manager._playerLoadoutData.SelectedVehicleItem != null)
+                BuilderPanel.ShowVehicle(manager._playerLoadoutData.SelectedVehicleItem);
+        }
+
         return company.SelectedUnit!;
+    }
+
+    /// <summary>Opens the vehicle builder on the selected unit, without a mission to launch.</summary>
+    /// <exception cref="InvalidOperationException">No running outfit, no selected unit, or not in the main game menu.</exception>
+    public static void OpenBuilder()
+    {
+        var unit = RunningCompany().SelectedUnit ?? throw new InvalidOperationException("The outfit has no units.");
+        if (!SessionFlow.InHub)
+            throw new InvalidOperationException("The vehicle builder only opens in the main game menu.");
+        BuilderPanel.Open();
+        _logger.Info($"Opened the vehicle builder on unit {unit}");
     }
 
     /// <summary>
@@ -205,6 +225,28 @@ internal static class UnitBay
     public static Func<ItemData, bool>? Offers()
     {
         var company = ActiveOutfit.Company;
+        var available = Available();
+        if (company == null || available == null)
+            return null;
+
+        var unit = company.SelectedUnit;
+        var inWork = unit != null && company.Timeline.JobOf(unit.Id) != null;
+        return item => item.Category switch
+        {
+            ItemData.ItemCategory.Vehicle => company.Units.Any(u => u.Chassis == item.UnlockGuid),
+            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module => !inWork && available(item.UnlockGuid) > 0,
+            _ => true
+        };
+    }
+
+    /// <summary>
+    ///     How many of an item, by identifier, are left to fit on the selected unit: the stock plus what its saved
+    ///     loadout holds, minus what the active loadout holds. The stock alone while the active loadout isn't on the
+    ///     unit's chassis. Null when no outfit is being played.
+    /// </summary>
+    public static Func<string, int>? Available()
+    {
+        var company = ActiveOutfit.Company;
         if (company == null)
             return null;
 
@@ -214,14 +256,7 @@ internal static class UnitBay
         var fitting = unit != null && data != null && data.SelectedVehicleItem != null && data.SelectedVehicleItem.UnlockGuid == unit.Chassis
             ? UnitLoadouts.Read(data)
             : null;
-        var inWork = unit != null && company.Timeline.JobOf(unit.Id) != null;
-        return item => item.Category switch
-        {
-            ItemData.ItemCategory.Vehicle => company.Units.Any(u => u.Chassis == item.UnlockGuid),
-            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module => !inWork &&
-                (unit != null && fitting != null ? company.Available(unit.Id, fitting, item.UnlockGuid) : company.Stock.Count(item.UnlockGuid)) > 0,
-            _ => true
-        };
+        return item => unit != null && fitting != null ? company.Available(unit.Id, fitting, item) : company.Stock.Count(item);
     }
 
     /// <summary>The pending refit of the selected unit: the change from its loadout to the active one, or null if not on its chassis.</summary>
