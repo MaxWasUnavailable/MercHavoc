@@ -11,7 +11,8 @@
         "Contracts field only the enemies they are about: the units a map places itself are gone when the mission starts. The targets of your objectives are still there.",
         "Assassination contracts send you after a marked enemy unit, and some contracts only let a small squad come along.",
         "Contracts can send you to recover cargo: find it, press the interact key to load it and bring it to the extraction. Lose your unit and the cargo goes with it.",
-        "The status bar sits in the menu's header: your funds turn green, orange or red by how many upkeeps they cover, and the next upkeep or job counts down beside them."
+        "The status bar sits in the menu's header: your funds turn green, orange or red by how many upkeeps they cover, and the next upkeep or job counts down beside them.",
+        "Some variants are one of a kind: reworked mounts, extra module slots and locked-in gear that stays with the unit for good, such as the Buster H-1X with its railgun."
       ],
       "general": []
     },

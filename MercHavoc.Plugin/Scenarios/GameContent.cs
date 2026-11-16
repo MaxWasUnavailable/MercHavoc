@@ -22,10 +22,11 @@ internal static class GameContent
     {
         var items = GameItems.Load().All.ToList();
         var supports = Enumerable.Repeat(SupportMount(items), SupportSlots).ToList();
+        var modifierTypes = Enum.GetNames(typeof(MountModifier.MountModifierType)).Where(type => type != nameof(MountModifier.MountModifierType.None));
         return new ContentCatalog(items
             .Select(item => ToContent(item, supports))
             .Where(content => content != null)
-            .Select(content => content!));
+            .Select(content => content!), modifierTypes);
     }
 
     /// <summary>A function that gives a loaded item's display name, or the identifier itself for an unknown item.</summary>
@@ -44,8 +45,7 @@ internal static class GameContent
     {
         VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: new ChassisMounts(
             (vehicle.WeaponMounts ?? []).Select(mount => mount == null ? new EquipmentMountSpec([], []) : Mount(mount)).ToList(),
-            (vehicle.ModulesMounts ?? []).Select(mount => new ModuleMountSpec(mount == null ? 0 : Math.Max(0, mount.ModuleSlots),
-                mount == null || mount.ModuleMountType == null ? [] : TypeNames(mount.ModuleMountType.AllowedModuleTypes))).ToList(),
+            (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList(),
             supports)),
         EquipmentItemData equipment => new ContentItem(item.UnlockGuid, ContentKind.Equipment, TypeName(item.ItemType), equipment.Size.ToString()),
         ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost),
@@ -53,7 +53,16 @@ internal static class GameContent
     };
 
     private static EquipmentMountSpec Mount(EquipmentMount mount) =>
-        new((mount.AllowedSizes ?? []).Select(size => size.ToString()).ToList(), TypeNames(mount.AllowedTypes));
+        new((mount.AllowedSizes ?? []).Select(size => size.ToString()).ToList(), TypeNames(mount.AllowedTypes),
+            (mount.Modifiers ?? []).Where(modifier => modifier != null && modifier.ModifierType != MountModifier.MountModifierType.None)
+            .Select(modifier => new MountModifierSpec(modifier.ModifierType.ToString(), modifier.ModifierAmount)).ToList());
+
+    private static ModuleMountSpec ModuleMount(ModulesMount? mount)
+    {
+        var type = mount?.ModuleMountType;
+        return new ModuleMountSpec(mount == null ? 0 : Math.Max(0, mount.ModuleSlots), type == null ? [] : TypeNames(type.AllowedModuleTypes),
+            type == null ? "" : type.TypeName ?? "");
+    }
 
     private static EquipmentMountSpec SupportMount(IReadOnlyList<ItemData> items)
     {

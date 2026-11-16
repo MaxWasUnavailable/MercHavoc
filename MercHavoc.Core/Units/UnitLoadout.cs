@@ -58,22 +58,24 @@ public sealed record UnitLoadout(
     /// <summary>
     ///     This loadout with one <paramref name="item" /> taken off: with a <paramref name="mount" />, the weapon on that
     ///     mount if it holds the item; without one, its first weapon, module or support fit, in that order. A removed
-    ///     weapon's mount leaves its weapon groups. Unchanged if the item isn't fitted there.
+    ///     weapon's mount leaves its weapon groups. Fits in <paramref name="keep" /> are never taken off. Unchanged if the
+    ///     item isn't fitted there.
     /// </summary>
-    public UnitLoadout Without(string item, int? mount = null)
+    public UnitLoadout Without(string item, int? mount = null, UnitLoadout? keep = null)
     {
+        keep ??= Empty;
         bool Is(string fitted) => string.Equals(fitted, item, StringComparison.OrdinalIgnoreCase);
 
-        if (Weapons.FirstOrDefault(w => (mount == null || w.Mount == mount) && Is(w.Item)) is { } weapon)
+        if (Weapons.FirstOrDefault(w => (mount == null || w.Mount == mount) && Is(w.Item) && !keep.Weapons.Contains(w)) is { } weapon)
             return this with
             {
                 Weapons = Weapons.Where(w => w != weapon).ToList(),
                 WeaponGroups = WeaponGroups.Select(g => g with { Mounts = g.Mounts.Where(m => m != weapon.Mount).ToList() })
                     .Where(g => g.Mounts.Count > 0).ToList()
             };
-        if (Modules.FirstOrDefault(m => Is(m.Item)) is { } module)
+        if (Modules.FirstOrDefault(m => Is(m.Item) && !keep.Modules.Contains(m)) is { } module)
             return this with { Modules = Modules.Where(m => m != module).ToList() };
-        if (Supports.FirstOrDefault(s => Is(s.Item)) is { } support)
+        if (Supports.FirstOrDefault(s => Is(s.Item) && !keep.Supports.Contains(s)) is { } support)
             return this with { Supports = Supports.Where(s => s != support).ToList() };
         return this;
     }

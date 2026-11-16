@@ -103,6 +103,9 @@ internal static class OutfitMarket
         return _market;
     }
 
+    /// <summary>The market price of <paramref name="item" />, which prices restoring a locked item; 0 if it isn't traded or the market is unavailable.</summary>
+    public static int ItemPrice(string item) => Current(out _)?.Find(item)?.Price ?? 0;
+
     /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into the outfit's stock.</summary>
     public static LedgerEntry Buy(string item, int count) => Trade(market => market.Buy(Running(), item, count));
 

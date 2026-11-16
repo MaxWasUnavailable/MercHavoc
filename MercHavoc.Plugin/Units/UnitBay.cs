@@ -4,6 +4,7 @@ using System.Linq;
 using DataManager;
 using ManagerData;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Items;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
@@ -48,6 +49,7 @@ internal static class UnitBay
             return;
         }
 
+        UnitVehicles.Initialize(logger);
         DebugState.Register("loadout", DescribeLoadout);
         SceneLoadManager.OnMissionSceneLoaded += CommitSafely;
         BuilderPanel.Initialize(logger);
@@ -83,7 +85,7 @@ internal static class UnitBay
             return;
         }
 
-        var vehicle = Chassis(manager, unit.Chassis);
+        var vehicle = Vehicle(manager, unit);
         if (vehicle == null)
         {
             _logger.Warn($"Unit {unit} has chassis '{unit.Chassis}', which the game doesn't have; keeping the active loadout");
@@ -140,8 +142,8 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Opens the vehicle builder on the selected unit, without a mission to launch. The unit is swapped in first if
-    ///     the active loadout isn't on its chassis. For a unit in work the builder's lists offer nothing to fit.
+    ///     Opens the vehicle builder on the selected unit, without a mission to launch. The unit is swapped in and shown
+    ///     first if the active loadout isn't on its vehicle data. For a unit in work the builder's lists offer nothing to fit.
     /// </summary>
     /// <exception cref="InvalidOperationException">No running outfit, no selected unit, or not in the main game menu.</exception>
     public static void OpenBuilder()
@@ -150,8 +152,9 @@ internal static class UnitBay
         var unit = company.SelectedUnit ?? throw new InvalidOperationException("The outfit has no units.");
         if (!SessionFlow.InHub)
             throw new InvalidOperationException("The vehicle builder only opens in the main game menu.");
-        if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
-            SwapInSelected();
+        var manager = Manager();
+        if (manager != null && ActiveChassis() is { } active && active != Vehicle(manager, unit))
+            SwapInAndShow();
         BuilderPanel.Open();
         _logger.Info($"Opened the vehicle builder on unit {unit}");
     }
@@ -159,14 +162,15 @@ internal static class UnitBay
     /// <summary>
     ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: refits the selected unit with what is
     ///     fitted now, selects the outfit's unit of that chassis (the selected one if it has it), saving the company, and
-    ///     stages its loadout. Returns false if the outfit has no unit of that chassis, so the switch must not happen.
+    ///     stages its loadout on its vehicle data (<see cref="UnitVehicles" />). Returns the vehicle data to switch to, or
+    ///     null if the outfit has no unit of that chassis, so the switch must not happen.
     /// </summary>
-    public static bool SwitchToChassis(VehicleItemData vehicle)
+    public static VehicleItemData? SwitchToChassis(VehicleItemData vehicle)
     {
         var company = ActiveOutfit.Company;
         var manager = Manager();
         if (company == null || manager == null || vehicle == null)
-            return true;
+            return vehicle;
 
         Commit();
         var unit = company.SelectedUnit is { } selected && selected.Chassis == vehicle.UnlockGuid
@@ -175,12 +179,13 @@ internal static class UnitBay
         if (unit == null)
         {
             _logger.Warn($"The outfit has no unit with chassis '{vehicle.ItemName}'; keeping the selected unit");
-            return false;
+            return null;
         }
 
         SelectAndSave(company, unit.Id);
-        UnitLoadouts.Stage(manager, vehicle, unit.Loadout);
-        return true;
+        var unitVehicle = Vehicle(manager, unit) ?? vehicle;
+        UnitLoadouts.Stage(manager, unitVehicle, unit.Loadout);
+        return unitVehicle;
     }
 
     // Selects the unit and saves the company if that changed the selection.
@@ -272,6 +277,8 @@ internal static class UnitBay
         RefitRefusal.InsufficientFunds =>
             $"The refit of {outcome.Unit.Name} costs {MercText.Scrip(outcome.Cost)}; the outfit has {MercText.Scrip(company.Funds)}.",
         RefitRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be refitted now.",
+        RefitRefusal.LockedItems =>
+            $"{outcome.Unit.Name}'s locked {string.Join(", ", outcome.Unit.Changes.Locked.Items.Distinct().Select(GameContent.Names()))} can't be removed, replaced or moved.",
         _ => $"The refit of {outcome.Unit.Name} was refused."
     };
 
@@ -368,18 +375,19 @@ internal static class UnitBay
         return manager == null ? null : manager;
     }
 
-    // The chassis of the active loadout, or null without a loaded loadout manager or chassis.
-    private static VehicleItemData? ActiveChassis()
+    /// <summary>The vehicle data of the active loadout, or null without a loaded loadout manager or chassis.</summary>
+    public static VehicleItemData? ActiveChassis()
     {
         var manager = Manager();
         var vehicle = manager == null || manager._playerLoadoutData == null ? null : manager._playerLoadoutData.SelectedVehicleItem;
         return vehicle == null ? null : vehicle;
     }
 
-    private static VehicleItemData? Chassis(PlayerLoadoutManager manager, string guid)
+    // The vehicle data the unit is fitted with (UnitVehicles), or null if the game doesn't have its chassis.
+    private static VehicleItemData? Vehicle(PlayerLoadoutManager manager, UnitInstance unit)
     {
-        var vehicle = manager._itemsData.Items.OfType<VehicleItemData>().FirstOrDefault(v => v != null && v.UnlockGuid == guid);
-        return vehicle == null ? null : vehicle;
+        var chassis = manager._itemsData.Items.OfType<VehicleItemData>().FirstOrDefault(v => v != null && v.UnlockGuid == unit.Chassis);
+        return chassis == null ? null : UnitVehicles.For(unit, chassis);
     }
 
     private static string DescribeLoadout()
@@ -395,6 +403,12 @@ internal static class UnitBay
         return $"{loadout.SelectedVehicleItem.ItemName} ({(unit == null ? "no unit" : $"unit {unit}")}); " +
                $"weapons [{string.Join(", ", read.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}]; " +
                $"modules [{string.Join(", ", read.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}]; " +
-               $"supports [{string.Join(", ", read.Supports.Select(s => $"{s.Slot}:{name(s.Item)}"))}]";
+               $"supports [{string.Join(", ", read.Supports.Select(s => $"{s.Slot}:{name(s.Item)}"))}]; " +
+               $"{(ItemCopies.IsCopy(loadout.SelectedVehicleItem) ? "unit's own mounts" : "chassis mounts")} {DescribeMounts(loadout.SelectedVehicleItem)}";
     }
+
+    private static string DescribeMounts(VehicleItemData vehicle) =>
+        $"weapon [{string.Join(", ", (vehicle.WeaponMounts ?? []).Select((m, i) => $"{i}:{string.Join("/", m.AllowedSizes ?? [])} " +
+                                                                                     $"{string.Join("/", (m.AllowedTypes ?? []).Where(t => t != null).Select(t => t.TypeName))}"))}] " +
+        $"module [{string.Join(", ", (vehicle.ModulesMounts ?? []).Select((m, i) => $"{i}:{(m.ModuleMountType == null ? "?" : m.ModuleMountType.TypeName)} x{m.ModuleSlots}"))}]";
 }

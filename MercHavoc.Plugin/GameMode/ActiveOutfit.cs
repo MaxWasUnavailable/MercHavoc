@@ -142,7 +142,7 @@ internal static class ActiveOutfit
         RepairOutcome outcome;
         try
         {
-            outcome = company.Repair(unitId, repair, bay);
+            outcome = company.Repair(unitId, repair, bay, OutfitMarket.ItemPrice);
         }
         catch (ArgumentException e)
         {

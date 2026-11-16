@@ -51,8 +51,8 @@ public sealed record MarketVariant(Variant Variant, int Price);
 ///     of the most expensive research note that unlocks it, at the rules' resource values) times its kind's factor, or
 ///     the rules' override for it. The market sells any amount; it buys at a fraction of the price, and a unit's
 ///     chassis at that fraction times the unit's condition. A chassis is bought bare; a variant comes with its loadout
-///     fitted, priced at its chassis plus its items unless it fixes its own price. A sold unit's fitted items go back to
-///     stock, so they can be sold separately or fitted elsewhere.
+///     fitted, priced at its chassis plus its items unless it fixes its own price. A sold unit's working locked items are sold
+///     with it; its other fitted items go back to stock, so they can be sold separately or fitted elsewhere.
 /// </summary>
 /// <remarks>A refused trade throws <see cref="InvalidOperationException" /> with a player-facing message and changes nothing.</remarks>
 public sealed class Market
@@ -109,9 +109,14 @@ public sealed class Market
     /// <summary>Scrip the market pays for <paramref name="item" />; never more than its price.</summary>
     public int SellPrice(MarketItem item) => Math.Min(item.Price, Round(item.Price * _rules.SellFraction));
 
-    /// <summary>Scrip the market pays for <paramref name="unit" />'s chassis at its condition, or null if it doesn't trade the chassis.</summary>
+    /// <summary>
+    ///     Scrip the market pays for <paramref name="unit" />: its chassis at its condition plus its working locked items,
+    ///     which are sold with it; null if it doesn't trade the chassis. A locked item on a destroyed section and an
+    ///     untraded one add nothing.
+    /// </summary>
     public int? SellPrice(UnitInstance unit) => Find(unit.Chassis) is { Kind: ContentKind.Vehicle } chassis
-        ? Math.Min(chassis.Price, Round(chassis.Price * _rules.SellFraction * unit.Condition))
+        ? Math.Min(chassis.Price, Round(chassis.Price * _rules.SellFraction * unit.Condition)) +
+          unit.WorkingLockedItems.Sum(item => Find(item) is { } traded ? SellPrice(traded) : 0)
         : null;
 
     /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into stock.</summary>
@@ -177,12 +182,12 @@ public sealed class Market
         var variant = offer.Variant;
         RequireFunds(company, offer.Price, $"A {variant.Name}");
 
-        var unit = company.AddUnit(variant.Name, variant.Chassis, variant.Loadout, variant.Id);
+        var unit = company.AddUnit(variant.Name, variant.Chassis, variant.Loadout, variant.Id, variant.Changes);
         company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -offer.Price, $"Bought unit {unit}");
         return unit;
     }
 
-    /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock.</summary>
+    /// <summary>Sells the unit <paramref name="unitId" /> with its locked items (<see cref="SellPrice(UnitInstance)" />); its other fitted items go back to stock.</summary>
     /// <exception cref="InvalidOperationException">
     ///     The outfit has ended, has no such unit, the unit is the selected one or in work, or the market doesn't trade its chassis.
     /// </exception>
@@ -197,12 +202,14 @@ public sealed class Market
         var price = SellPrice(unit) ?? throw new InvalidOperationException($"The market doesn't trade {unit}'s chassis.");
 
         company.RemoveUnit(unit.Id);
-        var fitted = unit.Loadout.Items.ToList();
+        var fitted = unit.Changes.Unlocked(unit.Loadout).ToList();
         foreach (var item in fitted)
             company.Stock.Add(item, 1);
+        var lockedCount = unit.Changes.Locked.Items.Count();
+        var locked = lockedCount == 0 ? "" : $", with {lockedCount} locked item{(lockedCount == 1 ? "" : "s")}";
         var returned = fitted.Count == 0 ? "" : $"; {fitted.Count} fitted item{(fitted.Count == 1 ? "" : "s")} returned to stock";
         return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, price,
-            $"Sold unit {unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition){returned}");
+            $"Sold unit {unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition{locked}){returned}");
     }
 
     // The variant on sale at its fixed price, or at its chassis's price plus that of each item it carries; null if it

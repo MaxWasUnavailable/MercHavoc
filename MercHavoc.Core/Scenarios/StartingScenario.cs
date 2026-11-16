@@ -24,8 +24,8 @@ public sealed record StartingScenario(
     /// <summary>
     ///     Checks the scenario's references against <paramref name="content" /> and <paramref name="variants" />: a
     ///     unit's variant must exist, appear in scenarios and be of the unit's chassis if it names one; each item must
-    ///     exist, be of the kind its place needs, and fit the chassis's mounts (<see cref="LoadoutCheck" />). Returns the
-    ///     problems found.
+    ///     exist, be of the kind its place needs, and fit the chassis's mounts as the variant changes them
+    ///     (<see cref="LoadoutCheck" />). Returns the problems found.
     /// </summary>
     public IReadOnlyList<string> Validate(ContentCatalog content, VariantBook? variants = null)
     {
@@ -80,7 +80,7 @@ public sealed record StartingScenario(
         else if (chassis.Kind != ContentKind.Vehicle)
             errors.Add($"{where}: '{unit.Chassis}' is not a chassis");
         else
-            mounts = chassis.Mounts ?? ChassisMounts.None;
+            mounts = (unit.Changes ?? ChassisChanges.None).Apply(chassis.Mounts ?? ChassisMounts.None);
         errors.AddRange(LoadoutCheck.Problems(unit.Loadout, mounts, content, where));
     }
 }

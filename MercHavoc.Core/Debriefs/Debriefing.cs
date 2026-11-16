@@ -16,7 +16,9 @@ namespace MercHavoc.Core.Debriefs;
 ///     ended with it lost; a destroyed lancemate) is recovered as a wreck by the loss rules' chance, else lost; either
 ///     way each of its fitted items rolls for survival. A recovered wreck keeps the surviving items fitted; a lost unit's
 ///     surviving items go to stock. Every other unit rolls each item recorded on its destroyed sections and drops the
-///     ones that fail from their mounts; the sections stay destroyed until repaired. A deployed unit that came back takes
+///     ones that fail from their mounts; the sections stay destroyed until repaired. A unit's locked items never roll: a
+///     recovered wreck keeps them, a lost unit takes them with it, and a destroyed section keeps them for its repair to
+///     restore. A deployed unit that came back takes
 ///     the hull health it had left as its condition, when known. Losing units never ends the outfit.
 ///     A completed contract rolls its reward, granted outright, and each destroyed enemy's loot table into the salvage
 ///     pool, from which the salvage share sets the picks. Chassis pieces assemble stripped units as soon as there are
@@ -125,16 +127,22 @@ public static class Debriefing
         return rolls;
     }
 
+    // Locked items don't roll: a recovered wreck keeps them, and a lost unit takes them with it.
     private static UnitRoll RollTotaled(UnitInstance unit, double recoveryChance, LossRules losses, SeededRandom random)
     {
         var recovered = random.Chance(recoveryChance);
-        var (lost, kept) = Roll(unit.Loadout.Items.Select(item => (item, (int?)null)), losses.ItemSurvival, random);
+        var locked = unit.Changes.Locked;
+        var items = unit.Loadout.Weapons.Where(w => !locked.Weapons.Contains(w)).Select(w => (w.Item, (int?)w.Mount))
+            .Concat(unit.Changes.Unlocked(unit.Loadout with { Weapons = [] }).Select(item => (item, (int?)null)));
+        var (lost, kept) = Roll(items, losses.ItemSurvival, random);
         return new UnitRoll(unit, recovered ? UnitFateKind.Recovered : UnitFateKind.Lost, lost, kept, losses.WreckCondition);
     }
 
+    // Locked items on destroyed sections don't roll; they wait for the section's repair.
     private static UnitRoll RollSections(UnitInstance unit, LossRules losses, SeededRandom random)
     {
-        var (lost, kept) = Roll(unit.Sections.SelectMany(s => s.MountedItems), losses.SectionItemSurvival, random);
+        var (lost, kept) = Roll(unit.Sections.SelectMany(s => s.MountedItems).Where(i => !unit.Changes.LocksWeapon(i.Item, i.Mount)),
+            losses.SectionItemSurvival, random);
         return new UnitRoll(unit, UnitFateKind.Returned, lost, kept, 0);
     }
 
@@ -186,8 +194,10 @@ public static class Debriefing
             }
 
             foreach (var (item, mount) in Lost)
-                Unit.Loadout = Unit.Loadout.Without(item, mount);
-            Unit.Sections = Unit.Sections.Select(s => s.Items.Count == 0 ? s : s.Rolled()).ToList();
+                Unit.Loadout = Unit.Loadout.Without(item, mount, Unit.Changes.Locked);
+            Unit.Sections = Unit.Sections
+                .Select(s => s.Items.Count == 0 ? s : s.Rolled(s.MountedItems.Where(i => Unit.Changes.LocksWeapon(i.Item, i.Mount)).Select(i => i.Item).ToList()))
+                .ToList();
             if (Kind == UnitFateKind.Recovered)
                 company.Wreck(Unit.Id, WreckCondition);
             else if (Hull is { } hull)

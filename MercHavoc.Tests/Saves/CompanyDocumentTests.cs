@@ -168,7 +168,8 @@ public class CompanyDocumentTests
     }
 
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 9 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 10 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 8 }", CompanyReadFailure.UnsupportedVersion)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": ", CompanyReadFailure.Malformed)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": 0 }", CompanyReadFailure.Malformed)]
     [TestCase("{ \"SchemaVersion\": 5, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]

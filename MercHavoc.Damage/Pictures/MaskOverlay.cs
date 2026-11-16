@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Items;
 using MercHavoc.Damage.Core;
 using UnityEngine;
 
@@ -27,7 +28,7 @@ internal static class MaskOverlay
 
     /// <summary>Every loaded vehicle with an identifier, by name.</summary>
     public static List<VehicleItemData> Vehicles() =>
-        Resources.FindObjectsOfTypeAll<VehicleItemData>()
+        ItemCopies.Loaded<VehicleItemData>()
             .Where(v => v != null && !string.IsNullOrEmpty(v.UnlockGuid))
             .GroupBy(v => v.UnlockGuid)
             .Select(g => g.First())

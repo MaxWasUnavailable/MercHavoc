@@ -154,11 +154,12 @@ public sealed class Company
 
     /// <summary>
     ///     Adds an undamaged unit of chassis <paramref name="chassis" />, numbered <see cref="NextUnitId" />, with
-    ///     <paramref name="loadout" /> fitted (nothing without one) and built as <paramref name="variant" /> if given.
+    ///     <paramref name="loadout" /> fitted (nothing without one), built as <paramref name="variant" /> with its
+    ///     <paramref name="changes" /> if given.
     /// </summary>
-    public UnitInstance AddUnit(string name, string chassis, UnitLoadout? loadout = null, string? variant = null)
+    public UnitInstance AddUnit(string name, string chassis, UnitLoadout? loadout = null, string? variant = null, ChassisChanges? changes = null)
     {
-        var unit = new UnitInstance(NextUnitId++, name, chassis, 1, loadout ?? UnitLoadout.Empty, variant: variant);
+        var unit = new UnitInstance(NextUnitId++, name, chassis, 1, loadout ?? UnitLoadout.Empty, variant: variant, changes: changes);
         _units.Add(unit);
         SelectedUnit ??= unit;
         return unit;
@@ -240,9 +241,19 @@ public sealed class Company
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
     internal void RecordHull(int unitId, double hull) => Unit(unitId).Condition = Math.Min(1, Math.Max(0.001, Math.Round(hull, 3)));
 
-    /// <summary>Records the condition of the weapon sections of the unit <paramref name="unitId" />, replacing what it had.</summary>
+    /// <summary>
+    ///     Records the condition of the weapon sections of the unit <paramref name="unitId" />, replacing what it had. A
+    ///     section recorded again keeps the locked items it was waiting to have restored, which only its repair clears.
+    /// </summary>
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
-    public void RecordSections(int unitId, IEnumerable<SectionCondition> sections) => Unit(unitId).Sections = sections.ToList();
+    public void RecordSections(int unitId, IEnumerable<SectionCondition> sections)
+    {
+        var unit = Unit(unitId);
+        var locked = unit.Sections.Where(s => s.LockedItems.Count > 0).ToDictionary(s => s.Section, s => s.LockedItems);
+        unit.Sections = sections
+            .Select(s => s.LockedItems.Count == 0 && locked.TryGetValue(s.Section, out var items) ? s with { LockedItems = items } : s)
+            .ToList();
+    }
 
     /// <summary>
     ///     How many of <paramref name="item" /> can still be fitted while the unit <paramref name="unitId" /> is being
@@ -254,8 +265,9 @@ public sealed class Company
     ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />: fitted items are taken from stock and
     ///     removed ones returned to it. If any item is fitted or removed, the refit costs Scrip per item and the unit is
     ///     in work for the refit's days, as a job on the timeline. Moving items between mounts is free and takes no time.
-    ///     A refit that fits or removes items is refused, changing nothing, while the unit is in work, when the stock
-    ///     lacks items, when the funds don't cover it, or when the engineering bay has no room for another job.
+    ///     A refit that doesn't keep the unit's locked items on their mounts is refused. A refit that fits or removes
+    ///     items is also refused while the unit is in work, when the stock lacks items, when the funds don't cover it, or
+    ///     when the engineering bay has no room for another job. A refused refit changes nothing.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
@@ -264,6 +276,8 @@ public sealed class Company
         RequireRunning();
         var unit = Unit(unitId);
         var change = LoadoutChange.Between(unit.Loadout, loadout);
+        if (!unit.Changes.Keeps(loadout))
+            return new RefitOutcome(unit, change, RefitRefusal.LockedItems, [], 0, null);
         if (change.IsEmpty)
         {
             unit.Loadout = loadout;
@@ -309,13 +323,14 @@ public sealed class Company
     ///     items on its destroyed sections haven't rolled for survival (<see cref="Debriefing.RollItemsAtRisk" />), when
     ///     it has nothing to repair, when the funds don't cover it, or when the engineering bay has no room for another job.
     /// </summary>
+    /// <remarks>Locked items on destroyed sections are priced by <paramref name="itemPrice" />.</remarks>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
-    public RepairOutcome Repair(int unitId, RepairRates rates, EngineeringBay bay)
+    public RepairOutcome Repair(int unitId, RepairRates rates, EngineeringBay bay, Func<string, int>? itemPrice = null)
     {
         RequireRunning();
         var unit = Unit(unitId);
-        var quote = RepairQuote.For(unit, rates);
+        var quote = RepairQuote.For(unit, rates, itemPrice);
         var refusal = Timeline.JobOf(unitId) != null ? RepairRefusal.UnitInWork
             : Debriefing.HasItemsAtRisk(unit) ? RepairRefusal.ItemsAtRisk
             : quote.IsEmpty ? RepairRefusal.NothingToRepair

@@ -9,6 +9,18 @@
 // name it for a unit ("variant": "<id>"). Its market price is the chassis's price plus that of each item it carries,
 // unless "price" fixes it in Scrip; a fixed price must be at least what the market pays for the chassis and items, and
 // 0 keeps the variant off the market.
+//
+// A loadout entry with "locked": true is a permanent part of the unit: the vehicle builder can't remove, replace or move
+// it, it never risks loss with a destroyed section (repairs restore it, see economy.json), and selling the unit sells
+// it too. A locked weapon makes its mount take weapons of its own size and type only, so it may be an item the chassis's
+// mount doesn't take. Locked modules and support items must fit their mounts like any other.
+// "mounts" changes the chassis's mounts for the variant: "weapons" entries name a "mount" and replace any of its
+// "sizes", "types" (item type names, such as Ballistic, Rocket or Experimental) and "modifiers" ({ "type": "ReloadSpeed"
+// or "RecoilModifier", "amount": <number> }); "modules" entries name a "mount" and replace its "type" (a module mount
+// type, such as Body, Chassis, Systems, Weapon Systems, Armor or Mount, which decides the module types it takes) or its
+// number of "slots". A variant can't add weapon mounts (the chassis's model has a fixed number), and the support slots
+// are shared by every chassis, so they can't be changed. A unit keeps the mounts and locked items it was built with, even
+// if its variant changes later.
 {
   "schemaVersion": 1,
   "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger

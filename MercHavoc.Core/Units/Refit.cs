@@ -51,7 +51,10 @@ public enum RefitRefusal
     InsufficientFunds,
 
     /// <summary>The engineering bay has no room for another job.</summary>
-    BaysBusy
+    BaysBusy,
+
+    /// <summary>The loadout removes, replaces or moves a locked item.</summary>
+    LockedItems
 }
 
 /// <summary>The outcome of refitting a unit. A refused refit changes nothing.</summary>

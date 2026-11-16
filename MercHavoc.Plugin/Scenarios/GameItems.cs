@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
+using MercHavoc.Common.Items;
 
 namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>
-///     The game's loaded items by <see cref="UnlockableData.UnlockGuid" />, as loaded when the lookup was made. The items
-///     are loaded from the title screen on.
+///     The game's loaded items by <see cref="UnlockableData.UnlockGuid" />, as loaded when the lookup was made, without
+///     runtime copies (<see cref="ItemCopies" />). The items are loaded from the title screen on.
 /// </summary>
 internal sealed class GameItems
 {
@@ -15,7 +15,7 @@ internal sealed class GameItems
 
     private GameItems()
     {
-        foreach (var item in Resources.FindObjectsOfTypeAll<ItemData>().Where(i => i != null && !string.IsNullOrEmpty(i.UnlockGuid)))
+        foreach (var item in ItemCopies.Loaded<ItemData>().Where(i => !string.IsNullOrEmpty(i.UnlockGuid)))
             _items.TryAdd(item.UnlockGuid, item);
     }
 

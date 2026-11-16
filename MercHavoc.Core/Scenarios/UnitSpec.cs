@@ -17,6 +17,7 @@ public sealed record GearStock(string Item, int Count);
 /// <param name="Modules">Fitted modules by mount and slot.</param>
 /// <param name="Supports">Fitted support items by slot; null for none.</param>
 /// <param name="Variant">Id of the variant the unit is built as, or null for none.</param>
+/// <param name="Changes">How its chassis differs from the stock chassis, as its variant has it; null for none.</param>
 public sealed record UnitSpec(
     string Name,
     string Chassis,
@@ -24,18 +25,20 @@ public sealed record UnitSpec(
     IReadOnlyList<WeaponFit> Weapons,
     IReadOnlyList<ModuleFit> Modules,
     IReadOnlyList<SupportFit>? Supports = null,
-    string? Variant = null)
+    string? Variant = null,
+    ChassisChanges? Changes = null)
 {
     /// <summary>The fitted weapons, modules and support items as a loadout, with the default weapon grouping.</summary>
     public UnitLoadout Loadout => new(Weapons, Modules, Supports ?? [], []);
 
-    /// <summary>This unit built as <paramref name="variant" />: its chassis and loadout, and its id.</summary>
+    /// <summary>This unit built as <paramref name="variant" />: its chassis, loadout and chassis changes, and its id.</summary>
     public UnitSpec Of(Variant variant) => this with
     {
         Chassis = variant.Chassis,
         Weapons = variant.Loadout.Weapons,
         Modules = variant.Loadout.Modules,
         Supports = variant.Loadout.Supports,
-        Variant = variant.Id
+        Variant = variant.Id,
+        Changes = variant.Changes
     };
 }

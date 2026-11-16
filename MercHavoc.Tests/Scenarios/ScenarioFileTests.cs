@@ -100,7 +100,7 @@ public class ScenarioFileTests
 
         scenario.Validate(Catalog, Variants).Should().BeEmpty();
         scenario.Resolve(Variants).Units[2].Should().BeEquivalentTo(new UnitSpec("Rattler", Mech, 0.8, [new WeaponFit(0, Rocket)], [],
-            [new SupportFit(0, Mortar)], "mech-g2"));
+            [new SupportFit(0, Mortar)], "mech-g2", ChassisChanges.None));
     }
 
     [Test]

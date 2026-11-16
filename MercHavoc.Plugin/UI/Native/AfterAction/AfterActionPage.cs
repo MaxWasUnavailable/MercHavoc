@@ -102,7 +102,7 @@ internal sealed class AfterActionPage
             return;
         }
 
-        var repairs = AfterActionReport.Repairs(company, company.Debrief!, rates);
+        var repairs = AfterActionReport.Repairs(company, company.Debrief!, rates, OutfitMarket.ItemPrice);
         if (repairs.Count == 0)
             NativeWidgets.Label(list, "No unit came back damaged.", NativeWidgets.MutedColor);
         foreach (var repair in repairs)

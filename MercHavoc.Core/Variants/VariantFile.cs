@@ -10,9 +10,11 @@ namespace MercHavoc.Core.Variants;
 /// <summary>
 ///     A parsed variant content file: JSON with a <c>schemaVersion</c>, the <c>chassis</c> its variants are built on and
 ///     a list of <c>variants</c>, each with an <c>id</c>, a <c>designation</c>, an optional <c>nickname</c>, its
-///     <c>availability</c> (<c>market</c>, <c>scenarios</c>), an optional fixed <c>price</c> and its loadout
-///     (<c>weapons</c>, <c>modules</c>, <c>supports</c>). Comments are allowed and unknown fields are errors, so a
-///     misspelt field doesn't silently fall back to a default.
+///     <c>availability</c> (<c>market</c>, <c>scenarios</c>), an optional fixed <c>price</c>, its loadout
+///     (<c>weapons</c>, <c>modules</c>, <c>supports</c>, each entry optionally <c>locked</c>) and optional
+///     <c>mounts</c> changes (<c>weapons</c> with <c>mount</c>, <c>sizes</c>, <c>types</c>, <c>modifiers</c>;
+///     <c>modules</c> with <c>mount</c>, <c>type</c>, <c>slots</c>). Comments are allowed and unknown fields are
+///     errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class VariantFile
 {
@@ -99,8 +101,46 @@ public sealed class VariantFile
             else
                 errors.Add($"{where}: availability '{place}' isn't a place; expected market or scenarios");
 
-        var loadout = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors);
-        return new Variant(id, dto.Designation ?? "", dto.Nickname, chassis, loadout, availability.Distinct().ToList(), dto.Price);
+        var (loadout, locked) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors, lockable: true);
+        return new Variant(id, dto.Designation ?? "", dto.Nickname, chassis, loadout, availability.Distinct().ToList(), dto.Price, locked,
+            ToMounts(dto.Mounts, where, errors));
+    }
+
+    private static MountChanges ToMounts(MountsDto? dto, string where, List<string> errors)
+    {
+        var weapons = (dto?.Weapons ?? []).Select(w => w ?? new WeaponMountDto()).ToList();
+        foreach (var weapon in weapons)
+        {
+            if (weapon.Mount < 0)
+                errors.Add($"{where}: each changed weapon mount needs a mount");
+            if (weapon.Sizes == null && weapon.Types == null && weapon.Modifiers == null)
+                errors.Add($"{where}: weapon mount {weapon.Mount} changes nothing; give sizes, types or modifiers");
+            if (weapon.Sizes is { Count: 0 } || weapon.Types is { Count: 0 })
+                errors.Add($"{where}: weapon mount {weapon.Mount} needs at least one size and type");
+            if ((weapon.Modifiers ?? []).Any(modifier => string.IsNullOrWhiteSpace(modifier?.Type)))
+                errors.Add($"{where}: weapon mount {weapon.Mount}: each modifier needs a type");
+        }
+
+        var modules = (dto?.Modules ?? []).Select(m => m ?? new ModuleMountDto()).ToList();
+        foreach (var module in modules)
+        {
+            if (module.Mount < 0)
+                errors.Add($"{where}: each changed module mount needs a mount");
+            if (module.Type == null && module.Slots == null)
+                errors.Add($"{where}: module mount {module.Mount} changes nothing; give a type or slots");
+            if (module.Slots < 1)
+                errors.Add($"{where}: module mount {module.Mount} needs at least one slot");
+        }
+
+        foreach (var mount in weapons.GroupBy(w => w.Mount).Where(g => g.Count() > 1))
+            errors.Add($"{where}: weapon mount {mount.Key} is changed more than once");
+        foreach (var mount in modules.GroupBy(m => m.Mount).Where(g => g.Count() > 1))
+            errors.Add($"{where}: module mount {mount.Key} is changed more than once");
+
+        return new MountChanges(
+            weapons.Select(w => new WeaponMountChange(w.Mount, w.Sizes, w.Types,
+                w.Modifiers?.Select(m => new MountModifierSpec(m?.Type ?? "", m?.Amount ?? 0)).ToList())).ToList(),
+            modules.Select(m => new ModuleMountChange(m.Mount, m.Type, m.Slots)).ToList());
     }
 
     // The file's JSON shape. Field names match case-insensitively; an omitted list is empty.
@@ -121,5 +161,33 @@ public sealed class VariantFile
         public List<LoadoutJson.WeaponDto?>? Weapons { get; set; }
         public List<LoadoutJson.ModuleDto?>? Modules { get; set; }
         public List<LoadoutJson.SupportDto?>? Supports { get; set; }
+        public MountsDto? Mounts { get; set; }
+    }
+
+    private sealed class MountsDto
+    {
+        public List<WeaponMountDto?>? Weapons { get; set; }
+        public List<ModuleMountDto?>? Modules { get; set; }
+    }
+
+    private sealed class WeaponMountDto
+    {
+        public int Mount { get; set; } = -1;
+        public List<string>? Sizes { get; set; }
+        public List<string>? Types { get; set; }
+        public List<ModifierDto?>? Modifiers { get; set; }
+    }
+
+    private sealed class ModifierDto
+    {
+        public string? Type { get; set; }
+        public double Amount { get; set; }
+    }
+
+    private sealed class ModuleMountDto
+    {
+        public int Mount { get; set; } = -1;
+        public string? Type { get; set; }
+        public int? Slots { get; set; }
     }
 }

@@ -108,7 +108,7 @@ public sealed class ScenarioFile
         if (dto.Condition is not (> 0 and <= 1))
             errors.Add($"{where}: condition must be above 0 and at most 1");
 
-        var loadout = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors);
+        var (loadout, _) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors);
         return new UnitSpec(dto.Name ?? "", dto.Chassis ?? "", dto.Condition, loadout.Weapons, loadout.Modules, loadout.Supports, dto.Variant);
     }
 

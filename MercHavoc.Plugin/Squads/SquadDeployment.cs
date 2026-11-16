@@ -156,7 +156,7 @@ internal static class SquadDeployment
 
             try
             {
-                var loadout = UnitLoadouts.Build(vehicle, unit.Loadout, items.All);
+                var loadout = UnitLoadouts.Build(UnitVehicles.For(unit, vehicle), unit.Loadout, items.All);
                 loadout.name = $"MercHavoc lancemate {unit}";
                 var ally = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(player.transform.position), UnitSide.Player, player.transform,
                     $"MercHavoc lancemate {unit} ({vehicle.ItemName})");

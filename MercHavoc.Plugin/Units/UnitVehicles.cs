@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Items;
+using MercHavoc.Core.Units;
+using Newtonsoft.Json;
+using UnityEngine;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.Units;
+
+/// <summary>
+///     The vehicle data a unit is fitted and spawned with. A unit on a stock chassis uses the chassis's shared
+///     <see cref="VehicleItemData" />; a unit whose mounts differ (<see cref="ChassisChanges" />) uses a runtime copy of
+///     it with those mounts replaced, so the shared chassis, which enemies and other units use, never changes. A copy
+///     keeps the chassis's <see cref="UnlockableData.UnlockGuid" />, prefab and pictures, so everything keyed by the
+///     chassis (loadout selections, section maps, pictures) treats it as the chassis. Units with the same changes share a
+///     copy. Copies aren't game content: they are registered with <see cref="ItemCopies" />, so lookups over the loaded
+///     items leave them out.
+/// </summary>
+internal static class UnitVehicles
+{
+    private static readonly Dictionary<string, VehicleItemData> Copies = new();
+    private static ILogger _logger = null!;
+
+    internal static void Initialize(ILogger logger) => _logger = logger;
+
+    /// <summary>
+    ///     The vehicle data <paramref name="unit" /> uses on <paramref name="chassis" />: the chassis itself when its
+    ///     mounts are the chassis's, else the copy with its mounts. A mount type the game doesn't have keeps the
+    ///     chassis's mount, with a warning.
+    /// </summary>
+    public static VehicleItemData For(UnitInstance unit, VehicleItemData chassis)
+    {
+        if (!unit.Changes.ChangesMounts)
+            return chassis;
+
+        var key = $"{chassis.UnlockGuid}|{JsonConvert.SerializeObject(unit.Changes.WeaponMounts)}|{JsonConvert.SerializeObject(unit.Changes.ModuleMounts)}";
+        if (Copies.TryGetValue(key, out var copy) && copy != null)
+            return copy;
+
+        copy = Object.Instantiate(chassis);
+        copy.name = $"{chassis.name} (MercHavoc {unit.Variant ?? $"unit {unit.Id}"})";
+        copy.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        foreach (var mount in unit.Changes.WeaponMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.WeaponMounts?.Count ?? 0)))
+            copy.WeaponMounts[mount.Mount] = WeaponMount(mount.Spec, copy.WeaponMounts[mount.Mount]);
+        foreach (var mount in unit.Changes.ModuleMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.ModulesMounts?.Count ?? 0)))
+            copy.ModulesMounts[mount.Mount] = ModuleMount(mount.Spec, copy.ModulesMounts[mount.Mount], chassis);
+        Copies[key] = copy;
+        ItemCopies.Add(copy);
+        return copy;
+    }
+
+    private static EquipmentMount WeaponMount(EquipmentMountSpec spec, EquipmentMount stock)
+    {
+        var types = Resources.FindObjectsOfTypeAll<ItemTypeData>();
+        return new EquipmentMount
+        {
+            AllowedSizes = spec.Sizes.Select(size => (P_EquipmentClassifications.Size)Enum.Parse(typeof(P_EquipmentClassifications.Size), size, true)).ToList(),
+            AllowedTypes = spec.Types
+                .Select(name => types.FirstOrDefault(type => type != null && string.Equals(type.TypeName, name, StringComparison.OrdinalIgnoreCase)))
+                .Where(type => type != null)
+                .ToList(),
+            Modifiers = spec.Modifiers
+                .Select(modifier => new MountModifier
+                {
+                    ModifierType = (MountModifier.MountModifierType)Enum.Parse(typeof(MountModifier.MountModifierType), modifier.Type, true),
+                    ModifierAmount = (float)modifier.Amount
+                })
+                .ToList(),
+            PreviewPosition = stock.PreviewPosition
+        };
+    }
+
+    private static ModulesMount ModuleMount(ModuleMountSpec spec, ModulesMount stock, VehicleItemData chassis)
+    {
+        var type = Resources.FindObjectsOfTypeAll<ModuleMountTypeData>()
+            .FirstOrDefault(t => t != null && string.Equals(t.TypeName, spec.MountType, StringComparison.OrdinalIgnoreCase));
+        if (type == null)
+        {
+            _logger.Warn($"{chassis.ItemName}: the game has no module mount type '{spec.MountType}'; the mount keeps its type");
+            type = stock.ModuleMountType;
+        }
+
+        return new ModulesMount { ModuleMountType = type, ModuleSlots = spec.Slots, PreviewPosition = stock.PreviewPosition };
+    }
+}

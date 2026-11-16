@@ -38,6 +38,31 @@
       "supports": [
         { "slot": 0, "item": "e7c9d53f-e1e5-4a3d-9cba-d8175ec12a9c" } // Howitzer
       ]
+    },
+    {
+      // A field conversion: a railgun locked on the first ballistic mount, the second mount rewired for experimental
+      // weapons, a locked loader and a third armour slot.
+      "id": "buster-h1-x",
+      "designation": "Buster H-1X",
+      "nickname": "Needle",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "f0c10dc7-ca9b-485c-b28b-029cf70e163f", "locked": true }, // EXOR Railgun
+        { "mount": 1, "item": "6055a9f5-0efc-4319-b290-e437cc18ce86" }, // Coilgun
+        { "mount": 2, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 3, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047", "locked": true }, // Loader I
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 2, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 1, "types": [ "Ballistic", "Experimental" ] } ],
+        "modules": [ { "mount": 3, "slots": 3 } ]
+      }
     }
   ]
 }

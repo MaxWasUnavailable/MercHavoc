@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Scenarios;
@@ -30,17 +31,47 @@ public sealed record ContentItem(string Guid, ContentKind Kind, string Type = ""
 public sealed class ContentCatalog
 {
     private readonly Dictionary<string, ContentItem> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ModuleMountSpec> _moduleMountTypes = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Creates a catalog; the first item with a given identifier wins.</summary>
-    public ContentCatalog(IEnumerable<ContentItem> items)
+    /// <summary>
+    ///     Creates a catalog; the first item with a given identifier wins. <paramref name="mountModifierTypes" /> are the
+    ///     game's names of the weapon mount modifier types.
+    /// </summary>
+    public ContentCatalog(IEnumerable<ContentItem> items, IEnumerable<string>? mountModifierTypes = null)
     {
         foreach (var item in items)
             if (!_items.ContainsKey(item.Guid))
                 _items.Add(item.Guid, item);
+
+        var equipment = _items.Values.Where(item => item.Kind == ContentKind.Equipment).ToList();
+        EquipmentTypes = new HashSet<string>(equipment.Select(item => item.Type).Where(type => type != ""), StringComparer.OrdinalIgnoreCase);
+        EquipmentSizes = new HashSet<string>(equipment.Select(item => item.Size).Where(size => size != ""), StringComparer.OrdinalIgnoreCase);
+        foreach (var mount in _items.Values.SelectMany(item => item.Mounts?.Modules ?? []).Where(mount => mount.MountType != ""))
+            _moduleMountTypes.TryAdd(mount.MountType, mount);
+        MountModifierTypes = new HashSet<string>(mountModifierTypes ?? [], StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Number of items in the catalog.</summary>
     public int Count => _items.Count;
+
+    /// <summary>The item types of the equipment, by the game's type name.</summary>
+    public IReadOnlyCollection<string> EquipmentTypes { get; }
+
+    /// <summary>The sizes of the equipment, by the game's size name.</summary>
+    public IReadOnlyCollection<string> EquipmentSizes { get; }
+
+    /// <summary>The game's names of the weapon mount modifier types.</summary>
+    public IReadOnlyCollection<string> MountModifierTypes { get; }
+
+    /// <summary>
+    ///     Looks up the module mount type named <paramref name="mountType" /> among the chassis's module mounts: the module
+    ///     types it takes.
+    /// </summary>
+    public bool TryGetModuleMountType(string mountType, out IReadOnlyList<string> moduleTypes)
+    {
+        moduleTypes = _moduleMountTypes.TryGetValue(mountType, out var mount) ? mount.Types : [];
+        return _moduleMountTypes.ContainsKey(mountType);
+    }
 
     /// <summary>Looks up the item with identifier <paramref name="guid" />.</summary>
     public bool TryGet(string guid, out ContentItem item) => _items.TryGetValue(guid, out item!);

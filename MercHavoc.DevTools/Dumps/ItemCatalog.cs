@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ManagerData;
+using MercHavoc.Common.Items;
 using UnityEngine;
 
 namespace MercHavoc.DevTools.Dumps;
@@ -17,7 +18,7 @@ internal sealed class ItemCatalog
 
     public ItemCatalog()
     {
-        Items = Resources.FindObjectsOfTypeAll<ItemData>()
+        Items = ItemCopies.Loaded<ItemData>()
             .OrderBy(i => i.Category)
             .ThenBy(i => i.ItemName, StringComparer.Ordinal)
             .ThenBy(i => i.name, StringComparer.Ordinal)

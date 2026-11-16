@@ -7,7 +7,8 @@
 // A repair restores every damaged weapon section and the hull of a unit and puts it in work. A destroyed section costs
 // "sectionCost" and takes "destroyedSectionDays"; a damaged one costs its share of "sectionCost" and takes
 // "damagedSectionDays"; lost armor costs its share of "armorCost" and takes no time. The hull costs its share of
-// "hullCost" for the condition lost and takes that share of "hullDays", at least one day.
+// "hullCost" for the condition lost and takes that share of "hullDays", at least one day. A locked item on a destroyed
+// section (see variants/badger.json) never risks loss; restoring it costs "lockedItemShare" of its market price.
 // The engineering bay works on up to "parallelJobs" units at once.
 {
   "schemaVersion": 1,
@@ -29,7 +30,8 @@
     "damagedSectionDays": 1,
     "destroyedSectionDays": 3,
     "hullCost": 12000,
-    "hullDays": 10
+    "hullDays": 10,
+    "lockedItemShare": 0.5
   },
   "engineeringBay": {
     "parallelJobs": 4

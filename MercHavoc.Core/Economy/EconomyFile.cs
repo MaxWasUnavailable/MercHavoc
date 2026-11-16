@@ -86,13 +86,16 @@ public sealed class EconomyFile
             }
             .Where(rate => rate.Value < 0)
             .Select(rate => $"repair.{rate.Name} can't be negative"));
+        if (repair.LockedItemShare < 0)
+            errors.Add("repair.lockedItemShare can't be negative");
         if (bay.ParallelJobs < 1)
             errors.Add("engineeringBay.parallelJobs must be at least 1");
 
         return errors.Count > 0
             ? new EconomyFile(null, null, null, null, errors)
             : new EconomyFile(new UpkeepRates(upkeep.Base, upkeep.PerUnit, chassis), new RefitRates(refit.Days, refit.CostPerItem),
-                new RepairRates(repair.SectionCost, repair.ArmorCost, repair.DamagedSectionDays, repair.DestroyedSectionDays, repair.HullCost, repair.HullDays),
+                new RepairRates(repair.SectionCost, repair.ArmorCost, repair.DamagedSectionDays, repair.DestroyedSectionDays, repair.HullCost, repair.HullDays,
+                    repair.LockedItemShare),
                 new EngineeringBay(bay.ParallelJobs), []);
     }
 
@@ -129,6 +132,7 @@ public sealed class EconomyFile
         public int DestroyedSectionDays { get; set; }
         public int HullCost { get; set; }
         public int HullDays { get; set; }
+        public double LockedItemShare { get; set; }
     }
 
     private sealed class BayDto

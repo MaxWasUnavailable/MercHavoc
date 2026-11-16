@@ -57,12 +57,12 @@ public sealed class VariantBook
     public IEnumerable<Variant> In(VariantAvailability place) => All.Where(variant => variant.AppearsIn(place));
 
     /// <summary>
-    ///     This book with only the variants whose item references check out against <paramref name="content" />
-    ///     (<see cref="Variant.Validate" />); its <see cref="Errors" /> are the problems found.
+    ///     This book with only the variants that check out against <paramref name="content" />, each with its chassis
+    ///     changes worked out (<see cref="Variant.Checked" />); its <see cref="Errors" /> are the problems found.
     /// </summary>
     public VariantBook Checked(ContentCatalog content)
     {
-        var problems = All.Select(variant => (variant, problems: variant.Validate(content))).ToList();
-        return new VariantBook(problems.Where(p => p.problems.Count == 0).Select(p => p.variant), problems.SelectMany(p => p.problems));
+        var checkedVariants = All.Select(variant => (variant: variant.Checked(content, out var problems), problems)).ToList();
+        return new VariantBook(checkedVariants.Where(c => c.variant != null).Select(c => c.variant!), checkedVariants.SelectMany(c => c.problems));
     }
 }

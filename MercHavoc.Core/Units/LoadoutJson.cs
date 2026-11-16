@@ -5,8 +5,8 @@ namespace MercHavoc.Core.Units;
 
 /// <summary>
 ///     The JSON shape of a loadout in content files: <c>weapons</c> (<c>mount</c>, <c>item</c>), <c>modules</c>
-///     (<c>mount</c>, <c>slot</c>, <c>item</c>) and <c>supports</c> (<c>slot</c>, <c>item</c>). Field names match
-///     case-insensitively and an omitted list is empty.
+///     (<c>mount</c>, <c>slot</c>, <c>item</c>) and <c>supports</c> (<c>slot</c>, <c>item</c>), each entry optionally
+///     <c>locked</c> where the file allows it. Field names match case-insensitively and an omitted list is empty.
 /// </summary>
 internal static class LoadoutJson
 {
@@ -17,9 +17,13 @@ internal static class LoadoutJson
     public static bool Any(List<WeaponDto?>? weapons, List<ModuleDto?>? modules, List<SupportDto?>? supports) =>
         weapons is { Count: > 0 } || modules is { Count: > 0 } || supports is { Count: > 0 };
 
-    /// <summary>The loadout the lists describe; malformed entries are reported in <paramref name="errors" />, starting with <paramref name="where" />.</summary>
-    public static UnitLoadout ToLoadout(List<WeaponDto?>? weaponDtos, List<ModuleDto?>? moduleDtos, List<SupportDto?>? supportDtos, string where,
-        List<string> errors)
+    /// <summary>
+    ///     The loadout the lists describe, and the part of it that is locked; malformed entries are reported in
+    ///     <paramref name="errors" />, starting with <paramref name="where" />. Locked entries are an error unless
+    ///     <paramref name="lockable" />.
+    /// </summary>
+    public static (UnitLoadout Loadout, UnitLoadout Locked) ToLoadout(List<WeaponDto?>? weaponDtos, List<ModuleDto?>? moduleDtos,
+        List<SupportDto?>? supportDtos, string where, List<string> errors, bool lockable = false)
     {
         var weapons = (weaponDtos ?? []).Select(w => w ?? new WeaponDto()).ToList();
         foreach (var weapon in weapons)
@@ -40,17 +44,22 @@ internal static class LoadoutJson
         foreach (var slot in supports.GroupBy(s => s.Slot).Where(g => g.Count() > 1))
             errors.Add($"{where}: support slot {slot.Key} is used more than once");
 
-        return new UnitLoadout(
-            weapons.Select(w => new WeaponFit(w.Mount, w.Item ?? "")).ToList(),
-            modules.Select(m => new ModuleFit(m.Mount, m.Slot, m.Item ?? "")).ToList(),
-            supports.Select(s => new SupportFit(s.Slot, s.Item ?? "")).ToList(),
+        if (!lockable && (weapons.Any(w => w.Locked) || modules.Any(m => m.Locked) || supports.Any(s => s.Locked)))
+            errors.Add($"{where}: only variants can lock items");
+
+        UnitLoadout Loadout(bool lockedOnly) => new(
+            weapons.Where(w => !lockedOnly || w.Locked).Select(w => new WeaponFit(w.Mount, w.Item ?? "")).ToList(),
+            modules.Where(m => !lockedOnly || m.Locked).Select(m => new ModuleFit(m.Mount, m.Slot, m.Item ?? "")).ToList(),
+            supports.Where(s => !lockedOnly || s.Locked).Select(s => new SupportFit(s.Slot, s.Item ?? "")).ToList(),
             []);
+        return (Loadout(false), Loadout(true));
     }
 
     internal sealed class WeaponDto
     {
         public int Mount { get; set; } = -1;
         public string? Item { get; set; }
+        public bool Locked { get; set; }
     }
 
     internal sealed class ModuleDto
@@ -58,11 +67,13 @@ internal static class LoadoutJson
         public int Mount { get; set; } = -1;
         public int Slot { get; set; } = -1;
         public string? Item { get; set; }
+        public bool Locked { get; set; }
     }
 
     internal sealed class SupportDto
     {
         public int Slot { get; set; } = -1;
         public string? Item { get; set; }
+        public bool Locked { get; set; }
     }
 }

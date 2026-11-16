@@ -12,7 +12,9 @@ namespace MercHavoc.Core.Units;
 /// <param name="DestroyedSectionDays">Days to rebuild a destroyed section.</param>
 /// <param name="HullCost">Scrip to restore the hull from nothing to full condition; a damaged hull costs its share of it.</param>
 /// <param name="HullDays">Days to restore the hull from nothing; a damaged hull takes its share of them, at least one.</param>
-public sealed record RepairRates(int SectionCost, int ArmorCost, int DamagedSectionDays, int DestroyedSectionDays, int HullCost, int HullDays);
+/// <param name="LockedItemShare">The share of its price a locked item on a destroyed section costs to restore.</param>
+public sealed record RepairRates(int SectionCost, int ArmorCost, int DamagedSectionDays, int DestroyedSectionDays, int HullCost, int HullDays,
+    double LockedItemShare = 0);
 
 /// <summary>One part of a repair: a section or the hull, with its cost and days.</summary>
 public sealed record RepairLine(string Part, int Cost, int Days);
@@ -34,14 +36,17 @@ public sealed record RepairQuote(IReadOnlyList<RepairLine> Lines)
 
     /// <summary>
     ///     The repair of <paramref name="unit" /> at <paramref name="rates" />: each damaged or destroyed section, and the
-    ///     hull if its condition is below full or the unit is a wreck.
+    ///     hull if its condition is below full or the unit is a wreck. A destroyed section's line includes restoring the
+    ///     locked items it carried, at the rates' share of each item's price by <paramref name="itemPrice" /> (none
+    ///     without it).
     /// </summary>
-    public static RepairQuote For(UnitInstance unit, RepairRates rates)
+    public static RepairQuote For(UnitInstance unit, RepairRates rates, Func<string, int>? itemPrice = null)
     {
         var lines = unit.Sections
             .Where(s => s.Structure < 1 || s.Armor < 1)
             .Select(s => new RepairLine(s.Section,
-                Round(rates.SectionCost * (1 - Clamp(s.Structure)) + rates.ArmorCost * (1 - Clamp(s.Armor))),
+                Round(rates.SectionCost * (1 - Clamp(s.Structure)) + rates.ArmorCost * (1 - Clamp(s.Armor)) +
+                      rates.LockedItemShare * s.LockedItems.Sum(item => itemPrice?.Invoke(item) ?? 0)),
                 s.Destroyed ? rates.DestroyedSectionDays : s.Structure < 1 ? rates.DamagedSectionDays : 0))
             .ToList();
         if (unit.Condition < 1 || unit.Wrecked)

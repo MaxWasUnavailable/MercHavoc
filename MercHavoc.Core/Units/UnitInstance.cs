@@ -13,12 +13,13 @@ public sealed class UnitInstance
 
     /// <summary>
     ///     Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact, and
-    ///     without <paramref name="variant" /> it is a plain chassis.
+    ///     without <paramref name="variant" /> and <paramref name="changes" /> it is a plain stock chassis.
     /// </summary>
     public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null,
-        bool wrecked = false, string? variant = null)
+        bool wrecked = false, string? variant = null, ChassisChanges? changes = null)
     {
         Variant = variant;
+        Changes = changes ?? ChassisChanges.None;
         Id = id;
         Name = name;
         Chassis = chassis;
@@ -40,6 +41,9 @@ public sealed class UnitInstance
     /// <summary>Id of the variant the unit was built as, or null for a plain chassis.</summary>
     public string? Variant { get; }
 
+    /// <summary>How the unit's chassis differs from the stock chassis: its mounts and locked items.</summary>
+    public ChassisChanges Changes { get; }
+
     /// <summary>Structural integrity as a fraction of full, above 0 and at most 1.</summary>
     public double Condition { get; internal set; }
 
@@ -60,12 +64,34 @@ public sealed class UnitInstance
     /// <summary>The names of the destroyed weapon sections, whose weapons are out until the unit is repaired.</summary>
     public IEnumerable<string> DestroyedSections => Sections.Where(s => s.Destroyed).Select(s => s.Section);
 
+    /// <summary>
+    ///     The unit's locked items that work, once per item: those not on a destroyed section, which are out until the
+    ///     section is repaired.
+    /// </summary>
+    public IEnumerable<string> WorkingLockedItems
+    {
+        get
+        {
+            var destroyed = Sections
+                .SelectMany(s => s.LockedItems.Concat(s.MountedItems.Where(i => s.Destroyed && Changes.LocksWeapon(i.Item, i.Mount)).Select(i => i.Item)))
+                .ToList();
+            foreach (var item in Changes.Locked.Items)
+            {
+                var index = destroyed.FindIndex(d => string.Equals(d, item, StringComparison.OrdinalIgnoreCase));
+                if (index >= 0)
+                    destroyed.RemoveAt(index);
+                else
+                    yield return item;
+            }
+        }
+    }
+
     /// <summary>What the unit has fitted. Fitted items belong to the unit, not to the outfit's stock.</summary>
     public UnitLoadout Loadout { get; internal set; }
 
     /// <summary>The unit numbered <paramref name="id" /> built from a starter unit.</summary>
     public static UnitInstance FromSpec(int id, UnitSpec spec) =>
-        new(id, spec.Name, spec.Chassis, spec.Condition, spec.Loadout, variant: spec.Variant);
+        new(id, spec.Name, spec.Chassis, spec.Condition, spec.Loadout, variant: spec.Variant, changes: spec.Changes);
 
     /// <inheritdoc />
     public override string ToString() => $"#{Id} {Name}";

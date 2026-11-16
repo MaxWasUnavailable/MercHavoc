@@ -52,6 +52,8 @@ internal static class UnitDetail
         NativeWidgets.PropertyRow(parent, "Chassis", items.Name(unit.Chassis));
         if (unit.Variant != null)
             NativeWidgets.PropertyRow(parent, "Variant", UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant);
+        if (unit.Changes.Locked.Items.Any())
+            NativeWidgets.PropertyRow(parent, "Locked", string.Join(", ", unit.Changes.Locked.Items.Select(items.Name)));
         Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
         if (squad != null)

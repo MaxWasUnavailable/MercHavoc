@@ -5,6 +5,7 @@ using System.Linq;
 using Combat;
 using MercHavoc.Allies.Isolation;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Items;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -144,7 +145,7 @@ internal abstract class SideCommand : ICommand
     private static VehicleItemData FindVehicle(string name)
     {
         // The game's own vehicles first, before any added by content mods under the same name.
-        var vehicles = Resources.FindObjectsOfTypeAll<VehicleItemData>()
+        var vehicles = ItemCopies.Loaded<VehicleItemData>()
             .Where(v => v.ItemPrefab != null)
             .OrderBy(v => v.UnlockGuid.StartsWith("mod:", StringComparison.OrdinalIgnoreCase))
             .ToList();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
@@ -17,14 +18,16 @@ public static class AfterActionReport
 {
     /// <summary>
     ///     The units of <paramref name="debrief" /> the outfit still has that came back damaged or as wrecks, in debrief
-    ///     order, and those repaired or otherwise in work since, so a repair ordered stays listed with its job.
+    ///     order, and those repaired or otherwise in work since, so a repair ordered stays listed with its job. Locked
+    ///     items on destroyed sections are priced by <paramref name="itemPrice" />.
     /// </summary>
-    public static IReadOnlyList<UnitRepair> Repairs(Company company, Debrief debrief, RepairRates rates) =>
+    public static IReadOnlyList<UnitRepair> Repairs(Company company, Debrief debrief, RepairRates rates, Func<string, int>? itemPrice = null) =>
         debrief.Units
             .Where(fate => fate.Fate != UnitFateKind.Lost)
             .Select(fate => (fate, unit: company.Units.FirstOrDefault(u => u.Id == fate.UnitId)))
             .Where(entry => entry.unit != null)
-            .Select(entry => new UnitRepair(entry.unit!, entry.fate.Fate, RepairQuote.For(entry.unit!, rates), company.Timeline.JobOf(entry.unit!.Id)))
+            .Select(entry => new UnitRepair(entry.unit!, entry.fate.Fate, RepairQuote.For(entry.unit!, rates, itemPrice),
+                company.Timeline.JobOf(entry.unit!.Id)))
             .Where(repair => !repair.Quote.IsEmpty || repair.Job != null)
             .ToList();
 }

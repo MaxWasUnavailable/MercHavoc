@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.Units;
 internal static class UnitRepairs
 {
     /// <summary>What repairing <paramref name="unit" /> takes now, or null without repair rates.</summary>
-    public static RepairQuote? Quote(UnitInstance unit) => EconomyRates.Repair is { } rates ? RepairQuote.For(unit, rates) : null;
+    public static RepairQuote? Quote(UnitInstance unit) => EconomyRates.Repair is { } rates ? RepairQuote.For(unit, rates, OutfitMarket.ItemPrice) : null;
 
     /// <summary>"left arm (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
     public static string Describe(RepairQuote quote) =>

@@ -44,7 +44,21 @@ internal static class UnitBayReport
             $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)}{(unit.Variant == null ? "" : $" ({unit.Variant})")} | condition {unit.Condition:0.##} | " +
             $"{MercText.State(company.StateOf(unit))} | " +
             $"{Describe(unit.Loadout)}" +
+            (unit.Changes.IsNone ? "" : $" | {Describe(unit.Changes)}") +
             (unit.Sections.Count == 0 ? "" : $" | sections {UnitSections.Describe(unit, name)}")));
+    }
+
+    // "locked [0:EXOR Railgun, 2.0:Loader I] | mounts [weapon 1: Light/Medium Ballistic/Experimental, module 3: Armor x3]".
+    private static string Describe(ChassisChanges changes)
+    {
+        var name = GameContent.Names();
+        var locked = changes.Locked.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}")
+            .Concat(changes.Locked.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))
+            .Concat(changes.Locked.Supports.Select(s => $"support {s.Slot}:{name(s.Item)}"));
+        var mounts = changes.WeaponMounts.Select(m => $"weapon {m.Mount}: {string.Join("/", m.Spec.Sizes)} {string.Join("/", m.Spec.Types)}" +
+                                                       string.Concat(m.Spec.Modifiers.Select(x => $" {x.Type} {x.Amount:0.##}")))
+            .Concat(changes.ModuleMounts.Select(m => $"module {m.Mount}: {m.Spec.MountType} x{m.Spec.Slots}"));
+        return $"locked [{string.Join(", ", locked)}] | mounts [{string.Join(", ", mounts)}]";
     }
 
     /// <summary>Lists the items in stock, after adding some if asked.</summary>

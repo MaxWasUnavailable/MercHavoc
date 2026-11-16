@@ -15,14 +15,18 @@ internal static class TestContent
     public const string Plate = "plate-guid";
     public const string Bulkhead = "bulkhead-guid";
     public const string Frame = "frame-guid";
+    public const string Railgun = "railgun-guid";
 
     private static readonly EquipmentMountSpec SupportSlot = new(["Portable"], ["Artillery"]);
 
-    // Mech: mount 0 takes portable ballistics and rockets, mount 1 portable or light ballistics; a two-slot body mount
-    // for armour and systems and a one-slot structure mount; two support slots.
+    // Mech: mount 0 takes portable ballistics and rockets, mount 1 portable or light ballistics with a reload bonus; a
+    // two-slot body mount for armour and systems and a one-slot structure mount; two support slots.
     public static readonly ChassisMounts MechMounts = new(
-        [new EquipmentMountSpec(["Portable"], ["Ballistic", "Rocket"]), new EquipmentMountSpec(["Portable", "Light"], ["Ballistic"])],
-        [new ModuleMountSpec(2, ["Armor", "System"]), new ModuleMountSpec(1, ["Structure"])],
+        [
+            new EquipmentMountSpec(["Portable"], ["Ballistic", "Rocket"]),
+            new EquipmentMountSpec(["Portable", "Light"], ["Ballistic"], [new MountModifierSpec("ReloadSpeed", 0.25)])
+        ],
+        [new ModuleMountSpec(2, ["Armor", "System"], "Body"), new ModuleMountSpec(1, ["Structure"], "Chassis")],
         [SupportSlot, SupportSlot]);
 
     public static readonly ContentCatalog Catalog = new([
@@ -37,6 +41,7 @@ internal static class TestContent
         new ContentItem(Mortar, ContentKind.Equipment, "Artillery", "Portable"),
         new ContentItem(Plate, ContentKind.Module, "Armor"),
         new ContentItem(Bulkhead, ContentKind.Module, "Armor", SlotCost: 2),
-        new ContentItem(Frame, ContentKind.Module, "Structure")
-    ]);
+        new ContentItem(Frame, ContentKind.Module, "Structure"),
+        new ContentItem(Railgun, ContentKind.Equipment, "Experimental", "Medium")
+    ], ["ReloadSpeed", "RecoilModifier"]);
 }
