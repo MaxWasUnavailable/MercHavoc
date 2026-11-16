@@ -14,6 +14,9 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 - Regional markets, employers and reputation.
 - AI lancemates and pilots.
 
+## Compatibility
+MechHavoc build `3750163f58d0481eb12aa4bc14787a7f` (Unity 6000.0.59), BepInEx 5.4.23.6.
+
 ## Installation
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder.
 2. Copy the plugin folders into `BepInEx/plugins/`:
