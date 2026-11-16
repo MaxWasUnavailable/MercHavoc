@@ -10,7 +10,8 @@
         "Contracts can ask for more than the mission's own objectives: hold out with a countdown on your HUD, or reach a point marked on your map.",
         "Contracts field only the enemies they are about: the units a map places itself are gone when the mission starts. The targets of your objectives are still there.",
         "Assassination contracts send you after a marked enemy unit, and some contracts only let a small squad come along.",
-        "Contracts can send you to recover cargo: find it, press the interact key to load it and bring it to the extraction. Lose your unit and the cargo goes with it."
+        "Contracts can send you to recover cargo: find it, press the interact key to load it and bring it to the extraction. Lose your unit and the cargo goes with it.",
+        "The status bar sits in the menu's header: your funds turn green, orange or red by how many upkeeps they cover, and the next upkeep or job counts down beside them."
       ],
       "general": []
     },

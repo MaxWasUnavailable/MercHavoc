@@ -91,6 +91,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         // After VanillaProgression, which hides the vanilla content of the tabs this fills.
         MenuTabs.Initialize(Log);
         AfterActionScreen.Initialize(Log);
+        StatusBar.Initialize();
         SquadPanel.Create(Log, Config);
         MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);

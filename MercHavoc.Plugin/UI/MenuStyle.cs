@@ -40,11 +40,6 @@ internal sealed class MenuStyle
         Expense = new GUIStyle(Income) { normal = { textColor = ErrorColor } };
         SelectedTab = new GUIStyle(Button) { normal = { background = Button.active.background, textColor = AccentColor } };
         Panel = new GUIStyle { normal = { background = SolidTexture(new Color(0.12f, 0.12f, 0.12f, 1f)) }, padding = new RectOffset(16, 16, 12, 16) };
-        BarLine = new GUIStyle(GUI.skin.label)
-        {
-            font = font, fontSize = FontSize - 3, wordWrap = false, alignment = TextAnchor.MiddleRight, clipping = TextClipping.Clip,
-            padding = new RectOffset(), margin = new RectOffset()
-        };
         HudLine = new GUIStyle(Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
         HudNotice = new GUIStyle(HudLine) { normal = { textColor = AccentColor } };
     }
@@ -74,9 +69,6 @@ internal sealed class MenuStyle
 
     /// <summary>The background of a menu panel.</summary>
     public GUIStyle Panel { get; }
-
-    /// <summary>A smaller right-aligned line of the status bar, clipped to its width.</summary>
-    public GUIStyle BarLine { get; }
 
     /// <summary>A centred single line over the mission HUD, such as the running contract.</summary>
     public GUIStyle HudLine { get; }

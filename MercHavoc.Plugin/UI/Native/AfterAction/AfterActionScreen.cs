@@ -17,7 +17,7 @@ namespace MercHavoc.Plugin.UI.Native.AfterAction;
 /// <summary>
 ///     The after-action report: a modal window over the main game menu in merc mode, opened on every arrival there while
 ///     the outfit's debrief is open, so it follows each contract and comes back after a restart until it is resolved.
-///     A dimmed layer under it takes every pointer press, and the tabs and the status bar take no input meanwhile
+///     A dimmed layer under it takes every pointer press, and the tabs take no input meanwhile
 ///     (<see cref="MenuTabs.Blocked" />); Escape and Back do nothing, as the screen is in the block list of the menu's
 ///     <see cref="PanelNavigation" />. It holds a refusal line and the page (<see cref="AfterActionPage" />), rebuilt at
 ///     the end of a frame after an action with its scroll lists left where they were, and closes once the debrief is

@@ -35,13 +35,10 @@ internal static class MenuTabs
 
     private static readonly MenuTab[] RootedTabs = [MenuTab.Hub, MenuTab.Bay];
     private static readonly Dictionary<MenuTab, TabRoot> Roots = new();
-    private static readonly Vector3[] Corners = new Vector3[4];
 
     private static ILogger _logger = null!;
     private static TabToggles? _toggles;
     private static string _status = "not installed";
-    private static int _headerEndFrame = -1;
-    private static float? _headerEnd;
     private static bool _blocked;
 
     /// <summary>
@@ -55,7 +52,7 @@ internal static class MenuTabs
 
     /// <summary>
     ///     True while a modal screen covers the tabs: a <see cref="CanvasGroup" /> on the object holding the toggles and
-    ///     their panels takes their input, and the status bar offers no action. Cleared on every scene load.
+    ///     their panels takes their input. Cleared on every scene load.
     /// </summary>
     public static bool Blocked
     {
@@ -87,34 +84,14 @@ internal static class MenuTabs
         !IsInstalled ? null : _toggles!.Tabs.Where(t => _toggles.Toggle(t)!.isOn).Cast<MenuTab?>().FirstOrDefault();
 
     /// <summary>
-    ///     The screen x, in pixels, where the tab toggles end, or null when the tabs aren't installed; the status bar
-    ///     starts after it.
+    ///     The row of the header that lays out the tab toggles, spanning the header's width, or null when the tabs aren't
+    ///     installed; the status bar sits in it beside them.
     /// </summary>
-    public static float? HeaderEnd
-    {
-        get
-        {
-            if (_headerEndFrame == Time.frameCount)
-                return _headerEnd;
+    internal static RectTransform? ToggleRow => IsInstalled ? (RectTransform)_toggles!.Toggle(MenuTab.Map)!.transform.parent : null;
 
-            _headerEndFrame = Time.frameCount;
-            _headerEnd = null;
-            if (!IsInstalled)
-                return null;
-
-            var end = 0f;
-            foreach (var toggle in _toggles!.Tabs.Select(_toggles.Toggle))
-            {
-                var canvas = toggle!.GetComponentInParent<Canvas>();
-                var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-                ((RectTransform)toggle.transform).GetWorldCorners(Corners);
-                end = Mathf.Max(end, RectTransformUtility.WorldToScreenPoint(camera, Corners[2]).x);
-            }
-
-            _headerEnd = end;
-            return end;
-        }
-    }
+    /// <summary>The rects of the tab toggles, or none when the tabs aren't installed.</summary>
+    internal static IEnumerable<RectTransform> ToggleRects =>
+        IsInstalled ? _toggles!.Tabs.Select(tab => (RectTransform)_toggles.Toggle(tab)!.transform) : [];
 
     internal static void Initialize(ILogger logger)
     {
