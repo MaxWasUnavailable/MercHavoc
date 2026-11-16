@@ -30,6 +30,9 @@ internal static class UnitBayReport
         else if (action != "")
             throw new CommandException("Usage: merc units [select <id> | add <chassis-guid> <name>]");
 
+        if (company.Units.Count == 0)
+            return "No units";
+
         var name = GameContent.Names();
         return string.Join("\n", company.Units.Select(unit =>
             $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | " +
