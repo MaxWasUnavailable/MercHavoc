@@ -396,6 +396,9 @@ public sealed class DebriefDocument
     /// <summary>Scrip earned.</summary>
     public int Pay { get; set; }
 
+    /// <summary>The part of <see cref="Pay" /> earned by bonus objectives.</summary>
+    public int Bonus { get; set; }
+
     /// <summary>The change in standing with the employer.</summary>
     public int StandingChange { get; set; }
 
@@ -432,6 +435,7 @@ public sealed class DebriefDocument
         Ending = debrief.Ending,
         Day = debrief.Date.Day,
         Pay = debrief.Pay,
+        Bonus = debrief.Bonus,
         StandingChange = debrief.StandingChange,
         Units = debrief.Units.Select(UnitFateDocument.From).ToList(),
         Kills = debrief.Kills.ToList(),
@@ -445,7 +449,7 @@ public sealed class DebriefDocument
 
     internal Debrief ToDebrief() => new(ContractId, ContractName, EmployerName, Ending, new CalendarDate(Day), Pay, StandingChange,
         Units.Select(fate => fate.ToFate()).ToList(), Kills, Rewards.Select(salvage => salvage.ToSalvage()).ToList(),
-        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Assembled, Closed);
+        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Assembled, Closed, Bonus);
 }
 
 /// <summary>A stored <see cref="UnitFate" />.</summary>

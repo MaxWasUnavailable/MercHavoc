@@ -277,7 +277,7 @@ public sealed class Company
         unit.Loadout = loadout;
         if (cost > 0)
             Ledger.Record(Date, LedgerEntryKind.Refit, -cost,
-                $"Refit of {unit.Name}: {change.Fitted.Sum(item => item.Count)} fitted, {change.Removed.Sum(item => item.Count)} removed");
+                $"Refit of {unit}: {change.Fitted.Sum(item => item.Count)} fitted, {change.Removed.Sum(item => item.Count)} removed");
 
         RefitJob? job = null;
         if (rates.Days > 0)
@@ -314,7 +314,7 @@ public sealed class Company
 
         var parts = quote.Lines.Select(line => line.Part).ToList();
         if (quote.Cost > 0)
-            Ledger.Record(Date, LedgerEntryKind.Repair, -quote.Cost, $"Repair of {unit.Name}: {string.Join(", ", parts)}");
+            Ledger.Record(Date, LedgerEntryKind.Repair, -quote.Cost, $"Repair of {unit}: {string.Join(", ", parts)}");
         unit.Sections = [];
         unit.Condition = 1;
         unit.Wrecked = false;

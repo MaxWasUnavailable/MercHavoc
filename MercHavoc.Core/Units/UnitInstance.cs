@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Units;
@@ -6,6 +8,9 @@ namespace MercHavoc.Core.Units;
 /// <summary>A unit the outfit owns: one chassis with its own name, condition, section damage and loadout.</summary>
 public sealed class UnitInstance
 {
+    /// <summary>The condition below which a unit is reported as badly damaged.</summary>
+    public const double LowCondition = 0.5;
+
     /// <summary>Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact.</summary>
     public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null,
         bool wrecked = false)
@@ -31,6 +36,12 @@ public sealed class UnitInstance
     /// <summary>Structural integrity as a fraction of full, above 0 and at most 1.</summary>
     public double Condition { get; internal set; }
 
+    /// <summary>The condition in whole percent, rounded down, so a hull below full condition never shows as 100.</summary>
+    public int ConditionPercent => (int)Math.Floor(Condition * 100 + 1e-9);
+
+    /// <summary>True if the condition is below <see cref="LowCondition" />.</summary>
+    public bool HasLowCondition => Condition < LowCondition;
+
     /// <summary>
     ///     True for a recovered wreck or a chassis assembled from salvage pieces: it can't deploy until it is repaired.
     /// </summary>
@@ -38,6 +49,9 @@ public sealed class UnitInstance
 
     /// <summary>The condition of the unit's damaged or destroyed weapon sections; a section not listed is intact.</summary>
     public IReadOnlyList<SectionCondition> Sections { get; internal set; }
+
+    /// <summary>The names of the destroyed weapon sections, whose weapons are out until the unit is repaired.</summary>
+    public IEnumerable<string> DestroyedSections => Sections.Where(s => s.Destroyed).Select(s => s.Section);
 
     /// <summary>What the unit has fitted. Fitted items belong to the unit, not to the outfit's stock.</summary>
     public UnitLoadout Loadout { get; internal set; }

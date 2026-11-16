@@ -59,7 +59,7 @@ public class ContractBookTests
         var record = book.Settle(new MissionReport(ContractEnding.Completed, 1), company.Date);
         var days = book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
 
-        record.Should().BeEquivalentTo(new { ContractId = "c-1", Ending = ContractEnding.Completed, Pay = 7500, StandingChange = 3, Days = 3 });
+        record.Should().BeEquivalentTo(new { ContractId = "c-1", Ending = ContractEnding.Completed, Pay = 7500, Bonus = 500, StandingChange = 3, Days = 3 });
         book.History.Should().ContainSingle().Which.Should().Be(record);
         book.StandingWith("militia").Should().Be(3);
         book.Accepted.Should().BeNull();
@@ -81,7 +81,7 @@ public class ContractBookTests
         var record = book.Settle(new MissionReport(ContractEnding.TimeLimitExpired, 1), company.Date);
         book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
 
-        record.Should().BeEquivalentTo(new { Pay = 0, StandingChange = -2 });
+        record.Should().BeEquivalentTo(new { Pay = 0, Bonus = 0, StandingChange = -2 });
         book.StandingWith("militia").Should().Be(-2);
         company.Funds.Should().Be(10000);
         company.Ledger.Entries.Last().Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Contract, Amount = 0, Reference = "c-1" });

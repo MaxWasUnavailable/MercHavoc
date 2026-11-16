@@ -1,8 +1,8 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.UI.Hub;
 /// <summary>
 ///     The hub's market: the outfit's units and stock with what the market pays for them, and the items for sale by
 ///     kind. Buying a chassis adds a bare unit; selling a unit returns its fitted items to stock. The selected unit
-///     can't be sold.
+///     and a unit in work can't be sold. The latest trade is shown until the tab is left or a day passes.
 /// </summary>
 [Feature(OutfitMarket.FeatureName)]
 internal sealed class MarketTab : IHubTab
@@ -25,6 +25,7 @@ internal sealed class MarketTab : IHubTab
 
     private ContentKind _kind = ContentKind.Vehicle;
     private string? _lastTrade;
+    private CalendarDate _lastTradeDate;
     private Func<string, string>? _names;
 
     public string Title => "Market";
@@ -42,6 +43,8 @@ internal sealed class MarketTab : IHubTab
         }
 
         _names ??= GameContent.Names();
+        if (context.Entered || _lastTradeDate != context.Company.Date)
+            _lastTrade = null;
         if (_lastTrade != null)
             GUILayout.Label(_lastTrade, style.Note);
         DrawUnits(context, market);
@@ -59,18 +62,27 @@ internal sealed class MarketTab : IHubTab
         {
             var price = market.SellPrice(unit);
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"{unit} ({_names!(unit.Chassis)}, {unit.Condition.ToString("0%", CultureInfo.InvariantCulture)} condition, " +
-                            $"{unit.Loadout.Items.Count()} fitted)", style.Inline);
+            GUILayout.Label($"{unit} ({_names!(unit.Chassis)}, {unit.ConditionPercent}% condition, {unit.Loadout.Items.Count()} fitted)", style.Inline);
             GUILayout.FlexibleSpace();
             if (unit == context.Company.SelectedUnit)
                 GUILayout.Label("Selected, can't be sold", style.Note, GUILayout.Width(ActionWidth));
+            else if (context.Company.Timeline.JobOf(unit.Id) is { } job)
+                GUILayout.Label($"In work until day {job.Completes.Day}, can't be sold", style.Note, GUILayout.Width(ActionWidth));
             else if (price == null)
                 GUILayout.Label("Not traded", style.Note, GUILayout.Width(ActionWidth));
             else if (MenuButton.Draw($"Sell for {HubText.Scrip(price.Value)}", style.Button, GUILayout.Width(ActionWidth)))
-                context.Run(() => _lastTrade = OutfitMarket.SellUnit(unit.Id).Description);
+                Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description);
             GUILayout.EndHorizontal();
         }
     }
+
+    // Runs the trade after the frame and shows what it did until the tab is left or a day passes.
+    private void Trade(HubContext context, Func<string> trade) =>
+        context.Run(() =>
+        {
+            _lastTrade = trade();
+            _lastTradeDate = context.Company.Date;
+        });
 
     private void DrawStock(HubContext context, Market market)
     {
@@ -88,7 +100,7 @@ internal sealed class MarketTab : IHubTab
             if (traded == null || traded.Kind == ContentKind.Vehicle)
                 GUILayout.Label("Not traded", style.Note, GUILayout.Width(ActionWidth));
             else if (MenuButton.Draw($"Sell 1 for {HubText.Scrip(market.SellPrice(traded))}", style.Button, GUILayout.Width(ActionWidth)))
-                context.Run(() => _lastTrade = OutfitMarket.Sell(item.Item, 1).Description);
+                Trade(context, () => OutfitMarket.Sell(item.Item, 1).Description);
             GUILayout.EndHorizontal();
         }
     }
@@ -115,7 +127,7 @@ internal sealed class MarketTab : IHubTab
             GUI.enabled = context.Company.Funds >= item.Price;
             var label = item.Kind == ContentKind.Vehicle ? "Buy unit for" : "Buy 1 for";
             if (MenuButton.Draw($"{label} {HubText.Scrip(item.Price)}", style.Button, GUILayout.Width(ActionWidth)))
-                context.Run(() => _lastTrade = item.Kind == ContentKind.Vehicle
+                Trade(context, () => item.Kind == ContentKind.Vehicle
                     ? $"Bought unit {OutfitMarket.BuyUnit(item.Item)}"
                     : OutfitMarket.Buy(item.Item, 1).Description);
             GUI.enabled = true;

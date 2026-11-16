@@ -67,7 +67,7 @@ public static class Debriefing
         var fates = rolls.Select(roll => roll.Apply(company)).ToList();
         var assembled = rewards.SelectMany(salvage => Grant(company, salvage, rules.Salvage, chassisName)).ToList();
         var debrief = new Debrief(record.ContractId, record.Name, record.EmployerName, record.Ending, record.Date, record.Pay, record.StandingChange,
-            fates, outcome.Kills.ToList(), rewards, pool, picks, [], assembled, false);
+            fates, outcome.Kills.ToList(), rewards, pool, picks, [], assembled, false, record.Bonus);
         company.Debrief = debrief;
         return debrief;
     }

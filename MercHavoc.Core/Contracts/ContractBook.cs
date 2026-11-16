@@ -16,6 +16,7 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="StandingChange">The change in standing with the employer.</param>
 /// <param name="Days">Days the contract takes on the outfit's calendar.</param>
 /// <param name="Date">The day its mission ended.</param>
+/// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives.</param>
 public sealed record ContractRecord(
     string ContractId,
     string Name,
@@ -25,7 +26,8 @@ public sealed record ContractRecord(
     int Pay,
     int StandingChange,
     int Days,
-    CalendarDate Date)
+    CalendarDate Date,
+    int Bonus = 0)
 {
     /// <summary>True if the contract was completed.</summary>
     public bool Success => Ending == ContractEnding.Completed;
@@ -119,12 +121,13 @@ public sealed class ContractBook
 
         var success = report.Ending == ContractEnding.Completed;
         var bonuses = Math.Min(report.BonusObjectivesCompleted, contract.Objectives.Count(o => !o.Required));
-        var pay = success ? contract.Pay + contract.BonusPerObjective * bonuses : 0;
+        var bonus = success ? contract.BonusPerObjective * bonuses : 0;
+        var pay = success ? contract.Pay + bonus : 0;
         var standingChange = success ? contract.StandingGain : -contract.StandingLoss;
         _standing[contract.EmployerId] = StandingWith(contract.EmployerId) + standingChange;
 
         var record = new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,
-            standingChange, contract.Days, today);
+            standingChange, contract.Days, today, bonus);
         _history.Add(record);
         Accepted = null;
         _board.Clear();

@@ -16,9 +16,12 @@ namespace MercHavoc.Plugin.UI.Hub;
 [Feature(ContractRun.FeatureName)]
 internal sealed class ContractsTab : IHubTab
 {
+    /// <summary>The tab's title.</summary>
+    public const string TabTitle = "Contracts";
+
     private const int RecentContracts = 5;
 
-    public string Title => "Contracts";
+    public string Title => TabTitle;
 
     public int Order => 10;
 

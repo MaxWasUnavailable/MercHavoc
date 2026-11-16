@@ -45,7 +45,7 @@ public class CompanyDocumentTests
         var piece = new LootEntry(new Salvage(SalvageKind.ChassisPiece, "car-guid"), 1);
         var rules = new DebriefRules(new LossRules(1, 1, 0.1, 0, 1), new SalvageRules(2, new Dictionary<string, int>(), 0.3, [piece]),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { ["Hound"] = [piece] }));
-        var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.UnitLost, 0, -1, 2, CalendarDate.First);
+        var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.UnitLost, 2000, -1, 2, CalendarDate.First, 500);
         Debriefing.Resolve(company, record, new MissionOutcome(1, false, [], ["Hound"], 100), rules, id => id);
         company.AddChassisPieces("car-guid", 1, rules.Salvage, id => id);
         company.AddUnit("Spare", "mech-guid");

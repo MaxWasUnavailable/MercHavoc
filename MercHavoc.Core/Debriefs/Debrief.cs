@@ -64,6 +64,7 @@ public sealed record UnitFate(int UnitId, string Name, UnitFateKind Fate, IReadO
 /// <param name="Claimed">The indexes in the pool the outfit claimed.</param>
 /// <param name="Assembled">The units assembled from chassis pieces, as "#4 Badger".</param>
 /// <param name="Closed">True once the picks are claimed.</param>
+/// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives.</param>
 public sealed record Debrief(
     string ContractId,
     string ContractName,
@@ -79,4 +80,5 @@ public sealed record Debrief(
     int Picks,
     IReadOnlyList<int> Claimed,
     IReadOnlyList<string> Assembled,
-    bool Closed);
+    bool Closed,
+    int Bonus = 0);

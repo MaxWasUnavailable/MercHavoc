@@ -8,7 +8,8 @@ namespace MercHavoc.Plugin.UI.Hub;
 
 /// <summary>
 ///     The hub's timeline: the events ahead with their dates and days left (jobs completing, the next upkeep), and a
-///     "Wait until next event" action that lets days pass up to the first of them.
+///     "Wait until next event" action that lets days pass up to the first of them, with a warning above it when the
+///     funds don't cover the next upkeep.
 /// </summary>
 internal sealed class TimelineTab : IHubTab
 {
@@ -31,6 +32,9 @@ internal sealed class TimelineTab : IHubTab
 
         var upcoming = company.Upcoming(upkeep);
         GUILayout.Label($"Today: {HubText.Date(company.Date)}", style.Heading);
+        if (upcoming.OfType<UpkeepDue>().FirstOrDefault() is { Upkeep.WouldBankrupt: true } due)
+            GUILayout.Label($"The funds don't cover the upkeep of {HubText.Scrip(due.Upkeep.Amount)} due {HubText.DaysLeft(company.Date, due.Date)}: " +
+                            $"the outfit goes bankrupt on day {due.Date.Day} unless it earns {HubText.Scrip(-due.Upkeep.FundsAfter)} first.", style.Error);
         GUILayout.BeginHorizontal();
         if (MenuButton.Draw("Wait until next event", style.Button, GUILayout.Width(280), GUILayout.Height(40)))
             context.Run(() => _lastWait = Describe(company, ActiveOutfit.WaitUntilNextEvent()));
@@ -51,9 +55,6 @@ internal sealed class TimelineTab : IHubTab
             GUILayout.Space(16);
             GUILayout.Label(HubText.Event(company, timelineEvent, true), style.Label);
             GUILayout.EndHorizontal();
-            if (timelineEvent is UpkeepDue { Upkeep.WouldBankrupt: true } due)
-                GUILayout.Label($"The funds don't cover it: the outfit goes bankrupt unless it earns {HubText.Scrip(-due.Upkeep.FundsAfter)} first.",
-                    style.Error);
         }
     }
 

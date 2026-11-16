@@ -67,7 +67,7 @@ public sealed class ContractsDocument
         History = book.History.Select(r => new ContractRecordDocument
         {
             ContractId = r.ContractId, Name = r.Name, EmployerId = r.EmployerId, EmployerName = r.EmployerName, Ending = r.Ending,
-            Pay = r.Pay, StandingChange = r.StandingChange, Days = r.Days, Day = r.Date.Day
+            Pay = r.Pay, Bonus = r.Bonus, StandingChange = r.StandingChange, Days = r.Days, Day = r.Date.Day
         }).ToList()
     };
 
@@ -90,7 +90,7 @@ public sealed class ContractsDocument
             var stored = document.ToObject<ContractsDocument>()!;
             var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, stored.Standing,
                 stored.History.Select(r => new ContractRecord(r.ContractId, r.Name, r.EmployerId, r.EmployerName, r.Ending, r.Pay,
-                    r.StandingChange, r.Days, new CalendarDate(r.Day))));
+                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus)));
             return new ContractsRead(book, ContractsReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)
@@ -121,6 +121,9 @@ public sealed class ContractRecordDocument
 
     /// <summary>Scrip earned.</summary>
     public int Pay { get; set; }
+
+    /// <summary>The part of <see cref="Pay" /> earned by bonus objectives.</summary>
+    public int Bonus { get; set; }
 
     /// <summary>The change in standing with the employer.</summary>
     public int StandingChange { get; set; }

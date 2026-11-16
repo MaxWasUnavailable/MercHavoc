@@ -56,7 +56,8 @@ internal sealed class DebriefTab : IHubTab
     private static void DrawSummary(MenuStyle style, Debrief debrief)
     {
         GUILayout.Label($"{debrief.ContractName} for {debrief.EmployerName}: {Describe(debrief.Ending)}", style.Heading);
-        GUILayout.Label($"Mission ended {HubText.Date(debrief.Date)}. Pay {HubText.Scrip(debrief.Pay)}{(debrief.Pay > 0 ? " (bonuses included)" : "")}, " +
+        GUILayout.Label($"Mission ended {HubText.Date(debrief.Date)}. Pay {HubText.Scrip(debrief.Pay)}" +
+                        $"{(debrief.Bonus > 0 ? $" ({HubText.Scrip(debrief.Bonus)} of it for bonus objectives)" : "")}, " +
                         $"standing {debrief.StandingChange:+0;-0;0}.", style.Label);
     }
 

@@ -37,7 +37,8 @@ public class DebriefingTests
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { [Hound] = hound ?? [new LootEntry(new Salvage(SalvageKind.Item, Gun), 1)] }));
 
     private static ContractRecord Record(ContractEnding ending) =>
-        new("c1", "Raid", "militia", "Militia", ending, ending == ContractEnding.Completed ? 9000 : 0, 1, 2, CalendarDate.First);
+        new("c1", "Raid", "militia", "Militia", ending, ending == ContractEnding.Completed ? 9000 : 0, 1, 2, CalendarDate.First,
+            ending == ContractEnding.Completed ? 1000 : 0);
 
     private static MissionOutcome Outcome(bool lancemateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false,
         double? mainHull = null, double lancemateHealth = 1) =>
@@ -75,7 +76,7 @@ public class DebriefingTests
         var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainDestroyed: true), Rules(), Names);
 
         company.Units.Should().NotContain(unit => unit.Id == 1);
-        debrief.Should().BeEquivalentTo(new { Ending = ContractEnding.Completed, Pay = 9000 });
+        debrief.Should().BeEquivalentTo(new { Ending = ContractEnding.Completed, Pay = 9000, Bonus = 1000 });
         debrief.Units[0].Fate.Should().Be(UnitFateKind.Lost);
     }
 

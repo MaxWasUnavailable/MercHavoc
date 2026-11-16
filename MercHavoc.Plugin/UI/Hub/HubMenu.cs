@@ -14,7 +14,8 @@ namespace MercHavoc.Plugin.UI.Hub;
 ///     a "Hub" button and the "Title screen" button, and under it the next event on the outfit's timeline. Notices for
 ///     the player (<see cref="Notify" />) show under the bar. The hub is a window with a tab per registered
 ///     <see cref="IHubTab" />; while it is open the vanilla menu behind it takes no input, and closing it hands the
-///     strategic map back. An open debrief opens the hub on its tab once per contract. An outfit that has ended keeps
+///     strategic map back. An open debrief opens the hub on its tab once per contract; otherwise the hub opens on the
+///     tab it showed last, or on Contracts instead of a debrief that is no longer open. An outfit that has ended keeps
 ///     the hub open, showing how it ended, its latest ledger entries and only the way back to the title screen.
 /// </summary>
 internal sealed class HubMenu : MonoBehaviour
@@ -35,6 +36,7 @@ internal sealed class HubMenu : MonoBehaviour
     private Action? _pending;
     private Vector2 _scroll;
     private string? _debriefShown;
+    private bool _tabEntered;
 
     /// <summary>The running overlay, for debug commands.</summary>
     public static HubMenu? Instance { get; private set; }
@@ -43,7 +45,7 @@ internal sealed class HubMenu : MonoBehaviour
     public bool IsOpen { get; private set; }
 
     /// <summary>The tab the hub shows, or null if there are no tabs.</summary>
-    public IHubTab? SelectedTab => _selected ??= HubTabs.All.FirstOrDefault();
+    public IHubTab? SelectedTab => _selected ??= DefaultTab(HubCompany);
 
     // The running outfit's company while in the main game menu in merc mode, else null.
     private static Company? HubCompany => SessionFlow.InHub && MercMode.State.IsActive ? ActiveOutfit.Company : null;
@@ -56,19 +58,28 @@ internal sealed class HubMenu : MonoBehaviour
         Instance._logger = logger;
     }
 
-    /// <summary>Opens the hub on the tab titled <paramref name="tabTitle" />, or on the current tab for null.</summary>
+    /// <summary>
+    ///     Opens the hub on the tab titled <paramref name="tabTitle" />, or for null on the current tab, unless that is a
+    ///     debrief that is no longer open.
+    /// </summary>
     /// <exception cref="InvalidOperationException">Not in merc mode's main game menu, or there is no such tab.</exception>
     public void Open(string? tabTitle = null)
     {
-        if (HubCompany == null)
-            throw new InvalidOperationException("The hub only opens in the main game menu while an outfit is being played.");
+        var company = HubCompany ?? throw new InvalidOperationException("The hub only opens in the main game menu while an outfit is being played.");
         if (tabTitle != null)
             _selected = HubTabs.Find(tabTitle) ?? throw new InvalidOperationException(
                 $"There is no hub tab '{tabTitle}'; tabs: {string.Join(", ", HubTabs.All.Select(t => t.Title))}.");
+        else if (_selected == null || _selected.Title == DebriefTab.TabTitle)
+            _selected = DefaultTab(company);
 
         IsOpen = true;
+        _tabEntered = true;
         _inputBlock.Suspend();
     }
+
+    // The tab to show without a choice: the debrief while one is open, else the contracts, else the first tab.
+    private static IHubTab? DefaultTab(Company? company) =>
+        HubTabs.Find(company?.Debrief is { Closed: false } ? DebriefTab.TabTitle : ContractsTab.TabTitle) ?? HubTabs.All.FirstOrDefault();
 
     /// <summary>Shows <paramref name="message" /> to the player under the bar, or in the hub while it is open, until the next action.</summary>
     public void Notify(string message) => _message = message;
@@ -241,7 +252,8 @@ internal sealed class HubMenu : MonoBehaviour
 
         try
         {
-            tab.Draw(new HubContext(company, style, Defer));
+            tab.Draw(new HubContext(company, style, Defer, _tabEntered));
+            _tabEntered = false;
         }
         catch (Exception e) when (e is not ExitGUIException)
         {
@@ -271,6 +283,7 @@ internal sealed class HubMenu : MonoBehaviour
     private void Select(IHubTab tab)
     {
         _selected = tab;
+        _tabEntered = true;
         _message = null;
         _scroll = Vector2.zero;
     }
@@ -278,11 +291,15 @@ internal sealed class HubMenu : MonoBehaviour
     // Actions run after the frame's GUI is drawn, so they can't change the layout between its layout and draw passes.
     private void Defer(Action action) => _pending = action;
 
+    // Clears the message, then runs the pending action, which may notify the player; a failure replaces its notice.
     private void RunPending()
     {
         var action = _pending;
         _pending = null;
-        if (action != null)
-            _message = MenuAction.Run(action, _logger);
+        if (action == null)
+            return;
+        _message = null;
+        if (MenuAction.Run(action, _logger) is { } failure)
+            _message = failure;
     }
 }

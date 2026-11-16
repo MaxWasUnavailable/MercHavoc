@@ -51,7 +51,7 @@ public class CompanyRepairTests
 
         outcome.Succeeded.Should().BeTrue();
         company.Funds.Should().Be(5000 - 1700);
-        company.Ledger.Entries[^1].Kind.Should().Be(LedgerEntryKind.Repair);
+        company.Ledger.Entries[^1].Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Repair, Description = "Repair of #1 Creaker: arm-left, arm-right" });
         company.Unit(1).Sections.Should().BeEmpty();
         company.Timeline.JobOf(1).Should().BeOfType<RepairJob>().Which.Completes.Should().Be(new CalendarDate(5));
     }

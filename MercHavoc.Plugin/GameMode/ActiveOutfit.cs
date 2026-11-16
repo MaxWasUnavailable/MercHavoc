@@ -51,7 +51,10 @@ internal static class ActiveOutfit
         Company = null;
     }
 
-    /// <summary>Writes the company into the outfit's slot; does nothing when no outfit is being played.</summary>
+    /// <summary>
+    ///     Writes the company into the outfit's slot and records the slot as played now; does nothing when no outfit is
+    ///     being played.
+    /// </summary>
     public static void Save()
     {
         if (_slot == null || Company == null)
@@ -59,6 +62,20 @@ internal static class ActiveOutfit
 
         _store.WriteCompany(_slot.Id, Company);
         _logger.Info($"Saved the company of outfit '{_slot.Metadata.Name}' ({Company.Date}, {Company.Funds} Scrip)");
+        MarkPlayed(_slot);
+    }
+
+    /// <summary>Records the slot as played now; a failure is only logged, as it affects no more than the picker's order.</summary>
+    internal static void MarkPlayed(Slot slot)
+    {
+        try
+        {
+            _store.MarkPlayed(slot.Id);
+        }
+        catch (Exception e)
+        {
+            _logger.Warn($"Could not update slot '{slot.Id}' metadata: {e.Message}");
+        }
     }
 
     /// <summary>Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way.</summary>

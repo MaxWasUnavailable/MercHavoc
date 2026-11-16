@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
@@ -54,15 +53,28 @@ internal sealed class UnitBayTab : IHubTab
         if (MenuButton.Draw("Open vehicle builder", style.Button, GUILayout.Width(ActionWidth)))
             context.Run(() =>
             {
-                UnitBay.OpenBuilder();
                 var hub = HubMenu.Instance;
                 if (hub != null)
                     hub.Close();
+                UnitBay.OpenBuilder();
             });
         GUI.enabled = true;
         GUILayout.EndHorizontal();
         if (selected != null)
             GUILayout.Label("It deploys on the next contract, and the vehicle builder fits it.", style.Note);
+    }
+
+    // A destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired.
+    private static void DrawWarning(HubContext context, UnitInstance unit)
+    {
+        var problems = new List<string>();
+        var destroyed = unit.DestroyedSections.ToList();
+        if (destroyed.Count > 0)
+            problems.Add($"{string.Join(", ", destroyed)} destroyed, {(destroyed.Count == 1 ? "its" : "their")} weapons offline");
+        if (unit.HasLowCondition)
+            problems.Add($"{unit.ConditionPercent}% condition");
+        if (problems.Count > 0)
+            GUILayout.Label($"Warning: {string.Join("; ", problems)}. Repair it before it deploys.", context.Style.Error);
     }
 
     private static void DrawSquad(HubContext context, Squad? squad)
@@ -89,6 +101,7 @@ internal sealed class UnitBayTab : IHubTab
             GUILayout.Label(selected ? $"{unit} (selected)" : unit.ToString(), selected ? style.Heading : style.Label);
             GUILayout.Label(string.Join("  |  ", Facts(company, unit, squad)), style.Note);
             GUILayout.Label(Loadout(unit.Loadout), style.Note);
+            DrawWarning(context, unit);
             if (UnitRepairs.Quote(unit) is { IsEmpty: false } quote)
                 GUILayout.Label($"Repair: {UnitRepairs.Describe(quote)}", style.Note);
             GUILayout.EndVertical();
@@ -129,7 +142,7 @@ internal sealed class UnitBayTab : IHubTab
     private IEnumerable<string> Facts(Company company, UnitInstance unit, Squad? squad)
     {
         yield return _names!(unit.Chassis);
-        yield return $"{unit.Condition.ToString("0%", CultureInfo.InvariantCulture)} condition";
+        yield return $"{unit.ConditionPercent}% condition";
         yield return company.Timeline.JobOf(unit.Id) is { } job ? $"in work until {HubText.Date(job.Completes)}"
             : unit.Wrecked ? "wreck: repair it to deploy"
             : "ready";

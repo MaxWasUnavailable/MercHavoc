@@ -159,7 +159,7 @@ public sealed class Market
             company.Stock.Add(item, 1);
         var returned = fitted.Count == 0 ? "" : $"; {fitted.Count} fitted item{(fitted.Count == 1 ? "" : "s")} returned to stock";
         return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, price,
-            $"Sold unit {unit} ({Find(unit.Chassis)!.Name}, {unit.Condition.ToString("0%", CultureInfo.InvariantCulture)} condition){returned}");
+            $"Sold unit {unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition){returned}");
     }
 
     private MarketItem Gear(string item)

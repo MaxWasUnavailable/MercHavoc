@@ -8,17 +8,21 @@ internal sealed class HubContext
 {
     private readonly Action<Action> _run;
 
-    internal HubContext(Company company, MenuStyle style, Action<Action> run)
+    internal HubContext(Company company, MenuStyle style, Action<Action> run, bool entered)
     {
         Company = company;
         Style = style;
         _run = run;
+        Entered = entered;
     }
 
     /// <summary>The running outfit's company.</summary>
     public Company Company { get; }
 
     public MenuStyle Style { get; }
+
+    /// <summary>True on the tab's first draw since it was selected or the hub opened, so it can drop what an earlier visit showed.</summary>
+    public bool Entered { get; }
 
     /// <summary>
     ///     Runs <paramref name="action" /> once the hub has finished drawing, so it can change what the hub shows without

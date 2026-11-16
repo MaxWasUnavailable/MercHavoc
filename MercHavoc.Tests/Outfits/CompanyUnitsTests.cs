@@ -75,7 +75,10 @@ public class CompanyUnitsTests
         company.Timeline.JobOf(1).Should().BeSameAs(refit.Job);
         company.Date.Should().Be(CalendarDate.First);
         company.Funds.Should().Be(4700);
-        company.Ledger.Entries[^1].Should().BeEquivalentTo(new { Date = CalendarDate.First, Kind = LedgerEntryKind.Refit, Amount = -300 });
+        company.Ledger.Entries[^1].Should().BeEquivalentTo(new
+        {
+            Date = CalendarDate.First, Kind = LedgerEntryKind.Refit, Amount = -300, Description = "Refit of #1 Creaker: 1 fitted, 2 removed"
+        });
         company.Stock.Count(Gun).Should().Be(2);
         company.Stock.Count(Plate).Should().Be(1);
     }

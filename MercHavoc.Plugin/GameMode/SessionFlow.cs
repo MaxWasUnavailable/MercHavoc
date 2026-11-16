@@ -236,14 +236,7 @@ internal static class SessionFlow
         }
 
         ActiveOutfit.Start(slot, company!);
-        try
-        {
-            _store.MarkPlayed(slot.Id);
-        }
-        catch (Exception e)
-        {
-            _logger.Warn($"Could not update slot '{slot.Id}' metadata: {e.Message}");
-        }
+        ActiveOutfit.MarkPlayed(slot);
     }
 
     // The title scene creates the game's persistent opening managers (scene loading, Steam, settings). The game never

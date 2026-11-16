@@ -147,18 +147,21 @@ internal static class UnitBay
 
     /// <summary>
     ///     Opens the vehicle builder on the selected unit, without a mission to launch. The unit is swapped in first if
-    ///     the active loadout isn't on its chassis.
+    ///     the active loadout isn't on its chassis. A unit in work gets a notice that nothing can be fitted until it is done.
     /// </summary>
     /// <exception cref="InvalidOperationException">No running outfit, no selected unit, or not in the main game menu.</exception>
     public static void OpenBuilder()
     {
-        var unit = RunningCompany().SelectedUnit ?? throw new InvalidOperationException("The outfit has no units.");
+        var company = RunningCompany();
+        var unit = company.SelectedUnit ?? throw new InvalidOperationException("The outfit has no units.");
         if (!SessionFlow.InHub)
             throw new InvalidOperationException("The vehicle builder only opens in the main game menu.");
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
             SwapInSelected();
         BuilderPanel.Open();
         _logger.Info($"Opened the vehicle builder on unit {unit}");
+        if (company.Timeline.JobOf(unit.Id) is { } job)
+            Notify($"{unit} is in work until {HubText.Date(job.Completes)}: nothing can be fitted on it until then.");
     }
 
     /// <summary>
