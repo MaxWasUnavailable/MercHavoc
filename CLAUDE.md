@@ -63,6 +63,7 @@ Applies to code, docs, comments, commit messages, issues, PRs and release notes.
 - **No machine-specific details:** no absolute local paths, host names or IPs. Use placeholders (`<game>`, `%USERPROFILE%`, `$(MECHHAVOC_DIR)`); local configuration lives in gitignored files such as `Directory.Build.user.props`.
 - **No generated or local artefacts:** logs, save files, crash dumps, scratch files.
 - **No game IP:** decompiled code, extracted assets or bulk string dumps. Class/member names and short descriptions in docs are fine.
+- **As-is writing:** docs, the changelog and commit messages describe the result as it is, not the reasoning or process behind it (no agents, sessions, spikes-as-history or how something was arrived at). Reasoning goes only in docs, and only where something is complicated enough to need it.
 - Review the staged diff against these rules before committing.
 
 ## Key game facts (details in docs/plan)
