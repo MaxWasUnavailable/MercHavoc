@@ -20,12 +20,13 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {MarketReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close] | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {MarketReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close] | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
+        "lists, adds or removes the lancemates its squad fields beside the selected unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "returns to the title screen, shows the slot picker, or opens the outfit hub (on a tab) or closes it. 'contract' lists " +
         "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
@@ -70,6 +71,8 @@ internal sealed class MercCommand : ICommand
                     return UnitBayReport.Stock(args);
                 case "refit":
                     return UnitBayReport.Refit();
+                case "squad":
+                    return SquadCommand.Execute(args);
                 case "market":
                     return MarketReport.Run(args);
                 case "title":

@@ -1,0 +1,403 @@
+using System.Collections.Generic;
+using System.Linq;
+using Combat;
+using Helper;
+using ManagerData;
+using MercHavoc.Common.Requirements;
+using Pathfinding;
+using UnityEngine;
+using UnityEngine.Events;
+
+namespace MercHavoc.Allies;
+
+/// <summary>
+///     The AI driver of a player vehicle on the player's side, spawned by <see cref="AlliedUnits.Spawn" />. It writes
+///     <see cref="P_MoveController.MoveVector" /> in controller mode (a world-space direction for walkers, tanks and
+///     wheeled vehicles alike), points the turrets at its own aim transform instead of the <c>"Pointer"</c>, perceives
+///     enemies on the enemy layer with a line-of-sight ray, fires through <see cref="PlayerWeaponHandler.Shoot" /> when a
+///     weapon faces its target, and paths over the scene's A* graph. What it does follows its <see cref="Order" /> as
+///     its <see cref="Behaviour" /> decides.
+/// </summary>
+[Feature(AlliedUnits.FeatureName)]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.Shoot))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._aimline))]
+[RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._mouseTarget))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._impulseHandler))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentArmor))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxArmor))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentShield))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxShield))]
+[RequiresMember(typeof(OnPlayerDeath), nameof(OnPlayerDeath.OnPlayerDeathEvent))]
+public sealed class AlliedUnit : MonoBehaviour
+{
+    private const int PlayerLayer = 6;
+    private const int EnemyLayer = 9;
+    private const int EnemyMask = 1 << EnemyLayer;
+    private const int SightMask = (1 << 0) | EnemyMask;
+    private const float Arrived = 3f;
+    private const float WaypointReached = 2.5f;
+    private const float PathInterval = 0.75f;
+    private const float PerceptionInterval = 0.25f;
+    private const float TurretScanInterval = 1f;
+
+    // Weapon ids are offset per unit, so HUD rows (matched by weapon id) keep to the player's weapons.
+    private const int WeaponIdOffset = 100;
+
+    private readonly Dictionary<PlayerWeaponHandler, int> _shots = new();
+    private readonly List<Transform> _detached = [];
+
+    private Transform _aim = null!;
+    private Rigidbody2D _body = null!;
+    private P_MoveController _mover = null!;
+    private HealthHandler _health = null!;
+    private PlayerWeaponHandler[] _weapons = [];
+    private TurretHandler[] _turrets = [];
+
+    private Collider2D? _target;
+    private bool _targetVisible;
+    private ABPath? _path;
+    private List<Vector3> _waypoints = [];
+    private int _waypoint;
+    private Vector2 _pathDestination;
+    private float _nextPath;
+    private float _nextPerception;
+    private float _nextTurretScan;
+
+    /// <summary>The unit's number among the allied units spawned this session.</summary>
+    public int Index { get; private set; }
+
+    /// <summary>The unit's own loadout.</summary>
+    public PlayerLoadoutData Loadout { get; private set; } = null!;
+
+    /// <summary>The transform the unit follows, usually the player's vehicle.</summary>
+    public Transform? Leader { get; set; }
+
+    /// <summary>The order the unit was given.</summary>
+    public AllyOrder Order { get; private set; } = AllyOrder.Follow;
+
+    /// <summary>The order the unit acts on, as its <see cref="Behaviour" /> decided from <see cref="Order" />.</summary>
+    public AllyOrder ActingOn { get; private set; } = AllyOrder.Follow;
+
+    /// <summary>Where a holding unit stays: where it was when told to hold.</summary>
+    public Vector2 HoldPosition { get; private set; }
+
+    /// <summary>How the unit carries out its orders.</summary>
+    public IAllyBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
+
+    /// <summary>True once the unit is destroyed.</summary>
+    public bool IsDestroyed { get; private set; }
+
+    /// <summary>The vehicle body's position.</summary>
+    public Vector2 Position => _body.position;
+
+    /// <summary>The vehicle's pooled health.</summary>
+    public HealthHandler Health => _health;
+
+    /// <summary>The unit's health pools, hits taken and whether it was destroyed.</summary>
+    public AllyStatus Status => new(_health._currentHealth, _health._maxHealth, _health._currentArmor, _health._maxArmor,
+        _health._currentShield, _health._maxShield, IsDestroyed, HitsTaken);
+
+    /// <summary>The hits the unit has taken.</summary>
+    public int HitsTaken { get; private set; }
+
+    /// <summary>"destroyed", or the order and the one acted on if the behaviour changed it.</summary>
+    public string State => IsDestroyed ? "destroyed" : ActingOn == Order ? Order.ToString() : $"{Order} (acting on {ActingOn})";
+
+    internal void Setup(int index, PlayerLoadoutData loadout, Transform? leader, IAllyBehaviour behaviour, List<Transform> detached)
+    {
+        Index = index;
+        Loadout = loadout;
+        Leader = leader;
+        Behaviour = behaviour;
+        _detached.AddRange(detached);
+        _body = GetComponentInChildren<Rigidbody2D>();
+        _mover = GetComponentInChildren<P_MoveController>();
+        _health = GetComponent<HealthHandler>();
+        LoadLoadout();
+        SizeHealth();
+
+        _aim = new GameObject("AllyAim").transform;
+        _aim.SetParent(transform, false);
+        _aim.position = _body.position + (Vector2)_body.transform.right * 10f;
+        HoldPosition = _body.position;
+
+        _weapons = GetComponentsInChildren<PlayerWeaponHandler>();
+        foreach (var weapon in _weapons)
+            PrepareWeapon(weapon);
+        enabled = true;
+    }
+
+    /// <summary>Gives the unit <paramref name="order" />; a hold order holds where the unit is now.</summary>
+    public void Command(AllyOrder order)
+    {
+        Order = order;
+        if (order == AllyOrder.Hold)
+            HoldPosition = _body.position;
+        ActingOn = Behaviour.Decide(Order, Situation());
+    }
+
+    /// <summary>Moves the unit to <paramref name="position" />, where a holding unit then holds.</summary>
+    public void Teleport(Vector2 position)
+    {
+        _body.position = position;
+        _body.linearVelocity = Vector2.zero;
+        _waypoints.Clear();
+        _waypoint = 0;
+        HoldPosition = position;
+    }
+
+    private void LoadLoadout()
+    {
+        Loadout.CalculateWeight();
+        _body.mass = Loadout.TotalWeight;
+        foreach (var spawner in GetComponentsInChildren<P_WeaponSpawner>().Where(s => s.isActiveAndEnabled))
+            spawner.LoadWeapon(Loadout);
+        foreach (var spawner in GetComponentsInChildren<P_ModuleMountSpawner>().Where(s => s.isActiveAndEnabled))
+            spawner.LoadModule(Loadout);
+        foreach (var spawner in GetComponentsInChildren<P_SupportSpawner>().Where(s => s.isActiveAndEnabled))
+            spawner.LoadSupport(Loadout);
+    }
+
+    // The player's pool is sized by PlayerHealthHandler from the active loadout; an allied unit sizes its own from its loadout.
+    private void SizeHealth()
+    {
+        var maxHealth = ModifierHelperClass.CalculateMaxHealth(Loadout);
+        var maxArmor = ModifierHelperClass.CalculateMaxArmor(Loadout);
+        var maxShield = ModifierHelperClass.CalculateMaxShield(Loadout);
+        _health.SetHealth(maxHealth, maxHealth);
+        _health.SetArmor(maxArmor, maxArmor);
+        _health.SetShield(maxShield, maxShield);
+        var healthRegen = ModifierHelperClass.CalculateHealthRegeneration(Loadout);
+        var armorRegen = ModifierHelperClass.CalculateArmorRegeneration(Loadout);
+        var shieldRegen = ModifierHelperClass.CalculateShieldRegeneration(Loadout);
+        _health.SetRegeneration(healthRegen > 0f || armorRegen > 0f || shieldRegen > 0f, healthRegen, armorRegen, shieldRegen);
+        _health._impulseHandler = null;
+        _health.OnDeath.AddListener(Die);
+        _health.OnDamaged.AddListener(OnDamaged);
+    }
+
+    private void PrepareWeapon(PlayerWeaponHandler weapon)
+    {
+        weapon.SetWeaponId(WeaponIdOffset * Index + weapon.WeaponId);
+        if (weapon._aimline != null)
+            weapon._aimline.gameObject.SetActive(false);
+        weapon._aimline = null;
+        _shots[weapon] = 0;
+        UnityAction shot = () => _shots[weapon]++;
+        switch (weapon.GetComponent<IWeaponHandler>())
+        {
+            case ProjectileWeaponHandler projectile: projectile.OnShoot.AddListener(shot); break;
+            case BeamWeaponHandler beam: beam.OnShoot.AddListener(shot); break;
+            case WeaponHandler basic: basic.OnShoot.AddListener(shot); break;
+        }
+    }
+
+    private void Update()
+    {
+        if (IsDestroyed)
+            return;
+
+        if (Time.time >= _nextTurretScan)
+        {
+            _nextTurretScan = Time.time + TurretScanInterval;
+            _turrets = GetComponentsInChildren<TurretHandler>();
+        }
+
+        if (Time.time >= _nextPerception)
+        {
+            _nextPerception = Time.time + PerceptionInterval;
+            Perceive();
+            ActingOn = Behaviour.Decide(Order, Situation());
+        }
+
+        var engaging = _target != null && _targetVisible;
+        _aim.position = engaging ? _target!.bounds.center : AimWhenIdle();
+        foreach (var turret in _turrets)
+            if (turret is P_TurretHandler)
+                turret.Target = _aim;
+        if (_mover is P_WalkerMoveController walker)
+            walker._mouseTarget = _aim;
+        _mover.Target = _aim;
+
+        if (engaging)
+            Fire(_target!.bounds.center);
+    }
+
+    private void FixedUpdate()
+    {
+        if (IsDestroyed)
+            return;
+
+        _mover.ControllerInput = true;
+        _mover.MoveVector = Steer();
+    }
+
+    private AllySituation Situation() =>
+        new(Status.HealthFraction, _target != null, Leader == null ? null : ((Vector2)Leader.position - _body.position).magnitude);
+
+    private Vector2 AimWhenIdle()
+    {
+        var velocity = _body.linearVelocity;
+        return velocity.sqrMagnitude > 1f ? _body.position + velocity.normalized * 10f : (Vector2)_aim.position;
+    }
+
+    private void Perceive()
+    {
+        var tuning = Behaviour.Tuning;
+        var position = _body.position;
+        var radius = Order == AllyOrder.Engage ? tuning.EngageSearchRadius : tuning.DetectionRadius;
+        var candidates = Physics2D.OverlapCircleAll(position, radius, EnemyMask)
+            .Where(c => c.GetComponentInParent<HitHandler>() != null)
+            .OrderBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
+            .ToList();
+
+        _target = null;
+        _targetVisible = false;
+        foreach (var candidate in candidates)
+        {
+            _target ??= candidate;
+            if (((Vector2)candidate.bounds.center - position).magnitude > tuning.DetectionRadius || !InSight(position, candidate))
+                continue;
+            _target = candidate;
+            _targetVisible = true;
+            return;
+        }
+    }
+
+    private static bool InSight(Vector2 from, Collider2D target)
+    {
+        var to = (Vector2)target.bounds.center;
+        var hit = Physics2D.Raycast(from, (to - from).normalized, (to - from).magnitude + 1f, SightMask);
+        return hit.collider != null && hit.collider.gameObject.layer == EnemyLayer;
+    }
+
+    private void Fire(Vector2 target)
+    {
+        var cone = Behaviour.Tuning.FireConeDegrees;
+        foreach (var weapon in _weapons)
+        {
+            if (weapon == null || !weapon.isActiveAndEnabled)
+                continue;
+            if (Vector2.Angle(weapon.transform.right, target - (Vector2)weapon.transform.position) <= cone)
+                weapon.Shoot();
+        }
+    }
+
+    private Vector2 Steer()
+    {
+        var position = _body.position;
+        Vector2? destination = ActingOn switch
+        {
+            AllyOrder.Follow when Leader != null => FollowPoint(position),
+            AllyOrder.Hold => HoldPosition,
+            AllyOrder.Engage when _target != null => EngagePoint(position),
+            AllyOrder.Engage when Leader != null => FollowPoint(position),
+            _ => null
+        };
+        if (destination == null)
+            return Vector2.zero;
+
+        var remaining = (destination.Value - position).magnitude;
+        if (remaining < Arrived)
+            return Vector2.zero;
+
+        RequestPath(position, destination.Value);
+        var next = NextWaypoint(position) ?? destination.Value;
+        return (next - position).normalized * Mathf.Clamp01(remaining / 6f);
+    }
+
+    private Vector2? FollowPoint(Vector2 position)
+    {
+        var distance = Behaviour.Tuning.FollowDistance;
+        var leader = (Vector2)Leader!.position;
+        var away = position - leader;
+        if (away.magnitude <= distance * 1.3f)
+            return null;
+        return leader + away.normalized * distance;
+    }
+
+    private Vector2? EngagePoint(Vector2 position)
+    {
+        var tuning = Behaviour.Tuning;
+        var target = (Vector2)_target!.bounds.center;
+        if (_targetVisible && (target - position).magnitude < tuning.DetectionRadius * tuning.EngageStandoff)
+            return null;
+        return target;
+    }
+
+    private void RequestPath(Vector2 from, Vector2 to)
+    {
+        if (AstarPath.active == null || Time.time < _nextPath)
+            return;
+        if (_path != null && !_path.IsDone())
+            return;
+        if (_path != null && (to - _pathDestination).magnitude < 2f && Time.time < _nextPath + 2f)
+            return;
+
+        _nextPath = Time.time + PathInterval;
+        _pathDestination = to;
+        _path = ABPath.Construct(from, to, OnPathComplete);
+        AstarPath.StartPath(_path);
+    }
+
+    private void OnPathComplete(Path path)
+    {
+        if (path != _path || path.error)
+            return;
+        _waypoints = path.vectorPath.ToList();
+        _waypoint = 0;
+    }
+
+    private Vector2? NextWaypoint(Vector2 position)
+    {
+        while (_waypoint < _waypoints.Count && ((Vector2)_waypoints[_waypoint] - position).magnitude < WaypointReached)
+            _waypoint++;
+        return _waypoint < _waypoints.Count ? _waypoints[_waypoint] : null;
+    }
+
+    private void OnDamaged()
+    {
+        HitsTaken++;
+        AlliedUnits.OnDamaged(this);
+    }
+
+    private void Die()
+    {
+        if (IsDestroyed)
+            return;
+        IsDestroyed = true;
+        _mover.MoveVector = Vector2.zero;
+        foreach (var effects in GetComponentsInChildren<OnPlayerDeath>())
+            effects.OnPlayerDeathEvent?.Invoke();
+        foreach (var weapon in _weapons.Where(w => w != null))
+            weapon.enabled = false;
+        // Enemies pick targets by layer, so a wreck left on the player layer would keep drawing fire.
+        foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == PlayerLayer))
+            hitbox.enabled = false;
+        AlliedUnits.Logger.Info($"Allied unit {name} was destroyed");
+        AlliedUnits.OnDestroyed(this);
+    }
+
+    private void OnDestroy()
+    {
+        AlliedUnits.Release(transform, _detached);
+        if (Loadout != null)
+            Destroy(Loadout);
+    }
+
+    /// <summary>A line about the unit's order, position, health, target and shots, for the debug channel.</summary>
+    public string Describe()
+    {
+        var status = Status;
+        var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#}";
+        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : "")} at {((Vector2)_target.bounds.center - Position).magnitude:0.#}";
+        var shots = string.Join(", ", _shots.Select(s => $"mount {s.Key.WeaponId % WeaponIdOffset}: {s.Value}"));
+        return $"[{Index}] {name}: {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
+               $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
+               $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
+               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, target {target}, hits taken {HitsTaken}, " +
+               $"waypoints {_waypoint}/{_waypoints.Count}, shots {shots}";
+    }
+}

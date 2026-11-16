@@ -4,6 +4,7 @@ using DataManager;
 using ManagerData;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Units;
+using UnityEngine;
 using Selection = DataManager.PlayerLoadoutManager.LoadoutSelections.VehicleSelection;
 
 namespace MercHavoc.Plugin.Units;
@@ -11,7 +12,8 @@ namespace MercHavoc.Plugin.Units;
 /// <summary>
 ///     Moves unit loadouts in and out of the game's single active loadout (<see cref="PlayerLoadoutData" />).
 ///     <see cref="PlayerLoadoutManager" /> keeps one selection per chassis, which it applies whenever a chassis is
-///     selected; a unit is swapped in by writing its loadout into its chassis's selection before that.
+///     selected; a unit is swapped in by writing its loadout into its chassis's selection before that. A unit deployed
+///     beside the selected one gets a runtime loadout of its own (<see cref="Build" />).
 /// </summary>
 [Feature(UnitBay.FeatureName)]
 [RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager._loadoutSelections))]
@@ -102,10 +104,37 @@ internal static class UnitLoadouts
         }
     }
 
-    private static Dictionary<string, ItemData> ItemsByGuid(ItemsData itemsData)
+    /// <summary>
+    ///     A new runtime loadout of <paramref name="loadout" /> on <paramref name="vehicle" />, with items looked up in
+    ///     <paramref name="items" />; the game's active loadout is untouched. Weapon groups stay the game's default when
+    ///     the unit has none.
+    /// </summary>
+    public static PlayerLoadoutData Build(VehicleItemData vehicle, UnitLoadout loadout, IEnumerable<ItemData> items)
+    {
+        var byGuid = ItemsByGuid(items);
+        var data = ScriptableObject.CreateInstance<PlayerLoadoutData>();
+        data.SelectedVehicleItem = vehicle;
+        foreach (var weapon in loadout.Weapons.Where(w => w.Mount < data.SelectedWeaponItems.Length))
+            data.SelectedWeaponItems[weapon.Mount] = Find<EquipmentItemData>(byGuid, weapon.Item);
+        foreach (var support in loadout.Supports.Where(s => s.Slot < data.SelectedSupportItems.Length))
+            data.SelectedSupportItems[support.Slot] = Find<EquipmentItemData>(byGuid, support.Item);
+        data.ClearAllModules();
+        foreach (var module in loadout.Modules)
+            data.TrySetModule(module.Mount, module.Slot, Find<ModuleItemData>(byGuid, module.Item), out _);
+        if (loadout.WeaponGroups.Count > 0)
+            data.WeaponGroups = loadout.WeaponGroups
+                .Select(group => new PlayerLoadoutData.WeaponGroup { SalvoFire = group.Salvo, Weapons = group.Mounts.ToList() })
+                .ToList();
+        data.CalculateWeight();
+        return data;
+    }
+
+    private static Dictionary<string, ItemData> ItemsByGuid(ItemsData itemsData) => ItemsByGuid(itemsData.Items);
+
+    private static Dictionary<string, ItemData> ItemsByGuid(IEnumerable<ItemData> source)
     {
         var items = new Dictionary<string, ItemData>();
-        foreach (var item in itemsData.Items.Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid)))
+        foreach (var item in source.Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid)))
             items.TryAdd(item.UnlockGuid, item);
         return items;
     }

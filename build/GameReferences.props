@@ -17,6 +17,8 @@
     <Reference Include="Unity.TextMeshPro" HintPath="$(MECHHAVOC_MANAGED)\Unity.TextMeshPro.dll" Private="False"/>
     <Reference Include="Unity.Localization" HintPath="$(MECHHAVOC_MANAGED)\Unity.Localization.dll" Private="False"/>
     <Reference Include="AstarPathfindingProject" HintPath="$(MECHHAVOC_MANAGED)\AstarPathfindingProject.dll" Private="False"/>
+    <Reference Include="PackageTools" HintPath="$(MECHHAVOC_MANAGED)\PackageTools.dll" Private="False"/>
+    <Reference Include="Drawing" HintPath="$(MECHHAVOC_MANAGED)\Drawing.dll" Private="False"/>
     <Reference Include="Newtonsoft.Json" HintPath="$(MECHHAVOC_MANAGED)\Newtonsoft.Json.dll" Private="False"/>
   </ItemGroup>
 </Project>

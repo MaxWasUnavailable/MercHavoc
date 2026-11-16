@@ -1,6 +1,6 @@
 # 10 — Player units under AI: lancemates, enemies, pilots
 
-**Size:** L · **Phase:** lancemates P2 (spike done in P1), pilots P3 · **Plugin:** MercHavoc.Allies · **Pilots gated on this (D8, D10)**
+**Size:** L · **Phase:** lancemates P2, pilots P3 · **Plugin:** MercHavoc.Allies · **Pilots gated on this (D8, D10)**
 
 ## Goal
 Spawn any player-unlockable vehicle (with a loadout) under AI control, both as an allied lancemate and as an enemy. Pilots (skills, injuries, XP) only if the AI works well.
@@ -25,37 +25,60 @@ Verified against the decompiled game; in-game checks are marked *(in game)*.
 - **Loadout:** `P_VehicleSpawner.SpawnPlayerVehicle` instantiates `SelectedVehicleItem.ItemPrefab`, sets the body mass to `TotalWeight`, then raises `OnPlayerLoadoutSpawned`, which `P_WeaponSpawner.LoadWeapon`, `P_ModuleMountSpawner.LoadModule` and `P_SupportSpawner.LoadSupport` handle per mount from the loadout passed in. Calling those directly with another `PlayerLoadoutData` loads a vehicle without the event.
 - **Weapons:** `PlayerWeaponHandler.Shoot` fires the weapon's `IWeaponHandler` (rate of fire gated by e.g. `ProjectileWeaponHandler._canFire`); ammo, reload and recharge stay per weapon (`ConsumeAmmo` via the weapon's own events). Salvo order lives in the vehicle's own `GroupFireCoordinator`. `OnAmmoConsumed/OnReloadAction` are static and carry only the weapon id; `HudWeaponGroupRowHandler.UpdateAmmo` matches rows by `_weaponId`.
 - **Health:** `PlayerHealthHandler` is the only bridge from the vehicle's pooled `HealthHandler` to `PlayerHealthManager` (HUD, `OnPlayerDeath`, debug buttons); it sizes the pool from its serialized global loadout in `Start`. `HealthHandler.Awake` caches a sibling `CameraImpulseHandler`, whose static `OnCameraImpulse` shakes the camera. Player prefabs keep `_deleteOnDeath = false`; their death effects hang off the `OnPlayerDeath` component (`DeathEffects`), which listens to `PlayerHealthManager.OnPlayerDeath`.
+- **Static events:** every player-scoped event above is a C# `event`, so each subscription goes through its static `add_` accessor. `P_WalkerMoveController` declares its own `OnDisable`, hiding `P_MoveController.OnDisable`, so a disabled walker never leaves `OnMove`.
+- **Direction marker:** the white triangle on tanks and wheeled vehicles is an object (`Triangle`) shown by a `SettingObjectEnabler` for `PrefKeys.VehicleDirectionIndicator`, which sets it active every `LateUpdate`.
 - `RVOHandler.Start` reparents the vehicle's `LocalAvoidance` object to the scene root.
 
-## Lancemate spike (T-025)
-**Question:** cheapest robust way to field one of the player's units under AI control beside the main unit.
+### Missions
+- **Triggers:** `CollisionTrigger` raises `OnPlayerEnter/Stay/Exit` (serialized `UnityEvent`s that drive objectives) for any collider the physics matrix lets through; it is the only trigger type that stands for "the player reached a place" (the others are AI detectors, projectiles and `SectorCollider`). *(in game: none of Canyon Cargo, Canyon Checkpoint, Stranded Ships, Town Turmoil, Convoy, Dune Gateway, Escort, Militia Outpost, Respite, Crossing, Field Test, Signal Jam and City Gates has one.)*
+- **Kill feed:** `HudCombatLogHandler` prints "[name] Destroyed" from `CoreComponent.OnCoreDestroyed`, which carries only the destroyed unit's name. Elimination objectives count through `EliminationScoringHandler.OnEliminationScore` when the enemy is disabled. Nothing records who dealt the killing blow, and the game keeps no kill statistics (`SteamStatIterator` counts only spawned items and mission results), so a kill by an allied unit counts for the player's side exactly like the player's own.
+- **Order of events:** in a mission the player's vehicle can spawn (`P_VehicleSpawner.OnPlayerSpawned`) before `SceneLoadManager.OnMissionSceneLoaded` is raised.
 
-**Answer: route (a), the player's own prefab with an AI driver.** It needed no Harmony patch, keeps the chassis, weapons, ammo, modifiers and pooled health of the real unit (so per-section damage from [03](03-component-damage.md) applies unchanged), and works for walkers, tanks and wheeled vehicles alike. Route (b) is what the game did for the escort: a separately authored enemy-style prefab with every mask flipped. Built from a player loadout it would either lose the player's chassis (enemy chassis with player weapons, against D15) or need the same isolation work on top of a re-implemented chassis, plus remapping every projectile's side.
+## MercHavoc.Allies
+A library plugin (Common only) that fields a player vehicle prefab with a given loadout under AI control on the player's side. It keeps the chassis, weapons, ammo, modules and pooled health of the real vehicle, so per-section damage from [03](03-component-damage.md) can attach to it unchanged, and it works for walkers, tanks and wheeled vehicles alike. The alternative, an enemy-style unit authored like the escort with every mask flipped, would either lose the player's chassis (against D15) or need the same isolation on top of a re-implemented chassis, plus remapping every projectile's side.
 
-Verified in merc mode *(in game, Canyon Cargo and Escort)* with Badger, Raider-LT and Fury lancemates carrying a copy of the player's Badger loadout:
-- **Input isolation:** after spawn, the 11 player-scoped handlers of the lancemate are removed and the global counts are unchanged; raising the player's move and shoot input for 90 frames moved and fired the player only.
-- **Follow:** A* paths (`ABPath.Construct` + `AstarPath.StartPath`) over the scene graph; walker, tank and wheeled lancemates kept formation behind a teleported player.
-- **Engage:** the lancemate detected layer-9 hitboxes, aimed its arm turrets and fired both weapons (RPG 15, MG 248 real shots) while the player's HUD ammo stayed untouched. On Canyon Cargo it destroyed an MX-SP-10 Lifter with no other player-side unit firing; on Escort it fought beside the escort's cannon. Enemies targeted it (9 hits, 360 → 333).
-- **Damage and death:** hits reduce the lancemate's own pool; at 0 the prefab's death effects play, the player's HP bar, HUD and mission flow are unaffected.
+### API
+- `AlliedUnits.Spawn(loadout, position, leader, name, behaviour?)` returns an `AlliedUnit`. The loadout is the unit's own runtime `PlayerLoadoutData` (never the game's active one); the unit destroys it with itself. `AlliedUnits.All`, `Owns(component)` and `FreeSpotNear(position)` support callers.
+- Events `AlliedUnits.Spawned`, `Damaged`, `Destroyed`. `Spawned` is raised once the unit is set up (loadout loaded, health sized, isolated): the place to attach per-unit systems such as section damage.
+- `AlliedUnit`: `Command(AllyOrder)`, `Order`, `ActingOn`, `Leader`, `HoldPosition`, `Teleport`, `Status` (`AllyStatus`: health, armor and shield pools, destroyed, hits taken), `Health` (the pooled `HealthHandler`), `Behaviour`.
+- Behaviour hook: `IAllyBehaviour { AllyTuning Tuning; AllyOrder Decide(AllyOrder ordered, AllySituation situation); }`, asked a few times per second. `AllyTuning` holds the detection and engage radii, the engage standoff, the fire cone and the follow distance; `AllySituation` the health fraction, whether an enemy is known and the leader's distance. `StandardBehaviour` carries out the order as given. Pilot personalities implement it.
 
-Screenshots `t025-01..12` under `<game>/BepInEx/config/MercHavoc/screenshots/` (spawn, input isolation, follow, combat, destruction, mixed squad).
+### Spawn
+Instantiate `SelectedVehicleItem.ItemPrefab` under an inactive holder; before any `Awake`, destroy `PlayerHealthHandler` and `CameraImpulseHandler`, hide the objects of every `SettingObjectEnabler` (the direction marker) and remove the enablers, and add the `AlliedUnit` (disabled) so the vehicle and its `RVOHandler` objects count as allied from the first `OnEnable`. Then activate, set the body mass from `TotalWeight`, call `LoadWeapon`/`LoadModule`/`LoadSupport` on the active spawners with the unit's loadout, size the pooled `HealthHandler` from `ModifierHelperClass.CalculateMax*` and the regeneration rates, offset each weapon's id (`SetWeaponId`, 100 per unit) so no HUD row matches it, and disable its `AimLine`.
 
-## Design (MercHavoc.Allies)
-- **Spawn:** instantiate `SelectedVehicleItem.ItemPrefab` under an inactive holder; before `Awake`, destroy `PlayerHealthHandler` and then `CameraImpulseHandler`; collect the `RVOHandler` objects (they leave the hierarchy); activate; set the body mass from `TotalWeight`; call `LoadWeapon`/`LoadModule`/`LoadSupport` on the active spawners with the lancemate's own runtime `PlayerLoadoutData` (built from the unit instance, never the persisted one); size the pooled `HealthHandler` from `ModifierHelperClass.CalculateMax*` and the regen rates.
-- **Side:** keep layer 6. Perception and fire use Enemy (9) as target and Default | Enemy as sight blockers, the masks of the vanilla HMG turret brain.
-- **Isolation:** one sweep over the static delegate fields of `PlayerInputController`, `P_VehicleSpawner`, `PlayerHealthManager`, `PlayerHealthHandler`, `PlayerWeaponGroupsHandler`, `AmmoManager`, `PlayerAmmoManager` and `DebugButtons`, removing every handler whose target is a component below the lancemate. Plus a guard for re-enables (below). Remap each weapon's id (`SetWeaponId`) to one no HUD row uses, and disable its `AimLine` (`_aimline`).
-- **Driver:** a component writing `MoveVector` with `ControllerInput = true` in `FixedUpdate`; one aim transform per lancemate assigned to every `P_TurretHandler.Target`, `P_MoveController.Target` and `P_WalkerMoveController._mouseTarget`; perception by `OverlapCircle` on layer 9 with a line-of-sight ray (or a vanilla `UnitBrain` + `UnitDetector` child configured like the HMG turret); fire through `PlayerWeaponHandler.Shoot` when a weapon's forward vector is within a cone of the target; A* paths to the order's destination.
-- **Orders:** follow (formation point near the main unit), hold (stay, still fire), engage (move on the nearest known enemy) fall out of the driver; the spike has all three. Personalities later tune ranges, cones and retreat thresholds.
-- **Death:** on `HealthHandler.OnDeath` invoke the lancemate's `OnPlayerDeath.OnPlayerDeathEvent` (vanilla effects), stop the driver, disable its layer-6 colliders so enemies stop targeting the wreck, and report the loss to the game mode. Destroy the detached avoidance objects with the lancemate.
-- **Enemy-side player units** (player-type enemies): same spawner and driver with hitboxes moved to layer 9, perception on layer 6, and the weapons' projectiles moved to the enemy side (player projectiles use layer 7); plug into kill rewards and salvage ([08](08-salvage.md)). The side flip of [13](13-pilotable-enemy-chassis.md) (layers, serialized masks, projectile templates) does the move in one pass. Needs its own check.
-- **Pilots:** `Pilot { Name, Skills (gunnery → aim error/spread, piloting → speed/turn, tactics → AI aggression/retreat), Injuries, XP, Wage }`. Injuries come from core/cockpit section hits and totaling, with a death chance on totaled units.
+### Isolation
+- **Player events:** a Harmony prefix on the `add_` accessor of every static event of `PlayerInputController`, `P_VehicleSpawner`, `PlayerHealthManager`, `PlayerHealthHandler`, `PlayerWeaponGroupsHandler`, `AmmoManager`, `PlayerAmmoManager` and `DebugButtons` refuses a handler whose target is a component of an allied unit. This covers the first activation and every later re-enable (including the walker's hidden `OnDisable`). A sweep of those events after spawn removes anything the guards missed and logs it. `dump-state` shows the refused subscriptions as `ally-subscriptions-blocked`. *(in game: 36 handlers refused for a Badger, a Conqueror HBT and a Scout Car, 72 after disabling and re-enabling all three; handler counts unchanged; the player's move and shoot input moved and fired the player only, before and after.)*
+- **Mission triggers:** a skipping prefix on `CollisionTrigger.OnTriggerEnter2D/Stay2D/Exit2D` ignores colliders of allied units (their detached avoidance objects included); `ally-triggers-ignored` counts them. `ally teleport <index> trigger` moves an allied unit into the nearest one. Its own feature ("Ally mission triggers"), so a game update that breaks it leaves allied units available.
+- **Side:** allied units stay on layer 6, so enemies target them like the player; perception and fire use Enemy (9) as target and Default | Enemy as sight blockers.
+
+### Driver and orders
+`AlliedUnit` writes `MoveVector` with `ControllerInput = true` in `FixedUpdate`, assigns its own aim transform to every `P_TurretHandler.Target`, `P_MoveController.Target` and `P_WalkerMoveController._mouseTarget`, perceives by `OverlapCircleAll` on layer 9 with a line-of-sight ray, fires through `PlayerWeaponHandler.Shoot` when a weapon faces the target within the fire cone, and paths with `ABPath.Construct` + `AstarPath.StartPath`.
+- **Follow:** keep within the follow distance of the leader, firing on enemies in reach.
+- **Engage:** close in on the nearest enemy within the engage search radius until it is visible within the standoff; follow while there is none.
+- **Hold:** stay where the order was given, still firing.
+*(in game, Canyon Cargo: walker, tank and wheeled allies kept formation behind a teleported player, engaged on order and destroyed an MX-SP-14 Barrier with the player's HUD ammo untouched, and held position while the player moved away.)*
+
+### Death
+On `HealthHandler.OnDeath` the unit invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla effects), stops, disables its weapons and its layer-6 colliders so enemies stop targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the unit. *(in game: the player's HP, HUD and mission flow were unaffected.)*
+
+### Debug command
+`ally spawn [vehicle] | status | order <follow|engage|hold> [index] | damage <amount> [index] | toggle <index> | listeners | input-test [frames] | teleport <index> (<dx> <dy> | trigger) | player-warp (<dx> <dy> | enemy [distance]) | despawn`. `spawn` copies the player's loadout (on another chassis if named); `toggle` disables or enables a unit; `listeners` shows the player-event handler counts and any handler still subscribed per unit; `input-test` raises the player's move and shoot input.
+
+## Game mode: squads
+- **Squad (Core):** `Squad` holds the units the outfit fields as lancemates beside the selected unit, at most `Squad.MaxLancemates` (3). `Squad.Refusal` says why a unit can't deploy (no such unit, the selected unit, in work); `Deployable(company)` lists those that can now. The game mode keeps the squad in memory per outfit (`SquadDeployment.Squad`); it isn't saved. `merc squad [add <unit-id> | remove <unit-id> | clear]` sets it.
+- **Deployment:** `SquadDeployment` builds each deployable lancemate's runtime loadout from its unit instance (`UnitLoadouts.Build`) and spawns it beside the player once both the player's vehicle has spawned and the mission scene is loaded, in merc mode only. `SquadDeployment.LancemateDeployed(unit, ally)` is raised for each: per-section damage attaches there with the unit's own section state.
+- **Report:** the game mode records each lancemate's `AllyStatus` on damage and destruction and, when the mission is left (before the contract settles) or another scene replaces it, publishes a `SquadReport` (per lancemate: unit id, destroyed, health and armor left as fractions) through `SquadDeployment.Reported` and `LastReport`. The debrief consumes it; nothing is applied to the company yet.
+
+## Pilots
+`Pilot { Name, Skills (gunnery → aim error/spread, piloting → speed/turn, tactics → AI aggression/retreat), Injuries, XP, Wage }`, driving an `IAllyBehaviour`. Injuries come from core/cockpit section hits and totaling, with a death chance on totaled units.
+
+## Enemy-side player units
+Player-type enemies use the same spawner and driver with hitboxes moved to layer 9, perception on layer 6, and the weapons' projectiles moved to the enemy side (player projectiles use layer 7); they plug into kill rewards and salvage ([08](08-salvage.md)). The side flip of [13](13-pilotable-enemy-chassis.md) (layers, serialized masks, projectile templates) does the move in one pass. Needs its own check.
 
 ## Open issues and risks
-- **Re-enables resubscribe.** The sweep runs once; any later `OnEnable` (a weapon object reactivated, the vehicle toggled) subscribes to the player's input again. Production needs Harmony postfixes on the `OnEnable` of the subscribing types that unsubscribe for lancemates, or a re-sweep after activation changes. `P_WalkerMoveController` declares its own `OnDisable`, hiding `P_MoveController.OnDisable`, so a disabled walker never leaves `OnMove`.
-- **Mission triggers:** `CollisionTrigger` raises `OnPlayerEnter` for any collider the physics matrix lets through, so a lancemate may trip "reach location" or extraction triggers. Not checked.
-- **Kill credit:** the kill feed ("… Destroyed") reports lancemate kills like player kills; check reward and statistics hooks when contracts count kills.
-- **Visuals:** tank and wheeled lancemates show a white direction marker; hide it. Lancemates keep their headlights.
-- **Chassis swaps** copy weapons by mount index without checking mount size or type; the real loadout comes from the unit instance.
-- **Pathing:** the spike paths on the default graph; enemies pick graphs by size (`AI_AStarPathfinding._mainGraphIndex/_backupGraphIndex`). Fast wheeled units overshoot waypoints.
+- **Orders in play:** orders are given through the API and the `ally` command; the player has no in-game control for them yet.
+- **Chassis swaps** in `ally spawn` copy weapons by mount index without checking mount size or type; the game mode's lancemates use their own unit's loadout.
+- **Pathing:** paths use the default graph; enemies pick graphs by size (`AI_AStarPathfinding._mainGraphIndex/_backupGraphIndex`). Fast wheeled units overshoot waypoints and take collision damage when they hit terrain.
 - **Fire control** bypasses salvo order and the hold grace of dynamic fire rate; beam weapons and supports (abilities) are untested under AI.
-- Friendly fire between lancemates and the player was not observed but not tested deliberately.
+- **Section damage on allies:** `InternalComponent.OnComponentDamaged` feeds the player's combat log for any unit, so once sections attach to allies their component damage shows there too.
+- Lancemates keep their headlights. Friendly fire between allied units and the player was not observed but not tested deliberately.

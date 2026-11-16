@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Allies;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Saves;
+using MercHavoc.Core.Squads;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Units;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+
+namespace MercHavoc.Plugin.Squads;
+
+/// <summary>
+///     Fields the active outfit's squad: once the player's vehicle has spawned in a mission scene (the game raises the
+///     spawn and the mission scene's load in either order), each lancemate that can deploy
+///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout, following the player.
+///     How the lancemates came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when
+///     the mission is left, before the contract settles, or when another scene replaces it. The squad is kept in memory
+///     for the outfit being played.
+/// </summary>
+[Feature(FeatureName)]
+[RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
+[RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
+[RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnExitMission))]
+internal static class SquadDeployment
+{
+    /// <summary>The self-check feature of lancemates.</summary>
+    public const string FeatureName = "Lancemates";
+
+    // The game's loading scene, shown between leaving one scene and loading the next.
+    private const string LoadingScene = "LoadingScene";
+
+    private static readonly List<Lancemate> Lancemates = [];
+    private static ILogger _logger = null!;
+    private static Squad _squad = new();
+    private static SlotId? _squadSlot;
+    private static bool _inMission;
+    private static GameObject? _player;
+    private static bool _deployed;
+
+    /// <summary>True if lancemates can deploy: this feature and allied units are available.</summary>
+    public static bool IsAvailable => Features.IsEnabled(typeof(SquadDeployment)) && AlliedUnits.IsAvailable;
+
+    /// <summary>The squad of the outfit being played; each outfit starts with an empty one.</summary>
+    public static Squad Squad
+    {
+        get
+        {
+            var slot = ActiveOutfit.SlotId;
+            if (slot != _squadSlot)
+            {
+                _squadSlot = slot;
+                _squad = new Squad();
+            }
+
+            return _squad;
+        }
+    }
+
+    /// <summary>The lancemates deployed in the current mission: the unit and its allied unit.</summary>
+    public static IEnumerable<(int UnitId, AlliedUnit Ally)> Deployed =>
+        Lancemates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
+
+    /// <summary>The report of the last mission with lancemates, or null.</summary>
+    public static SquadReport? LastReport { get; private set; }
+
+    /// <summary>
+    ///     Raised when a lancemate has spawned: the place to attach the unit's own state, such as its section damage, to
+    ///     the allied unit.
+    /// </summary>
+    public static event Action<UnitInstance, AlliedUnit>? LancemateDeployed;
+
+    /// <summary>Raised with how the lancemates came out of a mission, once it is left or replaced.</summary>
+    public static event Action<SquadReport>? Reported;
+
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        if (!IsAvailable)
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; no lancemates deploy");
+            return;
+        }
+
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        SceneLoadManager.OnMissionSceneLoaded += () =>
+        {
+            _inMission = true;
+            DeploySafely();
+        };
+        SceneLoadManager.OnExitMission += () => Report("the mission was left");
+        P_VehicleSpawner.OnPlayerSpawned += player =>
+        {
+            _player = player;
+            DeploySafely();
+        };
+        AlliedUnits.Damaged += Record;
+        AlliedUnits.Destroyed += OnDestroyed;
+        DebugState.Register("squad", Describe);
+    }
+
+    private static void DeploySafely()
+    {
+        if (_deployed || !_inMission || _player == null)
+            return;
+        _deployed = true;
+        try
+        {
+            Deploy(_player);
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not deploy the squad's lancemates", e);
+        }
+    }
+
+    private static void Deploy(GameObject player)
+    {
+        var company = ActiveOutfit.Company;
+        if (!MercMode.State.IsActive || company == null || company.HasEnded)
+            return;
+        var units = Squad.Deployable(company);
+        if (units.Count == 0)
+            return;
+
+        var items = Resources.FindObjectsOfTypeAll<ItemData>();
+        foreach (var unit in units)
+        {
+            var vehicle = items.OfType<VehicleItemData>().FirstOrDefault(v => v.UnlockGuid == unit.Chassis && v.ItemPrefab != null);
+            if (vehicle == null)
+            {
+                _logger.Warn($"Lancemate {unit} has chassis '{unit.Chassis}', which the game doesn't have; it stays behind");
+                continue;
+            }
+
+            try
+            {
+                var loadout = UnitLoadouts.Build(vehicle, unit.Loadout, items);
+                loadout.name = $"MercHavoc lancemate {unit}";
+                var ally = AlliedUnits.Spawn(loadout, AlliedUnits.FreeSpotNear(player.transform.position), player.transform,
+                    $"MercHavoc lancemate {unit} ({vehicle.ItemName})");
+                Lancemates.Add(new Lancemate(unit.Id, ally));
+                _logger.Info($"Deployed lancemate {unit}");
+                Raise(() => LancemateDeployed?.Invoke(unit, ally), "lancemate deployed");
+            }
+            catch (Exception e)
+            {
+                _logger.Error($"Could not deploy lancemate {unit}", e);
+            }
+        }
+    }
+
+    private static void OnDestroyed(AlliedUnit ally)
+    {
+        Record(ally);
+        if (Lancemates.FirstOrDefault(l => l.Ally == ally) is { } lancemate)
+            _logger.Info($"Lancemate #{lancemate.UnitId} was destroyed");
+    }
+
+    private static void Record(AlliedUnit ally) => Lancemates.FirstOrDefault(l => l.Ally == ally)?.Record();
+
+    // A single-mode scene load other than the loading scene ends the mission scene, with or without the mission exit.
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single || scene.name == LoadingScene)
+            return;
+        _inMission = false;
+        _player = null;
+        _deployed = false;
+        Report($"scene '{scene.name}' was loaded");
+    }
+
+    private static void Report(string why)
+    {
+        if (Lancemates.Count == 0)
+            return;
+
+        foreach (var lancemate in Lancemates)
+            lancemate.Record();
+        var report = new SquadReport(Lancemates.Select(l => l.Outcome).ToList());
+        Lancemates.Clear();
+        LastReport = report;
+        _logger.Info($"Squad report ({why}): {Describe(report)}");
+        Raise(() => Reported?.Invoke(report), "squad report");
+    }
+
+    private static void Raise(Action raise, string what)
+    {
+        try
+        {
+            raise();
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"A {what} handler failed", e);
+        }
+    }
+
+    /// <summary>A report as a line: each lancemate destroyed, or its health and armor left.</summary>
+    internal static string Describe(SquadReport report) =>
+        string.Join("; ", report.Lancemates.Select(o =>
+            $"#{o.UnitId} {(o.Destroyed ? "destroyed" : $"health {o.Health:0%}, armor {o.Armor:0%}")}"));
+
+    private static string Describe()
+    {
+        var squad = ActiveOutfit.Company == null ? "no outfit" : $"lancemates [{string.Join(", ", Squad.Lancemates.Select(id => $"#{id}"))}]";
+        var deployed = string.Join(", ", Deployed.Select(d => $"#{d.UnitId} {d.Ally.State}"));
+        return $"{squad}; deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
+    }
+
+    // A deployed lancemate and how it stands, kept for the report once its allied unit is gone with the scene.
+    private sealed class Lancemate
+    {
+        public Lancemate(int unitId, AlliedUnit ally)
+        {
+            UnitId = unitId;
+            Ally = ally;
+            Outcome = new LancemateOutcome(unitId, false, 1, 1);
+            Record();
+        }
+
+        public int UnitId { get; }
+
+        public AlliedUnit Ally { get; }
+
+        public LancemateOutcome Outcome { get; private set; }
+
+        public void Record()
+        {
+            if (Ally == null)
+                return;
+            var status = Ally.Status;
+            Outcome = new LancemateOutcome(UnitId, status.Destroyed, status.HealthFraction, status.ArmorFraction);
+        }
+    }
+}
