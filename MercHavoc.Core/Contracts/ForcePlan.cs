@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -27,20 +26,13 @@ public sealed record ForcePlan(ForceMode Mode, string? Reason = null)
 
     /// <summary>
     ///     The plan for <paramref name="force" /> in a mission whose scene has <paramref name="loadedGroups" /> (the unit
-    ///     group asset names it can spawn), with <paramref name="groupScore" /> giving a group's elimination score and
-    ///     <paramref name="quota" /> the highest elimination quota among the contract's objectives (0 for none). A force with
-    ///     a group the scene lacks isn't fielded. A force that isn't ambient but can't score the quota is fielded as ambient,
-    ///     so the objective stays reachable.
+    ///     group asset names it can spawn). A force with a group the scene lacks isn't fielded.
     /// </summary>
-    public static ForcePlan For(ContractForce force, IReadOnlyCollection<string> loadedGroups, Func<string, int> groupScore, int quota)
+    public static ForcePlan For(ContractForce force, IReadOnlyCollection<string> loadedGroups)
     {
         var missing = force.GroupNames.Where(g => !loadedGroups.Contains(g)).ToList();
         if (missing.Count > 0)
             return new ForcePlan(ForceMode.MapSpawning, $"unit group(s) {string.Join(", ", missing)} not loaded on this map");
-        if (force.Ambient)
-            return new ForcePlan(ForceMode.Ambient);
-        if (force.MaxScore(groupScore) is { } score && score < quota)
-            return new ForcePlan(ForceMode.Ambient, $"elimination quota {quota} is above the force's score {score}");
-        return new ForcePlan(ForceMode.Fielded);
+        return new ForcePlan(force.Ambient ? ForceMode.Ambient : ForceMode.Fielded);
     }
 }

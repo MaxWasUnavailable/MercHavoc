@@ -76,7 +76,7 @@ public sealed class ForceFile
     private static ForceDefinition ToForce(ForceDto dto, IReadOnlyList<Lance> lances, List<string> errors)
     {
         var problems = new List<string>();
-        var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", problems)).ToList();
+        var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", true, problems)).ToList();
         var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", problems)).ToList();
         var spawns = start.Concat(reinforcements.Select(r => r.Spawn)).ToList();
         if (spawns.Count == 0)
@@ -91,7 +91,8 @@ public sealed class ForceFile
         return new ForceDefinition(dto.Id, factions.FirstOrDefault() ?? "", dto.Ambient, start, reinforcements);
     }
 
-    private static SpawnDefinition ToSpawn(SpawnDto dto, string entry, List<string> problems)
+    // A start spawn that doesn't respawn is a target unless it says otherwise; a spawn that respawns can't be one.
+    private static SpawnDefinition ToSpawn(SpawnDto dto, string entry, bool start, List<string> problems)
     {
         var count = Count(dto.Count, entry, problems);
         var at = Placement(dto.At, entry, problems);
@@ -104,12 +105,14 @@ public sealed class ForceFile
             respawn = new ForceRespawn(Times(dto.Respawn.Times, $"{entry}: respawn", problems), dto.Respawn.DelaySeconds);
         }
 
-        return new SpawnDefinition(dto.Lance, count, at, order, respawn);
+        if (dto.Target == true && respawn != null)
+            problems.Add($"{entry}: a spawn that respawns can't be a target");
+        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null));
     }
 
     private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
     {
-        var spawn = ToSpawn(dto, entry, problems);
+        var spawn = ToSpawn(dto, entry, false, problems);
         var when = Trigger(dto.When, entry, problems);
         var times = Times(dto.Times, entry, problems);
         if (times != 1 && !when.Repeats)
@@ -297,6 +300,7 @@ public sealed class ForceFile
         public string? At { get; set; }
         public string? Order { get; set; }
         public RespawnDto? Respawn { get; set; }
+        public bool? Target { get; set; }
     }
 
     private sealed class ReinforcementDto : SpawnDto

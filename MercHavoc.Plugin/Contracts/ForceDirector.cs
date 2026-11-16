@@ -18,9 +18,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     Fields the running contract's force (<see cref="Contract.Force" />) in its mission. Once the mission's scene is
 ///     loaded it decides the <see cref="ForcePlan" />: the force's unit groups are looked up by asset name among the loaded
-///     <see cref="UnitGroupData" />, and the highest elimination quota among the contract's objectives
-///     (<see cref="EliminationTarget.Quota" />) is held against the score the force can field
-///     (<see cref="EliminationScoringHandler" /> in the groups' prefabs). While the plan replaces the map's spawning
+///     <see cref="UnitGroupData" />. While the plan replaces the map's spawning
 ///     (<see cref="ReplacesMapSpawning" />), <see cref="Patches.AICommandSectorPatch" /> and
 ///     <see cref="Patches.AICommandWavesPatch" /> switch the game's budget spawning and waves off.
 /// </summary>
@@ -38,6 +36,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///         A copy is destroyed once none of its groups has a living <see cref="CoreComponent" />; its respawn, if it has one,
 ///         comes after the delay while the mission is played. <see cref="Spawn" /> fields further copies, for reinforcements.
 ///     </para>
+///     <para>
+///         The units of copies of target spawns (<see cref="ForceSpawn.Target" />) are tracked as <see cref="Targets" /> from
+///         when they are fielded; one whose <see cref="CoreComponent" /> dies counts as destroyed.
+///     </para>
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(AICommand), nameof(AICommand._sectors))]
@@ -50,9 +52,6 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(UnitGroup), nameof(UnitGroup.UnitGroupType))]
 [RequiresMember(typeof(UnitGroupData), nameof(UnitGroupData.Prefab))]
 [RequiresMember(typeof(UnitGroupData), nameof(UnitGroupData.UnitCost))]
-[RequiresMember(typeof(EliminationTarget), nameof(EliminationTarget.Quota))]
-[RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._scoreAmount))]
-[RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._callOnDisable))]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._exitObject))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
@@ -78,12 +77,23 @@ internal sealed class ForceDirector : MonoBehaviour
     /// <summary>True while the running contract's force replaces the map's own spawning in its loaded mission scene.</summary>
     public static bool ReplacesMapSpawning => _field?.PlanInScene() is { ReplacesMapSpawning: true };
 
+    /// <summary>
+    ///     The target units of the running contract's force, which its elimination objectives count
+    ///     (<see cref="Patches.EliminationTargetPatch" />), while the force is fielded and has targets that aren't given up
+    ///     (<see cref="ForceTargets.GivenUp" />); null otherwise, when elimination counts the game's score.
+    /// </summary>
+    public static ForceTargets? Targets =>
+        _field is { Force.HasTargets: true, Targets.GivenUp: false } running && running.PlanInScene() is { Mode: not ForceMode.MapSpawning }
+            ? running.Targets
+            : null;
+
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
         if (!Features.IsEnabled(typeof(ForceDirector)))
             logger.Warn($"Feature '{FeatureName}' is disabled; contracts with a force field the map's own spawning");
         DebugState.Register("contract-force", () => _field?.Summary() ?? "none");
+        DebugState.Register("contract-force-targets", () => _field?.TargetStatus() ?? "none");
 
         var host = new GameObject("MercHavoc.ForceDirector") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
@@ -180,6 +190,7 @@ internal sealed class ForceDirector : MonoBehaviour
                 return;
             _nextCheck = Time.time + CheckInterval;
             _field.CheckCopies();
+            _field.CheckTargets();
         }
         catch (Exception e)
         {
@@ -193,12 +204,14 @@ internal sealed class ForceDirector : MonoBehaviour
         private readonly Dictionary<int, List<GameObject>> _groups = new();
         private readonly Dictionary<int, int> _load = new();
         private readonly HashSet<string> _warned = [];
+        private readonly Dictionary<int, CoreComponent> _targetUnits = new();
         private Dictionary<string, UnitGroupData> _data = new();
         private ForcePlan? _plan;
         private float? _playingSince;
 
         public ContractForce Force { get; } = force;
         public ForceRoster Roster { get; } = new(force);
+        public ForceTargets Targets { get; } = new();
         public bool Started { get; private set; }
         public int SpawnedGroups { get; private set; }
         public int RefusedSpawns { get; set; }
@@ -213,7 +226,7 @@ internal sealed class ForceDirector : MonoBehaviour
             try
             {
                 _data = LoadedGroups();
-                _plan = ForcePlan.For(Force, _data.Keys, name => Score(_data[name]), Quota());
+                _plan = ForcePlan.For(Force, _data.Keys);
             }
             catch (Exception e)
             {
@@ -240,13 +253,15 @@ internal sealed class ForceDirector : MonoBehaviour
             {
                 _logger.Warn($"Force '{Force.Id}': the mission has no AI command; nothing is fielded");
                 Started = true;
+                CheckStartTargets();
                 return;
             }
 
             Started = true;
             var copies = Roster.Start();
             var groups = copies.Sum(SpawnCopy);
-            _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} lance(s), {groups} group(s)");
+            _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} lance(s), {groups} group(s); {TargetStatus()}");
+            CheckStartTargets();
         }
 
         public void CheckCopies()
@@ -280,6 +295,7 @@ internal sealed class ForceDirector : MonoBehaviour
             }
 
             _groups[copy.Id] = spawned;
+            TrackTargets(copy, spawned);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
             _logger.Info($"Force '{Force.Id}': spawned lance '{copy.Spawn.Lance}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
@@ -324,6 +340,7 @@ internal sealed class ForceDirector : MonoBehaviour
                 $"Armed: {Roster.Armed}; groups in the scene: {ours.Count(Alive)} of the force alive, {others} other(s) alive; " +
                 $"enemy units alive: {enemies}, {Units().Count} of the force; mission time {Time.timeSinceLevelLoad:0}s"
             };
+            lines.Add(TargetStatus());
             lines.AddRange(Roster.Alive.Select(c =>
                 $"  #{c.Id} '{c.Spawn.Lance}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Lance}' respawns at {p.At:0}s"));
@@ -340,19 +357,40 @@ internal sealed class ForceDirector : MonoBehaviour
         private static IEnumerable<CoreComponent> LivingCores(GameObject group) =>
             group.GetComponentsInChildren<CoreComponent>().Where(c => !c._onDeathInvoked);
 
-        private static int Score(UnitGroupData data) =>
-            data.Prefab == null ? 0 : data.Prefab.GetComponentsInChildren<EliminationScoringHandler>(true).Sum(h => h._callOnDisable ? h._scoreAmount : 0);
-
-        private int Quota()
+        // Counts the units of a fielded copy as targets if its spawn is one.
+        private void TrackTargets(ForceCopy copy, IEnumerable<GameObject> groups)
         {
-            var ids = contract.Objectives.Select(o => o.Id).ToHashSet();
-            return ContractRun.Objectives().Where(o => ids.Contains(o.MissionObjectiveData.name))
-                .SelectMany(o => (o.Targets ?? []).OfType<EliminationTarget>().Concat(o.GetComponentsInChildren<EliminationTarget>(true)))
-                .Where(t => t != null)
-                .Select(t => t.Quota)
-                .DefaultIfEmpty(0)
-                .Max();
+            if (!copy.Spawn.Target)
+                return;
+            var units = groups.SelectMany(LivingCores).ToList();
+            foreach (var unit in units)
+                _targetUnits[unit.GetInstanceID()] = unit;
+            Targets.Fielded(copy, units.Select(u => u.GetInstanceID()));
         }
+
+        // Counts the target units destroyed since the last check.
+        public void CheckTargets()
+        {
+            foreach (var id in _targetUnits.Where(u => u.Value == null || u.Value._onDeathInvoked).Select(u => u.Key).ToList())
+            {
+                _targetUnits.Remove(id);
+                if (Targets.Destroy(id))
+                    _logger.Info($"Force '{Force.Id}': target {Targets.Destroyed}/{Targets.Total} destroyed" +
+                                 (Targets.Eliminated ? "; every target is destroyed" : ""));
+            }
+        }
+
+        // Gives the targets up when the start has targets but none was fielded, so elimination stays reachable.
+        private void CheckStartTargets()
+        {
+            if (Targets.StartFielded(Force.Start))
+                _logger.Warn($"Force '{Force.Id}': none of its start targets was fielded; elimination objectives count the game's score");
+        }
+
+        public string TargetStatus() =>
+            !Force.HasTargets ? "Targets: none; elimination objectives count the game's score"
+            : Targets.GivenUp ? "Targets: none fielded; elimination objectives count the game's score"
+            : $"Targets: {Targets.Destroyed}/{Targets.Total} destroyed";
 
         private static Transform? Player()
         {

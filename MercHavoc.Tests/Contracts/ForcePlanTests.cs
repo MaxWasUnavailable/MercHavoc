@@ -8,24 +8,6 @@ public class ForcePlanTests
 {
     private static readonly IReadOnlyCollection<string> Loaded = ["Haven_Defense_Constable", "Haven_Reinforcement_Peacekeeper"];
 
-    private static int Score(string group) => group == "Haven_Defense_Constable" ? 3 : 5;
-
-    [Test]
-    public void MaxScore_CountsEveryCopyAndLifeTheForceCanField()
-    {
-        var force = ForceFixtures.Force(times: 2, respawn: new ForceRespawn(1, 30));
-
-        // Start: 2 copies x 2 lives x 3; reinforcement: 2 times x 2 copies x 3.
-        force.MaxScore(Score).Should().Be(24);
-    }
-
-    [Test]
-    public void MaxScore_NullWhenTheForceIsntFinite()
-    {
-        ForceFixtures.Force(times: null).MaxScore(Score).Should().BeNull();
-        ForceFixtures.Force(ambient: true).MaxScore(Score).Should().BeNull();
-    }
-
     [Test]
     public void GroupNames_ListsEachGroupOnce()
     {
@@ -41,7 +23,7 @@ public class ForcePlanTests
     [Test]
     public void For_FieldsAFiniteForceInsteadOfTheMapsSpawning()
     {
-        var plan = ForcePlan.For(ForceFixtures.Force(), Loaded, Score, quota: 12);
+        var plan = ForcePlan.For(ForceFixtures.Force(), Loaded);
 
         plan.Mode.Should().Be(ForceMode.Fielded);
         plan.ReplacesMapSpawning.Should().BeTrue();
@@ -51,7 +33,7 @@ public class ForcePlanTests
     [Test]
     public void For_KeepsTheMapsSpawningForAnAmbientForce()
     {
-        var plan = ForcePlan.For(ForceFixtures.Force(ambient: true), Loaded, Score, quota: 0);
+        var plan = ForcePlan.For(ForceFixtures.Force(ambient: true), Loaded);
 
         plan.Mode.Should().Be(ForceMode.Ambient);
         plan.ReplacesMapSpawning.Should().BeFalse();
@@ -60,18 +42,9 @@ public class ForcePlanTests
     [Test]
     public void For_FallsBackToTheMapsSpawningWhenAGroupIsntLoaded()
     {
-        var plan = ForcePlan.For(ForceFixtures.Force(), ["Haven_Reinforcement_Peacekeeper"], Score, quota: 0);
+        var plan = ForcePlan.For(ForceFixtures.Force(), ["Haven_Reinforcement_Peacekeeper"]);
 
         plan.Mode.Should().Be(ForceMode.MapSpawning);
         plan.Reason.Should().Contain("Haven_Defense_Constable");
-    }
-
-    [Test]
-    public void For_TurnsAmbientWhenAnEliminationQuotaIsAboveWhatTheForceCanScore()
-    {
-        var plan = ForcePlan.For(ForceFixtures.Force(), Loaded, Score, quota: 13);
-
-        plan.Mode.Should().Be(ForceMode.Ambient);
-        plan.Reason.Should().Contain("13").And.Contain("12");
     }
 }

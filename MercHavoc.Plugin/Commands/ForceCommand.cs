@@ -23,12 +23,12 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] | kill | {AttachUsage} | detach <n>";
+    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] | kill [units] | {AttachUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's unit groups against the loaded scene, fields copies " +
-        "of a lance through the force director, destroys the force's units through their essential components, or gives a " +
-        "board contract a force (merc mode only).";
+        "of a lance through the force director, destroys the force's units (all, or a number) through their essential " +
+        "components, or gives a board contract a force (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -46,7 +46,7 @@ internal sealed class ForceCommand : ICommand
                 case "spawn":
                     return Spawn(args);
                 case "kill":
-                    return Kill();
+                    return Kill(args.Count > 1 ? Number(args[1]) : int.MaxValue);
                 case "attach":
                     return Attach(args);
                 case "detach":
@@ -89,10 +89,10 @@ internal sealed class ForceCommand : ICommand
         return $"Fielded {count} cop{(count == 1 ? "y" : "ies")} of lance '{lance.Id}': {groups} group(s)";
     }
 
-    // Destroys the essential components of the force's units, so they die through the game's own core flow.
-    private static string Kill()
+    // Destroys the essential components of up to count of the force's units, so they die through the game's own core flow.
+    private static string Kill(int count)
     {
-        var units = ForceDirector.Units();
+        var units = ForceDirector.Units().Take(count).ToList();
         foreach (var component in units.SelectMany(core => core._essentialComponents).Where(c => c != null && !c.IsDestroyed))
             component.DestroyComponent();
         return $"Destroyed {units.Count} unit(s) of the force";
@@ -107,7 +107,7 @@ internal sealed class ForceCommand : ICommand
         var force = args[2].ToLowerInvariant() is "lance" or "group" ? LanceForce(args) : ContentForce(args[2], contract);
 
         var attached = OutfitContracts.AttachForce(index, force);
-        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x '{s.Lance}'{(s.Respawn is { } r ? $" respawn {r.Times?.ToString() ?? "forever"} after {r.DelaySeconds:0.#}s" : "")}"));
+        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x '{s.Lance}'{(s.Target ? " (target)" : "")}{(s.Respawn is { } r ? $" respawn {r.Times?.ToString() ?? "forever"} after {r.DelaySeconds:0.#}s" : "")}"));
         return $"Contract '{attached.Name}' ({attached.Map}) fields force '{force.Id}': start {(start == "" ? "none" : start)}, " +
                $"{force.Reinforcements.Count} reinforcement(s), finite {force.IsFinite}";
     }
@@ -139,7 +139,7 @@ internal sealed class ForceCommand : ICommand
         }
 
         return new ContractForce($"lance-{lance.Id}", lance.Faction, false,
-            [new ForceSpawn(lance.Id, lance.Groups, count, ForcePlacement.Sectors, ForceOrder.Defend, respawn)], []);
+            [new ForceSpawn(lance.Id, lance.Groups, count, ForcePlacement.Sectors, ForceOrder.Defend, respawn, respawn == null)], []);
     }
 
     private static ForceContent Content() =>

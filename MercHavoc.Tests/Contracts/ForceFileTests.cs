@@ -17,7 +17,7 @@ public class ForceFileTests
         var garrison = content.Force("haven-garrison")!;
         garrison.Should().BeEquivalentTo(new { Faction = "haven", Ambient = false });
         garrison.Start.Should().ContainSingle().Which.Should().BeEquivalentTo(new SpawnDefinition(
-            "haven-patrol", new IntRange(1, 4), ForcePlacement.Sectors, ForceOrder.Defend, null));
+            "haven-patrol", new IntRange(1, 4), ForcePlacement.Sectors, ForceOrder.Defend, null, Target: true));
         garrison.Reinforcements[0].Should().BeEquivalentTo(new ReinforcementDefinition(
             new SpawnDefinition("haven-heavy", new IntRange(1, 1), new ForcePlacement(ForcePlacementKind.NearObjective, "Obj_Radar"), ForceOrder.Hunt, null),
             new ForceTrigger(ForceTriggerKind.ObjectiveCompleted, Objective: "Obj_Radar"), 1, 0, "Heavy unit inbound."));
@@ -43,7 +43,40 @@ public class ForceFileTests
         file.Errors.Should().Contain(e => e.StartsWith(error));
     }
 
-    [TestCase("\"haven-garrison\", \"industrial-waves\"", "\"haven-guard\", \"industrial-waves\"", "template 'gateway-raid': unknown force 'haven-guard'")]
+    [Test]
+    public void Parse_MakesStartSpawnsThatDontRespawnTargetsByDefault()
+    {
+        var content = ForceFixtures.Content();
+
+        content.Force("haven-garrison")!.Start[0].Target.Should().BeTrue();
+        content.Force("haven-garrison")!.Reinforcements.Should().OnlyContain(r => !r.Spawn.Target);
+        content.Force("industrial-waves")!.Start[0].Target.Should().BeFalse();
+    }
+
+    [Test]
+    public void Parse_ReadsTheTargetFlag()
+    {
+        var json = ForceFixtures.Json
+            .Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 1, \"max\": 4 }, \"target\": false")
+            .Replace("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"target\": true");
+
+        var garrison = ForceFixtures.Parse(json).Content!.Force("haven-garrison")!;
+
+        garrison.Start[0].Target.Should().BeFalse();
+        garrison.Reinforcements[1].Spawn.Target.Should().BeTrue();
+    }
+
+    [Test]
+    public void Parse_AcceptsARespawningSpawnThatIsntATarget()
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }",
+            "\"count\": { \"min\": 1, \"max\": 4 }, \"target\": false, \"respawn\": { \"times\": 2, \"delaySeconds\": 30 }"));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Force("haven-garrison")!.Start[0].Target.Should().BeFalse();
+    }
+
+    [TestCase("\"haven-garrison\", \"industrial-waves\"","\"haven-guard\", \"industrial-waves\"", "template 'gateway-raid': unknown force 'haven-guard'")]
     [TestCase("\"basePay\": 2000", "\"basePay\": 2000, \"forces\": [\"haven-garrison\"]",
         "template 'town-sweep': force 'haven-garrison' fields faction 'haven', which isn't one of its targets")]
     [TestCase("\"basePay\": 2000", "\"basePay\": 2000, \"forces\": [\"haven-garrison\"]",
@@ -66,6 +99,8 @@ public class ForceFileTests
     [TestCase("\"order\": \"hunt\"", "\"order\": \"hunt\", \"respawn\": { \"delaySeconds\": -1 }", "respawn.delaySeconds can't be negative")]
     [TestCase("{ \"afterSeconds\": 120 }", "{ \"everySeconds\": 0 }", "when everySeconds has an invalid value")]
     [TestCase("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 3, \"max\": 2 }", "count must be at least 1")]
+    [TestCase("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 1, \"max\": 4 }, \"target\": true, \"respawn\": { \"delaySeconds\": 30 }",
+        "start 1: a spawn that respawns can't be a target")]
     public void Parse_ChecksSpawnsAndTriggers(string from, string to, string error)
     {
         var file = ForceFixtures.Parse(ForceFixtures.Json.Replace(from, to));

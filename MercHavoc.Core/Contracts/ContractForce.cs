@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
@@ -86,13 +85,18 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 /// <param name="At">Where they enter the map.</param>
 /// <param name="Order">What they do.</param>
 /// <param name="Respawn">Spawning them again once destroyed, or null for never.</param>
+/// <param name="Target">
+///     True when its units are targets: the contract's elimination objectives count them (<see cref="ForceTargets" />). A
+///     spawn that respawns is never a target.
+/// </param>
 public sealed record ForceSpawn(
     string Lance,
     IReadOnlyList<string> Groups,
     int Count,
     ForcePlacement At,
     ForceOrder Order,
-    ForceRespawn? Respawn = null)
+    ForceRespawn? Respawn = null,
+    bool Target = false)
 {
     /// <summary>True when it respawns without end.</summary>
     [JsonIgnore]
@@ -143,15 +147,7 @@ public sealed record ContractForce(
     public IReadOnlyList<string> GroupNames =>
         Start.Concat(Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Distinct().ToList();
 
-    /// <summary>
-    ///     The score the force's units are worth if every copy, life and reinforcement is fielded, with
-    ///     <paramref name="groupScore" /> giving a unit group's score; null when it isn't <see cref="IsFinite" />.
-    /// </summary>
-    public int? MaxScore(Func<string, int> groupScore)
-    {
-        if (!IsFinite)
-            return null;
-        int Score(ForceSpawn spawn) => spawn.Count * (1 + (spawn.Respawn?.Times ?? 0)) * spawn.Groups.Sum(groupScore);
-        return Start.Sum(Score) + Reinforcements.Sum(r => r.Times!.Value * Score(r.Spawn));
-    }
+    /// <summary>True when a start spawn or reinforcement is a target (<see cref="ForceSpawn.Target" />).</summary>
+    [JsonIgnore]
+    public bool HasTargets => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.Target);
 }

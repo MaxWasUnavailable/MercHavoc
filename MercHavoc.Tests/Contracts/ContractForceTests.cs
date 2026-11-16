@@ -79,6 +79,27 @@ public class ContractForceTests
     }
 
     [Test]
+    public void Resolve_KeepsWhichSpawnsAreTargets()
+    {
+        var content = ForceFixtures.Content();
+
+        var force = content.Resolve(content.Force("haven-garrison")!, 5, ["Obj_Radar"], new SeededRandom(1))!;
+
+        force.Start.Single().Target.Should().BeTrue();
+        force.Reinforcements.Should().OnlyContain(r => !r.Spawn.Target);
+    }
+
+    [Test]
+    public void HasTargets_WhenAStartSpawnOrReinforcementIsATarget()
+    {
+        ForceFixtures.Force().HasTargets.Should().BeFalse();
+        (ForceFixtures.Force() with { Start = [ForceFixtures.Spawn() with { Target = true }] }).HasTargets.Should().BeTrue();
+        var reinforcement = ForceFixtures.Force().Reinforcements[0];
+        (ForceFixtures.Force() with { Reinforcements = [reinforcement with { Spawn = reinforcement.Spawn with { Target = true } }] })
+            .HasTargets.Should().BeTrue();
+    }
+
+    [Test]
     public void Resolve_GivesNoForceWhenNothingIsLeftToSpawn()
     {
         var content = ForceFixtures.Content();
