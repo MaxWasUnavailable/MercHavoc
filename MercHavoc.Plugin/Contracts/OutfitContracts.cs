@@ -24,7 +24,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="OutfitDebrief.Resolve" />), then the ledger entry referencing the contract
 ///         (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game menu loads,
 ///         they are reconciled with the company: a settled contract the company lacks is applied without a debrief, and a contract still accepted with no mission running (the game closed during its mission, or its
-///         settlement failed) is settled as a withdrawal.
+///         settlement failed) is settled as abandoned.
 ///     </para>
 ///     <para>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</para>
 /// </remarks>
@@ -84,7 +84,7 @@ internal static class OutfitContracts
         {
             if (book.Accepted != null)
             {
-                _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as a withdrawal");
+                _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as abandoned");
                 Settle(new MissionReport(ContractEnding.Withdrawn, 0), MissionOutcome.Unknown);
             }
             else if (book.ApplyLastTo(company, upkeep) is { } days)

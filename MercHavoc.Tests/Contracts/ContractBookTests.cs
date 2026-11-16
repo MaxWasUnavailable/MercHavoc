@@ -72,19 +72,23 @@ public class ContractBookTests
         company.Date.Should().Be(new CalendarDate(4));
     }
 
-    [Test]
-    public void Settle_Failure_PaysNothingAndCostsStanding()
+    [TestCase(ContractEnding.TimeLimitExpired, "failed, time ran out")]
+    [TestCase(ContractEnding.Withdrawn, "abandoned")]
+    public void Settle_Failure_PaysNothingAndCostsStanding(ContractEnding ending, string outcome)
     {
         var company = ContractFixtures.Company();
         var book = BookWithAccepted(ContractFixtures.Contract(600));
 
-        var record = book.Settle(new MissionReport(ContractEnding.TimeLimitExpired, 1), company.Date);
+        var record = book.Settle(new MissionReport(ending, 1), company.Date);
         book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
 
         record.Should().BeEquivalentTo(new { Pay = 0, Bonus = 0, StandingChange = -2 });
         book.StandingWith("militia").Should().Be(-2);
         company.Funds.Should().Be(10000);
-        company.Ledger.Entries.Last().Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Contract, Amount = 0, Reference = "c-1" });
+        company.Ledger.Entries.Last().Should().BeEquivalentTo(new
+        {
+            Kind = LedgerEntryKind.Contract, Amount = 0, Reference = "c-1", Description = $"Contract 'Gateway raid' for Planetary Militia: {outcome}"
+        });
         company.Date.Should().Be(new CalendarDate(4));
     }
 

@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hub tab holds the outfit's Timeline, Ledger (with standing per employer and recently settled contracts) and Market as sub-tabs in the game's own look.
 - Returning to base after a contract opens an after-action report over the menu that must be confirmed before anything else: salvage picks up to the share, optional repairs with the funds and next upkeep in view, and the units the picked chassis pieces assemble.
 - The Strategic Map is the contract board: regions show their contract count, maps with contracts get pins, and a region's list shows each contract's terms in the game's mission panel with an Accept button.
-- A contract's mission ends on the game's end screen with its debrief: outcome, objectives, pay, bonus and standing, each deployed unit's fate, damage and lost items, and the enemies destroyed, with one Return to Base button and the mission HUD overlays hidden.
+- A contract's mission ends on the game's end screen with its debrief: outcome, objectives, pay, bonus and standing, each deployed unit's fate, damage and lost items, and the enemies destroyed, with one Return to Base button and the mission HUD hidden. The escape menu's Exit ends on the same screen and abandons the contract.
 - Release notes for each version, opened by clicking the MercHavoc version in the menus.
 - Shared MercHavoc.Common plugin with per-feature Harmony patching and a startup self-check that disables only the features whose game members are missing.
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.

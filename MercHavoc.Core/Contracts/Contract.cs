@@ -17,7 +17,7 @@ public enum ContractEnding
     /// <summary>The outfit's unit was destroyed first.</summary>
     UnitLost,
 
-    /// <summary>The outfit left the mission before any other ending.</summary>
+    /// <summary>The outfit left the mission before any other ending: the contract is abandoned.</summary>
     Withdrawn
 }
 

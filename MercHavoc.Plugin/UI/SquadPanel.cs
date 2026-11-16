@@ -15,11 +15,12 @@ namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     The in-mission order panel of the squad, on the right edge of the screen while lancemates are deployed in merc
-///     mode, the game isn't paused and the mission hasn't ended for the player (the lancemates stand down then): each lancemate with its order, health and armor, or that it was destroyed; a
-///     button per lancemate to address orders to it alone (or to all again), and follow / engage / hold buttons. Keys
-///     (config <c>[Squad]</c>, defaults Z, X, C and V to address the next lancemate) give the same orders; the game binds
-///     none of them. The player's weapons don't fire while the mouse pointer is over the panel, or while a press that
-///     began there is held; the panel is shown only while that guard is applied.
+///     mode, the game isn't paused and the mission hasn't ended for the player (the lancemates stand down then): each
+///     lancemate with its order, health and armor, or that it was destroyed; a button per lancemate to address orders to
+///     it alone (or to all again), and follow / engage / hold buttons. Keys (config <c>[Squad]</c>, defaults Z, X, C and
+///     V to address the next lancemate) give the same orders; the game binds none of them. The player's weapons don't
+///     fire while the mouse pointer is over the panel, or while a press that began there is held; the panel is shown
+///     only while that guard is applied.
 /// </summary>
 [Feature(FeatureName)]
 internal sealed class SquadPanel : MonoBehaviour

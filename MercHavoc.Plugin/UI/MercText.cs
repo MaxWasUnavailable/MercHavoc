@@ -43,20 +43,11 @@ internal static class MercText
         _ => timelineEvent.ToString()
     };
 
-    /// <summary>"completed", "time ran out", "unit lost" and so on.</summary>
-    public static string Ending(ContractEnding ending) => ending switch
-    {
-        ContractEnding.Completed => "completed",
-        ContractEnding.TimeLimitExpired => "time ran out",
-        ContractEnding.ObjectiveFailed => "objective failed",
-        ContractEnding.UnitLost => "unit lost",
-        ContractEnding.Withdrawn => "withdrawn",
-        _ => ending.ToString()
-    };
+    /// <summary>"completed", "time ran out", "unit lost", "abandoned" and so on.</summary>
+    public static string Ending(ContractEnding ending) => EndingText.Ending(ending);
 
-    /// <summary>"completed", or "failed, " and the ending ("failed, time ran out").</summary>
-    public static string Outcome(ContractEnding ending) =>
-        ending == ContractEnding.Completed ? Ending(ending) : $"failed, {Ending(ending)}";
+    /// <summary>"completed", "abandoned", or "failed, " and the ending ("failed, time ran out").</summary>
+    public static string Outcome(ContractEnding ending) => EndingText.Outcome(ending);
 
     /// <summary>"came back", "totaled, recovered as a wreck" or "totaled and lost".</summary>
     public static string Fate(UnitFateKind fate) => fate switch

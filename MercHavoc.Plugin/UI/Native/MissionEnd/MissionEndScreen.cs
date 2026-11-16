@@ -23,9 +23,9 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 ///     settles with is shown in place of the vanilla Rewards list (<see cref="MissionDebrief" />): the pay and standing
 ///     the book would settle (<see cref="ContractBook.Preview" />) and the units' fates the debrief would resolve
 ///     (<see cref="Debriefing.Preview" />), by the same rules. The banner names the contract's outcome, the replay button
-///     is hidden so "Return to Base" is the one way out, and the HUD overlays over the screen (the paper doll, the squad
-///     panel, which hides once the lancemates stand down, and the game's "Health Critical" banner) are hidden. Without
-///     a contract running, in vanilla play or merc mode, the screen stays the game's.
+///     is hidden so "Return to Base" is the one way out, and the HUD over the screen (the game's mission HUD, the paper
+///     doll, and the squad panel, which hides once the lancemates stand down) is hidden. Without a contract running, in
+///     vanilla play or merc mode, the screen stays the game's.
 /// </summary>
 /// <remarks>
 ///     The widgets come from the templates the main game menu resolved (<see cref="NativeTemplates" />); without them,
@@ -33,7 +33,6 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(RewardPanelHandler), nameof(RewardPanelHandler._titleText))]
-[RequiresMember(typeof(HudHealthBarHandler), nameof(HudHealthBarHandler._criticalIndicator))]
 internal static class MissionEndScreen
 {
     /// <summary>The self-check feature of the mission end debrief.</summary>
@@ -41,6 +40,10 @@ internal static class MissionEndScreen
 
     private const string RootName = "MercHavoc.MissionEnd";
     private const float Padding = 16f;
+
+    // The game's mission HUD, the end screen's siblings under the HUD canvas: objectives, health and weapon bars, "Health
+    // Critical", minimap; and the comms box.
+    private static readonly string[] HudNames = ["Content", "DialoguePanel"];
 
     private static ILogger _logger = null!;
     private static string _status = "not shown";
@@ -75,7 +78,7 @@ internal static class MissionEndScreen
         if (run == null)
             return;
 
-        HideOverlays();
+        HideOverlays(panel);
         try
         {
             if (NativeTemplates.Current == null)
@@ -128,7 +131,7 @@ internal static class MissionEndScreen
     private static string Banner(ContractEnding ending) => ending switch
     {
         ContractEnding.Completed => "Contract Completed",
-        ContractEnding.Withdrawn => "Contract Withdrawn",
+        ContractEnding.Withdrawn => "Contract Abandoned",
         _ => "Contract Failed"
     };
 
@@ -172,24 +175,18 @@ internal static class MissionEndScreen
         }
     }
 
-    // The overlays drawn over the end screen: the section paper doll and the game's "Health Critical" banner, which the
-    // health bar would show again every frame; the bar no longer changes once the mission is over.
-    private static void HideOverlays()
+    // The overlays drawn over the end screen: the section paper doll and the game's mission HUD.
+    private static void HideOverlays(RewardPanelHandler panel)
     {
         SectionDamage.PaperDollHidden = true;
-        try
+        var canvas = panel.transform.parent;
+        foreach (var name in HudNames)
         {
-            foreach (var bar in Object.FindObjectsByType<HudHealthBarHandler>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (bar._criticalIndicator == null)
-                    continue;
-                bar.enabled = false;
-                bar._criticalIndicator.SetActive(false);
-            }
-        }
-        catch (Exception e)
-        {
-            _logger.Error("Could not hide the Health Critical banner on the mission end screen", e);
+            var hud = canvas == null ? null : canvas.Find(name);
+            if (hud == null || panel.transform.IsChildOf(hud))
+                _logger.Warn($"The mission end screen has no sibling '{name}' of the mission HUD; it stays visible");
+            else
+                hud.gameObject.SetActive(false);
         }
     }
 }

@@ -5,6 +5,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -128,7 +129,7 @@ internal static class SessionFlow
     /// <summary>
     ///     Refits the outfit's selected unit with what is fitted, saves the session's documents and the outfit's company
     ///     (merc mode only; vanilla saves on its own schedule),
-    ///     tears down the data managers, leaves merc mode and loads the title screen.
+    ///     tears down the data managers, leaves merc mode, forgets the native menu templates and loads the title screen.
     /// </summary>
     public static void ReturnToTitle()
     {
@@ -152,6 +153,7 @@ internal static class SessionFlow
             throw new InvalidOperationException("Merc mode could not be left; see the log.");
 
         ActiveOutfit.Stop();
+        NativeTemplates.Clear();
         var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
         _openingManagersToKeep = sceneLoadManager != null ? sceneLoadManager.transform.root.gameObject : null;
         _logger.Info($"Returning to the title screen; tore down {roots} data manager root(s)");

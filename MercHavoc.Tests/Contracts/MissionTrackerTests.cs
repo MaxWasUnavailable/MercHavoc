@@ -17,7 +17,7 @@ public class MissionTrackerTests
     }
 
     [Test]
-    public void Report_WithoutAnEndingIsAWithdrawal()
+    public void Report_WithoutAnEndingIsAbandoned()
     {
         new MissionTracker().Report(0).Ending.Should().Be(ContractEnding.Withdrawn);
     }

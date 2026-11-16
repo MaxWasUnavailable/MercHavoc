@@ -10,6 +10,7 @@ using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.UI.Native.MissionEnd;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -28,9 +29,11 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     The mission is left through <c>SceneLoadManager.OnExitMission</c> in the game's own flow. Any other scene that
 ///     replaces the mission (a direct scene load, or the mission scene reloaded in place) ends the run the same way,
-///     with the bonus objectives counted while it was played. Once the mission's end screen shows, the run is
-///     concluded (<see cref="Conclude" />): what happens in the scene afterwards (the death screen keeps the game
-///     running at half speed) no longer counts, and the contract settles with what the screen showed.
+///     with the bonus objectives counted while it was played. Leaving with no ending recorded abandons the contract.
+///     Once the mission's end screen shows (also when the escape menu's Exit abandons the mission,
+///     <see cref="MissionAbandon" />), the run is concluded (<see cref="Conclude" />): what happens in the scene
+///     afterwards (the death screen keeps the game running at half speed) no longer counts, and the contract settles
+///     with what the screen showed.
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler.OnMissionCompleted))]
@@ -66,6 +69,9 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>True once the running contract's mission is concluded (<see cref="Conclude" />) and until it is left.</summary>
     public static bool Concluded => _run?.Concluded != null;
+
+    /// <summary>True while the running contract's mission is being played and not yet concluded.</summary>
+    public static bool Playing => _run is { Started: true, Concluded: null };
 
     /// <summary>The running contract's remaining time in seconds, or null without a running time limit.</summary>
     public static float? RemainingSeconds => _run is { Deadline: { } deadline, Tracker.Ending: null } ? Math.Max(0, deadline - Time.time) : null;

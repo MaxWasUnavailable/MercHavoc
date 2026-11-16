@@ -5,7 +5,7 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="BonusObjectivesCompleted">The contract's bonus objectives that were completed.</param>
 public sealed record MissionReport(ContractEnding Ending, int BonusObjectivesCompleted);
 
-/// <summary>Records how a contract's mission ends while it runs: the first ending counts, and none means a withdrawal.</summary>
+/// <summary>Records how a contract's mission ends while it runs: the first ending counts, and none means the contract is abandoned.</summary>
 public sealed class MissionTracker
 {
     /// <summary>The first ending recorded, or null.</summary>

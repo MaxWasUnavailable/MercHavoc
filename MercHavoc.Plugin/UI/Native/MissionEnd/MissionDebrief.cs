@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 
 /// <summary>
 ///     The contract's debrief on its mission end screen, in two panes that scroll when full. Left: the contract and its
-///     employer, the outcome, each objective as the mission HUD names it (bonus ones marked) with its result, the pay with
+///     employer, the outcome, each objective as the mission HUD names it (required ones first, bonus ones marked) with its result, the pay with
 ///     the part earned by bonus objectives, the change in standing, and the enemies destroyed. Right: each deployed
 ///     unit's fate, then the hull left of a unit that came back, its damaged sections by their player-facing names, and
 ///     the items it lost.
@@ -37,7 +37,7 @@ internal static class MissionDebrief
         NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending)}.", record.Success ? null : NativeWidgets.RefusalColor);
 
         NativeWidgets.SubHeader(list, "Objectives");
-        foreach (var objective in MissionTemplates.HudObjectives(run.Contract))
+        foreach (var objective in MissionTemplates.HudObjectives(run.Contract).OrderBy(o => o.Required ? 0 : 1))
         {
             var state = run.Objectives.TryGetValue(objective.Id, out var found) ? found : MissionObjective.ObjectiveState.inactive;
             Line(list, objective.Required ? objective.Label : $"{objective.Label} (bonus)", Result(state), state switch
@@ -56,7 +56,7 @@ internal static class MissionDebrief
 
         var kills = run.Outcome.Kills;
         NativeWidgets.SubHeader(list, "Enemies destroyed");
-        NativeWidgets.Label(list, kills.Count == 0 ? "None." : $"{kills.Count}: {Counted(kills, name => name)}.", kills.Count == 0 ? NativeWidgets.MutedColor : null);
+        NativeWidgets.Label(list, kills.Count == 0 ? "None." : $"{Counted(kills, name => name)}.", kills.Count == 0 ? NativeWidgets.MutedColor : null);
     }
 
     private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)

@@ -159,8 +159,8 @@ public sealed class ContractBook
         if (company.HasEnded)
             throw new InvalidOperationException("The outfit has ended");
 
-        var result = record.Success ? "completed" : $"failed ({record.Ending})";
-        company.Ledger.Record(company.Date, LedgerEntryKind.Contract, record.Pay, $"Contract '{record.Name}' for {record.EmployerName}: {result}",
+        company.Ledger.Record(company.Date, LedgerEntryKind.Contract, record.Pay,
+            $"Contract '{record.Name}' for {record.EmployerName}: {EndingText.Outcome(record.Ending)}",
             record.ContractId);
         return company.Advance(record.Days, upkeep);
     }

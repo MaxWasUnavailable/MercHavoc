@@ -74,6 +74,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractOnlyMissions.Initialize(Log);
         ContractBoardMap.Initialize(Log);
         MissionEndScreen.Initialize(Log);
+        MissionAbandon.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
         Notices.Initialize();
