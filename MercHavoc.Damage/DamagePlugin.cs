@@ -6,6 +6,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
 using MercHavoc.Damage.Hud;
+using MercHavoc.Damage.Pictures;
 
 namespace MercHavoc.Damage;
 
@@ -30,7 +31,9 @@ public sealed class DamagePlugin : BaseUnityPlugin
 
         var failures = Patcher.ApplyPatches(typeof(DamagePlugin).Assembly, new Harmony(Guid), logger);
         CommandRegistry.RegisterAll(typeof(DamagePlugin).Assembly, logger);
-        SectionMaps.Load(logger, Path.Combine(Path.GetDirectoryName(Info.Location)!, SectionMaps.FileName));
+        var folder = Path.GetDirectoryName(Info.Location)!;
+        SectionMaps.Load(logger, Path.Combine(folder, SectionMaps.FileName));
+        SectionPictures.Load(logger, Path.Combine(folder, SectionPictures.FileName));
         SectionDamage.Initialize(logger);
         DamageRuntime.Create(paperDoll);
 

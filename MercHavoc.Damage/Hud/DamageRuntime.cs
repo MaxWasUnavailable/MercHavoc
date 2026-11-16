@@ -1,11 +1,14 @@
 using System.Linq;
+using MercHavoc.Damage.Pictures;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Damage.Hud;
 
 /// <summary>
-///     The plugin's runtime object, independent of the plugin component: draws the paper doll, keeps the HUD weapon rows
-///     of the player's destroyed sections marked, and runs the plugin's coroutines.
+///     The plugin's runtime object, independent of the plugin component: draws the paper doll and the section mask panel
+///     (closed on every scene change), keeps the HUD weapon rows of the player's destroyed sections marked, and runs the
+///     plugin's coroutines.
 /// </summary>
 internal sealed class DamageRuntime : MonoBehaviour
 {
@@ -23,6 +26,7 @@ internal sealed class DamageRuntime : MonoBehaviour
         DontDestroyOnLoad(host);
         Instance = host.AddComponent<DamageRuntime>();
         Instance._paperDoll = paperDoll;
+        SceneManager.activeSceneChanged += (_, _) => MaskOverlay.Shown = null;
     }
 
     private void Update()
@@ -44,5 +48,6 @@ internal sealed class DamageRuntime : MonoBehaviour
     {
         if (_paperDoll && !SectionDamage.PaperDollHidden && SectionDamage.Player is { } player && player.Pooled != null)
             PaperDoll.Draw(player);
+        MaskOverlay.Draw();
     }
 }

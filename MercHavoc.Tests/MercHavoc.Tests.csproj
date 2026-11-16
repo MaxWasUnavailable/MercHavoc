@@ -30,6 +30,7 @@
         <None Include="..\MercHavoc.Plugin\Content\release-notes.json" Link="Content\release-notes.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\MercHavoc.Plugin.csproj" Link="Content\MercHavoc.Plugin.csproj" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Damage\Content\sections.json" Link="Content\sections.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Damage\Content\section-pictures.json" Link="Content\section-pictures.json" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>

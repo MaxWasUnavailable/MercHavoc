@@ -1,0 +1,177 @@
+// Section masks of the chassis pictures, per chassis (the "guid" of dump-vehicles): the tile icon ("tile",
+// ItemData.Preview32) and the vehicle builder's drawing ("drawing", ItemData.PreviewOutline). "size" is the picture's
+// width and height in pixels; a picture of another size shows the schematic doll instead. Each section lists the
+// rectangles it covers as [left, top, right, bottom] fractions of the picture from its top left; the pictures face
+// right, so a walker's left arm is at the top. Whatever no section covers is the hull. Section names are those of
+// sections.json, or for an unmapped chassis those arm discovery gives; areas of different sections don't overlap.
+// The section-masks debug command shows them over the pictures.
+{
+  "schemaVersion": 1,
+  "chassis": [
+    {
+      "chassis": "98b55987-b038-4c0e-a06a-4d0fbfaa09dc", // Arachne
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [112, 80], "sections": {} }
+    },
+    {
+      "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 1, 0.37]], "arm-right": [[0, 0.63, 1, 1]] } },
+      "drawing": { "size": [32, 48], "sections": { "arm-left": [[0, 0, 1, 0.36]], "arm-right": [[0, 0.64, 1, 1]] } }
+    },
+    {
+      "chassis": "08fe4c12-a466-441e-ae4a-12b44b29a252", // Badger-M
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 1, 0.37]], "arm-right": [[0, 0.63, 1, 1]], "torso-turret": [[0.3, 0.4, 0.55, 0.6]] } },
+      "drawing": { "size": [32, 48], "sections": { "arm-left": [[0, 0, 1, 0.36]], "arm-right": [[0, 0.64, 1, 1]], "torso-turret": [[0.28, 0.4, 0.55, 0.6]] } }
+    },
+    {
+      "chassis": "5de31e57-fc45-4160-bd5b-38564cc34860", // Buster H-1
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 0.65, 0.27]], "arm-right": [[0, 0.73, 0.65, 1]] } },
+      "drawing": { "size": [76, 88], "sections": { "arm-left": [[0, 0, 0.62, 0.27]], "arm-right": [[0, 0.73, 0.62, 1]] } }
+    },
+    {
+      "chassis": "03ea8529-b17b-49df-b2e0-6b37d3a27555", // C Truck
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [64, 64], "sections": {} }
+    },
+    {
+      "chassis": "b115c8c6-15a2-48a3-88c9-e9a7ea80a689", // Conqueror HBT
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [128, 96], "sections": {} }
+    },
+    {
+      "chassis": "586a37e4-20d9-4934-a2b9-85aabbec16d1", // CS-Gunner
+      "tile": { "size": [16, 16], "sections": { "arm-left": [[0.3, 0, 0.7, 0.3]], "arm-right": [[0.35, 0.6, 1, 1]] } },
+      "drawing": { "size": [32, 32], "sections": { "arm-left": [[0.4, 0.25, 0.65, 0.42]], "arm-right": [[0.42, 0.56, 0.75, 0.75]] } }
+    },
+    {
+      "chassis": "39c5d44d-9255-4ba1-9ba3-35851d3a4c50", // Dragonder
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 0.7, 0.25]], "arm-right": [[0, 0.72, 0.7, 1]] } },
+      "drawing": { "size": [64, 64], "sections": { "arm-left": [[0, 0, 0.6, 0.27]], "arm-right": [[0, 0.72, 0.6, 1]] } }
+    },
+    {
+      "chassis": "156ee86e-7ea6-4670-b82d-40b143a1644d", // Falcon
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.3, 0.15, 0.9, 0.36]], "arm-right": [[0.3, 0.62, 0.9, 0.85]] } },
+      "drawing": { "size": [96, 80], "sections": { "arm-left": [[0.35, 0.15, 0.85, 0.38]], "arm-right": [[0.35, 0.62, 0.95, 0.78]] } }
+    },
+    {
+      "chassis": "57b173e1-de81-4c66-840e-fafe15818591", // Falcon
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 1, 0.3]], "arm-right": [[0, 0.7, 1, 1]] } },
+      "drawing": { "size": [96, 96], "sections": { "arm-left": [[0, 0, 1, 0.27]], "arm-right": [[0, 0.73, 1, 1]] } }
+    },
+    {
+      "chassis": "25a46132-d469-4434-8bb8-c8b9b3f5188b", // Fury
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [112, 64], "sections": {} }
+    },
+    {
+      "chassis": "cc98c1e3-14fd-416a-85b3-9bfc4035694e", // Goblin
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [112, 80], "sections": {} }
+    },
+    {
+      "chassis": "5657e5cd-9aa9-42cd-bab9-3f95ae569869", // HEV-E
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.3, 0, 0.75, 0.3]], "arm-right": [[0.3, 0.72, 0.75, 1]] } },
+      "drawing": { "size": [80, 80], "sections": { "arm-left": [[0.38, 0.15, 0.7, 0.36]], "arm-right": [[0.38, 0.64, 0.7, 0.85]] } }
+    },
+    {
+      "chassis": "1c5fa045-d3c0-4445-9748-bc9b03e80df8", // HT C32
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.3, 0, 0.8, 0.27]], "armmount": [[0.3, 0.73, 0.8, 1]] } },
+      "drawing": { "size": [80, 80], "sections": { "arm-left": [[0.3, 0.05, 0.75, 0.28]], "armmount": [[0.3, 0.72, 0.75, 0.95]] } }
+    },
+    {
+      "chassis": "e1add138-5d4a-49b4-8695-5f7f4219ebe5", // HT E28
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [64, 64], "sections": {} }
+    },
+    {
+      "chassis": "97c5a423-0f39-432d-9164-1aa49fafbba4", // Jackrabbit
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [96, 64], "sections": {} }
+    },
+    {
+      "chassis": "d8253f88-8e42-428d-bf52-9f1b7f305c6f", // L1A1
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [64, 80], "sections": {} }
+    },
+    {
+      "chassis": "ac027903-24b7-4a14-9841-13b272bd1ad8", // Marauder
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [128, 96], "sections": {} }
+    },
+    {
+      "chassis": "49ee721e-15fc-454b-8455-778d3f1befdf", // Mathilde
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [128, 80], "sections": {} }
+    },
+    {
+      "chassis": "4c98ab48-2cae-48eb-8f41-967a7d0d96bb", // Mathilde
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [128, 80], "sections": {} }
+    },
+    {
+      "chassis": "f6ce0c42-57a1-445d-87c9-f65c7b08d54e", // Mr. Riggs
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.3, 0, 0.85, 0.3]], "arm-right": [[0.3, 0.7, 0.85, 1]] } },
+      "drawing": { "size": [64, 96], "sections": { "arm-left": [[0.25, 0.1, 0.85, 0.33]], "arm-right": [[0.25, 0.67, 0.85, 0.9]] } }
+    },
+    {
+      "chassis": "b7929b3e-67b9-4da9-8416-49e7dcf2f402", // Photon
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [112, 80], "sections": {} }
+    },
+    {
+      "chassis": "60e9cbee-4164-42e8-8a6e-7153ffc6162f", // Raider-LT
+      "tile": { "size": [32, 32], "sections": { "turret": [[0.33, 0.25, 0.78, 0.72]] } },
+      "drawing": { "size": [128, 96], "sections": { "turret": [[0.37, 0.27, 0.75, 0.7]] } }
+    },
+    {
+      "chassis": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
+      "tile": { "size": [32, 32], "sections": { "turret": [[0.3, 0.28, 0.6, 0.72]] } },
+      "drawing": { "size": [80, 64], "sections": { "turret": [[0.38, 0.3, 0.63, 0.7]] } }
+    },
+    {
+      "chassis": "44a1a206-01a0-4da2-9f5e-2ee8f575b8c2", // T.U.V.
+      "tile": { "size": [32, 32], "sections": { "turret": [[0.38, 0.3, 0.78, 0.65]] } },
+      "drawing": { "size": [80, 64], "sections": { "turret": [[0.4, 0.27, 0.76, 0.62]] } }
+    },
+    {
+      "chassis": "4be5b732-34cd-48be-ad1a-d367c1dbce27", // Technical
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [96, 96], "sections": {} }
+    },
+    {
+      "chassis": "0908870a-2e03-448d-be3d-c8ac608973e0", // Tortoise-C1b
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [224, 128], "sections": {} }
+    },
+    {
+      "chassis": "b0d7b698-e52c-4552-8ea6-5a1e496da44a", // TT-Boom
+      "tile": { "size": [32, 32], "sections": {} },
+      "drawing": { "size": [64, 64], "sections": {} }
+    },
+    {
+      "chassis": "5726ca0d-3cbf-4254-8a29-79ee52f8de54", // Uhlan
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 0.65, 0.28]], "arm-right": [[0, 0.72, 0.65, 1]] } },
+      "drawing": { "size": [80, 80], "sections": { "arm-left": [[0.1, 0, 0.62, 0.3]], "arm-right": [[0.1, 0.68, 0.62, 1]] } }
+    },
+    {
+      "chassis": "d1420e45-81be-43b0-b5e5-f5a476e06c65", // Uhlan-BL
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0, 0, 0.65, 0.28]], "arm-right": [[0, 0.72, 0.65, 1]] } },
+      "drawing": { "size": [80, 80], "sections": { "arm-left": [[0.1, 0, 0.62, 0.3]], "arm-right": [[0.1, 0.68, 0.62, 1]] } }
+    },
+    {
+      "chassis": "f9317840-2cff-4153-b4fc-88d69c11f9ad", // Uhlan-BL
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.3, 0, 0.65, 0.22]], "arm-right": [[0.2, 0.65, 0.85, 0.92]] } },
+      "drawing": { "size": [64, 64], "sections": { "arm-left": [[0.25, 0, 0.6, 0.25]], "arm-right": [[0.1, 0.63, 0.75, 0.85], [0.75, 0.72, 0.86, 0.85]] } }
+    },
+    {
+      "chassis": "48b4a815-d87e-417f-bb61-d983e52e8f1a", // Wojtech
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.3, 0, 0.7, 0.3]], "arm-right": [[0.3, 0.7, 0.7, 1]] } },
+      "drawing": { "size": [160, 160], "sections": { "arm-left": [[0.3, 0, 0.75, 0.33]], "arm-right": [[0.3, 0.67, 0.75, 1]] } }
+    },
+    {
+      "chassis": "497164b9-82b3-495b-bb63-4541909d6041", // Wojtech
+      "tile": { "size": [32, 32], "sections": { "arm-left": [[0.1, 0, 0.4, 0.3]], "arm-right": [[0.1, 0.7, 0.4, 1]] } },
+      "drawing": { "size": [96, 96], "sections": { "arm-left": [[0.1, 0, 0.42, 0.33]], "arm-right": [[0.1, 0.67, 0.42, 1]] } }
+    }
+  ]
+}

@@ -28,6 +28,7 @@
     <ItemGroup>
         <!-- Content files deployed next to the plugin and read at startup. -->
         <ModContent Include="Content\sections.json"/>
+        <ModContent Include="Content\section-pictures.json"/>
     </ItemGroup>
 
     <Import Project="..\build\GameReferences.props"/>
