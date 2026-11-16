@@ -1,8 +1,8 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
@@ -115,7 +115,7 @@ internal sealed class AfterActionPage
             else
             {
                 foreach (var line in repair.Quote.Lines)
-                    NativeWidgets.PropertyRow(list, Capitalized(SectionNames.Display(line.Part)), $"{MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)}");
+                    NativeWidgets.PropertyRow(list, Formats.Capitalised(SectionNames.Display(line.Part)), $"{MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)}");
                 var unitId = repair.Unit.Id;
                 NativeWidgets.Layout(NativeWidgets.Button(NativeWidgets.Row(list, expandWidth: false),
                         $"Repair for {MercText.Scrip(repair.Quote.Cost)}, {MercText.Days(repair.Quote.Days)}",
@@ -176,7 +176,4 @@ internal sealed class AfterActionPage
     private string Describe(Salvage salvage) => OutfitDebrief.Describe(salvage, _items.Name);
 
     private static string Pieces(int count) => count == 1 ? "1 piece" : $"{count} pieces";
-
-    private static string Capitalized(string text) =>
-        text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.InvariantCulture) + text.Substring(1);
 }

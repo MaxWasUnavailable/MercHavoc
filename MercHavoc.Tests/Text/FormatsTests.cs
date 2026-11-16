@@ -32,4 +32,8 @@ public class FormatsTests
     [TestCase(8, "in 3 days")]
     public void DaysLeft_CountsFromToday(int day, string expected) =>
         Formats.DaysLeft(new CalendarDate(5), new CalendarDate(day)).Should().Be(expected);
+
+    [TestCase("left arm destroyed", "Left arm destroyed")]
+    [TestCase("", "")]
+    public void Capitalised_UpperCasesTheFirstLetter(string text, string expected) => Formats.Capitalised(text).Should().Be(expected);
 }

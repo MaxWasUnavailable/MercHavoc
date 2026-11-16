@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
@@ -49,7 +50,7 @@ internal static class UnitDetail
         Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
         foreach (var section in unit.Sections)
-            Row(parent, section.Section, section.Destroyed
+            Row(parent, Formats.Capitalised(SectionNames.Display(section.Section)), section.Destroyed
                 ? $"Destroyed{(section.Items.Count == 0 ? "" : $" ({string.Join(", ", section.Items.Select(items.Name))})")}"
                 : section.Structure.ToString("0%", CultureInfo.InvariantCulture), section.Destroyed);
         if (squad != null)
@@ -64,7 +65,7 @@ internal static class UnitDetail
         {
             NativeWidgets.SubHeader(parent, "Repair");
             foreach (var line in quote.Lines)
-                NativeWidgets.PropertyRow(parent, line.Part, $"{MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)}");
+                NativeWidgets.PropertyRow(parent, Formats.Capitalised(SectionNames.Display(line.Part)), $"{MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)}");
             NativeWidgets.PropertyRow(parent, "Total", $"{MercText.Scrip(quote.Cost)}, {MercText.Days(quote.Days)}");
             if (state.Readiness != UnitReadiness.InWork)
                 NativeWidgets.Button(parent, "Repair", () => context.Run(() => UnitRepairs.Repair(unit.Id)));
@@ -122,7 +123,7 @@ internal static class UnitDetail
     private static string? Warning(UnitInstance unit)
     {
         var problems = new List<string>();
-        var destroyed = unit.DestroyedSections.ToList();
+        var destroyed = unit.DestroyedSections.Select(SectionNames.Display).ToList();
         if (destroyed.Count > 0)
             problems.Add($"{string.Join(", ", destroyed)} destroyed, {(destroyed.Count == 1 ? "its" : "their")} weapons offline");
         if (unit.HasLowCondition)

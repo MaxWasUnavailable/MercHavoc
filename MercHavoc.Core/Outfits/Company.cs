@@ -323,7 +323,7 @@ public sealed class Company
 
         var parts = quote.Lines.Select(line => line.Part).ToList();
         if (quote.Cost > 0)
-            Ledger.Record(Date, LedgerEntryKind.Repair, -quote.Cost, $"Repair of {unit}: {string.Join(", ", parts)}");
+            Ledger.Record(Date, LedgerEntryKind.Repair, -quote.Cost, $"Repair of {unit}: {string.Join(", ", parts.Select(SectionNames.Display))}");
         unit.Sections = [];
         unit.Condition = 1;
         unit.Wrecked = false;

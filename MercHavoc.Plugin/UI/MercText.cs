@@ -1,7 +1,9 @@
+using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.UI;
@@ -24,6 +26,9 @@ internal static class MercText
     /// <summary>"1 day" or "3 days".</summary>
     public static string Days(int days) => Formats.Days(days);
 
+    /// <summary><paramref name="phrase" /> marked so that a game text doesn't wrap inside it ("left arm 30%").</summary>
+    public static string NoBreak(string phrase) => $"<nobr>{phrase}</nobr>";
+
     /// <summary>"today", "tomorrow" or "in 3 days".</summary>
     public static string DaysLeft(CalendarDate today, CalendarDate date) => Formats.DaysLeft(today, date);
 
@@ -35,7 +40,7 @@ internal static class MercText
     public static string Event(Company company, TimelineEvent timelineEvent, bool details) => timelineEvent switch
     {
         JobCompletion { Job: RefitJob refit } => $"Refit of {company.Unit(refit.UnitId)} done" + (details ? $" ({UnitBay.Describe(refit.Change)})" : ""),
-        JobCompletion { Job: RepairJob repair } => $"Repair of {company.Unit(repair.UnitId)} done" + (details ? $" ({string.Join(", ", repair.Parts)})" : ""),
+        JobCompletion { Job: RepairJob repair } => $"Repair of {company.Unit(repair.UnitId)} done" + (details ? $" ({string.Join(", ", repair.Parts.Select(SectionNames.Display))})" : ""),
         JobCompletion completion => $"Job on {company.Unit(completion.Job.UnitId)} done",
         UpkeepDue due => $"Upkeep due: {Scrip(due.Upkeep.Amount)}" + (details ? $" ({due.Upkeep.Breakdown})" : ""),
         _ => timelineEvent.ToString()

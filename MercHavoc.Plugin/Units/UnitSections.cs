@@ -57,8 +57,8 @@ internal static class UnitSections
     /// <summary>The unit's damaged and destroyed sections as readable text, or empty when every section is intact.</summary>
     public static string Describe(UnitInstance unit, Func<string, string> itemName) =>
         string.Join(", ", unit.Sections.Select(s => s.Destroyed
-            ? $"{s.Section} destroyed{(s.Items.Count == 0 ? "" : $" ({string.Join(", ", s.Items.Select(itemName))})")}"
-            : $"{s.Section} {s.Structure.ToString("0%", CultureInfo.InvariantCulture)}"));
+            ? $"{SectionNames.Display(s.Section)} destroyed{(s.Items.Count == 0 ? "" : $" ({string.Join(", ", s.Items.Select(itemName))})")}"
+            : $"{SectionNames.Display(s.Section)} {s.Structure.ToString("0%", CultureInfo.InvariantCulture)}"));
 
     private static void OnPlayerSpawned(GameObject vehicle)
     {

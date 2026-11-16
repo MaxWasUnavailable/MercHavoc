@@ -24,6 +24,9 @@ public static class Formats
     /// <summary>"1 day" or "3 days".</summary>
     public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
 
+    /// <summary><paramref name="text" /> with its first letter in upper case, for a phrase that starts a line or a label.</summary>
+    public static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+
     /// <summary>"today", "tomorrow" or "in 3 days".</summary>
     public static string DaysLeft(CalendarDate today, CalendarDate date) => (date.Day - today.Day) switch
     {

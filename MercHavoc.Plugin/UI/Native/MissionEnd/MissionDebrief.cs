@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Scenarios;
@@ -68,7 +69,7 @@ internal static class MissionDebrief
 
         foreach (var fate in fates)
         {
-            Line(list, $"#{fate.UnitId} {fate.Name}", Capitalised(MercText.Fate(fate.Fate)),
+            Line(list, $"#{fate.UnitId} {fate.Name}", Formats.Capitalised(MercText.Fate(fate.Fate)),
                 fate.Fate == UnitFateKind.Returned ? null : NativeWidgets.RefusalColor);
 
             var damage = new List<string>();
@@ -77,7 +78,7 @@ internal static class MissionDebrief
             if (fate.Fate != UnitFateKind.Lost && company.Units.FirstOrDefault(u => u.Id == fate.UnitId) is { } unit)
                 damage.AddRange(unit.Sections.Where(s => s.Structure < 1).Select(Section));
             if (damage.Count > 0)
-                NativeWidgets.Label(list, Capitalised(string.Join(", ", damage)) + ".", NativeWidgets.MutedColor);
+                NativeWidgets.Label(list, Phrases(damage.Select((phrase, i) => i == 0 ? Formats.Capitalised(phrase) : phrase)) + ".", NativeWidgets.MutedColor);
             if (fate.ItemsLost.Count > 0)
                 NativeWidgets.Label(list, $"Lost: {Counted(fate.ItemsLost, items.Name)}.", NativeWidgets.RefusalColor);
             if (fate.Fate == UnitFateKind.Lost && fate.ItemsKept.Count > 0)
@@ -106,7 +107,8 @@ internal static class MissionDebrief
     private static string Percent(double fraction) => $"{(int)Math.Floor(fraction * 100 + 1e-9)}%";
 
     private static string Counted(IEnumerable<string> ids, Func<string, string> name) =>
-        string.Join(", ", ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Count()}x {name(g.Key)}"));
+        Phrases(ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Count()}x {name(g.Key)}"));
 
-    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+    // A comma-separated list that wraps only between its phrases.
+    private static string Phrases(IEnumerable<string> phrases) => string.Join(", ", phrases.Select(MercText.NoBreak));
 }

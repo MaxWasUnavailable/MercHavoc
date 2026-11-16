@@ -17,9 +17,9 @@ internal static class UnitRepairs
     /// <summary>What repairing <paramref name="unit" /> takes now, or null without repair rates.</summary>
     public static RepairQuote? Quote(UnitInstance unit) => EconomyRates.Repair is { } rates ? RepairQuote.For(unit, rates) : null;
 
-    /// <summary>"arm-left (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
+    /// <summary>"left arm (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
     public static string Describe(RepairQuote quote) =>
-        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} ({MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)})"))}; " +
+        $"{string.Join(", ", quote.Lines.Select(line => $"{SectionNames.Display(line.Part)} ({MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)})"))}; " +
         $"total {MercText.Scrip(quote.Cost)}, {MercText.Days(quote.Days)}";
 
     /// <summary>
