@@ -33,6 +33,17 @@ public class ExplosionHitFilterTests
     }
 
     [Test]
+    public void Route_GivesTheHullShareOncePerExplosionAfterASectionHit()
+    {
+        var filter = new ExplosionHitFilter();
+        filter.Begin();
+
+        filter.Route(_vehicle, sectionHit: true).Should().Be(HitRoute.Full);
+        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.HullShareOnly);
+        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Skip);
+    }
+
+    [Test]
     public void Route_TracksNestedExplosionsSeparately()
     {
         var filter = new ExplosionHitFilter();

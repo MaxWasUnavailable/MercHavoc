@@ -13,8 +13,10 @@ namespace MercHavoc.Damage;
 ///     A weapon-carrying section of a vehicle, laid out like the game's ablative armour plates: a
 ///     <see cref="UnitComponent" /> on the section object and a child hitbox on the player-side layer, shaped from the
 ///     section's sprites, whose <see cref="HitHandler" /> damages the vehicle's pooled health and forwards each hit to
-///     the section. When the section is destroyed its weapons go offline, its hitbox is disabled so later hits land on
-///     the hull, its sprites darken, and on the player's vehicle the HUD rows of its mounts are marked destroyed.
+///     the section. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
+///     share of the hull's hits through <see cref="SectionedVehicle" />. When the section is destroyed its weapons go
+///     offline, its hitbox is disabled so later hits land on the hull, its sprites darken, and on the player's vehicle
+///     the HUD rows of its mounts are marked destroyed.
 /// </summary>
 public sealed class WeaponSection : MonoBehaviour
 {
@@ -35,11 +37,14 @@ public sealed class WeaponSection : MonoBehaviour
     /// <summary>The game component that holds the section's armor and structure.</summary>
     public UnitComponent Unit { get; private set; } = null!;
 
-    /// <summary>The hit handler of the section's hitbox.</summary>
-    public HitHandler Hits { get; private set; } = null!;
+    /// <summary>The hit handler of the section's hitbox; null for a section that shares hull hits.</summary>
+    public HitHandler? Hits { get; private set; }
 
-    /// <summary>The section's hitbox.</summary>
-    public Collider2D Hitbox { get; private set; } = null!;
+    /// <summary>The section's hitbox; null for a section that shares hull hits.</summary>
+    public Collider2D? Hitbox { get; private set; }
+
+    /// <summary>The share of the vehicle's hull hits that strike the section; 0 for a section with its own hitbox.</summary>
+    public double HullShare { get; private set; }
 
     /// <summary>The weapon spawners below the root.</summary>
     public IReadOnlyList<P_WeaponSpawner> Mounts { get; private set; } = [];
@@ -50,7 +55,7 @@ public sealed class WeaponSection : MonoBehaviour
     /// <summary>The section's condition, kept current as it takes damage.</summary>
     public SectionState State { get; private set; } = null!;
 
-    /// <summary>The number of hits the section's hitbox took.</summary>
+    /// <summary>The number of hits the section's hitbox took, or for a section that shares hull hits, the hull hits that struck it.</summary>
     public int HitCount { get; private set; }
 
     internal static WeaponSection Attach(SectionedVehicle vehicle, PlannedSection planned, Transform root)
@@ -65,29 +70,40 @@ public sealed class WeaponSection : MonoBehaviour
         unit._structureHealth = (float)planned.MaxStructure;
         unit._armorValue = (float)planned.MaxArmor;
 
-        // The hit handler sits on a child: on the UnitComponent's own object, HitHandler.Awake would route hits to it alone.
-        var hitboxObject = new GameObject("Hitbox") { layer = PlayerSideLayer };
-        hitboxObject.transform.SetParent(sectionObject.transform, false);
-        var hitbox = ShapeHitbox(hitboxObject, root, mounts);
-        var hits = hitboxObject.AddComponent<HitHandler>();
-        hits._canTakeCollisionDamage = false;
-        hits._healthHandler = vehicle.Pooled;
-
         var section = sectionObject.AddComponent<WeaponSection>();
         section.Vehicle = vehicle;
         section.SectionName = planned.Definition.Name;
         section.Root = root;
         section.Unit = unit;
-        section.Hits = hits;
-        section.Hitbox = hitbox;
+        section.HullShare = planned.Definition.HullShare;
         section.Mounts = mounts;
-        hits.OnHit.AddListener(() => section.HitCount++);
-        hits.OnDamagedType.AddListener((damage, _, type) => section.TakeHit(damage, type));
+        if (!planned.Definition.SharesHullHits)
+            section.AddHitbox(root, mounts);
         unit.OnStructureDestroyed.AddListener(section.GoOffline);
         sectionObject.SetActive(true);
 
         section.Restore(planned);
         return section;
+    }
+
+    private void AddHitbox(Transform root, IReadOnlyCollection<P_WeaponSpawner> mounts)
+    {
+        // The hit handler sits on a child: on the UnitComponent's own object, HitHandler.Awake would route hits to it alone.
+        var hitboxObject = new GameObject("Hitbox") { layer = PlayerSideLayer };
+        hitboxObject.transform.SetParent(transform, false);
+        Hitbox = ShapeHitbox(hitboxObject, root, mounts);
+        Hits = hitboxObject.AddComponent<HitHandler>();
+        Hits._canTakeCollisionDamage = false;
+        Hits._healthHandler = Vehicle.Pooled;
+        Hits.OnHit.AddListener(() => HitCount++);
+        Hits.OnDamagedType.AddListener((damage, _, type) => TakeHit(damage, type));
+    }
+
+    /// <summary>Damages the section with a hull hit that struck it.</summary>
+    internal void TakeHullHit(float damage, DamageType type)
+    {
+        HitCount++;
+        TakeHit(damage, type);
     }
 
     private void Restore(PlannedSection planned)
@@ -122,7 +138,8 @@ public sealed class WeaponSection : MonoBehaviour
             weapon.SetActive(false);
         foreach (var sprite in Root.GetComponentsInChildren<SpriteRenderer>())
             sprite.color = DestroyedTint;
-        Hitbox.enabled = false;
+        if (Hitbox != null)
+            Hitbox.enabled = false;
         var rows = Vehicle.Role == VehicleRole.Player ? WeaponRows.MarkDestroyed(MountIds.ToList()) : 0;
 
         RefreshState(_restoring ? State.Items : CarriedItems());
@@ -184,9 +201,17 @@ public sealed class WeaponSection : MonoBehaviour
     /// <summary>Everything about the section, for the debug channel.</summary>
     public string Describe()
     {
-        var shape = Hitbox is PolygonCollider2D p ? $"polygon {p.pathCount} path(s)" : $"box {((BoxCollider2D)Hitbox).size}";
-        return $"{Summary()}, hits {HitCount}, mounts [{string.Join(",", MountIds)}], " +
+        string hits;
+        if (Hitbox == null)
+            hits = $"hull share {PaperDoll.Percent(HullShare)}, struck by {HitCount} of {Vehicle.HullHitCount} hull hit(s)";
+        else
+        {
+            var shape = Hitbox is PolygonCollider2D p ? $"polygon {p.pathCount} path(s)" : $"box {((BoxCollider2D)Hitbox).size}";
+            hits = $"hits {HitCount}, hitbox {shape} at {Hitbox.bounds.center} enabled {Hitbox.enabled}";
+        }
+
+        return $"{Summary()}, mounts [{string.Join(",", MountIds)}], " +
                $"weapons active {Mounts.Sum(m => m.GetComponentsInChildren<PlayerWeaponHandler>().Length)}, items [{string.Join(", ", State.Items)}], " +
-               $"hitbox {shape} at {Hitbox.bounds.center} enabled {Hitbox.enabled}, root {Root.name}";
+               $"{hits}, root {Root.name}";
     }
 }

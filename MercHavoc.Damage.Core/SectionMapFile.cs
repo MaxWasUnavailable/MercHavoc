@@ -6,8 +6,9 @@ namespace MercHavoc.Damage.Core;
 
 /// <summary>
 ///     A parsed section map content file: JSON with a <c>schemaVersion</c> and a list of <c>chassis</c>, each with its
-///     <c>sections</c> (name, root transform path, structure and armor shares). Comments are allowed and unknown fields
-///     are errors, so a misspelt field doesn't silently fall back to a default.
+///     <c>sections</c> (name, root transform path, structure and armor shares, and for a section inside the hull outline
+///     its <c>hullShare</c>). Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently
+///     fall back to a default.
 /// </summary>
 public sealed class SectionMapFile
 {
@@ -63,6 +64,8 @@ public sealed class SectionMapFile
             var sections = (dto.Sections ?? []).Select((section, i) => ToSection(section ?? new SectionDto(), where, i, chassisErrors)).ToList();
             foreach (var name in sections.GroupBy(s => s.Name).Where(g => g.Key != "" && g.Count() > 1))
                 chassisErrors.Add($"{where}: section '{name.Key}' is listed more than once");
+            if (sections.Sum(s => s.HullShare) > 1)
+                chassisErrors.Add($"{where}: the sections' hull shares add up to more than 1; they must be at most 1 together");
 
             errors.AddRange(chassisErrors);
             if (chassisErrors.Count == 0)
@@ -84,7 +87,9 @@ public sealed class SectionMapFile
             errors.Add($"{where}: the root transform path is missing");
         if (dto.Structure is not (> 0 and <= 1) || dto.Armor is not (>= 0 and <= 1))
             errors.Add($"{where}: the structure share must be above 0 and the armor share at least 0, both at most 1");
-        return new SectionDefinition(dto.Name ?? "", dto.Root ?? "", dto.Structure, dto.Armor);
+        if (dto.HullShare is not (>= 0 and <= 1))
+            errors.Add($"{where}: the hull share must be above 0 and at most 1, or left out for a section with its own hitbox");
+        return new SectionDefinition(dto.Name ?? "", dto.Root ?? "", dto.Structure, dto.Armor, dto.HullShare);
     }
 
     // The file's JSON shape. Field names match case-insensitively; the mapping above reports omitted required fields.
@@ -106,5 +111,6 @@ public sealed class SectionMapFile
         public string? Root { get; set; }
         public double Structure { get; set; }
         public double Armor { get; set; } = -1;
+        public double HullShare { get; set; }
     }
 }

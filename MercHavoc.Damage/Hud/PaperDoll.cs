@@ -6,7 +6,8 @@ namespace MercHavoc.Damage.Hud;
 
 /// <summary>
 ///     A small IMGUI paper doll of the player's vehicle in the bottom-left corner: the hull with the pooled health in the
-///     middle, the left and right arm sections beside it, other sections as bars below. Each part fills by its remaining
+///     middle, the left and right arm sections beside it (the hull takes the full width on a vehicle without arm
+///     sections), other sections as bars below. Each part fills by its remaining
 ///     structure and is green, amber below half and red below a quarter; a destroyed section shows an X.
 /// </summary>
 internal static class PaperDoll
@@ -40,11 +41,18 @@ internal static class PaperDoll
         GUI.Label(new Rect(x, y, width, titleHeight), "SECTIONS", label);
         y += titleHeight;
 
-        Part(new Rect(x, y, armWidth, height), "L", left, label);
         var pooled = vehicle.Pooled;
         var hull = pooled._maxHealth > 0 ? Mathf.Clamp01(pooled._currentHealth / pooled._maxHealth) : 0f;
-        Bar(new Rect(x + armWidth + gap, y, hullWidth, height), $"HULL\n{Percent(hull)}", hull, hull <= 0, vertical: true, label);
-        Part(new Rect(x + armWidth + hullWidth + gap * 2, y, armWidth, height), "R", right, label);
+        var hullText = $"HULL\n{Percent(hull)}";
+        if (left == null && right == null)
+            Bar(new Rect(x, y, width, height), hullText, hull, hull <= 0, vertical: true, label);
+        else
+        {
+            Part(new Rect(x, y, armWidth, height), "L", left, label);
+            Bar(new Rect(x + armWidth + gap, y, hullWidth, height), hullText, hull, hull <= 0, vertical: true, label);
+            Part(new Rect(x + armWidth + hullWidth + gap * 2, y, armWidth, height), "R", right, label);
+        }
+
         y += height + gap;
 
         foreach (var section in others)

@@ -45,6 +45,28 @@ public class SectionMapFileTests
     }
 
     [Test]
+    public void Parse_ReadsHullShareSections()
+    {
+        var file = SectionMapFile.Parse(File($$"""{{LeftArm}}, { "name": "turret", "root": "Torso/Turret", "structure": 0.3, "armor": 0.3, "hullShare": 0.4 }"""));
+
+        file.Errors.Should().BeEmpty();
+        file.Map.For(Badger).Should().Equal(
+            new SectionDefinition("arm-left", "Torso/Arms/ArmMount_Left", 0.25, 0.2),
+            new SectionDefinition("turret", "Torso/Turret", 0.3, 0.3, HullShare: 0.4));
+    }
+
+    [Test]
+    public void Parse_LeavesOutAChassisWithInvalidHullShares()
+    {
+        SectionMapFile.Parse(File("""{ "name": "turret", "root": "Turret", "structure": 0.3, "armor": 0.3, "hullShare": 1.5 }""")).Errors
+            .Should().ContainSingle(e => e.Contains("turret") && e.Contains("hull share"));
+        SectionMapFile.Parse(File("""
+            { "name": "turret", "root": "Turret", "structure": 0.3, "armor": 0.3, "hullShare": 0.6 },
+            { "name": "cupola", "root": "Cupola", "structure": 0.1, "armor": 0.1, "hullShare": 0.5 }
+            """)).Errors.Should().ContainSingle(e => e.Contains("hull shares") && e.Contains("at most 1"));
+    }
+
+    [Test]
     public void Parse_ReportsUnknownFieldsAndVersions()
     {
         SectionMapFile.Parse(File("""{ "name": "arm-left", "root": "Arm", "structure": 0.2, "armour": 0.2 }""")).Errors.Should().NotBeEmpty();
@@ -58,5 +80,6 @@ public class SectionMapFileTests
 
         file.Errors.Should().BeEmpty();
         file.Map.For("e1eff2a9-093f-4713-b939-5b78e2527cb5").Should().NotBeNullOrEmpty("the starting scenario's Badger is mapped");
+        file.Map.For("1d7fa90c-8c16-48f5-a1dc-03b65ea8be24").Should().Contain(s => s.SharesHullHits, "the Scout Car's turret shares hull hits");
     }
 }

@@ -2,10 +2,30 @@
 // output). A section's "root" is the path of its root transform, matched against the end of the transform paths below
 // the vehicle; the weapon mounts below the root go down with the section. "structure" and "armor" are the section's
 // shares of the vehicle's maximum health and armor (placeholder values, to be tuned in playtesting).
+// A section inside the hull outline (a turret, a torso hardpoint) has no hitbox of its own: its optional "hullShare" is
+// the share of the vehicle's hull hits that also strike it. The hull shares of one chassis add up to at most 1.
 // Chassis not listed here get one section per arm that carries a weapon mount, each with a quarter of the totals.
 {
   "schemaVersion": 1,
   "chassis": [
+    {
+      "chassis": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
+      "sections": [
+        { "name": "turret", "root": "VehicleContent/Turret", "structure": 0.3, "armor": 0.3, "hullShare": 0.35 }
+      ]
+    },
+    {
+      "chassis": "60e9cbee-4164-42e8-8a6e-7153ffc6162f", // Raider-LT (turret with cupola)
+      "sections": [
+        { "name": "turret", "root": "Body/Turret", "structure": 0.3, "armor": 0.3, "hullShare": 0.35 }
+      ]
+    },
+    {
+      "chassis": "44a1a206-01a0-4da2-9f5e-2ee8f575b8c2", // T.U.V.
+      "sections": [
+        { "name": "turret", "root": "Chassis/Turret", "structure": 0.3, "armor": 0.3, "hullShare": 0.35 }
+      ]
+    },
     {
       "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
       "sections": [
@@ -17,7 +37,8 @@
       "chassis": "08fe4c12-a466-441e-ae4a-12b44b29a252", // Badger-M
       "sections": [
         { "name": "arm-left", "root": "Torso/Arms/ArmMount_Left", "structure": 0.25, "armor": 0.25 },
-        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 }
+        { "name": "arm-right", "root": "Torso/Arms/ArmMount_Right", "structure": 0.25, "armor": 0.25 },
+        { "name": "torso-turret", "root": "Torso/TurretMount 2", "structure": 0.15, "armor": 0.15, "hullShare": 0.15 }
       ]
     },
     {

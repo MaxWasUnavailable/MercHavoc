@@ -47,18 +47,26 @@ internal sealed class DamageCommand : ICommand
 {
     public string Name => "damage";
 
-    public string Usage => "<section|hull> <amount> [Kinetic|Explosive|Fire|Laser|Plasma|EMP]";
+    public string Usage => "<section|hull> <amount> [Kinetic|Explosive|Fire|Laser|Plasma|EMP] [times]";
 
-    public string Description => "Hits a weapon section of the player's vehicle, or its hull, through the hit handler, as a projectile does.";
+    public string Description =>
+        "Hits a weapon section of the player's vehicle, or its hull, through the hit handler, as a projectile does (once, or the given number of times); " +
+        "a section that shares hull hits takes the hit alone, as a hull hit that struck it.";
 
     public string Execute(IReadOnlyList<string> args)
     {
         if (args.Count < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var amount))
             throw new CommandException($"Usage: {Name} {Usage}");
         var type = args.Count > 2 && Enum.TryParse<DamageType>(args[2], true, out var parsed) ? parsed : DamageType.Kinetic;
+        var times = args.Count > 3 && int.TryParse(args[3], out var count) ? count : 1;
 
         var vehicle = Sectioned.Player();
-        Sectioned.HitHandler(vehicle, args[0]).HandleHit(amount, type);
+        var section = args[0].Equals("hull", StringComparison.OrdinalIgnoreCase) ? null : Sectioned.Section(vehicle, args[0]);
+        Action hit = section != null && section.Hits == null
+            ? () => section.TakeHullHit(amount, type)
+            : () => Sectioned.HitHandler(vehicle, args[0]).HandleHit(amount, type);
+        for (var i = 0; i < times; i++)
+            hit();
         return new SectionsCommand().Execute([]);
     }
 }
@@ -81,11 +89,10 @@ internal sealed class ExplodeCommand : ICommand
         var radius = args.Count > 2 ? float.Parse(args[2], CultureInfo.InvariantCulture) : 3f;
 
         var vehicle = Sectioned.Player();
-        var target = Sectioned.HitHandler(vehicle, args[0]);
         var host = new GameObject("MercHavoc explosion");
         try
         {
-            host.transform.position = target.GetComponent<Collider2D>() is { } collider ? collider.bounds.center : target.transform.position;
+            host.transform.position = Sectioned.Centre(vehicle, args[0]);
             var explosion = host.AddComponent<ExplosionHandler>();
             explosion._explosionRadius = radius;
             explosion._explosionDamage = damage;
@@ -125,7 +132,7 @@ internal sealed class SectionProbeCommand : ICommand
         var vehicle = Sectioned.Player();
         var section = Sectioned.Section(vehicle, args[0]);
         var damage = args.Count > 1 ? float.Parse(args[1], CultureInfo.InvariantCulture) : 0f;
-        var center = (Vector2)section.Hitbox.bounds.center;
+        var center = (Vector2)Sectioned.Centre(vehicle, args[0]);
 
         var lines = new List<string>();
         foreach (var direction in new[] { Vector2.right, Vector2.left, Vector2.up, Vector2.down })
@@ -185,9 +192,11 @@ internal sealed class SectionAttachCommand : ICommand
 {
     public string Name => "section-attach";
 
-    public string Usage => "<transform name> [section name] [share] (use _ for spaces)";
+    public string Usage => "<transform name> [section name] [share] [hull share] (use _ for spaces)";
 
-    public string Description => "Adds a weapon section on a named transform of the player's vehicle, with the weapon mounts below it (default share 0.25).";
+    public string Description =>
+        "Adds a weapon section on a named transform of the player's vehicle, with the weapon mounts below it (default share 0.25); " +
+        "with a hull share, it takes that share of the hull's hits instead of a hitbox.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -198,7 +207,8 @@ internal sealed class SectionAttachCommand : ICommand
         var root = vehicle.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == transformName)
                    ?? throw new CommandException($"No transform '{transformName}' under {vehicle.name}");
         var share = args.Count > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : ArmDiscovery.DefaultShare;
-        var section = vehicle.AddSection(args.Count > 1 ? args[1] : root.name, root, share, share);
+        var hullShare = args.Count > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 0;
+        var section = vehicle.AddSection(args.Count > 1 ? args[1] : root.name, root, share, share, hullShare);
         return $"{section.Describe()}\nroot path: {SectionDamage.PathOf(root, vehicle.transform)}";
     }
 }
@@ -213,11 +223,28 @@ internal static class Sectioned
     /// <summary>The hit handler of a section, or of the hull for <c>hull</c>.</summary>
     public static HitHandler HitHandler(SectionedVehicle vehicle, string target)
     {
-        if (!target.Equals("hull", StringComparison.OrdinalIgnoreCase))
-            return Section(vehicle, target).Hits;
-        return vehicle.GetComponentsInChildren<HitHandler>().FirstOrDefault(h => h._healthHandler == vehicle.Pooled && vehicle.Sections.All(s => s.Hits != h))
-               ?? throw new CommandException("No hull hit handler");
+        if (IsHull(target))
+            return vehicle.Hull.FirstOrDefault() ?? throw new CommandException("No hull hit handler");
+        var section = Section(vehicle, target);
+        if (section.Hits == null)
+            throw new CommandException($"Section '{section.SectionName}' has no hitbox; it takes {PaperDoll.Percent(section.HullShare)} of the hull's hits");
+        return section.Hits;
     }
+
+    /// <summary>The centre of a section's hitbox, or of its root for a section that shares hull hits, or of the hull's first collider for <c>hull</c>.</summary>
+    public static Vector3 Centre(SectionedVehicle vehicle, string target)
+    {
+        if (IsHull(target))
+        {
+            var hull = HitHandler(vehicle, target);
+            return hull.GetComponent<Collider2D>() is { } collider ? collider.bounds.center : hull.transform.position;
+        }
+
+        var section = Section(vehicle, target);
+        return section.Hitbox == null ? section.Root.position : section.Hitbox.bounds.center;
+    }
+
+    private static bool IsHull(string target) => target.Equals("hull", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>The game's shoot input, raised as held fire buttons raise it.</summary>

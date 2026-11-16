@@ -26,14 +26,16 @@ public enum VehicleRole
 /// <summary>
 ///     Per-section damage for player-type vehicles. <see cref="Attach" /> gives a spawned vehicle its weapon sections:
 ///     the chassis's sections from the section map, or one per weapon-carrying arm if the chassis isn't mapped. Each
-///     section takes the hits on its own hitbox while the vehicle's pooled health takes them too, so the vehicle still
-///     dies through the game's health flow. A destroyed section takes the weapons on its mounts offline and records
-///     which items they were. Section state is read with <see cref="SectionedVehicle.Snapshot" /> and restored by
-///     passing it to <see cref="Attach" />.
+///     section takes the hits on its own hitbox, or a section inside the hull outline its share of the hull's hits,
+///     while the vehicle's pooled health takes them too, so the vehicle still dies through the game's health flow. A
+///     destroyed section takes the weapons on its mounts offline and records which items they were. Section state is
+///     read with <see cref="SectionedVehicle.Snapshot" /> and restored by passing it to <see cref="Attach" />.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._healthHandler))]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._canTakeCollisionDamage))]
+[RequiresMember(typeof(HitHandler), nameof(HitHandler._unitComponent))]
+[RequiresMember(typeof(HitHandler), nameof(HitHandler.OnDamagedType))]
 [RequiresMember(typeof(UnitComponent), nameof(UnitComponent._structureHealth))]
 [RequiresMember(typeof(UnitComponent), nameof(UnitComponent._armorValue))]
 [RequiresMember(typeof(UnitComponent), nameof(UnitComponent._currentStructureHealth))]
@@ -113,7 +115,8 @@ public static class SectionDamage
             return existing;
         }
 
-        var pooled = vehicle.GetComponentsInChildren<HitHandler>().Select(h => h._healthHandler).FirstOrDefault(h => h != null);
+        var hitHandlers = vehicle.GetComponentsInChildren<HitHandler>();
+        var pooled = hitHandlers.Select(h => h._healthHandler).FirstOrDefault(h => h != null);
         if (pooled == null)
         {
             _logger.Warn($"'{vehicle.name}' has no pooled health handler; no weapon sections attached");
@@ -129,7 +132,8 @@ public static class SectionDamage
             _logger.Warn($"'{loadout.SelectedVehicleItem.ItemName}' has no section '{unmatched.Section}'; its stored state is ignored");
 
         var sectioned = vehicle.AddComponent<SectionedVehicle>();
-        sectioned.Initialize(role, chassis, loadout, pooled);
+        // The hull is every hit handler on the pooled path; a vanilla plate routed to its own UnitComponent is not.
+        sectioned.Initialize(role, chassis, loadout, pooled, hitHandlers.Where(h => h._healthHandler == pooled && h._unitComponent == null).ToList());
         foreach (var planned in plan.Sections)
         {
             var roots = paths.Where(p => TransformPath.EndsWith(p.Value, planned.Definition.Root)).Select(p => p.Key).ToList();
