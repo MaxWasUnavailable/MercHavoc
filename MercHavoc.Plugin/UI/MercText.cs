@@ -46,8 +46,11 @@ internal static class MercText
     /// <summary>"completed", "time ran out", "unit lost", "abandoned" and so on.</summary>
     public static string Ending(ContractEnding ending) => EndingText.Ending(ending);
 
-    /// <summary>"completed", "abandoned", or "failed, " and the ending ("failed, time ran out").</summary>
-    public static string Outcome(ContractEnding ending) => EndingText.Outcome(ending);
+    /// <summary>
+    ///     "completed", "abandoned", or "failed, " and the ending ("failed, time ran out"); with an
+    ///     <paramref name="exitReason" />, why the escape menu's Exit abandoned the contract.
+    /// </summary>
+    public static string Outcome(ContractEnding ending, ExitReason? exitReason = null) => EndingText.Outcome(ending, exitReason);
 
     /// <summary>"came back", "totaled, recovered as a wreck" or "totaled and lost".</summary>
     public static string Fate(UnitFateKind fate) => fate switch

@@ -29,12 +29,13 @@ internal sealed class MissionCommand : ICommand
 
     public string Name => "merc-mission";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>]";
+    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
-        "the player's unit through its own health so the game's death flow runs, or destroys the nearest enemy units (one " +
-        "by default) through their essential components (merc mode only).";
+        "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
+        "by default) through their essential components, or lists the enemy spawners still bringing in enemies, with stop " +
+        "deactivating them so the enemies are finite (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -58,6 +59,8 @@ internal sealed class MissionCommand : ICommand
                 return Die();
             case "kill":
                 return Kill(args.Count > 1 && int.TryParse(args[1], out var count) ? count : 1);
+            case "spawns":
+                return Spawns(args.Count > 1 && args[1].ToLowerInvariant() == "stop");
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
@@ -114,6 +117,15 @@ internal sealed class MissionCommand : ICommand
         foreach (var component in enemies.SelectMany(core => core._essentialComponents).Where(c => c != null && !c.IsDestroyed))
             component.DestroyComponent();
         return $"Destroyed {string.Join(", ", enemies.Select(core => core._coreName))}";
+    }
+
+    private static string Spawns(bool stop)
+    {
+        if (EnemySpawns.Current().Ongoing is not { } ongoing)
+            throw new CommandException("The enemy spawners can't be checked");
+        if (stop)
+            return EnemySpawns.Stop() is { Count: > 0 } stopped ? $"Deactivated {string.Join(", ", stopped)}" : "No ongoing spawners";
+        return ongoing.Count > 0 ? $"Still spawning: {string.Join(", ", ongoing)}" : "The enemies are finite";
     }
 
     private static List<MissionData> Missions()

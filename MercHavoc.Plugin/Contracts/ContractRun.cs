@@ -30,10 +30,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The mission is left through <c>SceneLoadManager.OnExitMission</c> in the game's own flow. Any other scene that
 ///     replaces the mission (a direct scene load, or the mission scene reloaded in place) ends the run the same way,
 ///     with the bonus objectives counted while it was played. Leaving with no ending recorded abandons the contract.
-///     Once the mission's end screen shows (also when the escape menu's Exit abandons the mission,
-///     <see cref="MissionAbandon" />), the run is concluded (<see cref="Conclude" />): what happens in the scene
-///     afterwards (the death screen keeps the game running at half speed) no longer counts, and the contract settles
-///     with what the screen showed.
+///     The escape menu's Exit completes it only when the area is safe (<see cref="RecordExit" />). Once the mission's
+///     end screen shows (also after the escape menu's Exit, <see cref="MissionAbandon" />), the run is concluded
+///     (<see cref="Conclude" />): what happens in the scene afterwards (the death screen keeps the game running at half
+///     speed) no longer counts, and the contract settles with what the screen showed.
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler.OnMissionCompleted))]
@@ -151,10 +151,51 @@ internal sealed class ContractRun : MonoBehaviour
         run.CountBonusObjectives();
         var squad = SquadDeployment.Current ?? run.Squad;
         run.Concluded = new ConcludedRun(run.Contract, run.Tracker.Report(run.BonusCompleted), Outcome(run, squad),
-            run.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.First().State));
+            run.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.First().State),
+            run.Tracker.ExitReason);
         _logger.Info($"Contract '{run.Contract.Name}' concluded: {run.Concluded.Report.Ending}, {run.Concluded.Report.BonusObjectivesCompleted} bonus " +
                      $"objective(s), {run.Kills.Count} kill(s){(run.MainUnitDestroyed ? ", main unit destroyed" : "")}");
         return run.Concluded;
+    }
+
+    /// <summary>
+    ///     Records leaving the running contract's mission through the escape menu's Exit: completed only when every
+    ///     objective of the contract, bonus ones included, is completed and the mission's enemies are finite
+    ///     (<see cref="EnemyForce.Finite" /> over the scene's <see cref="EnemySpawns" />), otherwise abandoned
+    ///     (<see cref="MissionTracker.RecordExit" />). When the objectives or the spawners can't be read, the contract is
+    ///     abandoned.
+    /// </summary>
+    public static void RecordExit()
+    {
+        if (_run is not { Started: true, Concluded: null } run)
+            return;
+
+        List<string> completed;
+        MissionSpawns spawns;
+        try
+        {
+            completed = run.Objectives().GroupBy(o => o.MissionObjectiveData.name)
+                .Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed))
+                .Select(g => g.Key)
+                .ToList();
+            spawns = EnemySpawns.Current();
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not check the objectives and enemy spawners for the escape menu's Exit; abandoning the contract", e);
+            completed = [];
+            spawns = MissionSpawns.Unknown;
+        }
+
+        run.Tracker.RecordExit(run.Contract, completed, spawns);
+        var spawning = spawns.Ongoing switch
+        {
+            null => "unknown",
+            { Count: 0 } => "none",
+            var ongoing => string.Join(", ", ongoing)
+        };
+        _logger.Info($"Contract '{run.Contract.Name}' left through the escape menu's Exit: {run.Tracker.Ending} " +
+                     $"(objectives completed: {(completed.Count == 0 ? "none" : string.Join(", ", completed))}; still spawning: {spawning})");
     }
 
     /// <summary>Counts an enemy destroyed in the running contract's mission, by its name, for the salvage.</summary>

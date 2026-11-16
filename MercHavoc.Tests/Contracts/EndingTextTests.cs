@@ -12,4 +12,11 @@ public class EndingTextTests
     {
         EndingText.Outcome(ending).Should().Be(outcome);
     }
+
+    [TestCase(ExitReason.EnemiesStillArriving, "abandoned: enemies are still arriving")]
+    [TestCase(ExitReason.ObjectivesNotDone, "abandoned: objectives not done")]
+    public void Outcome_SaysWhyAnExitAbandoned(ExitReason reason, string outcome)
+    {
+        EndingText.Outcome(ContractEnding.Withdrawn, reason).Should().Be(outcome);
+    }
 }

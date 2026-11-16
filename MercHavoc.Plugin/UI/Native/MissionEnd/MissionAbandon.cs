@@ -7,8 +7,9 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 
 /// <summary>
-///     The escape menu's Exit during a contract's mission in merc mode abandons it through the mission's end screen, as
-///     every other ending does: the escape menu closes and stays shut, the end screen shows
+///     The escape menu's Exit during a contract's mission in merc mode ends it through the mission's end screen, as
+///     every other ending does, once the Exit's ending is recorded (<see cref="ContractRun.RecordExit" />, by
+///     <see cref="Patches.UiEscapeMenuManagerPatch" />): the escape menu closes and stays shut, the end screen shows
 ///     (<see cref="RewardPanelHandler.LoadRewardsPanel" />) with the contract's debrief (<see cref="MissionEndScreen" />),
 ///     the game pauses, and the screen's "Return to Base" leaves the mission.
 /// </summary>
@@ -47,7 +48,7 @@ internal static class MissionAbandon
             return false;
         }
 
-        _logger.Info("The escape menu's Exit abandons the contract's mission; showing its end screen");
+        _logger.Info("The escape menu's Exit ends the contract's mission; showing its end screen");
         if (menu.PanelOpen)
             menu.ToggleWindow();
         menu.DisableMenu();
