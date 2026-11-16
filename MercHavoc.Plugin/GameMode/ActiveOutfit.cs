@@ -6,6 +6,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.GameMode;
 
@@ -81,11 +82,12 @@ internal static class ActiveOutfit
 
     /// <summary>
     ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way,
-    ///     and saves the company.
+    ///     and saves the company. Refused while the vehicle builder is open.
     /// </summary>
     public static CalendarAdvance Wait(int days)
     {
         var company = RunningCompany();
+        RequireBuilderClosed();
         if (days < 1)
             throw new InvalidOperationException("At least one day must pass.");
 
@@ -95,10 +97,15 @@ internal static class ActiveOutfit
         return advance;
     }
 
-    /// <summary>Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company.</summary>
+    /// <summary>
+    ///     Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company.
+    ///     Refused while the vehicle builder is open.
+    /// </summary>
     public static CalendarAdvance WaitUntilNextEvent()
     {
-        var advance = RunningCompany().WaitUntilNextEvent(Upkeep());
+        var company = RunningCompany();
+        RequireBuilderClosed();
+        var advance = company.WaitUntilNextEvent(Upkeep());
         Report(advance);
         Save();
         return advance;
@@ -151,6 +158,14 @@ internal static class ActiveOutfit
         if (company.End != null)
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
         return company;
+    }
+
+    // What the open builder fitted is the selected unit's pending refit, charged and scheduled only when the builder
+    // closes, so no days pass before then.
+    private static void RequireBuilderClosed()
+    {
+        if (UnitBay.IsAvailable && BuilderPanel.IsOpen())
+            throw new InvalidOperationException("Close the vehicle builder first: its refit is applied when it closes.");
     }
 
     private static UpkeepRates Upkeep() => EconomyRates.Upkeep ?? throw new InvalidOperationException(RatesUnavailable);
