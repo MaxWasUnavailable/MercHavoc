@@ -126,6 +126,17 @@ public sealed class ContractBook
         return contract;
     }
 
+    /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="force" /> (null for none), for testing; returns it.</summary>
+    /// <exception cref="InvalidOperationException">There is no such contract on the board.</exception>
+    public Contract AttachForce(string id, ContractForce? force)
+    {
+        var index = _board.FindIndex(c => c.Id == id);
+        if (index < 0)
+            throw new InvalidOperationException($"There is no contract '{id}' on the board");
+        _board[index] = _board[index] with { Force = force };
+        return _board[index];
+    }
+
     /// <summary>Puts the accepted contract back on the board, as if it hadn't been accepted.</summary>
     public void CancelAcceptance()
     {

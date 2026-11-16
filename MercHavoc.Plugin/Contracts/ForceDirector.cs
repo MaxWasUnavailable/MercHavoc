@@ -1,0 +1,449 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AI.Commanding;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Contracts;
+using Units.ComponentSystem;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+using Numerics = System.Numerics;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace MercHavoc.Plugin.Contracts;
+
+/// <summary>
+///     Fields the running contract's force (<see cref="Contract.Force" />) in its mission. Once the mission's scene is
+///     loaded it decides the <see cref="ForcePlan" />: the force's unit groups are looked up by asset name among the loaded
+///     <see cref="UnitGroupData" />, and the highest elimination quota among the contract's objectives
+///     (<see cref="EliminationTarget.Quota" />) is held against the score the force can field
+///     (<see cref="EliminationScoringHandler" /> in the groups' prefabs). While the plan replaces the map's spawning
+///     (<see cref="ReplacesMapSpawning" />), <see cref="Patches.AICommandSectorPatch" /> and
+///     <see cref="Patches.AICommandWavesPatch" /> switch the game's budget spawning and waves off.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Once the player's unit is in the scene, the force's start spawns are fielded (<see cref="ForceRoster" />): each
+///         copy of a lance spawns its groups at one <see cref="SectorSpawnPoint" /> (<see cref="SectorSpawnPoint.Spawn" />
+///         past its player-distance switch, the site picked by <see cref="SpawnSites" />) and is handed to a sector
+///         (<see cref="AICommandSector.AssignUnitGroup" />), which sends it to a defend point, as the game does with its
+///         own groups. <see cref="ForceOrder.Defend" /> groups are <see cref="UnitGroupType.Defense" />, which sectors
+///         keep; <see cref="ForceOrder.Reinforce" /> and <see cref="ForceOrder.Hunt" /> groups are
+///         <see cref="UnitGroupType.Attack" />, which sectors move to the sectors the player is in.
+///     </para>
+///     <para>
+///         A copy is destroyed once none of its groups has a living <see cref="CoreComponent" />; its respawn, if it has one,
+///         comes after the delay while the mission is played. <see cref="Spawn" /> fields further copies, for reinforcements.
+///     </para>
+/// </remarks>
+[Feature(FeatureName)]
+[RequiresMember(typeof(AICommand), nameof(AICommand._sectors))]
+[RequiresMember(typeof(AICommandSector), nameof(AICommandSector._sectorSpawnPoints))]
+[RequiresMember(typeof(AICommandSector), nameof(AICommandSector.AssignUnitGroup))]
+[RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._spawnPoints))]
+[RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._connectedSectors))]
+[RequiresMember(typeof(SectorSpawnPoint), nameof(SectorSpawnPoint.Spawn))]
+[RequiresMember(typeof(UnitGroup), nameof(UnitGroup.UnitValue))]
+[RequiresMember(typeof(UnitGroup), nameof(UnitGroup.UnitGroupType))]
+[RequiresMember(typeof(UnitGroupData), nameof(UnitGroupData.Prefab))]
+[RequiresMember(typeof(UnitGroupData), nameof(UnitGroupData.UnitCost))]
+[RequiresMember(typeof(EliminationTarget), nameof(EliminationTarget.Quota))]
+[RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._scoreAmount))]
+[RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._callOnDisable))]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._exitObject))]
+[RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
+[RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
+internal sealed class ForceDirector : MonoBehaviour
+{
+    /// <summary>The self-check feature of contract forces.</summary>
+    public const string FeatureName = "Contract forces";
+
+    // Seconds to wait for the player's unit before the start spawns are fielded without it.
+    private const float PlayerWait = 15f;
+
+    // Seconds between checks for destroyed copies.
+    private const float CheckInterval = 1f;
+
+    // The layer of the player's side.
+    private const int PlayerSideLayer = 6;
+
+    private static ILogger _logger = null!;
+    private static Field? _field;
+
+    private float _nextCheck;
+
+    /// <summary>True while the running contract's force replaces the map's own spawning in its loaded mission scene.</summary>
+    public static bool ReplacesMapSpawning => _field?.PlanInScene() is { ReplacesMapSpawning: true };
+
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        if (!Features.IsEnabled(typeof(ForceDirector)))
+            logger.Warn($"Feature '{FeatureName}' is disabled; contracts with a force field the map's own spawning");
+        DebugState.Register("contract-force", () => _field?.Summary() ?? "none");
+
+        var host = new GameObject("MercHavoc.ForceDirector") { hideFlags = HideFlags.HideAndDontSave };
+        DontDestroyOnLoad(host);
+        host.AddComponent<ForceDirector>();
+    }
+
+    /// <summary>Prepares to field <paramref name="contract" />'s force, if it has one, in the mission scene <paramref name="scene" />.</summary>
+    public static void Begin(Contract contract, string scene)
+    {
+        _field = null;
+        if (contract.Force is not { } force)
+            return;
+        if (!Features.IsEnabled(typeof(ForceDirector)))
+        {
+            _logger.Warn($"Contract '{contract.Name}': feature '{FeatureName}' is disabled; force '{force.Id}' falls back to the map's own spawning");
+            return;
+        }
+
+        _field = new Field(contract, force, scene);
+    }
+
+    /// <summary>Stops fielding the running contract's force.</summary>
+    public static void End()
+    {
+        if (_field != null)
+            _logger.Info($"Force '{_field.Force.Id}' done: {_field.Summary()}");
+        _field = null;
+    }
+
+    /// <summary>
+    ///     Fields <see cref="ForceSpawn.Count" /> copies of <paramref name="spawn" /> in the running mission; returns the
+    ///     number of groups spawned.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No force is being fielded.</exception>
+    public static int Spawn(ForceSpawn spawn)
+    {
+        if (_field is not { Started: true } field)
+            throw new InvalidOperationException("No contract force is in the field.");
+        return field.Roster.Field(spawn).Sum(field.SpawnCopy);
+    }
+
+    /// <summary>What still brings in the force's enemies: its start while it isn't fielded yet, and copies that can still respawn.</summary>
+    public static IReadOnlyList<string> Ongoing()
+    {
+        if (_field?.PlanInScene() is not { Mode: not ForceMode.MapSpawning })
+            return [];
+        if (!_field.Started)
+            return [$"force '{_field.Force.Id}' start"];
+        return _field.Roster.Alive.Where(c => c.CanRespawn).Concat(_field.Roster.Pending.Select(p => p.Copy))
+            .Select(c => $"force respawn '{c.Spawn.Lance}' #{c.Id}").ToList();
+    }
+
+    /// <summary>The running contract's force in the field, for testing.</summary>
+    public static string Status() => _field?.Status() ?? "No contract force is being fielded";
+
+    /// <summary>The living units of the force's groups in the field.</summary>
+    public static IReadOnlyList<CoreComponent> Units() => _field?.Units() ?? [];
+
+    /// <summary>Counts a sector spawn the director refused.</summary>
+    public static void CountRefusedSpawn()
+    {
+        if (_field != null)
+            _field.RefusedSpawns++;
+    }
+
+    /// <summary>Counts a wave the director refused.</summary>
+    public static void CountRefusedWave()
+    {
+        if (_field != null)
+            _field.RefusedWaves++;
+    }
+
+    /// <summary>The unit group asset names loaded now, with the data of each.</summary>
+    public static Dictionary<string, UnitGroupData> LoadedGroups() =>
+        Resources.FindObjectsOfTypeAll<UnitGroupData>().Where(g => g != null)
+            .GroupBy(g => g.name).ToDictionary(g => g.Key, g => g.First());
+
+    private void Update()
+    {
+        if (_field == null || !ContractRun.Playing)
+            return;
+
+        try
+        {
+            if (_field.PlanInScene() is not { Mode: not ForceMode.MapSpawning })
+                return;
+            if (!_field.Started)
+            {
+                _field.TryStart();
+                return;
+            }
+
+            if (Time.time < _nextCheck)
+                return;
+            _nextCheck = Time.time + CheckInterval;
+            _field.CheckCopies();
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Force '{_field.Force.Id}' failed; it fields nothing more", e);
+            _field = null;
+        }
+    }
+
+    private sealed class Field(Contract contract, ContractForce force, string scene)
+    {
+        private readonly Dictionary<int, List<GameObject>> _groups = new();
+        private readonly Dictionary<int, int> _load = new();
+        private readonly HashSet<string> _warned = [];
+        private Dictionary<string, UnitGroupData> _data = new();
+        private ForcePlan? _plan;
+        private float? _playingSince;
+
+        public ContractForce Force { get; } = force;
+        public ForceRoster Roster { get; } = new(force);
+        public bool Started { get; private set; }
+        public int SpawnedGroups { get; private set; }
+        public int RefusedSpawns { get; set; }
+        public int RefusedWaves { get; set; }
+
+        // The plan, decided the first time it is needed once the mission scene is loaded; null before.
+        public ForcePlan? PlanInScene()
+        {
+            if (_plan != null || !SceneManager.GetSceneByName(scene).isLoaded)
+                return _plan;
+
+            try
+            {
+                _data = LoadedGroups();
+                _plan = ForcePlan.For(Force, _data.Keys, name => Score(_data[name]), Quota());
+            }
+            catch (Exception e)
+            {
+                _logger.Error($"Could not plan force '{Force.Id}'", e);
+                _plan = new ForcePlan(ForceMode.MapSpawning, "it could not be planned");
+            }
+
+            var reason = _plan.Reason == null ? "" : $": {_plan.Reason}";
+            _logger.Info(_plan.Mode switch
+            {
+                ForceMode.Fielded => $"Contract '{contract.Name}' fields force '{Force.Id}' instead of the map's own spawning",
+                ForceMode.Ambient => $"Contract '{contract.Name}' fields force '{Force.Id}' alongside the map's own spawning{reason}",
+                _ => $"Contract '{contract.Name}': force '{Force.Id}' falls back to the map's own spawning{reason}"
+            });
+            return _plan;
+        }
+
+        public void TryStart()
+        {
+            _playingSince ??= Time.time;
+            if (Player() == null && Time.time - _playingSince < PlayerWait)
+                return;
+            if (Object.FindAnyObjectByType<AICommand>() == null)
+            {
+                _logger.Warn($"Force '{Force.Id}': the mission has no AI command; nothing is fielded");
+                Started = true;
+                return;
+            }
+
+            Started = true;
+            var copies = Roster.Start();
+            var groups = copies.Sum(SpawnCopy);
+            _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} lance(s), {groups} group(s)");
+        }
+
+        public void CheckCopies()
+        {
+            var time = Time.timeSinceLevelLoad;
+            foreach (var copy in Roster.Alive.ToList().Where(c => Destroyed(c.Id)))
+            {
+                Roster.Destroyed(copy.Id, time);
+                _groups.Remove(copy.Id);
+                _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} destroyed" +
+                             (copy.CanRespawn ? $", respawning in {copy.Spawn.Respawn!.DelaySeconds:0.#}s" : ""));
+            }
+
+            foreach (var copy in Roster.Due(time))
+                SpawnCopy(copy);
+        }
+
+        // Spawns one copy's groups at one site; returns the number of groups spawned. A copy that spawns no group is
+        // withdrawn, so it neither counts as destroyed nor respawns.
+        public int SpawnCopy(ForceCopy copy)
+        {
+            var site = Site(copy.Spawn.At);
+            var spawned = site == null ? new List<GameObject>() : SpawnGroups(copy, site);
+            if (spawned.Count == 0)
+            {
+                Roster.Withdraw(copy.Id);
+                _groups.Remove(copy.Id);
+                Warn($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' could not be spawned ({(site == null ? "no spawn point" : "no group spawned")}); " +
+                     "its copies are given up");
+                return 0;
+            }
+
+            _groups[copy.Id] = spawned;
+            _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
+            SpawnedGroups += spawned.Count;
+            _logger.Info($"Force '{Force.Id}': spawned lance '{copy.Spawn.Lance}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
+                         $"at {site.Name} ({copy.Spawn.Order}): {string.Join(", ", spawned.Select(g => g.name))}");
+            return spawned.Count;
+        }
+
+        private List<GameObject> SpawnGroups(ForceCopy copy, Site site)
+        {
+            var spawned = new List<GameObject>();
+            foreach (var name in copy.Spawn.Groups)
+            {
+                if (!_data.TryGetValue(name, out var data) || data.Prefab == null)
+                    continue;
+                var group = site.Point.Spawn(data.Prefab, ignoreEnabled: true);
+                if (group == null)
+                    continue;
+                spawned.Add(group);
+                if (group.TryGetComponent<UnitGroup>(out var unitGroup) && site.Sector != null)
+                {
+                    unitGroup.UnitValue = data.UnitCost;
+                    unitGroup.UnitGroupType = copy.Spawn.Order == ForceOrder.Defend ? UnitGroupType.Defense : UnitGroupType.Attack;
+                    site.Sector.AssignUnitGroup(unitGroup);
+                }
+            }
+
+            return spawned;
+        }
+
+        public string Summary() =>
+            $"{_plan?.Mode.ToString() ?? "unplanned"}, {(Started ? "started" : "not started")}, {Roster.Alive.Count} lance(s) alive, " +
+            $"{Roster.Pending.Count} respawn(s) pending, {SpawnedGroups} group(s) spawned, refused {RefusedSpawns} map spawn(s) and {RefusedWaves} wave(s)";
+
+        public string Status()
+        {
+            var ours = _groups.Values.SelectMany(g => g).Where(g => g != null).ToHashSet();
+            var others = Object.FindObjectsByType<UnitGroup>(FindObjectsSortMode.None).Count(g => !ours.Contains(g.gameObject) && Alive(g.gameObject));
+            var enemies = Object.FindObjectsByType<CoreComponent>(FindObjectsSortMode.None).Count(c => c.gameObject.layer != PlayerSideLayer && !c._onDeathInvoked);
+            var lines = new List<string>
+            {
+                $"Force '{Force.Id}' of contract '{contract.Name}': {Summary()}{(_plan?.Reason is { } reason ? $" ({reason})" : "")}",
+                $"Armed: {Roster.Armed}; groups in the scene: {ours.Count(Alive)} of the force alive, {others} other(s) alive; " +
+                $"enemy units alive: {enemies}, {Units().Count} of the force; mission time {Time.timeSinceLevelLoad:0}s"
+            };
+            lines.AddRange(Roster.Alive.Select(c =>
+                $"  #{c.Id} '{c.Spawn.Lance}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
+            lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Lance}' respawns at {p.At:0}s"));
+            return string.Join("\n", lines);
+        }
+
+        public IReadOnlyList<CoreComponent> Units() =>
+            _groups.Values.SelectMany(g => g).Where(g => g != null).SelectMany(LivingCores).ToList();
+
+        private bool Destroyed(int copy) => !_groups.TryGetValue(copy, out var groups) || !groups.Any(Alive);
+
+        private static bool Alive(GameObject group) => group != null && LivingCores(group).Any();
+
+        private static IEnumerable<CoreComponent> LivingCores(GameObject group) =>
+            group.GetComponentsInChildren<CoreComponent>().Where(c => !c._onDeathInvoked);
+
+        private static int Score(UnitGroupData data) =>
+            data.Prefab == null ? 0 : data.Prefab.GetComponentsInChildren<EliminationScoringHandler>(true).Sum(h => h._callOnDisable ? h._scoreAmount : 0);
+
+        private int Quota()
+        {
+            var ids = contract.Objectives.Select(o => o.Id).ToHashSet();
+            return ContractRun.Objectives().Where(o => ids.Contains(o.MissionObjectiveData.name))
+                .SelectMany(o => (o.Targets ?? []).OfType<EliminationTarget>().Concat(o.GetComponentsInChildren<EliminationTarget>(true)))
+                .Where(t => t != null)
+                .Select(t => t.Quota)
+                .DefaultIfEmpty(0)
+                .Max();
+        }
+
+        private static Transform? Player()
+        {
+            var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
+            return player == null ? null : player.transform;
+        }
+
+        // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors.
+        private Site? Site(ForcePlacement at)
+        {
+            var command = Object.FindAnyObjectByType<AICommand>();
+            var sectors = command == null ? [] : command._sectors.Where(s => s != null).ToList();
+            var sectorSites = sectors.SelectMany(s => s._sectorSpawnPoints.Where(p => p != null).Select(p => new Site(p, s, s.GetInstanceID(), $"sector '{s.name}'"))).ToList();
+            var waveSites = Object.FindObjectsByType<WaveSpawnArea>(FindObjectsSortMode.None)
+                .SelectMany(a => a._spawnPoints.Where(p => p != null).Select(p => new Site(p, WaveSector(a, p, sectors), a.GetInstanceID(), $"wave area '{a.name}'")))
+                .ToList();
+
+            var player = Player();
+            var playerPosition = player == null ? new Numerics.Vector2(float.MaxValue, float.MaxValue) : ToVector(player.position);
+            Site? Nearest(IReadOnlyList<Site> sites, Vector3? anchor, string what)
+            {
+                if (anchor is { } position)
+                    return sites.Count == 0 ? null : sites[SpawnSites.Nearest(Positions(sites), playerPosition, ToVector(position))];
+                Warn($"Force '{Force.Id}': {what} not found; spawning over the sectors");
+                return Spread(sectorSites);
+            }
+
+            Site? Spread(IReadOnlyList<Site> sites) =>
+                sites.Count == 0 ? null : sites[SpawnSites.Spread(Positions(sites), playerPosition, _load, n => Random.Range(0, n))];
+
+            var all = sectorSites.Concat(waveSites).ToList();
+            switch (at.Kind)
+            {
+                case ForcePlacementKind.Sector:
+                    var named = sectorSites.Where(s => string.Equals(s.Sector!.name, at.Target, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (named.Count > 0)
+                        return Spread(named);
+                    Warn($"Force '{Force.Id}': sector '{at.Target}' not found; spawning over the sectors");
+                    return Spread(sectorSites);
+                case ForcePlacementKind.WaveArea:
+                    if (waveSites.Count > 0)
+                        return Spread(waveSites);
+                    Warn($"Force '{Force.Id}': the map has no wave areas; spawning over the sectors");
+                    return Spread(sectorSites);
+                case ForcePlacementKind.NearObjective:
+                    return Nearest(all, ObjectivePosition(at.Target), $"objective '{at.Target}'");
+                case ForcePlacementKind.NearExtraction:
+                    var handler = ContractRun.Handler();
+                    return Nearest(all, handler == null || handler._exitObject == null ? null : handler._exitObject.transform.position, "the extraction");
+                case ForcePlacementKind.NearPlayer:
+                    return Nearest(all, player == null ? null : player.position, "the player's unit");
+                default:
+                    return Spread(sectorSites);
+            }
+        }
+
+        private void Warn(string message)
+        {
+            if (_warned.Add(message))
+                _logger.Warn(message);
+        }
+
+        private static Vector3? ObjectivePosition(string? id)
+        {
+            var objective = ContractRun.Objectives().FirstOrDefault(o => o.MissionObjectiveData.name == id);
+            if (objective == null)
+                return null;
+            var target = (objective._objectiveObjects ?? []).FirstOrDefault(o => o != null);
+            return target == null ? objective.transform.position : target.transform.position;
+        }
+
+        // The sector a wave area's group joins: one of the area's connected sectors, else the sector nearest the point.
+        private static AICommandSector? WaveSector(WaveSpawnArea area, SectorSpawnPoint point, IReadOnlyList<AICommandSector> sectors)
+        {
+            var connected = (area._connectedSectors ?? []).Where(s => s != null).ToList();
+            var candidates = connected.Count > 0 ? connected : sectors;
+            return candidates.OrderBy(s => (s.transform.position - point.transform.position).sqrMagnitude).FirstOrDefault();
+        }
+
+        private static IReadOnlyList<SpawnSite> Positions(IReadOnlyList<Site> sites) =>
+            sites.Select(s => new SpawnSite(s.Key, ToVector(s.Point.transform.position))).ToList();
+
+        private static Numerics.Vector2 ToVector(Vector3 position) => new(position.x, position.y);
+    }
+
+    // A spawn point, the sector its groups join, its sector's or wave area's key for spreading, and its name for the log.
+    private sealed class Site(SectorSpawnPoint point, AICommandSector? sector, int key, string name)
+    {
+        public SectorSpawnPoint Point { get; } = point;
+        public AICommandSector? Sector { get; } = sector;
+        public int Key { get; } = key;
+        public string Name { get; } = name;
+    }
+}

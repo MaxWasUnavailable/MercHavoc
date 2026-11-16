@@ -29,8 +29,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///             a <see cref="Sector" /> that is enabled: its <c>Start</c>, which only runs on an enabled component, starts
 ///             its <c>CalculateCurrentSpawnPoints</c> refill every second, and nothing disables one afterwards;
 ///         </item>
-///         <item>an enabled <see cref="E_Spawner" /> that is <see cref="E_Spawner.Active" /> (it spawns from <c>Update</c>).</item>
+///         <item>an enabled <see cref="E_Spawner" /> that is <see cref="E_Spawner.Active" /> (it spawns from <c>Update</c>);</item>
+///         <item>the contract's force while it can still bring in enemies (<see cref="ForceDirector.Ongoing" />).</item>
 ///     </list>
+///     Sectors and waves don't count while the contract's force replaces the map's spawning (<see cref="ForceDirector.ReplacesMapSpawning" />).
 /// </summary>
 [RequiresMember(typeof(AICommandSector), nameof(AICommandSector.CanSpawnUnits))]
 [RequiresMember(typeof(AICommandSector), nameof(AICommandSector.SpawnPoints))]
@@ -53,9 +55,9 @@ internal static class EnemySpawns
 
     /// <summary>The loaded mission's spawners that keep bringing in enemies, or unknown when they can't be checked.</summary>
     public static MissionSpawns Current() =>
-        Features.IsEnabled(typeof(EnemySpawns)) ? new MissionSpawns(Spawners().Select(s => s.Name).ToList()) : MissionSpawns.Unknown;
+        Features.IsEnabled(typeof(EnemySpawns)) ? new MissionSpawns(Spawners().Select(s => s.Name).Concat(ForceDirector.Ongoing()).ToList()) : MissionSpawns.Unknown;
 
-    /// <summary>Deactivates the loaded mission's ongoing spawners, for testing; returns their names.</summary>
+    /// <summary>Deactivates the loaded mission's ongoing spawners, other than the contract's force, for testing; returns their names.</summary>
     public static IReadOnlyList<string> Stop()
     {
         var spawners = Spawners();
@@ -66,11 +68,12 @@ internal static class EnemySpawns
 
     private static IReadOnlyList<(string Name, GameObject Object)> Spawners()
     {
+        var budgeted = !ForceDirector.ReplacesMapSpawning;
         var sectors = Object.FindObjectsByType<AICommandSector>(FindObjectsSortMode.None)
-            .Where(s => s.CanSpawnUnits && s.SpawnPoints > 0)
+            .Where(s => budgeted && s.CanSpawnUnits && s.SpawnPoints > 0)
             .Select(s => ($"sector '{s.name}'", s.gameObject));
         var waves = Object.FindObjectsByType<AICommandWaves>(FindObjectsSortMode.None)
-            .Where(w => w._spawnAreas != null && w._spawnAreas.Any(a => a != null))
+            .Where(w => budgeted && w._spawnAreas != null && w._spawnAreas.Any(a => a != null))
             .Select(w => ($"waves '{w.name}'", w.gameObject));
         var refilling = Object.FindObjectsByType<Sector>(FindObjectsSortMode.None)
             .Where(s => s.isActiveAndEnabled)

@@ -126,6 +126,7 @@ internal sealed class ContractRun : MonoBehaviour
         var applied = MissionOverride.Apply(mission, contract, enemyType);
         UnitHull.Forget();
         _run = new Run(contract, mission, applied, ActiveOutfit.Company?.SelectedUnit?.Id);
+        ForceDirector.Begin(contract, _run.SceneName);
         try
         {
             missionManager.SelectMission(mission);
@@ -134,6 +135,7 @@ internal sealed class ContractRun : MonoBehaviour
         catch
         {
             applied.Restore();
+            ForceDirector.End();
             _run = null;
             throw;
         }
@@ -202,6 +204,12 @@ internal sealed class ContractRun : MonoBehaviour
         _logger.Info($"Contract '{run.Contract.Name}' left through the escape menu's Exit: {run.Tracker.Ending} " +
                      $"(objectives completed: {(completed.Count == 0 ? "none" : string.Join(", ", completed))}; still spawning: {spawning})");
     }
+
+    /// <summary>The running contract's mission handler, or null when none is running or its scene isn't loaded.</summary>
+    public static MissionHandler? Handler() => _run?.Handler();
+
+    /// <summary>The running contract's mission objectives in the loaded scene; empty when none is running.</summary>
+    public static MissionObjective[] Objectives() => _run?.Objectives() ?? [];
 
     /// <summary>Counts an enemy destroyed in the running contract's mission, by its name, for the salvage.</summary>
     public static void RecordKill(string enemy)
@@ -309,6 +317,7 @@ internal sealed class ContractRun : MonoBehaviour
     {
         var run = _run!;
         _run = null;
+        ForceDirector.End();
         run.Override.Restore();
         _logger.Info($"Restored mission '{run.Mission.name}' after contract '{run.Contract.Name}': {why}");
         try

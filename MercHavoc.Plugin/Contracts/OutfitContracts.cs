@@ -135,6 +135,18 @@ internal static class OutfitContracts
         return book.Board;
     }
 
+    /// <summary>Gives the board's contract at <paramref name="index" /> <paramref name="force" /> (null for none), for testing; returns it.</summary>
+    public static Contract AttachForce(int index, ContractForce? force)
+    {
+        var board = Board();
+        if (index < 0 || index >= board.Count)
+            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
+        var book = Book();
+        var contract = book.AttachForce(board[index].Id, force);
+        Save(book);
+        return contract;
+    }
+
     /// <summary>Accepts the board's contract at <paramref name="index" /> and loads its mission.</summary>
     public static Contract Accept(int index)
     {

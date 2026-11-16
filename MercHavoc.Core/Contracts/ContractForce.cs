@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
@@ -35,6 +36,28 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
 {
     /// <summary>The mission's spawn sectors, the default.</summary>
     public static readonly ForcePlacement Sectors = new(ForcePlacementKind.Sectors);
+
+    /// <summary>
+    ///     The placement written as <paramref name="at" /> in the force content (<c>sectors</c>, <c>waveArea</c>,
+    ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>sector:&lt;name&gt;</c>), or null if it is none of them.
+    /// </summary>
+    public static ForcePlacement? Parse(string at)
+    {
+        var parts = at.Split([':'], 2);
+        var target = parts.Length == 2 ? parts[1] : null;
+        ForcePlacementKind? kind = parts[0] switch
+        {
+            "sectors" => ForcePlacementKind.Sectors,
+            "waveArea" => ForcePlacementKind.WaveArea,
+            "nearObjective" => ForcePlacementKind.NearObjective,
+            "nearExtraction" => ForcePlacementKind.NearExtraction,
+            "nearPlayer" => ForcePlacementKind.NearPlayer,
+            "sector" => ForcePlacementKind.Sector,
+            _ => null
+        };
+        var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector;
+        return kind == null || named != !string.IsNullOrEmpty(target) ? null : new ForcePlacement(kind.Value, target);
+    }
 }
 
 /// <summary>What spawned groups do.</summary>
@@ -114,4 +137,21 @@ public sealed record ContractForce(
     /// </summary>
     [JsonIgnore]
     public bool IsFinite => !Ambient && !Start.Any(s => s.RespawnsEndlessly) && !Reinforcements.Any(r => r.IsEndless);
+
+    /// <summary>The game's unit group asset names it spawns, each once.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> GroupNames =>
+        Start.Concat(Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Distinct().ToList();
+
+    /// <summary>
+    ///     The score the force's units are worth if every copy, life and reinforcement is fielded, with
+    ///     <paramref name="groupScore" /> giving a unit group's score; null when it isn't <see cref="IsFinite" />.
+    /// </summary>
+    public int? MaxScore(Func<string, int> groupScore)
+    {
+        if (!IsFinite)
+            return null;
+        int Score(ForceSpawn spawn) => spawn.Count * (1 + (spawn.Respawn?.Times ?? 0)) * spawn.Groups.Sum(groupScore);
+        return Start.Sum(Score) + Reinforcements.Sum(r => r.Times!.Value * Score(r.Spawn));
+    }
 }

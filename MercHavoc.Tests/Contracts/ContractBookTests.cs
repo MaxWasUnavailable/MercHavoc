@@ -51,6 +51,22 @@ public class ContractBookTests
     }
 
     [Test]
+    public void AttachForce_ReplacesTheForceOfABoardContract()
+    {
+        var book = ContractBook.New(7);
+        book.PostBoard(Generator, Content.BoardSize);
+        var chosen = book.Board[1];
+        var force = ForceFixtures.Force();
+
+        var attached = book.AttachForce(chosen.Id, force);
+
+        attached.Should().Be(chosen with { Force = force });
+        book.Board[1].Should().Be(attached);
+        book.AttachForce(chosen.Id, null).Force.Should().BeNull();
+        book.Invoking(b => b.AttachForce("missing", null)).Should().Throw<InvalidOperationException>();
+    }
+
+    [Test]
     public void Settle_Success_PaysWithBonusesRaisesStandingAndLetsTheDaysPass()
     {
         var company = ContractFixtures.Company();

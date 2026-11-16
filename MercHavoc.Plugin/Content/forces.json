@@ -1,9 +1,9 @@
 // Enemy forces contracts can field instead of the map's own spawning, with examples of each kind: a finite garrison
 // with reinforcements on mission events, endless waves, a respawning and refilling holdout, and an ambient ambush.
 // A lance is unit groups of one faction ("groups" are the game's UnitGroupData asset names, as `dump-enemies` lists
-// them; Industrial groups load only on Industrial maps). A force spawns copies of its lances at the start and as
-// reinforcements. A template lists the forces its contracts can field ("forces" in contracts.json); a contract fields one
-// of those of its target's faction.
+// them; a force with a group the mission scene doesn't load falls back to the map's own spawning). A force spawns
+// copies of its lances at the start and as reinforcements. A template lists the forces its contracts can field
+// ("forces" in contracts.json); a contract fields one of those of its target's faction.
 // Spawn fields: "lance", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>; default sectors), "order"
 // (defend, reinforce, hunt; default defend) and "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once

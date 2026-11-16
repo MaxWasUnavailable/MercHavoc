@@ -156,26 +156,10 @@ public sealed class ForceFile
     {
         if (at == null)
             return ForcePlacement.Sectors;
-        var parts = at.Split([':'], 2);
-        var target = parts.Length == 2 ? parts[1] : null;
-        ForcePlacementKind? kind = parts[0] switch
-        {
-            "sectors" => ForcePlacementKind.Sectors,
-            "waveArea" => ForcePlacementKind.WaveArea,
-            "nearObjective" => ForcePlacementKind.NearObjective,
-            "nearExtraction" => ForcePlacementKind.NearExtraction,
-            "nearPlayer" => ForcePlacementKind.NearPlayer,
-            "sector" => ForcePlacementKind.Sector,
-            _ => null
-        };
-        var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector;
-        if (kind == null || named != !string.IsNullOrEmpty(target))
-        {
-            problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer or sector:<name>");
-            return ForcePlacement.Sectors;
-        }
-
-        return new ForcePlacement(kind.Value, target);
+        if (ForcePlacement.Parse(at) is { } placement)
+            return placement;
+        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer or sector:<name>");
+        return ForcePlacement.Sectors;
     }
 
     private static ForceOrder Order(string? order, string entry, List<string> problems)

@@ -73,6 +73,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractRules.Initialize(Log, contentFolder);
         OutfitContracts.Initialize(Log, slots);
         ContractRun.Initialize(Log);
+        ForceDirector.Initialize(Log);
         EnemySpawns.Initialize(Log);
         ContractOnlyMissions.Initialize(Log);
         ContractBoardMap.Initialize(Log);
