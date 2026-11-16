@@ -79,7 +79,7 @@ internal static class SquadDrop
         }
     }
 
-    private static void OnLancemateDeployed(UnitInstance unit, AlliedUnit ally)
+    private static void OnLancemateDeployed(UnitInstance unit, AiVehicle ally)
     {
         if (!DropsNow)
             return;

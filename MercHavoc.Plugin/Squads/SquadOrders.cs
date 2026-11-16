@@ -16,10 +16,10 @@ internal static class SquadOrders
     public static int? Addressed { get; private set; }
 
     /// <summary>The deployed lancemates that can take orders, in deployment order.</summary>
-    private static IEnumerable<(int UnitId, AlliedUnit Ally)> Standing => SquadDeployment.Deployed.Where(d => !d.Ally.IsDestroyed);
+    private static IEnumerable<(int UnitId, AiVehicle Ally)> Standing => SquadDeployment.Deployed.Where(d => !d.Ally.IsDestroyed);
 
     /// <summary>Gives <paramref name="order" /> to the addressed lancemate, or to all of them; returns how many took it.</summary>
-    public static int Give(AllyOrder order)
+    public static int Give(AiOrder order)
     {
         if (Addressed != null && Standing.All(d => d.UnitId != Addressed))
             Addressed = null;
@@ -54,7 +54,7 @@ internal static class SquadOrders
 
         if (action.Equals("next", StringComparison.OrdinalIgnoreCase))
             AddressNext();
-        else if (Enum.TryParse<AllyOrder>(action, true, out var order))
+        else if (Enum.TryParse<AiOrder>(action, true, out var order))
             Give(order);
         else
             throw new CommandException("Usage: merc squad order <follow|engage|hold|next> [unit-id]");

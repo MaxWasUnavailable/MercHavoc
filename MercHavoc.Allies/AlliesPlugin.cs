@@ -7,7 +7,7 @@ using MercHavoc.Common.Patching;
 
 namespace MercHavoc.Allies;
 
-/// <summary>BepInEx entry point for MercHavoc.Allies: applies the isolation patches and registers the <c>ally</c> command.</summary>
+/// <summary>BepInEx entry point for MercHavoc.Allies: applies the isolation patches and registers the <c>ally</c> and <c>foe</c> commands.</summary>
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency(CommonPlugin.Guid)]
 [BepInProcess("MechHavoc.exe")]
@@ -24,7 +24,7 @@ public sealed class AlliesPlugin : BaseUnityPlugin
         if (failures > 0)
             logger.Error($"{failures} Allies patch class(es) were not applied; affected features are unavailable");
 
-        AlliedUnits.Initialize(logger, harmony);
+        AiVehicles.Initialize(logger, harmony);
         CommandRegistry.RegisterAll(typeof(AlliesPlugin).Assembly, logger);
     }
 }

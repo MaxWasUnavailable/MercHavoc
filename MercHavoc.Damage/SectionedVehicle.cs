@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using ManagerData;
+using MercHavoc.Common.Units;
 using MercHavoc.Damage.Core;
 using UnityEngine;
 
@@ -39,6 +40,9 @@ public sealed class SectionedVehicle : MonoBehaviour
 
     /// <summary>The hull's hit handlers, which take every hit not on a section's hitbox; set by <see cref="Initialize" />.</summary>
     public IReadOnlyList<HitHandler> Hull { get; private set; } = [];
+
+    /// <summary>The layer of the hull's hitboxes, the unit layer of the vehicle's side, which section hitboxes take too.</summary>
+    public int HitboxLayer => Hull.Count > 0 ? Hull[0].gameObject.layer : UnitSides.PlayerLayer;
 
     /// <summary>The number of hits on the hull since a section began sharing them.</summary>
     public int HullHitCount { get; private set; }

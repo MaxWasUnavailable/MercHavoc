@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Contracts can add objectives of their own to a mission (`kind` in `contracts.json`): survive, holding out for a time with a countdown on the HUD, and reach, bringing the unit to a marked place on the map. They show on the mission HUD and tac map, complete or fail the mission and count as bonus objectives like the game's own.
+- MercHavoc.Allies fields player vehicles under AI control on the enemy side as well: an enemy-side vehicle and its projectiles are moved to the enemy layers, it fights the player and the squad, and it stays out of the player's events, death flow and mission triggers. The library's API is named for both sides (`AiVehicles.Spawn(loadout, position, side, leader, name, behaviour)`, `AiVehicle`, `AiOrder`, `IAiBehaviour`), and the `foe` debug command spawns and inspects enemy-side vehicles.
 
 ### Changed
 

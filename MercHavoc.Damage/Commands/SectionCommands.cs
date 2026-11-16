@@ -23,7 +23,7 @@ internal sealed class SectionsCommand : ICommand
 
     public string Description =>
         "Lists the weapon sections and pooled health of the player's vehicle, or of the vehicle numbered @n among the vehicles with " +
-        "sections (allied units), and the player's shoot-input listeners and HUD weapon rows.";
+        "sections (AI vehicles), and the player's shoot-input listeners and HUD weapon rows.";
 
     public string Execute(IReadOnlyList<string> args)
     {

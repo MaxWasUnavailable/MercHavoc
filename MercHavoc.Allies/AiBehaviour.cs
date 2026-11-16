@@ -1,0 +1,74 @@
+namespace MercHavoc.Allies;
+
+/// <summary>What an AI vehicle has been ordered to do.</summary>
+public enum AiOrder
+{
+    /// <summary>Keep near the leader, firing on opponents in reach.</summary>
+    Follow,
+
+    /// <summary>Close in on the nearest known opponent, or follow the leader while there is none.</summary>
+    Engage,
+
+    /// <summary>Stay where the order was given, firing on opponents in reach.</summary>
+    Hold
+}
+
+/// <summary>The ranges and limits an AI vehicle fights and moves by.</summary>
+/// <param name="DetectionRadius">Opponents within this distance and in sight are fired on.</param>
+/// <param name="EngageSearchRadius">How far an engaging vehicle looks for an opponent to close in on.</param>
+/// <param name="EngageStandoff">An engaging vehicle stops closing in on a visible opponent at this fraction of the detection radius.</param>
+/// <param name="FireConeDegrees">A weapon fires when the target is within this angle of its aim.</param>
+/// <param name="FollowDistance">How far behind the leader a following vehicle keeps.</param>
+public sealed record AiTuning(
+    float DetectionRadius = 60f,
+    float EngageSearchRadius = 150f,
+    float EngageStandoff = 0.6f,
+    float FireConeDegrees = 12f,
+    float FollowDistance = 12f)
+{
+    /// <summary>The tuning of a vehicle without a personality.</summary>
+    public static AiTuning Default { get; } = new();
+}
+
+/// <summary>An AI vehicle's situation when it decides what to act on.</summary>
+/// <param name="HealthFraction">Health left as a fraction of full.</param>
+/// <param name="HasTarget">True if it knows of an opponent.</param>
+/// <param name="LeaderDistance">Distance to the leader, or null without one.</param>
+public sealed record AiSituation(float HealthFraction, bool HasTarget, float? LeaderDistance);
+
+/// <summary>
+///     How an AI vehicle carries out its orders: the ranges it fights by, and the order it acts on given the one it has.
+///     Pilot personalities implement it; e.g. a cautious pilot falls back to <see cref="AiOrder.Follow" /> when badly
+///     hurt.
+/// </summary>
+public interface IAiBehaviour
+{
+    /// <summary>The ranges and limits the vehicle fights and moves by.</summary>
+    AiTuning Tuning { get; }
+
+    /// <summary>The order the vehicle acts on now; called a few times per second.</summary>
+    AiOrder Decide(AiOrder ordered, AiSituation situation);
+}
+
+/// <summary>Carries out every order as given, with <see cref="AiTuning.Default" />.</summary>
+public sealed class StandardBehaviour : IAiBehaviour
+{
+    /// <summary>The shared instance.</summary>
+    public static StandardBehaviour Instance { get; } = new();
+
+    /// <inheritdoc />
+    public AiTuning Tuning => AiTuning.Default;
+
+    /// <inheritdoc />
+    public AiOrder Decide(AiOrder ordered, AiSituation situation) => ordered;
+}
+
+/// <summary>An AI vehicle's health pools and whether it was destroyed.</summary>
+public sealed record AiStatus(float Health, float MaxHealth, float Armor, float MaxArmor, float Shield, float MaxShield, bool Destroyed, int HitsTaken)
+{
+    /// <summary>Health left as a fraction of full.</summary>
+    public float HealthFraction => MaxHealth <= 0f ? 0f : Health / MaxHealth;
+
+    /// <summary>Armor left as a fraction of full; 1 for a vehicle without armor.</summary>
+    public float ArmorFraction => MaxArmor <= 0f ? 1f : Armor / MaxArmor;
+}

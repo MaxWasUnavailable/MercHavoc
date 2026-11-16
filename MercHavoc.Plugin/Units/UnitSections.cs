@@ -86,7 +86,7 @@ internal static class UnitSections
         }
     }
 
-    private static void OnLancemateDeployed(UnitInstance unit, AlliedUnit ally)
+    private static void OnLancemateDeployed(UnitInstance unit, AiVehicle ally)
     {
         try
         {

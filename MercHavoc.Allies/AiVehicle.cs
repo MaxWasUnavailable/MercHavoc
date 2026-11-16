@@ -3,7 +3,9 @@ using System.Linq;
 using Combat;
 using Helper;
 using ManagerData;
+using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using Pathfinding;
 using UnityEngine;
 using UnityEngine.Events;
@@ -11,14 +13,14 @@ using UnityEngine.Events;
 namespace MercHavoc.Allies;
 
 /// <summary>
-///     The AI driver of a player vehicle on the player's side, spawned by <see cref="AlliedUnits.Spawn" />. It writes
+///     The AI driver of a player vehicle on either side, spawned by <see cref="AiVehicles.Spawn" />. It writes
 ///     <see cref="P_MoveController.MoveVector" /> in controller mode (a world-space direction for walkers, tanks and
 ///     wheeled vehicles alike), points the turrets at its own aim transform instead of the <c>"Pointer"</c>, perceives
-///     enemies on the enemy layer with a line-of-sight ray, fires through <see cref="PlayerWeaponHandler.Shoot" /> when a
-///     weapon faces its target, and paths over the scene's A* graph. What it does follows its <see cref="Order" /> as
-///     its <see cref="Behaviour" /> decides.
+///     opponents on the other side's unit layer with a line-of-sight ray, fires through
+///     <see cref="PlayerWeaponHandler.Shoot" /> when a weapon faces its target, and paths over the scene's A* graph. What
+///     it does follows its <see cref="Order" /> as its <see cref="Behaviour" /> decides.
 /// </summary>
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.Shoot))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._aimline))]
 [RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._mouseTarget))]
@@ -32,19 +34,16 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler.ToggleInvulnerable))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler.IsDead))]
 [RequiresMember(typeof(OnPlayerDeath), nameof(OnPlayerDeath.OnPlayerDeathEvent))]
-public sealed class AlliedUnit : MonoBehaviour
+public sealed class AiVehicle : MonoBehaviour
 {
-    private const int PlayerLayer = 6;
-    private const int EnemyLayer = 9;
-    private const int EnemyMask = 1 << EnemyLayer;
-    private const int SightMask = (1 << 0) | EnemyMask;
+    private const int TerrainLayer = 0;
     private const float Arrived = 3f;
     private const float WaypointReached = 2.5f;
     private const float PathInterval = 0.75f;
     private const float PerceptionInterval = 0.25f;
     private const float TurretScanInterval = 1f;
 
-    // Weapon ids are offset per unit, so HUD rows (matched by weapon id) keep to the player's weapons.
+    // Weapon ids are offset per vehicle, so HUD rows (matched by weapon id) keep to the player's weapons.
     private const int WeaponIdOffset = 100;
 
     private readonly Dictionary<PlayerWeaponHandler, int> _shots = new();
@@ -57,6 +56,7 @@ public sealed class AlliedUnit : MonoBehaviour
     private PlayerWeaponHandler[] _weapons = [];
     private TurretHandler[] _turrets = [];
 
+    private Transform? _templates;
     private Collider2D? _target;
     private bool _targetVisible;
     private ABPath? _path;
@@ -67,31 +67,34 @@ public sealed class AlliedUnit : MonoBehaviour
     private float _nextPerception;
     private float _nextTurretScan;
 
-    /// <summary>The unit's number among the allied units spawned this session.</summary>
+    /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
 
-    /// <summary>The unit's own loadout.</summary>
+    /// <summary>The side the vehicle fights on.</summary>
+    public UnitSide Side { get; private set; }
+
+    /// <summary>The vehicle's own loadout.</summary>
     public PlayerLoadoutData Loadout { get; private set; } = null!;
 
-    /// <summary>The transform the unit follows, usually the player's vehicle.</summary>
+    /// <summary>The transform the vehicle follows, such as the player's vehicle; null for none.</summary>
     public Transform? Leader { get; set; }
 
-    /// <summary>The order the unit was given.</summary>
-    public AllyOrder Order { get; private set; } = AllyOrder.Follow;
+    /// <summary>The order the vehicle was given.</summary>
+    public AiOrder Order { get; private set; } = AiOrder.Follow;
 
-    /// <summary>The order the unit acts on, as its <see cref="Behaviour" /> decided from <see cref="Order" />.</summary>
-    public AllyOrder ActingOn { get; private set; } = AllyOrder.Follow;
+    /// <summary>The order the vehicle acts on, as its <see cref="Behaviour" /> decided from <see cref="Order" />.</summary>
+    public AiOrder ActingOn { get; private set; } = AiOrder.Follow;
 
-    /// <summary>Where a holding unit stays: where it was when told to hold.</summary>
+    /// <summary>Where a holding vehicle stays: where it was when told to hold.</summary>
     public Vector2 HoldPosition { get; private set; }
 
-    /// <summary>How the unit carries out its orders.</summary>
-    public IAllyBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
+    /// <summary>How the vehicle carries out its orders.</summary>
+    public IAiBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
 
-    /// <summary>True once the unit is destroyed.</summary>
+    /// <summary>True once the vehicle is destroyed.</summary>
     public bool IsDestroyed { get; private set; }
 
-    /// <summary>True once the unit is out of the fight (<see cref="StandDown" />).</summary>
+    /// <summary>True once the vehicle is out of the fight (<see cref="StandDown" />).</summary>
     public bool IsStoodDown { get; private set; }
 
     /// <summary>The vehicle body's position.</summary>
@@ -100,19 +103,26 @@ public sealed class AlliedUnit : MonoBehaviour
     /// <summary>The vehicle's pooled health.</summary>
     public HealthHandler Health => _health;
 
-    /// <summary>The unit's health pools, hits taken and whether it was destroyed, also when its death is still pending.</summary>
-    public AllyStatus Status => new(_health._currentHealth, _health._maxHealth, _health._currentArmor, _health._maxArmor,
+    /// <summary>The vehicle's health pools, hits taken and whether it was destroyed, also when its death is still pending.</summary>
+    public AiStatus Status => new(_health._currentHealth, _health._maxHealth, _health._currentArmor, _health._maxArmor,
         _health._currentShield, _health._maxShield, IsDestroyed || _health.IsDead, HitsTaken);
 
-    /// <summary>The hits the unit has taken.</summary>
+    /// <summary>The hits the vehicle has taken.</summary>
     public int HitsTaken { get; private set; }
 
     /// <summary>"destroyed", or the order and the one acted on if the behaviour changed it.</summary>
     public string State => IsDestroyed ? "destroyed" : IsStoodDown ? "stood down" : ActingOn == Order ? Order.ToString() : $"{Order} (acting on {ActingOn})";
 
-    internal void Setup(int index, PlayerLoadoutData loadout, Transform? leader, IAllyBehaviour behaviour, List<Transform> detached)
+    /// <summary>What the side flip changed on an enemy-side vehicle, for the log; null on the player's side.</summary>
+    internal string? Flip { get; private set; }
+
+    /// <summary>The inactive object holding the vehicle's flipped projectile templates; null on the player's side.</summary>
+    internal Transform? Templates => _templates;
+
+    internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
         Index = index;
+        Side = side;
         Loadout = loadout;
         Leader = leader;
         Behaviour = behaviour;
@@ -122,8 +132,10 @@ public sealed class AlliedUnit : MonoBehaviour
         _health = GetComponent<HealthHandler>();
         LoadLoadout();
         SizeHealth();
+        if (side == UnitSide.Enemy)
+            FlipSide();
 
-        _aim = new GameObject("AllyAim").transform;
+        _aim = new GameObject("AiAim").transform;
         _aim.SetParent(transform, false);
         _aim.position = _body.position + (Vector2)_body.transform.right * 10f;
         HoldPosition = _body.position;
@@ -134,17 +146,17 @@ public sealed class AlliedUnit : MonoBehaviour
         enabled = true;
     }
 
-    /// <summary>Gives the unit <paramref name="order" />; a hold order holds where the unit is now.</summary>
-    public void Command(AllyOrder order)
+    /// <summary>Gives the vehicle <paramref name="order" />; a hold order holds where the vehicle is now.</summary>
+    public void Command(AiOrder order)
     {
         Order = order;
-        if (order == AllyOrder.Hold)
+        if (order == AiOrder.Hold)
             HoldPosition = _body.position;
         ActingOn = Behaviour.Decide(Order, Situation());
     }
 
     /// <summary>
-    ///     Takes the unit out of the fight for good: it stops, holds its fire, takes no more damage and no longer draws
+    ///     Takes the vehicle out of the fight for good: it stops, holds its fire, takes no more damage and no longer draws
     ///     fire. The vehicle stays in the scene.
     /// </summary>
     public void StandDown()
@@ -156,7 +168,7 @@ public sealed class AlliedUnit : MonoBehaviour
         Disarm();
     }
 
-    /// <summary>Moves the unit to <paramref name="position" />, where a holding unit then holds.</summary>
+    /// <summary>Moves the vehicle to <paramref name="position" />, where a holding vehicle then holds.</summary>
     public void Teleport(Vector2 position)
     {
         _body.position = position;
@@ -178,7 +190,7 @@ public sealed class AlliedUnit : MonoBehaviour
             spawner.LoadSupport(Loadout);
     }
 
-    // The player's pool is sized by PlayerHealthHandler from the active loadout; an allied unit sizes its own from its loadout.
+    // The player's pool is sized by PlayerHealthHandler from the active loadout; an AI vehicle sizes its own from its loadout.
     private void SizeHealth()
     {
         var maxHealth = ModifierHelperClass.CalculateMaxHealth(Loadout);
@@ -194,6 +206,16 @@ public sealed class AlliedUnit : MonoBehaviour
         _health._impulseHandler = null;
         _health.OnDeath.AddListener(Die);
         _health.OnDamaged.AddListener(OnDamaged);
+    }
+
+    // Moves the vehicle, its loaded weapons and the projectiles they spawn to the enemy side; after the loadout is
+    // loaded, since loading instantiates the weapons.
+    private void FlipSide()
+    {
+        var flip = new SideFlip($"{name} side templates");
+        _templates = flip.Templates;
+        flip.Apply(gameObject);
+        Flip = flip.Describe();
     }
 
     private void PrepareWeapon(PlayerWeaponHandler weapon)
@@ -252,7 +274,7 @@ public sealed class AlliedUnit : MonoBehaviour
         _mover.MoveVector = Steer();
     }
 
-    private AllySituation Situation() =>
+    private AiSituation Situation() =>
         new(Status.HealthFraction, _target != null, Leader == null ? null : ((Vector2)Leader.position - _body.position).magnitude);
 
     private Vector2 AimWhenIdle()
@@ -265,8 +287,8 @@ public sealed class AlliedUnit : MonoBehaviour
     {
         var tuning = Behaviour.Tuning;
         var position = _body.position;
-        var radius = Order == AllyOrder.Engage ? tuning.EngageSearchRadius : tuning.DetectionRadius;
-        var candidates = Physics2D.OverlapCircleAll(position, radius, EnemyMask)
+        var radius = Order == AiOrder.Engage ? tuning.EngageSearchRadius : tuning.DetectionRadius;
+        var candidates = Physics2D.OverlapCircleAll(position, radius, 1 << Side.OpposingLayer())
             .Where(c => c.GetComponentInParent<HitHandler>() != null)
             .OrderBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
             .ToList();
@@ -284,11 +306,13 @@ public sealed class AlliedUnit : MonoBehaviour
         }
     }
 
-    private static bool InSight(Vector2 from, Collider2D target)
+    // Terrain blocks sight; the first opponent hitbox on the way counts as seeing the target.
+    private bool InSight(Vector2 from, Collider2D target)
     {
+        var opponents = Side.OpposingLayer();
         var to = (Vector2)target.bounds.center;
-        var hit = Physics2D.Raycast(from, (to - from).normalized, (to - from).magnitude + 1f, SightMask);
-        return hit.collider != null && hit.collider.gameObject.layer == EnemyLayer;
+        var hit = Physics2D.Raycast(from, (to - from).normalized, (to - from).magnitude + 1f, (1 << TerrainLayer) | (1 << opponents));
+        return hit.collider != null && hit.collider.gameObject.layer == opponents;
     }
 
     private void Fire(Vector2 target)
@@ -308,10 +332,10 @@ public sealed class AlliedUnit : MonoBehaviour
         var position = _body.position;
         Vector2? destination = ActingOn switch
         {
-            AllyOrder.Follow when Leader != null => FollowPoint(position),
-            AllyOrder.Hold => HoldPosition,
-            AllyOrder.Engage when _target != null => EngagePoint(position),
-            AllyOrder.Engage when Leader != null => FollowPoint(position),
+            AiOrder.Follow when Leader != null => FollowPoint(position),
+            AiOrder.Hold => HoldPosition,
+            AiOrder.Engage when _target != null => EngagePoint(position),
+            AiOrder.Engage when Leader != null => FollowPoint(position),
             _ => null
         };
         if (destination == null)
@@ -378,9 +402,12 @@ public sealed class AlliedUnit : MonoBehaviour
     private void OnDamaged()
     {
         HitsTaken++;
-        AlliedUnits.OnDamaged(this);
+        AiVehicles.OnDamaged(this);
     }
 
+    // The vehicle's death effects hang off its own OnPlayerDeath component, whose subscription to
+    // PlayerHealthManager.OnPlayerDeath the guards refuse; they are raised here instead. Nothing on this path reaches
+    // PlayerHealthManager: the stripped PlayerHealthHandler was its only bridge.
     private void Die()
     {
         if (IsDestroyed)
@@ -389,36 +416,39 @@ public sealed class AlliedUnit : MonoBehaviour
         foreach (var effects in GetComponentsInChildren<OnPlayerDeath>())
             effects.OnPlayerDeathEvent?.Invoke();
         Disarm();
-        AlliedUnits.Logger.Info($"Allied unit {name} was destroyed");
-        AlliedUnits.OnDestroyed(this);
+        AiVehicles.Logger.Info($"AI vehicle {name} ({Side} side) was destroyed");
+        AiVehicles.OnDestroyed(this);
     }
 
-    // Stops the unit and its weapons and disables its hitboxes, section hitboxes included: enemies pick targets by
-    // layer, so a unit left on the player layer would keep drawing fire and taking hits.
+    // Stops the vehicle and its weapons and disables its hitboxes, section hitboxes included: both sides pick targets by
+    // layer, so a vehicle left with hitboxes on its side's layer would keep drawing fire and taking hits.
     private void Disarm()
     {
         _mover.MoveVector = Vector2.zero;
         foreach (var weapon in _weapons.Where(w => w != null))
             weapon.enabled = false;
-        foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == PlayerLayer))
+        var own = Side.Layer();
+        foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == own))
             hitbox.enabled = false;
     }
 
     private void OnDestroy()
     {
-        AlliedUnits.Release(transform, _detached);
+        AiVehicles.Release(transform, _detached);
+        if (_templates != null)
+            Destroy(_templates.gameObject);
         if (Loadout != null)
             Destroy(Loadout);
     }
 
-    /// <summary>A line about the unit's order, position, health, target and shots, for the debug channel.</summary>
+    /// <summary>A line about the vehicle's side, order, position, health, target and shots, for the debug channel.</summary>
     public string Describe()
     {
         var status = Status;
         var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#}";
         var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : "")} at {((Vector2)_target.bounds.center - Position).magnitude:0.#}";
         var shots = string.Join(", ", _shots.Select(s => $"mount {s.Key.WeaponId % WeaponIdOffset}: {s.Value}"));
-        return $"[{Index}] {name}: {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
+        return $"[{Index}] {name} ({Side} side): {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, target {target}, hits taken {HitsTaken}, " +

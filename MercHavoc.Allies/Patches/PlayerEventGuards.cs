@@ -10,7 +10,7 @@ namespace MercHavoc.Allies.Patches;
 
 /// <summary>
 ///     The prefix shared by the guards on the add accessors of the player-scoped static events (<see cref="PlayerEvents" />):
-///     a handler of an allied unit is not added. Components subscribe in <c>OnEnable</c>, every time they are enabled,
+///     a handler of an AI vehicle is not added. Components subscribe in <c>OnEnable</c>, every time they are enabled,
 ///     and <c>P_WalkerMoveController</c> hides <c>P_MoveController.OnDisable</c>, so a disabled walker never unsubscribes;
 ///     refusing the subscription itself covers every case.
 /// </summary>
@@ -24,26 +24,26 @@ internal static class PlayerEventGuard
         PlayerEvents.Sources.SelectMany(PlayerEvents.AddAccessors)
             .All(method => Harmony.GetPatchInfo(method)?.Prefixes.Any(prefix => prefix.owner == harmony.Id) == true);
 
-    // Skipping prefix: replaces the subscription with nothing for an allied unit's handler.
+    // Skipping prefix: replaces the subscription with nothing for an AI vehicle's handler.
     internal static bool Admit(object?[] args)
     {
         try
         {
-            if (args.Length == 0 || !PlayerEvents.IsAllied(args[0] as Delegate))
+            if (args.Length == 0 || !PlayerEvents.IsOwned(args[0] as Delegate))
                 return true;
             Blocked++;
             return false;
         }
         catch (Exception e)
         {
-            AlliedUnits.Logger.Error("Could not check a player event subscription", e);
+            AiVehicles.Logger.Error("Could not check a player event subscription", e);
             return true;
         }
     }
 }
 
 [HarmonyPatch(typeof(PlayerInputController))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(PlayerInputController), nameof(PlayerInputController.OnMove))]
 [RequiresMember(typeof(PlayerInputController), nameof(PlayerInputController.OnShoot))]
 internal static class PlayerInputControllerEventGuard
@@ -54,7 +54,7 @@ internal static class PlayerInputControllerEventGuard
 }
 
 [HarmonyPatch(typeof(P_VehicleSpawner))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 internal static class VehicleSpawnerEventGuard
 {
     private static IEnumerable<MethodBase> TargetMethods() => PlayerEvents.AddAccessors(typeof(P_VehicleSpawner));
@@ -63,7 +63,7 @@ internal static class VehicleSpawnerEventGuard
 }
 
 [HarmonyPatch(typeof(PlayerHealthManager))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(PlayerHealthManager), nameof(PlayerHealthManager.OnPlayerDeath))]
 internal static class PlayerHealthManagerEventGuard
 {
@@ -73,7 +73,7 @@ internal static class PlayerHealthManagerEventGuard
 }
 
 [HarmonyPatch(typeof(PlayerHealthHandler))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 internal static class PlayerHealthHandlerEventGuard
 {
     private static IEnumerable<MethodBase> TargetMethods() => PlayerEvents.AddAccessors(typeof(PlayerHealthHandler));
@@ -82,7 +82,7 @@ internal static class PlayerHealthHandlerEventGuard
 }
 
 [HarmonyPatch(typeof(PlayerWeaponGroupsHandler))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 internal static class PlayerWeaponGroupsHandlerEventGuard
 {
     private static IEnumerable<MethodBase> TargetMethods() => PlayerEvents.AddAccessors(typeof(PlayerWeaponGroupsHandler));
@@ -91,7 +91,7 @@ internal static class PlayerWeaponGroupsHandlerEventGuard
 }
 
 [HarmonyPatch(typeof(AmmoManager))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 internal static class AmmoManagerEventGuard
 {
     private static IEnumerable<MethodBase> TargetMethods() => PlayerEvents.AddAccessors(typeof(AmmoManager));
@@ -100,7 +100,7 @@ internal static class AmmoManagerEventGuard
 }
 
 [HarmonyPatch(typeof(PlayerAmmoManager))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 internal static class PlayerAmmoManagerEventGuard
 {
     private static IEnumerable<MethodBase> TargetMethods() => PlayerEvents.AddAccessors(typeof(PlayerAmmoManager));
@@ -109,7 +109,7 @@ internal static class PlayerAmmoManagerEventGuard
 }
 
 [HarmonyPatch(typeof(DebugButtons))]
-[Feature(AlliedUnits.FeatureName)]
+[Feature(AiVehicles.FeatureName)]
 internal static class DebugButtonsEventGuard
 {
     private static IEnumerable<MethodBase> TargetMethods() => PlayerEvents.AddAccessors(typeof(DebugButtons));

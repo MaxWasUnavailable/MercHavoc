@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
@@ -18,11 +19,11 @@ namespace MercHavoc.Plugin.Squads;
 /// <summary>
 ///     Fields the active outfit's squad: once the player's vehicle has spawned in a mission scene (the game raises the
 ///     spawn and the mission scene's load in either order), each lancemate that can deploy
-///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout and its condition of
+///     (<see cref="Squad.Deployable" />) spawns beside it as a player-side AI vehicle with its own loadout and its condition of
 ///     health (<see cref="UnitHull" />), following the player.
 ///     Once the mission has ended for the player (the main unit destroyed, the mission failed, extracted, or the contract
 ///     concluded on the end screen, as when the escape menu's Exit abandons it), the lancemates stand down
-///     (<see cref="AlliedUnit.StandDown" />) and their outcome is final, however long the result screen stays up. How
+///     (<see cref="AiVehicle.StandDown" />) and their outcome is final, however long the result screen stays up. How
 ///     they came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when the mission is
 ///     left, before the contract settles, or when another scene replaces it. The squad itself is the outfit's
 ///     (<see cref="OutfitSquad" />).
@@ -48,11 +49,11 @@ internal static class SquadDeployment
     private static GameObject? _player;
     private static bool _deployed;
 
-    /// <summary>True if lancemates can deploy: this feature and allied units are available.</summary>
-    public static bool IsAvailable => Features.IsEnabled(typeof(SquadDeployment)) && AlliedUnits.IsAvailable;
+    /// <summary>True if lancemates can deploy: this feature and AI vehicles are available.</summary>
+    public static bool IsAvailable => Features.IsEnabled(typeof(SquadDeployment)) && AiVehicles.IsAvailable;
 
-    /// <summary>The lancemates deployed in the current mission: the unit and its allied unit.</summary>
-    public static IEnumerable<(int UnitId, AlliedUnit Ally)> Deployed =>
+    /// <summary>The lancemates deployed in the current mission: the unit and its AI vehicle.</summary>
+    public static IEnumerable<(int UnitId, AiVehicle Ally)> Deployed =>
         Lancemates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
 
     /// <summary>
@@ -73,9 +74,9 @@ internal static class SquadDeployment
 
     /// <summary>
     ///     Raised when a lancemate has spawned: the place to attach the unit's own state, such as its section damage, to
-    ///     the allied unit.
+    ///     the AI vehicle.
     /// </summary>
-    public static event Action<UnitInstance, AlliedUnit>? LancemateDeployed;
+    public static event Action<UnitInstance, AiVehicle>? LancemateDeployed;
 
     /// <summary>Raised with how the lancemates came out of a mission, once it is left or replaced.</summary>
     public static event Action<SquadReport>? Reported;
@@ -104,8 +105,8 @@ internal static class SquadDeployment
             _player = player;
             DeploySafely();
         };
-        AlliedUnits.Damaged += Record;
-        AlliedUnits.Destroyed += OnDestroyed;
+        AiVehicles.Damaged += Record;
+        AiVehicles.Destroyed += OnDestroyed;
         DebugState.Register("squad", Describe);
     }
 
@@ -148,7 +149,7 @@ internal static class SquadDeployment
             {
                 var loadout = UnitLoadouts.Build(vehicle, unit.Loadout, items.All);
                 loadout.name = $"MercHavoc lancemate {unit}";
-                var ally = AlliedUnits.Spawn(loadout, AlliedUnits.FreeSpotNear(player.transform.position), player.transform,
+                var ally = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(player.transform.position), UnitSide.Player, player.transform,
                     $"MercHavoc lancemate {unit} ({vehicle.ItemName})");
                 UnitHull.Apply(ally.Health, unit);
                 Lancemates.Add(new Lancemate(unit.Id, ally));
@@ -162,14 +163,14 @@ internal static class SquadDeployment
         }
     }
 
-    private static void OnDestroyed(AlliedUnit ally)
+    private static void OnDestroyed(AiVehicle ally)
     {
         Record(ally);
         if (Lancemates.FirstOrDefault(l => l.Ally == ally) is { } lancemate)
             _logger.Info($"Lancemate #{lancemate.UnitId} was destroyed");
     }
 
-    private static void Record(AlliedUnit ally) => Lancemates.FirstOrDefault(l => l.Ally == ally)?.Record();
+    private static void Record(AiVehicle ally) => Lancemates.FirstOrDefault(l => l.Ally == ally)?.Record();
 
     // Ends the lancemates' part in the mission: each outcome is recorded one last time and the units leave the fight.
     private static void StandDown(string why)
@@ -243,11 +244,11 @@ internal static class SquadDeployment
         return $"deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
     }
 
-    // A deployed lancemate and how it stands, kept for the report once its allied unit is gone with the scene; the
+    // A deployed lancemate and how it stands, kept for the report once its AI vehicle is gone with the scene; the
     // outcome no longer changes once final.
     private sealed class Lancemate
     {
-        public Lancemate(int unitId, AlliedUnit ally)
+        public Lancemate(int unitId, AiVehicle ally)
         {
             UnitId = unitId;
             Ally = ally;
@@ -257,7 +258,7 @@ internal static class SquadDeployment
 
         public int UnitId { get; }
 
-        public AlliedUnit Ally { get; }
+        public AiVehicle Ally { get; }
 
         public LancemateOutcome Outcome { get; private set; }
 

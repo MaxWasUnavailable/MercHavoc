@@ -97,11 +97,11 @@ internal sealed class SquadPanel : MonoBehaviour
         try
         {
             if (_follow.Value.IsDown())
-                SquadOrders.Give(AllyOrder.Follow);
+                SquadOrders.Give(AiOrder.Follow);
             else if (_engage.Value.IsDown())
-                SquadOrders.Give(AllyOrder.Engage);
+                SquadOrders.Give(AiOrder.Engage);
             else if (_hold.Value.IsDown())
-                SquadOrders.Give(AllyOrder.Hold);
+                SquadOrders.Give(AiOrder.Hold);
             else if (_next.Value.IsDown())
                 SquadOrders.AddressNext();
         }
@@ -190,13 +190,13 @@ internal sealed class SquadPanel : MonoBehaviour
     private void DrawOrders(MenuStyle style)
     {
         GUILayout.BeginHorizontal();
-        DrawOrder(style, AllyOrder.Follow, _follow.Value);
-        DrawOrder(style, AllyOrder.Engage, _engage.Value);
-        DrawOrder(style, AllyOrder.Hold, _hold.Value);
+        DrawOrder(style, AiOrder.Follow, _follow.Value);
+        DrawOrder(style, AiOrder.Engage, _engage.Value);
+        DrawOrder(style, AiOrder.Hold, _hold.Value);
         GUILayout.EndHorizontal();
     }
 
-    private void DrawOrder(MenuStyle style, AllyOrder order, KeyboardShortcut key)
+    private void DrawOrder(MenuStyle style, AiOrder order, KeyboardShortcut key)
     {
         if (MenuButton.Draw($"{order} ({key})", style.Button))
             _pending = () => SquadOrders.Give(order);

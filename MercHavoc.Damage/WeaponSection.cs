@@ -11,7 +11,7 @@ namespace MercHavoc.Damage;
 
 /// <summary>
 ///     A weapon-carrying section of a vehicle, laid out like the game's ablative armour plates: a
-///     <see cref="UnitComponent" /> on the section object and a child hitbox on the player-side layer, shaped from the
+///     <see cref="UnitComponent" /> on the section object and a child hitbox on the hull's layer, shaped from the
 ///     section's sprites, whose <see cref="HitHandler" /> is on the vehicle's pooled health; each hit on it is split
 ///     (<see cref="SectionHitSplit" />): the section takes all but its <see cref="PassThrough" /> share, which the pooled
 ///     health takes. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
@@ -21,7 +21,6 @@ namespace MercHavoc.Damage;
 /// </summary>
 public sealed class WeaponSection : MonoBehaviour
 {
-    private const int PlayerSideLayer = 6;
     private static readonly Color DestroyedTint = new(0.3f, 0.3f, 0.3f, 1f);
     private static readonly Dictionary<HitHandler, WeaponSection> ByHitbox = new();
 
@@ -95,7 +94,7 @@ public sealed class WeaponSection : MonoBehaviour
     private void AddHitbox(Transform root, IReadOnlyCollection<P_WeaponSpawner> mounts)
     {
         // The hit handler sits on a child: on the UnitComponent's own object, HitHandler.Awake would route hits to it alone.
-        var hitboxObject = new GameObject("Hitbox") { layer = PlayerSideLayer };
+        var hitboxObject = new GameObject("Hitbox") { layer = Vehicle.HitboxLayer };
         hitboxObject.transform.SetParent(transform, false);
         Hitbox = ShapeHitbox(hitboxObject, root, mounts);
         Hits = hitboxObject.AddComponent<HitHandler>();

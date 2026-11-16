@@ -6,7 +6,7 @@
         <Title>MercHavoc.Allies</Title>
         <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.Allies</BepInExPluginGuid>
         <BepInExPluginName>MercHavoc.Allies</BepInExPluginName>
-        <Description>Player vehicles under AI control on the player's side, with follow, engage and hold orders.</Description>
+        <Description>Player vehicles under AI control on either side, with follow, engage and hold orders.</Description>
         <CopyToBepInEx>true</CopyToBepInEx>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
     </PropertyGroup>

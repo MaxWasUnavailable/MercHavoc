@@ -7,6 +7,7 @@ using MercHavoc.Allies.Isolation;
 using MercHavoc.Allies.Patches;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 using Object = UnityEngine.Object;
@@ -14,12 +15,13 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Allies;
 
 /// <summary>
-///     Spawns player vehicle prefabs under AI control on the player's side (<see cref="AlliedUnit" />) and keeps them
-///     apart from the one player-controlled vehicle. A spawned unit keeps its prefab's movement, weapons, ammo and pooled
-///     health, loads its own loadout, and loses the bridges to the player's HUD, death flow, camera shake and direction
-///     marker. The player-scoped static events (<see cref="PlayerEvents" />) never take a handler from an allied unit,
-///     also when its components are disabled and enabled again, and the mission triggers (<c>CollisionTrigger</c>) ignore
-///     its colliders.
+///     Spawns player vehicle prefabs under AI control (<see cref="AiVehicle" />) on either side and keeps them apart from
+///     the one player-controlled vehicle. A spawned vehicle keeps its prefab's movement, weapons, ammo and pooled health,
+///     loads its own loadout, and loses the bridges to the player's HUD, death flow, camera shake and direction marker.
+///     An enemy-side vehicle is then moved to the enemy side with its projectiles (<see cref="Sides.SideFlip" />). The
+///     player-scoped static events (<see cref="PlayerEvents" />) never take a handler from an AI vehicle, also when its
+///     components are disabled and enabled again, the mission triggers (<c>CollisionTrigger</c>) ignore its colliders,
+///     and collisions between vehicles of one side do no damage.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner.LoadWeapon))]
@@ -29,29 +31,31 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerLoadoutSpawned))]
 [RequiresMember(typeof(SettingObjectEnabler), nameof(SettingObjectEnabler._prefKey))]
 [RequiresMember(typeof(SettingObjectEnabler), nameof(SettingObjectEnabler._object))]
-public static class AlliedUnits
+public static class AiVehicles
 {
-    /// <summary>The self-check feature of allied units.</summary>
-    public const string FeatureName = "Allies";
+    /// <summary>The self-check feature of AI vehicles.</summary>
+    public const string FeatureName = "AI vehicles";
 
-    // Terrain, player side and enemy side: what a spawn spot must be clear of.
-    private const int BlockingMask = (1 << 0) | (1 << 6) | (1 << 9);
+    // Terrain and both sides' units: what a spawn spot must be clear of.
+    private const int BlockingMask = (1 << 0) | (1 << UnitSides.PlayerLayer) | (1 << UnitSides.EnemyLayer);
 
-    private static readonly List<AlliedUnit> Live = [];
-    private static readonly HashSet<Transform> OwnedRoots = [];
+    private static readonly List<AiVehicle> Live = [];
+
+    // The roots of every AI vehicle's objects, its detached avoidance objects included, with the vehicle's side.
+    private static readonly Dictionary<Transform, UnitSide> OwnedRoots = new();
     private static ILogger _logger = null!;
     private static bool _guarded;
     private static int _nextIndex = 1;
 
-    /// <summary>True if allied units can be spawned: the feature passed the self-check and the event guards are applied.</summary>
-    public static bool IsAvailable => _guarded && Features.IsEnabled(typeof(AlliedUnits));
+    /// <summary>True if AI vehicles can be spawned: the feature passed the self-check and the event guards are applied.</summary>
+    public static bool IsAvailable => _guarded && Features.IsEnabled(typeof(AiVehicles));
 
-    /// <summary>The allied units in the scene, in spawn order.</summary>
-    public static IReadOnlyList<AlliedUnit> All
+    /// <summary>The AI vehicles of both sides in the scene, in spawn order.</summary>
+    public static IReadOnlyList<AiVehicle> All
     {
         get
         {
-            Live.RemoveAll(unit => unit == null);
+            Live.RemoveAll(vehicle => vehicle == null);
             return Live;
         }
     }
@@ -65,16 +69,16 @@ public static class AlliedUnits
     internal static ILogger Logger => _logger;
 
     /// <summary>
-    ///     Raised once a unit is set up: loadout loaded, health sized, isolated. The place to attach per-unit systems
-    ///     such as section damage.
+    ///     Raised once a vehicle is set up: loadout loaded, health sized, moved to its side, isolated. The place to attach
+    ///     per-vehicle systems such as section damage.
     /// </summary>
-    public static event Action<AlliedUnit>? Spawned;
+    public static event Action<AiVehicle>? Spawned;
 
-    /// <summary>Raised when an allied unit takes damage.</summary>
-    public static event Action<AlliedUnit>? Damaged;
+    /// <summary>Raised when an AI vehicle takes damage.</summary>
+    public static event Action<AiVehicle>? Damaged;
 
-    /// <summary>Raised when an allied unit is destroyed; its wreck stays in the scene.</summary>
-    public static event Action<AlliedUnit>? Destroyed;
+    /// <summary>Raised when an AI vehicle is destroyed; its wreck stays in the scene.</summary>
+    public static event Action<AiVehicle>? Destroyed;
 
     internal static void Initialize(ILogger logger, Harmony harmony)
     {
@@ -82,33 +86,38 @@ public static class AlliedUnits
         _guarded = PlayerEventGuard.IsApplied(harmony);
         if (!IsAvailable)
         {
-            logger.Warn($"Feature '{FeatureName}' is disabled; no allied units can be spawned");
+            logger.Warn($"Feature '{FeatureName}' is disabled; no AI vehicles can be spawned");
             return;
         }
 
         P_VehicleSpawner.OnPlayerLoadoutSpawned += loadout => PlayerLoadout = loadout;
         P_VehicleSpawner.OnPlayerSpawned += vehicle => PlayerVehicle = vehicle;
-        DebugState.Register("allies", () => All.Count == 0 ? "none" : string.Join("; ", All.Select(unit => $"[{unit.Index}] {unit.name} {unit.State}")));
-        DebugState.Register("ally-subscriptions-blocked", () => PlayerEventGuard.Blocked);
-        DebugState.Register("ally-triggers-ignored", () => CollisionTriggerPatch.Ignored);
-        DebugState.Register("ally-collisions-ignored", () => UnitCollisionDamagePatch.Ignored);
+        DebugState.Register("ai-vehicles", () => All.Count == 0 ? "none" : string.Join("; ", All.Select(v => $"[{v.Index}] {v.name} {v.Side} {v.State}")));
+        DebugState.Register("ai-subscriptions-blocked", () => PlayerEventGuard.Blocked);
+        DebugState.Register("ai-triggers-ignored", () => CollisionTriggerPatch.Ignored);
+        DebugState.Register("ai-collisions-ignored", () => FriendlyCollisionPatch.Ignored);
     }
 
+    /// <summary>The AI vehicles on <paramref name="side" />, in spawn order.</summary>
+    public static IEnumerable<AiVehicle> OnSide(UnitSide side) => All.Where(vehicle => vehicle.Side == side);
+
     /// <summary>
-    ///     Spawns <paramref name="loadout" />'s vehicle at <paramref name="position" /> under AI control, following
-    ///     <paramref name="leader" />. The unit takes ownership of <paramref name="loadout" />, which must be its own
-    ///     runtime instance (never the game's active loadout), and destroys it with itself.
+    ///     Spawns <paramref name="loadout" />'s vehicle at <paramref name="position" /> under AI control on
+    ///     <paramref name="side" />, following <paramref name="leader" /> if one is given. The vehicle takes ownership of
+    ///     <paramref name="loadout" />, which must be its own runtime instance (never the game's active loadout), and
+    ///     destroys it with itself.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Allied units are unavailable.</exception>
-    public static AlliedUnit Spawn(PlayerLoadoutData loadout, Vector2 position, Transform? leader, string name, IAllyBehaviour? behaviour = null)
+    /// <exception cref="InvalidOperationException">AI vehicles are unavailable.</exception>
+    public static AiVehicle Spawn(PlayerLoadoutData loadout, Vector2 position, UnitSide side, Transform? leader, string name,
+        IAiBehaviour? behaviour = null)
     {
         if (!IsAvailable)
             throw new InvalidOperationException($"Feature '{FeatureName}' is disabled");
 
         // The prefab is instantiated under an inactive holder, so the player bridges can go before any Awake runs.
-        var holder = new GameObject("MercHavoc ally holder");
+        var holder = new GameObject("MercHavoc AI vehicle holder");
         holder.SetActive(false);
-        OwnedRoots.Add(holder.transform);
+        OwnedRoots[holder.transform] = side;
         GameObject? vehicle = null;
         try
         {
@@ -118,16 +127,18 @@ public static class AlliedUnits
             var stripped = Strip(vehicle);
             // RVOHandler moves its avoidance object to the scene root in Start; it stays owned there.
             var detached = vehicle.GetComponentsInChildren<RVOHandler>(true).Select(handler => handler.transform).ToList();
-            var unit = vehicle.AddComponent<AlliedUnit>();
+            var unit = vehicle.AddComponent<AiVehicle>();
             unit.enabled = false;
-            OwnedRoots.Add(vehicle.transform);
-            OwnedRoots.UnionWith(detached);
+            OwnedRoots[vehicle.transform] = side;
+            foreach (var transform in detached)
+                OwnedRoots[transform] = side;
 
             vehicle.transform.SetParent(null, true);
-            unit.Setup(_nextIndex++, loadout, leader, behaviour ?? StandardBehaviour.Instance, detached);
+            unit.Setup(_nextIndex++, loadout, side, leader, behaviour ?? StandardBehaviour.Instance, detached);
             var swept = PlayerEvents.Detach(vehicle.transform);
             Live.Add(unit);
-            _logger.Info($"Spawned allied unit {unit.Describe()}; removed {string.Join(", ", stripped.DefaultIfEmpty("nothing"))}" +
+            _logger.Info($"Spawned AI vehicle {unit.Describe()}; removed {string.Join(", ", stripped.DefaultIfEmpty("nothing"))}" +
+                         (unit.Flip == null ? "" : $"; flipped {unit.Flip}") +
                          (swept.Count == 0 ? "" : $"; swept {swept.Count} player-scoped handler(s) the guards missed: {string.Join("; ", swept)}"));
             Raise(Spawned, unit, nameof(Spawned));
             return unit;
@@ -145,13 +156,24 @@ public static class AlliedUnits
         }
     }
 
-    /// <summary>True if <paramref name="component" /> belongs to an allied unit, its detached avoidance object included.</summary>
+    /// <summary>True if <paramref name="component" /> belongs to an AI vehicle, its detached avoidance object included.</summary>
     public static bool Owns(Component? component) =>
-        OwnedRoots.Count > 0 && component != null && OwnedRoots.Contains(component.transform.root);
+        OwnedRoots.Count > 0 && component != null && OwnedRoots.ContainsKey(component.transform.root);
 
-    /// <summary>True if <paramref name="component" /> belongs to an allied unit or to the player's vehicle.</summary>
-    public static bool IsPlayerSide(Component? component) =>
-        Owns(component) || (component != null && PlayerVehicle != null && component.transform.IsChildOf(PlayerVehicle.transform));
+    /// <summary>
+    ///     The side of <paramref name="component" />: its AI vehicle's, the player's for the player's vehicle, otherwise the
+    ///     side of its object's unit layer; null for an object on no unit layer.
+    /// </summary>
+    public static UnitSide? SideOf(Component? component)
+    {
+        if (component == null)
+            return null;
+        if (OwnedRoots.TryGetValue(component.transform.root, out var side))
+            return side;
+        if (PlayerVehicle != null && component.transform.IsChildOf(PlayerVehicle.transform))
+            return UnitSide.Player;
+        return UnitSides.OfLayer(component.gameObject.layer);
+    }
 
     /// <summary>A spot near <paramref name="center" /> clear of terrain and units.</summary>
     public static Vector2 FreeSpotNear(Vector2 center)
@@ -168,9 +190,9 @@ public static class AlliedUnits
         return center + Vector2.right * 10f;
     }
 
-    internal static void OnDamaged(AlliedUnit unit) => Raise(Damaged, unit, nameof(Damaged));
+    internal static void OnDamaged(AiVehicle vehicle) => Raise(Damaged, vehicle, nameof(Damaged));
 
-    internal static void OnDestroyed(AlliedUnit unit) => Raise(Destroyed, unit, nameof(Destroyed));
+    internal static void OnDestroyed(AiVehicle vehicle) => Raise(Destroyed, vehicle, nameof(Destroyed));
 
     internal static void Release(Transform root, IEnumerable<Transform> detached)
     {
@@ -214,19 +236,19 @@ public static class AlliedUnits
         return removed;
     }
 
-    private static void Raise(Action<AlliedUnit>? handlers, AlliedUnit unit, string name)
+    private static void Raise(Action<AiVehicle>? handlers, AiVehicle vehicle, string name)
     {
         if (handlers == null)
             return;
-        foreach (var handler in handlers.GetInvocationList().Cast<Action<AlliedUnit>>())
+        foreach (var handler in handlers.GetInvocationList().Cast<Action<AiVehicle>>())
         {
             try
             {
-                handler(unit);
+                handler(vehicle);
             }
             catch (Exception e)
             {
-                _logger.Error($"A {name} handler failed for allied unit {unit.name}", e);
+                _logger.Error($"A {name} handler failed for AI vehicle {vehicle.name}", e);
             }
         }
     }

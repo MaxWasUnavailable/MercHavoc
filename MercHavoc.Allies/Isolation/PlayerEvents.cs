@@ -32,10 +32,10 @@ internal static class PlayerEvents
     public static IEnumerable<MethodBase> AddAccessors(Type source) =>
         source.GetEvents(StaticMembers).Select(e => e.GetAddMethod(true)).Where(method => method != null && method.IsStatic);
 
-    /// <summary>True if <paramref name="handler" />'s target is a component of an allied unit.</summary>
-    public static bool IsAllied(Delegate? handler) => handler?.Target is Component target && AlliedUnits.Owns(target);
+    /// <summary>True if <paramref name="handler" />'s target is a component of an AI vehicle.</summary>
+    public static bool IsOwned(Delegate? handler) => handler?.Target is Component target && AiVehicles.Owns(target);
 
-    /// <summary>Removes every handler of an allied unit below <paramref name="root" />; returns what was removed.</summary>
+    /// <summary>Removes every handler of an AI vehicle below <paramref name="root" />; returns what was removed.</summary>
     public static List<string> Detach(Transform root)
     {
         var removed = new List<string>();

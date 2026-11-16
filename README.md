@@ -21,7 +21,7 @@ MechHavoc build `3750163f58d0481eb12aa4bc14787a7f` (Unity 6000.0.59), BepInEx 5.
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder.
 2. Copy the plugin folders into `BepInEx/plugins/`:
    - `MaxWasUnavailable.MercHavoc.Common`: shared library, required by the others.
-   - `MaxWasUnavailable.MercHavoc.Allies`: AI-controlled allied units, required by the game mode.
+   - `MaxWasUnavailable.MercHavoc.Allies`: AI-driven vehicles on either side, required by the game mode.
    - `MaxWasUnavailable.MercHavoc.Damage`: per-section damage for player vehicles, required by the game mode.
    - `MaxWasUnavailable.MercHavoc`: the game mode.
    - `MaxWasUnavailable.MercHavoc.DevTools`: optional developer tools.
