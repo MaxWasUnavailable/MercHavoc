@@ -1,10 +1,11 @@
+using TMPro;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The look shared by the merc-mode IMGUI menus: opaque dark panels and 20-pixel text, laid out on a reference screen
-///     1080 pixels high and scaled to the real one. Styles can only be built inside <c>OnGUI</c>, so
+///     The look shared by the merc-mode IMGUI menus: opaque dark panels and 20-pixel text in the game's pixel font, laid out
+///     on a reference screen 1080 pixels high and scaled to the real one. Styles can only be built inside <c>OnGUI</c>, so
 ///     <see cref="Begin" /> builds them on first use.
 /// </summary>
 internal sealed class MenuStyle
@@ -13,6 +14,8 @@ internal sealed class MenuStyle
     public const float ReferenceHeight = 1080f;
 
     private const int FontSize = 20;
+    private const string RegularFontAsset = "8bitOperatorPlus-Regular SDF";
+    private const string BoldFontAsset = "8bitOperatorPlus-Bold SDF";
     private static readonly Color ErrorColor = new(1f, 0.45f, 0.4f);
     private static readonly Color MutedColor = new(0.75f, 0.75f, 0.75f);
     private static readonly Color IncomeColor = new(0.55f, 0.9f, 0.55f);
@@ -22,12 +25,16 @@ internal sealed class MenuStyle
 
     private MenuStyle()
     {
-        Label = new GUIStyle(GUI.skin.label) { fontSize = FontSize, wordWrap = true };
-        Inline = new GUIStyle(GUI.skin.label) { fontSize = FontSize, wordWrap = false, alignment = TextAnchor.MiddleLeft };
-        Button = new GUIStyle(GUI.skin.button) { fontSize = FontSize };
-        Field = new GUIStyle(GUI.skin.textField) { fontSize = FontSize };
-        Title = new GUIStyle(GUI.skin.label) { fontSize = FontSize + 8 };
-        Heading = new GUIStyle(Label) { fontSize = FontSize + 2, normal = { textColor = AccentColor } };
+        var font = GameFont(RegularFontAsset);
+        var bold = GameFont(BoldFontAsset);
+        if (bold == null)
+            bold = font;
+        Label = new GUIStyle(GUI.skin.label) { font = font, fontSize = FontSize, wordWrap = true };
+        Inline = new GUIStyle(GUI.skin.label) { font = font, fontSize = FontSize, wordWrap = false, alignment = TextAnchor.MiddleLeft };
+        Button = new GUIStyle(GUI.skin.button) { font = font, fontSize = FontSize };
+        Field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = FontSize };
+        Title = new GUIStyle(GUI.skin.label) { font = bold, fontSize = FontSize + 8 };
+        Heading = new GUIStyle(Label) { font = bold, fontSize = FontSize + 2, normal = { textColor = AccentColor } };
         Error = new GUIStyle(Label) { normal = { textColor = ErrorColor } };
         Note = new GUIStyle(Label) { fontSize = FontSize - 2, normal = { textColor = MutedColor } };
         Income = new GUIStyle(Label) { alignment = TextAnchor.UpperRight, wordWrap = false, normal = { textColor = IncomeColor } };
@@ -92,6 +99,16 @@ internal sealed class MenuStyle
     /// <summary>A rectangle of <paramref name="width" /> by <paramref name="height" /> centred on the reference screen.</summary>
     public static Rect Centered(float screenWidth, float width, float height) =>
         new((screenWidth - width) / 2, (ReferenceHeight - height) / 2, width, height);
+
+    // The game's TextMeshPro fonts are dynamic, so each keeps the Unity font it rasterises from, which IMGUI can draw with.
+    private static Font? GameFont(string assetName)
+    {
+        foreach (var asset in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
+            if (asset.name == assetName && asset.sourceFontFile != null)
+                return asset.sourceFontFile;
+        MercHavocPlugin.Log.Warn($"The game's font '{assetName}' is not loaded; the mod's menus draw without it");
+        return null;
+    }
 
     private static Texture2D SolidTexture(Color color)
     {

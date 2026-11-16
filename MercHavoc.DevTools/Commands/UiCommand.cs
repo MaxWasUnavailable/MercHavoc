@@ -20,7 +20,7 @@ internal sealed class UiCommand : ICommand
         "optionally those whose line contains <text>, or clicks the one with that index: a button through its onClick event, " +
         "a toggle by switching it on. 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
-        "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts.";
+        "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -41,7 +41,7 @@ internal sealed class UiCommand : ICommand
                     .ToList();
                 return graphics.Count == 0 ? "No texts or images" : string.Join("\n", graphics);
             case "fonts":
-                return string.Join("\n", Resources.FindObjectsOfTypeAll<TMP_FontAsset>().Select(font => font.name).OrderBy(name => name));
+                return string.Join("\n", Fonts());
             case "click":
                 if (args.Count < 2 || !int.TryParse(args[1], out var index) || index < 0 || index >= controls.Count)
                     throw new CommandException($"Usage: {Name} click <0..{controls.Count - 1}>");
@@ -68,6 +68,14 @@ internal sealed class UiCommand : ICommand
             .OrderBy(graphic => HierarchyKey(graphic.transform), StringComparer.Ordinal)
             .Select(graphic => $"{Path(graphic.transform)} | {ScreenRect(graphic.rectTransform)} | {Content(graphic)}" +
                                (Localized(graphic) ? " [localized]" : ""));
+
+    private static IEnumerable<string> Fonts() =>
+        Resources.FindObjectsOfTypeAll<TMP_FontAsset>()
+            .Select(font => $"TMP {font.name} | {font.atlasPopulationMode} | source " +
+                            (font.sourceFontFile != null ? font.sourceFontFile.name : "-"))
+            .Concat(Resources.FindObjectsOfTypeAll<Font>()
+                .Select(font => $"Font {font.name} | {(font.dynamic ? "dynamic" : "static")} | {string.Join(", ", font.fontNames ?? Array.Empty<string>())}"))
+            .OrderBy(line => line, StringComparer.Ordinal);
 
     private static bool Localized(Graphic graphic) =>
         graphic.GetComponents<Component>()

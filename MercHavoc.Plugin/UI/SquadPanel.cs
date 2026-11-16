@@ -27,10 +27,10 @@ internal sealed class SquadPanel : MonoBehaviour
     /// <summary>The self-check feature of the order panel and its fire guard.</summary>
     public const string FeatureName = "Squad order panel";
 
-    private const float Width = 460f;
+    private const float Width = 520f;
     private const float Margin = 16f;
     private const float Top = 300f;
-    private const float NameWidth = 210f;
+    private const float NameWidth = 240f;
 
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
