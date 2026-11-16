@@ -49,10 +49,16 @@ function Enter-Lock {
         try {
             New-Item -ItemType Directory -Path $lock -ErrorAction Stop | Out-Null
             Set-Content $ownerFile $Owner
-            return
+            if (-not (Get-Game)) { return }
+            # A game still running (shutting down, or played outside this tool) keeps the install busy: wait for it.
+            Remove-Item $lock -Recurse -Force
         }
         catch [System.IO.IOException] { }
-        if ((Get-Date) -gt $deadline) { throw "Timed out waiting for the game lock held by '$(Get-LockOwner)'." }
+        if ((Get-Date) -gt $deadline) {
+            $holder = Get-LockOwner
+            if (-not $holder -and (Get-Game)) { throw 'Timed out: the game is running outside this tool (likely being played); not touching it.' }
+            throw "Timed out waiting for the game lock held by '$holder'."
+        }
         Start-Sleep -Seconds 5
     }
 }
@@ -66,10 +72,6 @@ switch ($Command) {
     'start' {
         if (-not $Owner) { throw '-Owner is required.' }
         Enter-Lock
-        if (Get-Game) {
-            Remove-Item $lock -Recurse -Force
-            throw 'The game is already running outside this tool (likely being played); not touching it.'
-        }
         try {
             $gameDir = Get-GameDir
             # Plugins deployed from another checkout would otherwise load alongside this one's.
