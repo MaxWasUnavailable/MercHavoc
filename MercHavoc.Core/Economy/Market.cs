@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Economy;
@@ -150,7 +150,7 @@ public sealed class Market
         if (unit == company.SelectedUnit)
             throw new InvalidOperationException($"{unit} is the selected unit; select another unit before selling it.");
         if (company.Timeline.JobOf(unit.Id) is { } job)
-            throw new InvalidOperationException($"{unit} is in work until day {job.Completes.Day} and can't be sold.");
+            throw new InvalidOperationException($"{unit} is in work until {Formats.Date(job.Completes)} and can't be sold.");
         var price = SellPrice(unit) ?? throw new InvalidOperationException($"The market doesn't trade {unit}'s chassis.");
 
         company.RemoveUnit(unit.Id);
@@ -183,10 +183,8 @@ public sealed class Market
     private static void RequireFunds(Company company, int cost, string what)
     {
         if (company.Funds < cost)
-            throw new InvalidOperationException($"{what} costs {Scrip(cost)}; the outfit has {Scrip(company.Funds)}.");
+            throw new InvalidOperationException($"{what} costs {Formats.Scrip(cost)}; the outfit has {Formats.Scrip(company.Funds)}.");
     }
-
-    private static string Scrip(int amount) => $"{amount.ToString("N0", CultureInfo.InvariantCulture)} Scrip";
 
     private static int ResearchValue(PriceBasis basis, IReadOnlyDictionary<string, int> values) =>
         basis.ResearchCosts

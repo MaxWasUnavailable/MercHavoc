@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using MercHavoc.Core.Text;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -30,8 +31,8 @@ public static class BriefingText
         ["objective"] = string.Join(", ", contract.Objectives.Where(o => o.Required).Select(o => o.Label).Distinct()),
         ["difficulty"] = contract.Difficulty.ToString(CultureInfo.InvariantCulture),
         ["days"] = contract.Days.ToString(CultureInfo.InvariantCulture),
-        ["pay"] = Scrip(contract.Pay),
-        ["bonus"] = contract.Objectives.Any(o => !o.Required) ? Scrip(contract.BonusPerObjective) : null,
+        ["pay"] = Formats.Scrip(contract.Pay),
+        ["bonus"] = contract.Objectives.Any(o => !o.Required) ? Formats.Scrip(contract.BonusPerObjective) : null,
         ["salvage"] = $"{contract.SalvageSharePercent}%",
         ["timeLimit"] = contract.TimeLimitSeconds is { } seconds ? (seconds / 60).ToString(CultureInfo.InvariantCulture) : null
     };
@@ -86,6 +87,4 @@ public static class BriefingText
 
         return filled.Append(text, position, text.Length - position).ToString();
     }
-
-    private static string Scrip(int amount) => $"{amount.ToString("N0", CultureInfo.InvariantCulture)} Scrip";
 }

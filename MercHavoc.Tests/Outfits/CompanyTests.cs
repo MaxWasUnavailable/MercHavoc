@@ -55,8 +55,8 @@ public class CompanyTests
 
         advance.To.Should().Be(new CalendarDate(61));
         advance.Charges.Should().Equal(
-            new LedgerEntry(new CalendarDate(31), LedgerEntryKind.Upkeep, -3000, "Upkeep for month 1: base 1000, 2 units 2000"),
-            new LedgerEntry(new CalendarDate(61), LedgerEntryKind.Upkeep, -3000, "Upkeep for month 2: base 1000, 2 units 2000"));
+            new LedgerEntry(new CalendarDate(31), LedgerEntryKind.Upkeep, -3000, "Upkeep for month 1: base 1,000 + 2 units 2,000"),
+            new LedgerEntry(new CalendarDate(61), LedgerEntryKind.Upkeep, -3000, "Upkeep for month 2: base 1,000 + 2 units 2,000"));
         company.Funds.Should().Be(1000);
         company.HasEnded.Should().BeFalse();
     }
@@ -94,7 +94,7 @@ public class CompanyTests
 
         var forecast = company.NextUpkeep(Upkeep);
 
-        forecast.Should().Be(new UpkeepForecast(new CalendarDate(31), 3000, "base 1000, 2 units 2000", 4000));
+        forecast.Should().Be(new UpkeepForecast(new CalendarDate(31), 3000, "base 1,000 + 2 units 2,000", 4000));
         forecast.WouldBankrupt.Should().BeFalse();
     }
 

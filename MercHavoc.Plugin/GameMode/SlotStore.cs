@@ -5,6 +5,7 @@ using System.Linq;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
+using MercHavoc.Core.Text;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -25,14 +26,14 @@ internal sealed class Slot(SlotId id, SlotMetadata metadata, CompanyRead company
     public string Status => Company switch
     {
         { Company: { End: { } end } } => Describe(end),
-        { Company: { } company } => $"Day {company.Date.Day} (month {company.Date.Month}) | {company.Funds} Scrip",
+        { Company: { } company } => $"{Formats.Date(company.Date)} | {Formats.Scrip(company.Funds)}",
         { Failure: CompanyReadFailure.Missing } => "No company record",
         { Failure: CompanyReadFailure.UnsupportedVersion } => "Saved by a newer version of MercHavoc",
         _ => "Damaged company record"
     };
 
     /// <summary>How an outfit ended, for the player.</summary>
-    public static string Describe(OutfitEnd end) => $"{(end.Reason == OutfitEndReason.Bankrupt ? "Bankrupt" : "Retired")} on day {end.Date.Day}";
+    public static string Describe(OutfitEnd end) => $"{(end.Reason == OutfitEndReason.Bankrupt ? "Bankrupt" : "Retired")} on {Formats.Date(end.Date)}";
 }
 
 /// <summary>

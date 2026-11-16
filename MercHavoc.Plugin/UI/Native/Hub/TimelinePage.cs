@@ -48,7 +48,7 @@ internal sealed class TimelinePage : IHubPage
         var upcoming = company.Upcoming(upkeep);
         if (upcoming.OfType<UpkeepDue>().FirstOrDefault() is { Upkeep.WouldBankrupt: true } due)
             NativeWidgets.Label(column, $"The funds don't cover the upkeep of {MercText.Scrip(due.Upkeep.Amount)} due {MercText.DaysLeft(company.Date, due.Date)}: " +
-                                        $"the outfit goes bankrupt on day {due.Date.Day} unless it earns {MercText.Scrip(-due.Upkeep.FundsAfter)} first.",
+                                        $"the outfit goes bankrupt on {MercText.Date(due.Date)} unless it earns {MercText.Scrip(-due.Upkeep.FundsAfter)} first.",
                 NativeWidgets.RefusalColor);
 
         var bankrupting = company.BankruptingUpkeep(company.DaysUntilNextEvent(upkeep), upkeep);
@@ -69,7 +69,7 @@ internal sealed class TimelinePage : IHubPage
                 _confirming = false;
                 Wait(context);
             }))).preferredWidth = ConfirmButtonWidth;
-            line = NativeWidgets.Label(wait, $"The upkeep of {MercText.Scrip(bankrupting!.Amount)} on day {bankrupting.Due.Day} will bankrupt the outfit. Wait anyway?",
+            line = NativeWidgets.Label(wait, $"The upkeep of {MercText.Scrip(bankrupting!.Amount)} on {MercText.Date(bankrupting.Due)} will bankrupt the outfit. Wait anyway?",
                 NativeWidgets.RefusalColor);
         }
         else
@@ -96,13 +96,13 @@ internal sealed class TimelinePage : IHubPage
         NativeWidgets.SubHeader(column, "Upcoming");
         foreach (var timelineEvent in upcoming)
             HubRows.Line(column, MercText.Event(company, timelineEvent, true), null,
-                new HubRows.Cell($"Day {timelineEvent.Date.Day}", DayWidth, NativeWidgets.MutedColor),
+                new HubRows.Cell(MercText.Day(timelineEvent.Date), DayWidth, NativeWidgets.MutedColor),
                 new HubRows.Cell(MercText.DaysLeft(company.Date, timelineEvent.Date), DaysLeftWidth, NativeWidgets.MutedColor));
     }
 
     private void Wait(PageContext context) => _lastWait = Describe(context.Company, ActiveOutfit.WaitUntilNextEvent());
 
-    // "Waited until Month 1, day 3 (day 3): Refit of #1 Creaker done." for the events the wait resolved.
+    // "Waited until Day 3 (month 1): Refit of #1 Creaker done." for the events the wait resolved.
     private static string Describe(Company company, CalendarAdvance advance)
     {
         var happened = new List<string>();

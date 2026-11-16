@@ -54,7 +54,7 @@ internal sealed class LedgerPage : IHubPage
         var list = NativeWidgets.ScrollList(column);
         foreach (var entry in company.Ledger.Recent(RecentEntries))
             HubRows.Line(list, entry.Description, null,
-                new HubRows.Cell($"Day {entry.Date.Day}", DayWidth, NativeWidgets.MutedColor),
+                new HubRows.Cell(MercText.Day(entry.Date), DayWidth, NativeWidgets.MutedColor),
                 new HubRows.Cell(MercText.Signed(entry.Amount), AmountWidth, HubRows.AmountColor(entry.Amount), true));
     }
 
@@ -78,7 +78,7 @@ internal sealed class LedgerPage : IHubPage
             NativeWidgets.Label(column, "No standing with any employer yet.", NativeWidgets.MutedColor);
         foreach (var employer in standing)
             HubRows.Line(column, employer.Name, null,
-                new HubRows.Cell($"{employer.Standing:+0;-0;0}", StandingWidth, HubRows.AmountColor(employer.Standing), true));
+                new HubRows.Cell(MercText.Signed(employer.Standing), StandingWidth, HubRows.AmountColor(employer.Standing), true));
 
         NativeWidgets.Spacer(column, 8f);
         NativeWidgets.Header(column, "Recently settled");
@@ -86,8 +86,8 @@ internal sealed class LedgerPage : IHubPage
             NativeWidgets.Label(column, "No contracts settled yet.", NativeWidgets.MutedColor);
         foreach (var record in book.History.Reverse().Take(RecentContracts))
             HubRows.Line(column,
-                $"{record.Name} for {record.EmployerName}: {MercText.Ending(record.Ending)}, {MercText.Scrip(record.Pay)}, standing {record.StandingChange:+0;-0;0}",
+                $"{record.Name} for {record.EmployerName}: {MercText.Ending(record.Ending)}, {MercText.Scrip(record.Pay)}, standing {MercText.Signed(record.StandingChange)}",
                 record.Success ? null : NativeWidgets.RefusalColor,
-                new HubRows.Cell($"Day {record.Date.Day}", DayWidth, NativeWidgets.MutedColor));
+                new HubRows.Cell(MercText.Day(record.Date), DayWidth, NativeWidgets.MutedColor));
     }
 }

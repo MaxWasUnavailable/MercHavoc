@@ -1,7 +1,7 @@
-using System.Globalization;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.UI;
@@ -9,25 +9,23 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>How merc mode writes dates, amounts, timeline events, contract endings and unit states for the player.</summary>
 internal static class MercText
 {
-    /// <summary>"Month 2, day 7 (day 37)".</summary>
-    public static string Date(CalendarDate date) => $"Month {date.Month}, day {date.DayOfMonth} (day {date.Day})";
+    /// <summary>"Day 37 (month 2)".</summary>
+    public static string Date(CalendarDate date) => Formats.Date(date);
+
+    /// <summary>"Day 37", for date columns.</summary>
+    public static string Day(CalendarDate date) => Formats.Day(date);
 
     /// <summary>"1,250 Scrip".</summary>
-    public static string Scrip(int amount) => $"{amount.ToString("N0", CultureInfo.InvariantCulture)} Scrip";
+    public static string Scrip(int amount) => Formats.Scrip(amount);
 
     /// <summary>"+1,250" or "-300".</summary>
-    public static string Signed(int amount) => amount.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture);
+    public static string Signed(int amount) => Formats.Signed(amount);
 
     /// <summary>"1 day" or "3 days".</summary>
-    public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+    public static string Days(int days) => Formats.Days(days);
 
     /// <summary>"today", "tomorrow" or "in 3 days".</summary>
-    public static string DaysLeft(CalendarDate today, CalendarDate date) => (date.Day - today.Day) switch
-    {
-        <= 0 => "today",
-        1 => "tomorrow",
-        var days => $"in {days} days"
-    };
+    public static string DaysLeft(CalendarDate today, CalendarDate date) => Formats.DaysLeft(today, date);
 
     /// <summary>
     ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done", "Repair of #1 Creaker done" or
@@ -61,7 +59,7 @@ internal static class MercText
         _ => fate.ToString()
     };
 
-    /// <summary>"Ready", "In work until Month 1, day 6 (day 6)" or "Wreck: repair it to deploy".</summary>
+    /// <summary>"Ready", "In work until Day 6 (month 1)" or "Wreck: repair it to deploy".</summary>
     public static string State(UnitState state) => state.Readiness switch
     {
         UnitReadiness.InWork => $"In work until {Date(state.Job!.Completes)}",

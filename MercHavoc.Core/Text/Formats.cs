@@ -1,0 +1,34 @@
+using System.Globalization;
+using MercHavoc.Core.Outfits;
+
+namespace MercHavoc.Core.Text;
+
+/// <summary>How merc mode writes amounts and dates for the player, the same on every screen.</summary>
+public static class Formats
+{
+    /// <summary>"21,450".</summary>
+    public static string Amount(int amount) => amount.ToString("#,0", CultureInfo.InvariantCulture);
+
+    /// <summary>"21,450 Scrip".</summary>
+    public static string Scrip(int amount) => $"{Amount(amount)} Scrip";
+
+    /// <summary>"+1,250", "-300" or "0".</summary>
+    public static string Signed(int amount) => amount.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture);
+
+    /// <summary>"Day 37 (month 2)".</summary>
+    public static string Date(CalendarDate date) => $"{Day(date)} (month {date.Month})";
+
+    /// <summary>"Day 37": the short form of <see cref="Date" />, for date columns.</summary>
+    public static string Day(CalendarDate date) => $"Day {date.Day}";
+
+    /// <summary>"1 day" or "3 days".</summary>
+    public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+
+    /// <summary>"today", "tomorrow" or "in 3 days".</summary>
+    public static string DaysLeft(CalendarDate today, CalendarDate date) => (date.Day - today.Day) switch
+    {
+        <= 0 => "today",
+        1 => "tomorrow",
+        var days => $"in {Days(days)}"
+    };
+}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Economy;
@@ -32,10 +33,10 @@ public sealed class UpkeepRates
     /// <summary>The monthly cost of a unit of chassis <paramref name="chassis" />.</summary>
     public int ForChassis(string chassis) => _byChassis.TryGetValue(chassis, out var rate) ? rate : PerUnit;
 
-    /// <summary>The month's upkeep for a roster of <paramref name="units" />, with a line describing it.</summary>
+    /// <summary>The month's upkeep for a roster of <paramref name="units" />, with a line describing it ("base 8,000 + 3 units 7,500").</summary>
     public (int Amount, string Breakdown) Monthly(IReadOnlyCollection<UnitInstance> units)
     {
         var unitCost = units.Sum(unit => ForChassis(unit.Chassis));
-        return (Base + unitCost, $"base {Base}, {units.Count} unit{(units.Count == 1 ? "" : "s")} {unitCost}");
+        return (Base + unitCost, $"base {Formats.Amount(Base)} + {units.Count} unit{(units.Count == 1 ? "" : "s")} {Formats.Amount(unitCost)}");
     }
 }

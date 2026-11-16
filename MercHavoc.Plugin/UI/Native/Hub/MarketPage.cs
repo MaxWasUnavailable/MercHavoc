@@ -6,6 +6,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
@@ -99,7 +100,7 @@ internal sealed class MarketPage : IHubPage
     {
         View.Units => company.Units.Select(u => (u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%")).ToList(),
         View.Stock => company.Stock.Items.Select(g => (g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}")).ToList(),
-        _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(i => (i.Item, i.Item, i.Name, Amount(i.Price))).ToList()
+        _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(i => (i.Item, i.Item, i.Name, Formats.Amount(i.Price))).ToList()
     };
 
     // The selected tile's entry, or the funds when none is selected or it is gone.
@@ -203,6 +204,4 @@ internal sealed class MarketPage : IHubPage
         View.Equipment => ContentKind.Equipment,
         _ => ContentKind.Module
     };
-
-    private static string Amount(int scrip) => scrip.ToString("N0", CultureInfo.InvariantCulture);
 }

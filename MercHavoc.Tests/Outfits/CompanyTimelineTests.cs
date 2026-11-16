@@ -133,7 +133,7 @@ public class CompanyTimelineTests
 
         var bankrupting = company.BankruptingUpkeep(90, Upkeep);
 
-        bankrupting.Should().Be(new UpkeepForecast(new CalendarDate(91), 3000, "base 1000, 2 units 2000", -2000));
+        bankrupting.Should().Be(new UpkeepForecast(new CalendarDate(91), 3000, "base 1,000 + 2 units 2,000", -2000));
         company.Advance(90, Upkeep).Should().BeEquivalentTo(new { To = new CalendarDate(91), WentBankrupt = true });
     }
 

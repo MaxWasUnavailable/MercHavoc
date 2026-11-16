@@ -148,7 +148,7 @@ internal sealed class MenuOverlay : MonoBehaviour
         foreach (var entry in company.Ledger.Recent(EndedLedgerEntries))
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"Day {entry.Date.Day}", style.Note, GUILayout.Width(90));
+            GUILayout.Label(MercText.Day(entry.Date), style.Note, GUILayout.Width(90));
             GUILayout.Label(MercText.Signed(entry.Amount), entry.Amount < 0 ? style.Expense : style.Income, GUILayout.Width(120));
             GUILayout.Space(16);
             GUILayout.Label(entry.Description, style.Label);
