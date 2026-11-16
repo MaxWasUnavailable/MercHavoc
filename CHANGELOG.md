@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-16
+
 ### Added
 
 - Mercenary-company game mode with its own save slots; the regular MechHavoc save is never touched.
@@ -43,4 +45,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/commits/main
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/MaxWasUnavailable/MercHavoc/releases/tag/v0.1.0
