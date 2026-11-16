@@ -1,0 +1,182 @@
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.UI.Hub;
+using UnityEngine;
+using UnityEngine.Localization;
+
+namespace MercHavoc.Plugin.UI.Native.Contracts;
+
+/// <summary>
+///     A contract in the strategic map's mission information panel (<see cref="MissionInformationPanel" />), the way
+///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview and
+///     description), its title becomes the contract's name and its list (<see cref="MissionInformationListHandler" />)
+///     the contract's terms, in the list's own rows, its window raised level with the map preview to make room. The
+///     map's crosshair (<see cref="SelectedLocationLineRenderers" />) moves to the mission's map.
+/// </summary>
+[Feature(ContractBoardMap.FeatureName)]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel.SetMissionData))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel.EnablePanel))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._listHandler))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._content))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameText))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameLocalizeEvent))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._headerObject))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._spacerObject))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._genericPropertyType))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._genericHeaderType))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionIntelHeaderType))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionDifficultyType))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionLocationType))]
+[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionObjectivesHeaderType))]
+[RequiresMember(typeof(SelectedLocationLineRenderers), nameof(SelectedLocationLineRenderers.UpdateLineLocation))]
+internal static class ContractDetails
+{
+    // Copies of the game's row types without their localised names, so a row shows the name it is given.
+    private static readonly Dictionary<ItemPropertyTypeData, ItemPropertyTypeData> Looks = new();
+    private static readonly Vector3[] Corners = new Vector3[4];
+    private static ItemPropertyTypeData? _plain;
+
+    /// <summary>Shows <paramref name="contract" />, with the outfit's <paramref name="standing" /> with its employer.</summary>
+    public static void Show(MissionInformationPanel panel, Contract contract, int standing)
+    {
+        var mission = MissionTemplates.Find(contract.Mission);
+        if (mission == null)
+        {
+            Hide(panel);
+            return;
+        }
+
+        panel.SetMissionData(mission, true);
+        // Switched off so the mission's localised name doesn't come back over the contract's.
+        if (panel._missionNameLocalizeEvent != null)
+            panel._missionNameLocalizeEvent.enabled = false;
+        if (panel._missionNameText != null)
+            panel._missionNameText.text = contract.Name;
+        if (panel._listHandler != null)
+        {
+            Fill(panel._listHandler, contract, standing);
+            RaiseWindow(panel, panel._listHandler.transform);
+        }
+
+        var crosshair = ContractBoardMap.Crosshair;
+        if (crosshair != null && mission.MapData != null)
+            crosshair.UpdateLineLocation(mission.MapData.MapLocation.x, mission.MapData.MapLocation.y);
+    }
+
+    /// <summary>Closes the panel.</summary>
+    public static void Hide(MissionInformationPanel panel) => panel.EnablePanel(false);
+
+    // The panel's list window starts level with the panel's other windows (the map preview), which leaves room below it
+    // for the contract's longer list.
+    private static void RaiseWindow(MissionInformationPanel panel, Transform list)
+    {
+        if (panel._content == null)
+            return;
+
+        var content = panel._content.transform;
+        Transform? window = null;
+        for (var t = list; t != null && t != content; t = t.parent)
+            if (t.parent == content)
+                window = t;
+        if (window == null)
+            return;
+
+        var others = content.Cast<Transform>().Where(c => c != window && c.gameObject.activeSelf).Select(c => Top((RectTransform)c)).ToList();
+        if (others.Count == 0)
+            return;
+        var raise = others.Max() - Top((RectTransform)window);
+        if (raise > 0f)
+            window.position += Vector3.up * raise;
+    }
+
+    private static float Top(RectTransform rect)
+    {
+        rect.GetWorldCorners(Corners);
+        return Corners[1].y;
+    }
+
+    private static void Fill(MissionInformationListHandler list, Contract contract, int standing)
+    {
+        Clear(list);
+        Header(list, "Contract", list._missionIntelHeaderType);
+        Row(list, "Employer", contract.EmployerName);
+        Row(list, "Target", contract.TargetName);
+        Row(list, "Location", contract.Map, list._missionLocationType);
+        Row(list, "Difficulty", contract.Difficulty.ToString(), list._missionDifficultyType);
+        Row(list, "Days", contract.Days.ToString());
+        Spacer(list);
+
+        Header(list, "Objectives", list._missionObjectivesHeaderType);
+        foreach (var objective in MissionTemplates.ObjectiveLines(contract))
+            Row(list, objective.Required ? "Objective" : "Bonus", objective.Text);
+        Row(list, "Time limit", contract.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "None");
+        Row(list, "Fails on", string.Join(", ", contract.FailureConditions().Select(ContractsTab.Describe)));
+        Spacer(list);
+
+        Header(list, "Terms", list._genericHeaderType);
+        Row(list, "Pay", HubText.Scrip(contract.Pay));
+        Row(list, "Per bonus", $"+{HubText.Scrip(contract.BonusPerObjective)}");
+        Row(list, "Salvage share", $"{contract.SalvageSharePercent}%");
+        Row(list, "Standing", HubText.Signed(standing));
+        Row(list, "At stake", $"+{contract.StandingGain} on completion, -{contract.StandingLoss} on failure");
+        Spacer(list);
+    }
+
+    // Hidden at once, destroyed by the list at the end of the frame.
+    private static void Clear(MissionInformationListHandler list)
+    {
+        foreach (Transform child in list.ContentList)
+            if (list.ExclusionList == null || !list.ExclusionList.Contains(child.gameObject))
+                child.gameObject.SetActive(false);
+        list.KillChildren();
+    }
+
+    private static void Header(MissionInformationListHandler list, string title, ItemPropertyTypeData? look)
+    {
+        if (list._headerObject == null)
+            return;
+        var card = list.LoadItem(list._headerObject).GetComponentInChildren<ItemPropertyCardHandler>();
+        if (card != null)
+            card.SetItemProperty(title, "", Look(look));
+    }
+
+    private static void Row(MissionInformationListHandler list, string name, string value, ItemPropertyTypeData? look = null)
+    {
+        var card = list.LoadListItem().GetComponentInChildren<ItemPropertyCardHandler>();
+        if (card != null)
+            card.SetItemProperty(name, value, Look(look ?? list._genericPropertyType));
+    }
+
+    private static void Spacer(MissionInformationListHandler list)
+    {
+        if (list._spacerObject != null)
+            list.LoadItem(list._spacerObject);
+    }
+
+    private static ItemPropertyTypeData Look(ItemPropertyTypeData? source)
+    {
+        if (source == null)
+            return _plain != null ? _plain : _plain = Copy(null);
+        if (!Looks.TryGetValue(source, out var look) || look == null)
+            Looks[source] = look = Copy(source);
+        return look;
+    }
+
+    private static ItemPropertyTypeData Copy(ItemPropertyTypeData? source)
+    {
+        var look = ScriptableObject.CreateInstance<ItemPropertyTypeData>();
+        look.hideFlags = HideFlags.HideAndDontSave;
+        look.name = $"MercHavoc.{(source == null ? "Plain" : source.name)}";
+        look.PropertyType = source == null ? ItemPropertyTypeData.Type.Property : source.PropertyType;
+        look.TypeColor = source == null ? Color.black : source.TypeColor;
+        look.TypeIcon = source == null ? null : source.TypeIcon;
+        look.TypeName = "";
+        look.DefaultValue = "";
+        look.LocalizedTypeNameString = new LocalizedString();
+        look.LocalizedDefaultValueString = new LocalizedString();
+        return look;
+    }
+}

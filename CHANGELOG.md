@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In merc mode the game menu's tabs read Strategic Map, Hub and Unit Bay; the Hub and Unit Bay tabs replace the tech tree and engineering list with merc screens built from a widget kit copied from the game's own UI parts.
 - The Unit Bay tab shows the outfit's units, stock and chassis pieces as item tiles; a unit's details show its condition, state, damaged sections, loadout, repair quote, squad and chassis stats, with buttons to select it, open the vehicle builder, repair it and add it to or remove it from the squad.
 - The Hub tab holds the outfit's Timeline, Ledger (with standing per employer and recently settled contracts), Market and Debrief as sub-tabs in the game's own look; returning to the menu with an open debrief shows its page.
+- The Strategic Map is the contract board: regions show their contract count, maps with contracts get pins, and a region's list shows each contract's terms in the game's mission panel with an Accept button.
 - Release notes for each version, opened by clicking the MercHavoc version in the menus.
 - Shared MercHavoc.Common plugin with per-feature Harmony patching and a startup self-check that disables only the features whose game members are missing.
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.

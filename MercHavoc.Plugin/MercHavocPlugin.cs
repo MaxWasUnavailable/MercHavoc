@@ -18,6 +18,7 @@ using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.UI.Branding;
 using MercHavoc.Plugin.UI.Hub;
 using MercHavoc.Plugin.UI.Native;
+using MercHavoc.Plugin.UI.Native.Contracts;
 using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
 
@@ -70,6 +71,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         OutfitContracts.Initialize(Log, slots);
         ContractRun.Initialize(Log);
         ContractOnlyMissions.Initialize(Log);
+        ContractBoardMap.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);

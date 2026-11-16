@@ -13,9 +13,10 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     Merc mode's rule that missions run only as contracts. A mission loads only as the accepted contract's mission
-///     (<see cref="ContractRun.Active" />) or through <see cref="LoadUncontracted" />, a debug aid. A mission picked on
-///     the strategic map points the player to the hub's Contracts tab, and a replay returns to base instead, since the
-///     contract settles as its mission is left; the end screen's replay buttons are labelled
+///     (<see cref="ContractRun.Active" />) or through <see cref="LoadUncontracted" />, a debug aid. The strategic map
+///     lists contracts instead of missions (<see cref="UI.Native.Contracts.ContractBoardMap" />); a mission picked there
+///     anyway points the player to the map's contracts, and a replay returns to base instead, since the contract settles
+///     as its mission is left; the end screen's replay buttons are labelled
 ///     <see cref="ReplayLabel" />. The rule holds while contracts are available.
 /// </summary>
 [Feature(ContractRun.FeatureName)]
@@ -25,10 +26,10 @@ namespace MercHavoc.Plugin.Contracts;
 internal static class ContractOnlyMissions
 {
     /// <summary>Why a mission without a contract doesn't launch.</summary>
-    public const string LaunchRefusal = "In merc mode missions run as contracts: accept one on the hub's Contracts tab.";
+    public const string LaunchRefusal = "In merc mode missions run as contracts: accept one on the Strategic Map.";
 
     /// <summary>Why a replay returned to base.</summary>
-    public const string ReplayRefusal = "A contract's mission can't be replayed: accept the next contract on the hub's Contracts tab.";
+    public const string ReplayRefusal = "A contract's mission can't be replayed: accept the next contract on the Strategic Map.";
 
     /// <summary>The label of the end screen's replay buttons in merc mode.</summary>
     public const string ReplayLabel = "To Base";
