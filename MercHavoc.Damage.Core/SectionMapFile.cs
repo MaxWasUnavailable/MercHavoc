@@ -5,10 +5,11 @@ using Newtonsoft.Json;
 namespace MercHavoc.Damage.Core;
 
 /// <summary>
-///     A parsed section map content file: JSON with a <c>schemaVersion</c> and a list of <c>chassis</c>, each with its
-///     <c>sections</c> (name, root transform path, structure and armor shares, and for a section inside the hull outline
-///     its <c>hullShare</c>). Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently
-///     fall back to a default.
+///     A parsed section map content file: JSON with a <c>schemaVersion</c>, an optional <c>passThrough</c> for sections
+///     with their own hitbox (<see cref="SectionDefinition.DefaultPassThrough" /> if left out), and a list of
+///     <c>chassis</c>, each with its <c>sections</c> (name, root transform path, structure and armor shares, for a
+///     section inside the hull outline its <c>hullShare</c>, otherwise optionally its own <c>passThrough</c>). Comments
+///     are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class SectionMapFile
 {
@@ -46,6 +47,9 @@ public sealed class SectionMapFile
             return Failed("Invalid section map file: it is empty");
         if (file.SchemaVersion != CurrentSchemaVersion)
             return Failed($"Unsupported section map file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
+        var passThrough = file.PassThrough ?? SectionDefinition.DefaultPassThrough;
+        if (!IsPassThrough(passThrough))
+            return Failed($"The pass-through share {passThrough} must be at least 0 and below 1");
 
         var errors = new List<string>();
         var byChassis = new Dictionary<string, IReadOnlyList<SectionDefinition>>();
@@ -61,7 +65,7 @@ public sealed class SectionMapFile
             if (dto.Sections == null || dto.Sections.Count == 0)
                 chassisErrors.Add($"{where}: there are no sections");
 
-            var sections = (dto.Sections ?? []).Select((section, i) => ToSection(section ?? new SectionDto(), where, i, chassisErrors)).ToList();
+            var sections = (dto.Sections ?? []).Select((section, i) => ToSection(section ?? new SectionDto(), where, i, passThrough, chassisErrors)).ToList();
             foreach (var name in sections.GroupBy(s => s.Name).Where(g => g.Key != "" && g.Count() > 1))
                 chassisErrors.Add($"{where}: section '{name.Key}' is listed more than once");
             if (sections.Sum(s => s.HullShare) > 1)
@@ -72,12 +76,12 @@ public sealed class SectionMapFile
                 byChassis[chassis] = sections;
         }
 
-        return new SectionMapFile(new SectionMap(byChassis), errors);
+        return new SectionMapFile(new SectionMap(byChassis, passThrough), errors);
     }
 
     private static SectionMapFile Failed(string error) => new(SectionMap.Empty, [error]);
 
-    private static SectionDefinition ToSection(SectionDto dto, string chassisWhere, int index, List<string> errors)
+    private static SectionDefinition ToSection(SectionDto dto, string chassisWhere, int index, double passThrough, List<string> errors)
     {
         var named = !string.IsNullOrWhiteSpace(dto.Name);
         var where = named ? $"{chassisWhere}, section '{dto.Name}'" : $"{chassisWhere}, section #{index + 1}";
@@ -89,13 +93,18 @@ public sealed class SectionMapFile
             errors.Add($"{where}: the structure share must be above 0 and the armor share at least 0, both at most 1");
         if (dto.HullShare is not (>= 0 and <= 1))
             errors.Add($"{where}: the hull share must be above 0 and at most 1, or left out for a section with its own hitbox");
-        return new SectionDefinition(dto.Name ?? "", dto.Root ?? "", dto.Structure, dto.Armor, dto.HullShare);
+        if (dto.PassThrough is { } own && (dto.HullShare > 0 || !IsPassThrough(own)))
+            errors.Add($"{where}: the pass-through share must be at least 0 and below 1, and only a section with its own hitbox (no hull share) has one");
+        return new SectionDefinition(dto.Name ?? "", dto.Root ?? "", dto.Structure, dto.Armor, dto.HullShare, dto.PassThrough ?? passThrough);
     }
+
+    private static bool IsPassThrough(double share) => share is >= 0 and < 1;
 
     // The file's JSON shape. Field names match case-insensitively; the mapping above reports omitted required fields.
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
+        public double? PassThrough { get; set; }
         public List<ChassisDto?>? Chassis { get; set; }
     }
 
@@ -112,5 +121,6 @@ public sealed class SectionMapFile
         public double Structure { get; set; }
         public double Armor { get; set; } = -1;
         public double HullShare { get; set; }
+        public double? PassThrough { get; set; }
     }
 }

@@ -8,6 +8,7 @@ using MercHavoc.Common.Commands;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Damage.Core;
+using MercHavoc.Damage.Patches;
 using Units.ComponentSystem;
 using UnityEngine;
 
@@ -25,11 +26,12 @@ public enum VehicleRole
 
 /// <summary>
 ///     Per-section damage for player-type vehicles. <see cref="Attach" /> gives a spawned vehicle its weapon sections:
-///     the chassis's sections from the section map, or one per weapon-carrying arm if the chassis isn't mapped. Each
-///     section takes the hits on its own hitbox, or a section inside the hull outline its share of the hull's hits,
-///     while the vehicle's pooled health takes them too, so the vehicle still dies through the game's health flow. A
-///     destroyed section takes the weapons on its mounts offline and records which items they were. Section state is
-///     read with <see cref="SectionedVehicle.Snapshot" /> and restored by passing it to <see cref="Attach" />.
+///     the chassis's sections from the section map, or one per weapon-carrying arm if the chassis isn't mapped. A
+///     section with its own hitbox takes most of each hit on it and passes the rest through to the vehicle's pooled
+///     health; a section inside the hull outline takes its share of the hull's hits, which the pooled health takes in
+///     full. The vehicle still dies through the game's health flow. A destroyed section takes the weapons on its mounts
+///     offline and records which items they were. Section state is read with <see cref="SectionedVehicle.Snapshot" />
+///     and restored by passing it to <see cref="Attach" />.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._healthHandler))]
@@ -55,9 +57,13 @@ public static class SectionDamage
 
     private static readonly List<SectionedVehicle> Live = [];
     private static ILogger _logger = null!;
+    private static bool _hitSplitApplied;
 
-    /// <summary>True if the self-check left the feature enabled; <see cref="Attach" /> attaches nothing otherwise.</summary>
-    public static bool IsAvailable => Features.IsEnabled(typeof(SectionDamage));
+    /// <summary>
+    ///     True if the self-check left the feature enabled and the hitbox hit split is patched in; <see cref="Attach" />
+    ///     attaches nothing otherwise.
+    /// </summary>
+    public static bool IsAvailable => _hitSplitApplied && Features.IsEnabled(typeof(SectionDamage));
 
     /// <summary>The vehicles with sections in the current scene.</summary>
     public static IReadOnlyList<SectionedVehicle> Vehicles
@@ -89,9 +95,12 @@ public static class SectionDamage
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
+        _hitSplitApplied = SectionHitboxPatch.IsApplied;
         if (!IsAvailable)
         {
-            logger.Warn($"Feature '{FeatureName}' is disabled; vehicles keep the game's damage");
+            logger.Warn(Features.IsEnabled(typeof(SectionDamage))
+                ? $"Feature '{FeatureName}' is off: the section hit split patch is not applied; vehicles keep the game's damage"
+                : $"Feature '{FeatureName}' is disabled; vehicles keep the game's damage");
             return;
         }
 
@@ -129,7 +138,7 @@ public static class SectionDamage
         var chassis = loadout.SelectedVehicleItem.UnlockGuid;
         var paths = vehicle.GetComponentsInChildren<Transform>().ToDictionary(t => t, t => PathOf(t, vehicle.transform));
         var mapped = SectionMaps.Map.For(chassis);
-        var definitions = mapped ?? ArmDiscovery.Discover(vehicle.GetComponentsInChildren<P_WeaponSpawner>().Select(s => paths[s.transform]));
+        var definitions = mapped ?? ArmDiscovery.Discover(vehicle.GetComponentsInChildren<P_WeaponSpawner>().Select(s => paths[s.transform]), SectionMaps.Map.PassThrough);
         var plan = SectionPlan.Build(definitions, ModifierHelperClass.CalculateMaxHealth(loadout), ModifierHelperClass.CalculateMaxArmor(loadout), state);
         foreach (var unmatched in plan.Unmatched)
             _logger.Warn($"'{loadout.SelectedVehicleItem.ItemName}' has no section '{unmatched.Section}'; its stored state is ignored");

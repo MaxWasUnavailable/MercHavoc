@@ -5,55 +5,58 @@ namespace MercHavoc.Tests.Damage;
 
 public class ExplosionHitFilterTests
 {
+    private const double PassThrough = 0.1;
     private readonly object _vehicle = new();
     private readonly object _other = new();
 
     [Test]
-    public void Route_LetsEveryHitThroughOutsideAnExplosion()
+    public void LetsEveryHitThroughOutsideAnExplosion()
     {
         var filter = new ExplosionHitFilter();
 
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Full);
-        filter.Route(_vehicle, sectionHit: true).Should().Be(HitRoute.Full);
+        filter.HullHit(_vehicle).Route.Should().Be(HitRoute.Full);
+        filter.SectionHit(_vehicle, PassThrough).Route.Should().Be(HitRoute.Full);
     }
 
     [Test]
-    public void Route_DamagesTheVehicleOncePerExplosion()
+    public void DamagesTheVehicleOncePerExplosion()
     {
         var filter = new ExplosionHitFilter();
         filter.Begin();
 
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Full);
-        filter.Route(_vehicle, sectionHit: true).Should().Be(HitRoute.SectionOnly);
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Skip);
-        filter.Route(_other, sectionHit: true).Should().Be(HitRoute.Full);
+        filter.HullHit(_vehicle).Should().Be(new ExplosionHit(HitRoute.Full));
+        filter.SectionHit(_vehicle, PassThrough).Should().Be(new ExplosionHit(HitRoute.SectionOnly));
+        filter.HullHit(_vehicle).Should().Be(new ExplosionHit(HitRoute.Skip));
+        filter.SectionHit(_other, PassThrough).Should().Be(new ExplosionHit(HitRoute.Full));
 
         filter.End();
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Full);
+        filter.HullHit(_vehicle).Route.Should().Be(HitRoute.Full);
     }
 
     [Test]
-    public void Route_GivesTheHullShareOncePerExplosionAfterASectionHit()
+    public void GivesTheHullTheRestOfTheHitOnceAfterASectionHit()
     {
         var filter = new ExplosionHitFilter();
         filter.Begin();
 
-        filter.Route(_vehicle, sectionHit: true).Should().Be(HitRoute.Full);
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.HullShareOnly);
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Skip);
+        filter.SectionHit(_vehicle, PassThrough).Should().Be(new ExplosionHit(HitRoute.Full));
+        var hull = filter.HullHit(_vehicle);
+        hull.Route.Should().Be(HitRoute.HullRemainder);
+        hull.PooledShare.Should().BeApproximately(1 - PassThrough, 1e-9);
+        filter.HullHit(_vehicle).Route.Should().Be(HitRoute.Skip);
     }
 
     [Test]
-    public void Route_TracksNestedExplosionsSeparately()
+    public void TracksNestedExplosionsSeparately()
     {
         var filter = new ExplosionHitFilter();
         filter.Begin();
-        filter.Route(_vehicle, sectionHit: false);
+        filter.HullHit(_vehicle);
 
         filter.Begin();
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Full);
+        filter.HullHit(_vehicle).Route.Should().Be(HitRoute.Full);
         filter.End();
 
-        filter.Route(_vehicle, sectionHit: false).Should().Be(HitRoute.Skip);
+        filter.HullHit(_vehicle).Route.Should().Be(HitRoute.Skip);
     }
 }

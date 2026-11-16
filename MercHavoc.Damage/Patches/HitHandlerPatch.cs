@@ -11,17 +11,17 @@ namespace MercHavoc.Damage.Patches;
 internal static class HitHandlerPatch
 {
     // Skipping prefix: the game deals an explosion's damage once per overlapped hit handler, so a vehicle whose hull and
-    // section hitboxes share one pooled health would lose it twice. A repeated hit is dropped, or applied to the section or
-    // the hull share only.
+    // section hitboxes share one pooled health would lose it twice. A repeated hit is dropped, or reduced to the section's
+    // part, or let through with its damage lowered to the rest of a hull hit.
     [HarmonyPrefix]
-    private static bool HandleHitPrefix(HitHandler __instance, float damage, DamageType dType)
+    private static bool HandleHitPrefix(HitHandler __instance, ref float damage, DamageType dType)
     {
         if (!ExplosionHits.Filter.InExplosion)
             return true;
 
         try
         {
-            return ExplosionHits.Admit(__instance, damage, dType);
+            return ExplosionHits.Admit(__instance, ref damage, dType);
         }
         catch (Exception e)
         {

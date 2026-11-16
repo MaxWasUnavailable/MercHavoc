@@ -34,6 +34,10 @@ public class ArmDiscoveryTests
     }
 
     [Test]
+    public void Discover_GivesTheArmsThePassThrough() =>
+        ArmDiscovery.Discover(["Torso/ArmMount_Left/WeaponMount 0"], passThrough: 0.2).Single().PassThrough.Should().Be(0.2);
+
+    [Test]
     public void Discover_FindsNothingWithoutArms() =>
         ArmDiscovery.Discover(["Hull/Turret/WeaponMount 0"]).Should().BeEmpty();
 }

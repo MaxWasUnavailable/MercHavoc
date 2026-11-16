@@ -31,7 +31,7 @@ public sealed class SectionedVehicle : MonoBehaviour
     /// <summary>The loadout the vehicle was spawned with.</summary>
     public PlayerLoadoutData Loadout { get; private set; } = null!;
 
-    /// <summary>The vehicle's pooled health, which every hit on it reaches.</summary>
+    /// <summary>The vehicle's pooled health: every hull hit reaches it, and the pass-through share of each section hit.</summary>
     public HealthHandler Pooled { get; private set; } = null!;
 
     /// <summary>The vehicle's sections.</summary>
@@ -54,9 +54,9 @@ public sealed class SectionedVehicle : MonoBehaviour
 
     /// <summary>
     ///     Applies a hull hit to the sections that share hull hits: it strikes at most one of them, by their shares.
-    ///     Called for every hull hit that damages the pooled health and for explosion hits reduced to the hull share.
+    ///     Called for every hull hit that damages the pooled health, at the damage the hull handler applies.
     /// </summary>
-    internal void ShareHullHit(float damage, DamageType type)
+    private void ShareHullHit(float damage, DamageType type)
     {
         HullHitCount++;
         var struck = HullHitShares.Struck(_hullShares, Rolls.NextDouble());
@@ -88,7 +88,7 @@ public sealed class SectionedVehicle : MonoBehaviour
     /// </summary>
     public WeaponSection AddSection(string name, Transform root, double structureShare, double armorShare, double hullShare = 0)
     {
-        var definition = new SectionDefinition(name, SectionDamage.PathOf(root, transform), structureShare, armorShare, hullShare);
+        var definition = new SectionDefinition(name, SectionDamage.PathOf(root, transform), structureShare, armorShare, hullShare, SectionMaps.Map.PassThrough);
         var plan = SectionPlan.Build([definition], Helper.ModifierHelperClass.CalculateMaxHealth(Loadout), Helper.ModifierHelperClass.CalculateMaxArmor(Loadout), []);
         return Add(plan.Sections[0], root);
     }

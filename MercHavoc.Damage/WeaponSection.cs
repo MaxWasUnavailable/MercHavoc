@@ -12,8 +12,9 @@ namespace MercHavoc.Damage;
 /// <summary>
 ///     A weapon-carrying section of a vehicle, laid out like the game's ablative armour plates: a
 ///     <see cref="UnitComponent" /> on the section object and a child hitbox on the player-side layer, shaped from the
-///     section's sprites, whose <see cref="HitHandler" /> damages the vehicle's pooled health and forwards each hit to
-///     the section. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
+///     section's sprites, whose <see cref="HitHandler" /> is on the vehicle's pooled health; each hit on it is split
+///     (<see cref="SectionHitSplit" />): the section takes all but its <see cref="PassThrough" /> share, which the pooled
+///     health takes. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
 ///     share of the hull's hits through <see cref="SectionedVehicle" />. When the section is destroyed its weapons go
 ///     offline, its hitbox is disabled so later hits land on the hull, its sprites darken, and on the player's vehicle
 ///     the HUD rows of its mounts are marked destroyed.
@@ -22,6 +23,7 @@ public sealed class WeaponSection : MonoBehaviour
 {
     private const int PlayerSideLayer = 6;
     private static readonly Color DestroyedTint = new(0.3f, 0.3f, 0.3f, 1f);
+    private static readonly Dictionary<HitHandler, WeaponSection> ByHitbox = new();
 
     private bool _restoring;
 
@@ -45,6 +47,9 @@ public sealed class WeaponSection : MonoBehaviour
 
     /// <summary>The share of the vehicle's hull hits that strike the section; 0 for a section with its own hitbox.</summary>
     public double HullShare { get; private set; }
+
+    /// <summary>The share of each hit on the section's hitbox that passes through to the vehicle's pooled health.</summary>
+    public double PassThrough { get; private set; }
 
     /// <summary>The weapon spawners below the root.</summary>
     public IReadOnlyList<P_WeaponSpawner> Mounts { get; private set; } = [];
@@ -76,6 +81,7 @@ public sealed class WeaponSection : MonoBehaviour
         section.Root = root;
         section.Unit = unit;
         section.HullShare = planned.Definition.HullShare;
+        section.PassThrough = planned.Definition.PassThrough;
         section.Mounts = mounts;
         if (!planned.Definition.SharesHullHits)
             section.AddHitbox(root, mounts);
@@ -96,7 +102,29 @@ public sealed class WeaponSection : MonoBehaviour
         Hits._canTakeCollisionDamage = false;
         Hits._healthHandler = Vehicle.Pooled;
         Hits.OnHit.AddListener(() => HitCount++);
-        Hits.OnDamagedType.AddListener((damage, _, type) => TakeHit(damage, type));
+        ByHitbox[Hits] = this;
+    }
+
+    /// <summary>The section whose hitbox has the hit handler <paramref name="hits" />, or null.</summary>
+    internal static WeaponSection? OfHitbox(HitHandler hits) => ByHitbox.TryGetValue(hits, out var section) ? section : null;
+
+    /// <summary>
+    ///     Applies the section's part of a hit of <paramref name="damage" /> on its hitbox and returns the part that passes
+    ///     through to the pooled health: all of it once the section is destroyed.
+    /// </summary>
+    internal float Absorb(float damage, DamageType type)
+    {
+        var split = SectionHitSplit.Of(damage, PassThrough, Unit.IsDestroyed);
+        if (split.Section > 0)
+            TakeHit((float)split.Section, type);
+        return (float)split.Hull;
+    }
+
+    // A reference check: the hit handler is destroyed along with the section, possibly before this runs.
+    private void OnDestroy()
+    {
+        if (!ReferenceEquals(Hits, null))
+            ByHitbox.Remove(Hits);
     }
 
     /// <summary>Damages the section with a hull hit that struck it.</summary>
@@ -119,7 +147,7 @@ public sealed class WeaponSection : MonoBehaviour
         _restoring = false;
     }
 
-    /// <summary>Damages the section alone, as a hit on its hitbox does besides damaging the pooled health.</summary>
+    /// <summary>Damages the section alone.</summary>
     internal void TakeHit(float damage, DamageType type)
     {
         if (Unit.IsDestroyed)
@@ -220,7 +248,7 @@ public sealed class WeaponSection : MonoBehaviour
         else
         {
             var shape = Hitbox is PolygonCollider2D p ? $"polygon {p.pathCount} path(s)" : $"box {((BoxCollider2D)Hitbox).size}";
-            hits = $"hits {HitCount}, hitbox {shape} at {Hitbox.bounds.center} enabled {Hitbox.enabled}";
+            hits = $"hits {HitCount}, pass-through {PaperDoll.Percent(PassThrough)}, hitbox {shape} at {Hitbox.bounds.center} enabled {Hitbox.enabled}";
         }
 
         return $"{Summary()}, mounts [{string.Join(",", MountIds)}], " +

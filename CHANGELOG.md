@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Debrief after each contract with pay, unit fates and destroyed enemies.
 - Permadeath for totaled units, with a chance to recover wrecks, item survival rolls and chassis assembled from salvaged pieces.
 - Repairs for damaged weapon sections and hulls, with Scrip and time costs.
-- Per-section weapon damage for player vehicles: destroyed sections take their weapons offline, with a paper doll on the mission HUD. Hull condition carries over between missions.
+- Per-section weapon damage for player vehicles: an arm absorbs 90% of a hit on it and passes 10% to the hull (share set in `sections.json`), destroyed sections take their weapons offline, with a paper doll on the mission HUD. Hull condition carries over between missions.
 - MercHavoc.Allies plugin: AI-controlled allied units.
 - Squadmates: up to three of the outfit's units deploy with the player and take follow, engage and hold orders from a mission HUD panel.
 - The squad enters a contract's mission by drop pod: each unit lands at its spawn point in one of the game's support pods and takes orders once the pod opens.

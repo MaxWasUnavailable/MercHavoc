@@ -5,8 +5,12 @@
 // A section inside the hull outline (a turret, a torso hardpoint) has no hitbox of its own: its optional "hullShare" is
 // the share of the vehicle's hull hits that also strike it. The hull shares of one chassis add up to at most 1.
 // Chassis not listed here get one section per arm that carries a weapon mount, each with a quarter of the totals.
+// "passThrough" is the share of a hit on a section's own hitbox that reaches the vehicle's pooled health; the section
+// takes the rest. The top-level value applies to every section with a hitbox, mapped or discovered; a section may set
+// its own (at least 0 and below 1; not on a section with a "hullShare").
 {
   "schemaVersion": 1,
+  "passThrough": 0.1,
   "chassis": [
     {
       "chassis": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
