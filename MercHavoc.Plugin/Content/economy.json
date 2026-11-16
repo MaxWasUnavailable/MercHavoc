@@ -1,0 +1,15 @@
+// Economy rates for outfits, in Scrip. Placeholder values, to be tuned in playtesting.
+// monthlyUpkeep is charged on each month rollover: "base" for the outfit itself (its base walker and crew), plus
+// "perUnit" for each unit on the roster, or the chassis's own rate from "chassis" (keyed by the game's identifier, the
+// "guid" field in the dump-items output). An outfit that can't pay its upkeep goes bankrupt.
+{
+  "schemaVersion": 1,
+  "monthlyUpkeep": {
+    "base": 8000,
+    "perUnit": 2500,
+    "chassis": {
+      "e1eff2a9-093f-4713-b939-5b78e2527cb5": 3500, // Badger
+      "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24": 1500 // Scout Car
+    }
+  }
+}

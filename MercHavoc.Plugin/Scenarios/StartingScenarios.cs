@@ -6,9 +6,9 @@ using DataManager;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
-using MercHavoc.Plugin.GameMode;
 using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.Scenarios;
@@ -45,7 +45,6 @@ internal static class StartingScenarios
     internal static void Initialize(ILogger logger, string path)
     {
         _logger = logger;
-        DebugState.Register("outfit-company", DescribeCompany);
 
         if (!Features.IsEnabled(typeof(StartingScenarios)))
         {
@@ -104,18 +103,19 @@ internal static class StartingScenarios
         return (scenario, content);
     }
 
-    /// <summary>Writes the company and loadout documents of an outfit founded with <paramref name="scenario" /> into its slot.</summary>
-    public static void Found(SlotStore store, SlotId slot, StartingScenario scenario, ContentCatalog content)
-    {
-        store.WriteDocument(slot, CompanyDocument.FileName, CompanyDocument.Found(scenario));
-        store.WriteDocument(slot, StartingLoadouts.FileName, StartingLoadouts.Document(scenario.Units, content));
-    }
+    /// <summary>The company and loadout documents of an outfit founded with <paramref name="scenario" />, by file name.</summary>
+    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, ContentCatalog content) =>
+        new Dictionary<string, object>
+        {
+            [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario)),
+            [StartingLoadouts.FileName] = StartingLoadouts.Document(scenario.Units, content)
+        };
 
     /// <summary>
     ///     Selects the company's first unit in the vehicle builder. The game selects its default vehicle whenever the
     ///     loadout manager starts; for an outfit, its first unit takes that place.
     /// </summary>
-    public static void SelectLeadUnit(PlayerLoadoutManager manager, CompanyDocument company)
+    public static void SelectLeadUnit(PlayerLoadoutManager manager, Company company)
     {
         var chassis = company.Units.FirstOrDefault()?.Chassis;
         if (chassis == null || manager._itemsData == null || manager._playerLoadoutData == null)
@@ -138,14 +138,6 @@ internal static class StartingScenarios
         var name = GameContent.Names();
         return $"units [{string.Join(", ", units.Select(u => $"{u.Name} ({name(u.Chassis)}, condition {u.Condition:0.##})"))}], " +
                $"gear [{string.Join(", ", gear.Select(g => $"{g.Count}x {name(g.Item)}"))}]";
-    }
-
-    private static string DescribeCompany()
-    {
-        var company = SessionFlow.ActiveCompany;
-        return company == null
-            ? "none"
-            : $"scenario {company.ScenarioId}, {company.Funds} Scrip, {DescribeContents(company.Units, company.Gear)}";
     }
 
     private static string DescribeLoadout()

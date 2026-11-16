@@ -14,10 +14,14 @@ internal sealed class MercCommand : ICommand
 {
     public string Name => "merc";
 
-    public string Usage => "slots | scenarios | new <name> | continue <slot> | delete <slot> | title | picker [open|close]";
+    private const int RecentLedgerEntries = 10;
+
+    public string Usage =>
+        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | title | picker [open|close]";
 
     public string Description =>
-        "Lists, founds (with the default starting scenario), continues or deletes outfit slots, lists the starting scenarios, " +
+        "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
+        "shows the active outfit's company (balance, date, recent ledger) or lets days pass for it, " +
         "returns to the title screen, or shows the slot picker.";
 
     public string Execute(IReadOnlyList<string> args)
@@ -32,7 +36,8 @@ internal sealed class MercCommand : ICommand
                     return slots.Count == 0
                         ? "No slots"
                         : string.Join("\n", slots.Select(s =>
-                            $"{s.Id} | {s.Metadata.Name} | scenario {s.Metadata.ScenarioId ?? "none"} | last played {s.Metadata.LastPlayedUtc:u}"));
+                            $"{s.Id} | {s.Metadata.Name} | scenario {s.Metadata.ScenarioId ?? "none"} | {s.Status} | " +
+                            $"{(s.CanContinue ? "can continue" : "can't continue")} | last played {s.Metadata.LastPlayedUtc:u}"));
                 case "scenarios":
                     return Scenarios();
                 case "new":
@@ -42,10 +47,16 @@ internal sealed class MercCommand : ICommand
                     var continued = SlotArgument(args);
                     SessionFlow.Continue(continued);
                     return $"Continuing slot {continued}; loading";
+                case "retire":
+                    var retired = SlotArgument(args);
+                    SessionFlow.Retire(retired);
+                    return $"Retired slot {retired}";
                 case "delete":
                     var slot = SlotArgument(args);
                     SessionFlow.Delete(slot);
                     return $"Deleted slot {slot}";
+                case "company":
+                    return args.Count > 1 ? Wait(args) : Company();
                 case "title":
                     SessionFlow.ReturnToTitle();
                     return "Returning to the title screen";
@@ -63,6 +74,30 @@ internal sealed class MercCommand : ICommand
 
     private static SlotId SlotArgument(IReadOnlyList<string> args) =>
         args.Count > 1 && SlotId.TryParse(args[1], out var slot) ? slot! : throw new CommandException("Expected a slot id");
+
+    private static string Company()
+    {
+        var company = ActiveOutfit.Company ?? throw new CommandException("No outfit is being played");
+        var lines = new List<string>
+        {
+            $"{ActiveOutfit.Name} | {company.Date} | {company.Funds} Scrip | " +
+            (company.End == null ? "running" : Slot.Describe(company.End)),
+            $"Ledger ({company.Ledger.Entries.Count} entries, newest first):"
+        };
+        lines.AddRange(company.Ledger.Recent(RecentLedgerEntries).Select(entry =>
+            $"  day {entry.Date.Day} | {entry.Kind} | {entry.Amount:+0;-0;0} | {entry.Description}"));
+        return string.Join("\n", lines);
+    }
+
+    private static string Wait(IReadOnlyList<string> args)
+    {
+        if (args[1].ToLowerInvariant() != "wait" || args.Count < 3 || !int.TryParse(args[2], out var days))
+            throw new CommandException("Usage: merc company [wait <days>]");
+
+        var advance = ActiveOutfit.Wait(days);
+        var bankrupt = advance.WentBankrupt ? "; the outfit went bankrupt" : "";
+        return $"Waited from day {advance.From.Day} to day {advance.To.Day}; {advance.Charges.Count} upkeep charge(s){bankrupt}\n{Company()}";
+    }
 
     private static string Scenarios()
     {

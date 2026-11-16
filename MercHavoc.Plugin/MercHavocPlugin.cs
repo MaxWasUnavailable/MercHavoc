@@ -40,8 +40,13 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
-        StartingScenarios.Initialize(Log, Path.Combine(Path.GetDirectoryName(Info.Location)!, StartingScenarios.FileName));
-        SessionFlow.Initialize(Log, new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log));
+        var contentFolder = Path.GetDirectoryName(Info.Location)!;
+        StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
+        EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
+        var slots = new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log);
+        ActiveOutfit.Initialize(Log, slots);
+        CompanyAutosave.Initialize(Log);
+        SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
         SteamStatsManagerPatch.Initialize(Log, Harmony);
 

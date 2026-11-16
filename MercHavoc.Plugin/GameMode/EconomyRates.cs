@@ -1,0 +1,38 @@
+using System;
+using System.IO;
+using MercHavoc.Common.Logging;
+using MercHavoc.Core.Economy;
+
+namespace MercHavoc.Plugin.GameMode;
+
+/// <summary>The economy rates shipped as content (<see cref="FileName" /> next to the plugin, read once at startup).</summary>
+internal static class EconomyRates
+{
+    /// <summary>The economy content file's name.</summary>
+    public const string FileName = "economy.json";
+
+    /// <summary>The monthly upkeep rates, or null if the file couldn't be loaded.</summary>
+    public static UpkeepRates? Upkeep { get; private set; }
+
+    internal static void Initialize(ILogger logger, string path)
+    {
+        EconomyFile file;
+        try
+        {
+            file = EconomyFile.Parse(File.ReadAllText(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.Error($"Could not read the economy rates from {path}: {e.Message}; time can't pass for outfits");
+            return;
+        }
+
+        foreach (var error in file.Errors)
+            logger.Error($"{FileName}: {error}");
+        Upkeep = file.Upkeep;
+        if (Upkeep == null)
+            logger.Error($"{FileName} has problems; time can't pass for outfits");
+        else
+            logger.Info($"Loaded economy rates: monthly upkeep {Upkeep.Base} base, {Upkeep.PerUnit} per unit by default");
+    }
+}

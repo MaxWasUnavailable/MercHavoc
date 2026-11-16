@@ -12,7 +12,7 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The merc-mode menus: the title screen entry with its slot picker (new, continue, delete), and the main game
+///     The merc-mode menus: the title screen entry with its slot picker (new, continue, retire, delete), and the main game
 ///     menu's button back to the title screen. IMGUI drawn on a hidden persistent GameObject.
 /// </summary>
 internal sealed class MercModeMenu : MonoBehaviour
@@ -26,7 +26,7 @@ internal sealed class MercModeMenu : MonoBehaviour
     private bool _pickerOpen;
     private IReadOnlyList<Slot> _slots = [];
     private string _newName = "";
-    private SlotId? _pendingDelete;
+    private (SlotId Slot, SlotAction Action)? _pendingConfirm;
     private string? _message;
     private Vector2 _scroll;
     private EventSystem? _suspendedEventSystem;
@@ -56,7 +56,7 @@ internal sealed class MercModeMenu : MonoBehaviour
     public void ClosePicker()
     {
         _pickerOpen = false;
-        _pendingDelete = null;
+        _pendingConfirm = null;
         _message = null;
         if (_suspendedEventSystem != null)
             _suspendedEventSystem.enabled = true;
@@ -94,7 +94,7 @@ internal sealed class MercModeMenu : MonoBehaviour
     {
         _pickerOpen = true;
         _message = null;
-        _pendingDelete = null;
+        _pendingConfirm = null;
         _newName = "";
         RefreshSlots();
 
@@ -175,25 +175,35 @@ internal sealed class MercModeMenu : MonoBehaviour
     private void DrawSlot(Slot slot)
     {
         GUILayout.BeginHorizontal(GUI.skin.box);
-        GUILayout.Label($"{slot.Metadata.Name}\nLast played {slot.Metadata.LastPlayedUtc.ToLocalTime():yyyy-MM-dd HH:mm}", _label);
-        if (_pendingDelete == slot.Id)
+        GUILayout.Label($"{slot.Metadata.Name}\n{slot.Status}\nLast played {slot.Metadata.LastPlayedUtc.ToLocalTime():yyyy-MM-dd HH:mm}", _label);
+        if (_pendingConfirm is { } pending && pending.Slot == slot.Id)
         {
-            if (GUILayout.Button("Confirm delete", _button, GUILayout.Width(180), GUILayout.Height(48)))
+            var retire = pending.Action == SlotAction.Retire;
+            if (GUILayout.Button(retire ? "Confirm retire" : "Confirm delete", _button, GUILayout.Width(180), GUILayout.Height(48)))
                 Run(() =>
                 {
-                    SessionFlow.Delete(slot.Id);
-                    _pendingDelete = null;
+                    if (retire)
+                        SessionFlow.Retire(slot.Id);
+                    else
+                        SessionFlow.Delete(slot.Id);
+                    _pendingConfirm = null;
                     RefreshSlots();
                 });
             if (GUILayout.Button("Keep", _button, GUILayout.Width(100), GUILayout.Height(48)))
-                _pendingDelete = null;
+                _pendingConfirm = null;
         }
         else
         {
-            if (GUILayout.Button("Continue", _button, GUILayout.Width(140), GUILayout.Height(48)))
-                Run(() => SessionFlow.Continue(slot.Id));
+            if (slot.CanContinue)
+            {
+                if (GUILayout.Button("Continue", _button, GUILayout.Width(140), GUILayout.Height(48)))
+                    Run(() => SessionFlow.Continue(slot.Id));
+                if (GUILayout.Button("Retire", _button, GUILayout.Width(100), GUILayout.Height(48)))
+                    _pendingConfirm = (slot.Id, SlotAction.Retire);
+            }
+
             if (GUILayout.Button("Delete", _button, GUILayout.Width(100), GUILayout.Height(48)))
-                _pendingDelete = slot.Id;
+                _pendingConfirm = (slot.Id, SlotAction.Delete);
         }
 
         GUILayout.EndHorizontal();
@@ -203,8 +213,8 @@ internal sealed class MercModeMenu : MonoBehaviour
     {
         GUILayout.BeginArea(HubButtonArea);
         GUILayout.BeginHorizontal();
-        if (SessionFlow.ActiveOutfitName != null)
-            GUILayout.Label(SessionFlow.ActiveOutfitName, _label, GUILayout.MaxWidth(120));
+        if (ActiveOutfit.Name != null)
+            GUILayout.Label(ActiveOutfit.Name, _label, GUILayout.MaxWidth(120));
         if (GUILayout.Button("Title screen", _button, GUILayout.ExpandHeight(true)))
             Run(SessionFlow.ReturnToTitle);
         GUILayout.EndHorizontal();
@@ -230,6 +240,12 @@ internal sealed class MercModeMenu : MonoBehaviour
             _message = $"Something went wrong: {e.Message}";
             _logger.Error("Merc-mode menu action failed", e);
         }
+    }
+
+    private enum SlotAction
+    {
+        Delete,
+        Retire
     }
 
     private void EnsureStyles()

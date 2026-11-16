@@ -15,7 +15,7 @@ internal static class PlayerLoadoutManagerPatch
     [HarmonyPostfix]
     private static void StartPostfix(PlayerLoadoutManager __instance)
     {
-        var company = SessionFlow.ActiveCompany;
+        var company = ActiveOutfit.Company;
         if (!MercMode.State.IsActive || company == null)
             return;
 

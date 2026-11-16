@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
@@ -31,13 +32,7 @@ internal static class SessionFlow
     private static SlotStore _store = null!;
     private static GameObject? _openingManagersToKeep;
     private static Slot? _pendingSlot;
-    private static CompanyDocument? _pendingCompany;
-
-    /// <summary>The active outfit's name, or null in vanilla mode.</summary>
-    public static string? ActiveOutfitName { get; private set; }
-
-    /// <summary>The active outfit's company document, or null in vanilla mode or if the slot has none.</summary>
-    public static CompanyDocument? ActiveCompany { get; private set; }
+    private static Company? _pendingCompany;
 
     public static bool OnTitleScreen => SceneManager.GetActiveScene().name == TitleScene;
 
@@ -63,16 +58,7 @@ internal static class SessionFlow
             throw new InvalidOperationException($"Enter an outfit name of 1 to {OutfitName.MaxLength} characters.");
 
         var (scenario, content) = StartingScenarios.Resolve(scenarioId);
-        var slot = _store.Create(outfitName!, scenario.Id);
-        try
-        {
-            StartingScenarios.Found(_store, slot.Id, scenario, content);
-        }
-        catch
-        {
-            _store.Delete(slot.Id);
-            throw;
-        }
+        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario, content));
 
         _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}'");
         Continue(slot.Id);
@@ -81,16 +67,15 @@ internal static class SessionFlow
 
     /// <summary>
     ///     Starts the title screen's Continue load for <paramref name="slotId" />; merc mode is entered once the load is
-    ///     under way.
+    ///     under way. An outfit whose company can't be read, or that has ended, can't be continued.
     /// </summary>
     public static void Continue(SlotId slotId)
     {
         RequireSessionStartable();
         if (!MercMode.IsAvailable)
             throw new InvalidOperationException("Merc mode is unavailable; see the log.");
-        var slot = _store.List().FirstOrDefault(s => s.Id == slotId)
-                   ?? throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
-        var company = ReadCompany(slot);
+        var slot = FindSlot(slotId);
+        var company = PlayableCompany(slot, "continued");
         var loader = TitleContinueLoader()
                      ?? throw new InvalidOperationException("The title screen's Continue loader was not found.");
 
@@ -110,6 +95,20 @@ internal static class SessionFlow
         _logger.Info($"Loading outfit '{slot.Metadata.Name}'");
     }
 
+    /// <summary>Retires an outfit: it stays listed but can't be continued.</summary>
+    public static void Retire(SlotId slotId)
+    {
+        if (!OnTitleScreen)
+            throw new InvalidOperationException("Outfits can only be retired from the title screen.");
+        if (_pendingSlot != null)
+            throw new InvalidOperationException("An outfit is loading; outfits can't be retired now.");
+        var slot = FindSlot(slotId);
+        var company = PlayableCompany(slot, "retired");
+        company.Retire();
+        _store.WriteCompany(slot.Id, company);
+        _logger.Info($"Retired outfit '{slot.Metadata.Name}' on {company.Date} with {company.Funds} Scrip");
+    }
+
     /// <summary>Deletes an outfit slot. The active slot can't be deleted.</summary>
     public static void Delete(SlotId slotId)
     {
@@ -126,8 +125,8 @@ internal static class SessionFlow
     }
 
     /// <summary>
-    ///     Saves the session's documents (merc mode only; vanilla saves on its own schedule), tears down the data
-    ///     managers, leaves merc mode and loads the title screen.
+    ///     Saves the session's documents and the outfit's company (merc mode only; vanilla saves on its own schedule),
+    ///     tears down the data managers, leaves merc mode and loads the title screen.
     /// </summary>
     public static void ReturnToTitle()
     {
@@ -135,7 +134,10 @@ internal static class SessionFlow
             throw new InvalidOperationException("Returning to the title screen is only possible from the main game menu.");
 
         if (MercMode.State.IsActive)
+        {
             DataManagers.SaveDocuments();
+            ActiveOutfit.Save();
+        }
 
         LeaveToTitle();
     }
@@ -146,8 +148,7 @@ internal static class SessionFlow
         if (!MercMode.TryExit())
             throw new InvalidOperationException("Merc mode could not be left; see the log.");
 
-        ActiveOutfitName = null;
-        ActiveCompany = null;
+        ActiveOutfit.Stop();
         var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
         _openingManagersToKeep = sceneLoadManager != null ? sceneLoadManager.transform.root.gameObject : null;
         _logger.Info($"Returning to the title screen; tore down {roots} data manager root(s)");
@@ -164,17 +165,20 @@ internal static class SessionFlow
             throw new InvalidOperationException("Game data is still loaded; return to the title screen first.");
     }
 
-    // The slot's company document; null if it has none. A version this build can't read is refused before the load
-    // starts, so the session never runs on a misread company.
-    private static CompanyDocument? ReadCompany(Slot slot)
-    {
-        var company = _store.ReadDocument<CompanyDocument>(slot.Id, CompanyDocument.FileName);
-        if (company == null || company.SchemaVersion == CompanyDocument.CurrentSchemaVersion)
-            return company;
+    private static Slot FindSlot(SlotId slotId) =>
+        _store.List().FirstOrDefault(s => s.Id == slotId) ?? throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
 
-        _logger.Error($"Outfit '{slot.Metadata.Name}' has company document version {company.SchemaVersion}; " +
-                      $"this build reads version {CompanyDocument.CurrentSchemaVersion}");
-        throw new InvalidOperationException($"Outfit '{slot.Metadata.Name}' was saved in a format this version of MercHavoc can't read; see the log.");
+    // The slot's company if the outfit can be played on. A company that is missing or can't be read is refused before
+    // a load starts, so a session never runs on a misread company.
+    private static Company PlayableCompany(Slot slot, string action)
+    {
+        if (slot.CanContinue)
+            return slot.Company.Company!;
+
+        var failed = slot.Company.Failure != CompanyReadFailure.None;
+        if (failed)
+            _logger.Error($"Outfit '{slot.Metadata.Name}': {CompanyDocument.FileName} can't be read: {slot.Company.Detail}");
+        throw new InvalidOperationException($"Outfit '{slot.Metadata.Name}' can't be {action}: {slot.Status}{(failed ? "; see the log" : "")}.");
     }
 
     private static SceneLoadHandler? TitleContinueLoader()
@@ -219,8 +223,7 @@ internal static class SessionFlow
             return;
         }
 
-        ActiveOutfitName = slot.Metadata.Name;
-        ActiveCompany = company;
+        ActiveOutfit.Start(slot, company!);
         try
         {
             _store.MarkPlayed(slot.Id);
