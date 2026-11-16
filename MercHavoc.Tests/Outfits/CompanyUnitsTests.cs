@@ -187,6 +187,30 @@ public class CompanyUnitsTests
     }
 
     [Test]
+    public void StateOf_IsReadyInWorkUntilItsJobCompletesOrAWreck()
+    {
+        var company = Company.Found(Scenario);
+        company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.Ready, null));
+
+        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay).Job;
+        company.Wreck(2, 0.2);
+
+        company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.InWork, job));
+        company.StateOf(company.Unit(2)).Should().Be(new UnitState(UnitReadiness.Wreck, null));
+    }
+
+    [Test]
+    public void StateOf_AWreckInWork_IsInWork()
+    {
+        var company = Company.Found(Scenario);
+        company.Wreck(1, 0.2);
+
+        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay).Job;
+
+        company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.InWork, job));
+    }
+
+    [Test]
     public void SelectUnit_ChangesTheSelectedUnit()
     {
         var company = Company.Found(Scenario);

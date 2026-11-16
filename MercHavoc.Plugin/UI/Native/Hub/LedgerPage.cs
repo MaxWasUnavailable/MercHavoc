@@ -3,7 +3,6 @@ using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
-using MercHavoc.Plugin.UI.Hub;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
@@ -20,36 +19,29 @@ internal sealed class LedgerPage : IHubPage
     private const float AmountWidth = 110f;
     private const float StandingWidth = 50f;
 
-    private readonly ScrollMemory _entries = new();
-
     public string Title => "Ledger";
 
     public int Order => 20;
 
     public void Build(PageContext context)
     {
-        if (context.Entered)
-            _entries.Forget();
-
         var row = NativeWidgets.Row(context.Root, 24f);
         BuildBalance(HubRows.Pane(row, 2f, true), context);
         BuildContracts(HubRows.Pane(row, 1f));
-
-        _entries.Restore(context.Root);
     }
 
-    private void BuildBalance(Transform column, PageContext context)
+    private static void BuildBalance(Transform column, PageContext context)
     {
         var company = context.Company;
-        NativeWidgets.Header(column, $"Balance: {HubText.Scrip(company.Funds)}");
-        NativeWidgets.PropertyRow(column, "Today", HubText.Date(company.Date));
+        NativeWidgets.Header(column, $"Balance: {MercText.Scrip(company.Funds)}");
+        NativeWidgets.PropertyRow(column, "Today", MercText.Date(company.Date));
         if (EconomyRates.Upkeep is { } rates)
         {
             var upkeep = company.NextUpkeep(rates);
-            NativeWidgets.PropertyRow(column, "Next upkeep", $"{HubText.Scrip(upkeep.Amount)}, {HubText.Date(upkeep.Due)}, {HubText.DaysLeft(company.Date, upkeep.Due)}");
+            NativeWidgets.PropertyRow(column, "Next upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Date(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
             NativeWidgets.PropertyRow(column, "Upkeep for", upkeep.Breakdown);
             if (upkeep.WouldBankrupt)
-                NativeWidgets.Label(column, $"The funds don't cover it: the outfit goes bankrupt unless it earns {HubText.Scrip(-upkeep.FundsAfter)} first.",
+                NativeWidgets.Label(column, $"The funds don't cover it: the outfit goes bankrupt unless it earns {MercText.Scrip(-upkeep.FundsAfter)} first.",
                     NativeWidgets.RefusalColor);
         }
         else
@@ -59,11 +51,11 @@ internal sealed class LedgerPage : IHubPage
 
         NativeWidgets.Spacer(column, 8f);
         NativeWidgets.SubHeader(column, "Recent entries");
-        var list = _entries.List(column);
+        var list = NativeWidgets.ScrollList(column);
         foreach (var entry in company.Ledger.Recent(RecentEntries))
             HubRows.Line(list, entry.Description, null,
                 new HubRows.Cell($"Day {entry.Date.Day}", DayWidth, NativeWidgets.MutedColor),
-                new HubRows.Cell(HubText.Signed(entry.Amount), AmountWidth, HubRows.AmountColor(entry.Amount), true));
+                new HubRows.Cell(MercText.Signed(entry.Amount), AmountWidth, HubRows.AmountColor(entry.Amount), true));
     }
 
     private static void BuildContracts(Transform column)
@@ -94,7 +86,7 @@ internal sealed class LedgerPage : IHubPage
             NativeWidgets.Label(column, "No contracts settled yet.", NativeWidgets.MutedColor);
         foreach (var record in book.History.Reverse().Take(RecentContracts))
             HubRows.Line(column,
-                $"{record.Name} for {record.EmployerName}: {ContractsTab.Describe(record.Ending)}, {HubText.Scrip(record.Pay)}, standing {record.StandingChange:+0;-0;0}",
+                $"{record.Name} for {record.EmployerName}: {MercText.Ending(record.Ending)}, {MercText.Scrip(record.Pay)}, standing {record.StandingChange:+0;-0;0}",
                 record.Success ? null : NativeWidgets.RefusalColor,
                 new HubRows.Cell($"Day {record.Date.Day}", DayWidth, NativeWidgets.MutedColor));
     }

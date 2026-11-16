@@ -142,6 +142,15 @@ public sealed class Company
     public UnitInstance Unit(int unitId) =>
         _units.FirstOrDefault(unit => unit.Id == unitId) ?? throw new ArgumentException($"The outfit has no unit #{unitId}", nameof(unitId));
 
+    /// <summary>
+    ///     Whether <paramref name="unit" /> can deploy: in work while the timeline holds a job of it, else a wreck while it
+    ///     is wrecked, else ready.
+    /// </summary>
+    public UnitState StateOf(UnitInstance unit) =>
+        Timeline.JobOf(unit.Id) is { } job ? new UnitState(UnitReadiness.InWork, job)
+        : unit.Wrecked ? new UnitState(UnitReadiness.Wreck, null)
+        : new UnitState(UnitReadiness.Ready, null);
+
     /// <summary>Adds an undamaged unit of chassis <paramref name="chassis" /> with nothing fitted, numbered <see cref="NextUnitId" />.</summary>
     public UnitInstance AddUnit(string name, string chassis)
     {
@@ -176,7 +185,7 @@ public sealed class Company
             throw new ArgumentException($"Unit {unit} is in work", nameof(unitId));
         _units.Remove(unit);
         if (SelectedUnit == unit)
-            SelectedUnit = _units.FirstOrDefault(u => !u.Wrecked && Timeline.JobOf(u.Id) == null) ?? _units.FirstOrDefault();
+            SelectedUnit = _units.FirstOrDefault(u => StateOf(u).Readiness == UnitReadiness.Ready) ?? _units.FirstOrDefault();
     }
 
     /// <summary>Makes the unit <paramref name="unitId" /> a wreck at no more than <paramref name="condition" />.</summary>

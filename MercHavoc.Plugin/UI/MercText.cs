@@ -1,11 +1,13 @@
 using System.Globalization;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.Units;
 
-namespace MercHavoc.Plugin.UI.Hub;
+namespace MercHavoc.Plugin.UI;
 
-/// <summary>How the hub writes dates and amounts.</summary>
-internal static class HubText
+/// <summary>How merc mode writes dates, amounts, timeline events, contract endings and unit states for the player.</summary>
+internal static class MercText
 {
     /// <summary>"Month 2, day 7 (day 37)".</summary>
     public static string Date(CalendarDate date) => $"Month {date.Month}, day {date.DayOfMonth} (day {date.Day})";
@@ -36,5 +38,37 @@ internal static class HubText
         JobCompletion completion => $"Job on {company.Unit(completion.Job.UnitId)} done",
         UpkeepDue due => $"Upkeep due: {Scrip(due.Upkeep.Amount)}" + (details ? $" ({due.Upkeep.Breakdown})" : ""),
         _ => timelineEvent.ToString()
+    };
+
+    /// <summary>"completed", "time ran out", "unit lost" and so on.</summary>
+    public static string Ending(ContractEnding ending) => ending switch
+    {
+        ContractEnding.Completed => "completed",
+        ContractEnding.TimeLimitExpired => "time ran out",
+        ContractEnding.ObjectiveFailed => "objective failed",
+        ContractEnding.UnitLost => "unit lost",
+        ContractEnding.Withdrawn => "withdrawn",
+        _ => ending.ToString()
+    };
+
+    /// <summary>"completed", or "failed, " and the ending ("failed, time ran out").</summary>
+    public static string Outcome(ContractEnding ending) =>
+        ending == ContractEnding.Completed ? Ending(ending) : $"failed, {Ending(ending)}";
+
+    /// <summary>"came back", "totaled, recovered as a wreck" or "totaled and lost".</summary>
+    public static string Fate(UnitFateKind fate) => fate switch
+    {
+        UnitFateKind.Returned => "came back",
+        UnitFateKind.Recovered => "totaled, recovered as a wreck",
+        UnitFateKind.Lost => "totaled and lost",
+        _ => fate.ToString()
+    };
+
+    /// <summary>"Ready", "In work until Month 1, day 6 (day 6)" or "Wreck: repair it to deploy".</summary>
+    public static string State(UnitState state) => state.Readiness switch
+    {
+        UnitReadiness.InWork => $"In work until {Date(state.Job!.Completes)}",
+        UnitReadiness.Wreck => "Wreck: repair it to deploy",
+        _ => "Ready"
     };
 }

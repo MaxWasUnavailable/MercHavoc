@@ -6,6 +6,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Commands;
@@ -41,7 +42,7 @@ internal static class UnitBayReport
         var name = GameContent.Names();
         return string.Join("\n", company.Units.Select(unit =>
             $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | " +
-            $"{(company.Timeline.JobOf(unit.Id) is { } job ? $"in work until day {job.Completes.Day}" : unit.Wrecked ? "wreck" : "ready")} | " +
+            $"{MercText.State(company.StateOf(unit))} | " +
             $"{Describe(unit.Loadout)}" +
             (unit.Sections.Count == 0 ? "" : $" | sections {UnitSections.Describe(unit, name)}")));
     }

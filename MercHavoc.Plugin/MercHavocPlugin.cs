@@ -16,7 +16,6 @@ using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.UI.Branding;
-using MercHavoc.Plugin.UI.Hub;
 using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.UI.Native.Contracts;
 using MercHavoc.Plugin.Units;
@@ -74,8 +73,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractBoardMap.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
-        HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
-        HubMenu.Create(Log);
+        Notices.Initialize();
+        MenuOverlay.Create(Log);
         TabPages.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         // After VanillaProgression, which hides the vanilla content of the tabs this fills.
         MenuTabs.Initialize(Log);

@@ -6,11 +6,11 @@ using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
-using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.UI;
 
 namespace MercHavoc.Plugin.Units;
 
-/// <summary>Repairs of the active outfit's units, for the hub and the debug channel.</summary>
+/// <summary>Repairs of the active outfit's units, for the menu tabs and the debug channel.</summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class UnitRepairs
 {
@@ -19,8 +19,8 @@ internal static class UnitRepairs
 
     /// <summary>"arm-left (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
     public static string Describe(RepairQuote quote) =>
-        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} ({HubText.Scrip(line.Cost)}, {Days(line.Days)})"))}; " +
-        $"total {HubText.Scrip(quote.Cost)}, {Days(quote.Days)}";
+        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} ({MercText.Scrip(line.Cost)}, {Days(line.Days)})"))}; " +
+        $"total {MercText.Scrip(quote.Cost)}, {Days(quote.Days)}";
 
     /// <summary>
     ///     Repairs the unit <paramref name="unitId" /> and saves the company; a refused repair throws with the reason.
@@ -57,9 +57,9 @@ internal static class UnitRepairs
         RepairRefusal.NothingToRepair => $"{outcome.Unit.Name} has nothing to repair.",
         RepairRefusal.ItemsAtRisk => $"The weapons on {outcome.Unit.Name}'s destroyed sections can't be checked while the debrief rules are unavailable; see the log.",
         RepairRefusal.UnitInWork =>
-            $"{outcome.Unit.Name} is in work until {HubText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be repaired now.",
+            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be repaired now.",
         RepairRefusal.InsufficientFunds =>
-            $"The repair of {outcome.Unit.Name} costs {HubText.Scrip(outcome.Quote.Cost)}; the outfit has {HubText.Scrip(company.Funds)}.",
+            $"The repair of {outcome.Unit.Name} costs {MercText.Scrip(outcome.Quote.Cost)}; the outfit has {MercText.Scrip(company.Funds)}.",
         RepairRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be repaired now.",
         _ => $"The repair of {outcome.Unit.Name} was refused."
     };

@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.Debriefs;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
-using MercHavoc.Plugin.UI.Hub;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
@@ -25,9 +26,8 @@ internal sealed class DebriefPage : IHubPage
     private const float PaneSpacing = 24f;
 
     private readonly HashSet<int> _picks = [];
-    private readonly ScrollMemory _pool = new();
     private string? _picksFor;
-    private ItemLookup? _items;
+    private GameItems? _items;
 
     public string Title => PageTitle;
 
@@ -36,10 +36,7 @@ internal sealed class DebriefPage : IHubPage
     public void Build(PageContext context)
     {
         if (context.Entered || _items == null)
-        {
-            _items = new ItemLookup();
-            _pool.Forget();
-        }
+            _items = GameItems.Load();
 
         if (context.Company.Debrief is not { } debrief)
         {
@@ -58,14 +55,13 @@ internal sealed class DebriefPage : IHubPage
         BuildSummary(left, debrief);
         BuildUnits(left, context, debrief);
         BuildSalvage(HubRows.Pane(row, 1f, true), context, debrief);
-        _pool.Restore(context.Root);
     }
 
     private static void BuildSummary(Transform column, Debrief debrief)
     {
-        NativeWidgets.Header(column, $"{debrief.ContractName} for {debrief.EmployerName}: {Describe(debrief.Ending)}");
-        NativeWidgets.Label(column, $"Mission ended {HubText.Date(debrief.Date)}. Pay {HubText.Scrip(debrief.Pay)}" +
-                                    $"{(debrief.Bonus > 0 ? $" ({HubText.Scrip(debrief.Bonus)} of it for bonus objectives)" : "")}, " +
+        NativeWidgets.Header(column, $"{debrief.ContractName} for {debrief.EmployerName}: {MercText.Outcome(debrief.Ending)}");
+        NativeWidgets.Label(column, $"Mission ended {MercText.Date(debrief.Date)}. Pay {MercText.Scrip(debrief.Pay)}" +
+                                    $"{(debrief.Bonus > 0 ? $" ({MercText.Scrip(debrief.Bonus)} of it for bonus objectives)" : "")}, " +
                                     $"standing {debrief.StandingChange:+0;-0;0}.");
     }
 
@@ -78,7 +74,7 @@ internal sealed class DebriefPage : IHubPage
             NativeWidgets.Label(column, "No unit report.", NativeWidgets.MutedColor);
         foreach (var fate in debrief.Units)
         {
-            NativeWidgets.Label(column, $"{fate.Name} (#{fate.UnitId}): {Describe(fate.Fate)}", fate.Fate == UnitFateKind.Returned ? null : NativeWidgets.RefusalColor);
+            NativeWidgets.Label(column, $"{fate.Name} (#{fate.UnitId}): {MercText.Fate(fate.Fate)}", fate.Fate == UnitFateKind.Returned ? null : NativeWidgets.RefusalColor);
             if (fate.ItemsLost.Count > 0)
                 NativeWidgets.Label(column, $"Lost: {Items(fate.ItemsLost)}", NativeWidgets.MutedColor);
             if (fate.ItemsKept.Count > 0)
@@ -87,11 +83,12 @@ internal sealed class DebriefPage : IHubPage
             var unit = company.Units.FirstOrDefault(u => u.Id == fate.UnitId);
             if (unit == null)
                 continue;
-            var job = company.Timeline.JobOf(unit.Id);
+            var state = company.StateOf(unit);
+            var inWork = state.Readiness == UnitReadiness.InWork;
             var quote = UnitRepairs.Quote(unit);
-            NativeWidgets.Label(column, job != null ? $"In work until {HubText.Date(job.Completes)}."
+            NativeWidgets.Label(column, inWork ? $"{MercText.State(state)}."
                 : quote is { IsEmpty: false } ? $"Damage: {UnitRepairs.Describe(quote)}" : "No damage.", NativeWidgets.MutedColor);
-            if (job == null && quote is { IsEmpty: false })
+            if (!inWork && quote is { IsEmpty: false })
                 NativeWidgets.Layout(NativeWidgets.Button(NativeWidgets.Row(column, expandWidth: false), $"Repair {unit}",
                     () => context.Run(() => UnitRepairs.Repair(unit.Id)))).preferredWidth = ActionWidth;
             NativeWidgets.Spacer(column, 6f);
@@ -132,7 +129,7 @@ internal sealed class DebriefPage : IHubPage
     {
         NativeWidgets.Label(column, $"Your share is {debrief.Picks} of {debrief.SalvagePool.Count} pieces; the rest goes to the employer. " +
                                     $"Picked {_picks.Count} of {debrief.Picks}; press a piece to pick or drop it.");
-        var grid = NativeWidgets.TileGrid(_pool.List(column), HubRows.TileColumns(context.Root, 0.5f, PaneSpacing));
+        var grid = NativeWidgets.TileGrid(NativeWidgets.ScrollList(column), HubRows.TileColumns(context.Root, 0.5f, PaneSpacing));
         for (var i = 0; i < debrief.SalvagePool.Count; i++)
         {
             var index = i;
@@ -152,20 +149,8 @@ internal sealed class DebriefPage : IHubPage
         _picks.Add(index);
     }
 
-
     private string Describe(Salvage salvage) => OutfitDebrief.Describe(salvage, _items!.Name);
 
     private string Items(IEnumerable<string> items) =>
         string.Join(", ", items.GroupBy(item => item, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Count()}x {_items!.Name(g.Key)}"));
-
-    private static string Describe(UnitFateKind fate) => fate switch
-    {
-        UnitFateKind.Returned => "came back",
-        UnitFateKind.Recovered => "totaled, recovered as a wreck",
-        UnitFateKind.Lost => "totaled and lost",
-        _ => fate.ToString()
-    };
-
-    private static string Describe(ContractEnding ending) =>
-        ending == ContractEnding.Completed ? ContractsTab.Describe(ending) : $"failed, {ContractsTab.Describe(ending)}";
 }

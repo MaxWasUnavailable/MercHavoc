@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using MercHavoc.Common.Requirements;
 using TMPro;
 using UnityEngine;
@@ -16,6 +17,8 @@ namespace MercHavoc.Plugin.UI.Native;
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._layoutElement))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._startHeight))]
 internal static class NativeWidgets
 {
     private const float DefaultSpacing = 6f;
@@ -212,6 +215,25 @@ internal static class NativeWidgets
     /// <summary>The layout element of <paramref name="widget" />, added if it has none, to set its size in a container.</summary>
     public static LayoutElement Layout(Component widget) => Layout(widget.gameObject);
 
+    /// <summary>
+    ///     Lays out what <paramref name="root" /> holds now, before the end of the frame, so its rects can be read. The
+    ///     layout rebuilder only descends through objects with a layout group, which a page root has not, so each child
+    ///     is laid out from itself.
+    /// </summary>
+    public static void LayOut(RectTransform root)
+    {
+        foreach (RectTransform child in root)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(child);
+    }
+
+    /// <summary>Sets a game text to <paramref name="label" /> and switches off its localisation components, which would set it back.</summary>
+    public static void Relabel(TMP_Text text, string label)
+    {
+        foreach (var localizer in text.GetComponents<Behaviour>().Where(b => b.GetType().Namespace?.StartsWith("UnityEngine.Localization", StringComparison.Ordinal) == true))
+            localizer.enabled = false;
+        text.text = label;
+    }
+
     /// <summary>The Engineering tab's window (dark background and border), stretched over <paramref name="parent" />.</summary>
     internal static RectTransform Backdrop(Transform parent)
     {
@@ -267,6 +289,11 @@ internal static class NativeWidgets
         var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Property {name}", typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
         FixHeight(copy, template);
         var card = copy.GetComponentInChildren<ItemPropertyCardHandler>(true);
+        // The card grows its layout element by whole rows while its name or value wraps; it finds its element on Awake,
+        // which ran before the copy had one.
+        var layout = Layout(copy);
+        card._layoutElement = layout;
+        card._startHeight = layout.preferredHeight;
         card.SetItemProperty(name, value);
         return card;
     }

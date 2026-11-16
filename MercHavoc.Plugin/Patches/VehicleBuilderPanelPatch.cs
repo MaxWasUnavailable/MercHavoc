@@ -6,7 +6,7 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Refits the outfit's selected unit with what was fitted when the vehicle builder closes, and shows the launch
-///     buttons that opening it from the hub hid.
+///     buttons that opening it from the Unit Bay hid.
 /// </summary>
 [HarmonyPatch(typeof(VehicleBuilderPanel), nameof(VehicleBuilderPanel.ClosePanel))]
 [Feature(UnitBay.FeatureName)]

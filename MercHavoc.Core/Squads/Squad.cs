@@ -61,9 +61,12 @@ public sealed class Squad
             return LancemateRefusal.NoSuchUnit;
         if (unit == company.SelectedUnit)
             return LancemateRefusal.SelectedUnit;
-        return company.Timeline.JobOf(unitId) != null ? LancemateRefusal.InWork
-            : unit.Wrecked ? LancemateRefusal.Wrecked
-            : LancemateRefusal.None;
+        return company.StateOf(unit).Readiness switch
+        {
+            UnitReadiness.InWork => LancemateRefusal.InWork,
+            UnitReadiness.Wreck => LancemateRefusal.Wrecked,
+            _ => LancemateRefusal.None
+        };
     }
 
     /// <summary>Adds the unit <paramref name="unitId" /> as a lancemate if it can deploy and the squad has room; returns why not otherwise.</summary>

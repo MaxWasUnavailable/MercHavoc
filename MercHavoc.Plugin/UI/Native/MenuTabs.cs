@@ -119,6 +119,8 @@ internal static class MenuTabs
             if (!page.SelectSubPage(subPage))
                 throw new InvalidOperationException(
                     $"The {Title(tab)} tab has no sub-page '{subPage}'; sub-pages: {(page.SubPages.Count == 0 ? "none" : string.Join(", ", page.SubPages))}.");
+            if (Roots.TryGetValue(tab, out var root) && root != null)
+                root.ScrollToTop();
         }
 
         _toggles!.Toggle(tab)!.isOn = true;
@@ -232,15 +234,13 @@ internal static class MenuTabs
         }
     }
 
-    // The toggle's largest text is its title, the next its subtitle; localisation would set them back.
+    // The toggle's largest text is its title, the next its subtitle.
     private static void Relabel(Component toggle, string title, string subtitle)
     {
         var texts = toggle.GetComponentsInChildren<TMP_Text>(true).OrderByDescending(t => t.fontSize).ToList();
         foreach (var (text, label) in texts.Zip(new[] { title, subtitle }, (text, label) => (text, label)))
         {
-            foreach (var localizer in text.GetComponents<Behaviour>().Where(b => b.GetType().Namespace?.StartsWith("UnityEngine.Localization") == true))
-                localizer.enabled = false;
-            text.text = label;
+            NativeWidgets.Relabel(text, label);
             text.gameObject.SetActive(true);
         }
 

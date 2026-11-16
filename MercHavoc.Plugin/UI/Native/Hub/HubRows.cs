@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
@@ -61,17 +60,6 @@ internal static class HubRows
         var template = NativeTemplates.Current!.TileGrid;
         var width = (root.rect.width - spacing) * share - scrollbarWidth;
         return Mathf.Max(1, Mathf.FloorToInt((width + template.spacing.x) / (template.cellSize.x + template.spacing.x)));
-    }
-
-    /// <summary>
-    ///     Lays out what <paramref name="root" /> holds now, before the end of the frame, so its rects can be read. The
-    ///     layout rebuilder only descends through objects with a layout group, which a page root has not, so each child
-    ///     is laid out from itself.
-    /// </summary>
-    public static void LayOut(RectTransform root)
-    {
-        foreach (RectTransform child in root)
-            LayoutRebuilder.ForceRebuildLayoutImmediate(child);
     }
 
     /// <summary>The colour of a signed amount: <see cref="IncomeColor" /> for a gain, the refusal colour for a loss.</summary>

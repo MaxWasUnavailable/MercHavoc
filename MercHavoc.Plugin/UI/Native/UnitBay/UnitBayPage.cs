@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.Debriefs;
+using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
 using UnityEngine.UI;
 using Bay = MercHavoc.Plugin.Units.UnitBay;
@@ -27,7 +28,7 @@ internal sealed class UnitBayPage : ITabPage
     private BayFilter _filter = BayFilter.Units;
     private int? _shownUnit;
     private string? _shownItem;
-    private BayItems? _items;
+    private GameItems? _items;
     private bool _subPageSelected;
 
     public MenuTab Tab => MenuTab.Bay;
@@ -51,7 +52,7 @@ internal sealed class UnitBayPage : ITabPage
             if (!_subPageSelected)
                 Show(BayFilter.Units);
             _shownUnit = null;
-            _items = BayItems.Load();
+            _items = GameItems.Load();
         }
 
         _subPageSelected = false;
@@ -60,7 +61,11 @@ internal sealed class UnitBayPage : ITabPage
         var list = NativeWidgets.Column(row);
         var filters = NativeWidgets.Row(list);
         foreach (var filter in (BayFilter[])Enum.GetValues(typeof(BayFilter)))
-            NativeWidgets.FilterButton(filters, filter.ToString(), () => context.Run(() => Show(filter)), filter == _filter);
+            NativeWidgets.FilterButton(filters, filter.ToString(), () => context.Run(() =>
+            {
+                Show(filter);
+                context.ScrollToTop();
+            }), filter == _filter);
         var tiles = NativeWidgets.ScrollList(list);
 
         var detailColumn = NativeWidgets.Column(row);
@@ -81,7 +86,7 @@ internal sealed class UnitBayPage : ITabPage
         _shownItem = null;
     }
 
-    private void BuildUnits(PageContext context, Transform tiles, Transform detail, BayItems items)
+    private void BuildUnits(PageContext context, Transform tiles, Transform detail, GameItems items)
     {
         var company = context.Company;
         if (company.Units.Count == 0)
@@ -104,7 +109,7 @@ internal sealed class UnitBayPage : ITabPage
         UnitDetail.Build(context, detail, shown, items);
     }
 
-    private void BuildItems(PageContext context, Transform tiles, Transform detail, BayItems items)
+    private void BuildItems(PageContext context, Transform tiles, Transform detail, GameItems items)
     {
         var entries = Entries(context.Company, items);
         if (entries.Count == 0)
@@ -133,7 +138,7 @@ internal sealed class UnitBayPage : ITabPage
     }
 
     // The filter's items in stock or chassis pieces, by name, with the badge and count row each shows.
-    private List<Entry> Entries(Company company, BayItems items)
+    private List<Entry> Entries(Company company, GameItems items)
     {
         if (_filter == BayFilter.Pieces)
         {
@@ -148,7 +153,7 @@ internal sealed class UnitBayPage : ITabPage
 
         var modules = _filter == BayFilter.Modules;
         return company.Stock.Items
-            .Where(g => items.IsModule(g.Item) == modules)
+            .Where(g => (items.Find(g.Item) is ModuleItemData) == modules)
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
             .Select(g => new Entry(g.Item, $"x{g.Count}", "In stock", g.Count.ToString()))
             .ToList();

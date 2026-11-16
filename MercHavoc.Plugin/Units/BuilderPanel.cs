@@ -35,6 +35,7 @@ internal static class BuilderPanel
 
     private static readonly List<GameObject> HiddenLaunchButtons = [];
     private static ILogger _logger = null!;
+    private static VehicleBuilderPanel? _panel;
 
     internal static void Initialize(ILogger logger)
     {
@@ -79,8 +80,9 @@ internal static class BuilderPanel
     /// <summary>Whether the builder panel's content is shown.</summary>
     public static bool IsOpen()
     {
-        var panel = Object.FindAnyObjectByType<VehicleBuilderPanel>();
-        return panel != null && panel._content != null && panel._content.activeInHierarchy;
+        if (_panel == null)
+            _panel = Object.FindAnyObjectByType<VehicleBuilderPanel>();
+        return _panel != null && _panel._content != null && _panel._content.activeInHierarchy;
     }
 
     /// <summary>

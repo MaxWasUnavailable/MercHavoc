@@ -1,7 +1,7 @@
 using System;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
-using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.UI.Native;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization.Components;
@@ -72,7 +72,7 @@ internal static class ContractOnlyMissions
     public static void ReturnToBase()
     {
         _logger.Info("Replay refused in merc mode; returning to base");
-        Notify(ReplayRefusal);
+        Notices.Show(ReplayRefusal);
         Time.timeScale = 1f;
         PlayerExitHandler.ExitMission();
     }
@@ -118,13 +118,6 @@ internal static class ContractOnlyMissions
     private static void OnMapPick()
     {
         if (Applies)
-            Notify(LaunchRefusal);
-    }
-
-    private static void Notify(string message)
-    {
-        var hub = HubMenu.Instance;
-        if (hub != null)
-            hub.Notify(message);
+            Notices.Show(LaunchRefusal);
     }
 }

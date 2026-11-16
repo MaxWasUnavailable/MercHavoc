@@ -9,20 +9,22 @@ internal sealed class PageContext
 {
     private readonly Action<Action> _run;
     private readonly Action _rebuild;
+    private readonly Action _scrollToTop;
 
-    internal PageContext(RectTransform root, Company company, bool entered, Action<Action> run, Action rebuild)
+    internal PageContext(RectTransform root, Company company, bool entered, Action<Action> run, Action rebuild, Action scrollToTop)
     {
         Root = root;
         Company = company;
         Entered = entered;
         _run = run;
         _rebuild = rebuild;
+        _scrollToTop = scrollToTop;
     }
 
     /// <summary>
     ///     The empty container the page builds into: it fills the tab inside the window frame, under the line where
-    ///     refusals show. It has no layout group; start with <see cref="NativeWidgets.Column" /> or
-    ///     <see cref="NativeWidgets.Row" />, which fill it.
+    ///     refusals show, and is laid out, so its rect gives the page's size. It has no layout group; start with
+    ///     <see cref="NativeWidgets.Column" /> or <see cref="NativeWidgets.Row" />, which fill it.
     /// </summary>
     public RectTransform Root { get; }
 
@@ -41,4 +43,10 @@ internal sealed class PageContext
 
     /// <summary>Rebuilds the page at the end of the frame.</summary>
     public void Rebuild() => _rebuild();
+
+    /// <summary>
+    ///     Starts the page's scroll lists at the top on the next build, for an action that shows other content (a filter,
+    ///     a sub-page); otherwise a rebuild leaves each list where it was.
+    /// </summary>
+    public void ScrollToTop() => _scrollToTop();
 }

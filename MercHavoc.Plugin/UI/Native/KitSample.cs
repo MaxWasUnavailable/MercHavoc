@@ -1,7 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
+using MercHavoc.Plugin.Scenarios;
 
 namespace MercHavoc.Plugin.UI.Native;
 
@@ -28,6 +27,8 @@ internal static class KitSample
         NativeWidgets.SubHeader(left, "Properties");
         NativeWidgets.PropertyRow(left, "Scrip", context.Company.Funds.ToString());
         NativeWidgets.PropertyRow(left, "Units", context.Company.Units.Count.ToString()).SetModifierValue("+0", true);
+        NativeWidgets.PropertyRow(left, "A property with a name too long for its column",
+            "and a value too long for its column, so the row grows to fit both");
         NativeWidgets.Spacer(left, 12f);
         var list = NativeWidgets.ScrollList(left);
         foreach (var entry in context.Company.Ledger.Recent(30))
@@ -36,27 +37,19 @@ internal static class KitSample
         var right = NativeWidgets.Column(row);
         NativeWidgets.Header(right, "Tiles");
         var grid = NativeWidgets.TileGrid(right);
-        var items = Items();
+        var items = GameItems.Load();
         var selected = context.Company.SelectedUnit;
         foreach (var unit in context.Company.Units.Take(MaxTiles))
-            NativeWidgets.Tile(grid, items.TryGetValue(unit.Chassis, out var chassis) ? chassis : null, $"#{unit.Id} {unit.Name}", () => { })
+            NativeWidgets.Tile(grid, items.Find(unit.Chassis), $"#{unit.Id} {unit.Name}", () => { })
                 .Selected(unit == selected)
                 .Badge($"{unit.ConditionPercent}%");
         foreach (var gear in context.Company.Stock.Items.Take(MaxTiles))
-            NativeWidgets.Tile(grid, items.TryGetValue(gear.Item, out var item) ? item : null, item != null ? item.ItemName : gear.Item, () => { })
+            NativeWidgets.Tile(grid, items.Find(gear.Item), items.Name(gear.Item), () => { })
                 .Badge($"x{gear.Count}");
-        if (selected != null && items.TryGetValue(selected.Chassis, out var selectedChassis))
+        if (selected != null && items.Find(selected.Chassis) is { } selectedChassis)
         {
             NativeWidgets.Header(right, selectedChassis.ItemName);
             NativeWidgets.ItemProperties(right, selectedChassis);
         }
-    }
-
-    private static Dictionary<string, ItemData> Items()
-    {
-        var items = new Dictionary<string, ItemData>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in Resources.FindObjectsOfTypeAll<ItemData>().Where(i => i != null && !string.IsNullOrEmpty(i.UnlockGuid)))
-            items.TryAdd(item.UnlockGuid, item);
-        return items;
     }
 }

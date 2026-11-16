@@ -7,7 +7,6 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
-using MercHavoc.Plugin.UI.Hub;
 
 namespace MercHavoc.Plugin.Commands;
 
@@ -20,7 +19,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close] | {TabCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | title | picker [open|close] | {TabCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
@@ -29,7 +28,7 @@ internal sealed class MercCommand : ICommand
         "lists, adds or removes the lancemates its squad fields beside the selected unit, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
-        "returns to the title screen, shows the slot picker, opens the outfit hub (on a tab) or closes it, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
+        "returns to the title screen, shows the slot picker, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
         "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
         "times out a running contract's mission for testing, and describes the game's missions for authoring templates.";
 
@@ -85,8 +84,6 @@ internal sealed class MercCommand : ICommand
                     return "Returning to the title screen";
                 case "picker":
                     return Picker(args.Count > 1 ? args[1] : "open");
-                case "hub":
-                    return Hub(args);
                 case "tab":
                     return TabCommand.Execute(args);
                 case "contract":
@@ -116,7 +113,7 @@ internal sealed class MercCommand : ICommand
         {
             lines.Add("Timeline:");
             lines.AddRange(company.Upcoming(upkeep).Select(e =>
-                $"  day {e.Date.Day} ({HubText.DaysLeft(company.Date, e.Date)}) | {HubText.Event(company, e, true)}"));
+                $"  day {e.Date.Day} ({MercText.DaysLeft(company.Date, e.Date)}) | {MercText.Event(company, e, true)}"));
         }
 
         lines.Add($"Ledger ({company.Ledger.Entries.Count} entries, newest first):");
@@ -152,19 +149,6 @@ internal sealed class MercCommand : ICommand
         if (StartingScenarios.LoadProblem != null)
             lines.Insert(0, StartingScenarios.LoadProblem);
         return lines.Count == 0 ? "No starting scenarios" : string.Join("\n", lines);
-    }
-
-    private static string Hub(IReadOnlyList<string> args)
-    {
-        var hub = HubMenu.Instance ?? throw new CommandException("The hub isn't running");
-        if (args.Count > 1 && args[1].ToLowerInvariant() == "close")
-        {
-            hub.Close();
-            return "Hub closed";
-        }
-
-        hub.Open(args.Count > 2 ? string.Join(" ", args.Skip(2)) : null);
-        return $"Hub open on tab '{hub.SelectedTab?.Title ?? "none"}'";
     }
 
     private static string Picker(string action)

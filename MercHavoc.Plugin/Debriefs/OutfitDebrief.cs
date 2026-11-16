@@ -60,7 +60,7 @@ internal static class OutfitDebrief
     /// <summary>Why no contract can be accepted now because of the debrief, or null.</summary>
     public static string? AcceptRefusal(Company company) =>
         company.Debrief is { Closed: false } open
-            ? $"The debrief of contract '{open.ContractName}' is still open: claim its salvage on the hub's Debrief tab first."
+            ? $"The debrief of contract '{open.ContractName}' is still open: claim its salvage in the Hub's Debrief first."
             : null;
 
     /// <summary>

@@ -7,7 +7,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Plugin.GameMode;
-using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
@@ -28,12 +28,11 @@ internal sealed class MarketPage : IHubPage
     private static readonly (View View, string Label)[] Views =
         [(View.Chassis, "Chassis"), (View.Equipment, "Weapons and support"), (View.Modules, "Modules"), (View.Units, "Your units"), (View.Stock, "Your stock")];
 
-    private readonly ScrollMemory _tiles = new();
     private View _view;
     private string? _selected;
     private string? _lastTrade;
     private CalendarDate _lastTradeDate;
-    private ItemLookup? _items;
+    private GameItems? _items;
 
     private enum View
     {
@@ -55,8 +54,7 @@ internal sealed class MarketPage : IHubPage
             _view = View.Chassis;
             _selected = null;
             _lastTrade = null;
-            _items = new ItemLookup();
-            _tiles.Forget();
+            _items = GameItems.Load();
         }
 
         var market = OutfitMarket.Current(out var unavailable);
@@ -73,10 +71,10 @@ internal sealed class MarketPage : IHubPage
         var left = HubRows.Pane(row, 2f, true);
         var filters = NativeWidgets.Row(left, expandWidth: false);
         foreach (var (view, label) in Views)
-            NativeWidgets.Layout(NativeWidgets.FilterButton(filters, label, () => context.Run(() => Show(view)), view == _view)).preferredWidth = FilterWidth;
+            NativeWidgets.Layout(NativeWidgets.FilterButton(filters, label, () => context.Run(() => Show(context, view)), view == _view)).preferredWidth = FilterWidth;
         if (_lastTrade != null)
             NativeWidgets.Label(left, _lastTrade, NativeWidgets.MutedColor);
-        var list = _tiles.List(left);
+        var list = NativeWidgets.ScrollList(left);
         var entries = Entries(context.Company, market);
         if (entries.Count == 0)
             NativeWidgets.Label(list, _view == View.Stock ? "Nothing in stock." : "Nothing here.", NativeWidgets.MutedColor);
@@ -85,18 +83,16 @@ internal sealed class MarketPage : IHubPage
             NativeWidgets.Tile(grid, _items!.Find(item), caption, () => context.Run(() => _selected = id)).Badge(badge).Selected(id == _selected);
 
         BuildDetails(HubRows.Pane(row, 1f), context, market);
-        _tiles.Restore(context.Root);
     }
 
-    private void Show(View view)
+    private void Show(PageContext context, View view)
     {
         if (view == _view)
             return;
         _view = view;
         _selected = null;
-        _tiles.Forget();
+        context.ScrollToTop();
     }
-
 
     // The view's tiles: the id the selection holds, the item shown, the caption and the badge.
     private List<(string Id, string Item, string Caption, string Badge)> Entries(Company company, Market market) => _view switch
@@ -124,7 +120,7 @@ internal sealed class MarketPage : IHubPage
                 break;
             default:
                 NativeWidgets.Header(column, "Market");
-                NativeWidgets.PropertyRow(column, "Funds", HubText.Scrip(company.Funds));
+                NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
                 NativeWidgets.Label(column, "Select a tile to see its price.", NativeWidgets.MutedColor);
                 break;
         }
@@ -135,15 +131,15 @@ internal sealed class MarketPage : IHubPage
         var company = context.Company;
         var unit = item.Kind == ContentKind.Vehicle;
         NativeWidgets.Header(column, item.Name);
-        NativeWidgets.PropertyRow(column, "Price", HubText.Scrip(item.Price));
+        NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(item.Price));
         NativeWidgets.PropertyRow(column, unit ? "Owned" : "In stock",
             (unit ? company.Units.Count(u => string.Equals(u.Chassis, item.Item, StringComparison.OrdinalIgnoreCase)) : company.Stock.Count(item.Item)).ToString());
-        NativeWidgets.PropertyRow(column, "Funds", HubText.Scrip(company.Funds));
+        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
         var affordable = company.Funds >= item.Price;
         Action buy = unit
             ? () => Trade(context, () => $"Bought unit {OutfitMarket.BuyUnit(item.Item)}")
             : () => Trade(context, () => OutfitMarket.Buy(item.Item, 1).Description);
-        NativeWidgets.Button(column, $"{(unit ? "Buy unit for" : "Buy 1 for")} {HubText.Scrip(item.Price)}", buy, affordable);
+        NativeWidgets.Button(column, $"{(unit ? "Buy unit for" : "Buy 1 for")} {MercText.Scrip(item.Price)}", buy, affordable);
         if (!affordable)
             NativeWidgets.Label(column, "The funds don't cover it.", NativeWidgets.MutedColor);
         Properties(column, item.Item);
@@ -157,12 +153,12 @@ internal sealed class MarketPage : IHubPage
         NativeWidgets.PropertyRow(column, "Chassis", _items!.Name(unit.Chassis));
         NativeWidgets.PropertyRow(column, "Condition", $"{unit.ConditionPercent}%");
         NativeWidgets.PropertyRow(column, "Fitted items", unit.Loadout.Items.Count().ToString());
-        NativeWidgets.PropertyRow(column, "Sells for", price is { } p ? HubText.Scrip(p) : "not traded");
+        NativeWidgets.PropertyRow(column, "Sells for", price is { } p ? MercText.Scrip(p) : "not traded");
         var reason = unit == company.SelectedUnit ? "The selected unit can't be sold."
-            : company.Timeline.JobOf(unit.Id) is { } job ? $"In work until day {job.Completes.Day}; it can't be sold."
+            : company.StateOf(unit) is { Readiness: UnitReadiness.InWork } state ? $"{MercText.State(state)}; it can't be sold."
             : null;
         if (price is { } sellPrice)
-            NativeWidgets.Button(column, $"Sell for {HubText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description), reason == null);
+            NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description), reason == null);
         if (reason != null)
             NativeWidgets.Label(column, reason, NativeWidgets.MutedColor);
         Properties(column, unit.Chassis);
@@ -178,8 +174,8 @@ internal sealed class MarketPage : IHubPage
         else
         {
             var price = market.SellPrice(traded);
-            NativeWidgets.PropertyRow(column, "Sells for", HubText.Scrip(price));
-            NativeWidgets.Button(column, $"Sell 1 for {HubText.Scrip(price)}", () => Trade(context, () => OutfitMarket.Sell(item, 1).Description));
+            NativeWidgets.PropertyRow(column, "Sells for", MercText.Scrip(price));
+            NativeWidgets.Button(column, $"Sell 1 for {MercText.Scrip(price)}", () => Trade(context, () => OutfitMarket.Sell(item, 1).Description));
         }
 
         Properties(column, item);

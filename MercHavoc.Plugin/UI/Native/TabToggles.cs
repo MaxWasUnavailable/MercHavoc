@@ -11,7 +11,7 @@ internal enum MenuTab
     /// <summary>The Strategic Map tab, the contract board in merc mode.</summary>
     Map,
 
-    /// <summary>The Tech Tree tab, the outfit hub in merc mode.</summary>
+    /// <summary>The Tech Tree tab, the Hub in merc mode.</summary>
     Hub,
 
     /// <summary>The Engineering tab, the unit bay in merc mode.</summary>

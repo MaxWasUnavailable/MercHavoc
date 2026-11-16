@@ -30,7 +30,6 @@ internal sealed class MenuStyle
         if (bold == null)
             bold = font;
         Label = new GUIStyle(GUI.skin.label) { font = font, fontSize = FontSize, wordWrap = true };
-        Inline = new GUIStyle(GUI.skin.label) { font = font, fontSize = FontSize, wordWrap = false, alignment = TextAnchor.MiddleLeft };
         Button = new GUIStyle(GUI.skin.button) { font = font, fontSize = FontSize };
         Field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = FontSize };
         Title = new GUIStyle(GUI.skin.label) { font = bold, fontSize = FontSize + 8 };
@@ -41,18 +40,14 @@ internal sealed class MenuStyle
         Expense = new GUIStyle(Income) { normal = { textColor = ErrorColor } };
         SelectedTab = new GUIStyle(Button) { normal = { background = Button.active.background, textColor = AccentColor } };
         Panel = new GUIStyle { normal = { background = SolidTexture(new Color(0.12f, 0.12f, 0.12f, 1f)) }, padding = new RectOffset(16, 16, 12, 16) };
-        Bar = new GUIStyle { normal = { background = SolidTexture(new Color(0.05f, 0.05f, 0.05f, 1f)) }, padding = new RectOffset(8, 8, 4, 4) };
-        BarLine = new GUIStyle(Inline)
+        BarLine = new GUIStyle(GUI.skin.label)
         {
-            fontSize = FontSize - 3, alignment = TextAnchor.MiddleRight, clipping = TextClipping.Clip, padding = new RectOffset(), margin = new RectOffset()
+            font = font, fontSize = FontSize - 3, wordWrap = false, alignment = TextAnchor.MiddleRight, clipping = TextClipping.Clip,
+            padding = new RectOffset(), margin = new RectOffset()
         };
-        BarNotice = new GUIStyle(Error) { normal = { background = Bar.normal.background, textColor = ErrorColor }, padding = Bar.padding };
     }
 
     public GUIStyle Label { get; }
-
-    /// <summary>A single line, vertically centred, as wide as its text.</summary>
-    public GUIStyle Inline { get; }
 
     public GUIStyle Button { get; }
     public GUIStyle Field { get; }
@@ -72,20 +67,14 @@ internal sealed class MenuStyle
     /// <summary>A right-aligned amount paid.</summary>
     public GUIStyle Expense { get; }
 
-    /// <summary>The button of the selected tab.</summary>
+    /// <summary>A selected button among others, such as the lancemate orders go to.</summary>
     public GUIStyle SelectedTab { get; }
 
     /// <summary>The background of a menu panel.</summary>
     public GUIStyle Panel { get; }
 
-    /// <summary>The background of a bar laid over the game's own header.</summary>
-    public GUIStyle Bar { get; }
-
-    /// <summary>A smaller right-aligned line of the bar, clipped to its width.</summary>
+    /// <summary>A smaller right-aligned line of the status bar, clipped to its width.</summary>
     public GUIStyle BarLine { get; }
-
-    /// <summary>A wrapping error message on the bar's background.</summary>
-    public GUIStyle BarNotice { get; }
 
     /// <summary>
     ///     Scales the GUI to the reference screen and returns the styles with the reference screen's width. Call at the

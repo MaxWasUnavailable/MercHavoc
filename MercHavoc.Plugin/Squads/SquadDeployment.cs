@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -119,11 +120,11 @@ internal static class SquadDeployment
         if (units.Count == 0)
             return;
 
-        var items = Resources.FindObjectsOfTypeAll<ItemData>();
+        var items = GameItems.Load();
         foreach (var unit in units)
         {
-            var vehicle = items.OfType<VehicleItemData>().FirstOrDefault(v => v.UnlockGuid == unit.Chassis && v.ItemPrefab != null);
-            if (vehicle == null)
+            var vehicle = items.Find(unit.Chassis) as VehicleItemData;
+            if (vehicle == null || vehicle.ItemPrefab == null)
             {
                 _logger.Warn($"Lancemate {unit} has chassis '{unit.Chassis}', which the game doesn't have; it stays behind");
                 continue;
@@ -131,7 +132,7 @@ internal static class SquadDeployment
 
             try
             {
-                var loadout = UnitLoadouts.Build(vehicle, unit.Loadout, items);
+                var loadout = UnitLoadouts.Build(vehicle, unit.Loadout, items.All);
                 loadout.name = $"MercHavoc lancemate {unit}";
                 var ally = AlliedUnits.Spawn(loadout, AlliedUnits.FreeSpotNear(player.transform.position), player.transform,
                     $"MercHavoc lancemate {unit} ({vehicle.ItemName})");

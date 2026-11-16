@@ -4,7 +4,6 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.UI.Hub;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -65,7 +64,7 @@ internal static class ContractPopup
     /// <summary>
     ///     Replaces the mission buttons <see cref="MissionListBuilder.BuildList" /> just made for
     ///     <paramref name="missions" /> with a row per contract on those missions, adds the popup's Accept button and
-    ///     refusal line if it has none, and shows the preselected contract.
+    ///     refusal line if it has none, and shows the preselected contract and the waiting notice (<see cref="Notices" />).
     /// </summary>
     public static void Build(MissionListBuilder builder, List<MissionData> missions)
     {
@@ -94,6 +93,8 @@ internal static class ContractPopup
             Rows.Add(AddRow(builder, board[index]));
         if (Rows.Any(r => r.Contract.Id == preselected))
             Select(preselected!);
+        if (Notices.Take() is { } notice)
+            Refuse(notice);
     }
 
     /// <summary>Selects the row of the contract with id <paramref name="contractId" /> and shows it.</summary>
@@ -118,15 +119,33 @@ internal static class ContractPopup
             ContractDetails.Hide(_details);
     }
 
-    /// <summary>Accepts the selected contract, which loads its mission, or shows why it can't.</summary>
-    public static void Accept() => Refuse(MenuAction.Run(() =>
+    /// <summary>
+    ///     Accepts the selected contract, which loads its mission, or shows why it can't. A notice the launch gives stays
+    ///     unless the accept itself is refused.
+    /// </summary>
+    public static void Accept()
     {
-        var board = OutfitContracts.Board();
-        var index = IndexOf(board, SelectedId);
-        if (index < 0)
-            throw new InvalidOperationException("Pick a contract first.");
-        OutfitContracts.Accept(index);
-    }, ContractBoardMap.Logger));
+        Refuse(null);
+        var refusal = MenuAction.Run(() =>
+        {
+            var board = OutfitContracts.Board();
+            var index = IndexOf(board, SelectedId);
+            if (index < 0)
+                throw new InvalidOperationException("Pick a contract first.");
+            OutfitContracts.Accept(index);
+        }, ContractBoardMap.Logger);
+        if (refusal != null)
+            Refuse(refusal);
+    }
+
+    /// <summary>Shows the waiting notice (<see cref="Notices" />) on the refusal line while the popup is open; false while it isn't.</summary>
+    internal static bool ShowNotice()
+    {
+        if (_refusal == null || !_refusal.isActiveAndEnabled)
+            return false;
+        Refuse(Notices.Take());
+        return true;
+    }
 
     private static void Show(string contractId)
     {
@@ -184,7 +203,7 @@ internal static class ContractPopup
         NativeClone.Place(copy, builder.ContentList);
 
         TMP_Text text = label != null ? label : copy.GetComponentInChildren<TMP_Text>(true);
-        text.text = $"{contract.Name}\n<size=75%>{contract.EmployerName}, {HubText.Scrip(contract.Pay)}</size>";
+        text.text = $"{contract.Name}\n<size=75%>{contract.EmployerName}, {MercText.Scrip(contract.Pay)}</size>";
         if (background != null)
             background.color = color;
 
@@ -253,11 +272,8 @@ internal static class ContractPopup
             .Where(child => !list.IsChildOf(child) && child.GetComponentInChildren<Button>(true) == null)
             .Select(child => child.GetComponentInChildren<TMP_Text>(true))
             .FirstOrDefault(text => text != null);
-        if (title == null)
-            return;
-        foreach (var localizer in title.GetComponents<Behaviour>().Where(b => b.GetType().Namespace?.StartsWith("UnityEngine.Localization", StringComparison.Ordinal) == true))
-            localizer.enabled = false;
-        title.text = Title;
+        if (title != null)
+            NativeWidgets.Relabel(title, Title);
     }
 
     // The child of root that holds descendant.

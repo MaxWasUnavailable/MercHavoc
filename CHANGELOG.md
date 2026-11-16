@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vanilla progression is switched off in merc mode: every item is available, and missions award no vanilla resources.
 - Merc-mode play does not count toward Steam stats or achievements.
 - Outfit company with a calendar, a Scrip ledger, monthly upkeep and bankruptcy, saved after every completed action.
-- Outfit hub with tabs for Contracts, Unit bay, Market, Timeline, Ledger and Debrief.
+- A status bar over the game menu's header shows the outfit's date, Scrip and next event; notices such as a refused refit or mission launch show on the menu tab or contract list in view.
 - Owned unit instances with their own loadouts, and counted stock for unfitted items.
 - Market for buying and selling units and gear, with prices derived from the game's item data.
 - Timeline: refits and repairs are jobs that take days, and time passing completes jobs and charges upkeep.

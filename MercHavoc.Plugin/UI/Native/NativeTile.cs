@@ -10,9 +10,9 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     An item tile copied from the Engineering tab's list: the item's type colour and icon in the header strip, its
-///     weapon size, and its preview, with a caption in a strip under the preview, an optional badge at the top right and
-///     a selected state (a tint over the preview). The parts are found through the references of the original's
-///     <see cref="UiResearchNoteHandler" /> before it is stripped. The whole card is one button.
+///     weapon size, and its preview, with a caption in a strip under the preview, an optional badge at the right of the
+///     type colour strip and a selected state (a tint over the preview). The parts are found through the references of
+///     the original's <see cref="UiResearchNoteHandler" /> before it is stripped. The whole card is one button.
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._typeIconHandler))]
@@ -61,7 +61,7 @@ internal sealed class NativeTile
     /// <summary>The caption under the preview.</summary>
     public TMP_Text Caption { get; }
 
-    /// <summary>Shows <paramref name="text" /> (a count, a condition) at the preview's top right, or nothing for null.</summary>
+    /// <summary>Shows <paramref name="text" /> (a count, a condition) at the right of the type colour strip, or nothing for null.</summary>
     public NativeTile Badge(string? text)
     {
         _badge.text = text ?? "";
@@ -150,11 +150,36 @@ internal sealed class NativeTile
         captionText.overflowMode = TextOverflowModes.Ellipsis;
         captionText.textWrappingMode = TextWrappingModes.NoWrap;
         Inset(captionText.rectTransform, CaptionHeight, false);
-        var badge = NativeWidgets.Text(templates, face, "", BadgeSize, TextAlignmentOptions.TopRight);
+        // The badge covers the type colour strip, right of the type icon and clear of the preview, which can be as wide as
+        // the tile. It is the button's last child, so it draws on top and the caption stays the button's first text.
+        var strip = typeColour != null ? ChildOf(button.transform, typeColour.transform) : null;
+        var badge = NativeWidgets.Text(templates, strip != null ? button.transform : face, "", BadgeSize, TextAlignmentOptions.Right);
         badge.overflowMode = TextOverflowModes.Overflow;
-        Inset(badge.rectTransform, CaptionHeight, true);
+        if (strip != null)
+            Cover(badge.rectTransform, strip);
+        else
+            Inset(badge.rectTransform, CaptionHeight, true);
         var tile = new NativeTile(copy, button, captionText, badge, selection, highlight);
         return tile.Badge(null).Selected(false);
+    }
+
+    // The child of root that holds descendant, or null.
+    private static RectTransform? ChildOf(Transform root, Transform descendant)
+    {
+        for (var t = descendant; t != null; t = t.parent)
+            if (t.parent == root)
+                return t as RectTransform;
+        return null;
+    }
+
+    // Places a text over its sibling, inset by a few units at the sides.
+    private static void Cover(RectTransform rect, RectTransform sibling)
+    {
+        rect.anchorMin = sibling.anchorMin;
+        rect.anchorMax = sibling.anchorMax;
+        rect.pivot = sibling.pivot;
+        rect.offsetMin = sibling.offsetMin + new Vector2(4f, 0f);
+        rect.offsetMax = sibling.offsetMax - new Vector2(4f, 0f);
     }
 
     // Places a text in a strip of the given height along its parent's top or bottom edge, inset by a few units.

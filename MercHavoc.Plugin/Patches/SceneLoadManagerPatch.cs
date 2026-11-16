@@ -3,7 +3,7 @@ using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
-using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
@@ -30,9 +30,7 @@ internal static class SceneLoadManagerPatch
                 return true;
 
             MercHavocPlugin.Log.Warn($"Mission launch refused: {refusal}");
-            var hub = HubMenu.Instance;
-            if (hub != null)
-                hub.Notify(refusal);
+            Notices.Show(refusal);
             return false;
         }
         catch (Exception e)

@@ -11,7 +11,8 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
-using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.UI;
+using MercHavoc.Plugin.UI.Native;
 using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.Units;
@@ -140,7 +141,7 @@ internal static class UnitBay
 
     /// <summary>
     ///     Opens the vehicle builder on the selected unit, without a mission to launch. The unit is swapped in first if
-    ///     the active loadout isn't on its chassis. A unit in work gets a notice that nothing can be fitted until it is done.
+    ///     the active loadout isn't on its chassis. For a unit in work the builder's lists offer nothing to fit.
     /// </summary>
     /// <exception cref="InvalidOperationException">No running outfit, no selected unit, or not in the main game menu.</exception>
     public static void OpenBuilder()
@@ -153,8 +154,6 @@ internal static class UnitBay
             SwapInSelected();
         BuilderPanel.Open();
         _logger.Info($"Opened the vehicle builder on unit {unit}");
-        if (company.Timeline.JobOf(unit.Id) is { } job)
-            Notify($"{unit} is in work until {HubText.Date(job.Completes)}: nothing can be fitted on it until then.");
     }
 
     /// <summary>
@@ -223,7 +222,7 @@ internal static class UnitBay
             var refusal = RefusalMessage(company, outcome);
             _logger.Warn($"Refit of unit {unit} refused: {refusal}");
             SwapInSelected(manager!);
-            Notify($"{refusal} Its loadout was put back.");
+            Notices.Show($"{refusal} Its loadout was put back.");
         }
         else if (!outcome.Change.IsEmpty)
         {
@@ -246,16 +245,17 @@ internal static class UnitBay
             return null;
         var unit = company.SelectedUnit;
         if (unit == null)
-            return "The outfit has no units to deploy. Buy one at the hub's Market tab.";
+            return "The outfit has no units to deploy. Buy one in the Hub's Market.";
 
-        if (company.Timeline.JobOf(unit.Id) is { } job)
-            return $"{unit.Name} is in work until {HubText.Date(job.Completes)} and can't deploy. " +
-                   "Select another unit, or wait in the hub's Timeline tab.";
-        if (unit.Wrecked)
-            return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the hub's Unit bay tab, or select another unit.";
+        var state = company.StateOf(unit);
+        if (state.Readiness == UnitReadiness.InWork)
+            return $"{unit.Name} is in work until {MercText.Date(state.Job!.Completes)} and can't deploy. " +
+                   "Select another unit in the Unit Bay, or wait on the Hub's Timeline.";
+        if (state.Readiness == UnitReadiness.Wreck)
+            return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the Unit Bay, or select another unit.";
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
             return $"{unit.Name} can't deploy: the active loadout is on a {active.ItemName} chassis, not on its {GameContent.Names()(unit.Chassis)}. " +
-                   "Open the vehicle builder from the hub's Unit bay tab to swap it in.";
+                   "Open the vehicle builder from the Unit Bay to swap it in.";
         if (Pending() is { IsEmpty: false } change && EconomyRates.Refit is { Days: > 0 } rates)
             return $"{unit.Name} has a pending refit ({Describe(change)}) that puts it in work for {rates.Days} day(s). " +
                    "Close the vehicle builder to start the refit, or undo the changes to deploy.";
@@ -265,22 +265,15 @@ internal static class UnitBay
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {
         RefitRefusal.UnitInWork =>
-            $"{outcome.Unit.Name} is in work until {HubText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be refitted.",
+            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be refitted.",
         RefitRefusal.StockShortfall =>
             $"The stock lacks {string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {GameContent.Names()(item.Item)}"))} " +
             $"to refit {outcome.Unit.Name}.",
         RefitRefusal.InsufficientFunds =>
-            $"The refit of {outcome.Unit.Name} costs {HubText.Scrip(outcome.Cost)}; the outfit has {HubText.Scrip(company.Funds)}.",
+            $"The refit of {outcome.Unit.Name} costs {MercText.Scrip(outcome.Cost)}; the outfit has {MercText.Scrip(company.Funds)}.",
         RefitRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be refitted now.",
         _ => $"The refit of {outcome.Unit.Name} was refused."
     };
-
-    private static void Notify(string message)
-    {
-        var hub = HubMenu.Instance;
-        if (hub != null)
-            hub.Notify(message);
-    }
 
     /// <summary>Like <see cref="Commit" />, but logs a failure instead of throwing it.</summary>
     public static void CommitSafely()
@@ -307,7 +300,7 @@ internal static class UnitBay
             return null;
 
         var unit = company.SelectedUnit;
-        var inWork = unit != null && company.Timeline.JobOf(unit.Id) != null;
+        var inWork = unit != null && company.StateOf(unit).Readiness == UnitReadiness.InWork;
         return item => item.Category switch
         {
             ItemData.ItemCategory.Vehicle => company.Units.Any(u => u.Chassis == item.UnlockGuid),

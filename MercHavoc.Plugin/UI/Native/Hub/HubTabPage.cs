@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using UnityEngine;
-using UnityEngine.UI;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab: a <see cref="SubTabBar" /> over the selected <see cref="IHubPage" />. Each arrival at the main game
 ///     menu shows the first page, or, while a debrief is open that hasn't been shown yet, selects the tab on the Debrief
-///     page, once per contract. A page that fails to build is logged and replaced by a notice under the bar.
+///     page, once per outfit and contract. A page that fails to build is logged and replaced by a notice under the bar.
 /// </summary>
 internal sealed class HubTabPage : ITabPage
 {
@@ -21,7 +21,7 @@ internal sealed class HubTabPage : ITabPage
     private readonly ILogger _logger;
     private int _selected;
     private bool _switched;
-    private string? _debriefShown;
+    private (SlotId? Slot, string Contract)? _debriefShown;
 
     public HubTabPage()
     {
@@ -54,22 +54,24 @@ internal sealed class HubTabPage : ITabPage
             return;
         }
 
-        SubTabBar.Build(column, SubPages, _selected, index => context.Run(() => Select(index)));
+        SubTabBar.Build(column, SubPages, _selected, index => context.Run(() =>
+        {
+            Select(index);
+            context.ScrollToTop();
+        }));
         var area = (RectTransform)new GameObject("MercHavoc.HubPage", typeof(RectTransform)).transform;
         area.SetParent(column, false);
         var layout = NativeWidgets.Layout(area);
         layout.flexibleWidth = layout.flexibleHeight = 1f;
-        // Laid out now from the tab's frame, which on the first build after the tab is shown hasn't been laid out yet,
-        // so a page can size its content from its root's rect.
-        LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)context.Root.parent);
-        HubRows.LayOut(context.Root);
+        // Laid out now, so a page can size its content from its root's rect.
+        NativeWidgets.LayOut(context.Root);
 
         var page = _pages[_selected];
         var entered = context.Entered || _switched;
         _switched = false;
         try
         {
-            page.Build(new PageContext(area, context.Company, entered, context.Run, context.Rebuild));
+            page.Build(new PageContext(area, context.Company, entered, context.Run, context.Rebuild, context.ScrollToTop));
         }
         catch (Exception e)
         {
@@ -91,10 +93,13 @@ internal sealed class HubTabPage : ITabPage
     {
         _selected = 0;
         _switched = true;
-        if (ActiveOutfit.Company?.Debrief is not { Closed: false } debrief || debrief.ContractId == _debriefShown || !SelectSubPage(DebriefPage.PageTitle))
+        if (ActiveOutfit.Company?.Debrief is not { Closed: false } debrief)
+            return;
+        var shown = (ActiveOutfit.SlotId, debrief.ContractId);
+        if (shown == _debriefShown || !SelectSubPage(DebriefPage.PageTitle))
             return;
 
-        _debriefShown = debrief.ContractId;
+        _debriefShown = shown;
         MenuTabs.Select(MenuTab.Hub);
     }
 }

@@ -17,7 +17,7 @@
 
 ## Implementation
 - Core: `Economy/Market` (prices and trades; refusals throw `InvalidOperationException` with a player-facing message and change nothing), `Economy/MarketFile` (parses `market.json`).
-- Plugin: `GameMode/OutfitMarket` (self-check feature "Market"; loads the rules, builds the market from `ItemsData.Items` and the loaded `ResearchNoteData` once they are loaded, runs trades for the active outfit), `UI/Hub/MarketTab` (order 30: units and stock with their sale prices, items for sale by kind).
+- Plugin: `GameMode/OutfitMarket` (self-check feature "Market"; loads the rules, builds the market from `ItemsData.Items` and the loaded `ResearchNoteData` once they are loaded, runs trades for the active outfit), `UI/Native/Hub/MarketPage` (the Hub tab's Market, [11](11-ui.md): items for sale by kind, the outfit's units and stock with their sale prices).
 - Debug: `merc market [list [chassis|equipment|modules] | buy <item-guid> [count] | sell <item-guid> [count] | sell unit <id>]`.
 - Later UI: reuse the vanilla item card and stat panel (seen in the Engineering tab: name, description, type/size, properties, damage table) for item details.
 

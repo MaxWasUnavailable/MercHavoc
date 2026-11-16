@@ -5,8 +5,8 @@ using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
-using MercHavoc.Plugin.UI.Hub;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
 using Bay = MercHavoc.Plugin.Units.UnitBay;
@@ -14,7 +14,8 @@ using Bay = MercHavoc.Plugin.Units.UnitBay;
 namespace MercHavoc.Plugin.UI.Native.UnitBay;
 
 /// <summary>
-///     The unit bay's detail column for a unit: "Select" and "Open vehicle builder", a warning for a destroyed weapon
+///     The unit bay's detail column for a unit: "Select" and "Open vehicle builder" (with why nothing can be fitted on a
+///     unit in work), a warning for a destroyed weapon
 ///     section or low condition, the unit's chassis, condition, state, damaged sections and squad membership, its
 ///     loadout, its repair quote per part with "Repair", the squad with "Add to squad" or "Remove from squad", and the
 ///     chassis' stats.
@@ -23,11 +24,11 @@ internal static class UnitDetail
 {
     private const float ButtonSpacing = 8f;
 
-    public static void Build(PageContext context, Transform parent, UnitInstance unit, BayItems items)
+    public static void Build(PageContext context, Transform parent, UnitInstance unit, GameItems items)
     {
         var company = context.Company;
         var selected = unit == company.SelectedUnit;
-        var job = company.Timeline.JobOf(unit.Id);
+        var state = company.StateOf(unit);
         var squad = SquadDeployment.IsAvailable ? OutfitSquad.Squad : null;
 
         NativeWidgets.Header(parent, unit.ToString());
@@ -37,14 +38,16 @@ internal static class UnitDetail
         NativeWidgets.Label(parent, selected
             ? "Selected: it deploys on the next contract, and the vehicle builder fits it."
             : "Select makes it the unit that deploys on the next contract; opening the vehicle builder on it selects it too.", NativeWidgets.MutedColor);
+        if (state.Readiness == UnitReadiness.InWork)
+            NativeWidgets.Label(parent, $"{MercText.State(state)}: the vehicle builder shows its loadout, but nothing can be fitted on it until then.",
+                NativeWidgets.MutedColor);
         if (Warning(unit) is { } warning)
             NativeWidgets.Label(parent, warning, NativeWidgets.RefusalColor);
 
         NativeWidgets.SubHeader(parent, "Unit");
         NativeWidgets.PropertyRow(parent, "Chassis", items.Name(unit.Chassis));
         Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
-        Row(parent, "State", job != null ? $"In work until {HubText.Date(job.Completes)}" : unit.Wrecked ? "Wreck: repair it to deploy" : "Ready",
-            job == null && unit.Wrecked);
+        Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
         foreach (var section in unit.Sections)
             Row(parent, section.Section, section.Destroyed
                 ? $"Destroyed{(section.Items.Count == 0 ? "" : $" ({string.Join(", ", section.Items.Select(items.Name))})")}"
@@ -61,9 +64,9 @@ internal static class UnitDetail
         {
             NativeWidgets.SubHeader(parent, "Repair");
             foreach (var line in quote.Lines)
-                NativeWidgets.PropertyRow(parent, line.Part, $"{HubText.Scrip(line.Cost)}, {Days(line.Days)}");
-            NativeWidgets.PropertyRow(parent, "Total", $"{HubText.Scrip(quote.Cost)}, {Days(quote.Days)}");
-            if (job == null)
+                NativeWidgets.PropertyRow(parent, line.Part, $"{MercText.Scrip(line.Cost)}, {Days(line.Days)}");
+            NativeWidgets.PropertyRow(parent, "Total", $"{MercText.Scrip(quote.Cost)}, {Days(quote.Days)}");
+            if (state.Readiness != UnitReadiness.InWork)
                 NativeWidgets.Button(parent, "Repair", () => context.Run(() => UnitRepairs.Repair(unit.Id)));
         }
 
@@ -135,7 +138,7 @@ internal static class UnitDetail
             row.SetModifierValue("", false);
     }
 
-    private static string Counted(IEnumerable<string> guids, BayItems items)
+    private static string Counted(IEnumerable<string> guids, GameItems items)
     {
         var counted = guids
             .GroupBy(guid => guid, StringComparer.OrdinalIgnoreCase)

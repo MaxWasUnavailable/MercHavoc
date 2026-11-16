@@ -19,7 +19,7 @@ internal sealed class UiCommand : ICommand
 
     private const int DefaultTreeDepth = 3;
 
-    public string Usage => "list [text] | click <index> | click <label> [n] | escape | back | graphics [text] | fonts | tree <path> [depth]";
+    public string Usage => "list [text] | click <index> | click <label> [n] | escape | back | graphics [text] | fonts | tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
         "Lists the active, interactable UI buttons and toggles in hierarchy order (index, path, label; toggles marked [on] or [off]), " +
@@ -28,7 +28,8 @@ internal sealed class UiCommand : ICommand
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
         "'tree' writes the hierarchy under every object whose path ('<scene>:<root>/.../<name>') ends with <path> to dumps/ui-tree.txt: " +
-        $"inactive objects marked (off), screen rects and components, down to <depth> levels (default {DefaultTreeDepth}).";
+        $"inactive objects marked (off), screen rects and components, down to <depth> levels (default {DefaultTreeDepth}); " +
+        "'scroll' lists the active scroll views with their vertical position (1 at the top), or sets the one at <index>.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -66,6 +67,8 @@ internal sealed class UiCommand : ICommand
                 return $"Clicked {Describe(target)}";
             case "tree":
                 return Tree(args);
+            case "scroll":
+                return Scroll(args);
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
@@ -93,6 +96,24 @@ internal sealed class UiCommand : ICommand
         if (n >= matches.Count)
             throw new CommandException($"Buttons and toggles '{label}' have indices 0..{matches.Count - 1}");
         return controls[matches[n]];
+    }
+
+    // Lists the active scroll views with their vertical position, or sets the nth one's.
+    private string Scroll(IReadOnlyList<string> args)
+    {
+        var scrolls = Object.FindObjectsByType<ScrollRect>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            .Where(scroll => scroll.isActiveAndEnabled)
+            .OrderBy(scroll => HierarchyKey(scroll.transform), StringComparer.Ordinal)
+            .ToList();
+        if (args.Count == 3 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < scrolls.Count &&
+            float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var position))
+            scrolls[index].verticalNormalizedPosition = Mathf.Clamp01(position);
+        else if (args.Count != 1)
+            throw new CommandException($"Usage: {Name} scroll [<index> <position 0..1, 1 at the top>]");
+
+        return scrolls.Count == 0
+            ? "No scroll views"
+            : string.Join("\n", scrolls.Select((scroll, i) => $"{i} | {Path(scroll.transform)} | {scroll.verticalNormalizedPosition:0.###}"));
     }
 
     private string Tree(IReadOnlyList<string> args)
@@ -166,7 +187,7 @@ internal sealed class UiCommand : ICommand
 
     private static List<Selectable> Controls() =>
         Object.FindObjectsByType<Selectable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-            .Where(control => control is Button or Toggle && control.isActiveAndEnabled && control.interactable)
+            .Where(control => control is Button or Toggle && control.isActiveAndEnabled && control.IsInteractable())
             .OrderBy(control => HierarchyKey(control.transform), StringComparer.Ordinal)
             .ToList();
 
