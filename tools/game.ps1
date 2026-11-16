@@ -28,9 +28,10 @@ function Get-GameDir {
 
 function Get-LockOwner { if (Test-Path $ownerFile) { (Get-Content $ownerFile -Raw).Trim() } }
 
-function Test-LockStale { (Test-Path $lock) -and ((Get-Date) - (Get-Item $lock).CreationTime).TotalMinutes -gt $StaleMinutes }
-
 function Get-Game { Get-Process MechHavoc -ErrorAction SilentlyContinue }
+
+# A lock is stale once it is older than StaleMinutes and its owner's game is no longer running.
+function Test-LockStale { (Test-Path $lock) -and -not (Get-Game) -and ((Get-Date) - (Get-Item $lock).CreationTime).TotalMinutes -gt $StaleMinutes }
 
 function Stop-Game {
     Get-Game | Stop-Process -Force
