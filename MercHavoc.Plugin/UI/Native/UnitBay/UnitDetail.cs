@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
@@ -17,10 +16,10 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 
 /// <summary>
 ///     The unit bay's detail column for a unit: "Select" and "Open vehicle builder" (with why nothing can be fitted on a
-///     unit in work), a warning for a destroyed weapon
-///     section or low condition, the unit's chassis, condition, state, damaged sections and squad membership, its
-///     loadout, its repair quote per part with "Repair", the squad with "Add to squad" or "Remove from squad", and the
-///     chassis' stats.
+///     unit in work), a warning for a destroyed weapon section or low condition, the chassis picture tinted by section
+///     damage with each section's condition (<see cref="SectionPicture" />), the unit's chassis, condition, state and squad
+///     membership, its loadout, its repair quote per part with "Repair", the squad with "Add to squad" or "Remove from
+///     squad", and the chassis' stats.
 /// </summary>
 internal static class UnitDetail
 {
@@ -46,14 +45,13 @@ internal static class UnitDetail
         if (Warning(unit) is { } warning)
             NativeWidgets.Label(parent, warning, NativeWidgets.RefusalColor);
 
+        NativeWidgets.SubHeader(parent, "Sections");
+        SectionPicture.Large(parent, items, UnitDamage.Of(unit));
+
         NativeWidgets.SubHeader(parent, "Unit");
         NativeWidgets.PropertyRow(parent, "Chassis", items.Name(unit.Chassis));
         Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
-        foreach (var section in unit.Sections)
-            Row(parent, Formats.Capitalised(SectionNames.Display(section.Section)), section.Destroyed
-                ? $"Destroyed{(section.Items.Count == 0 ? "" : $" ({string.Join(", ", section.Items.Select(items.Name))})")}"
-                : section.Structure.ToString("0%", CultureInfo.InvariantCulture), section.Destroyed);
         if (squad != null)
             NativeWidgets.PropertyRow(parent, "Squad", Membership(company, squad, unit));
 

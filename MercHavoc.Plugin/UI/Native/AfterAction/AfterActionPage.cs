@@ -18,10 +18,10 @@ namespace MercHavoc.Plugin.UI.Native.AfterAction;
 
 /// <summary>
 ///     The after-action report's content for one open debrief. On the left the outfit's funds and next upkeep, and each
-///     deployed unit that came back damaged or as a wreck with its repair quote per part and a repair button, or its job
-///     once repaired. On the right the contract's reward, the units it assembled, and the salvage pool as tiles to pick
-///     up to the share, with what the picked chassis pieces assemble. Under both, the button that claims the picks and
-///     closes the debrief.
+///     deployed unit that came back damaged or as a wreck with its chassis picture tinted by its damage, its repair quote
+///     per part and a repair button, or its job once repaired. On the right the contract's reward, the units it
+///     assembled, and the salvage pool as tiles to pick up to the share, with what the picked chassis pieces assemble.
+///     Under both, the button that claims the picks and closes the debrief.
 /// </summary>
 internal sealed class AfterActionPage
 {
@@ -81,7 +81,7 @@ internal sealed class AfterActionPage
         }
     }
 
-    private static void BuildRepairs(Transform pane, PageContext context)
+    private void BuildRepairs(Transform pane, PageContext context)
     {
         var company = context.Company;
         NativeWidgets.SubHeader(pane, "Repairs");
@@ -109,6 +109,7 @@ internal sealed class AfterActionPage
         {
             var wreck = repair.Fate == UnitFateKind.Recovered;
             NativeWidgets.Label(list, $"{repair.Unit}: {(wreck ? MercText.Fate(repair.Fate) : "came back damaged")}", wreck ? NativeWidgets.RefusalColor : null);
+            SectionPicture.Large(list, _items, UnitDamage.Of(repair.Unit));
             if (repair.Job != null)
             {
                 NativeWidgets.Label(list, $"{MercText.State(company.StateOf(repair.Unit))}.", NativeWidgets.MutedColor);

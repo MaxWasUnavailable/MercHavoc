@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 ///     employer, the outcome (with why the escape menu's Exit abandoned it), each objective as the mission HUD names it (required ones first, bonus ones marked) with its result, the pay with
 ///     the part earned by bonus objectives, the change in standing, and the enemies destroyed. Right: each deployed
 ///     unit's fate, then the hull left of a unit that came back, its damaged sections by their player-facing names, and
-///     the items it lost.
+///     the items it lost, with the chassis picture of a unit that came back tinted by its damage beside them.
 /// </summary>
 internal static class MissionDebrief
 {
@@ -70,20 +70,29 @@ internal static class MissionDebrief
 
         foreach (var fate in fates)
         {
-            Line(list, $"#{fate.UnitId} {fate.Name}", Formats.Capitalised(MercText.Fate(fate.Fate)),
+            // A unit that came back shows its chassis picture beside its lines.
+            var unit = fate.Fate == UnitFateKind.Lost ? null : company.Units.FirstOrDefault(u => u.Id == fate.UnitId);
+            var entry = NativeWidgets.Row(list, 12f, false);
+            var lines = NativeWidgets.Column(entry);
+            NativeWidgets.Layout(lines).flexibleWidth = 1f;
+            var hull = fate.Fate == UnitFateKind.Returned ? Hull(outcome, fate.UnitId) : null;
+            if (unit != null)
+                SectionPicture.Small(entry, items.Find(unit.Chassis), UnitDamage.Of(unit, hull));
+
+            Line(lines, $"#{fate.UnitId} {fate.Name}", Formats.Capitalised(MercText.Fate(fate.Fate)),
                 fate.Fate == UnitFateKind.Returned ? null : NativeWidgets.RefusalColor);
 
             var damage = new List<string>();
-            if (fate.Fate == UnitFateKind.Returned && Hull(outcome, fate.UnitId) is { } hull)
-                damage.Add($"hull {Percent(hull)}");
-            if (fate.Fate != UnitFateKind.Lost && company.Units.FirstOrDefault(u => u.Id == fate.UnitId) is { } unit)
+            if (hull is { } returnedHull)
+                damage.Add($"hull {Percent(returnedHull)}");
+            if (unit != null)
                 damage.AddRange(unit.Sections.Where(s => s.Structure < 1).Select(Section));
             if (damage.Count > 0)
-                NativeWidgets.Label(list, Phrases(damage.Select((phrase, i) => i == 0 ? Formats.Capitalised(phrase) : phrase)) + ".", NativeWidgets.MutedColor);
+                NativeWidgets.Label(lines, Phrases(damage.Select((phrase, i) => i == 0 ? Formats.Capitalised(phrase) : phrase)) + ".", NativeWidgets.MutedColor);
             if (fate.ItemsLost.Count > 0)
-                NativeWidgets.Label(list, $"Lost: {Counted(fate.ItemsLost, items.Name)}.", NativeWidgets.RefusalColor);
+                NativeWidgets.Label(lines, $"Lost: {Counted(fate.ItemsLost, items.Name)}.", NativeWidgets.RefusalColor);
             if (fate.Fate == UnitFateKind.Lost && fate.ItemsKept.Count > 0)
-                NativeWidgets.Label(list, $"Saved to stock: {Counted(fate.ItemsKept, items.Name)}.", NativeWidgets.MutedColor);
+                NativeWidgets.Label(lines, $"Saved to stock: {Counted(fate.ItemsKept, items.Name)}.", NativeWidgets.MutedColor);
             NativeWidgets.Spacer(list, 8f);
         }
     }

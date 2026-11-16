@@ -42,9 +42,10 @@ internal sealed class NativeTile
     private readonly Color _highlight;
     private readonly TMP_Text _badge;
 
-    private NativeTile(GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? selection, Color highlight)
+    private NativeTile(GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? preview, Image? selection, Color highlight)
     {
         GameObject = gameObject;
+        Preview = preview;
         Button = button;
         Caption = caption;
         _badge = badge;
@@ -60,6 +61,9 @@ internal sealed class NativeTile
 
     /// <summary>The caption under the preview.</summary>
     public TMP_Text Caption { get; }
+
+    /// <summary>The image showing the item's preview, filling the card above the caption's strip; null if the card has none.</summary>
+    public Image? Preview { get; }
 
     /// <summary>Shows <paramref name="text" /> (a count, a condition) at the right of the type colour strip, or nothing for null.</summary>
     public NativeTile Badge(string? text)
@@ -159,7 +163,7 @@ internal sealed class NativeTile
             Cover(badge.rectTransform, strip);
         else
             Inset(badge.rectTransform, CaptionHeight, true);
-        var tile = new NativeTile(copy, button, captionText, badge, selection, highlight);
+        var tile = new NativeTile(copy, button, captionText, badge, preview, selection, highlight);
         return tile.Badge(null).Selected(false);
     }
 
