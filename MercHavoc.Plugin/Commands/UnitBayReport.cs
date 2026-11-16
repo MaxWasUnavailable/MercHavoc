@@ -26,7 +26,11 @@ internal static class UnitBayReport
         if (action == "select" && args.Count == 3 && int.TryParse(args[2], out var id))
             UnitBay.Select(id);
         else if (action == "add" && args.Count >= 4)
+        {
+            var selected = company.SelectedUnit;
             company.AddUnit(string.Join(" ", args.Skip(3)), Item(args[2], ContentKind.Vehicle));
+            UnitBay.FollowSelection(selected);
+        }
         else if (action != "")
             throw new CommandException("Usage: merc units [select <id> | add <chassis-guid> <name>]");
 

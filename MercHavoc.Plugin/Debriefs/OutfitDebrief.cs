@@ -95,14 +95,17 @@ internal static class OutfitDebrief
 
     /// <summary>
     ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool), closes the debrief and saves the company.
-    ///     Without debrief rules, it still closes with picks that aren't chassis pieces.
+    ///     A unit assembled into an outfit without units is swapped in. Without debrief rules, it still closes with picks
+    ///     that aren't chassis pieces.
     /// </summary>
     public static Debrief Close(IReadOnlyCollection<int> picks)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        var selected = company.SelectedUnit;
         var debrief = Debriefing.Close(company, picks, Rules?.Salvage, GameContent.Names());
         _logger.Info($"Closed the debrief of contract '{debrief.ContractName}': {Describe(debrief)}");
         ActiveOutfit.Save();
+        UnitBay.FollowSelection(selected);
         return debrief;
     }
 

@@ -8,6 +8,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
@@ -100,11 +101,15 @@ internal static class OutfitMarket
     /// <summary>Sells <paramref name="count" /> of the item <paramref name="item" /> from the outfit's stock.</summary>
     public static LedgerEntry Sell(string item, int count) => Trade(market => market.Sell(Running(), item, count));
 
-    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />.</summary>
+    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, swapped in if it becomes the selected unit.</summary>
     public static UnitInstance BuyUnit(string chassis)
     {
-        var unit = Required().BuyUnit(Running(), chassis);
+        var market = Required();
+        var company = Running();
+        var selected = company.SelectedUnit;
+        var unit = market.BuyUnit(company, chassis);
         _logger.Info($"Outfit '{ActiveOutfit.Name}': bought unit {unit}");
+        UnitBay.FollowSelection(selected);
         return unit;
     }
 
