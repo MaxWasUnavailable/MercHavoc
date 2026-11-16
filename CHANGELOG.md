@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Contracts can add objectives of their own to a mission (`kind` in `contracts.json`): survive, holding out for a time with a countdown on the HUD, and reach, bringing the unit to a marked place on the map. They show on the mission HUD and tac map, complete or fail the mission and count as bonus objectives like the game's own.
 
+### Changed
+
+- In every contract, the enemy units the map places itself (active at load, or in the contract mission's own objects) are removed as the mission loads, before anything spawns, so units of another faction than the contract's target appear only as objective targets; the targets of the contract's objectives stay, with a warning in the log for each one of another faction. `merc-mission enemies` lists the enemy units alive with their position as force, objective target, left or from a map spawner.
+
 ## [0.2.0] - 2026-11-16
 
 ### Added

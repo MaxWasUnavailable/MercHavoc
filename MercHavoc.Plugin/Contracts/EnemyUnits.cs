@@ -18,7 +18,8 @@ internal static class EnemyUnits
     /// <summary>The layer of enemy units and their cores.</summary>
     public const int EnemyLayer = 9;
 
-    /// <summary>The living enemy units in the loaded scenes.</summary>
-    public static IEnumerable<CoreComponent> Living() =>
-        Object.FindObjectsByType<CoreComponent>(FindObjectsSortMode.None).Where(c => !c._onDeathInvoked && c.gameObject.layer == EnemyLayer);
+    /// <summary>The living enemy units in the loaded scenes; with <paramref name="inactive" /> also those on inactive objects.</summary>
+    public static IEnumerable<CoreComponent> Living(bool inactive = false) =>
+        Object.FindObjectsByType<CoreComponent>(inactive ? FindObjectsInactive.Include : FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            .Where(c => !c._onDeathInvoked && c.gameObject.layer == EnemyLayer);
 }

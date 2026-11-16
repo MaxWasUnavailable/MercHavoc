@@ -210,6 +210,9 @@ internal sealed class ContractRun : MonoBehaviour
     /// <summary>The contract whose mission is loading or being played, or null.</summary>
     public static Contract? Contract => _run?.Contract;
 
+    /// <summary>True when <paramref name="scene" /> is the accepted contract's mission scene, loaded for its mission to be played.</summary>
+    public static bool IsLoading(Scene scene) => _run is { Started: false } run && scene.name == run.SceneName;
+
     /// <summary>The running contract's mission handler, or null when none is running or its scene isn't loaded.</summary>
     public static MissionHandler? Handler() => _run?.Handler();
 

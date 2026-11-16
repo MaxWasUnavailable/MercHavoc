@@ -27,15 +27,15 @@ internal sealed class MissionCommand : ICommand
 {
     public string Name => "merc-mission";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop] | enemies [remove [<count>] | clear]";
+    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop] | enemies [remove [<count>]]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
         "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
         "by default) through their essential components, or lists the enemy spawners still bringing in enemies and " +
         "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
-        "enemy units alive as spawned, force, objective target or pre-placed, with remove taking the nearest ones (one by " +
-        "default) and clear the pre-placed ones off the map without their death (merc mode only).";
+        "enemy units alive as force, objective target, left or from a map spawner, with remove taking the nearest ones (one " +
+        "by default) off the map without their death (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -119,14 +119,11 @@ internal sealed class MissionCommand : ICommand
     {
         if (args.Count > 1 && args[1].ToLowerInvariant() == "remove")
         {
-            var removed = PreplacedEnemies.Remove(Nearest(args.Count > 2 && int.TryParse(args[2], out var count) ? count : 1));
+            var removed = MapEnemies.Remove(Nearest(args.Count > 2 && int.TryParse(args[2], out var count) ? count : 1));
             return removed.Count == 0 ? "No enemy units in the scene" : $"Removed {string.Join(", ", removed)}";
         }
 
-        if (args.Count > 1 && args[1].ToLowerInvariant() == "clear")
-            return PreplacedEnemies.RemovePreplaced() is { Count: > 0 } cleared ? $"Removed {string.Join(", ", cleared)}" : "No pre-placed enemy units";
-
-        return PreplacedEnemies.List() is { Count: > 0 } enemies ? $"{enemies.Count} enemy unit(s) alive:\n{string.Join("\n", enemies)}" : "No enemy units alive";
+        return MapEnemies.List() is { Count: > 0 } enemies ? $"{enemies.Count} enemy unit(s) alive:\n{string.Join("\n", enemies)}" : "No enemy units alive";
     }
 
     // The living enemy units nearest the player's unit.
