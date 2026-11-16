@@ -1,5 +1,7 @@
 using System.Globalization;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Core.Text;
 
@@ -37,4 +39,14 @@ public static class Formats
         1 => "tomorrow",
         var days => $"in {Days(days)}"
     };
+
+    /// <summary>
+    ///     "#3 Creaker", or "#3 Creaker - Badger S-1 \"Scrapheap\"" for a unit built as <paramref name="variant" />; a
+    ///     unit named after its variant names it once.
+    /// </summary>
+    public static string UnitTitle(UnitInstance unit, Variant? variant)
+    {
+        var title = $"#{unit.Id} {unit.Name}";
+        return variant == null || unit.Name == variant.Name ? title : $"{title} - {variant.Name}";
+    }
 }

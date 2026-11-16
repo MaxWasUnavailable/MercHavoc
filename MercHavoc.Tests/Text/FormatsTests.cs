@@ -1,6 +1,8 @@
 using FluentAssertions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Tests.Text;
 
@@ -41,4 +43,20 @@ public class FormatsTests
     [TestCase("left arm destroyed", "Left arm destroyed")]
     [TestCase("", "")]
     public void Capitalised_UpperCasesTheFirstLetter(string text, string expected) => Formats.Capitalised(text).Should().Be(expected);
+
+    [Test]
+    public void UnitTitle_OfAPlainUnit_IsItsNumberAndName() =>
+        Formats.UnitTitle(Unit("Creaker"), null).Should().Be("#3 Creaker");
+
+    [Test]
+    public void UnitTitle_OfAVariantUnit_AddsTheDesignationAndNickname() =>
+        Formats.UnitTitle(Unit("Creaker"), Scrapheap).Should().Be("#3 Creaker - Badger S-1 \"Scrapheap\"");
+
+    [Test]
+    public void UnitTitle_OfAUnitNamedAfterItsVariant_NamesTheVariantOnce() =>
+        Formats.UnitTitle(Unit("Badger S-1 \"Scrapheap\""), Scrapheap).Should().Be("#3 Badger S-1 \"Scrapheap\"");
+
+    private static readonly Variant Scrapheap = new("badger-s1", "Badger S-1", "Scrapheap", "chassis", UnitLoadout.Empty, [VariantAvailability.Market]);
+
+    private static UnitInstance Unit(string name) => new(3, name, "chassis", 1, UnitLoadout.Empty, variant: Scrapheap.Id);
 }

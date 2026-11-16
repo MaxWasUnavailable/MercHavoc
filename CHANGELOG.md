@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Force order `assault` in `forces.json`: the enemies go for the nearest standing site of the contract's protect objectives, and close on the player's unit when none stands.
 - A stock variant for every chassis the game ships that had none, 30 in all, each sold on the market and open to starting scenarios, so the variants need no vehicle mods. The debug command `merc variants` checks the shipped variants and starting scenarios against the game's own items alone and lists the vanilla chassis without a variant.
 - A destroyed enemy vehicle leaves its wreck in the salvage pool of a completed contract: pieces of its chassis (`wreckPieces` in `debrief.json`) and each item it was fitted with that survives the item survival chance, except the weapons on its destroyed sections. A wreck that can't be read leaves nothing, and enemy vehicles never take a loot table, whatever their name.
+- The vehicle builder names the unit being fitted after the chassis name: its number and name, and for a unit built as a variant its designation and nickname.
 
 ### Changed
 

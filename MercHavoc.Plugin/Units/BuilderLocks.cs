@@ -1,13 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using ManagerData;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
-using TMPro;
 using UI.VehicleBuilder;
 using UnityEngine;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.Units;
@@ -26,7 +25,8 @@ namespace MercHavoc.Plugin.Units;
 [RequiresMember(typeof(ModuleSlotCardHandler), nameof(ModuleSlotCardHandler._slotId))]
 internal static class BuilderLocks
 {
-    private const string LabelName = "MercHavoc.Locked";
+    private static readonly Dictionary<Transform, LockedCard> Shown = new();
+    private static readonly List<Transform> Destroyed = [];
 
     /// <summary>True if the selected unit has a weapon or support item locked on the slot <paramref name="card" /> stands for.</summary>
     public static bool Locks(EquipmentSlotCardHandler card) => Changes() is { } changes && card._mountType switch
@@ -99,45 +99,35 @@ internal static class BuilderLocks
         return changes.Locked.Modules.Contains(new ModuleFit(group, anchor, slots[slot].Module.UnlockGuid));
     }
 
-    // A card shown as locked has its buttons (the card layout shown and the hidden ones) disabled and a label; one that
-    // was and no longer is gets its buttons back.
+    // A card shown as locked stays so while it is locked and shows the same item card; otherwise it is put back, and
+    // shown as locked afresh if it still is. A card that isn't locked and wasn't costs a lookup.
     private static void Show(Transform card, bool locked)
     {
-        var label = card.Find(LabelName);
-        var wasLocked = label != null && label.gameObject.activeSelf;
-        if (locked || wasLocked)
-            foreach (var button in card.GetComponentsInChildren<Button>(true))
-                button.interactable = !locked;
-
-        if (label != null)
-            label.gameObject.SetActive(locked);
-        else if (locked)
-            CreateLabel(card);
-    }
-
-    private static void CreateLabel(Transform card)
-    {
-        var template = card.GetComponentInChildren<TextMeshProUGUI>(true);
-        var host = new GameObject(LabelName, typeof(RectTransform));
-        host.transform.SetParent(card, false);
-        host.AddComponent<LayoutElement>().ignoreLayout = true;
-        var rect = (RectTransform)host.transform;
-        rect.anchorMin = new Vector2(1, 1);
-        rect.anchorMax = new Vector2(1, 1);
-        rect.pivot = new Vector2(1, 1);
-        rect.anchoredPosition = new Vector2(-4, -2);
-        rect.sizeDelta = new Vector2(80, 16);
-
-        var label = host.AddComponent<TextMeshProUGUI>();
-        if (template != null)
+        if (Shown.TryGetValue(card, out var shown))
         {
-            label.font = template.font;
-            label.fontSize = Math.Min(template.fontSize, 12);
-            label.color = template.color;
+            if (locked && shown.IsCurrent)
+            {
+                shown.Hold();
+                return;
+            }
+
+            shown.Release();
+            Shown.Remove(card);
         }
 
-        label.text = "LOCKED";
-        label.alignment = TextAlignmentOptions.TopRight;
-        label.raycastTarget = false;
+        if (!locked)
+            return;
+        PruneDestroyed();
+        Shown[card] = LockedCard.Lock(card);
+    }
+
+    private static void PruneDestroyed()
+    {
+        Destroyed.Clear();
+        foreach (var card in Shown.Keys)
+            if (card == null)
+                Destroyed.Add(card!);
+        foreach (var card in Destroyed)
+            Shown.Remove(card);
     }
 }
