@@ -74,6 +74,9 @@ internal static class SquadDeployment
     /// <summary>The report of the last mission with lancemates, or null.</summary>
     public static SquadReport? LastReport { get; private set; }
 
+    /// <summary>Forgets the last report, as it belongs to the mission of the outfit that played it.</summary>
+    public static void ClearReport() => LastReport = null;
+
     /// <summary>
     ///     Raised when a lancemate has spawned: the place to attach the unit's own state, such as its section damage, to
     ///     the AI vehicle.

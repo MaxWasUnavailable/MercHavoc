@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A newly founded or loaded outfit no longer shows the squad report of the previous outfit's last mission.
 - Contract forces measure from where the player's unit is rather than where it spawned: enemies placed near the player, drop pods, hunting enemies, the spawn distance and the distance to the extraction follow the unit as it moves.
 
 ## [0.1.0] - 2026-11-16

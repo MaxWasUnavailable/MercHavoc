@@ -6,6 +6,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -45,6 +46,7 @@ internal static class ActiveOutfit
     {
         _slot = slot;
         Company = company;
+        SquadDeployment.ClearReport();
     }
 
     internal static void Stop()
