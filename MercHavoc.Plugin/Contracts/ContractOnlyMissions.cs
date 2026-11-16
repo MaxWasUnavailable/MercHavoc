@@ -107,7 +107,8 @@ internal static class ContractOnlyMissions
         }
     }
 
-    private static bool Replays(Button button)
+    /// <summary>True if <paramref name="button" /> is one of the end screen's replay buttons.</summary>
+    internal static bool Replays(Button button)
     {
         for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
             if (button.onClick.GetPersistentTarget(i) is SceneLoadHandler && button.onClick.GetPersistentMethodName(i) == ReplayMethod)

@@ -10,13 +10,17 @@ namespace MercHavoc.Plugin.UI.Native;
 /// <summary>
 ///     The parts of the main game menu the native widgets are copied from, found in the Engineering tab: its item list
 ///     (<see cref="WorkshopNodeListBuilder" />) and its item card (<see cref="UnlockInformationPanelHandler" />). Each is
-///     found by component type where one marks it, else by its name under a typed parent. Scene parts are only valid
-///     while the scene that holds them is loaded.
+///     found by component type where one marks it, else by its name under a typed parent. Scene parts are kept as
+///     inactive copies that outlast their scene, each in a holder the size of its parent, so the widgets also work in the
+///     scenes loaded after the menu (a mission's end screen) until the templates are resolved again or cleared.
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(UnlockInformationPanelHandler), nameof(UnlockInformationPanelHandler._itemDescriptionText))]
 internal sealed class NativeTemplates
 {
+    private static readonly List<GameObject> Kept = [];
+    private static Transform? _keptRoot;
+
     private NativeTemplates(IReadOnlyDictionary<string, GameObject> parts, GridLayoutGroup tileGrid)
     {
         Button = parts[nameof(Button)];
@@ -33,7 +37,7 @@ internal sealed class NativeTemplates
         TileGrid = tileGrid;
     }
 
-    /// <summary>The templates of the main game menu loaded last, or null when they were not all found.</summary>
+    /// <summary>The templates of the main game menu resolved last, or null when they were not all found or were cleared.</summary>
     public static NativeTemplates? Current { get; private set; }
 
     /// <summary>The item card's Close button (white, 18-point label).</summary>
@@ -72,8 +76,14 @@ internal sealed class NativeTemplates
     /// <summary>The item list's tile grid, for its cell size and spacing.</summary>
     public GridLayoutGroup TileGrid { get; }
 
-    /// <summary>Forgets the templates, whose scene parts go with the scene that held them.</summary>
-    public static void Clear() => Current = null;
+    /// <summary>Forgets the templates and destroys the copies kept of their scene parts.</summary>
+    public static void Clear()
+    {
+        Current = null;
+        foreach (var kept in Kept.Where(k => k != null))
+            Object.Destroy(kept);
+        Kept.Clear();
+    }
 
     /// <summary>
     ///     Finds the templates among <paramref name="transforms" /> (a scene's objects, inactive ones included) and makes
@@ -81,7 +91,7 @@ internal sealed class NativeTemplates
     /// </summary>
     public static IReadOnlyList<string> Resolve(IReadOnlyList<Transform> transforms)
     {
-        Current = null;
+        Clear();
         var list = transforms.Select(t => t.GetComponent<WorkshopNodeListBuilder>()).FirstOrDefault(c => c != null);
         var card = list == null || list.transform.parent == null
             ? null
@@ -115,8 +125,48 @@ internal sealed class NativeTemplates
         if (grid == null)
             missing.Add(nameof(TileGrid));
         if (missing.Count == 0)
-            Current = new NativeTemplates(parts.ToDictionary(p => p.Key, p => p.Value!), grid!);
+            Current = new NativeTemplates(parts.ToDictionary(p => p.Key, p => Keep(p.Value!, p.Key)), KeepGrid(grid!));
         return missing;
+    }
+
+    // A copy of a scene part in an inactive holder that outlasts the scene, so no script of it wakes; the holder has the
+    // size of the part's parent, so the copy's rect stays the part's. Assets (prefabs) are kept as they are.
+    private static GameObject Keep(GameObject part, string name)
+    {
+        if (!part.scene.IsValid())
+            return part;
+
+        var holder = (RectTransform)new GameObject($"MercHavoc.Template {name}", typeof(RectTransform)).transform;
+        holder.SetParent(KeptRoot(), false);
+        holder.sizeDelta = part.transform.parent is RectTransform parent ? parent.rect.size : Vector2.zero;
+        Kept.Add(holder.gameObject);
+        var copy = Object.Instantiate(part, holder, false);
+        copy.name = part.name;
+        return copy;
+    }
+
+    // The tile grid's cell size and spacing, on a grid of its own that outlasts the scene.
+    private static GridLayoutGroup KeepGrid(GridLayoutGroup grid)
+    {
+        var kept = new GameObject("MercHavoc.Template TileGrid", typeof(RectTransform));
+        kept.transform.SetParent(KeptRoot(), false);
+        Kept.Add(kept);
+        var copy = kept.AddComponent<GridLayoutGroup>();
+        copy.cellSize = grid.cellSize;
+        copy.spacing = grid.spacing;
+        return copy;
+    }
+
+    private static Transform KeptRoot()
+    {
+        if (_keptRoot != null)
+            return _keptRoot;
+
+        var root = new GameObject("MercHavoc.NativeTemplates") { hideFlags = HideFlags.HideAndDontSave };
+        root.SetActive(false);
+        Object.DontDestroyOnLoad(root);
+        _keptRoot = root.transform;
+        return _keptRoot;
     }
 
     private static GameObject? Named<T>(Component? root, string name) where T : Component =>

@@ -13,14 +13,16 @@
 Rolls are seeded from the contract id (`SeededRandom.From`), and a debrief resolves once per contract; every roll is made before the company changes. Items on destroyed sections that no debrief rolled (a contract settled by the crash reconciliation) roll when the unit is repaired (`Debriefing.RollItemsAtRisk`); `Company.Repair` refuses while they are at risk (`RepairRefusal.ItemsAtRisk`). A debrief closes without picks even when `debrief.json` failed to load.
 
 ## Core
-- `Debriefs/Debriefing.Resolve(company, record, outcome, rules, chassisName)` / `Close(company, picks, salvageRules, chassisName)`; `DebriefRules` = `LossRules` + `SalvageRules` + `LootTables`, parsed by `DebriefFile` from `debrief.json`.
+- `Debriefs/Debriefing.Resolve(company, record, outcome, rules, chassisName)` / `Close(company, picks, salvageRules, chassisName)`; `Debriefing.Preview(company, record, outcome, losses)` gives the unit fates `Resolve` would apply (the same seeded rolls, in the same order) without changing the company; `DebriefRules` = `LossRules` + `SalvageRules` + `LootTables`, parsed by `DebriefFile` from `debrief.json`.
 - `Debrief` record on `Company.Debrief`: contract, ending, pay, standing change, `UnitFate`s (`Returned`/`Recovered`/`Lost` with items lost and kept), kills, rewards, salvage pool, picks, claimed indexes, assembled units, closed.
 - `RepairQuote.For(unit, RepairRates)` (a `RepairLine` per section and the hull), `Company.Repair(unitId, rates, bay)` → `RepairOutcome`, `RepairJob(UnitId, Start, Completes, Parts)` on the `Timeline`, `LedgerEntryKind.Repair`.
+- `Units/SectionNames.Display(section)`: a section's player-facing name ("left arm" for `arm-left`, "torso turret" for `torso-turret`), for every screen that names sections.
 - `UnitInstance.Wrecked`, `Company.ChassisPieces` (a `Stock` by chassis id), `UnitLoadout.Without(item)`, `LancemateRefusal.Wrecked`.
 - `Company.json` version 7 adds `Wrecked` per unit, `ChassisPieces`, `Repair` jobs with their `Parts`, and `Debrief`; version 6 reads with none of them.
 
 ## Plugin
 - `OutfitContracts.Settle(report, outcome)` resolves the debrief (`OutfitDebrief.Resolve`) before the contract's ledger entry and days, so units lost don't count toward upkeep charged on the way; lost lancemates leave the squad. A contract applied by the crash reconciliation has no debrief.
+- The mission's end screen shows the debrief's facts before the contract settles ([11](11-ui.md), mission end debrief): pay, standing and each deployed unit's fate, damage and items lost, computed from the concluded run with `ContractBook.Preview` and `Debriefing.Preview`, so they are what the settlement then books.
 - A contract can't be accepted while the debrief is open, nor a mission launched with no unit or a wrecked selected unit (`UnitBay.DeployRefusal`). Replays return to base, so the debrief always follows the one mission exit.
 - Hub: the Debrief page (selected once per outfit and open debrief on returning to the main game menu) shows pay and standing, each deployed unit's fate, items lost and kept, damage with a repair button, enemies destroyed, the contract reward and the salvage pool with pick buttons up to the share and "Claim … and close debrief". The Unit Bay shows wrecks, repair quotes with a repair button and chassis pieces; the Timeline lists repair completions. The ended-outfit window lists the last ledger entries under how the outfit ended.
 - Commands: `merc debrief [close [<pick>...]]`, `merc repair <unit-id>`, `merc-mission kill [<count>]`.

@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Native.Hub;
+using UnityEngine;
+
+namespace MercHavoc.Plugin.UI.Native.MissionEnd;
+
+/// <summary>
+///     The contract's debrief on its mission end screen, in two panes that scroll when full. Left: the contract and its
+///     employer, the outcome, each objective as the mission HUD names it (bonus ones marked) with its result, the pay with
+///     the part earned by bonus objectives, the change in standing, and the enemies destroyed. Right: each deployed
+///     unit's fate, then the hull left of a unit that came back, its damaged sections by their player-facing names, and
+///     the items it lost.
+/// </summary>
+internal static class MissionDebrief
+{
+    private const float NameWidth = 300f;
+
+    /// <summary>Builds the debrief into <paramref name="row" />, a row filling the screen's list area.</summary>
+    public static void Build(Transform row, ConcludedRun run, ContractRecord record, IReadOnlyList<UnitFate> fates, Company company)
+    {
+        BuildContract(HubRows.Pane(row, 1f, true), run, record);
+        BuildUnits(HubRows.Pane(row, 1f, true), run.Outcome, fates, company, GameItems.Load());
+    }
+
+    private static void BuildContract(Transform pane, ConcludedRun run, ContractRecord record)
+    {
+        NativeWidgets.Header(pane, $"{record.Name} for {record.EmployerName}");
+        var list = NativeWidgets.ScrollList(pane);
+        NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending)}.", record.Success ? null : NativeWidgets.RefusalColor);
+
+        NativeWidgets.SubHeader(list, "Objectives");
+        foreach (var objective in MissionTemplates.HudObjectives(run.Contract))
+        {
+            var state = run.Objectives.TryGetValue(objective.Id, out var found) ? found : MissionObjective.ObjectiveState.inactive;
+            Line(list, objective.Required ? objective.Label : $"{objective.Label} (bonus)", Result(state), state switch
+            {
+                MissionObjective.ObjectiveState.completed => HubRows.IncomeColor,
+                MissionObjective.ObjectiveState.failed => NativeWidgets.RefusalColor,
+                _ => NativeWidgets.MutedColor
+            });
+        }
+
+        NativeWidgets.SubHeader(list, "Pay");
+        Line(list, "Pay", MercText.Scrip(record.Pay), HubRows.AmountColor(record.Pay));
+        if (run.Contract.Objectives.Any(o => !o.Required))
+            Line(list, "Bonus earned", MercText.Scrip(record.Bonus), HubRows.AmountColor(record.Bonus));
+        Line(list, $"Standing with {record.EmployerName}", MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
+
+        var kills = run.Outcome.Kills;
+        NativeWidgets.SubHeader(list, "Enemies destroyed");
+        NativeWidgets.Label(list, kills.Count == 0 ? "None." : $"{kills.Count}: {Counted(kills, name => name)}.", kills.Count == 0 ? NativeWidgets.MutedColor : null);
+    }
+
+    private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)
+    {
+        NativeWidgets.Header(pane, "Units");
+        var list = NativeWidgets.ScrollList(pane);
+        if (fates.Count == 0)
+            NativeWidgets.Label(list, "No unit report.", NativeWidgets.MutedColor);
+
+        foreach (var fate in fates)
+        {
+            Line(list, $"#{fate.UnitId} {fate.Name}", Capitalised(MercText.Fate(fate.Fate)),
+                fate.Fate == UnitFateKind.Returned ? null : NativeWidgets.RefusalColor);
+
+            var damage = new List<string>();
+            if (fate.Fate == UnitFateKind.Returned && Hull(outcome, fate.UnitId) is { } hull)
+                damage.Add($"hull {Percent(hull)}");
+            if (fate.Fate != UnitFateKind.Lost && company.Units.FirstOrDefault(u => u.Id == fate.UnitId) is { } unit)
+                damage.AddRange(unit.Sections.Where(s => s.Structure < 1).Select(Section));
+            if (damage.Count > 0)
+                NativeWidgets.Label(list, Capitalised(string.Join(", ", damage)) + ".", NativeWidgets.MutedColor);
+            if (fate.ItemsLost.Count > 0)
+                NativeWidgets.Label(list, $"Lost: {Counted(fate.ItemsLost, items.Name)}.", NativeWidgets.RefusalColor);
+            if (fate.Fate == UnitFateKind.Lost && fate.ItemsKept.Count > 0)
+                NativeWidgets.Label(list, $"Saved to stock: {Counted(fate.ItemsKept, items.Name)}.", NativeWidgets.MutedColor);
+            NativeWidgets.Spacer(list, 8f);
+        }
+    }
+
+    private static void Line(Transform list, string name, string value, Color? color) =>
+        HubRows.Line(list, value, color, new HubRows.Cell(name, NameWidth));
+
+    private static string Result(MissionObjective.ObjectiveState state) => state switch
+    {
+        MissionObjective.ObjectiveState.completed => "Done",
+        MissionObjective.ObjectiveState.failed => "Failed",
+        _ => "Not done"
+    };
+
+    // The hull left of the main unit or a lancemate, as a fraction of full, if known.
+    private static double? Hull(MissionOutcome outcome, int unitId) =>
+        unitId == outcome.MainUnitId ? outcome.MainUnitHull : outcome.Lancemates.FirstOrDefault(l => l.UnitId == unitId)?.Health;
+
+    private static string Section(SectionCondition section) =>
+        $"{SectionNames.Display(section.Section)} {(section.Destroyed ? "destroyed" : Percent(section.Structure))}";
+
+    private static string Percent(double fraction) => $"{(int)Math.Floor(fraction * 100 + 1e-9)}%";
+
+    private static string Counted(IEnumerable<string> ids, Func<string, string> name) =>
+        string.Join(", ", ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Count()}x {name(g.Key)}"));
+
+    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+}

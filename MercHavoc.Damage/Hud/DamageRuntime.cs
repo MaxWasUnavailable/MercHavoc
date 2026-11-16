@@ -42,7 +42,7 @@ internal sealed class DamageRuntime : MonoBehaviour
 
     private void OnGUI()
     {
-        if (_paperDoll && SectionDamage.Player is { } player && player.Pooled != null)
+        if (_paperDoll && !SectionDamage.PaperDollHidden && SectionDamage.Player is { } player && player.Pooled != null)
             PaperDoll.Draw(player);
     }
 }

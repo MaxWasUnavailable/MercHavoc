@@ -72,6 +72,9 @@ public static class SectionDamage
     /// <summary>The player's vehicle with sections, or null.</summary>
     public static SectionedVehicle? Player => Vehicles.LastOrDefault(vehicle => vehicle.Role == VehicleRole.Player);
 
+    /// <summary>True while the HUD paper doll is hidden, such as under a screen that covers the mission.</summary>
+    public static bool PaperDollHidden { get; set; }
+
     /// <summary>Raised after sections are attached to a vehicle.</summary>
     public static event Action<SectionedVehicle>? Attached;
 

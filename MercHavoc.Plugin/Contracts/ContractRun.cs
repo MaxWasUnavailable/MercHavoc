@@ -28,7 +28,9 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     The mission is left through <c>SceneLoadManager.OnExitMission</c> in the game's own flow. Any other scene that
 ///     replaces the mission (a direct scene load, or the mission scene reloaded in place) ends the run the same way,
-///     with the bonus objectives counted while it was played.
+///     with the bonus objectives counted while it was played. Once the mission's end screen shows, the run is
+///     concluded (<see cref="Conclude" />): what happens in the scene afterwards (the death screen keeps the game
+///     running at half speed) no longer counts, and the contract settles with what the screen showed.
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler.OnMissionCompleted))]
@@ -61,6 +63,9 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>True while an accepted contract's mission is loading or being played.</summary>
     public static bool Active => _run != null;
+
+    /// <summary>True once the running contract's mission is concluded (<see cref="Conclude" />) and until it is left.</summary>
+    public static bool Concluded => _run?.Concluded != null;
 
     /// <summary>The running contract's remaining time in seconds, or null without a running time limit.</summary>
     public static float? RemainingSeconds => _run is { Deadline: { } deadline, Tracker.Ending: null } ? Math.Max(0, deadline - Time.time) : null;
@@ -125,10 +130,31 @@ internal sealed class ContractRun : MonoBehaviour
         _logger.Info($"Contract '{contract.Name}' ({contract.Id}) launching mission '{mission.name}': {applied.Describe()}");
     }
 
+    /// <summary>
+    ///     Concludes the running contract's mission as its end screen shows: its ending, bonus objectives, kills and the
+    ///     units' outcome are final, and the contract settles with them when the mission is left. Returns them, or null
+    ///     when no contract mission is being played.
+    /// </summary>
+    public static ConcludedRun? Conclude()
+    {
+        if (_run is not { Started: true } run)
+            return null;
+        if (run.Concluded != null)
+            return run.Concluded;
+
+        run.CountBonusObjectives();
+        var squad = SquadDeployment.Current ?? run.Squad;
+        run.Concluded = new ConcludedRun(run.Contract, run.Tracker.Report(run.BonusCompleted), Outcome(run, squad),
+            run.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.First().State));
+        _logger.Info($"Contract '{run.Contract.Name}' concluded: {run.Concluded.Report.Ending}, {run.Concluded.Report.BonusObjectivesCompleted} bonus " +
+                     $"objective(s), {run.Kills.Count} kill(s){(run.MainUnitDestroyed ? ", main unit destroyed" : "")}");
+        return run.Concluded;
+    }
+
     /// <summary>Counts an enemy destroyed in the running contract's mission, by its name, for the salvage.</summary>
     public static void RecordKill(string enemy)
     {
-        if (_run is not { Started: true } run)
+        if (_run is not { Started: true, Concluded: null } run)
             return;
         run.Kills.Add(enemy);
         _logger.Info($"Contract '{run.Contract.Name}': destroyed {enemy} ({run.Kills.Count} so far)");
@@ -188,7 +214,7 @@ internal sealed class ContractRun : MonoBehaviour
     // The main unit counts as destroyed whatever the ending, also on the way out after the objectives are done.
     private static void OnPlayerDeath()
     {
-        if (_run is { Started: true } run && !run.MainUnitDestroyed)
+        if (_run is { Started: true, Concluded: null } run && !run.MainUnitDestroyed)
         {
             run.MainUnitDestroyed = true;
             _logger.Info($"Contract '{run.Contract.Name}': the main unit was destroyed");
@@ -199,7 +225,7 @@ internal sealed class ContractRun : MonoBehaviour
 
     private static void Record(ContractEnding ending)
     {
-        if (_run is not { Started: true } run || run.Tracker.Ending != null)
+        if (_run is not { Started: true, Concluded: null } run || run.Tracker.Ending != null)
             return;
         run.Tracker.Record(ending);
         _logger.Info($"Contract '{run.Contract.Name}' mission ended: {ending}");
@@ -235,9 +261,7 @@ internal sealed class ContractRun : MonoBehaviour
         _logger.Info($"Restored mission '{run.Mission.name}' after contract '{run.Contract.Name}': {why}");
         try
         {
-            OutfitContracts.Settle(run.Tracker.Report(run.BonusCompleted),
-                new MissionOutcome(run.MainUnitId, run.MainUnitDestroyed, run.Squad?.Lancemates ?? [], run.Kills, run.Contract.SalvageSharePercent,
-                    UnitHull.MainUnitHull(run.MainUnitId)));
+            OutfitContracts.Settle(run.Concluded?.Report ?? run.Tracker.Report(run.BonusCompleted), run.Concluded?.Outcome ?? Outcome(run, run.Squad));
         }
         catch (Exception e)
         {
@@ -245,9 +269,13 @@ internal sealed class ContractRun : MonoBehaviour
         }
     }
 
+    private static MissionOutcome Outcome(Run run, SquadReport? squad) =>
+        new(run.MainUnitId, run.MainUnitDestroyed, squad?.Lancemates ?? [], run.Kills.ToList(), run.Contract.SalvageSharePercent,
+            UnitHull.MainUnitHull(run.MainUnitId));
+
     private void Update()
     {
-        if (_run is not { Started: true } run)
+        if (_run is not { Started: true, Concluded: null } run)
             return;
 
         run.CountBonusObjectives();
@@ -268,7 +296,7 @@ internal sealed class ContractRun : MonoBehaviour
 
     private void OnGUI()
     {
-        if (_run is not { Started: true } run)
+        if (_run is not { Started: true, Concluded: null } run)
             return;
 
         var remaining = RemainingSeconds;
@@ -292,6 +320,7 @@ internal sealed class ContractRun : MonoBehaviour
         public MissionTracker Tracker { get; } = new();
         public bool Started { get; set; }
         public float? Deadline { get; set; }
+        public ConcludedRun? Concluded { get; set; }
 
         // The contract's bonus objectives completed so far, kept for when the scene is gone before the run ends.
         public int BonusCompleted { get; private set; }

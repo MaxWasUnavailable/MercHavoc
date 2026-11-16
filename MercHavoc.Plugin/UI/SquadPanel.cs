@@ -15,7 +15,7 @@ namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     The in-mission order panel of the squad, on the right edge of the screen while lancemates are deployed in merc
-///     mode and the game isn't paused: each lancemate with its order, health and armor, or that it was destroyed; a
+///     mode, the game isn't paused and the mission hasn't ended for the player (the lancemates stand down then): each lancemate with its order, health and armor, or that it was destroyed; a
 ///     button per lancemate to address orders to it alone (or to all again), and follow / engage / hold buttons. Keys
 ///     (config <c>[Squad]</c>, defaults Z, X, C and V to address the next lancemate) give the same orders; the game binds
 ///     none of them. The player's weapons don't fire while the mouse pointer is over the panel, or while a press that
@@ -62,8 +62,8 @@ internal sealed class SquadPanel : MonoBehaviour
         panel._next = config.Bind("Squad", "AddressNextKey", new KeyboardShortcut(KeyCode.V), "Addresses orders to the next lancemate, after the last one to all.");
     }
 
-    // Lancemates take orders while deployed in merc mode and the game runs (a paused game is in a menu).
-    private static bool Active => MercMode.State.IsActive && Time.timeScale > 0f && SquadDeployment.Deployed.Any();
+    // Lancemates take orders while deployed in merc mode, the game runs (a paused game is in a menu) and they haven't stood down.
+    private static bool Active => MercMode.State.IsActive && Time.timeScale > 0f && SquadDeployment.Deployed.Any(d => !d.Ally.IsStoodDown);
 
     /// <summary>
     ///     True while the mouse pointer is over the panel, or the left button was pressed there and is still held: the

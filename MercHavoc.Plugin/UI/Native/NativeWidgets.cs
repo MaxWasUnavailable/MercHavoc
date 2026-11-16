@@ -13,7 +13,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     <see cref="NativeClone" />, in the game's font, colours and button sounds, laid out by the kit's own
 ///     <see cref="Column" />, <see cref="Row" />, <see cref="ScrollList" /> and <see cref="TileGrid" /> containers.
 ///     Widgets take their height from the part they copy and the width their container gives them; adjust either
-///     through <see cref="Layout" />. Only usable in the main game menu while <see cref="MenuTabs.IsInstalled" />.
+///     through <see cref="Layout" />. Usable once the main game menu has resolved the templates in merc mode, there and in
+///     the scenes loaded after it (a mission's end screen).
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
@@ -33,7 +34,7 @@ internal static class NativeWidgets
     public static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
 
     private static NativeTemplates Templates =>
-        NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available in the main game menu while the native menu tabs are installed.");
+        NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available once the native menu tabs were installed.");
 
     /// <summary>
     ///     A container that stacks its children top to bottom at their preferred heights, each as wide as it is, or, without

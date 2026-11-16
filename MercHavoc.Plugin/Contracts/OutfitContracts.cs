@@ -202,6 +202,13 @@ internal static class OutfitContracts
         ActiveOutfit.Save();
     }
 
+    /// <summary>The record <see cref="Settle" /> would book for the accepted contract by <paramref name="report" /> today; nothing changes.</summary>
+    internal static ContractRecord Preview(MissionReport report)
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        return Load(company).Preview(report, company.Date);
+    }
+
     private static void LogDays(CalendarAdvance days)
     {
         _logger.Info($"Outfit '{ActiveOutfit.Name}': days {days.From.Day} to {days.To.Day}");

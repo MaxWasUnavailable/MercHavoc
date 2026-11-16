@@ -54,6 +54,22 @@ internal static class SquadDeployment
     public static IEnumerable<(int UnitId, AlliedUnit Ally)> Deployed =>
         Lancemates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
 
+    /// <summary>
+    ///     How the lancemates deployed in the current mission stand now, as the report would give it when the mission is
+    ///     left; null without lancemates deployed.
+    /// </summary>
+    public static SquadReport? Current
+    {
+        get
+        {
+            if (Lancemates.Count == 0)
+                return null;
+            foreach (var lancemate in Lancemates)
+                lancemate.Record();
+            return new SquadReport(Lancemates.Select(l => l.Outcome).ToList());
+        }
+    }
+
     /// <summary>The report of the last mission with lancemates, or null.</summary>
     public static SquadReport? LastReport { get; private set; }
 

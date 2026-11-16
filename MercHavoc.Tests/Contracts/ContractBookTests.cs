@@ -88,6 +88,22 @@ public class ContractBookTests
         company.Date.Should().Be(new CalendarDate(4));
     }
 
+    [TestCase(ContractEnding.Completed)]
+    [TestCase(ContractEnding.ObjectiveFailed)]
+    [TestCase(ContractEnding.Withdrawn)]
+    public void Preview_IsTheRecordTheSettlementBooks_WithoutSettling(ContractEnding ending)
+    {
+        var book = BookWithAccepted(ContractFixtures.Contract());
+        var report = new MissionReport(ending, 1);
+
+        var preview = book.Preview(report, CalendarDate.First);
+
+        book.Accepted.Should().NotBeNull();
+        book.History.Should().BeEmpty();
+        book.StandingWith("militia").Should().Be(0);
+        book.Settle(report, CalendarDate.First).Should().Be(preview);
+    }
+
     [Test]
     public void ApplyLastTo_CompletesJobsDueDuringTheContract()
     {

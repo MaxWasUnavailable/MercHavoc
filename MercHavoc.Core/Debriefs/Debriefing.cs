@@ -38,20 +38,7 @@ public static class Debriefing
         company.RequireRunning();
 
         var random = SeededRandom.From(record.ContractId);
-        var losses = rules.Losses;
-        var recoveryChance = record.Success ? losses.RecoveryChanceCompleted : losses.RecoveryChanceFailed;
-
-        var deployed = new List<(int UnitId, bool Totaled, double? Hull)>();
-        if (outcome.MainUnitId is { } main)
-            deployed.Add((main, outcome.MainUnitDestroyed || record.Ending == ContractEnding.UnitLost, outcome.MainUnitHull));
-        deployed.AddRange(outcome.Lancemates.Select(l => (l.UnitId, l.Destroyed, (double?)l.Health)));
-
-        var rolls = new List<UnitRoll>();
-        foreach (var (unitId, totaled, hull) in deployed)
-            if (company.Units.FirstOrDefault(u => u.Id == unitId) is { } unit && rolls.All(r => r.Unit != unit))
-                rolls.Add(totaled ? RollTotaled(unit, recoveryChance, losses, random) : RollSections(unit, losses, random) with { Hull = hull });
-        foreach (var unit in company.Units.Where(u => rolls.All(r => r.Unit != u) && HasItemsAtRisk(u)).ToList())
-            rolls.Add(RollSections(unit, losses, random));
+        var rolls = RollUnits(company, record, outcome, rules.Losses, random);
 
         var rewards = new List<Salvage>();
         var pool = new List<Salvage>();
@@ -71,6 +58,13 @@ public static class Debriefing
         company.Debrief = debrief;
         return debrief;
     }
+
+    /// <summary>
+    ///     What <see cref="Resolve" /> would make of the units of <paramref name="company" /> for <paramref name="record" />:
+    ///     the deployed units first, then any other unit with items at risk. The company doesn't change.
+    /// </summary>
+    public static IReadOnlyList<UnitFate> Preview(Company company, ContractRecord record, MissionOutcome outcome, LossRules losses) =>
+        RollUnits(company, record, outcome, losses, SeededRandom.From(record.ContractId)).Select(roll => roll.Fate).ToList();
 
     /// <summary>
     ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool) and closes the company's debrief. Units
@@ -111,6 +105,24 @@ public static class Debriefing
         var unit = company.Unit(unitId);
         var fate = RollSections(unit, losses, SeededRandom.From($"unit {unitId} on day {company.Date.Day}")).Apply(company);
         return fate.ItemsLost;
+    }
+
+    // The rolls for each deployed unit, then for every other unit with items at risk; the first rolls of a debrief.
+    private static List<UnitRoll> RollUnits(Company company, ContractRecord record, MissionOutcome outcome, LossRules losses, SeededRandom random)
+    {
+        var recoveryChance = record.Success ? losses.RecoveryChanceCompleted : losses.RecoveryChanceFailed;
+        var deployed = new List<(int UnitId, bool Totaled, double? Hull)>();
+        if (outcome.MainUnitId is { } main)
+            deployed.Add((main, outcome.MainUnitDestroyed || record.Ending == ContractEnding.UnitLost, outcome.MainUnitHull));
+        deployed.AddRange(outcome.Lancemates.Select(l => (l.UnitId, l.Destroyed, (double?)l.Health)));
+
+        var rolls = new List<UnitRoll>();
+        foreach (var (unitId, totaled, hull) in deployed)
+            if (company.Units.FirstOrDefault(u => u.Id == unitId) is { } unit && rolls.All(r => r.Unit != unit))
+                rolls.Add(totaled ? RollTotaled(unit, recoveryChance, losses, random) : RollSections(unit, losses, random) with { Hull = hull });
+        foreach (var unit in company.Units.Where(u => rolls.All(r => r.Unit != u) && HasItemsAtRisk(u)).ToList())
+            rolls.Add(RollSections(unit, losses, random));
+        return rolls;
     }
 
     private static UnitRoll RollTotaled(UnitInstance unit, double recoveryChance, LossRules losses, SeededRandom random)
@@ -156,29 +168,31 @@ public static class Debriefing
 
     // What the rolls decided for one unit, applied to the company only once every roll is made. Hull is the health a
     // unit that came back had left, if known.
-    private sealed record UnitRoll(UnitInstance Unit, UnitFateKind Fate, List<(string Item, int? Mount)> Lost, List<string> Kept, double WreckCondition)
+    private sealed record UnitRoll(UnitInstance Unit, UnitFateKind Kind, List<(string Item, int? Mount)> Lost, List<string> Kept, double WreckCondition)
     {
         public double? Hull { get; init; }
 
+        public UnitFate Fate => new(Unit.Id, Unit.Name, Kind, Lost.Select(item => item.Item).ToList(), Kept);
+
         public UnitFate Apply(Company company)
         {
-            var lost = Lost.Select(item => item.Item).ToList();
-            if (Fate == UnitFateKind.Lost)
+            var fate = Fate;
+            if (Kind == UnitFateKind.Lost)
             {
                 company.LoseUnit(Unit.Id);
                 foreach (var item in Kept)
                     company.Stock.Add(item, 1);
-                return new UnitFate(Unit.Id, Unit.Name, Fate, lost, Kept);
+                return fate;
             }
 
             foreach (var (item, mount) in Lost)
                 Unit.Loadout = Unit.Loadout.Without(item, mount);
             Unit.Sections = Unit.Sections.Select(s => s.Items.Count == 0 ? s : s.Rolled()).ToList();
-            if (Fate == UnitFateKind.Recovered)
+            if (Kind == UnitFateKind.Recovered)
                 company.Wreck(Unit.Id, WreckCondition);
             else if (Hull is { } hull)
                 company.RecordHull(Unit.Id, hull);
-            return new UnitFate(Unit.Id, Unit.Name, Fate, lost, Kept);
+            return fate;
         }
     }
 }

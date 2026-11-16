@@ -5,9 +5,11 @@ using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Debriefs;
 
@@ -212,5 +214,21 @@ public class DebriefingTests
         Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4), Rules(), Names);
 
         Debriefing.Close(company, [], null, Names).Closed.Should().BeTrue();
+    }
+
+    [TestCase(ContractEnding.Completed, false)]
+    [TestCase(ContractEnding.UnitLost, true)]
+    public void Preview_GivesTheUnitFatesTheResolveThenApplies_WithoutChangingTheCompany(ContractEnding ending, bool lancemateDestroyed)
+    {
+        var company = Company.Found(Scenario);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun], [0])]);
+        var rules = Rules(recovery: 0.5, itemSurvival: 0.5, sectionItemSurvival: 0.5);
+        var outcome = Outcome(lancemateDestroyed, kills: 2, mainHull: 0.4);
+        var before = JsonConvert.SerializeObject(CompanyDocument.From(company));
+
+        var fates = Debriefing.Preview(company, Record(ending), outcome, rules.Losses);
+
+        JsonConvert.SerializeObject(CompanyDocument.From(company)).Should().Be(before);
+        fates.Should().BeEquivalentTo(Debriefing.Resolve(company, Record(ending), outcome, rules, Names).Units, o => o.WithStrictOrdering());
     }
 }

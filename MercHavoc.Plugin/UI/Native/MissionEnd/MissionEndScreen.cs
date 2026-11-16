@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
+using MercHavoc.Damage;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.Debriefs;
+using MercHavoc.Plugin.GameMode;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.UI.Native.MissionEnd;
+
+/// <summary>
+///     The game's mission end screen (<see cref="RewardPanelHandler" />) as the contract's debrief in merc mode. When the
+///     screen shows for a contract's mission, the run is concluded (<see cref="ContractRun.Conclude" />) and what it
+///     settles with is shown in place of the vanilla Rewards list (<see cref="MissionDebrief" />): the pay and standing
+///     the book would settle (<see cref="ContractBook.Preview" />) and the units' fates the debrief would resolve
+///     (<see cref="Debriefing.Preview" />), by the same rules. The banner names the contract's outcome, the replay button
+///     is hidden so "Return to Base" is the one way out, and the HUD overlays over the screen (the paper doll, the squad
+///     panel, which hides once the lancemates stand down, and the game's "Health Critical" banner) are hidden. Without
+///     a contract running, in vanilla play or merc mode, the screen stays the game's.
+/// </summary>
+/// <remarks>
+///     The widgets come from the templates the main game menu resolved (<see cref="NativeTemplates" />); without them,
+///     or when building throws, it is logged and the vanilla screen stays, with the run concluded all the same.
+/// </remarks>
+[Feature(FeatureName)]
+[RequiresMember(typeof(RewardPanelHandler), nameof(RewardPanelHandler._titleText))]
+[RequiresMember(typeof(HudHealthBarHandler), nameof(HudHealthBarHandler._criticalIndicator))]
+internal static class MissionEndScreen
+{
+    /// <summary>The self-check feature of the mission end debrief.</summary>
+    internal const string FeatureName = "Mission end debrief";
+
+    private const string RootName = "MercHavoc.MissionEnd";
+    private const float Padding = 16f;
+
+    private static ILogger _logger = null!;
+    private static string _status = "not shown";
+
+    /// <summary>True while a contract's mission end screen is the debrief: in merc mode, while a contract's mission runs.</summary>
+    public static bool Applies => MercMode.State.IsActive && ContractRun.Active && Features.IsEnabled(typeof(MissionEndScreen));
+
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        DebugState.Register("mission-end", () => _status);
+        if (!Features.IsEnabled(typeof(MissionEndScreen)))
+        {
+            _status = "disabled";
+            logger.Warn($"Feature '{FeatureName}' is unavailable; a contract's mission ends on the game's Rewards screen and settles as it is left");
+            return;
+        }
+
+        SceneManager.sceneLoaded += (_, mode) =>
+        {
+            if (mode != LoadSceneMode.Single)
+                return;
+            _status = "not shown";
+            SectionDamage.PaperDollHidden = false;
+        };
+    }
+
+    /// <summary>Concludes the contract's run and turns the end screen <paramref name="panel" />, just shown, into its debrief.</summary>
+    internal static void Show(RewardPanelHandler panel)
+    {
+        var run = ContractRun.Conclude();
+        if (run == null)
+            return;
+
+        HideOverlays();
+        try
+        {
+            if (NativeTemplates.Current == null)
+                throw new InvalidOperationException("the native menu templates were not resolved in the main game menu");
+            var record = OutfitContracts.Preview(run.Report);
+            var fates = Fates(run, record);
+            Build(panel, run, record, fates);
+            _status = $"shown for '{record.Name}': {record.Ending}, pay {record.Pay} (bonus {record.Bonus}), standing {record.StandingChange:+0;-0;0}; " +
+                      $"units [{string.Join("; ", fates.Select(f => $"#{f.UnitId} {f.Fate}"))}]";
+            _logger.Info($"Mission end debrief {_status}");
+        }
+        catch (Exception e)
+        {
+            _status = $"failed: {e.Message}";
+            _logger.Error("Could not show the contract's debrief on the mission end screen; it shows the game's Rewards", e);
+            Restore(panel);
+        }
+    }
+
+    // The fates of the deployed units, as the settlement's debrief would resolve them; none without debrief rules, as then
+    // the contract settles without a debrief.
+    private static IReadOnlyList<UnitFate> Fates(ConcludedRun run, ContractRecord record)
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        if (OutfitDebrief.Rules is not { } rules)
+            return [];
+        var deployed = run.Outcome.Lancemates.Select(l => l.UnitId).Append(run.Outcome.MainUnitId ?? -1).ToHashSet();
+        return Debriefing.Preview(company, record, run.Outcome, rules.Losses).Where(f => deployed.Contains(f.UnitId)).ToList();
+    }
+
+    private static void Build(RewardPanelHandler panel, ConcludedRun run, ContractRecord record, IReadOnlyList<UnitFate> fates)
+    {
+        var rewards = panel.ContentList == null ? null : panel.ContentList.parent;
+        var area = rewards == null ? null : rewards.parent;
+        if (area == null)
+            throw new InvalidOperationException("the end screen has no rewards list");
+
+        var root = NativeWidgets.Row(area, 32f);
+        root.name = RootName;
+        root.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset((int)Padding, (int)Padding, (int)Padding, (int)Padding);
+        MissionDebrief.Build(root, run, record, fates, ActiveOutfit.Company!);
+
+        rewards!.gameObject.SetActive(false);
+        HideColumnLines(area.parent);
+        if (panel._titleText != null)
+            NativeWidgets.Relabel(panel._titleText, Banner(record.Ending));
+        HideReplayButtons(panel);
+    }
+
+    private static string Banner(ContractEnding ending) => ending switch
+    {
+        ContractEnding.Completed => "Contract Completed",
+        ContractEnding.Withdrawn => "Contract Withdrawn",
+        _ => "Contract Failed"
+    };
+
+    // The panel background's lines mark the vanilla list's resource columns; the debrief has none.
+    private static void HideColumnLines(Transform? panel)
+    {
+        var background = panel == null ? null : panel.Find("Background");
+        if (background == null)
+            return;
+        foreach (Transform line in background)
+            if (line.name.StartsWith("Line", StringComparison.Ordinal) && line.childCount == 0)
+                line.gameObject.SetActive(false);
+    }
+
+    // The replay buttons return to base in merc mode (see ContractOnlyMissions), beside the screen's own Return to Base.
+    private static void HideReplayButtons(RewardPanelHandler panel)
+    {
+        var buttons = panel.GetComponentsInChildren<Button>(true);
+        foreach (var replay in buttons.Where(ContractOnlyMissions.Replays))
+            replay.gameObject.SetActive(false);
+        var shown = buttons.Count(b => b.gameObject.activeInHierarchy);
+        if (shown != 1)
+            _logger.Warn($"The mission end screen shows {shown} buttons; expected only Return to Base");
+    }
+
+    // Puts the vanilla list back when the debrief couldn't be built.
+    private static void Restore(RewardPanelHandler panel)
+    {
+        try
+        {
+            var rewards = panel.ContentList == null ? null : panel.ContentList.parent;
+            if (rewards != null)
+                rewards.gameObject.SetActive(true);
+            var root = rewards == null || rewards.parent == null ? null : rewards.parent.Find(RootName);
+            if (root != null)
+                Object.Destroy(root.gameObject);
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not restore the mission end screen's Rewards list", e);
+        }
+    }
+
+    // The overlays drawn over the end screen: the section paper doll and the game's "Health Critical" banner, which the
+    // health bar would show again every frame; the bar no longer changes once the mission is over.
+    private static void HideOverlays()
+    {
+        SectionDamage.PaperDollHidden = true;
+        try
+        {
+            foreach (var bar in Object.FindObjectsByType<HudHealthBarHandler>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (bar._criticalIndicator == null)
+                    continue;
+                bar.enabled = false;
+                bar._criticalIndicator.SetActive(false);
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not hide the Health Critical banner on the mission end screen", e);
+        }
+    }
+}

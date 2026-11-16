@@ -9,6 +9,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage;
 using MercHavoc.Damage.Core;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
 using UnityEngine;
@@ -110,7 +111,8 @@ internal static class UnitSections
 
     private static void Record(SectionedVehicle vehicle, WeaponSection section)
     {
-        if (!Fielded.TryGetValue(vehicle, out var fielded) || fielded.Company != ActiveOutfit.Company)
+        // Once a contract's mission is concluded, its units' damage is what its end screen showed.
+        if (!Fielded.TryGetValue(vehicle, out var fielded) || fielded.Company != ActiveOutfit.Company || ContractRun.Concluded)
             return;
 
         var damaged = vehicle.Snapshot()

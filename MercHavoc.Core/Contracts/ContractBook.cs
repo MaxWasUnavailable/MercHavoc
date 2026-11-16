@@ -117,6 +117,22 @@ public sealed class ContractBook
     /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
     public ContractRecord Settle(MissionReport report, CalendarDate today)
     {
+        var record = Preview(report, today);
+        _standing[record.EmployerId] = StandingWith(record.EmployerId) + record.StandingChange;
+        _history.Add(record);
+        Accepted = null;
+        _board.Clear();
+        Seed = unchecked((long)new SeededRandom(Seed).NextULong());
+        return record;
+    }
+
+    /// <summary>
+    ///     The record <see cref="Settle" /> would book for the accepted contract by <paramref name="report" />: its pay,
+    ///     the bonus part of it and the change in standing. The book doesn't change.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
+    public ContractRecord Preview(MissionReport report, CalendarDate today)
+    {
         var contract = Accepted ?? throw new InvalidOperationException("No contract is accepted");
 
         var success = report.Ending == ContractEnding.Completed;
@@ -124,15 +140,8 @@ public sealed class ContractBook
         var bonus = success ? contract.BonusPerObjective * bonuses : 0;
         var pay = success ? contract.Pay + bonus : 0;
         var standingChange = success ? contract.StandingGain : -contract.StandingLoss;
-        _standing[contract.EmployerId] = StandingWith(contract.EmployerId) + standingChange;
-
-        var record = new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,
+        return new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,
             standingChange, contract.Days, today, bonus);
-        _history.Add(record);
-        Accepted = null;
-        _board.Clear();
-        Seed = unchecked((long)new SeededRandom(Seed).NextULong());
-        return record;
     }
 
     /// <summary>

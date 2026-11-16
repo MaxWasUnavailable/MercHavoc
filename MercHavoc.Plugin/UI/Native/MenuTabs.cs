@@ -154,9 +154,9 @@ internal static class MenuTabs
         if (mode != LoadSceneMode.Single)
             return;
 
+        // The templates outlast the menu, for the widgets of later scenes; installing resolves them anew.
         _toggles = null;
         Roots.Clear();
-        NativeTemplates.Clear();
         _status = "not installed";
         if (scene.name != SessionFlow.HubScene || !MercMode.State.IsActive)
             return;
