@@ -55,7 +55,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._exitObject))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
-internal sealed class ForceDirector : MonoBehaviour
+internal sealed partial class ForceDirector : MonoBehaviour
 {
     /// <summary>The self-check feature of contract forces.</summary>
     public const string FeatureName = "Contract forces";
@@ -135,7 +135,7 @@ internal sealed class ForceDirector : MonoBehaviour
         return field.Roster.Field(spawn).Sum(field.SpawnCopy);
     }
 
-    /// <summary>What still brings in the force's enemies: its start while it isn't fielded yet, and copies that can still respawn.</summary>
+    /// <summary>What still brings in the force's enemies: its start while it isn't fielded yet, copies that can still respawn and armed reinforcements.</summary>
     public static IReadOnlyList<string> Ongoing()
     {
         if (_field?.PlanInScene() is not { Mode: not ForceMode.MapSpawning })
@@ -143,7 +143,7 @@ internal sealed class ForceDirector : MonoBehaviour
         if (!_field.Started)
             return [$"force '{_field.Force.Id}' start"];
         return _field.Roster.Alive.Where(c => c.CanRespawn).Concat(_field.Roster.Pending.Select(p => p.Copy))
-            .Select(c => $"force respawn '{c.Spawn.Lance}' #{c.Id}").ToList();
+            .Select(c => $"force respawn '{c.Spawn.Lance}' #{c.Id}").Concat(_field.ArmedReinforcements()).ToList();
     }
 
     /// <summary>The running contract's force in the field, for testing.</summary>
@@ -186,6 +186,7 @@ internal sealed class ForceDirector : MonoBehaviour
                 return;
             }
 
+            _field.Reinforce();
             if (Time.time < _nextCheck)
                 return;
             _nextCheck = Time.time + CheckInterval;
@@ -199,7 +200,7 @@ internal sealed class ForceDirector : MonoBehaviour
         }
     }
 
-    private sealed class Field(Contract contract, ContractForce force, string scene)
+    private sealed partial class Field(Contract contract, ContractForce force, string scene)
     {
         private readonly Dictionary<int, List<GameObject>> _groups = new();
         private readonly Dictionary<int, int> _load = new();
@@ -262,6 +263,7 @@ internal sealed class ForceDirector : MonoBehaviour
             var groups = copies.Sum(SpawnCopy);
             _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} lance(s), {groups} group(s); {TargetStatus()}");
             CheckStartTargets();
+            StartSchedule(contract);
         }
 
         public void CheckCopies()
@@ -296,6 +298,7 @@ internal sealed class ForceDirector : MonoBehaviour
 
             _groups[copy.Id] = spawned;
             TrackTargets(copy, spawned);
+            CopySpawned(spawned, site!);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
             _logger.Info($"Force '{Force.Id}': spawned lance '{copy.Spawn.Lance}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
@@ -344,6 +347,7 @@ internal sealed class ForceDirector : MonoBehaviour
             lines.AddRange(Roster.Alive.Select(c =>
                 $"  #{c.Id} '{c.Spawn.Lance}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Lance}' respawns at {p.At:0}s"));
+            lines.AddRange(ScheduleStatus());
             return string.Join("\n", lines);
         }
 
@@ -405,7 +409,7 @@ internal sealed class ForceDirector : MonoBehaviour
             var sectors = command == null ? [] : command._sectors.Where(s => s != null).ToList();
             var sectorSites = sectors.SelectMany(s => s._sectorSpawnPoints.Where(p => p != null).Select(p => new Site(p, s, s.GetInstanceID(), $"sector '{s.name}'"))).ToList();
             var waveSites = Object.FindObjectsByType<WaveSpawnArea>(FindObjectsSortMode.None)
-                .SelectMany(a => a._spawnPoints.Where(p => p != null).Select(p => new Site(p, WaveSector(a, p, sectors), a.GetInstanceID(), $"wave area '{a.name}'")))
+                .SelectMany(a => a._spawnPoints.Where(p => p != null).Select(p => new Site(p, WaveSector(a, p, sectors), a.GetInstanceID(), $"wave area '{a.name}'", a)))
                 .ToList();
 
             var player = Player();
@@ -477,8 +481,9 @@ internal sealed class ForceDirector : MonoBehaviour
     }
 
     // A spawn point, the sector its groups join, its sector's or wave area's key for spreading, and its name for the log.
-    private sealed class Site(SectorSpawnPoint point, AICommandSector? sector, int key, string name)
+    private sealed class Site(SectorSpawnPoint point, AICommandSector? sector, int key, string name, WaveSpawnArea? area = null)
     {
+        public WaveSpawnArea? Area { get; } = area;
         public SectorSpawnPoint Point { get; } = point;
         public AICommandSector? Sector { get; } = sector;
         public int Key { get; } = key;

@@ -46,6 +46,7 @@ internal sealed class MenuStyle
             padding = new RectOffset(), margin = new RectOffset()
         };
         HudLine = new GUIStyle(Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
+        HudNotice = new GUIStyle(HudLine) { normal = { textColor = AccentColor } };
     }
 
     public GUIStyle Label { get; }
@@ -79,6 +80,9 @@ internal sealed class MenuStyle
 
     /// <summary>A centred single line over the mission HUD, such as the running contract.</summary>
     public GUIStyle HudLine { get; }
+
+    /// <summary>A centred notice line over the mission HUD, in the accent colour.</summary>
+    public GUIStyle HudNotice { get; }
 
     /// <summary>
     ///     Scales the GUI to the reference screen and returns the styles with the reference screen's width. Call at the

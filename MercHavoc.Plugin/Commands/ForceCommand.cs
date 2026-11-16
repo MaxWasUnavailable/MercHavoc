@@ -21,14 +21,16 @@ internal sealed class ForceCommand : ICommand
 {
     private const string AttachUsage = "attach <n> <force> | attach <n> lance|group <lance or unit group> [count] [respawn <times|forever> [delay]]";
 
+    private const string ReinforceUsage = "reinforce <n> <lance> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]";
+
     public string Name => "force";
 
-    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] | kill [units] | {AttachUsage} | detach <n>";
+    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] | kill [units] | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's unit groups against the loaded scene, fields copies " +
         "of a lance through the force director, destroys the force's units (all, or a number) through their essential " +
-        "components, or gives a board contract a force (merc mode only).";
+        "components, gives a board contract a force or adds a reinforcement to it (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -49,6 +51,8 @@ internal sealed class ForceCommand : ICommand
                     return Kill(args.Count > 1 ? Number(args[1]) : int.MaxValue);
                 case "attach":
                     return Attach(args);
+                case "reinforce":
+                    return Reinforce(args);
                 case "detach":
                     var detached = OutfitContracts.AttachForce(Index(args), null);
                     return $"Contract '{detached.Name}' fields the map's own spawning";
@@ -110,6 +114,53 @@ internal sealed class ForceCommand : ICommand
         var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x '{s.Lance}'{(s.Target ? " (target)" : "")}{(s.Respawn is { } r ? $" respawn {r.Times?.ToString() ?? "forever"} after {r.DelaySeconds:0.#}s" : "")}"));
         return $"Contract '{attached.Name}' ({attached.Map}) fields force '{force.Id}': start {(start == "" ? "none" : start)}, " +
                $"{force.Reinforcements.Count} reinforcement(s), finite {force.IsFinite}";
+    }
+
+    // force reinforce <n> <lance> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]: adds a reinforcement to
+    // the board contract's force, or gives it a force of just that reinforcement.
+    private static string Reinforce(IReadOnlyList<string> args)
+    {
+        if (args.Count < 4)
+            throw new CommandException($"Usage: force {ReinforceUsage}");
+        var index = Index(args);
+        var contract = OutfitContracts.Board().ElementAtOrDefault(index) ?? throw new CommandException("No such contract on the board");
+        var lance = Lance(args[2]);
+        var when = Trigger(args[3]);
+        int? times = args.Count > 4 ? args[4].ToLowerInvariant() == "forever" ? null : Number(args[4]) : 1;
+        if (times != 1 && !when.Repeats)
+            throw new CommandException($"{when.Kind} can happen only once, so times must be 1");
+        var delay = args.Count > 5 ? Number(args[5]) : 0;
+        var at = args.Count > 6 ? ForcePlacement.Parse(args[6]) ?? throw new CommandException($"Unknown at '{args[6]}'") : ForcePlacement.Sectors;
+        var order = args.Count > 7
+            ? Enum.TryParse<ForceOrder>(args[7], true, out var parsed) ? parsed : throw new CommandException($"Unknown order '{args[7]}'")
+            : ForceOrder.Defend;
+        var notice = args.Count > 8 ? string.Join(" ", args.Skip(8)) : null;
+
+        var reinforcement = new ForceReinforcement(new ForceSpawn(lance.Id, lance.Groups, 1, at, order), when, times, delay, notice);
+        var force = contract.Force is { } existing
+            ? existing with { Reinforcements = existing.Reinforcements.Append(reinforcement).ToList() }
+            : new ContractForce($"lance-{lance.Id}", lance.Faction, false, [], [reinforcement]);
+        var attached = OutfitContracts.AttachForce(index, force);
+        return $"Contract '{attached.Name}' ({attached.Map}) fields force '{force.Id}' with {force.Reinforcements.Count} reinforcement(s): " +
+               string.Join("; ", force.Reinforcements.Select(r => $"'{r.Spawn.Lance}' on {r.When.Kind} {r.When.Objective ?? r.When.Value.ToString(CultureInfo.InvariantCulture)} " +
+                                                              $"x{r.Times?.ToString() ?? "forever"} at {r.Spawn.At.Kind} ({r.Spawn.Order})"));
+    }
+
+    // <kind>[:<value>]: an objective id, "required" or "any" for the objective kinds, a number for the others.
+    private static ForceTrigger Trigger(string text)
+    {
+        var parts = text.Split([':'], 2);
+        if (!Enum.TryParse<ForceTriggerKind>(parts[0], true, out var kind))
+            throw new CommandException($"Unknown trigger '{parts[0]}'; one of {string.Join(", ", Enum.GetNames(typeof(ForceTriggerKind)))}");
+        var value = parts.Length > 1 ? parts[1] : "";
+        if (kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed)
+            return value == "" ? throw new CommandException($"{kind} needs an objective id, required or any") : new ForceTrigger(kind, Objective: value);
+        if (kind is ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.LancemateLost)
+            return new ForceTrigger(kind);
+        var minimum = kind == ForceTriggerKind.EnemiesAtMost ? 0 : double.Epsilon;
+        return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number >= minimum
+            ? new ForceTrigger(kind, number)
+            : throw new CommandException($"{kind} needs a number{(minimum > 0 ? " above 0" : "")}");
     }
 
     private static ContractForce ContentForce(string id, Contract contract)
