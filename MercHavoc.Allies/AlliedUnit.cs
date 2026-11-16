@@ -29,6 +29,8 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxArmor))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentShield))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxShield))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler.ToggleInvulnerable))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler.IsDead))]
 [RequiresMember(typeof(OnPlayerDeath), nameof(OnPlayerDeath.OnPlayerDeathEvent))]
 public sealed class AlliedUnit : MonoBehaviour
 {
@@ -89,21 +91,24 @@ public sealed class AlliedUnit : MonoBehaviour
     /// <summary>True once the unit is destroyed.</summary>
     public bool IsDestroyed { get; private set; }
 
+    /// <summary>True once the unit is out of the fight (<see cref="StandDown" />).</summary>
+    public bool IsStoodDown { get; private set; }
+
     /// <summary>The vehicle body's position.</summary>
     public Vector2 Position => _body.position;
 
     /// <summary>The vehicle's pooled health.</summary>
     public HealthHandler Health => _health;
 
-    /// <summary>The unit's health pools, hits taken and whether it was destroyed.</summary>
+    /// <summary>The unit's health pools, hits taken and whether it was destroyed, also when its death is still pending.</summary>
     public AllyStatus Status => new(_health._currentHealth, _health._maxHealth, _health._currentArmor, _health._maxArmor,
-        _health._currentShield, _health._maxShield, IsDestroyed, HitsTaken);
+        _health._currentShield, _health._maxShield, IsDestroyed || _health.IsDead, HitsTaken);
 
     /// <summary>The hits the unit has taken.</summary>
     public int HitsTaken { get; private set; }
 
     /// <summary>"destroyed", or the order and the one acted on if the behaviour changed it.</summary>
-    public string State => IsDestroyed ? "destroyed" : ActingOn == Order ? Order.ToString() : $"{Order} (acting on {ActingOn})";
+    public string State => IsDestroyed ? "destroyed" : IsStoodDown ? "stood down" : ActingOn == Order ? Order.ToString() : $"{Order} (acting on {ActingOn})";
 
     internal void Setup(int index, PlayerLoadoutData loadout, Transform? leader, IAllyBehaviour behaviour, List<Transform> detached)
     {
@@ -136,6 +141,19 @@ public sealed class AlliedUnit : MonoBehaviour
         if (order == AllyOrder.Hold)
             HoldPosition = _body.position;
         ActingOn = Behaviour.Decide(Order, Situation());
+    }
+
+    /// <summary>
+    ///     Takes the unit out of the fight for good: it stops, holds its fire, takes no more damage and no longer draws
+    ///     fire. The vehicle stays in the scene.
+    /// </summary>
+    public void StandDown()
+    {
+        if (IsStoodDown)
+            return;
+        IsStoodDown = true;
+        _health.ToggleInvulnerable(true);
+        Disarm();
     }
 
     /// <summary>Moves the unit to <paramref name="position" />, where a holding unit then holds.</summary>
@@ -196,7 +214,7 @@ public sealed class AlliedUnit : MonoBehaviour
 
     private void Update()
     {
-        if (IsDestroyed)
+        if (IsDestroyed || IsStoodDown)
             return;
 
         if (Time.time >= _nextTurretScan)
@@ -227,7 +245,7 @@ public sealed class AlliedUnit : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (IsDestroyed)
+        if (IsDestroyed || IsStoodDown)
             return;
 
         _mover.ControllerInput = true;
@@ -368,16 +386,22 @@ public sealed class AlliedUnit : MonoBehaviour
         if (IsDestroyed)
             return;
         IsDestroyed = true;
-        _mover.MoveVector = Vector2.zero;
         foreach (var effects in GetComponentsInChildren<OnPlayerDeath>())
             effects.OnPlayerDeathEvent?.Invoke();
-        foreach (var weapon in _weapons.Where(w => w != null))
-            weapon.enabled = false;
-        // Enemies pick targets by layer, so a wreck left on the player layer would keep drawing fire.
-        foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == PlayerLayer))
-            hitbox.enabled = false;
+        Disarm();
         AlliedUnits.Logger.Info($"Allied unit {name} was destroyed");
         AlliedUnits.OnDestroyed(this);
+    }
+
+    // Stops the unit and its weapons and disables its hitboxes, section hitboxes included: enemies pick targets by
+    // layer, so a unit left on the player layer would keep drawing fire and taking hits.
+    private void Disarm()
+    {
+        _mover.MoveVector = Vector2.zero;
+        foreach (var weapon in _weapons.Where(w => w != null))
+            weapon.enabled = false;
+        foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == PlayerLayer))
+            hitbox.enabled = false;
     }
 
     private void OnDestroy()

@@ -19,14 +19,19 @@ namespace MercHavoc.Plugin.Squads;
 ///     spawn and the mission scene's load in either order), each lancemate that can deploy
 ///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout and its condition of
 ///     health (<see cref="UnitHull" />), following the player.
-///     How the lancemates came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when
-///     the mission is left, before the contract settles, or when another scene replaces it. The squad itself is the
-///     outfit's (<see cref="OutfitSquad" />).
+///     Once the mission has ended for the player (the main unit destroyed, the mission failed, or extracted), the
+///     lancemates stand down (<see cref="AlliedUnit.StandDown" />) and their outcome is final, however long the result
+///     screen stays up. How they came out of the mission is reported (<see cref="Reported" />,
+///     <see cref="LastReport" />) when the mission is left, before the contract settles, or when another scene replaces
+///     it. The squad itself is the outfit's (<see cref="OutfitSquad" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnExitMission))]
+[RequiresMember(typeof(PlayerHealthManager), nameof(PlayerHealthManager.OnPlayerDeath))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFailed))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFinish))]
 internal static class SquadDeployment
 {
     /// <summary>The self-check feature of lancemates.</summary>
@@ -76,6 +81,9 @@ internal static class SquadDeployment
             DeploySafely();
         };
         SceneLoadManager.OnExitMission += () => Report("the mission was left");
+        PlayerHealthManager.OnPlayerDeath += () => StandDown("the main unit was destroyed");
+        PlayerExitHandler.OnMissionFailed += () => StandDown("the mission failed");
+        PlayerExitHandler.OnMissionFinish += () => StandDown("the mission was finished");
         P_VehicleSpawner.OnPlayerSpawned += player =>
         {
             _player = player;
@@ -148,6 +156,30 @@ internal static class SquadDeployment
 
     private static void Record(AlliedUnit ally) => Lancemates.FirstOrDefault(l => l.Ally == ally)?.Record();
 
+    // Ends the lancemates' part in the mission: each outcome is recorded one last time and the units leave the fight.
+    private static void StandDown(string why)
+    {
+        var standing = Lancemates.Where(l => !l.Final).ToList();
+        if (standing.Count == 0)
+            return;
+
+        foreach (var lancemate in standing)
+        {
+            try
+            {
+                lancemate.Finish();
+                if (lancemate.Ally != null)
+                    lancemate.Ally.StandDown();
+            }
+            catch (Exception e)
+            {
+                _logger.Error($"Could not stand down lancemate #{lancemate.UnitId}", e);
+            }
+        }
+
+        _logger.Info($"Lancemates stood down ({why}): {Describe(new SquadReport(standing.Select(l => l.Outcome).ToList()))}");
+    }
+
     // A single-mode scene load other than the loading scene ends the mission scene, with or without the mission exit.
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -196,7 +228,8 @@ internal static class SquadDeployment
         return $"deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
     }
 
-    // A deployed lancemate and how it stands, kept for the report once its allied unit is gone with the scene.
+    // A deployed lancemate and how it stands, kept for the report once its allied unit is gone with the scene; the
+    // outcome no longer changes once final.
     private sealed class Lancemate
     {
         public Lancemate(int unitId, AlliedUnit ally)
@@ -213,12 +246,20 @@ internal static class SquadDeployment
 
         public LancemateOutcome Outcome { get; private set; }
 
+        public bool Final { get; private set; }
+
         public void Record()
         {
-            if (Ally == null)
+            if (Final || Ally == null)
                 return;
             var status = Ally.Status;
             Outcome = new LancemateOutcome(UnitId, status.Destroyed, status.HealthFraction, status.ArmorFraction);
+        }
+
+        public void Finish()
+        {
+            Record();
+            Final = true;
         }
     }
 }
