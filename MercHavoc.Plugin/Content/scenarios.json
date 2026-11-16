@@ -1,6 +1,6 @@
 // Starting scenarios for new outfits. Items are referenced by the game's identifiers (the "guid" field in the
-// dump-items output). "condition" is a unit's structural integrity as a fraction of full; it takes effect once units
-// track damage. Funds are in Scrip.
+// dump-items output). "condition" is a unit's structural integrity as a fraction of full: the unit deploys with that
+// share of its health. Funds are in Scrip.
 {
   "schemaVersion": 1,
   "scenarios": [

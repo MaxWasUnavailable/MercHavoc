@@ -16,7 +16,8 @@ namespace MercHavoc.Core.Debriefs;
 ///     ended with it lost; a destroyed lancemate) is recovered as a wreck by the loss rules' chance, else lost; either
 ///     way each of its fitted items rolls for survival. A recovered wreck keeps the surviving items fitted; a lost unit's
 ///     surviving items go to stock. Every other unit rolls each item recorded on its destroyed sections and drops the
-///     ones that fail from their mounts; the sections stay destroyed until repaired. Losing units never ends the outfit.
+///     ones that fail from their mounts; the sections stay destroyed until repaired. A deployed unit that came back takes
+///     the hull health it had left as its condition, when known. Losing units never ends the outfit.
 ///     A completed contract rolls its reward, granted outright, and each destroyed enemy's loot table into the salvage
 ///     pool, from which the salvage share sets the picks. Chassis pieces assemble stripped units as soon as there are
 ///     enough.
@@ -40,15 +41,15 @@ public static class Debriefing
         var losses = rules.Losses;
         var recoveryChance = record.Success ? losses.RecoveryChanceCompleted : losses.RecoveryChanceFailed;
 
-        var deployed = new List<(int UnitId, bool Totaled)>();
+        var deployed = new List<(int UnitId, bool Totaled, double? Hull)>();
         if (outcome.MainUnitId is { } main)
-            deployed.Add((main, outcome.MainUnitDestroyed || record.Ending == ContractEnding.UnitLost));
-        deployed.AddRange(outcome.Lancemates.Select(l => (l.UnitId, l.Destroyed)));
+            deployed.Add((main, outcome.MainUnitDestroyed || record.Ending == ContractEnding.UnitLost, outcome.MainUnitHull));
+        deployed.AddRange(outcome.Lancemates.Select(l => (l.UnitId, l.Destroyed, (double?)l.Health)));
 
         var rolls = new List<UnitRoll>();
-        foreach (var (unitId, totaled) in deployed)
+        foreach (var (unitId, totaled, hull) in deployed)
             if (company.Units.FirstOrDefault(u => u.Id == unitId) is { } unit && rolls.All(r => r.Unit != unit))
-                rolls.Add(totaled ? RollTotaled(unit, recoveryChance, losses, random) : RollSections(unit, losses, random));
+                rolls.Add(totaled ? RollTotaled(unit, recoveryChance, losses, random) : RollSections(unit, losses, random) with { Hull = hull });
         foreach (var unit in company.Units.Where(u => rolls.All(r => r.Unit != u) && HasItemsAtRisk(u)).ToList())
             rolls.Add(RollSections(unit, losses, random));
 
@@ -153,9 +154,12 @@ public static class Debriefing
         return company.AddChassisPieces(salvage.Id, 1, rules!, chassisName).Select(unit => unit.ToString()).ToList();
     }
 
-    // What the rolls decided for one unit, applied to the company only once every roll is made.
+    // What the rolls decided for one unit, applied to the company only once every roll is made. Hull is the health a
+    // unit that came back had left, if known.
     private sealed record UnitRoll(UnitInstance Unit, UnitFateKind Fate, List<(string Item, int? Mount)> Lost, List<string> Kept, double WreckCondition)
     {
+        public double? Hull { get; init; }
+
         public UnitFate Apply(Company company)
         {
             var lost = Lost.Select(item => item.Item).ToList();
@@ -172,6 +176,8 @@ public static class Debriefing
             Unit.Sections = Unit.Sections.Select(s => s.Items.Count == 0 ? s : s.Rolled()).ToList();
             if (Fate == UnitFateKind.Recovered)
                 company.Wreck(Unit.Id, WreckCondition);
+            else if (Hull is { } hull)
+                company.RecordHull(Unit.Id, hull);
             return new UnitFate(Unit.Id, Unit.Name, Fate, lost, Kept);
         }
     }

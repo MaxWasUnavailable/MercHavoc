@@ -11,12 +11,14 @@ namespace MercHavoc.Core.Debriefs;
 /// <param name="Lancemates">How the lancemates came out of it.</param>
 /// <param name="Kills">The name of each enemy destroyed, once per enemy.</param>
 /// <param name="SalvageSharePercent">The contract's salvage share.</param>
+/// <param name="MainUnitHull">The main unit's hull health left as a fraction of full, or null if unknown.</param>
 public sealed record MissionOutcome(
     int? MainUnitId,
     bool MainUnitDestroyed,
     IReadOnlyList<LancemateOutcome> Lancemates,
     IReadOnlyList<string> Kills,
-    int SalvageSharePercent)
+    int SalvageSharePercent,
+    double? MainUnitHull = null)
 {
     /// <summary>The outcome of a mission nothing is known about.</summary>
     public static MissionOutcome Unknown { get; } = new(null, false, [], [], 0);

@@ -9,6 +9,7 @@ using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
+using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -20,8 +21,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The accepted contract's mission while it is played: launches it on its overridden template mission, records how
 ///     it ends from the game's events (objectives completed, mission failed, unit destroyed), runs the time limit,
 ///     counts the enemies destroyed (<see cref="CoreComponentPatch" />), notes whether the main unit was destroyed
-///     whatever the ending and keeps the squad's report, and once the game
-///     leaves the mission restores the template and hands the report and outcome to <see cref="OutfitContracts" />.
+///     whatever the ending, keeps the squad's report and the main unit's hull left (<see cref="UnitHull" />), and once
+///     the game leaves the mission restores the template and hands the report and outcome to <see cref="OutfitContracts" />.
 ///     An expired time limit fails the mission through the game's own failure flow.
 /// </summary>
 /// <remarks>
@@ -107,6 +108,7 @@ internal sealed class ContractRun : MonoBehaviour
         var enemyType = contract.Enemies.EnemyType == null ? null : MissionTemplates.FindEnemyType(contract.Enemies.EnemyType);
 
         var applied = MissionOverride.Apply(mission, contract, enemyType);
+        UnitHull.Forget();
         _run = new Run(contract, mission, applied, ActiveOutfit.Company?.SelectedUnit?.Id);
         try
         {
@@ -234,7 +236,8 @@ internal sealed class ContractRun : MonoBehaviour
         try
         {
             OutfitContracts.Settle(run.Tracker.Report(run.BonusCompleted),
-                new MissionOutcome(run.MainUnitId, run.MainUnitDestroyed, run.Squad?.Lancemates ?? [], run.Kills, run.Contract.SalvageSharePercent));
+                new MissionOutcome(run.MainUnitId, run.MainUnitDestroyed, run.Squad?.Lancemates ?? [], run.Kills, run.Contract.SalvageSharePercent,
+                    UnitHull.MainUnitHull(run.MainUnitId)));
         }
         catch (Exception e)
         {

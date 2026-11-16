@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
@@ -38,8 +39,10 @@ public class DebriefingTests
     private static ContractRecord Record(ContractEnding ending) =>
         new("c1", "Raid", "militia", "Militia", ending, ending == ContractEnding.Completed ? 9000 : 0, 1, 2, CalendarDate.First);
 
-    private static MissionOutcome Outcome(bool lancemateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false) =>
-        new(1, mainDestroyed, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : 1, 1)], List(kills, Hound), share);
+    private static MissionOutcome Outcome(bool lancemateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false,
+        double? mainHull = null, double lancemateHealth = 1) =>
+        new(1, mainDestroyed, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : lancemateHealth, 1)], List(kills, Hound), share,
+            mainHull);
 
     private static IReadOnlyList<string> List(int count, string item)
     {
@@ -87,6 +90,27 @@ public class DebriefingTests
         company.Unit(2).Should().BeEquivalentTo(new { Wrecked = true, Condition = 0.1, Loadout = UnitLoadout.Empty });
         company.Stock.Count(Gun).Should().Be(0);
         debrief.Units[1].Should().BeEquivalentTo(new { UnitId = 2, Fate = UnitFateKind.Recovered, ItemsLost = new[] { Gun } });
+    }
+
+    [Test]
+    public void Resolve_RecordsTheHullLeftOnTheUnitsThatCameBackAsTheirCondition()
+    {
+        var company = Company.Found(Scenario);
+
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: 0.42f, lancemateHealth: 0.7), Rules(), Names);
+
+        company.Units.Select(unit => unit.Condition).Should().Equal(0.42, 0.7, 1);
+    }
+
+    [Test]
+    public void Resolve_KeepsTheConditionOfAMainUnitWhoseHullIsUnknown()
+    {
+        var company = Company.Found(Scenario);
+        company.Unit(1).Condition = 0.55;
+
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(), Names);
+
+        company.Unit(1).Condition.Should().Be(0.55);
     }
 
     [Test]

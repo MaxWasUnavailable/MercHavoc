@@ -60,6 +60,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         // Before the autosave, so a refit committed as a mission loads is saved with it.
         UnitBay.Initialize(Log);
         UnitSections.Initialize(Log);
+        UnitHull.Initialize(Log);
         CompanyAutosave.Initialize(Log);
         // Before the contract run, so the squad report is out before a contract settles.
         SquadDeployment.Initialize(Log);

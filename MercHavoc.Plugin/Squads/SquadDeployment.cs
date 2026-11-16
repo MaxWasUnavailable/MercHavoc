@@ -17,7 +17,8 @@ namespace MercHavoc.Plugin.Squads;
 /// <summary>
 ///     Fields the active outfit's squad: once the player's vehicle has spawned in a mission scene (the game raises the
 ///     spawn and the mission scene's load in either order), each lancemate that can deploy
-///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout, following the player.
+///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout and its condition of
+///     health (<see cref="UnitHull" />), following the player.
 ///     How the lancemates came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when
 ///     the mission is left, before the contract settles, or when another scene replaces it. The squad itself is the
 ///     outfit's (<see cref="OutfitSquad" />).
@@ -126,6 +127,7 @@ internal static class SquadDeployment
                 loadout.name = $"MercHavoc lancemate {unit}";
                 var ally = AlliedUnits.Spawn(loadout, AlliedUnits.FreeSpotNear(player.transform.position), player.transform,
                     $"MercHavoc lancemate {unit} ({vehicle.ItemName})");
+                UnitHull.Apply(ally.Health, unit);
                 Lancemates.Add(new Lancemate(unit.Id, ally));
                 _logger.Info($"Deployed lancemate {unit}");
                 Raise(() => LancemateDeployed?.Invoke(unit, ally), "lancemate deployed");
