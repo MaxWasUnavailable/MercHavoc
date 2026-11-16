@@ -18,6 +18,9 @@ internal static class MercText
     /// <summary>"+1,250" or "-300".</summary>
     public static string Signed(int amount) => amount.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture);
 
+    /// <summary>"1 day" or "3 days".</summary>
+    public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+
     /// <summary>"today", "tomorrow" or "in 3 days".</summary>
     public static string DaysLeft(CalendarDate today, CalendarDate date) => (date.Day - today.Day) switch
     {

@@ -10,7 +10,8 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     The main game menu's IMGUI overlay, drawn on a hidden persistent GameObject. In vanilla play it adds only a
 ///     "Title screen" button. In merc mode it adds a status bar over the game's header, after the tab toggles: the
-///     outfit's name, date and funds and the next event on its timeline, with a "Title screen" button. A failed button
+///     outfit's name, date and funds and the next event on its timeline, with a "Title screen" button, disabled while a
+///     modal screen covers the tabs (<see cref="MenuTabs.Blocked" />, the after-action report). A failed button
 ///     action shows in a line under the button. An outfit that has ended gets a window over the menu's tabs, which stay
 ///     drawn but take no input, showing how it ended, its latest ledger entries and only the way back to the title screen.
 /// </summary>
@@ -105,8 +106,10 @@ internal sealed class MenuOverlay : MonoBehaviour
         GUILayout.Label(company.HasEnded ? "" : NextEvent(company) ?? "", style.BarLine, GUILayout.Width(textWidth), GUILayout.Height(24));
         GUILayout.EndVertical();
         GUILayout.Space(BarGap);
+        GUI.enabled = !MenuTabs.Blocked;
         if (MenuButton.Draw("Title screen", style.Button, GUILayout.Width(TitleButtonWidth), GUILayout.ExpandHeight(true)))
             _pending = SessionFlow.ReturnToTitle;
+        GUI.enabled = true;
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }

@@ -42,7 +42,8 @@ Design decisions for the project, in the order they were made. The agreed overal
 
 | # | Decision | Notes |
 |---|---|---|
-| D32 | **Merc screens live in the game's own menu tabs**, built from copied game UI: the contract board on the Strategic Map, the outfit (timeline, ledger, market, debrief) on the Hub tab and the units on the Unit Bay tab. Only a status bar and the ended-outfit window stay IMGUI. When a game update disables the native tabs, they switch off with a log line and no IMGUI fallback. | Notices go to the refusal line of the tab or popup shown. See `plan/11-ui.md`. |
+| D32 | **Merc screens live in the game's own menu tabs**, built from copied game UI: the contract board on the Strategic Map, the outfit (timeline, ledger, market) on the Hub tab and the units on the Unit Bay tab. Only a status bar and the ended-outfit window stay IMGUI. When a game update disables the native tabs, they switch off with a log line and no IMGUI fallback. | Notices go to the refusal line of the tab or popup shown. See `plan/11-ui.md`. |
+| D33 | **Post-mission flow: one screen per step.** A mission ends in a facts-only debrief on the game's extraction screen. Returning to base opens a mandatory after-action report over the menu: salvage picks up to the share, optional repairs with the funds and next upkeep in view, and the units chassis pieces assemble; one confirm claims the picks and closes it. Until then nothing else in the menu can be used, and it reopens after a restart. The Hub has no debrief page. | See `plan/04-repair-loss-salvage-assembly.md` and `plan/11-ui.md`. |
 
 ## Open questions
 

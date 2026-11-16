@@ -64,8 +64,8 @@ internal static class UnitDetail
         {
             NativeWidgets.SubHeader(parent, "Repair");
             foreach (var line in quote.Lines)
-                NativeWidgets.PropertyRow(parent, line.Part, $"{MercText.Scrip(line.Cost)}, {Days(line.Days)}");
-            NativeWidgets.PropertyRow(parent, "Total", $"{MercText.Scrip(quote.Cost)}, {Days(quote.Days)}");
+                NativeWidgets.PropertyRow(parent, line.Part, $"{MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)}");
+            NativeWidgets.PropertyRow(parent, "Total", $"{MercText.Scrip(quote.Cost)}, {MercText.Days(quote.Days)}");
             if (state.Readiness != UnitReadiness.InWork)
                 NativeWidgets.Button(parent, "Repair", () => context.Run(() => UnitRepairs.Repair(unit.Id)));
         }
@@ -146,6 +146,4 @@ internal static class UnitDetail
             .ToList();
         return counted.Count == 0 ? "None" : string.Join(", ", counted);
     }
-
-    private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
 }

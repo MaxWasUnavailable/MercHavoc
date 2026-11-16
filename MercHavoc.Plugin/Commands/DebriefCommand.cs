@@ -9,7 +9,7 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc debrief</c> and <c>merc repair</c> subcommands: the last contract's debrief, closing it with salvage
-///     picks as the Hub's Debrief does, and repairing a unit.
+///     picks as the after-action report does, and repairing a unit.
 /// </summary>
 internal static class DebriefCommand
 {

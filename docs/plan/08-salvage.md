@@ -18,4 +18,4 @@
 - **Player-type enemies** ([10](10-lance-ai-and-pilots.md)) should drop from their actual loadout: surviving sections' weapons and modules, plus chassis pieces. Not implemented.
 
 ## Verification
-Core tests for weighted rolls, picks by share and the debrief file. In game: `merc-mission kill <n>` in a contract mission logs each kill by core name; the Hub's Debrief lists the kills and the pool.
+Core tests for weighted rolls, picks by share and the debrief file. In game: `merc-mission kill <n>` in a contract mission logs each kill by core name; the after-action report on returning to base lists the pool.

@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Market for buying and selling units and gear, with prices derived from the game's item data.
 - Timeline: refits and repairs are jobs that take days, and time passing completes jobs and charges upkeep.
 - Contracts with employers, target factions, objectives, bonus objectives, time limits, pay and standing; missions run only as contracts.
-- Debrief after each contract with pay, unit fates, destroyed enemies and salvage picks.
+- Debrief after each contract with pay, unit fates and destroyed enemies.
 - Permadeath for totaled units, with a chance to recover wrecks, item survival rolls and chassis assembled from salvaged pieces.
 - Repairs for damaged weapon sections and hulls, with Scrip and time costs.
 - Per-section weapon damage for player vehicles: destroyed sections take their weapons offline, with a paper doll on the mission HUD. Hull condition carries over between missions.
@@ -30,7 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mod's menus and panels use the game's pixel font.
 - In merc mode the game menu's tabs read Strategic Map, Hub and Unit Bay; the Hub and Unit Bay tabs replace the tech tree and engineering list with merc screens built from a widget kit copied from the game's own UI parts.
 - The Unit Bay tab shows the outfit's units, stock and chassis pieces as item tiles; a unit's details show its condition, state, damaged sections, loadout, repair quote, squad and chassis stats, with buttons to select it, open the vehicle builder, repair it and add it to or remove it from the squad.
-- The Hub tab holds the outfit's Timeline, Ledger (with standing per employer and recently settled contracts), Market and Debrief as sub-tabs in the game's own look; returning to the menu with an open debrief shows its page.
+- The Hub tab holds the outfit's Timeline, Ledger (with standing per employer and recently settled contracts) and Market as sub-tabs in the game's own look.
+- Returning to base after a contract opens an after-action report over the menu that must be confirmed before anything else: salvage picks up to the share, optional repairs with the funds and next upkeep in view, and the units the picked chassis pieces assemble.
 - The Strategic Map is the contract board: regions show their contract count, maps with contracts get pins, and a region's list shows each contract's terms in the game's mission panel with an Accept button.
 - A contract's mission ends on the game's end screen with its debrief: outcome, objectives, pay, bonus and standing, each deployed unit's fate, damage and lost items, and the enemies destroyed, with one Return to Base button and the mission HUD overlays hidden.
 - Release notes for each version, opened by clicking the MercHavoc version in the menus.

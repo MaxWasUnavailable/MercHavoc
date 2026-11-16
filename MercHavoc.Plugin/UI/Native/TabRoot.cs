@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 using TMPro;
@@ -24,7 +23,7 @@ internal sealed class TabRoot : MonoBehaviour
     private const string PageFailed = "This page failed to build; see the log.";
     private const string NoPage = "Nothing to show here; see the log.";
 
-    private readonly List<float> _scrollOffsets = [];
+    private readonly ScrollPositions _scroll = new();
     private ILogger _logger = null!;
     private RectTransform _frame = null!;
     private RectTransform _page = null!;
@@ -109,12 +108,11 @@ internal sealed class TabRoot : MonoBehaviour
 
     private void Build()
     {
-        var keepScroll = !_entered && !_scrollToTop;
+        if (!_entered && !_scrollToTop)
+            _scroll.Save(_page);
+        else
+            _scroll.Clear();
         _scrollToTop = false;
-        _scrollOffsets.Clear();
-        if (keepScroll)
-            foreach (var scroll in _page.GetComponentsInChildren<ScrollRect>())
-                _scrollOffsets.Add(scroll.content != null ? scroll.content.anchoredPosition.y : 0f);
 
         Clear();
         if (Notices.Take() is { } notice)
@@ -146,22 +144,13 @@ internal sealed class TabRoot : MonoBehaviour
             NativeWidgets.Label(NativeWidgets.Column(_page), PageFailed, NativeWidgets.RefusalColor);
         }
 
-        RestoreScroll();
+        _scroll.Restore(_page);
     }
 
     private void Clear()
     {
         for (var i = _page.childCount - 1; i >= 0; i--)
             DestroyImmediate(_page.GetChild(i).gameObject);
-    }
-
-    // Puts each scroll list back where the one in its place was; the scroll view clamps it once the list is laid out.
-    private void RestoreScroll()
-    {
-        var scrolls = _page.GetComponentsInChildren<ScrollRect>();
-        for (var i = 0; i < scrolls.Length && i < _scrollOffsets.Count; i++)
-            if (scrolls[i].content != null)
-                scrolls[i].content.anchoredPosition = new Vector2(scrolls[i].content.anchoredPosition.x, _scrollOffsets[i]);
     }
 
     // Runs a page's action; its refusal replaces a notice the action gave.

@@ -38,6 +38,20 @@ internal sealed class TabToggles
     /// <summary>The panel the toggle of <paramref name="tab" /> shows, or null when it wasn't found.</summary>
     public GameObject? Panel(MenuTab tab) => Toggle(tab) is { } toggle ? PanelOf(toggle) : null;
 
+    /// <summary>The lowest object holding every tab toggle and panel found, or null when none was found.</summary>
+    public Transform? Container()
+    {
+        var parts = _toggles.Values.Select(toggle => toggle.transform)
+            .Concat(_toggles.Values.Select(PanelOf).Where(panel => panel != null).Select(panel => panel!.transform))
+            .ToList();
+        if (parts.Count == 0)
+            return null;
+        var container = parts[0].parent;
+        while (container != null && !parts.All(part => part.IsChildOf(container)))
+            container = container.parent;
+        return container;
+    }
+
     /// <summary>Finds the tab toggles among <paramref name="transforms" />.</summary>
     public static TabToggles Find(IEnumerable<Transform> transforms)
     {

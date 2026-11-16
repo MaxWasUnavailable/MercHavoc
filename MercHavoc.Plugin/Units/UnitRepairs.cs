@@ -19,8 +19,8 @@ internal static class UnitRepairs
 
     /// <summary>"arm-left (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
     public static string Describe(RepairQuote quote) =>
-        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} ({MercText.Scrip(line.Cost)}, {Days(line.Days)})"))}; " +
-        $"total {MercText.Scrip(quote.Cost)}, {Days(quote.Days)}";
+        $"{string.Join(", ", quote.Lines.Select(line => $"{line.Part} ({MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)})"))}; " +
+        $"total {MercText.Scrip(quote.Cost)}, {MercText.Days(quote.Days)}";
 
     /// <summary>
     ///     Repairs the unit <paramref name="unitId" /> and saves the company; a refused repair throws with the reason.
@@ -63,6 +63,4 @@ internal static class UnitRepairs
         RepairRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be repaired now.",
         _ => $"The repair of {outcome.Unit.Name} was refused."
     };
-
-    private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
 }

@@ -9,6 +9,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
+using MercHavoc.Plugin.UI.Native.AfterAction;
 using MercHavoc.Plugin.Units;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
@@ -17,8 +18,8 @@ namespace MercHavoc.Plugin.Debriefs;
 /// <summary>
 ///     The active outfit's debriefs, by the rules in <see cref="FileName" /> (next to the plugin, read once at startup).
 ///     A settled contract's debrief is resolved into the company before its days pass (<see cref="Resolve" />): losses,
-///     item rolls, the contract's reward and the salvage pool. It stays open until the player claims the salvage picks
-///     (<see cref="Close" />), and no contract can be accepted meanwhile.
+///     item rolls, the contract's reward and the salvage pool. It stays open, in the slot, until the player claims the
+///     salvage picks on the after-action report (<see cref="Close" />), and no contract can be accepted meanwhile.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class OutfitDebrief
@@ -57,11 +58,18 @@ internal static class OutfitDebrief
                         $"{Rules.Losses.RecoveryChanceFailed:0%} on failure; {Rules.Loot.Tables.Count} loot table(s)");
     }
 
-    /// <summary>Why no contract can be accepted now because of the debrief, or null.</summary>
-    public static string? AcceptRefusal(Company company) =>
-        company.Debrief is { Closed: false } open
-            ? $"The debrief of contract '{open.ContractName}' is still open: claim its salvage in the Hub's Debrief first."
-            : null;
+    /// <summary>
+    ///     Why no contract can be accepted now because of the debrief, or null. While the after-action report can't be
+    ///     shown, the refusal says so and the log says how to close the debrief.
+    /// </summary>
+    public static string? AcceptRefusal(Company company)
+    {
+        if (company.Debrief is not { Closed: false } open)
+            return null;
+        return AfterActionScreen.Unavailable(open) == null
+            ? $"The after-action report of contract '{open.ContractName}' is still open: claim its salvage and continue first."
+            : $"The after-action report of contract '{open.ContractName}' can't be shown; see the log.";
+    }
 
     /// <summary>
     ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" />, logs it, takes the lost

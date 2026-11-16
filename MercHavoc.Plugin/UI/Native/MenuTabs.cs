@@ -42,6 +42,7 @@ internal static class MenuTabs
     private static string _status = "not installed";
     private static int _headerEndFrame = -1;
     private static float? _headerEnd;
+    private static bool _blocked;
 
     /// <summary>
     ///     Raised once the tabs are installed in a freshly loaded main game menu, for selecting a tab on arrival. Each
@@ -51,6 +52,35 @@ internal static class MenuTabs
 
     /// <summary>True while the main game menu shows the merc-mode tabs.</summary>
     public static bool IsInstalled => _toggles != null && Roots.Count == RootedTabs.Length && Roots.Values.All(r => r != null);
+
+    /// <summary>
+    ///     True while a modal screen covers the tabs: a <see cref="CanvasGroup" /> on the object holding the toggles and
+    ///     their panels takes their input, and the status bar offers no action. Cleared on every scene load.
+    /// </summary>
+    public static bool Blocked
+    {
+        get => _blocked && IsInstalled;
+        set
+        {
+            _blocked = value;
+            if (!IsInstalled || _toggles!.Container() is not { } container)
+                return;
+            var group = container.GetComponent<CanvasGroup>();
+            if (group == null)
+                group = container.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = !value;
+        }
+    }
+
+    /// <summary>The root canvas of the tabs, which a modal screen covers, or null when the tabs aren't installed.</summary>
+    public static Canvas? Canvas
+    {
+        get
+        {
+            var canvas = IsInstalled ? _toggles!.Toggle(MenuTab.Map)!.GetComponentInParent<Canvas>() : null;
+            return canvas == null ? null : canvas.rootCanvas;
+        }
+    }
 
     /// <summary>The tab shown, or null when the tabs aren't installed.</summary>
     public static MenuTab? Shown =>
@@ -146,7 +176,7 @@ internal static class MenuTabs
     private static string Describe()
     {
         var pages = string.Join(", ", RootedTabs.Select(t => $"{t}: {TabPages.Of(t)?.GetType().Name ?? "none"}"));
-        return IsInstalled ? $"installed, shown {Shown}; pages {pages}" : $"{_status}; pages {pages}";
+        return IsInstalled ? $"installed, shown {Shown}{(Blocked ? ", blocked" : "")}; pages {pages}" : $"{_status}; pages {pages}";
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -158,6 +188,7 @@ internal static class MenuTabs
         _toggles = null;
         Roots.Clear();
         _status = "not installed";
+        _blocked = false;
         if (scene.name != SessionFlow.HubScene || !MercMode.State.IsActive)
             return;
 
