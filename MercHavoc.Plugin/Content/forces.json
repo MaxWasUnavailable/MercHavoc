@@ -4,7 +4,8 @@
 // A lance is unit groups of one faction ("groups" are the game's UnitGroupData asset names, as `dump-enemies` lists
 // them; a force with a group the mission scene doesn't load falls back to the map's own spawning). A force spawns
 // copies of its lances at the start and as reinforcements. A template lists the forces its contracts can field
-// ("forces" in contracts.json); a contract fields one of those of its target's faction.
+// ("forces" in contracts.json); a contract fields one of those of its target's faction, ahead of a generated force
+// (force-recipes.json).
 // Spawn fields: "lance", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>; default sectors), "order"
 // (defend, reinforce, hunt, convoy: drive the map's convoy route and escape at its end, escort: keep station around the

@@ -190,7 +190,7 @@ public class ForceFileTests
     public void ShippedFile_ParsesAgainstTheShippedContracts()
     {
         var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
-        var contracts = ContractFile.Parse(File.ReadAllText(Path.Combine(folder, "contracts.json")));
+        var contracts = ContractFixtures.Shipped();
 
         var file = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts.Content!);
 

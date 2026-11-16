@@ -18,7 +18,8 @@
         "Convoy contracts: catch a HIVE crawler convoy and its heavy escorts before it crosses the map. If one crawler gets away, the job is lost.",
         "Protect contracts: keep depots or installations standing while enemy waves go for them, for a set time or until the attack is beaten off.",
         "Every chassis in the game now comes as a ready-fitted stock variant on the market, from the Technical to the Conqueror HBT.",
-        "The vehicle builder shows which of your units you are fitting, by name, with its variant's designation and nickname."
+        "The vehicle builder shows which of your units you are fitting, by name, with its variant's designation and nickname.",
+        "Most contracts now come with an enemy force of their own, drawn from the target faction's units and scaled to the difficulty: a dug-in garrison that calls for help, an ambush waiting at the extraction, or, now and then for better pay, waves that never stop. The board won't tell you which."
       ],
       "general": []
     },

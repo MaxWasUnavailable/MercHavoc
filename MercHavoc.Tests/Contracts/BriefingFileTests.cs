@@ -117,7 +117,7 @@ public class BriefingFileTests
     public void ShippedFile_GivesEveryGeneratedContractAShortBriefingNamingItsEmployerTargetAndMap()
     {
         var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
-        var contracts = ContractFile.Parse(System.IO.File.ReadAllText(Path.Combine(folder, "contracts.json")));
+        var contracts = ContractFixtures.Shipped();
         contracts.Errors.Should().BeEmpty();
         var file = BriefingFile.Parse(System.IO.File.ReadAllText(Path.Combine(folder, "briefings.json")), contracts.Content!);
         file.Errors.Should().BeEmpty();

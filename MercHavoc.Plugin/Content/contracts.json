@@ -14,30 +14,23 @@
 // place (default nearExtraction), a "radius" around it (default 30) and a "deliverLabel", the HUD name once the cargo is
 // picked up; the "label" is also the pick-up prompt.
 // "maxSquadmates" (0 to 3, optional) caps the squadmates that deploy beside the main unit on the template's contracts.
-// "native" is the faction the map fields by itself; another target faction is fielded through its "enemyType".
-// Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier, plus pay.bonusPerObjective x the
-// multiplier per completed bonus objective. Enemy spawn and point limit modifiers grow per difficulty level above 1.
-// An employer's or faction's "kind" groups them for briefing conditions (briefings.json).
+// Factions, employers and targets alike, are defined in factions/. "native" is the faction the map fields by itself;
+// another target faction is fielded through its "enemyType". A contract is posted by one of "employers" against one of
+// "targets" the employer is hostile to.
+// The contract's enemy force: a hand-written force of the target's faction among "forces" (forces.json), else one
+// generated from "recipe" or a default recipe of the mission "type" (strike, recovery, escort, assassination, survive,
+// protect, convoy, duel) and the target's catalogue (force-recipes.json); "recipe": "none" keeps the map's own spawning.
+// Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier x the recipe's payMultiplier, plus
+// pay.bonusPerObjective x the employer's multiplier per completed bonus objective. Enemy spawn and point limit modifiers
+// grow per difficulty level above 1.
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "boardSize": 5,
   "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 40 } },
   "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 },
-  "factions": [
-    { "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive" },
-    { "id": "hive-haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven", "kind": "hive" }
-  ],
-  "employers": [
-    { "id": "militia", "name": "Planetary Militia", "kind": "military", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "uee", "name": "United Earth Empire", "kind": "military", "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "hive-broker", "name": "HIVE broker", "kind": "broker", "payMultiplier": 1.6, "standingGain": 1, "standingLoss": 4, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent", "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "holdouts", "name": "Holdout settlements", "kind": "civilian", "payMultiplier": 0.7, "standingGain": 4, "standingLoss": 1, "targets": ["hive-industrial", "hive-haven"] },
-    { "id": "haulers", "name": "Hauler convoys", "kind": "civilian", "payMultiplier": 0.9, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] }
-  ],
   "templates": [
     {
-      "id": "checkpoint-strike", "name": "Checkpoint strike", "mission": "OS_CanyonCheckpoint", "region": "Outskirts", "map": "Canyon Checkpoint",
+      "id": "checkpoint-strike", "name": "Checkpoint strike", "mission": "OS_CanyonCheckpoint", "region": "Outskirts", "map": "Canyon Checkpoint", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CanyonCheckpoint_SAM", "label": "Destroy SAM", "required": true },
@@ -46,7 +39,7 @@
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000
     },
     {
-      "id": "grounded-ships", "name": "Grounded ships", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory",
+      "id": "grounded-ships", "name": "Grounded ships", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS01-OBJ01-Ships", "label": "Destroy Ship", "required": true },
@@ -55,7 +48,7 @@
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000
     },
     {
-      "id": "road-sabotage", "name": "Road sabotage", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road",
+      "id": "road-sabotage", "name": "Road sabotage", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
@@ -64,7 +57,7 @@
       "difficulty": { "min": 1, "max": 3 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 3500
     },
     {
-      "id": "factory-salvage", "name": "Factory salvage run", "mission": "OS_Collectathon", "region": "Outskirts", "map": "Forest Factory",
+      "id": "factory-salvage", "name": "Factory salvage run", "mission": "OS_Collectathon", "region": "Outskirts", "map": "Forest Factory", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS03-OBJ03-Ships", "label": "Destroy Ship", "required": false },
@@ -75,7 +68,7 @@
       "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 3500
     },
     {
-      "id": "frozen-outpost-raid", "name": "Frozen outpost raid", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes",
+      "id": "frozen-outpost-raid", "name": "Frozen outpost raid", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
@@ -86,7 +79,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
     },
     {
-      "id": "mill-artillery", "name": "Mill artillery", "mission": "OS_ArtilleryTown", "region": "Outskirts", "map": "Mill",
+      "id": "mill-artillery", "name": "Mill artillery", "mission": "OS_ArtilleryTown", "region": "Outskirts", "map": "Mill", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS01-OBJ01-Artillery", "label": "Destroy Artillery", "required": true },
@@ -95,7 +88,7 @@
       "difficulty": { "min": 2, "max": 4 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500
     },
     {
-      "id": "convoy-escort", "name": "Convoy escort", "mission": "OS_Convoy", "region": "Outskirts", "map": "Forest Factory",
+      "id": "convoy-escort", "name": "Convoy escort", "mission": "OS_Convoy", "region": "Outskirts", "map": "Forest Factory", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true },
@@ -104,7 +97,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
-      "id": "mill-cleanup", "name": "Mill cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill",
+      "id": "mill-cleanup", "name": "Mill cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Elimination", "label": "Elimination", "required": true },
@@ -115,7 +108,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 4000
     },
     {
-      "id": "depot-demolition", "name": "Depot demolition", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot",
+      "id": "depot-demolition", "name": "Depot demolition", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "hive-broker", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false },
@@ -124,7 +117,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
-      "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway",
+      "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_DuneGateway_Radar", "label": "Destroy Radar", "required": true },
@@ -135,7 +128,7 @@
       "difficulty": { "min": 2, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
     },
     {
-      "id": "prototype-retrieval", "name": "Prototype retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound",
+      "id": "prototype-retrieval", "name": "Prototype retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false },
@@ -146,7 +139,7 @@
       "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 5000
     },
     {
-      "id": "barbican-assault", "name": "Barbican assault", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican",
+      "id": "barbican-assault", "name": "Barbican assault", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Barbican_Artillery", "label": "Destroy Artillery", "required": false },
@@ -157,7 +150,7 @@
       "difficulty": { "min": 3, "max": 6 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
     },
     {
-      "id": "pass-convoy", "name": "Pass convoy", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican",
+      "id": "pass-convoy", "name": "Pass convoy", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FOB_Convoy", "label": "Escort Tortoise", "required": true },
@@ -166,7 +159,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
     },
     {
-      "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle",
+      "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
@@ -176,7 +169,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 5, "basePay": 5500
     },
     {
-      "id": "outskirt-diversion", "name": "Outskirt diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path",
+      "id": "outskirt-diversion", "name": "Outskirt diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ_Distraction_Artillery", "label": "Destroy Artillery", "required": true },
@@ -187,7 +180,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
-      "id": "compound-strike", "name": "Compound strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound",
+      "id": "compound-strike", "name": "Compound strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
@@ -199,7 +192,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
     },
     {
-      "id": "field-sabotage", "name": "Field sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field",
+      "id": "field-sabotage", "name": "Field sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "strike",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true },
@@ -210,7 +203,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
-      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite",
+      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Respite__Main_Assassination", "label": "Destroy Scavenger", "required": true },
@@ -223,7 +216,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
     },
     {
-      "id": "crossing-escort", "name": "Crossing escort", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing",
+      "id": "crossing-escort", "name": "Crossing escort", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true },
@@ -234,7 +227,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
     },
     {
-      "id": "respite-escort", "name": "Respite escort", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite",
+      "id": "respite-escort", "name": "Respite escort", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite", "type": "escort",
       "native": "hive-haven", "employers": ["haulers", "holdouts"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true },
@@ -243,7 +236,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
     },
     {
-      "id": "zwinger-artillery", "name": "Zwinger artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger",
+      "id": "zwinger-artillery", "name": "Zwinger artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
       "native": "hive-haven", "employers": ["militia", "hive-broker"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Haven_Artillery", "label": "Destroy Artillery", "required": true },
@@ -253,7 +246,7 @@
       "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
     },
     {
-      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid",
+      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid", "type": "assassination",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
@@ -265,7 +258,7 @@
       "difficulty": { "min": 5, "max": 7 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500
     },
     {
-      "id": "signal-jam", "name": "Signal jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid",
+      "id": "signal-jam", "name": "Signal jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid", "type": "strike",
       "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },

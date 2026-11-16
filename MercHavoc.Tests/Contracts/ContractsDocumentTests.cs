@@ -72,7 +72,7 @@ public class ContractsDocumentTests
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book!.Board.Single().Force.Should().BeNull();
         read.Book.Accepted!.Force.Should().BeNull();
-        JsonConvert.SerializeObject(ContractsDocument.From(read.Book)).Should().Contain("\"SchemaVersion\":3");
+        JsonConvert.SerializeObject(ContractsDocument.From(read.Book)).Should().Contain($"\"SchemaVersion\":{ContractsDocument.CurrentSchemaVersion}");
     }
 
     [Test]

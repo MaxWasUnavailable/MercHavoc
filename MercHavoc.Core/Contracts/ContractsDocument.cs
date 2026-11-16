@@ -39,9 +39,10 @@ public sealed class ContractsDocument
     /// <summary>
     ///     The current <see cref="SchemaVersion" />. Version 2 adds <see cref="Contract.Force" />; a version 1 document reads
     ///     as contracts without a force. Version 3 adds <see cref="ContractObjective.Spec" />; an earlier document reads as
-    ///     contracts with the mission's own objectives only.
+    ///     contracts with the mission's own objectives only. Version 4 adds <see cref="ContractForce.Origin" />; an earlier
+    ///     document reads as contracts with hand-written forces.
     /// </summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;

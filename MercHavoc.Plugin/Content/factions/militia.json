@@ -1,0 +1,7 @@
+// A faction that hires the outfit. See hive-industrial.json for the format.
+{
+  "schemaVersion": 1,
+  "id": "militia", "name": "Planetary Militia", "kind": "military",
+  "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 },
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+}

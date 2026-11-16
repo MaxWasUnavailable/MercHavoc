@@ -1,0 +1,63 @@
+using System.IO;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Forces;
+using MercHavoc.Tests.Contracts;
+
+namespace MercHavoc.Tests.Forces;
+
+/// <summary>
+///     Shared force recipes for <see cref="ContractFixtures" />: a garrison with a chance heavy drop and a boss drop, a rarer
+///     and better paid endless recipe for strikes, and a duel of a tagged squad.
+/// </summary>
+internal static class ForceRecipeFixtures
+{
+    public const string Json = """
+        {
+          "schemaVersion": 1,
+          "budget": { "base": 70, "perDifficulty": 20 },
+          "difficulty": [
+            { "max": 2, "ceiling": 2, "mix": { "1": 80, "2": 20 } },
+            { "max": 6, "ceiling": 3, "mix": { "1": 40, "2": 40, "3": 20 } },
+            { "max": 10, "ceiling": 4, "mix": { "1": 20, "2": 40, "3": 40 } }
+          ],
+          "guardrails": { "maxLiving": 30, "maxStartUnits": 24, "maxFiringUnits": 10, "minStartUnits": 3, "maxStartSquads": 6, "maxPodCopies": 2 },
+          "squadPatterns": [
+            { "id": "patrol", "slots": [ { "role": "line" }, { "role": "line" }, { "role": ["scout", "swarm"], "optional": true } ] },
+            { "id": "firebase", "slots": [ { "role": "fire-support" }, { "role": "line", "tier": "ceiling" } ] },
+            { "id": "heavy", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" } ] },
+            { "id": "boss", "slots": [ { "role": "boss", "tier": 4 } ] }
+          ],
+          "recipes": [
+            {
+              "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike"], "weight": 3,
+              "start": [ { "pattern": "patrol", "share": 0.6 }, { "pattern": ["firebase", "patrol"], "share": 0.4 } ],
+              "reinforcements": [
+                { "pattern": "heavy", "share": 0.4, "maxCopies": 1, "minDifficulty": 4, "chance": 0.5, "when": { "objectiveCompleted": "required" },
+                  "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." },
+                { "pattern": "boss", "share": 1.0, "optional": true, "when": { "extractionAvailable": true }, "at": "nearExtraction", "entry": "pod" }
+              ]
+            },
+            {
+              "id": "endless-waves", "label": "Endless waves", "missionTypes": ["strike"], "payMultiplier": 1.5,
+              "start": [ { "pattern": "patrol", "share": 0.5 } ],
+              "reinforcements": [
+                { "pattern": "patrol", "share": 0.25, "when": { "everySeconds": 120 }, "times": "forever", "at": "waveArea", "order": "reinforce" }
+              ]
+            },
+            {
+              "id": "duel", "label": "Duel", "missionTypes": ["duel"],
+              "start": [ { "squadTag": "duel-2", "share": 1.0, "order": "hunt" } ]
+            }
+          ]
+        }
+        """;
+
+    public static ForceRecipeFile Parse(string json = Json, string contracts = ContractFixtures.Json) =>
+        ForceRecipeFile.Parse(json, ContractFixtures.Parse(contracts).Content!);
+
+    public static ForceRecipes Content() => Parse().Content!;
+
+    /// <summary>The shipped force recipe file, read against the shipped contracts.</summary>
+    public static ForceRecipeFile Shipped(ContractContent contracts) =>
+        ForceRecipeFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "force-recipes.json")), contracts);
+}

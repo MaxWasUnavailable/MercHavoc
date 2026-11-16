@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -33,6 +34,20 @@ public sealed class SeededRandom(long seed)
 
     /// <summary>A uniformly picked item.</summary>
     public T Pick<T>(IReadOnlyList<T> items) => items[Range(0, items.Count - 1)];
+
+    /// <summary>An item picked with a probability in proportion to its <paramref name="weight" />, which is at least 1.</summary>
+    public T PickWeighted<T>(IReadOnlyList<T> items, Func<T, int> weight)
+    {
+        var roll = Range(1, items.Sum(weight));
+        foreach (var item in items)
+        {
+            roll -= weight(item);
+            if (roll <= 0)
+                return item;
+        }
+
+        return items[items.Count - 1];
+    }
 
     /// <summary>True with probability <paramref name="probability" />: never at 0 or below, always at 1 or above.</summary>
     public bool Chance(double probability) => (NextULong() >> 11) * (1.0 / (1UL << 53)) < probability;

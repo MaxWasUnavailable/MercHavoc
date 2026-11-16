@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Core.Scenarios;
+using Newtonsoft.Json;
+
+namespace MercHavoc.Core.Factions;
+
+/// <summary>
+///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
+///     <c>name</c>, <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
+///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
+///     <c>units</c> (unit groups with a tier, roles and a threat cost) and named <c>squads</c> with tags. Comments are
+///     allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
+///     unit group names are checked by the game mode in a mission.
+/// </summary>
+public sealed class FactionFile
+{
+    /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
+
+    private static readonly Dictionary<string, FactionRelation> RelationNames =
+        Enum.GetValues(typeof(FactionRelation)).Cast<FactionRelation>().ToDictionary(r => r.ToString().ToLowerInvariant(), r => r);
+
+    private FactionFile(IReadOnlyList<Faction>? factions, IReadOnlyList<string> errors)
+    {
+        Factions = factions;
+        Errors = errors;
+    }
+
+    /// <summary>The factions in file order, or null if any file has problems.</summary>
+    public IReadOnlyList<Faction>? Factions { get; }
+
+    /// <summary>Problems found in the files, each naming its file.</summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>
+    ///     Parses the faction files <paramref name="files" />, as (name, JSON) pairs in the order given. Problems are
+    ///     reported in <see cref="Errors" />, never thrown.
+    /// </summary>
+    public static FactionFile Parse(IEnumerable<(string Source, string Json)> files)
+    {
+        var errors = new List<string>();
+        var factions = files.Select(file => ParseOne(file.Json, file.Source, errors)).Where(f => f != null).Select(f => f!).ToList();
+
+        var ids = factions.Select(f => f.Id).ToHashSet();
+        foreach (var duplicate in factions.GroupBy(f => f.Id).Where(g => g.Count() > 1))
+            errors.Add($"faction id '{duplicate.Key}' is used by {duplicate.Count()} files");
+        foreach (var faction in factions)
+            errors.AddRange(faction.Relations.Keys.Where(id => !ids.Contains(id)).Select(id => $"faction '{faction.Id}': relation toward unknown faction '{id}'"));
+        if (factions.Count == 0 && errors.Count == 0)
+            errors.Add("there are no factions");
+
+        return errors.Count > 0 ? new FactionFile(null, errors) : new FactionFile(factions, []);
+    }
+
+    private static Faction? ParseOne(string json, string source, List<string> errors)
+    {
+        FileDto? file;
+        try
+        {
+            file = JsonConvert.DeserializeObject<FileDto>(json, Settings);
+        }
+        catch (JsonException e)
+        {
+            errors.Add($"{source}: invalid faction file: {e.Message}");
+            return null;
+        }
+
+        if (file == null)
+        {
+            errors.Add($"{source}: invalid faction file: it is empty");
+            return null;
+        }
+
+        if (file.SchemaVersion != CurrentSchemaVersion)
+        {
+            errors.Add($"{source}: unsupported faction file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
+            return null;
+        }
+
+        var problems = new List<string>();
+        if (!ContentId.IsValid(file.Id))
+            problems.Add(ContentId.Rule);
+        if (string.IsNullOrWhiteSpace(file.Name))
+            problems.Add("the name is missing");
+
+        FactionEmployment? employment = null;
+        if (file.Employment is { } terms)
+        {
+            employment = new FactionEmployment(terms.PayMultiplier, terms.StandingGain, terms.StandingLoss);
+            if (terms.PayMultiplier <= 0 || terms.StandingGain < 0 || terms.StandingLoss < 0)
+                problems.Add("employment: payMultiplier must be positive and standing changes can't be negative");
+        }
+
+        var relations = new Dictionary<string, FactionRelation>();
+        foreach (var pair in file.Relations ?? new Dictionary<string, string>())
+            if (pair.Key == file.Id)
+                problems.Add("relations: it can't name itself");
+            else if (RelationNames.TryGetValue(pair.Value ?? "", out var relation))
+                relations[pair.Key] = relation;
+            else
+                problems.Add($"relations: '{pair.Value}' toward '{pair.Key}' isn't a relation; expected hostile, neutral or allied");
+
+        var units = (file.Units ?? []).Select(u => ToUnit(u, problems)).ToList();
+        CheckIds("unit", units.Select(u => u.Id), problems);
+        var squads = (file.Squads ?? []).Select(s => new CatalogueSquad(s.Id, s.Tags ?? [], s.Units ?? [])).ToList();
+        CheckIds("squad", squads.Select(s => s.Id), problems);
+        foreach (var squad in squads)
+        {
+            if (squad.Tags.Count == 0 || squad.Tags.Any(string.IsNullOrWhiteSpace))
+                problems.Add($"squad '{squad.Id}': needs tags");
+            if (squad.Units.Count == 0)
+                problems.Add($"squad '{squad.Id}': needs units");
+            problems.AddRange(squad.Units.Where(id => units.All(u => u.Id != id)).Distinct().Select(id => $"squad '{squad.Id}': unknown unit '{id}'"));
+        }
+
+        errors.AddRange(problems.Select(p => $"{source}: faction '{file.Id}': {p}"));
+        return new Faction(file.Id, file.Name, file.Kind, file.EnemyType, employment, relations, units, squads);
+    }
+
+    private static CatalogueUnit ToUnit(UnitDto dto, List<string> problems)
+    {
+        var where = $"unit '{dto.Id}'";
+        if (string.IsNullOrWhiteSpace(dto.Group))
+            problems.Add($"{where}: needs a unit group name");
+        if (dto.Units < 1)
+            problems.Add($"{where}: units must be at least 1");
+        if (dto.Tier is < 1 or > CatalogueUnit.MaxTier)
+            problems.Add($"{where}: tier must be from 1 to {CatalogueUnit.MaxTier}");
+        var roles = dto.Roles ?? [];
+        if (roles.Count == 0)
+            problems.Add($"{where}: needs roles");
+        problems.AddRange(roles.Where(r => !UnitRoles.All.Contains(r)).Select(r => $"{where}: unknown role '{r}'; expected {string.Join(", ", UnitRoles.All)}"));
+        if (dto.Threat < 1)
+            problems.Add($"{where}: threat must be at least 1");
+        if (dto.MinDifficulty is < 1 or > 10)
+            problems.Add($"{where}: minDifficulty must be from 1 to 10");
+        if (dto.MaxPerForce is < 1)
+            problems.Add($"{where}: maxPerForce must be at least 1");
+        return new CatalogueUnit(dto.Id, dto.Group, dto.Units, dto.Tier, roles, dto.Threat, dto.MinDifficulty, dto.MaxPerForce);
+    }
+
+    private static void CheckIds(string kind, IEnumerable<string> ids, List<string> problems)
+    {
+        var seen = new HashSet<string>();
+        foreach (var id in ids)
+        {
+            if (!ContentId.IsValid(id))
+                problems.Add($"{kind} '{id}': {ContentId.Rule}");
+            else if (!seen.Add(id))
+                problems.Add($"{kind} id '{id}' is used twice");
+        }
+    }
+
+    // The file's JSON shape. Field names match case-insensitively.
+    private sealed class FileDto
+    {
+        public int SchemaVersion { get; set; }
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Kind { get; set; } = "";
+        public string? EnemyType { get; set; }
+        public EmploymentDto? Employment { get; set; }
+        public Dictionary<string, string>? Relations { get; set; }
+        public List<UnitDto>? Units { get; set; }
+        public List<SquadDto>? Squads { get; set; }
+    }
+
+    private sealed class EmploymentDto
+    {
+        public double PayMultiplier { get; set; } = 1;
+        public int StandingGain { get; set; }
+        public int StandingLoss { get; set; }
+    }
+
+    private sealed class UnitDto
+    {
+        public string Id { get; set; } = "";
+        public string Group { get; set; } = "";
+        public int Units { get; set; } = 1;
+        public int Tier { get; set; }
+        public List<string>? Roles { get; set; }
+        public int Threat { get; set; }
+        public int MinDifficulty { get; set; } = 1;
+        public int? MaxPerForce { get; set; }
+    }
+
+    private sealed class SquadDto
+    {
+        public string Id { get; set; } = "";
+        public List<string>? Tags { get; set; }
+        public List<string>? Units { get; set; }
+    }
+}

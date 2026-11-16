@@ -44,7 +44,7 @@ public class RecoverObjectiveTests
     [Test]
     public void Parse_ReadsARecoverObjectiveDeliveredToTheExtractionByDefault()
     {
-        var file = ContractFile.Parse(WithRecover(Recover));
+        var file = ContractFixtures.Parse(WithRecover(Recover));
 
         file.Errors.Should().BeEmpty();
         file.Content!.Template("hold-the-town")!.Objectives[0].Should().Be(new ObjectiveOption("cargo", "Recover cargo", false,
@@ -58,7 +58,7 @@ public class RecoverObjectiveTests
             .Replace("\"label\": \"Hold out\", \"required\": true, \"seconds\": 180",
                 "\"label\": \"Hold out\", \"required\": true, \"seconds\": 180, \"deliverTo\": \"nearExtraction\"");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().HaveCount(3)
             .And.Contain(e => e.Contains("'cargo'") && e.Contains("deliverLabel"))

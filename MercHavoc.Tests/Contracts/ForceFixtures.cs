@@ -40,7 +40,7 @@ internal static class ForceFixtures
         """;
 
     public static ForceFile Parse(string json = Json, string contracts = ContractFixtures.Json) =>
-        ForceFile.Parse(json, ContractFile.Parse(contracts).Content!);
+        ForceFile.Parse(json, ContractFixtures.Parse(contracts).Content!);
 
     public static ForceContent Content() => Parse().Content!;
 

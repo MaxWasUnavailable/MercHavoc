@@ -3,7 +3,7 @@
 **Size:** L · **Phase:** P2 · **Plugin:** MercHavoc (game mode)
 
 ## Goal
-Contract enemies are generated per contract from faction catalogues instead of written per template. A catalogue lists a faction's units with a tier, roles and a threat cost; faction-neutral squad patterns are filled from it; a force recipe per mission type says which patterns spawn, where, when and with which orders; the contract's difficulty sets the threat budget, the tier ceiling and the tier mix. Hand-written forces ([05](05-contracts.md), `forces.json`) still win where a template names one. Factions beyond HIVE field player-catalogue units as variants ([13](13-pilotable-enemy-chassis.md), [10](10-lance-ai-and-pilots.md)). Modded units are used only where content opts in.
+Contract enemies are generated per contract from faction catalogues instead of written per template (D40). Factions are data, one file per faction, employers and targets alike: a faction's relations decide whom it hires the outfit against, and its catalogue lists its units with a tier, roles and a threat cost; faction-neutral squad patterns are filled from it; a force recipe per mission type says which patterns spawn, where, when and with which orders; the contract's difficulty sets the threat budget, the tier ceiling and the tier mix. Hand-written forces ([05](05-contracts.md), `forces.json`) still win where a template names one. Factions beyond HIVE field player-catalogue units as variants ([13](13-pilotable-enemy-chassis.md), [10](10-lance-ai-and-pilots.md)). Modded units are used only where content opts in.
 
 ## Game facts
 
@@ -102,23 +102,29 @@ The vanilla chassis (`ItemsData.Items`, `VehicleItemData`: pooled `MaxHealth` + 
 - **Alternatives:** the game's `UnitCost` as is (wrong for the swarms and drones above); the elimination score (capped at 8: the Auger and the Scavenger score alike); a cost derived from the scene at runtime (Industrial groups aren't loaded when boards are posted, and the board must show the force).
 
 ### Squad patterns
-- A pattern is a faction-neutral list of slots. A slot has a `role` (one or a list), an optional `tier` (1–4, `low` for the lowest allowed, `ceiling`, or drawn from the difficulty's mix when left out), an optional `tag` (for objectives and orders) and `optional`. One catalogue entry fills one slot; a swarm group fills it with several units.
+- A pattern is a faction-neutral list of slots. A slot has a `role` (one or a list), an optional `tier` (1–4, `low` for the lowest allowed, `ceiling`, or drawn from the difficulty's mix when left out), an optional `tag` (for objectives and orders; planned) and `optional`. One catalogue entry fills one slot; a swarm group fills it with several units.
 - A faction's catalogue can also hold named squads with tags (e.g. `duel-2`): specialised line-ups that recipes ask for by tag, where a pattern wouldn't do.
 - Patterns: `patrol` (line, line, optional scout or swarm), `picket` (scout, line), `firebase` (fire-support ×2, line at the ceiling), `strike` (assault, line, fire-support), `heavy` (one assault or line at the ceiling), `boss` (tier 4, tagged `boss`), `command` (a leader at the ceiling tagged `target`, line ×2), `convoy` (transport tagged `convoy`, optional second transport), `escort` (scout, line), `wave` (swarm or line ×2, optional fire-support).
 - **Alternatives:** faction-specific squads only, as hand-written forces are (doesn't scale to human factions and variants); a budget fill without patterns (no recognisable squads).
+- **Terms:** "squad" for enemy and outfit squads alike in code and content; player-facing text says "enemy squad" where it could be read as the outfit's.
 
 ### Force recipes
-A recipe spawn uses the force spawn grammar of [05](05-contracts.md) (`at`, `order`, `entry`, `when`, `times`, `delaySeconds`, `notice`, `respawn`, `target`), with a `pattern` (or a list to pick from) or a faction squad `squadTag` instead of a named squad, and a budget `share` instead of a count. `minDifficulty` and `chance` make a spawn conditional; both are settled when the contract is generated.
+A recipe spawn uses the force spawn grammar of [05](05-contracts.md) (`at`, `order`, `entry`, `when`, `times`, `delaySeconds`, `notice`, `respawn`, `target`), with a `pattern` (or a list to pick from) or a faction squad `squadTag` instead of a named squad, and a budget `share` instead of a count, up to `maxCopies`. `minDifficulty` and `chance` make a spawn conditional; both are settled when the contract is generated. A spawn the faction can't fill is left out if it is `optional` or has a `chance`; any other spawn is required, and a draw that can't fill it fails. A reinforcement's `times` may be a range `{ "min", "max" }` scaled from difficulty 1 to 10. Recipes are map-neutral: they name objectives only as `required` or `any`, and spawn near no named objective. Their orders are `defend`, `reinforce` and `hunt`; `convoy`, `escort` and `assault` (with `speed`) come with the recipes that need them.
+- A recipe has a `label` (the force kind), the template `missionTypes` it is a default of, a `weight` among those, a `payMultiplier` on the contract's pay and `ambient`.
+- Template mission types: `strike` (destroy installations, elimination), `recovery` (collect materials), `escort` (the game's Tortoise escorts), `assassination` (the game's named targets), `survive`, `protect`, `convoy`, `duel`.
 
 | Recipe | Mission types | Start | Reinforcements |
 |---|---|---|---|
-| `garrison` | strike, installations, recovery | `patrol` / `firebase` / `picket` copies at `sectors`, `defend`, targets; share 1.0 | `patrol` at `nearExtraction` on `extractionAvailable`, 10 s delay, share 0.25; from difficulty 4 with chance 0.5, `heavy` by pod at `nearPlayer`, `hunt`, on `objectiveCompleted: required` ("Heavy unit inbound."), share 0.4 |
-| `waves` | survive | `picket`, share 0.3 | `wave` every 90 s at `waveArea`, `reinforce`, `times` 3 + difficulty / 3 (finite), share 0.3 each; the last firing a `heavy` |
+| `garrison` | strike, recovery, assassination until it has its own | `patrol` or `picket` (share 0.6) and `firebase`, `strike` or `patrol` (share 0.4) copies at `sectors`, `defend`, targets | `patrol` at `nearExtraction` on `extractionAvailable`, 10 s delay, share 0.25; from difficulty 4 with chance 0.5, `heavy` by pod at `nearPlayer`, `hunt`, on `objectiveCompleted: required` ("Heavy unit inbound."), share 0.5, one copy |
+| `waves` | survive (no shipped template has the type yet) | `picket` or `patrol`, share 0.55 | `wave` every 90 s at `waveArea`, `reinforce`, `times` 3 to 6 by difficulty (finite), share 0.3 each; from difficulty 3 a `heavy` after 7 minutes |
+| `endless-waves` | strike, rarer (weight 1 to the garrison's 6) and paid × 1.3 | `patrol`, share 0.5 | `wave` every 120 s at `waveArea`, `reinforce`, `"forever"`, share 0.25 |
 | `defence` | protect | none, or a `picket` probe | `wave` with order `assault` every 75 s at `waveArea`, `times` by difficulty; a final `heavy` on `afterSeconds` |
-| `convoy` | convoy | `convoy` with order `convoy`, tagged `convoy`, targets; `escort` with order `escort`, not targets | `strike` at `waveArea`, `hunt`, on `forceDestroyedPercent` 25 |
+| `convoy` | convoy | `convoy` (the slow crawler transports carrying the cargo) with order `convoy`, tagged `convoy`, targets; `escort` (slow heavies) with order `escort`, not targets | `strike` at `waveArea`, `hunt`, on `forceDestroyedPercent` 25 |
 | `assassination` | assassination | `command` (its leader tagged `target`) and 1–2 `patrol` screens, `defend`, screens not targets | `strike` at `nearPlayer`, `hunt`, on `objectiveCompleted` of the destroy objective |
 | `duel` | duel | the faction squad tagged `duel-1`, `duel-2` or `duel-4` after the template's `maxSquadmates`, `hunt` | none; the force isn't ambient, so the map's own spawning is off |
-| `ambush` | strike, as an alternative | ambient: the map's own spawning keeps running | `heavy` at `nearExtraction` on `nearExtraction` 150 |
+| `ambush` | strike (weight 2), escort | ambient: the map's own spawning keeps running | `heavy`, up to 2 copies, at `nearExtraction`, `hunt`, on `nearExtraction` 150 |
+
+- `garrison`, `waves`, `endless-waves` and `ambush` ship; `defence`, `convoy`, `assassination` and `duel` need the orders, tags and squad caps of their mission types and come with them. The garrison's second start spawn falls back to `patrol`, so a faction without fire support or assault units at a difficulty still fills it; its heavy drop fields one copy.
 
 ### Difficulty
 - **Budget:** the start spends B(d) = 70 + 20 × (d − 1) threat (70 at difficulty 1, 150 at 5, 250 at 10), about a quarter to a third of the vanilla standing budget at the same difficulty, since a force is finite and its targets must be destroyed. Reinforcement shares come on top.
@@ -132,72 +138,69 @@ A recipe spawn uses the force spawn grammar of [05](05-contracts.md) (`at`, `ord
 | 7–10 | 4 | 20/40/40 → 10/35/55 |
 
 - An entry has a `minDifficulty`, seeded from the game's `MinThreatLevel` (Auger 4; Scavenger, Peacekeeper and Armed Response 7).
-- To be decided: whether the force also scales with the squad deployed at launch, or stays fixed when the contract is posted.
+- The force is fixed when the contract is posted; it doesn't scale with the squad deployed at launch.
+- Shipped bands: one per difficulty, the mix moving from 80/20/0 at 1 to 10/35/55 at 10; difficulty 6 has ceiling 4, but its mix draws no tier 4, so only slots that name tier 4 field it.
 
 ### Generation
-In Core, when the board is posted, seeded by the contract's id (SplitMix64, as the rest of the generator):
-1. The force: a hand-written force of the target faction among the template's `forces` wins; else the template's `recipe`; else the default recipe of its mission type; `"recipe": "none"` keeps the map's own spawning.
-2. The budget B(d), the tier ceiling, and the catalogue entries allowed by difficulty and installed content.
-3. Per recipe spawn: its pattern filled slot by slot (tier from the mix unless the slot names one, then a weighted pick among the entries of that role and tier, with a cheaper tier when the slot's budget runs out), then as many copies as its share of the budget buys (at least one unless the spawn is optional).
-4. The guardrails.
-5. The result is the existing resolved `ContractForce` (groups by asset name, counts), plus the recipe (id and kind label) and per-unit tags, stored with the contract; the force director, the reinforcement schedule and the force targets take it as they take a hand-written force.
+In Core, when the board is posted, from a sequence seeded by the contract's id (SplitMix64, as the rest of the generator), so the rest of the board doesn't depend on it (`ContractGenerator`, `ForceGenerator`):
+1. The force: a hand-written force of the target faction among the template's `forces` wins; else the template's `recipe`; else a default recipe of its mission `type`, picked by weight among those the target can field at the difficulty, and another of them if that draw fields nothing; `"recipe": "none"` keeps the map's own spawning.
+2. The budget B(d), the band's tier ceiling and mix, and the catalogue units allowed by difficulty (`minDifficulty`) and `maxPerForce`.
+3. The start: each spawn's squad filled first, then copied. A pattern is picked among the spawn's and filled slot by slot: the tier drawn from the mix unless the slot names one, capped at the ceiling and stepped to the nearest tier the faction has for the slot's roles (down first), then a unit of that tier picked evenly. A squad over its share drops its optional slots, costliest first, then swaps its costliest unit for a cheaper one of its slot's roles, at the highest such tier; if none is left, the next pattern is tried. A squad is copied as often as its share buys, within `maxCopies`, the pod cap and the start caps, keeping room for one copy of each later squad.
+4. The guardrails: reinforcements are filled the same way per firing, within the firing's unit limit (a squad over it drops optional slots, then swaps units for smaller ones no costlier). A draw whose start falls below the minimum units or has no target, or that can't fill a required spawn, is drawn again, up to 20 times, then gives no force; so a recipe's pay multiplier never applies without its defining spawn.
+5. The result is the existing resolved `ContractForce` (squads by group names, copies), with `Origin`: the recipe, its label (the force kind), and the start's squads, units and threat. It is stored with the contract; the force director, the reinforcement schedule and the force targets take it as they take a hand-written force. The recipe's `payMultiplier` scales the contract's pay.
 
 ### Guardrails
-- **Living units:** at most `maxLiving` (30) enemy units alive. At generation the start fields at most 24 units and one firing at most 10; at runtime a spawn that would pass the cap waits, still armed, until units are destroyed (which keeps endless recipes bounded).
-- **Minimum force:** the start fields at least 3 units and one target squad. The generator drops optional slots and steps tiers down to get there; otherwise the template fields no generated force for that faction.
-- **Factions on offer:** a faction whose catalogue, with what is installed, can't fill the patterns of the recipes that target it at the templates' difficulties isn't offered as a target.
-- **Spawn sites:** a start fields at most 6 squad copies (the director spreads copies over the sectors with fewest), a pod spawn at most 2 copies, and pods carry only `heavy` and `boss` patterns.
+- **Living units:** at most `maxLiving` (30) enemy units alive. At generation the start fields at most 24 units and one firing at most 10. At runtime (planned) a spawn that would pass the cap waits in the schedule's pending list, still armed, until units are destroyed, which keeps endless recipes bounded; it needs a count of the force's living units per tick (`ForceDirector` already tracks its units) and `maxLiving` passed from the recipe content into the schedule, with hand-written forces under the same cap.
+- **Minimum force:** the start of a force that isn't ambient fields at least 3 units and one target squad. A draw that falls short is drawn again, up to 20 times; otherwise that recipe isn't fielded. A tagged squad counts against it too, so duel squads need 3 units or a lower minimum for duels.
+- **Factions on offer:** a template isn't offered against a target faction whose catalogue can't field one of the template's recipes at every difficulty of its range, where fielding means one of 8 fixed seeds draws a force of it (`ForceGenerator.CanField`), so the minimum force and required reinforcements count. Shipped content generates every offered faction, recipe and difficulty for every seed tested. The game mode logs each target left out when it posts a board.
+- **Spawn sites:** a start fields at most 6 squad copies (the director spreads copies over the sectors with fewest) and a pod spawn at most 2 copies. Pods carry only `heavy` and `boss` patterns by content convention.
 
 ### Board and briefing
-- The contract details show the force in one line: its kind label and size, e.g. "Garrison with reinforcements · 3 squads, 11 units · up to heavy · heavy drop possible".
-- Briefings get the placeholders `{forceKind}`, `{forceSize}` and `{heaviest}` and the condition `when.forceKind`.
-- To be decided: whether unit names and the tier ceiling show always or depend on the base's intel upgrades.
+- Little intel: the board shows the contract's difficulty and nothing of its force, and briefings don't reveal it. The force kind and size are kept in the contract (`ContractForce.Origin`) for the log (each posted board), `merc contract list` and later intel upgrades, which may give minor insights.
 
 ### Human factions
 Human factions field variants: a catalogue entry names a variant, whose availability includes `forces`; its units are player-catalogue vehicles under enemy AI ([13](13-pilotable-enemy-chassis.md)), and a resolved spawn holds units of two kinds, a unit group or a variant. Every vanilla chassis has at least one variant, so catalogues work on vanilla content alone.
-- To be decided: whether the targets are the employer factions themselves (with standing consequences) or separate hostile human factions.
-
-### Points to be decided
-- Player-facing name of enemy squads next to the outfit's own squad.
-- HIVE convoy transports: the slow crawler groups (Anchor group, Workhands; Haven Enforcement groups) or slow heavies (Bastion, Armed Response).
-- Whether endless recipes (respawning or repeating "forever", ended only at the extraction) are kept.
+- Targets are factions like any other: an employer is offered contracts against the factions it is hostile to, so a human faction is a target of its enemies' contracts once it has a catalogue. Its entries name variants (planned).
 
 ## Content format
-- **Catalogues:** `Content/catalogues/<faction>.json`, one file per faction, every file in the folder read. A unit entry has an `id`, either a `group` (unit group asset name, with `units` for groups of several) or a `variant` (variant id), `tier`, `roles`, `threat` (default for variants: price / 2000), optional `minDifficulty`, `maxPerForce` and `requires`. `squads` are named line-ups of entry ids with `tags`.
+- **Factions and catalogues:** `Content/factions/<id>.json`, one file per faction, every file in the folder read ([05](05-contracts.md) has the faction fields). A catalogue unit has an `id`, a `group` (unit group asset name, with `units` for groups of several), `tier`, `roles`, `threat`, and optional `minDifficulty` and `maxPerForce`. `squads` are named line-ups of unit ids with `tags`. Planned: a `variant` instead of a `group` (threat defaulting to price / 2000) and `requires` for modded units.
   ```jsonc
-  { "schemaVersion": 1, "faction": "hive-industrial",
+  { "schemaVersion": 1, "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive",
+    "relations": { "hive-haven": "allied", "militia": "hostile" },
     "units": [
       { "id": "lifter", "group": "Industrial_Defense_Lifter", "tier": 1, "roles": ["line"], "threat": 6 },
-      { "id": "snapmites", "group": "Industrial_Attack_SnapMite_Small", "units": 5, "tier": 1, "roles": ["swarm"], "threat": 10, "minDifficulty": 2 },
+      { "id": "snapmites", "group": "Industrial_Attack_SnapMite_Small", "units": 5, "tier": 1, "roles": ["swarm"], "threat": 10 },
       { "id": "scavenger", "group": "Industrial_Reinforcement_Scavenger", "tier": 4, "roles": ["boss"], "threat": 200, "minDifficulty": 7, "maxPerForce": 1 }
     ],
-    "squads": [ { "id": "industrial-duel-2", "tags": ["duel-2"], "units": ["slagger", "auger-rk"] } ] }
+    "squads": [ { "id": "industrial-duel-2", "tags": ["duel-2"], "units": ["slagger", "auger-rk", "lifter"] } ] }
   ```
-  A human faction's entries name variants; a modded one carries `requires`:
+  A human faction's entries name variants; a modded one carries `requires` (planned):
   ```jsonc
   { "id": "badger-g2", "variant": "badger-g2", "tier": 1, "roles": ["line"] }
   { "id": "<entry id>", "variant": "<variant id>", "requires": ["mod:<vehicle id>"], "tier": 2, "roles": ["scout"] }
   ```
-- **Patterns and recipes:** `Content/force-recipes.json` with the `budget`, the `difficulty` table, `guardrails`, `squadPatterns` and `recipes`.
+- **Shipped HIVE catalogues:** the seeded threat costs above, `minDifficulty` from the game's `MinThreatLevel` (the Defense or Attack asset's, the Warden's and Armed Response's Reinforcement asset's). Left out or replaced for the asset pitfalls: `Industrial_Defense_Scavenger-RK` isn't listed, the Warden is `Haven_Reinforcement_Warden`, the Lifter-RK and riot groups are their Reinforcement assets (the only ones). Snapmites are fielded: force targets count their cores.
+- **Patterns and recipes:** `Content/force-recipes.json` with the `budget`, the `difficulty` bands, `guardrails`, `squadPatterns` and `recipes`.
   ```jsonc
   { "schemaVersion": 1,
     "budget": { "base": 70, "perDifficulty": 20 },
     "difficulty": [
-      { "max": 2, "ceiling": 2, "mix": { "1": 80, "2": 20 } },
-      { "max": 5, "ceiling": 3, "mix": { "1": 40, "2": 45, "3": 15 } } ],
+      { "max": 1, "ceiling": 2, "mix": { "1": 80, "2": 20 } },
+      { "max": 10, "ceiling": 4, "mix": { "1": 10, "2": 35, "3": 55 } } ],
     "guardrails": { "maxLiving": 30, "maxStartUnits": 24, "maxFiringUnits": 10, "minStartUnits": 3, "maxStartSquads": 6, "maxPodCopies": 2 },
     "squadPatterns": [
-      { "id": "patrol", "slots": [ { "role": "line" }, { "role": "line" }, { "role": ["scout", "swarm"], "optional": true } ] } ],
+      { "id": "patrol", "slots": [ { "role": "line" }, { "role": "line" }, { "role": ["scout", "swarm"], "optional": true } ] },
+      { "id": "heavy", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" } ] } ],
     "recipes": [
-      { "id": "garrison", "label": "Garrison with reinforcements",
-        "start": [ { "pattern": ["patrol", "firebase"], "share": 1.0, "order": "defend" } ],
+      { "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike", "recovery"], "weight": 6,
+        "start": [ { "pattern": ["patrol", "picket"], "share": 0.6 }, { "pattern": ["firebase", "strike", "patrol"], "share": 0.4 } ],
         "reinforcements": [
-          { "pattern": "heavy", "share": 0.4, "minDifficulty": 4, "chance": 0.5, "when": { "objectiveCompleted": "required" },
+          { "pattern": "heavy", "share": 0.4, "maxCopies": 1, "minDifficulty": 4, "chance": 0.5, "when": { "objectiveCompleted": "required" },
             "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." } ] } ] }
   ```
-- **Templates** (`contracts.json`) take an optional `"recipe"`. **Variants** take the availability `forces`, which catalogues require. Hand-written squads and forces stay in `forces.json`.
-- **Contracts** (`Contracts.json`): the stored force gains its recipe and per-unit tags, and a spawn's units become groups or variants; the schema version goes up, and older documents read as hand-written forces.
-
+  Checks: unknown fields, ids, roles, tiers, patterns and mission types; bands rising to difficulty 10 with a weight up to their ceiling; a spawn with both or neither of `pattern` and `squadTag`; start shares over 1; a recipe naming an objective or spawning near one; a template naming an unknown recipe.
+- **Templates** (`contracts.json`) take a mission `type` and an optional `recipe`. Hand-written squads and forces stay in `forces.json`.
+- **Contracts** (`Contracts.json`, schema 4): the stored force gains its `Origin`; older documents read as hand-written forces. Planned: per-unit tags, and a spawn's units as groups or variants.
 ## Modded units
 - **Never by default:** `IsModded` items are left out of everything the mod picks by itself: the market's price bases, catalogue fills and scenario picks.
 - **Opt-in by naming:** content may name a modded item only on an entry with `"requires": ["mod:<vehicle id>", …]` (the item's `UnlockGuid`): variants, scenario units and picks, catalogue entries, loot table entries, and a `"modded"` list in `market.json` for bare chassis. Without the marker, naming a modded item is an error, as an unknown identifier is, so typos in vanilla content stay loud. With it, an entry whose required items aren't installed is skipped with one info line.
@@ -206,10 +209,10 @@ Human factions field variants: a catalogue entry names a variant, whose availabi
 - An owned unit whose mod is no longer installed stays in the Unit Bay, shown as missing, and can't deploy.
 
 ## Hooks
-- Generation: `ContractGenerator.PickForce` (Core), with the catalogues and recipes parsed and checked like `ForceFile`; the faction-offer rule where the generator picks a template's target.
-- Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-lance-ai-and-pilots.md)).
-- Catalogue group names are checked in a mission scene, where all groups are loaded (`force check`).
+- Generation: `ForceGenerator` and `ContractGenerator` (Core), with the factions (`FactionFile`) and recipes (`ForceRecipeFile`) parsed and checked like `ForceFile`; the faction-offer rule (`ContractGenerator.Withheld`) where the generator picks a template's targets. The game mode loads them in `ContractRules`.
+- Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap (planned) holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-lance-ai-and-pilots.md)).
+- Catalogue group names are checked in a mission scene, where all groups are loaded (`force check` lists each faction catalogue's missing groups).
 - Modded items: `OutfitMarket.Bases`, `GameContent.Catalog` / `GameItems` (`IsModded`, membership of `ItemsData.Items`), `VariantBook.Checked`, `StartingScenario` checks, `debrief.json` loot entries.
 
 ## Verification
-Core: catalogue, pattern and recipe parsing and checks (unknown roles, tiers, entries, patterns, a modded item without `requires`); generation over many seeds per faction and difficulty (budget, ceiling, mix, `minDifficulty`, guardrails, the minimum force, the same seed giving the same force); hand-written precedence; the faction-offer rule; the living-unit cap in the schedule; `requires` skipping. In game: `force check` in a mission lists every catalogue group as loaded; a generated contract of each recipe fields its force and reinforcements (`force`, `merc-mission enemies`); the board's details line names the kind and size; with modded vehicles installed, `merc market list chassis` lists none of them unless `market.json` names them.
+Core: catalogue, pattern and recipe parsing and checks (unknown roles, tiers, entries, patterns, a modded item without `requires`); generation over many seeds per faction and difficulty (budget, ceiling, mix, `minDifficulty`, guardrails, the minimum force, the same seed giving the same force); hand-written precedence; the faction-offer rule; the living-unit cap in the schedule; `requires` skipping. In game: `force check` in a mission lists every catalogue group as loaded; a generated contract of each recipe fields its force and reinforcements (`force`, `merc-mission enemies`); `merc contract list` and the log of a posted board name each contract's force kind and size; with modded vehicles installed, `merc market list chassis` lists none of them unless `market.json` names them.

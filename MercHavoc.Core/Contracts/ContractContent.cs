@@ -1,30 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Factions;
 
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>An inclusive range of whole numbers.</summary>
 public sealed record IntRange(int Min, int Max);
-
-/// <summary>A party that hires the outfit.</summary>
-/// <param name="Id">Content id; standing is kept per employer id.</param>
-/// <param name="Name">Name for the player.</param>
-/// <param name="PayMultiplier">Factor on the pay and bonuses of its contracts.</param>
-/// <param name="StandingGain">Standing gained with the employer for a completed contract.</param>
-/// <param name="StandingLoss">Standing lost with the employer for a failed contract.</param>
-/// <param name="Targets">Ids of the factions it hires the outfit against.</param>
-/// <param name="Kind">What sort of employer it is, for briefings; empty if not set.</param>
-public sealed record Employer(string Id, string Name, double PayMultiplier, int StandingGain, int StandingLoss, IReadOnlyList<string> Targets, string Kind = "");
-
-/// <summary>A faction contracts are fought against.</summary>
-/// <param name="Id">Content id.</param>
-/// <param name="Name">Name for the player.</param>
-/// <param name="EnemyType">
-///     The game's enemy type asset that fields this faction's units on a map whose own units belong to another faction;
-///     null if it can only be fought on its own maps.
-/// </param>
-/// <param name="Kind">What sort of faction it is, for briefings; empty if not set.</param>
-public sealed record TargetFaction(string Id, string Name, string? EnemyType, string Kind = "");
 
 /// <summary>An objective a contract of a template can include: one of its mission's objectives, or one the game mode adds.</summary>
 /// <param name="Id">The game's objective asset name, or for an objective the game mode adds, its content id.</param>
@@ -40,7 +21,7 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required, Obj
 /// <param name="Region">The strategic-map region.</param>
 /// <param name="Map">The map's name.</param>
 /// <param name="Native">Id of the faction whose units the map fields by itself.</param>
-/// <param name="Employers">Ids of the employers that post it.</param>
+/// <param name="Employers">Ids of the employer factions that post it.</param>
 /// <param name="Targets">Ids of the factions it can be fought against.</param>
 /// <param name="Objectives">
 ///     The objectives a contract picks from, in the mission's order; every contract includes those the game mode adds.
@@ -64,11 +45,29 @@ public sealed record ContractTemplate(
     IntRange? TimeLimitMinutes,
     int BasePay)
 {
-    /// <summary>Ids of the forces (<see cref="ForceContent" />) its contracts can field; empty for the map's own spawning.</summary>
+    /// <summary>The mission types a template can have, which select a default force recipe.</summary>
+    public static readonly IReadOnlyList<string> MissionTypes = ["strike", "recovery", "escort", "assassination", "survive", "protect", "convoy", "duel"];
+
+    /// <summary>The <see cref="Recipe" /> that keeps the map's own spawning.</summary>
+    public const string NoRecipe = "none";
+
+    /// <summary>
+    ///     Ids of the hand-written forces (<see cref="ForceContent" />) its contracts can field; a contract fields one of its
+    ///     target's faction where there is one, ahead of any recipe.
+    /// </summary>
     public IReadOnlyList<string> Forces { get; init; } = [];
 
     /// <summary>The most squadmates its contracts field beside the main unit, or null for the squad's own size.</summary>
     public int? MaxSquadmates { get; init; }
+
+    /// <summary>Its mission type (<see cref="MissionTypes" />), which selects a default recipe; null for none.</summary>
+    public string? Type { get; init; }
+
+    /// <summary>
+    ///     The force recipe its contracts generate their force from, ahead of the type's; <see cref="NoRecipe" /> keeps the
+    ///     map's own spawning; null for the type's.
+    /// </summary>
+    public string? Recipe { get; init; }
 
     /// <summary>
     ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,
@@ -93,13 +92,12 @@ public sealed record PayScale(int PerDifficulty, int BonusPerObjective, int Roun
 /// <summary>How the enemy force scales with difficulty above 1, on top of the game's own scaling by mission difficulty.</summary>
 public sealed record EnemyScaling(double SpawnModifierPerDifficulty, double PointLimitModifierPerDifficulty);
 
-/// <summary>The contract content: board size, pay and enemy scaling, employers, factions and templates.</summary>
+/// <summary>The contract content: board size, pay and enemy scaling, factions (employers and targets alike) and templates.</summary>
 public sealed class ContractContent(
     int boardSize,
     PayScale pay,
     EnemyScaling enemies,
-    IReadOnlyList<Employer> employers,
-    IReadOnlyList<TargetFaction> factions,
+    IReadOnlyList<Faction> factions,
     IReadOnlyList<ContractTemplate> templates)
 {
     /// <summary>The number of contracts posted at a time.</summary>
@@ -111,20 +109,20 @@ public sealed class ContractContent(
     /// <summary>How the enemy force scales.</summary>
     public EnemyScaling Enemies { get; } = enemies;
 
-    /// <summary>All employers.</summary>
-    public IReadOnlyList<Employer> Employers { get; } = employers;
+    /// <summary>All factions.</summary>
+    public IReadOnlyList<Faction> Factions { get; } = factions;
 
-    /// <summary>All target factions.</summary>
-    public IReadOnlyList<TargetFaction> Factions { get; } = factions;
+    /// <summary>The factions that hire the outfit.</summary>
+    public IReadOnlyList<Faction> Employers { get; } = factions.Where(f => f.IsEmployer).ToList();
 
     /// <summary>All templates.</summary>
     public IReadOnlyList<ContractTemplate> Templates { get; } = templates;
 
-    /// <summary>The employer with <paramref name="id" />, or null.</summary>
-    public Employer? Employer(string id) => Employers.FirstOrDefault(e => e.Id == id);
+    /// <summary>The faction with <paramref name="id" /> if it hires the outfit, or null.</summary>
+    public Faction? Employer(string id) => Employers.FirstOrDefault(e => e.Id == id);
 
     /// <summary>The faction with <paramref name="id" />, or null.</summary>
-    public TargetFaction? Faction(string id) => Factions.FirstOrDefault(f => f.Id == id);
+    public Faction? Faction(string id) => Factions.FirstOrDefault(f => f.Id == id);
 
     /// <summary>The template with <paramref name="id" />, or null.</summary>
     public ContractTemplate? Template(string id) => Templates.FirstOrDefault(t => t.Id == id);

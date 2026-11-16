@@ -1,0 +1,46 @@
+// A faction: one file per faction, every file in this folder is read. Placeholder values, to be tuned in playtesting.
+// "id" is the faction's content id (templates and other factions name it), "name" is shown to the player and "kind"
+// groups factions for briefing conditions (briefings.json). "enemyType" is the game's enemy type asset that fields its
+// units on a map whose own units belong to another faction. A faction with "employment" hires the outfit: its pay
+// multiplier and the standing gained for a completed and lost for a failed contract.
+// "relations" gives its relation toward other factions by id: hostile, neutral (the default) or allied. An employer
+// offers contracts against the factions it is hostile to, on the templates that list them as targets; only the
+// employer's own relations count, so a target's relations toward it don't matter.
+// The unit catalogue makes up generated forces (force-recipes.json): each of "units" is one of the game's unit groups
+// ("group", its UnitGroupData asset name as `dump-enemies` lists it; "units", how many units it spawns, default 1) with
+// a "tier" (1 light or support, 2 medium, 3 heavy, 4 elite or boss), "roles" (scout, line, assault, fire-support, swarm,
+// transport, technical, boss), its "threat" cost against a force's budget, an optional "minDifficulty" (the lowest
+// contract difficulty it is fielded at, default 1) and "maxPerForce" (how many the start, or one reinforcement firing,
+// fields at most). "squads" are named line-ups of its units with "tags" that recipes ask for by "squadTag".
+// Left out: Industrial_Defense_Scavenger-RK, whose prefab has no UnitGroup root, so it can't be given orders.
+{
+  "schemaVersion": 1,
+  "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive",
+  "relations": {
+    "hive-haven": "allied",
+    "militia": "hostile", "uee": "hostile", "coalition": "hostile", "holdouts": "hostile", "haulers": "hostile"
+  },
+  "units": [
+    { "id": "lifter", "group": "Industrial_Defense_Lifter", "tier": 1, "roles": ["line"], "threat": 6 },
+    { "id": "lifter-rk", "group": "Industrial_Defense_Lifter-RK", "tier": 1, "roles": ["fire-support"], "threat": 8, "minDifficulty": 3 },
+    { "id": "swarf", "group": "Industrial_Attack_Swarf", "tier": 1, "roles": ["scout"], "threat": 7 },
+    { "id": "rivet", "group": "Industrial_Defense_Rivet", "tier": 1, "roles": ["line"], "threat": 11 },
+    { "id": "barrier", "group": "Industrial_Defense_Barrier", "tier": 1, "roles": ["line"], "threat": 14 },
+    { "id": "snapmites", "group": "Industrial_Attack_SnapMite_Small", "units": 5, "tier": 1, "roles": ["swarm"], "threat": 10 },
+    { "id": "workhands", "group": "Industrial_Defense_Workhand_Small", "units": 3, "tier": 1, "roles": ["swarm", "transport"], "threat": 24 },
+    { "id": "rivet-cn", "group": "Industrial_Defense_Rivet-CN", "tier": 2, "roles": ["fire-support"], "threat": 14, "minDifficulty": 4 },
+    { "id": "surveyor-rk", "group": "Industrial_Attack_Surveyor-RK", "tier": 2, "roles": ["fire-support"], "threat": 22, "minDifficulty": 4 },
+    { "id": "lifter-rk-group", "group": "Industrial_Reinforcement_Lifter-RK", "units": 3, "tier": 2, "roles": ["fire-support"], "threat": 28, "minDifficulty": 3 },
+    { "id": "surveyor", "group": "Industrial_Attack_Surveyor", "tier": 2, "roles": ["scout"], "threat": 20, "minDifficulty": 3 },
+    { "id": "swarfs", "group": "Industrial_Attack_Swarf_Small", "units": 3, "tier": 2, "roles": ["scout"], "threat": 21, "minDifficulty": 3 },
+    { "id": "barrier-duo", "group": "Industrial_Defense_BarrierRocketDuo", "units": 2, "tier": 2, "roles": ["line"], "threat": 23, "minDifficulty": 3 },
+    { "id": "riot-group", "group": "Industrial_Reinforcement_RiotGroup", "units": 4, "tier": 2, "roles": ["line"], "threat": 39, "minDifficulty": 3 },
+    { "id": "snapmites-medium", "group": "Industrial_Attack_SnapMite_Medium", "units": 9, "tier": 2, "roles": ["swarm"], "threat": 20, "minDifficulty": 3 },
+    { "id": "anchor-group", "group": "Industrial_Defense_Anchor_Small", "units": 5, "tier": 2, "roles": ["transport"], "threat": 43, "minDifficulty": 2 },
+    { "id": "slagger", "group": "Industrial_Attack_Slagger", "tier": 3, "roles": ["assault"], "threat": 63, "minDifficulty": 3 },
+    { "id": "auger", "group": "Industrial_Defense_Auger", "tier": 3, "roles": ["assault"], "threat": 83, "minDifficulty": 4 },
+    { "id": "bastion", "group": "Industrial_Defense_Bastion", "tier": 3, "roles": ["line"], "threat": 78, "minDifficulty": 3 },
+    { "id": "auger-rk", "group": "Industrial_Defense_Auger-RK", "tier": 3, "roles": ["fire-support"], "threat": 78, "minDifficulty": 3 },
+    { "id": "scavenger", "group": "Industrial_Reinforcement_Scavenger", "tier": 4, "roles": ["boss"], "threat": 200, "minDifficulty": 7, "maxPerForce": 1 }
+  ]
+}

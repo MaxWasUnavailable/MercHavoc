@@ -127,6 +127,13 @@ internal static class OutfitContracts
             book.PostBoard(Generator(content), content.BoardSize);
             changed = true;
             _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
+            foreach (var contract in book.Board)
+                _logger.Info($"  {contract.Name} vs {contract.TargetName}, difficulty {contract.Difficulty}: " + (contract.Force switch
+                {
+                    { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
+                    { } force => $"force '{force.Id}'",
+                    null => "the map's own spawning"
+                }));
         }
 
         if (ContractRules.Content is { } contracts && ContractRules.Briefings is { } briefings)
@@ -165,10 +172,17 @@ internal static class OutfitContracts
 
         var book = Book();
         var seed = DateTime.UtcNow.Ticks;
-        var contract = new ContractGenerator(content, [template], ContractRules.Forces).Generate(seed, 1)[0] with
+        ContractGenerator generator;
+        try
         {
-            Id = $"{unchecked((uint)seed):x8}-r{index}"
-        };
+            generator = new ContractGenerator(content, [template], ContractRules.Forces, ContractRules.Recipes);
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException($"Template '{templateId}' can't be offered against any of its targets; see the log.");
+        }
+
+        var contract = generator.Generate(seed, 1)[0] with { Id = $"{unchecked((uint)seed):x8}-r{index}" };
         book.Replace(board[index].Id, contract);
         Save(book);
         return Board()[index];
@@ -296,7 +310,19 @@ internal static class OutfitContracts
 
         if (usable.Count == 0)
             throw new InvalidOperationException("No contract template matches the game's missions; see the log.");
-        return new ContractGenerator(content, usable, ContractRules.Forces);
+        ContractGenerator generator;
+        try
+        {
+            generator = new ContractGenerator(content, usable, ContractRules.Forces, ContractRules.Recipes);
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException("No contract template can be offered against a target its catalogue can field; see the log.");
+        }
+
+        foreach (var withheld in generator.Withheld)
+            _logger.Info($"Contract template '{withheld.TemplateId}' isn't offered against '{withheld.FactionId}': its catalogue can't field the template's recipes");
+        return generator;
     }
 
     private static void Save(ContractBook book) =>

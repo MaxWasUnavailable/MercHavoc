@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
+using MercHavoc.Core.Scenarios;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace MercHavoc.Core.Forces;
+
+/// <summary>
+///     A parsed force recipe file: JSON with a <c>schemaVersion</c>, the threat <c>budget</c>, the <c>difficulty</c>
+///     bands (tier ceiling and mix), the <c>guardrails</c>, faction-neutral <c>squadPatterns</c> and the <c>recipes</c>.
+///     A recipe spawn uses the force spawn grammar of <see cref="ForceFile" /> with a <c>pattern</c> (one or a list to
+///     pick from) or a faction <c>squadTag</c> and a budget <c>share</c> instead of a squad and a count; recipes are
+///     faction- and map-neutral, so they name no objective of their own. Comments are allowed and unknown fields are
+///     errors. Templates' <c>recipe</c> names are checked against the contract content.
+/// </summary>
+public sealed class ForceRecipeFile
+{
+    /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
+
+    private ForceRecipeFile(ForceRecipes? content, IReadOnlyList<string> errors)
+    {
+        Content = content;
+        Errors = errors;
+    }
+
+    /// <summary>The content, or null if the file has problems.</summary>
+    public ForceRecipes? Content { get; }
+
+    /// <summary>Problems found in the file.</summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>Parses a force recipe file against <paramref name="contracts" />. Problems are reported in <see cref="Errors" />, never thrown.</summary>
+    public static ForceRecipeFile Parse(string json, ContractContent contracts)
+    {
+        FileDto? file;
+        try
+        {
+            file = JsonConvert.DeserializeObject<FileDto>(json, Settings);
+        }
+        catch (JsonException e)
+        {
+            return Failed($"Invalid force recipe file: {e.Message}");
+        }
+
+        if (file == null)
+            return Failed("Invalid force recipe file: it is empty");
+        if (file.SchemaVersion != CurrentSchemaVersion)
+            return Failed($"Unsupported force recipe file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
+        if (file.Budget == null || file.Guardrails == null)
+            return Failed("budget and guardrails are required");
+
+        var errors = new List<string>();
+        var budget = new ForceBudget(file.Budget.Base, file.Budget.PerDifficulty);
+        if (budget.Base < 1 || budget.PerDifficulty < 0)
+            errors.Add("budget: base must be at least 1 and perDifficulty can't be negative");
+        var bands = Bands(file.Difficulty ?? [], errors);
+        var guardrails = Guardrails(file.Guardrails, errors);
+
+        var patterns = (file.SquadPatterns ?? []).Select(p => ToPattern(p, errors)).ToList();
+        CheckIds("squad pattern", patterns.Select(p => p.Id), errors);
+        var recipes = (file.Recipes ?? []).Select(r => ToRecipe(r, patterns, errors)).ToList();
+        CheckIds("recipe", recipes.Select(r => r.Id), errors);
+        if (recipes.Any(r => r.Id == ContractTemplate.NoRecipe))
+            errors.Add($"recipe id '{ContractTemplate.NoRecipe}' is reserved for keeping the map's own spawning");
+
+        foreach (var template in contracts.Templates.Where(t => t.Recipe != null && t.Recipe != ContractTemplate.NoRecipe && recipes.All(r => r.Id != t.Recipe)))
+            errors.Add($"template '{template.Id}': unknown recipe '{template.Recipe}'");
+
+        return errors.Count > 0 ? new ForceRecipeFile(null, errors) : new ForceRecipeFile(new ForceRecipes(budget, bands, guardrails, patterns, recipes), []);
+    }
+
+    private static List<DifficultyBand> Bands(List<BandDto> dtos, List<string> errors)
+    {
+        var bands = new List<DifficultyBand>();
+        var previous = 0;
+        foreach (var dto in dtos)
+        {
+            var where = $"difficulty band up to {dto.Max}";
+            if (dto.Max <= previous || dto.Max > 10)
+                errors.Add($"{where}: max must rise from band to band, up to 10");
+            if (dto.Ceiling is < 1 or > CatalogueUnit.MaxTier)
+                errors.Add($"{where}: ceiling must be from 1 to {CatalogueUnit.MaxTier}");
+            var mix = new Dictionary<int, int>();
+            foreach (var pair in dto.Mix ?? new Dictionary<string, int>())
+                if (int.TryParse(pair.Key, NumberStyles.None, CultureInfo.InvariantCulture, out var tier) && tier is >= 1 and <= CatalogueUnit.MaxTier && pair.Value >= 0)
+                    mix[tier] = pair.Value;
+                else
+                    errors.Add($"{where}: mix '{pair.Key}': {pair.Value} must be a tier from 1 to {CatalogueUnit.MaxTier} with a weight of at least 0");
+            if (!mix.Any(m => m.Key <= dto.Ceiling && m.Value > 0))
+                errors.Add($"{where}: mix needs a weight on a tier up to the ceiling");
+            bands.Add(new DifficultyBand(dto.Max, dto.Ceiling, mix));
+            previous = Math.Max(previous, dto.Max);
+        }
+
+        if (bands.Count == 0 || bands[bands.Count - 1].Max != 10)
+            errors.Add("difficulty needs bands up to difficulty 10");
+        return bands;
+    }
+
+    private static ForceGuardrails Guardrails(GuardrailsDto dto, List<string> errors)
+    {
+        var guardrails = new ForceGuardrails(dto.MaxLiving, dto.MaxStartUnits, dto.MaxFiringUnits, dto.MinStartUnits, dto.MaxStartSquads, dto.MaxPodCopies);
+        if (new[] { dto.MaxLiving, dto.MaxStartUnits, dto.MaxFiringUnits, dto.MaxStartSquads, dto.MaxPodCopies }.Any(n => n < 1) || dto.MinStartUnits < 0)
+            errors.Add("guardrails: the maximums must be at least 1 and minStartUnits can't be negative");
+        if (dto.MaxStartUnits > dto.MaxLiving || dto.MaxFiringUnits > dto.MaxLiving || dto.MinStartUnits > dto.MaxStartUnits)
+            errors.Add("guardrails: maxStartUnits and maxFiringUnits can't exceed maxLiving, nor minStartUnits maxStartUnits");
+        return guardrails;
+    }
+
+    private static SquadPattern ToPattern(PatternDto dto, List<string> errors)
+    {
+        var problems = new List<string>();
+        var slots = (dto.Slots ?? []).Select((s, i) => ToSlot(s, $"slot {i + 1}", problems)).ToList();
+        if (slots.Count == 0 || slots.All(s => s.Optional))
+            problems.Add("needs a slot that isn't optional");
+        errors.AddRange(problems.Select(p => $"squad pattern '{dto.Id}': {p}"));
+        return new SquadPattern(dto.Id, slots);
+    }
+
+    private static SquadSlot ToSlot(SlotDto dto, string entry, List<string> problems)
+    {
+        var roles = Names(dto.Role);
+        if (roles == null || roles.Count == 0)
+            problems.Add($"{entry}: role must be a role or a list of roles");
+        foreach (var role in (roles ?? []).Where(r => !UnitRoles.All.Contains(r)))
+            problems.Add($"{entry}: unknown role '{role}'; expected {string.Join(", ", UnitRoles.All)}");
+
+        var tier = dto.Tier switch
+        {
+            null => SlotTier.Drawn,
+            { Type: JTokenType.Integer } t when t.Value<int>() is >= 1 and <= CatalogueUnit.MaxTier => new SlotTier(SlotTierKind.Exact, t.Value<int>()),
+            { Type: JTokenType.String } t when t.Value<string>() == "low" => new SlotTier(SlotTierKind.Low),
+            { Type: JTokenType.String } t when t.Value<string>() == "ceiling" => new SlotTier(SlotTierKind.Ceiling),
+            _ => null
+        };
+        if (tier == null)
+            problems.Add($"{entry}: tier must be from 1 to {CatalogueUnit.MaxTier}, \"low\" or \"ceiling\"");
+        return new SquadSlot(roles ?? [], tier ?? SlotTier.Drawn, dto.Optional);
+    }
+
+    private static ForceRecipe ToRecipe(RecipeDto dto, IReadOnlyList<SquadPattern> patterns, List<string> errors)
+    {
+        var problems = new List<string>();
+        if (string.IsNullOrWhiteSpace(dto.Label))
+            problems.Add("needs a label");
+        var types = dto.MissionTypes ?? [];
+        problems.AddRange(types.Where(t => !ContractTemplate.MissionTypes.Contains(t))
+            .Select(t => $"unknown mission type '{t}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}"));
+        if (dto.Weight < 1)
+            problems.Add("weight must be at least 1");
+        if (dto.PayMultiplier <= 0)
+            problems.Add("payMultiplier must be positive");
+
+        var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", true, patterns, problems)).ToList();
+        var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", patterns, problems)).ToList();
+        if (!dto.Ambient && start.Count == 0)
+            problems.Add("needs a start spawn unless it is ambient");
+        if (start.Count + reinforcements.Count == 0)
+            problems.Add("needs a start spawn or a reinforcement");
+        if (start.Sum(s => s.Share) > 1 + 1e-9)
+            problems.Add("the start spawns' shares add up to more than 1");
+
+        errors.AddRange(problems.Select(p => $"recipe '{dto.Id}': {p}"));
+        return new ForceRecipe(dto.Id, dto.Label, types, dto.Weight, dto.PayMultiplier, dto.Ambient, start, reinforcements);
+    }
+
+    private static RecipeSpawn ToSpawn(SpawnDto dto, string entry, bool start, IReadOnlyList<SquadPattern> patterns, List<string> problems)
+    {
+        var names = dto.Pattern == null ? [] : Names(dto.Pattern);
+        if (names == null)
+            problems.Add($"{entry}: pattern must be a pattern id or a list of them");
+        names ??= [];
+        if ((names.Count > 0) == (dto.SquadTag != null))
+            problems.Add($"{entry}: needs either a pattern or a squadTag");
+        if (dto.SquadTag == "")
+            problems.Add($"{entry}: squadTag can't be empty");
+        problems.AddRange(names.Where(n => patterns.All(p => p.Id != n)).Select(n => $"{entry}: unknown squad pattern '{n}'"));
+        if (dto.Share is not (> 0 and <= 1))
+            problems.Add($"{entry}: share must be above 0 and at most 1");
+        if (dto.MinDifficulty is < 1 or > 10)
+            problems.Add($"{entry}: minDifficulty must be from 1 to 10");
+        if (dto.Chance is not (> 0 and <= 1))
+            problems.Add($"{entry}: chance must be above 0 and at most 1");
+        if (dto.MaxCopies is < 1)
+            problems.Add($"{entry}: maxCopies must be at least 1");
+
+        var at = ForceFile.Placement(dto.At, entry, problems);
+        if (at.Kind == ForcePlacementKind.NearObjective)
+            problems.Add($"{entry}: a recipe can't spawn near a named objective");
+        var order = ForceFile.Order(dto.Order, entry, problems);
+        if (order is not (ForceOrder.Defend or ForceOrder.Reinforce or ForceOrder.Hunt))
+            problems.Add($"{entry}: a recipe's order is defend, reinforce or hunt, not '{dto.Order}'");
+        var entryKind = ForceFile.Entry(dto.Entry, entry, problems);
+        ForceRespawn? respawn = null;
+        if (dto.Respawn != null)
+        {
+            if (dto.Respawn.DelaySeconds < 0)
+                problems.Add($"{entry}: respawn.delaySeconds can't be negative");
+            respawn = new ForceRespawn(ForceFile.Times(dto.Respawn.Times, $"{entry}: respawn", problems), dto.Respawn.DelaySeconds);
+        }
+
+        if (dto.Target == true && respawn != null)
+            problems.Add($"{entry}: a spawn that respawns can't be a target");
+        return new RecipeSpawn(names, dto.SquadTag, dto.Share, at, order, entryKind, respawn, dto.Target ?? (start && respawn == null),
+            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies);
+    }
+
+    private static RecipeReinforcement ToReinforcement(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
+    {
+        var spawn = ToSpawn(dto, entry, false, patterns, problems);
+        var when = ForceFile.Trigger(dto.When, entry, problems);
+        if (when.ObjectiveId != null)
+            problems.Add($"{entry}: a recipe names objectives only as \"{ForceTrigger.Required}\" or \"{ForceTrigger.Any}\"");
+        var times = Times(dto.Times, entry, problems);
+        if (times is not { Max: 1 } && !when.Repeats)
+            problems.Add($"{entry}: when {ForceFile.Key(when.Kind)} can happen only once, so times must be 1");
+        if (dto.DelaySeconds < 0)
+            problems.Add($"{entry}: delaySeconds can't be negative");
+        return new RecipeReinforcement(spawn, when, times, dto.DelaySeconds, string.IsNullOrWhiteSpace(dto.Notice) ? null : dto.Notice);
+    }
+
+    // A number, a { min, max } range scaled by difficulty, or "forever" (null); 1 when absent.
+    private static IntRange? Times(JToken? token, string entry, List<string> problems)
+    {
+        if (token is { Type: JTokenType.Object })
+        {
+            var min = token["min"];
+            var max = token["max"];
+            if (token.Children().Count() == 2 && min is { Type: JTokenType.Integer } && max is { Type: JTokenType.Integer } &&
+                min.Value<int>() >= 1 && max.Value<int>() >= min.Value<int>())
+                return new IntRange(min.Value<int>(), max.Value<int>());
+            problems.Add($"{entry}: times must be at least 1, a range {{ min, max }} from at least 1, or \"{ForceFile.Forever}\"");
+            return new IntRange(1, 1);
+        }
+
+        return ForceFile.Times(token, entry, problems) is { } times ? new IntRange(times, times) : null;
+    }
+
+    // A name or a list of names; null for anything else.
+    private static List<string>? Names(JToken? token) => token switch
+    {
+        { Type: JTokenType.String } => [token.Value<string>()!],
+        { Type: JTokenType.Array } when token.All(t => t.Type == JTokenType.String) => token.Values<string>().Select(s => s!).ToList(),
+        _ => null
+    };
+
+    private static void CheckIds(string kind, IEnumerable<string> ids, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        foreach (var id in ids)
+        {
+            if (!ContentId.IsValid(id))
+                errors.Add($"{kind} '{id}': {ContentId.Rule}");
+            else if (!seen.Add(id))
+                errors.Add($"{kind} id '{id}' is used twice");
+        }
+    }
+
+    private static ForceRecipeFile Failed(string error) => new(null, [error]);
+
+    // The file's JSON shape. Field names match case-insensitively.
+    private sealed class FileDto
+    {
+        public int SchemaVersion { get; set; }
+        public BudgetDto? Budget { get; set; }
+        public List<BandDto>? Difficulty { get; set; }
+        public GuardrailsDto? Guardrails { get; set; }
+        public List<PatternDto>? SquadPatterns { get; set; }
+        public List<RecipeDto>? Recipes { get; set; }
+    }
+
+    private sealed class BudgetDto
+    {
+        public int Base { get; set; }
+        public int PerDifficulty { get; set; }
+    }
+
+    private sealed class BandDto
+    {
+        public int Max { get; set; }
+        public int Ceiling { get; set; }
+        public Dictionary<string, int>? Mix { get; set; }
+    }
+
+    private sealed class GuardrailsDto
+    {
+        public int MaxLiving { get; set; }
+        public int MaxStartUnits { get; set; }
+        public int MaxFiringUnits { get; set; }
+        public int MinStartUnits { get; set; }
+        public int MaxStartSquads { get; set; }
+        public int MaxPodCopies { get; set; }
+    }
+
+    private sealed class PatternDto
+    {
+        public string Id { get; set; } = "";
+        public List<SlotDto>? Slots { get; set; }
+    }
+
+    private sealed class SlotDto
+    {
+        public JToken? Role { get; set; }
+        public JToken? Tier { get; set; }
+        public bool Optional { get; set; }
+    }
+
+    private sealed class RecipeDto
+    {
+        public string Id { get; set; } = "";
+        public string Label { get; set; } = "";
+        public List<string>? MissionTypes { get; set; }
+        public int Weight { get; set; } = 1;
+        public double PayMultiplier { get; set; } = 1;
+        public bool Ambient { get; set; }
+        public List<SpawnDto>? Start { get; set; }
+        public List<ReinforcementDto>? Reinforcements { get; set; }
+    }
+
+    private class SpawnDto
+    {
+        public JToken? Pattern { get; set; }
+        public string? SquadTag { get; set; }
+        public double Share { get; set; }
+        public string? At { get; set; }
+        public string? Order { get; set; }
+        public string? Entry { get; set; }
+        public ForceFile.RespawnDto? Respawn { get; set; }
+        public bool? Target { get; set; }
+        public int MinDifficulty { get; set; } = 1;
+        public double Chance { get; set; } = 1;
+        public bool Optional { get; set; }
+        public int? MaxCopies { get; set; }
+    }
+
+    private sealed class ReinforcementDto : SpawnDto
+    {
+        public ForceFile.WhenDto? When { get; set; }
+        public JToken? Times { get; set; }
+        public double DelaySeconds { get; set; }
+        public string? Notice { get; set; }
+    }
+}

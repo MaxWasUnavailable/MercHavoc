@@ -1,0 +1,7 @@
+// A faction that hires the outfit. See hive-industrial.json for the format.
+{
+  "schemaVersion": 1,
+  "id": "haulers", "name": "Hauler convoys", "kind": "civilian",
+  "employment": { "payMultiplier": 0.9, "standingGain": 3, "standingLoss": 2 },
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+}

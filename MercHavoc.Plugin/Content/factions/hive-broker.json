@@ -1,0 +1,7 @@
+// A faction that hires the outfit. See hive-industrial.json for the format.
+{
+  "schemaVersion": 1,
+  "id": "hive-broker", "name": "HIVE broker", "kind": "broker",
+  "employment": { "payMultiplier": 1.6, "standingGain": 1, "standingLoss": 4 },
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+}

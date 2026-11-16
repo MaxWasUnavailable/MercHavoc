@@ -205,8 +205,20 @@ internal static class ContractCommand
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
                $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +
-               $"force {c.Force?.Id ?? "none"} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | " +
+               $"force {DescribeForce(c.Force)} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | " +
                $"briefing: {c.Briefing ?? "none"}";
+    }
+
+    private static string DescribeForce(ContractForce? force)
+    {
+        if (force == null)
+            return "none (map's own spawning)";
+        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x {s.Lance} [{string.Join(", ", s.Groups)}]"));
+        var kind = force.Origin is { } o
+            ? $"'{o.Kind}' ({o.Recipe}): {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}"
+            : $"'{force.Id}' (hand-written)";
+        return $"{kind}; start {(start == "" ? "none" : start)}; {force.Reinforcements.Count} reinforcement(s); " +
+               $"{(force.Ambient ? "ambient" : force.IsFinite ? "finite" : "endless")}";
     }
 
     private static string Report()

@@ -162,7 +162,7 @@ public sealed class ForceFile
     }
 
     // 1 when absent; null for "forever".
-    private static int? Times(JToken? token, string entry, List<string> problems)
+    internal static int? Times(JToken? token, string entry, List<string> problems)
     {
         if (IsAbsent(token))
             return 1;
@@ -174,7 +174,7 @@ public sealed class ForceFile
         return 1;
     }
 
-    private static ForcePlacement Placement(string? at, string entry, List<string> problems)
+    internal static ForcePlacement Placement(string? at, string entry, List<string> problems)
     {
         if (at == null)
             return ForcePlacement.Sectors;
@@ -184,7 +184,7 @@ public sealed class ForceFile
         return ForcePlacement.Sectors;
     }
 
-    private static ForceOrder Order(string? order, string entry, List<string> problems)
+    internal static ForceOrder Order(string? order, string entry, List<string> problems)
     {
         switch (order)
         {
@@ -206,7 +206,7 @@ public sealed class ForceFile
         }
     }
 
-    private static ForceEntry Entry(string? kind, string entry, List<string> problems)
+    internal static ForceEntry Entry(string? kind, string entry, List<string> problems)
     {
         switch (kind)
         {
@@ -220,7 +220,7 @@ public sealed class ForceFile
         }
     }
 
-    private static ForceTrigger Trigger(WhenDto? when, string entry, List<string> problems)
+    internal static ForceTrigger Trigger(WhenDto? when, string entry, List<string> problems)
     {
         var triggers = new List<(ForceTrigger Trigger, bool Valid)>();
         if (when != null)
@@ -347,7 +347,7 @@ public sealed class ForceFile
 
     private static bool IsAbsent(JToken? token) => token == null || token.Type == JTokenType.Null;
 
-    private static string Key(ForceTriggerKind kind) => char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString().Substring(1);
+    internal static string Key(ForceTriggerKind kind) => char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString().Substring(1);
 
     private static void CheckIds(string kind, IEnumerable<string> ids, List<string> errors)
     {
@@ -407,7 +407,7 @@ public sealed class ForceFile
         public string? Notice { get; set; }
     }
 
-    private sealed class RespawnDto
+    internal sealed class RespawnDto
     {
         public JToken? Times { get; set; }
         public double DelaySeconds { get; set; }
@@ -419,7 +419,7 @@ public sealed class ForceFile
         public int Max { get; set; }
     }
 
-    private sealed class WhenDto
+    internal sealed class WhenDto
     {
         public double? AfterSeconds { get; set; }
         public double? EverySeconds { get; set; }

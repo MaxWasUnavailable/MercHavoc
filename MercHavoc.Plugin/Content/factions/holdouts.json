@@ -1,0 +1,7 @@
+// A faction that hires the outfit. See hive-industrial.json for the format.
+{
+  "schemaVersion": 1,
+  "id": "holdouts", "name": "Holdout settlements", "kind": "civilian",
+  "employment": { "payMultiplier": 0.7, "standingGain": 4, "standingLoss": 1 },
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+}

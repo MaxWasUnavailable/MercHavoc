@@ -28,7 +28,7 @@ internal sealed class ForceCommand : ICommand
     public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
-        "Shows the running contract's force, checks the force content's unit groups against the loaded scene, fields copies " +
+        "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, fields copies " +
         "of a lance through the force director, destroys the force's units (all, or a number) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
         "reinforcement to it (merc mode only).";
@@ -76,6 +76,10 @@ internal sealed class ForceCommand : ICommand
         var lines = content.Lances.Select(l => l.Groups.Where(g => !loaded.ContainsKey(g)).ToList() is { Count: > 0 } missing
             ? $"lance '{l.Id}': missing {string.Join(", ", missing)}"
             : $"lance '{l.Id}': loaded").ToList();
+        lines.AddRange((ContractRules.Content?.Factions ?? []).Where(f => f.Units.Count > 0).Select(f =>
+            f.Units.Where(u => !loaded.ContainsKey(u.Group)).Select(u => $"{u.Id} ({u.Group})").ToList() is { Count: > 0 } missing
+                ? $"faction '{f.Id}' catalogue: missing {string.Join(", ", missing)}"
+                : $"faction '{f.Id}' catalogue: {f.Units.Count} unit group(s) loaded"));
         lines.Insert(0, $"{loaded.Count} unit group(s) loaded");
         lines.Add(ForceDirector.Status());
         return string.Join("\n", lines);

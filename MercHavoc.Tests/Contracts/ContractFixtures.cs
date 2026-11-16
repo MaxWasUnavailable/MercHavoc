@@ -1,31 +1,25 @@
 using System.Collections.Generic;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Tests.Factions;
 
 namespace MercHavoc.Tests.Contracts;
 
-/// <summary>Shared contract content: two employers, two HIVE factions and two templates on Industrial maps.</summary>
+/// <summary>Shared contract content: two templates on Industrial maps, against the factions of <see cref="FactionFixtures" />.</summary>
 internal static class ContractFixtures
 {
     public const string Json = """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "boardSize": 4,
           "pay": { "perDifficulty": 1000, "bonusPerObjective": 500, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 30 } },
           "enemies": { "spawnModifierPerDifficulty": 0.1, "pointLimitModifierPerDifficulty": 0.05 },
-          "factions": [
-            { "id": "industrial", "name": "HIVE Industrial", "kind": "hive" },
-            { "id": "haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven", "kind": "hive" }
-          ],
-          "employers": [
-            { "id": "militia", "name": "Planetary Militia", "kind": "military", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["industrial", "haven"] },
-            { "id": "broker", "name": "HIVE broker", "kind": "broker", "payMultiplier": 1.5, "standingGain": 1, "standingLoss": 4, "targets": ["haven"] }
-          ],
           "templates": [
             {
-              "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway",
+              "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "strike",
               "native": "industrial", "employers": ["militia", "broker"], "targets": ["industrial", "haven"],
               "objectives": [
                 { "id": "Obj_Radar", "label": "Destroy Radar", "required": true },
@@ -37,7 +31,7 @@ internal static class ContractFixtures
               "forces": ["haven-garrison", "industrial-waves", "industrial-patrol"]
             },
             {
-              "id": "town-sweep", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town",
+              "id": "town-sweep", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [
                 { "id": "Obj_Elimination", "label": "Elimination", "required": true },
@@ -84,7 +78,14 @@ internal static class ContractFixtures
 
     public static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
 
-    public static ContractContent Content() => ContractFile.Parse(Json).Content!;
+    public static ContractFile Parse(string json = Json) => ContractFile.Parse(json, FactionFixtures.Factions());
+
+    public static ContractContent Content() => Parse().Content!;
+
+    /// <summary>The shipped contract file, read against the shipped factions.</summary>
+    public static ContractFile Shipped() =>
+        ContractFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "contracts.json")),
+            FactionFile.Parse(FactionFixtures.ShippedFiles()).Factions!);
 
     public static Company Company(int funds = 10000) =>
         Core.Outfits.Company.Found(new StartingScenario("test", "Test", "", funds, [], []));

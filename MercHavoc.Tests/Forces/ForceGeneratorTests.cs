@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using System.Linq;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
+using MercHavoc.Core.Forces;
+using MercHavoc.Tests.Factions;
+
+namespace MercHavoc.Tests.Forces;
+
+public class ForceGeneratorTests
+{
+    private static readonly ForceRecipes Recipes = ForceRecipeFixtures.Content();
+    private static readonly ForceGenerator Generator = new(Recipes);
+    private static readonly IReadOnlyList<Faction> Factions = FactionFixtures.Factions();
+
+    private static Faction Faction(string id) => Factions.Single(f => f.Id == id);
+
+    private static IEnumerable<(Faction Faction, int Difficulty, ContractForce? Force)> Garrisons(string faction) =>
+        from difficulty in Enumerable.Range(1, 10)
+        from seed in Enumerable.Range(0, 100)
+        select (Faction(faction), difficulty, Generator.Generate(Recipes.Recipe("garrison")!, Faction(faction), difficulty, new SeededRandom(seed)));
+
+    [TestCase("industrial")]
+    [TestCase("haven")]
+    public void Generate_KeepsTheBudgetCeilingAndGuardrailsWithTheFactionsOwnUnits(string faction)
+    {
+        var forces = Garrisons(faction).ToList();
+
+        forces.Should().OnlyContain(f => f.Force != null);
+        foreach (var (owner, difficulty, force) in forces)
+        {
+            var units = owner.Units.ToDictionary(u => u.Group);
+            var band = Recipes.Band(difficulty);
+            System.Func<ForceSpawn, int> Units = s => s.Count * s.Groups.Sum(g => units[g].Units);
+
+            force!.Faction.Should().Be(owner.Id);
+            force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Should()
+                .OnlyContain(g => units.ContainsKey(g) && units[g].Tier <= band.Ceiling && units[g].MinDifficulty <= difficulty);
+            var startThreat = force.Start.Sum(s => s.Count * s.Groups.Sum(g => units[g].Threat));
+            startThreat.Should().BeLessThanOrEqualTo(Recipes.Budget.At(difficulty));
+            force.Origin.Should().Be(new ForceOrigin("garrison", "Garrison with reinforcements", force.Start.Sum(s => s.Count), force.Start.Sum(Units), startThreat));
+            force.Origin!.StartUnits.Should().BeInRange(3, 24);
+            force.Origin.StartSquads.Should().BeLessThanOrEqualTo(6);
+            force.Reinforcements.Should().OnlyContain(r => Units(r.Spawn) <= 10 && (r.Spawn.Entry != ForceEntry.Pod || r.Spawn.Count <= 2));
+        }
+
+        forces.Select(f => string.Join(",", f.Force!.Start.SelectMany(s => s.Groups))).Distinct().Should().HaveCountGreaterThan(3);
+    }
+
+    [Test]
+    public void Generate_SettlesConditionalReinforcementsAtGeneration()
+    {
+        var forces = Garrisons("industrial").ToList();
+
+        System.Func<ContractForce, bool> Heavy = force => force.Reinforcements.Any(r => r.Spawn.Lance == "heavy");
+        System.Func<ContractForce, bool> Boss = force => force.Reinforcements.Any(r => r.Spawn.Lance == "boss");
+        forces.Where(f => f.Difficulty < 4).Should().NotContain(f => Heavy(f.Force!));
+        forces.Where(f => f.Difficulty >= 4).Select(f => Heavy(f.Force!)).Distinct().Should().BeEquivalentTo([true, false]);
+        forces.SelectMany(f => f.Force!.Reinforcements).Where(r => r.Spawn.Lance == "heavy").Should().OnlyContain(r => r.Spawn.Count == 1);
+        forces.Where(f => f.Force!.Reinforcements.Any(r => r.Spawn.Lance == "boss")).Select(f => f.Difficulty).Distinct().Should().BeEquivalentTo([8, 9, 10]);
+        forces.Where(f => Boss(f.Force!)).Should().OnlyContain(f => f.Force!.Reinforcements.Single(r => r.Spawn.Lance == "boss").Spawn.Count == 1);
+    }
+
+    [Test]
+    public void Generate_GivesTheSameForceForTheSameSeed()
+    {
+        var recipe = Recipes.Recipe("garrison")!;
+
+        Generator.Generate(recipe, Faction("industrial"), 6, new SeededRandom(7)).Should()
+            .BeEquivalentTo(Generator.Generate(recipe, Faction("industrial"), 6, new SeededRandom(7)), o => o.WithStrictOrdering());
+    }
+
+    [Test]
+    public void Generate_FieldsATaggedSquadWhereTheFactionHasOneWithinTheBudget()
+    {
+        var duel = Recipes.Recipe("duel")!;
+
+        var force = Generator.Generate(duel, Faction("industrial"), 5, new SeededRandom(1))!;
+
+        force.Start.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Lance = "duel-pair", Groups = new[] { "Industrial_Attack_Slagger", "Industrial_Defense_Bastion", "Industrial_Defense_Lifter" }, Count = 1,
+            Order = ForceOrder.Hunt
+        });
+        Generator.Generate(duel, Faction("industrial"), 4, new SeededRandom(1)).Should().BeNull();
+        Generator.CanField(duel, Faction("industrial"), 4).Should().BeFalse();
+        Generator.CanField(duel, Faction("haven"), 10).Should().BeFalse();
+    }
+
+    [Test]
+    public void Generate_GivesNoForceWhenTheCatalogueCantFieldTheMinimum()
+    {
+        var weak = Faction("haven") with { Units = [new CatalogueUnit("captain", "Haven_Defense_Enforcer", 1, 1, ["line"], 30)] };
+        var garrison = Recipes.Recipe("garrison")!;
+
+        Generator.CanField(garrison, weak, 1).Should().BeFalse();
+        Generator.Generate(garrison, weak, 1, new SeededRandom(3)).Should().BeNull();
+        Generator.CanField(garrison, weak, 5).Should().BeTrue();
+    }
+
+    [Test]
+    public void Generate_KeepsEveryFiringWithinTheUnitCapAndFieldsTheRecipesOwnReinforcement()
+    {
+        var crowd = Faction("industrial") with
+        {
+            Units =
+            [
+                new CatalogueUnit("crowd", "Industrial_Attack_SnapMite_Medium", 9, 1, ["line"], 10),
+                new CatalogueUnit("lifter", "Industrial_Defense_Lifter", 1, 1, ["line"], 6)
+            ]
+        };
+        var endless = Recipes.Recipe("endless-waves")!;
+
+        var forces = Enumerable.Range(0, 200).Select(seed => Generator.Generate(endless, crowd, 2, new SeededRandom(seed))).ToList();
+
+        forces.Should().OnlyContain(f => f != null && f.Reinforcements.Count == 1 && !f.IsFinite);
+        forces.Select(f => f!.Reinforcements[0].Spawn).Should().OnlyContain(s => s.Count * s.Groups.Sum(g => g == "Industrial_Defense_Lifter" ? 1 : 9) <= 10);
+    }
+
+    [Test]
+    public void Generate_GivesNoForceWhenTheRecipesOwnReinforcementCantBeFilled()
+    {
+        var endless = Recipes.Recipe("endless-waves")!;
+        var noWave = endless with
+        {
+            Reinforcements = [endless.Reinforcements[0] with { Spawn = endless.Reinforcements[0].Spawn with { Share = 0.05 } }]
+        };
+
+        Generator.Generate(noWave, Faction("industrial"), 1, new SeededRandom(1)).Should().BeNull();
+        Generator.CanField(noWave, Faction("industrial"), 1).Should().BeFalse();
+        Generator.CanField(endless, Faction("industrial"), 1).Should().BeTrue();
+    }
+}

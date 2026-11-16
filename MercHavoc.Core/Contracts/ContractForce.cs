@@ -163,22 +163,33 @@ public sealed record ForceReinforcement(ForceSpawn Spawn, ForceTrigger When, int
     public bool IsEndless => Times == null || Spawn.RespawnsEndlessly;
 }
 
+/// <summary>The recipe a generated force came from and its size at the start, kept for logs, debugging and intel.</summary>
+/// <param name="Recipe">The recipe's content id.</param>
+/// <param name="Kind">The recipe's label, the force kind.</param>
+/// <param name="StartSquads">Squad copies the start fields.</param>
+/// <param name="StartUnits">Units the start fields.</param>
+/// <param name="StartThreat">Threat the start spends.</param>
+public sealed record ForceOrigin(string Recipe, string Kind, int StartSquads, int StartUnits, int StartThreat);
+
 /// <summary>
-///     The enemy force of a contract, resolved from a force in the force content (<see cref="ForceContent" />) when the
-///     contract was generated: lances by group names, counts by difficulty. It is kept with the contract, so content edits
-///     don't change it.
+///     The enemy force of a contract, resolved when the contract was generated: from a hand-written force in the force
+///     content (<see cref="ForceContent" />), lances by group names and counts by difficulty, or generated from a force
+///     recipe and the target's catalogue (<see cref="Forces.ForceGenerator" />). It is kept with the contract, so content
+///     edits don't change it.
 /// </summary>
-/// <param name="Id">The force's content id.</param>
+/// <param name="Id">The hand-written force's or the recipe's content id.</param>
 /// <param name="Faction">The faction its lances belong to.</param>
 /// <param name="Ambient">True when the mission's own spawning keeps running alongside the force.</param>
 /// <param name="Start">What spawns when the mission starts.</param>
 /// <param name="Reinforcements">What spawns on mission events.</param>
+/// <param name="Origin">What a generated force came from; null for a hand-written force.</param>
 public sealed record ContractForce(
     string Id,
     string Faction,
     bool Ambient,
     IReadOnlyList<ForceSpawn> Start,
-    IReadOnlyList<ForceReinforcement> Reinforcements)
+    IReadOnlyList<ForceReinforcement> Reinforcements,
+    ForceOrigin? Origin = null)
 {
     /// <summary>
     ///     True when the force fields a finite number of enemies: it isn't ambient, nothing respawns without end and every

@@ -1,0 +1,7 @@
+// A faction that hires the outfit. See hive-industrial.json for the format.
+{
+  "schemaVersion": 1,
+  "id": "uee", "name": "United Earth Empire", "kind": "military",
+  "employment": { "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3 },
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+}

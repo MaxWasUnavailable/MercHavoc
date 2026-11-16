@@ -1,15 +1,16 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Factions;
 
 namespace MercHavoc.Tests.Contracts;
 
 public class ContractFileTests
 {
     [Test]
-    public void Parse_ReadsEmployersFactionsAndTemplates()
+    public void Parse_ReadsTemplatesAgainstTheFactions()
     {
-        var file = ContractFile.Parse(ContractFixtures.Json);
+        var file = ContractFixtures.Parse(ContractFixtures.Json);
 
         file.Errors.Should().BeEmpty();
         var content = file.Content!;
@@ -26,6 +27,7 @@ public class ContractFileTests
         });
         template.Objectives.Should().HaveCount(4);
         content.Templates[1].TimeLimitMinutes.Should().BeNull();
+        content.Templates[1].Should().BeEquivalentTo(new { Type = "strike", Recipe = (string?)null });
     }
 
     [Test]
@@ -33,13 +35,25 @@ public class ContractFileTests
     {
         var json = ContractFixtures.Json
             .Replace("\"employers\": [\"militia\"]", "\"employers\": [\"guild\"]")
-            .Replace("\"targets\": [\"haven\"]", "\"targets\": [\"pirates\"]");
+            .Replace("\"targets\": [\"industrial\"]", "\"targets\": [\"pirates\"]")
+            .Replace("\"type\": \"strike\"", "\"type\": \"heist\"");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Content.Should().BeNull();
         file.Errors.Should().Contain(e => e.Contains("town-sweep") && e.Contains("guild"))
-            .And.Contain(e => e.Contains("broker") && e.Contains("pirates"));
+            .And.Contain(e => e.Contains("town-sweep") && e.Contains("pirates"))
+            .And.Contain(e => e.Contains("town-sweep") && e.Contains("heist"));
+    }
+
+    [Test]
+    public void Parse_RequiresAnEmployerHostileToATarget()
+    {
+        var json = ContractFixtures.Json.Replace("\"employers\": [\"militia\"]", "\"employers\": [\"broker\"]");
+
+        var file = ContractFixtures.Parse(json);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("town-sweep").And.Contain("hostile");
     }
 
     [Test]
@@ -48,7 +62,7 @@ public class ContractFileTests
         var json = ContractFixtures.Json.Replace(
             """{ "id": "Obj_Elimination", "label": "Elimination", "required": true },""", "");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Content.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain("town-sweep").And.Contain("required objective");
@@ -57,7 +71,7 @@ public class ContractFileTests
     [Test]
     public void Parse_ReadsObjectiveKinds()
     {
-        var file = ContractFile.Parse(ContractFixtures.WithObjectiveKinds);
+        var file = ContractFixtures.Parse(ContractFixtures.WithObjectiveKinds);
 
         file.Errors.Should().BeEmpty();
         file.Content!.Template("hold-the-town")!.Objectives.Should().BeEquivalentTo(new[]
@@ -79,7 +93,7 @@ public class ContractFileTests
             .Replace("""{ "id": "Obj_Cargo", "label": "Destroy Cargo", "required": false }""",
                 """{ "id": "Obj_Cargo", "kind": "escort", "label": "Escort", "required": false }""");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Content.Should().BeNull();
         file.Errors.Should().HaveCount(4)
@@ -96,7 +110,7 @@ public class ContractFileTests
             .Replace("\"label\": \"Hold out\"", "\"label\": \"\"")
             .Replace("\"place\": \"sector:North\"", "\"place\": \"nearObjective:hold\"");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().HaveCount(2)
             .And.Contain(e => e.Contains("'hold'") && e.Contains("label"))
@@ -114,7 +128,7 @@ public class ContractFileTests
             { "id": "radars", "kind": "protect", "label": "Protect the radars", "required": false, "structures": "Obj_Radar", "lose": 2 }
             """);
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().BeEmpty();
         file.Content!.Template("hold-the-town")!.Objectives.Skip(2).Select(o => o.Spec).Should().Equal(
@@ -132,7 +146,7 @@ public class ContractFileTests
                 { "id": "own", "kind": "protect", "label": "Protect", "required": true, "structures": "Obj_Elimination", "place": "sectors", "lose": "some" }
                 """);
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().HaveCount(7)
             .And.Contain(e => e.Contains("'hold'") && e.Contains("sites"))
@@ -150,10 +164,10 @@ public class ContractFileTests
         var json = ContractFixtures.WithObjectiveKinds.Replace(Relay,
             """{ "id": "depots", "kind": "protect", "label": "Protect the depots", "required": false, "sites": 1, "until": "cleared" }""");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().ContainSingle().Which.Should().Contain("'depots'").And.Contain("forces");
-        ContractFile.Parse(json.Replace("\"basePay\": 2500", "\"basePay\": 2500, \"forces\": [\"haven-garrison\"]")).Errors.Should().BeEmpty();
+        ContractFixtures.Parse(json.Replace("\"basePay\": 2500", "\"basePay\": 2500, \"forces\": [\"haven-garrison\"]")).Errors.Should().BeEmpty();
     }
 
     [Test]
@@ -165,7 +179,7 @@ public class ContractFileTests
             .Replace("\"label\": \"Hold out\", \"required\": true", "\"label\": \"Hold out\", \"required\": false")
             .Replace("\"radius\": 40 }", "\"radius\": 40 }, { \"id\": \"scout\", \"kind\": \"reach\", \"label\": \"Scout\", \"place\": \"waveArea\" }");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().ContainSingle().Which.Should().Contain("hold-the-town").And.Contain($"exceed {ContractFile.MaxObjectives}");
     }
@@ -173,9 +187,9 @@ public class ContractFileTests
     [Test]
     public void Parse_RequiresAnEnemyTypeForTargetsOtherThanTheNativeFaction()
     {
-        var json = ContractFixtures.Json.Replace(", \"enemyType\": \"EnemyTypeData_Haven\"", "");
+        var factions = FactionFixtures.Factions(json => json.Replace(", \"enemyType\": \"EnemyTypeData_Haven\"", ""));
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFile.Parse(ContractFixtures.Json, factions);
 
         file.Errors.Should().Contain(e => e.Contains("gateway-raid") && e.Contains("haven") && e.Contains("enemyType"));
     }
@@ -183,7 +197,7 @@ public class ContractFileTests
     [Test]
     public void Parse_RejectsUnknownFields()
     {
-        var file = ContractFile.Parse(ContractFixtures.Json.Replace("\"boardSize\"", "\"boardSiz\""));
+        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"boardSize\"", "\"boardSiz\""));
 
         file.Content.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain("boardSiz");
@@ -192,7 +206,7 @@ public class ContractFileTests
     [Test]
     public void Parse_ReadsDestroyObjectivesAndTheSquadCap()
     {
-        var file = ContractFile.Parse(ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }"));
+        var file = ContractFixtures.Parse(ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }"));
 
         file.Errors.Should().BeEmpty();
         var template = file.Content!.Template("foreman-hit")!;
@@ -209,7 +223,7 @@ public class ContractFileTests
             .Replace("\"maxSquadmates\": 1", "\"maxSquadmates\": 4")
             .Replace("\"forces\": [\"haven-garrison\"]", "\"forces\": []");
 
-        var file = ContractFile.Parse(json);
+        var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().HaveCount(4)
             .And.Contain(e => e.Contains("'mark'") && e.Contains("seconds"))

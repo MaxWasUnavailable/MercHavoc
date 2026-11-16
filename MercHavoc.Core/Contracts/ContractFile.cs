@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Squads;
+using MercHavoc.Core.Factions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -8,13 +9,14 @@ namespace MercHavoc.Core.Contracts;
 
 /// <summary>
 ///     A parsed contract content file: JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling, and the
-///     factions, employers and templates. Comments are allowed and unknown fields are errors. References between
-///     entries are checked here; references to game assets are checked by the game mode.
+///     templates, read against the factions of the faction files (<see cref="FactionFile" />). Comments are allowed and
+///     unknown fields are errors. References between entries are checked here, except force recipes
+///     (<see cref="Forces.ForceRecipeFile" />); references to game assets are checked by the game mode.
 /// </summary>
 public sealed class ContractFile
 {
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     /// <summary>A contract has at least this many objectives, where its template has as many.</summary>
     public const int MinObjectives = 2;
@@ -39,8 +41,8 @@ public sealed class ContractFile
     /// <summary>Problems found in the file.</summary>
     public IReadOnlyList<string> Errors { get; }
 
-    /// <summary>Parses a contract content file. Problems are reported in <see cref="Errors" />, never thrown.</summary>
-    public static ContractFile Parse(string json)
+    /// <summary>Parses a contract content file against <paramref name="factions" />. Problems are reported in <see cref="Errors" />, never thrown.</summary>
+    public static ContractFile Parse(string json, IReadOnlyList<Faction> factions)
     {
         FileDto? file;
         try
@@ -71,34 +73,20 @@ public sealed class ContractFile
         if (enemies.SpawnModifierPerDifficulty < 0 || enemies.PointLimitModifierPerDifficulty < 0)
             errors.Add("enemies modifiers can't be negative");
 
-        var factions = (file.Factions ?? []).Select(f => new TargetFaction(f.Id, f.Name, f.EnemyType, f.Kind)).ToList();
-        var employers = (file.Employers ?? [])
-            .Select(e => new Employer(e.Id, e.Name, e.PayMultiplier, e.StandingGain, e.StandingLoss, e.Targets ?? [], e.Kind))
-            .ToList();
         var templates = (file.Templates ?? []).Select(t => ToTemplate(t, errors)).ToList();
 
-        CheckIds("faction", factions.Select(f => f.Id), errors);
-        CheckIds("employer", employers.Select(e => e.Id), errors);
         CheckIds("template", templates.Select(t => t.Id), errors);
-        var factionIds = factions.Select(f => f.Id).ToHashSet();
-        foreach (var employer in employers)
-        {
-            if (employer.PayMultiplier <= 0 || employer.StandingGain < 0 || employer.StandingLoss < 0)
-                errors.Add($"employer '{employer.Id}': payMultiplier must be positive and standing changes can't be negative");
-            errors.AddRange(employer.Targets.Where(t => !factionIds.Contains(t)).Select(t => $"employer '{employer.Id}': unknown target faction '{t}'"));
-        }
-
         foreach (var template in templates)
-            errors.AddRange(Check(template, factions, employers).Select(e => $"template '{template.Id}': {e}"));
+            errors.AddRange(Check(template, factions).Select(e => $"template '{template.Id}': {e}"));
         if (templates.Count == 0)
             errors.Add("there are no templates");
 
         return errors.Count > 0
             ? new ContractFile(null, errors)
-            : new ContractFile(new ContractContent(file.BoardSize, pay, enemies, employers, factions, templates), []);
+            : new ContractFile(new ContractContent(file.BoardSize, pay, enemies, factions, templates), []);
     }
 
-    private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<TargetFaction> factions, IReadOnlyList<Employer> employers)
+    private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<Faction> factions)
     {
         if (template.Mission == "")
             yield return "mission is required";
@@ -113,10 +101,21 @@ public sealed class ContractFile
                 yield return $"target faction '{target}' isn't native to the map and has no enemyType";
         }
 
-        foreach (var id in template.Employers.Where(id => employers.All(e => e.Id != id)))
-            yield return $"unknown employer '{id}'";
-        if (!employers.Any(e => template.Employers.Contains(e.Id) && e.Targets.Any(template.Targets.Contains)))
-            yield return "none of its employers hires against one of its targets";
+        foreach (var id in template.Employers)
+        {
+            var employer = factions.FirstOrDefault(f => f.Id == id);
+            if (employer == null)
+                yield return $"unknown employer '{id}'";
+            else if (!employer.IsEmployer)
+                yield return $"faction '{id}' doesn't hire the outfit (it has no employment)";
+        }
+
+        if (!factions.Any(f => f.IsEmployer && template.Employers.Contains(f.Id) && template.Targets.Any(f.IsHostileTo)))
+            yield return "none of its employers is hostile to one of its targets";
+        if (template.Type != null && !ContractTemplate.MissionTypes.Contains(template.Type))
+            yield return $"unknown type '{template.Type}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}";
+        if (template.Recipe == "")
+            yield return "recipe can't be empty; leave it out for the type's";
         if (!template.Objectives.Any(o => o.Required))
             yield return "needs a required objective";
         if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
@@ -168,7 +167,9 @@ public sealed class ContractFile
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
             Forces = t.Forces ?? [],
-            MaxSquadmates = t.MaxSquadmates
+            MaxSquadmates = t.MaxSquadmates,
+            Type = t.Type,
+            Recipe = t.Recipe
         };
     }
 
@@ -339,8 +340,6 @@ public sealed class ContractFile
         public int BoardSize { get; set; }
         public PayDto? Pay { get; set; }
         public EnemiesDto? Enemies { get; set; }
-        public List<FactionDto>? Factions { get; set; }
-        public List<EmployerDto>? Employers { get; set; }
         public List<TemplateDto>? Templates { get; set; }
     }
 
@@ -364,25 +363,6 @@ public sealed class ContractFile
         public int Max { get; set; }
     }
 
-    private sealed class FactionDto
-    {
-        public string Id { get; set; } = "";
-        public string Name { get; set; } = "";
-        public string? EnemyType { get; set; }
-        public string Kind { get; set; } = "";
-    }
-
-    private sealed class EmployerDto
-    {
-        public string Id { get; set; } = "";
-        public string Name { get; set; } = "";
-        public double PayMultiplier { get; set; } = 1;
-        public int StandingGain { get; set; }
-        public int StandingLoss { get; set; }
-        public List<string>? Targets { get; set; }
-        public string Kind { get; set; } = "";
-    }
-
     private sealed class TemplateDto
     {
         public string Id { get; set; } = "";
@@ -400,6 +380,8 @@ public sealed class ContractFile
         public int BasePay { get; set; }
         public List<string>? Forces { get; set; }
         public int? MaxSquadmates { get; set; }
+        public string? Type { get; set; }
+        public string? Recipe { get; set; }
     }
 
     private sealed class ObjectiveDto

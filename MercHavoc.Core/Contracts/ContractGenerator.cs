@@ -1,36 +1,66 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Factions;
+using MercHavoc.Core.Forces;
 
 namespace MercHavoc.Core.Contracts;
 
+/// <summary>A target faction a template isn't offered against, because its catalogue can't field the template's recipes.</summary>
+/// <param name="TemplateId">The template.</param>
+/// <param name="FactionId">The faction.</param>
+public sealed record WithheldTarget(string TemplateId, string FactionId);
+
 /// <summary>
-///     Generates contracts from templates, seeded: a template, then an employer that posts it and a target faction both
-///     accept, difficulty, 2 to 3 of the template's objectives (fewer when it has fewer, more when it has more that the
-///     game mode adds, which are always included) with at least one required, a time limit if the template
-///     has one, a salvage share, and pay scaled by difficulty and employer. A template that lists forces fields one of
-///     those of the target's faction, resolved for the contract's difficulty and objectives
-///     (<see cref="ForceContent.Resolve" />) from a sequence seeded by the contract's id, so the rest of the board doesn't
-///     depend on it; a force left with nothing to spawn gives none.
+///     Generates contracts from templates, seeded: a template, then an employer that posts it and is hostile to one of its
+///     targets, a target the employer is hostile to, difficulty, 2 to 3 of the template's objectives (fewer when it has
+///     fewer, more when it has more that the game mode adds, which are always included) with at least one required, a
+///     time limit if the template has one, a salvage share, and pay scaled by difficulty, employer and force recipe.
+///     <para>
+///         The force comes from a sequence seeded by the contract's id, so the rest of the board doesn't depend on it: a
+///         hand-written force of the target's faction among the template's (<see cref="ForceContent.Resolve" />); else one
+///         generated from the template's recipe, or a recipe of its mission type picked by weight, and the target's
+///         catalogue (<see cref="ForceGenerator" />), another of the type's recipes when that draw fields nothing; else
+///         none, and the map's own spawning. A template isn't offered against a target whose catalogue can't field its
+///         recipes at every difficulty of its range (<see cref="Withheld" />).
+///     </para>
 /// </summary>
 public sealed class ContractGenerator
 {
     private readonly ContractContent _content;
     private readonly ForceContent? _forces;
+    private readonly ForceGenerator? _generator;
+    private readonly Dictionary<string, IReadOnlyList<string>> _targets = new();
     private readonly IReadOnlyList<ContractTemplate> _templates;
 
     /// <summary>
-    ///     Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates, with the forces
-    ///     of <paramref name="forces" />; without force content, contracts field none.
+    ///     Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates, with the
+    ///     hand-written forces of <paramref name="forces" /> and the recipes of <paramref name="recipes" />; without either,
+    ///     contracts field none of that kind.
     /// </summary>
-    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates, ForceContent? forces = null)
+    /// <exception cref="ArgumentException">No template can be offered.</exception>
+    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates, ForceContent? forces = null, ForceRecipes? recipes = null)
     {
-        if (templates.Count == 0)
-            throw new ArgumentException("At least one template is needed", nameof(templates));
         _content = content;
-        _templates = templates;
         _forces = forces;
+        _generator = recipes == null ? null : new ForceGenerator(recipes);
+
+        var withheld = new List<WithheldTarget>();
+        foreach (var template in templates)
+        {
+            var targets = template.Targets.Where(t => Offerable(template, t)).ToList();
+            withheld.AddRange(template.Targets.Except(targets).Select(t => new WithheldTarget(template.Id, t)));
+            _targets[template.Id] = targets;
+        }
+
+        Withheld = withheld;
+        _templates = templates.Where(t => Employers(t).Count > 0).ToList();
+        if (_templates.Count == 0)
+            throw new ArgumentException("No template can be offered", nameof(templates));
     }
+
+    /// <summary>The template targets left out by the faction-offer rule.</summary>
+    public IReadOnlyList<WithheldTarget> Withheld { get; }
 
     /// <summary>Generates <paramref name="count" /> contracts; the same seed gives the same contracts.</summary>
     public IReadOnlyList<Contract> Generate(long seed, int count)
@@ -42,20 +72,17 @@ public sealed class ContractGenerator
     private Contract Generate(SeededRandom random, string id)
     {
         var template = random.Pick(_templates);
-        var employers = template.Employers
-            .Select(_content.Employer)
-            .Where(e => e != null && e.Targets.Any(template.Targets.Contains))
-            .Select(e => e!)
-            .ToList();
-        var employer = random.Pick(employers);
-        var target = _content.Faction(random.Pick(template.Targets.Where(employer.Targets.Contains).ToList()))!;
+        var employer = random.Pick(Employers(template));
+        var target = _content.Faction(random.Pick(_targets[template.Id].Where(employer.IsHostileTo).ToList()))!;
         var difficulty = random.Range(template.Difficulty.Min, template.Difficulty.Max);
         var objectives = PickObjectives(random, template.Objectives);
         int? timeLimit = template.TimeLimitMinutes is { } limit ? random.Range(limit.Min, limit.Max) * 60 : null;
         var salvage = random.Range(_content.Pay.SalvageSharePercent.Min, _content.Pay.SalvageSharePercent.Max);
 
-        var pay = Round((template.BasePay + _content.Pay.PerDifficulty * difficulty) * employer.PayMultiplier);
-        var bonus = Round(_content.Pay.BonusPerObjective * employer.PayMultiplier);
+        var (force, payFactor) = PickForce(id, template, target, difficulty, objectives);
+        var terms = employer.Employment!;
+        var pay = Round((template.BasePay + _content.Pay.PerDifficulty * difficulty) * terms.PayMultiplier * payFactor);
+        var bonus = Round(_content.Pay.BonusPerObjective * terms.PayMultiplier);
         var steps = difficulty - 1;
         var enemies = new EnemyMix(
             target.Id == template.Native ? null : target.EnemyType,
@@ -64,20 +91,51 @@ public sealed class ContractGenerator
 
         return new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, employer.StandingGain, employer.StandingLoss, Force: PickForce(id, template, target, difficulty, objectives),
-            MaxSquadmates: template.MaxSquadmates);
+            pay, bonus, salvage, terms.StandingGain, terms.StandingLoss, Force: force, MaxSquadmates: template.MaxSquadmates);
     }
 
-    private ContractForce? PickForce(string id, ContractTemplate template, TargetFaction target, int difficulty, IReadOnlyList<ContractObjective> objectives)
-    {
-        if (_forces == null)
-            return null;
-        var candidates = template.Forces.Select(_forces.Force).Where(f => f != null && f.Faction == target.Id).Select(f => f!).ToList();
-        if (candidates.Count == 0)
-            return null;
+    // The template's employers hostile to one of its offered targets.
+    private IReadOnlyList<Faction> Employers(ContractTemplate template) =>
+        template.Employers
+            .Select(_content.Employer)
+            .Where(e => e != null && _targets[template.Id].Any(e.IsHostileTo))
+            .Select(e => e!)
+            .ToList();
 
+    private IReadOnlyList<ForceDefinition> HandWritten(ContractTemplate template, string faction) =>
+        _forces == null ? [] : template.Forces.Select(_forces.Force).Where(f => f != null && f.Faction == faction).Select(f => f!).ToList();
+
+    private IReadOnlyList<ForceRecipe> Recipes(ContractTemplate template) => _generator?.Recipes.For(template) ?? [];
+
+    // Offered unless the template generates its force from recipes and the faction can't field one at some difficulty.
+    private bool Offerable(ContractTemplate template, string factionId)
+    {
+        var recipes = Recipes(template);
+        if (HandWritten(template, factionId).Count > 0 || recipes.Count == 0)
+            return true;
+        var faction = _content.Faction(factionId)!;
+        return Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1)
+            .All(d => recipes.Any(r => _generator!.CanField(r, faction, d)));
+    }
+
+    private (ContractForce? Force, double PayFactor) PickForce(string id, ContractTemplate template, Faction target, int difficulty,
+        IReadOnlyList<ContractObjective> objectives)
+    {
         var random = SeededRandom.From($"{id}/force");
-        return _forces.Resolve(random.Pick(candidates), difficulty, objectives.Select(o => o.Id).ToList(), random);
+        var handWritten = HandWritten(template, target.Id);
+        if (handWritten.Count > 0)
+            return (_forces!.Resolve(random.Pick(handWritten), difficulty, objectives.Select(o => o.Id).ToList(), random), 1);
+
+        var recipes = Recipes(template).Where(r => _generator!.CanField(r, target, difficulty)).ToList();
+        while (recipes.Count > 0)
+        {
+            var recipe = random.PickWeighted(recipes, r => r.Weight);
+            if (_generator!.Generate(recipe, target, difficulty, random) is { } force)
+                return (force, recipe.PayMultiplier);
+            recipes.Remove(recipe);
+        }
+
+        return (null, 1);
     }
 
     // Every objective the game mode adds, a required one of the mission's own unless one of those is required, then
