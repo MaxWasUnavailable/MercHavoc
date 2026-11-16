@@ -10,7 +10,8 @@ namespace MercHavoc.Plugin.Units;
 /// <summary>
 ///     Labels each card of the vehicle builder's weapon, support and module lists with how many of its item are left
 ///     to fit on the selected unit ("×3", see <see cref="UnitBay.Available" />), right-aligned at four fifths of the
-///     card's width, clear of the size pips and weight at its right edge.
+///     card's width, clear of the size pips and weight at its right edge; and hides the lists' category headers that
+///     the outfit's stock leaves without cards.
 /// </summary>
 [Feature(UnitBay.FeatureName)]
 internal static class BuilderCards
@@ -40,6 +41,41 @@ internal static class BuilderCards
         catch (Exception e)
         {
             MercHavocPlugin.Log.Error("Failed to label the vehicle builder's cards with stock counts", e);
+        }
+    }
+
+    /// <summary>
+    ///     Hides each category header of <paramref name="list" /> that no item card follows before the next header or the
+    ///     end; does nothing outside merc mode. The list's previous rows, destroyed at the end of the frame, come first.
+    /// </summary>
+    public static void HideEmptyHeaders(EquipmentItemListBuilder list)
+    {
+        if (!MercMode.State.IsActive || list == null || list.ContentList == null)
+            return;
+
+        try
+        {
+            GameObject? header = null;
+            foreach (Transform row in list.ContentList)
+            {
+                if (row.GetComponentInChildren<EquipmentListHeader>(true) != null)
+                {
+                    if (header != null)
+                        header.SetActive(false);
+                    header = row.gameObject;
+                }
+                else if (Item(row) != null)
+                {
+                    header = null;
+                }
+            }
+
+            if (header != null)
+                header.SetActive(false);
+        }
+        catch (Exception e)
+        {
+            MercHavocPlugin.Log.Error("Failed to hide the vehicle builder's empty category headers", e);
         }
     }
 

@@ -8,7 +8,7 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Lists only the weapons, support items and modules the selected unit can still be fitted with, each card labelled
-///     with how many are left to fit.
+///     with how many are left to fit, without the category headers left with no cards.
 /// </summary>
 [HarmonyPatch(typeof(EquipmentItemListBuilder))]
 [Feature(UnitBay.FeatureName)]
@@ -26,6 +26,7 @@ internal static class EquipmentItemListBuilderPatch
     {
         BuilderItems.Restore(__instance._itemsData, __state);
         BuilderCards.Label(__instance);
+        BuilderCards.HideEmptyHeaders(__instance);
     }
 
     [HarmonyPatch(nameof(EquipmentItemListBuilder.LoadModuleLists))]
@@ -39,5 +40,6 @@ internal static class EquipmentItemListBuilderPatch
     {
         BuilderItems.Restore(__instance._itemsData, __state);
         BuilderCards.Label(__instance);
+        BuilderCards.HideEmptyHeaders(__instance);
     }
 }
