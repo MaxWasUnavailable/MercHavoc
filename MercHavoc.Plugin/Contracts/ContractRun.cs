@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DataManager;
+using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Squads;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
@@ -59,12 +61,9 @@ internal sealed class ContractRun : MonoBehaviour
     // The game's loading scene, shown between leaving one scene and loading the next.
     private const string LoadingScene = "LoadingScene";
 
-    // The contract line at the top of the mission HUD, on the menus' reference screen.
-    private const float HudLineTop = 8f;
-    private const float HudLinePadding = 8f;
-
     private static ILogger _logger = null!;
     private static Run? _run;
+    private GuiGuard? _tab;
 
     /// <summary>True if the contract feature passed the self-check.</summary>
     public static bool Available { get; private set; }
@@ -415,20 +414,16 @@ internal sealed class ContractRun : MonoBehaviour
         }
     }
 
-    private void OnGUI()
+    private void OnGUI() => (_tab ??= new GuiGuard(_logger, "the contract tab", DrawTab)).Run();
+
+    private static void DrawTab()
     {
         if (_run is not { Started: true, Concluded: null } run)
             return;
 
-        var remaining = RemainingSeconds;
-        var time = remaining is { } seconds ? $" | {(int)seconds / 60}:{(int)seconds % 60:00} left" : "";
-        var status = run.Tracker.Ending is { } ending ? $" | {ending}" : "";
-        var (style, screenWidth) = MenuStyle.Begin();
-        var text = new GUIContent($"Contract: {run.Contract.Name}{time}{status}");
-        var size = style.HudLine.CalcSize(text);
-        var rect = new Rect((screenWidth - size.x) / 2f - HudLinePadding, HudLineTop, size.x + HudLinePadding * 2, size.y + HudLinePadding);
-        GUI.Box(rect, GUIContent.none, style.Panel);
-        GUI.Label(rect, text, style.HudLine);
+        var clock = RemainingSeconds is { } seconds ? ContractClock.Read(seconds) : null;
+        var ending = run.Tracker.Ending is { } recorded ? Formats.Capitalised(EndingText.Ending(recorded)) : null;
+        ContractTab.Draw(run.Contract.Name, clock, ending);
     }
 
     private sealed class Run(Contract contract, MissionData mission, MissionOverride applied, int? mainUnitId)

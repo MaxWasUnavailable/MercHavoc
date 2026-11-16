@@ -12,7 +12,8 @@
         "Assassination contracts send you after a marked enemy unit, and some contracts only let a small squad come along.",
         "Contracts can send you to recover cargo: find it, press the interact key to load it and bring it to the extraction. Lose your unit and the cargo goes with it.",
         "The status bar sits in the menu's header: your funds turn green, orange or red by how many upkeeps they cover, and the next upkeep or job counts down beside them.",
-        "Some variants are one of a kind: reworked mounts, extra module slots and locked-in gear that stays with the unit for good, such as the Buster H-1X with its railgun."
+        "Some variants are one of a kind: reworked mounts, extra module slots and locked-in gear that stays with the unit for good, such as the Buster H-1X with its railgun.",
+        "A new mission HUD: your unit and each squadmate show at the bottom left on their chassis picture, coloured live as they take damage, with the orders right below; the contract and its time left hang from the top of the screen and turn amber, then flashing red, as time runs out."
       ],
       "general": []
     },

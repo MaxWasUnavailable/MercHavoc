@@ -18,4 +18,14 @@ internal static class MenuButton
 
         return SyntheticClicks.Draw(Time.frameCount, label, GUI.enabled) || clicked;
     }
+
+    /// <summary>An invisible button over <paramref name="rect" /> that the caller paints; <paramref name="label" /> names it to the debug channel.</summary>
+    public static bool Draw(Rect rect, string label)
+    {
+        var clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        if (Event.current.type != EventType.Repaint)
+            return clicked;
+
+        return SyntheticClicks.Draw(Time.frameCount, label, GUI.enabled) || clicked;
+    }
 }

@@ -20,6 +20,7 @@ public static class SectionPictures
 
     private static readonly Dictionary<string, Sprite> Tinted = new();
     private static readonly Dictionary<Sprite, byte[]?> Pixels = new();
+    private static readonly HashSet<string> Failed = [];
     private static ILogger? _logger;
 
     /// <summary>The well-formed masks of the content file; empty if it couldn't be read.</summary>
@@ -62,6 +63,8 @@ public static class SectionPictures
         var key = $"{chassis}|{kind}|{picture!.GetInstanceID()}|{cross}|{shades.Key}";
         if (Tinted.TryGetValue(key, out var cached) && cached != null)
             return cached;
+        if (Failed.Contains(key))
+            return null;
         try
         {
             var pixels = PixelsOf(picture);
@@ -74,6 +77,7 @@ public static class SectionPictures
         catch (Exception e)
         {
             _logger?.Error($"Could not tint the {kind} picture of chassis {chassis}", e);
+            Failed.Add(key);
             return null;
         }
     }

@@ -235,7 +235,7 @@ public sealed class WeaponSection : MonoBehaviour
 
     /// <summary>The section's name and condition.</summary>
     public string Summary() =>
-        $"{SectionName} {(State.Destroyed ? "destroyed" : PaperDoll.Percent(State.Structure))} " +
+        $"{SectionName} {(State.Destroyed ? "destroyed" : Percentages.Whole(State.Structure))} " +
         $"(structure {Unit._currentStructureHealth:0.#}/{Unit._structureHealth:0.#}, armor {Unit._currentArmorValue:0.#}/{Unit._armorValue:0.#})";
 
     /// <summary>Everything about the section, for the debug channel.</summary>
@@ -243,11 +243,11 @@ public sealed class WeaponSection : MonoBehaviour
     {
         string hits;
         if (Hitbox == null)
-            hits = $"hull share {PaperDoll.Percent(HullShare)}, struck by {HitCount} of {Vehicle.HullHitCount} hull hit(s)";
+            hits = $"hull share {Percentages.Whole(HullShare)}, struck by {HitCount} of {Vehicle.HullHitCount} hull hit(s)";
         else
         {
             var shape = Hitbox is PolygonCollider2D p ? $"polygon {p.pathCount} path(s)" : $"box {((BoxCollider2D)Hitbox).size}";
-            hits = $"hits {HitCount}, pass-through {PaperDoll.Percent(PassThrough)}, hitbox {shape} at {Hitbox.bounds.center} enabled {Hitbox.enabled}";
+            hits = $"hits {HitCount}, pass-through {Percentages.Whole(PassThrough)}, hitbox {shape} at {Hitbox.bounds.center} enabled {Hitbox.enabled}";
         }
 
         return $"{Summary()}, mounts [{string.Join(",", MountIds)}], " +

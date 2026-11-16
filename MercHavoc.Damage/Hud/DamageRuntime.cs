@@ -1,4 +1,5 @@
 using System.Linq;
+using MercHavoc.Common.Gui;
 using MercHavoc.Damage.Pictures;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -6,26 +7,26 @@ using UnityEngine.SceneManagement;
 namespace MercHavoc.Damage.Hud;
 
 /// <summary>
-///     The plugin's runtime object, independent of the plugin component: draws the paper doll and the section mask panel
-///     (closed on every scene change), keeps the HUD weapon rows of the player's destroyed sections marked, and runs the
-///     plugin's coroutines.
+///     The plugin's runtime object, independent of the plugin component: draws the player's sections in the HUD corner
+///     unless another plugin shows them (<see cref="SectionHud" />) and the section mask panel (closed on every scene
+///     change), keeps the HUD weapon rows of the player's destroyed sections marked, and runs the plugin's coroutines.
 /// </summary>
 internal sealed class DamageRuntime : MonoBehaviour
 {
     private const float RowCheckInterval = 0.5f;
 
-    private bool _paperDoll;
     private float _nextRowCheck;
+    private GuiGuard _paperDoll = null!;
 
     /// <summary>The runtime object, once created.</summary>
     public static DamageRuntime Instance { get; private set; } = null!;
 
-    internal static void Create(bool paperDoll)
+    internal static void Create()
     {
         var host = new GameObject("MercHavoc.Damage") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
         Instance = host.AddComponent<DamageRuntime>();
-        Instance._paperDoll = paperDoll;
+        Instance._paperDoll = new GuiGuard(SectionDamage.Logger, "the section picture", DrawPaperDoll);
         SceneManager.activeSceneChanged += (_, _) => MaskOverlay.Shown = null;
     }
 
@@ -46,8 +47,13 @@ internal sealed class DamageRuntime : MonoBehaviour
 
     private void OnGUI()
     {
-        if (_paperDoll && !SectionDamage.PaperDollHidden && SectionDamage.Player is { } player && player.Pooled != null)
-            PaperDoll.Draw(player);
+        _paperDoll.Run();
         MaskOverlay.Draw();
+    }
+
+    private static void DrawPaperDoll()
+    {
+        if (SectionHud.Shown && !SectionHud.HostedWhile() && SectionDamage.Player is { } player && player.Pooled != null)
+            PaperDoll.Draw(player);
     }
 }

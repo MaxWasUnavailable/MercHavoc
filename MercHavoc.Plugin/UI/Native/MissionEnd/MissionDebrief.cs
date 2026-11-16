@@ -84,7 +84,7 @@ internal static class MissionDebrief
 
             var damage = new List<string>();
             if (hull is { } returnedHull)
-                damage.Add($"hull {Percent(returnedHull)}");
+                damage.Add($"hull {Percentages.Whole(returnedHull)}");
             if (unit != null)
                 damage.AddRange(unit.Sections.Where(s => s.Structure < 1).Select(Section));
             if (damage.Count > 0)
@@ -112,9 +112,7 @@ internal static class MissionDebrief
         unitId == outcome.MainUnitId ? outcome.MainUnitHull : outcome.Lancemates.FirstOrDefault(l => l.UnitId == unitId)?.Health;
 
     private static string Section(SectionCondition section) =>
-        $"{SectionNames.Display(section.Section)} {(section.Destroyed ? "destroyed" : Percent(section.Structure))}";
-
-    private static string Percent(double fraction) => $"{(int)Math.Floor(fraction * 100 + 1e-9)}%";
+        $"{SectionNames.Display(section.Section)} {(section.Destroyed ? "destroyed" : Percentages.Whole(section.Structure))}";
 
     private static string Counted(IEnumerable<string> ids, Func<string, string> name) =>
         Phrases(ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Count()}x {name(g.Key)}"));

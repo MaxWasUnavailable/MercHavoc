@@ -1,10 +1,16 @@
 using System;
-using System.Globalization;
+using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Squads;
+using MercHavoc.Core.Text;
+using MercHavoc.Damage;
+using MercHavoc.Damage.Core;
+using MercHavoc.Damage.Hud;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
 using UnityEngine;
@@ -14,13 +20,16 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The in-mission order panel of the squad, on the right edge of the screen while lancemates are deployed in merc
-///     mode, the game isn't paused and the mission hasn't ended for the player (the lancemates stand down then): each
-///     lancemate with its order, health and armor, or that it was destroyed; a button per lancemate to address orders to
-///     it alone (or to all again), and follow / engage / hold buttons. Keys (config <c>[Squad]</c>, defaults Z, X, C and
-///     V to address the next lancemate) give the same orders; the game binds none of them. The player's weapons don't
-///     fire while the mouse pointer is over the panel, or while a press that began there is held; the panel is shown
-///     only while that guard is applied.
+///     The squad strip of the mission HUD in merc mode, docked to the bottom left without a panel
+///     (<see cref="SquadStripLayout" />): the player's unit with its live chassis picture and the readout of its hull
+///     and sections (<see cref="SectionHud" />, which leaves the Damage plugin's own corner panel out while merc mode is
+///     active), then, while lancemates are deployed, the game isn't paused and the mission hasn't ended for the player
+///     (the lancemates stand down then), the "Squad" header with the "All" toggle, a card per lancemate with its
+///     picture, order and condition, or that it was destroyed, and the follow / engage / hold buttons. Pressing a
+///     lancemate's card addresses orders to it alone, pressing it again or "All" to all of them. Keys (config
+///     <c>[Squad]</c>, defaults Z, X, C and V to address the next lancemate) give the same orders; the game binds none
+///     of them. The player's weapons don't fire while the mouse pointer is over the squad part, or while a press that
+///     began there is held; the squad part is shown only while that guard is applied.
 /// </summary>
 [Feature(FeatureName)]
 internal sealed class SquadPanel : MonoBehaviour
@@ -28,10 +37,14 @@ internal sealed class SquadPanel : MonoBehaviour
     /// <summary>The self-check feature of the order panel and its fire guard.</summary>
     public const string FeatureName = "Squad order panel";
 
-    private const float Width = 520f;
-    private const float Margin = 16f;
-    private const float Top = 300f;
-    private const float NameWidth = 240f;
+    private const float Frame = 2f;
+    private static readonly Color Hover = new(1f, 1f, 1f, 0.14f);
+    private static readonly Color Disabled = new(0.6f, 0.6f, 0.6f, 0.8f);
+
+    // The squad part's area on screen in GUI pixels (origin top left), empty while it isn't drawn.
+    private static Rect _screenRect;
+    private static bool _pressBegunOver;
+    private static int _shootFramesSkipped;
 
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
@@ -40,11 +53,7 @@ internal sealed class SquadPanel : MonoBehaviour
     private ConfigEntry<KeyboardShortcut> _hold = null!;
     private ConfigEntry<KeyboardShortcut> _next = null!;
     private Action? _pending;
-
-    // The panel's area on screen in GUI pixels (origin top left), empty while it isn't drawn.
-    private static Rect _screenRect;
-    private static bool _pressBegunOver;
-    private static int _shootFramesSkipped;
+    private GuiGuard _guard = null!;
 
     public static void Create(ILogger logger, ConfigFile config)
     {
@@ -55,8 +64,11 @@ internal sealed class SquadPanel : MonoBehaviour
         DontDestroyOnLoad(host);
         var panel = host.AddComponent<SquadPanel>();
         DebugState.Register("squad-panel-shoot-frames-skipped", () => _shootFramesSkipped);
+        SectionHud.HostedWhile = () => MercMode.State.IsActive;
         panel._logger = logger;
-        panel._shown = config.Bind("Squad", "OrderPanel", true, "Show the squad's order panel in missions with lancemates. The order keys work either way.");
+        panel._guard = new GuiGuard(logger, "the squad strip", panel.Draw);
+        panel._shown = config.Bind("Squad", "OrderPanel", true,
+            "Show the lancemates and their order buttons in the mission HUD's squad strip. The order keys work either way.");
         panel._follow = config.Bind("Squad", "FollowKey", new KeyboardShortcut(KeyCode.Z), "Orders the addressed lancemates to follow.");
         panel._engage = config.Bind("Squad", "EngageKey", new KeyboardShortcut(KeyCode.X), "Orders the addressed lancemates to engage.");
         panel._hold = config.Bind("Squad", "HoldKey", new KeyboardShortcut(KeyCode.C), "Orders the addressed lancemates to hold.");
@@ -67,8 +79,8 @@ internal sealed class SquadPanel : MonoBehaviour
     private static bool Active => MercMode.State.IsActive && Time.timeScale > 0f && SquadDeployment.Deployed.Any(d => !d.Ally.IsStoodDown);
 
     /// <summary>
-    ///     True while the mouse pointer is over the panel, or the left button was pressed there and is still held: the
-    ///     player's shoot input is skipped then. Called once per frame from the game's input update.
+    ///     True while the mouse pointer is over the squad part of the strip, or the left button was pressed there and is
+    ///     still held: the player's shoot input is skipped then. Called once per frame from the game's input update.
     /// </summary>
     public static bool HoldsPointer()
     {
@@ -111,32 +123,35 @@ internal sealed class SquadPanel : MonoBehaviour
         }
     }
 
-    private void OnGUI()
+    private void OnGUI() => _guard.Run();
+
+    private void Draw()
     {
-        if (!_shown.Value || !Active || !Features.IsEnabled(typeof(SquadPanel)))
+        var player = MercMode.State.IsActive && SectionHud.Shown && SectionDamage.Player is { } p && p.Pooled != null ? p : null;
+        var squad = _shown.Value && Active && Features.IsEnabled(typeof(SquadPanel)) ? SquadDeployment.Deployed.ToList() : [];
+        if (player == null && squad.Count == 0)
         {
             _screenRect = Rect.zero;
             return;
         }
 
-        var (style, screenWidth) = MenuStyle.Begin();
-        var area = new Rect(screenWidth - Width - Margin, Top, Width, MenuStyle.ReferenceHeight - Top);
-        GUILayout.BeginArea(area);
-        GUILayout.BeginVertical(style.Panel);
-        DrawLancemates(style);
-        GUILayout.Space(6);
-        DrawOrders(style);
-        GUILayout.EndVertical();
-        if (Event.current.type == EventType.Repaint)
+        var (style, _) = MenuStyle.Begin();
+        var strip = SquadStripLayout.Of(MenuStyle.ReferenceHeight, player == null ? null : player.Sections.Count + 1, squad.Count);
+        var repaint = Event.current.type == EventType.Repaint;
+        if (player != null && strip.Player != null && repaint)
+            DrawPlayer(style, strip.Player, player);
+        if (squad.Count > 0)
+            DrawSquad(style, strip, squad);
+
+        if (repaint)
         {
-            var panel = GUILayoutUtility.GetLastRect();
             var scale = Screen.height / MenuStyle.ReferenceHeight;
-            _screenRect = new Rect((area.x + panel.x) * scale, (area.y + panel.y) * scale, panel.width * scale, panel.height * scale);
+            var top = strip.Header?.Y ?? strip.Bounds.Bottom;
+            _screenRect = new Rect((float)strip.Bounds.X * scale, (float)top * scale, (float)strip.Bounds.Width * scale,
+                (float)(strip.Bounds.Bottom - top) * scale);
         }
 
-        GUILayout.EndArea();
-
-        if (_pending != null && Event.current.type == EventType.Repaint)
+        if (_pending != null && repaint)
         {
             var pending = _pending;
             _pending = null;
@@ -151,56 +166,124 @@ internal sealed class SquadPanel : MonoBehaviour
         }
     }
 
-    private void DrawLancemates(MenuStyle style)
+    private static void DrawPlayer(MenuStyle style, StripCard card, SectionedVehicle player)
     {
-        var addressed = SquadOrders.Addressed;
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("Squad", style.Heading);
-        GUILayout.FlexibleSpace();
-        if (MenuButton.Draw($"All ({_next.Value})", addressed == null ? style.SelectedTab : style.Button))
-            _pending = () => SquadOrders.Address(null);
-        GUILayout.EndHorizontal();
-
-        var company = ActiveOutfit.Company;
-        foreach (var (unitId, ally) in SquadDeployment.Deployed)
+        SectionHud.DrawPicture(ToRect(card.Picture), player, true);
+        var readout = SectionHud.Readout(player);
+        var name = ActiveOutfit.Company?.SelectedUnit?.ToString() ?? "";
+        var text = ToRect(card.Text);
+        var y = text.y + (text.height - (readout.Count + 1) * (float)SquadStripLayout.LineHeight) / 2;
+        HudPaint.Text(Line(text, ref y), name, style.HudName, Color.white);
+        foreach (var line in readout)
         {
-            var name = company?.Units.FirstOrDefault(u => u.Id == unitId)?.ToString() ?? $"#{unitId}";
-            var status = ally.Status;
-            GUILayout.BeginHorizontal();
-            GUI.enabled = !status.Destroyed;
-            if (MenuButton.Draw(name, addressed == unitId ? style.SelectedTab : style.Button, GUILayout.Width(NameWidth)))
-                _pending = () => SquadOrders.Address(addressed == unitId ? null : unitId);
-            GUI.enabled = true;
-            GUILayout.BeginVertical();
-            if (status.Destroyed)
-            {
-                GUILayout.Label("Destroyed", style.Error);
-            }
-            else
-            {
-                GUILayout.Label(ally.State, style.Label);
-                GUILayout.Label($"Health {Percent(status.HealthFraction)}  Armor {Percent(status.ArmorFraction)}", style.Note);
-            }
-
-            GUILayout.EndVertical();
-            GUILayout.EndHorizontal();
+            var rect = Line(text, ref y);
+            HudPaint.Text(rect, line.Label, style.HudText, Color.white);
+            HudPaint.Text(rect, line.Value, style.HudValue, SectionHud.ColorOf(line.Shade));
         }
     }
 
-    private void DrawOrders(MenuStyle style)
+    private void DrawSquad(MenuStyle style, SquadStripLayout strip, IReadOnlyList<(int UnitId, AiVehicle Ally)> squad)
     {
-        GUILayout.BeginHorizontal();
-        DrawOrder(style, AiOrder.Follow, _follow.Value);
-        DrawOrder(style, AiOrder.Engage, _engage.Value);
-        DrawOrder(style, AiOrder.Hold, _hold.Value);
-        GUILayout.EndHorizontal();
+        var addressed = SquadOrders.Addressed;
+        if (Event.current.type == EventType.Repaint)
+            HudPaint.Text(ToRect(strip.Header!), "Squad", style.HudName, MenuStyle.AccentColor);
+        if (Button(style, ToRect(strip.All!), $"All ({_next.Value})", addressed == null, true))
+            _pending = () => SquadOrders.Address(null);
+
+        var company = ActiveOutfit.Company;
+        for (var i = 0; i < squad.Count; i++)
+        {
+            var (unitId, ally) = squad[i];
+            var name = company?.Units.FirstOrDefault(u => u.Id == unitId)?.ToString() ?? $"#{unitId}";
+            var card = strip.Squadmates[i];
+            var destroyed = ally.Status.Destroyed;
+            if (Event.current.type == EventType.Repaint)
+                DrawSquadmate(style, card, ally, name, addressed == unitId, destroyed);
+            GUI.enabled = !destroyed;
+            if (MenuButton.Draw(ToRect(card.Card), name))
+                _pending = () => SquadOrders.Address(addressed == unitId ? null : unitId);
+            GUI.enabled = true;
+        }
+
+        DrawOrder(style, strip.Orders[0], AiOrder.Follow, _follow.Value);
+        DrawOrder(style, strip.Orders[1], AiOrder.Engage, _engage.Value);
+        DrawOrder(style, strip.Orders[2], AiOrder.Hold, _hold.Value);
     }
 
-    private void DrawOrder(MenuStyle style, AiOrder order, KeyboardShortcut key)
+    // A lancemate's card: an accent bar on the left while orders go to it alone, a light wash under the pointer.
+    private static void DrawSquadmate(MenuStyle style, StripCard card, AiVehicle ally, string name, bool addressed, bool destroyed)
     {
-        if (MenuButton.Draw($"{order} ({key})", style.Button))
+        var rect = ToRect(card.Card);
+        if (!destroyed && rect.Contains(Event.current.mousePosition))
+            HudPaint.Fill(rect, Hover);
+        if (addressed)
+            HudPaint.Fill(new Rect(rect.x - 8, rect.y, 4, rect.height), MenuStyle.AccentColor);
+
+        var vehicle = ally.GetComponent<SectionedVehicle>();
+        if (vehicle != null)
+            SectionHud.DrawPicture(ToRect(card.Picture), vehicle, false);
+
+        var text = ToRect(card.Text);
+        var y = text.y + (text.height - SquadStripLayout.SquadLines * (float)SquadStripLayout.LineHeight) / 2;
+        HudPaint.Text(Line(text, ref y), name, style.HudName, destroyed ? MenuStyle.MutedColor : addressed ? MenuStyle.AccentColor : Color.white);
+        if (destroyed)
+        {
+            HudPaint.Text(Line(text, ref y), "Destroyed", style.HudText, MenuStyle.ErrorColor);
+            return;
+        }
+
+        HudPaint.Text(Line(text, ref y), Formats.Capitalised(ally.State), style.HudText, MenuStyle.MutedColor);
+        var status = ally.Status;
+        var hull = vehicle != null ? SectionHud.Hull(vehicle) : status.HealthFraction;
+        var line = Line(text, ref y);
+        var hullText = $"Hull {Percentages.Whole(hull)}";
+        HudPaint.Text(line, hullText, style.HudText, SectionHud.ColorOf(DamageShades.Of(hull)));
+        var armorX = style.HudText.CalcSize(new GUIContent(hullText + "  ")).x;
+        HudPaint.Text(new Rect(line.x + armorX, line.y, line.width - armorX, line.height), $"Armor {Percentages.Whole(status.ArmorFraction)}", style.HudText,
+            MenuStyle.MutedColor);
+    }
+
+    private void DrawOrder(MenuStyle style, StripBox box, AiOrder order, KeyboardShortcut key)
+    {
+        if (Button(style, ToRect(box), $"{order} ({key})", false, true))
             _pending = () => SquadOrders.Give(order);
     }
 
-    private static string Percent(float fraction) => fraction.ToString("0%", CultureInfo.InvariantCulture);
+    // A HUD button: a white frame, filled white with dark text while selected, washed under the pointer.
+    private static bool Button(MenuStyle style, Rect rect, string label, bool selected, bool enabled)
+    {
+        if (Event.current.type == EventType.Repaint)
+        {
+            HudPaint.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
+            if (selected)
+                HudPaint.Fill(rect, Color.white);
+            else if (enabled && rect.Contains(Event.current.mousePosition))
+                HudPaint.Fill(rect, Hover);
+            HudPaint.Frame(rect, enabled ? Color.white : Disabled, Frame);
+            if (selected)
+            {
+                var previous = style.HudButton.normal.textColor;
+                style.HudButton.normal.textColor = Color.black;
+                GUI.Label(rect, label, style.HudButton);
+                style.HudButton.normal.textColor = previous;
+            }
+            else
+                HudPaint.Text(rect, label, style.HudButton, enabled ? Color.white : Disabled);
+        }
+
+        GUI.enabled = enabled;
+        var clicked = MenuButton.Draw(rect, label);
+        GUI.enabled = true;
+        return clicked;
+    }
+
+    // The next text line of a card, moving y down a line.
+    private static Rect Line(Rect text, ref float y)
+    {
+        var line = new Rect(text.x, y, text.width, (float)SquadStripLayout.LineHeight);
+        y += (float)SquadStripLayout.LineHeight;
+        return line;
+    }
+
+    private static Rect ToRect(StripBox box) => new((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height);
 }

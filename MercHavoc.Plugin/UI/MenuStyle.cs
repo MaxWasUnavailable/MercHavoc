@@ -13,13 +13,20 @@ internal sealed class MenuStyle
     /// <summary>The height of the reference screen the menus are laid out on.</summary>
     public const float ReferenceHeight = 1080f;
 
+    /// <summary>The accent colour of headings and of what is selected.</summary>
+    public static readonly Color AccentColor = new(1f, 0.8f, 0.45f);
+
+    /// <summary>Secondary text.</summary>
+    public static readonly Color MutedColor = new(0.75f, 0.75f, 0.75f);
+
+    /// <summary>Errors and losses.</summary>
+    public static readonly Color ErrorColor = new(1f, 0.45f, 0.4f);
+
     private const int FontSize = 20;
+    private const int HudFontSize = 16;
     private const string RegularFontAsset = "8bitOperatorPlus-Regular SDF";
     private const string BoldFontAsset = "8bitOperatorPlus-Bold SDF";
-    private static readonly Color ErrorColor = new(1f, 0.45f, 0.4f);
-    private static readonly Color MutedColor = new(0.75f, 0.75f, 0.75f);
     private static readonly Color IncomeColor = new(0.55f, 0.9f, 0.55f);
-    private static readonly Color AccentColor = new(1f, 0.8f, 0.45f);
 
     private static MenuStyle? _shared;
 
@@ -42,6 +49,15 @@ internal sealed class MenuStyle
         Panel = new GUIStyle { normal = { background = SolidTexture(new Color(0.12f, 0.12f, 0.12f, 1f)) }, padding = new RectOffset(16, 16, 12, 16) };
         HudLine = new GUIStyle(Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
         HudNotice = new GUIStyle(HudLine) { normal = { textColor = AccentColor } };
+        HudText = new GUIStyle(GUI.skin.label)
+        {
+            font = font, fontSize = HudFontSize, wordWrap = false, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow,
+            padding = new RectOffset(), margin = new RectOffset()
+        };
+        HudValue = new GUIStyle(HudText) { alignment = TextAnchor.MiddleRight };
+        HudName = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize + 2 };
+        HudButton = new GUIStyle(HudText) { font = bold, alignment = TextAnchor.MiddleCenter };
+        HudClock = new GUIStyle(HudName) { fontSize = HudFontSize + 6 };
     }
 
     public GUIStyle Label { get; }
@@ -75,6 +91,21 @@ internal sealed class MenuStyle
 
     /// <summary>A centred notice line over the mission HUD, in the accent colour.</summary>
     public GUIStyle HudNotice { get; }
+
+    /// <summary>A left-aligned line of the docked HUD (squad strip, contract tab), drawn outlined in a colour of the caller's choice.</summary>
+    public GUIStyle HudText { get; }
+
+    /// <summary>A right-aligned value of the docked HUD.</summary>
+    public GUIStyle HudValue { get; }
+
+    /// <summary>A unit's or contract's name in the docked HUD.</summary>
+    public GUIStyle HudName { get; }
+
+    /// <summary>The centred label of a docked HUD button.</summary>
+    public GUIStyle HudButton { get; }
+
+    /// <summary>The contract's time left in the docked HUD.</summary>
+    public GUIStyle HudClock { get; }
 
     /// <summary>
     ///     Scales the GUI to the reference screen and returns the styles with the reference screen's width. Call at the

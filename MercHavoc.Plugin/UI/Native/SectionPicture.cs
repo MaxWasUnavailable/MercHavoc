@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Text;
@@ -92,14 +91,14 @@ internal static class SectionPicture
 
         var list = NativeWidgets.Column(row, 2f);
         NativeWidgets.Layout(list).flexibleWidth = 1f;
-        NativeWidgets.Label(list, $"Hull: {Percent(damage.Hull)}", Color(DamageShades.Of(damage.Hull)));
+        NativeWidgets.Label(list, $"Hull: {Percentages.Whole(damage.Hull)}", Color(DamageShades.Of(damage.Hull)));
         foreach (var name in damage.SectionNames)
         {
             var section = damage.Section(name);
             var structure = section?.Structure ?? 1;
             var state = section is { Destroyed: true }
                 ? $"destroyed{(section.Items.Count == 0 ? "" : $" ({string.Join(", ", section.Items.Select(items.Name))})")}"
-                : Percent(structure);
+                : Percentages.Whole(structure);
             NativeWidgets.Label(list, $"{Formats.Capitalised(Damage.Core.SectionNames.Display(name))}: {state}", Color(DamageShades.Of(structure)));
         }
 
@@ -149,7 +148,7 @@ internal static class SectionPicture
             }
 
             if (labels && known)
-                Label(box, part, destroyed ? "X" : Percent(fraction));
+                Label(box, part, destroyed ? "X" : Percentages.Whole(fraction));
         }
     }
 
@@ -202,6 +201,4 @@ internal static class SectionPicture
         var (r, g, b) = PictureTint.LineColor(shade);
         return new Color32(r, g, b, 255);
     }
-
-    private static string Percent(double fraction) => $"{(int)Math.Floor(fraction * 100 + 1e-9)}%";
 }

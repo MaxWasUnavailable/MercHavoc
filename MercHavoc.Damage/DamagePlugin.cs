@@ -27,7 +27,7 @@ public sealed class DamagePlugin : BaseUnityPlugin
     {
         ILogger logger = new BepInExLoggerAdapter(Logger);
         var paperDoll = Config.Bind("Hud", "PaperDoll", true,
-            "Show the weapon sections of the player's vehicle as a paper doll in the bottom-left corner during missions.").Value;
+            "Show the weapon sections of the player's vehicle on its chassis picture in the mission HUD.").Value;
 
         var failures = Patcher.ApplyPatches(typeof(DamagePlugin).Assembly, new Harmony(Guid), logger);
         CommandRegistry.RegisterAll(typeof(DamagePlugin).Assembly, logger);
@@ -35,7 +35,8 @@ public sealed class DamagePlugin : BaseUnityPlugin
         SectionMaps.Load(logger, Path.Combine(folder, SectionMaps.FileName));
         SectionPictures.Load(logger, Path.Combine(folder, SectionPictures.FileName));
         SectionDamage.Initialize(logger);
-        DamageRuntime.Create(paperDoll);
+        SectionHud.Configured = paperDoll;
+        DamageRuntime.Create();
 
         if (failures == 0)
             logger.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");

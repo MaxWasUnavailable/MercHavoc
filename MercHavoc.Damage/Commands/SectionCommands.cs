@@ -247,7 +247,7 @@ internal static class Sectioned
             return vehicle.Hull.FirstOrDefault() ?? throw new CommandException("No hull hit handler");
         var section = Section(vehicle, target);
         if (section.Hits == null)
-            throw new CommandException($"Section '{section.SectionName}' has no hitbox; it takes {PaperDoll.Percent(section.HullShare)} of the hull's hits");
+            throw new CommandException($"Section '{section.SectionName}' has no hitbox; it takes {Percentages.Whole(section.HullShare)} of the hull's hits");
         return section.Hits;
     }
 
