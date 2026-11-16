@@ -71,6 +71,8 @@ switch ($Command) {
         }
         try {
             $gameDir = Get-GameDir
+            # Plugins deployed from another checkout would otherwise load alongside this one's.
+            Get-ChildItem (Join-Path $gameDir 'BepInEx\plugins') -Directory -Filter 'MaxWasUnavailable.*' | Remove-Item -Recurse -Force
             dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
