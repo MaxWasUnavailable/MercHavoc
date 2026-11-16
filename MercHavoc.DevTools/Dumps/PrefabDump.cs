@@ -11,16 +11,19 @@ namespace MercHavoc.DevTools.Dumps;
 /// <summary>
 ///     Describes a prefab's hierarchy depth-first, with the serialized settings of the components that matter for
 ///     damage, mounts and AI. References to other objects are written as hierarchy paths from the prefab root.
-///     Particle system subtrees (visual effects) are left out of the node list.
+///     Particle system subtrees (visual effects) are left out of the node list unless the dump is full, which also
+///     describes every other game component by its serialized fields (<see cref="SerializedFields" />).
 /// </summary>
 internal sealed class PrefabDump
 {
     private readonly Dictionary<Transform, string> _paths = new();
     private readonly List<Transform> _nodes = [];
+    private readonly bool _full;
 
-    public PrefabDump(GameObject root)
+    public PrefabDump(GameObject root, bool full = false)
     {
         Root = root;
+        _full = full;
         Index(root.transform, root.name, false);
     }
 
@@ -40,7 +43,7 @@ internal sealed class PrefabDump
 
     private void Index(Transform transform, string path, bool inEffect)
     {
-        inEffect |= transform.GetComponent<ParticleSystem>() != null;
+        inEffect |= !_full && transform.GetComponent<ParticleSystem>() != null;
         _paths.Add(transform, path);
         if (!inEffect)
             _nodes.Add(transform);
@@ -54,7 +57,7 @@ internal sealed class PrefabDump
         }
     }
 
-    private string PathOf(Transform transform) =>
+    internal string PathOf(Transform transform) =>
         _paths.TryGetValue(transform, out var path) ? path : $"(outside prefab) {transform.name}";
 
     private string? Ref(Component? component) => component == null ? null : PathOf(component.transform);
@@ -174,7 +177,8 @@ internal sealed class PrefabDump
         P_SupportSpawner s => new { supportMountId = s._supportMountId, flip = s._flipSupport, sortingOrder = s._sortingOrder },
         Rigidbody2D r => new { bodyType = r.bodyType.ToString(), mass = r.mass },
         Collider2D c => DescribeCollider(c),
-        SpriteRenderer r => new { sprite = r.sprite == null ? null : r.sprite.name },
+        SpriteRenderer r => new { sprite = r.sprite == null ? null : r.sprite.name, sortingLayer = r.sortingLayerName, r.sortingOrder },
+        _ when _full => SerializedFields.Describe(component, this),
         _ => null
     };
 

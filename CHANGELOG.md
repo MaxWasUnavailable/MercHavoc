@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Per-section weapon damage for player vehicles: destroyed sections take their weapons offline, with a paper doll on the mission HUD. Hull condition carries over between missions.
 - MercHavoc.Allies plugin: AI-controlled allied units.
 - Squadmates: up to three of the outfit's units deploy with the player and take follow, engage and hold orders from a mission HUD panel.
+- The squad enters a contract's mission by drop pod: each unit lands at its spawn point in one of the game's support pods and takes orders once the pod opens.
 - Menu branding with the MercHavoc title, a burning logo stamp and the mod version.
 - The mod's menus and panels use the game's pixel font.
 - In merc mode the game menu's tabs read Strategic Map, Hub and Unit Bay; the Hub and Unit Bay tabs replace the tech tree and engineering list with merc screens built from a widget kit copied from the game's own UI parts.
