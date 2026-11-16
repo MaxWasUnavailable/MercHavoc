@@ -4,6 +4,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Saves;
@@ -20,6 +21,8 @@ public class CompanyDocumentTests
     public void Read_RestoresAWrittenCompany()
     {
         var company = Company.Found(Scenario);
+        company.Refit(1, UnitLoadout.Empty with { Supports = [new SupportFit(2, "gun-guid")], WeaponGroups = [new WeaponGroup(true, [0, 1])] },
+            new RefitRates(1, 0), new UpkeepRates(0, 0, new Dictionary<string, int>()));
         company.Advance(30, new UpkeepRates(1000, 500, new Dictionary<string, int>()));
         company.Retire();
 
@@ -50,10 +53,34 @@ public class CompanyDocumentTests
         read.Company.Should().BeEquivalentTo(Company.Found(Scenario));
     }
 
+    [Test]
+    public void Read_MigratesVersion2()
+    {
+        const string version2 = """
+            {
+              "SchemaVersion": 2,
+              "ScenarioId": "broke",
+              "Day": 12,
+              "Units": [ { "Name": "Creaker", "Chassis": "mech-guid", "Condition": 0.5,
+                           "Weapons": [ { "Mount": 1, "Item": "gun-guid" } ],
+                           "Modules": [ { "Mount": 0, "Slot": 0, "Item": "plate-guid" } ] } ],
+              "Gear": [ { "Item": "gun-guid", "Count": 2 } ],
+              "Ledger": [ { "Day": 1, "Kind": "Founding", "Amount": 5000, "Description": "Starting funds" } ]
+            }
+            """;
+
+        var read = CompanyDocument.Read(version2);
+
+        read.Failure.Should().Be(CompanyReadFailure.None);
+        read.Company.Should().BeEquivalentTo(Company.Found(Scenario), options => options.Excluding(company => company.Date));
+        read.Company!.Date.Should().Be(new CalendarDate(12));
+    }
+
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 3 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 2, \"Day\": ", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 2, \"Day\": 0 }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 4 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 3, \"Day\": ", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 3, \"Day\": 0 }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 3, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
     [TestCase("[]", CompanyReadFailure.Malformed)]
     public void Read_RefusesWhatItCantRead(string? json, CompanyReadFailure failure)
     {

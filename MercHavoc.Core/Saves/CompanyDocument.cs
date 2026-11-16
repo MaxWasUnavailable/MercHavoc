@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
@@ -36,9 +37,11 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 2 holds the
-///     calendar day, the ledger and how the outfit ended; version 1 documents (funds without a ledger) are migrated on
-///     read, as founded on day 1 with their funds as starting funds.
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 3 holds the
+///     calendar day, the units with their ids and loadouts, the selected unit, the stock, the ledger and how the outfit
+///     ended. Older versions are migrated on read: version 2 (units without ids, gear) numbers the units from 1 in
+///     roster order and stocks the gear; version 1 (funds without a ledger) is read as founded on day 1 with its funds
+///     as starting funds.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -46,7 +49,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -57,11 +60,14 @@ public sealed class CompanyDocument
     /// <summary>Today's day number on the outfit's calendar.</summary>
     public int Day { get; set; }
 
-    /// <summary>The outfit's units; the first is the one it fields first.</summary>
-    public List<UnitSpec> Units { get; set; } = [];
+    /// <summary>The outfit's units, in the order they joined.</summary>
+    public List<UnitDocument> Units { get; set; } = [];
 
-    /// <summary>Items in stock beyond what the units carry.</summary>
-    public List<GearStock> Gear { get; set; } = [];
+    /// <summary>Id of the unit the outfit fields and refits next; null selects the first.</summary>
+    public int? SelectedUnit { get; set; }
+
+    /// <summary>The items in stock.</summary>
+    public List<GearStock> Stock { get; set; } = [];
 
     /// <summary>The ledger entries, oldest first.</summary>
     public List<LedgerEntryDocument> Ledger { get; set; } = [];
@@ -74,8 +80,9 @@ public sealed class CompanyDocument
     {
         ScenarioId = company.ScenarioId,
         Day = company.Date.Day,
-        Units = company.Units.ToList(),
-        Gear = company.Gear.ToList(),
+        Units = company.Units.Select(UnitDocument.From).ToList(),
+        SelectedUnit = company.SelectedUnit?.Id,
+        Stock = company.Stock.Items.ToList(),
         Ledger = company.Ledger.Entries
             .Select(entry => new LedgerEntryDocument { Day = entry.Date.Day, Kind = entry.Kind, Amount = entry.Amount, Description = entry.Description })
             .ToList(),
@@ -97,12 +104,13 @@ public sealed class CompanyDocument
             return version switch
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
+                2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
                 CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}")
             };
         }
-        catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)
+        catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException or NullReferenceException)
         {
             return CompanyRead.Failed(CompanyReadFailure.Malformed, e.Message);
         }
@@ -111,10 +119,16 @@ public sealed class CompanyDocument
     private Company ToCompany() => new(
         ScenarioId,
         new CalendarDate(Day),
-        Units,
-        Gear,
-        new Ledger(Ledger.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description))),
-        End == null ? null : new OutfitEnd(End.Reason, new CalendarDate(End.Day)));
+        Units.Select(unit => unit.ToUnit()),
+        SelectedUnit,
+        new Stock(Stock),
+        ToLedger(Ledger),
+        ToEnd(End));
+
+    private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
+        new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description)));
+
+    private static OutfitEnd? ToEnd(OutfitEndDocument? end) => end == null ? null : new OutfitEnd(end.Reason, new CalendarDate(end.Day));
 
     // Version 1: the founding funds, roster and gear, without a calendar or ledger.
     private sealed class Version1
@@ -126,6 +140,69 @@ public sealed class CompanyDocument
 
         public Company Migrate() => Company.Found(new StartingScenario(ScenarioId, "", "", Funds, Units, Gear));
     }
+
+    // Version 2: the roster as starter units without ids, and the stock as gear.
+    private sealed class Version2
+    {
+        public string ScenarioId { get; set; } = "";
+        public int Day { get; set; }
+        public List<UnitSpec> Units { get; set; } = [];
+        public List<GearStock> Gear { get; set; } = [];
+        public List<LedgerEntryDocument> Ledger { get; set; } = [];
+        public OutfitEndDocument? End { get; set; }
+
+        public Company Migrate() => new(
+            ScenarioId,
+            new CalendarDate(Day),
+            Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)),
+            null,
+            new Stock(Gear),
+            ToLedger(Ledger),
+            ToEnd(End));
+    }
+}
+
+/// <summary>A stored <see cref="UnitInstance" />.</summary>
+public sealed class UnitDocument
+{
+    /// <summary>The unit's number in its outfit.</summary>
+    public int Id { get; set; }
+
+    /// <summary>The unit's name.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Identifier of the chassis.</summary>
+    public string Chassis { get; set; } = "";
+
+    /// <summary>Structural integrity as a fraction of full.</summary>
+    public double Condition { get; set; } = 1;
+
+    /// <summary>Fitted weapons by mount.</summary>
+    public List<WeaponFit> Weapons { get; set; } = [];
+
+    /// <summary>Fitted modules by mount and slot.</summary>
+    public List<ModuleFit> Modules { get; set; } = [];
+
+    /// <summary>Fitted support items by slot.</summary>
+    public List<SupportFit> Supports { get; set; } = [];
+
+    /// <summary>The weapon groups; empty means the default grouping.</summary>
+    public List<WeaponGroup> WeaponGroups { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="unit" />.</summary>
+    public static UnitDocument From(UnitInstance unit) => new()
+    {
+        Id = unit.Id,
+        Name = unit.Name,
+        Chassis = unit.Chassis,
+        Condition = unit.Condition,
+        Weapons = unit.Loadout.Weapons.ToList(),
+        Modules = unit.Loadout.Modules.ToList(),
+        Supports = unit.Loadout.Supports.ToList(),
+        WeaponGroups = unit.Loadout.WeaponGroups.ToList()
+    };
+
+    internal UnitInstance ToUnit() => new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, Supports, WeaponGroups));
 }
 
 /// <summary>A stored <see cref="LedgerEntry" />.</summary>

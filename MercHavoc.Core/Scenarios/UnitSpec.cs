@@ -1,17 +1,7 @@
 using System.Collections.Generic;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Scenarios;
-
-/// <summary>A weapon on a weapon mount.</summary>
-/// <param name="Mount">Index of the chassis's weapon mount.</param>
-/// <param name="Item">Identifier of the weapon.</param>
-public sealed record WeaponFit(int Mount, string Item);
-
-/// <summary>A module in a module mount.</summary>
-/// <param name="Mount">Index of the chassis's module mount.</param>
-/// <param name="Slot">The mount slot the module is anchored at.</param>
-/// <param name="Item">Identifier of the module.</param>
-public sealed record ModuleFit(int Mount, int Slot, string Item);
 
 /// <summary>A number of one item kept in stock.</summary>
 /// <param name="Item">Identifier of the item.</param>
@@ -29,4 +19,8 @@ public sealed record UnitSpec(
     string Chassis,
     double Condition,
     IReadOnlyList<WeaponFit> Weapons,
-    IReadOnlyList<ModuleFit> Modules);
+    IReadOnlyList<ModuleFit> Modules)
+{
+    /// <summary>The fitted weapons and modules as a loadout, with the default weapon grouping.</summary>
+    public UnitLoadout Loadout => new(Weapons, Modules, [], []);
+}

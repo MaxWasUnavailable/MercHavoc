@@ -18,12 +18,13 @@ internal sealed class MercCommand : ICommand
     private const int RecentLedgerEntries = 10;
 
     public string Usage =>
-        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | title | " +
-        "picker [open|close] | hub [open [<tab>]|close]";
+        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | " +
+        $"{UnitBayReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close]";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, recent ledger) or lets days pass for it, " +
+        "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
         "returns to the title screen, shows the slot picker, or opens the outfit hub (on a tab) or closes it.";
 
     public string Execute(IReadOnlyList<string> args)
@@ -59,6 +60,12 @@ internal sealed class MercCommand : ICommand
                     return $"Deleted slot {slot}";
                 case "company":
                     return args.Count > 1 ? Wait(args) : Company();
+                case "units":
+                    return UnitBayReport.Units(args);
+                case "stock":
+                    return UnitBayReport.Stock(args);
+                case "refit":
+                    return UnitBayReport.Refit();
                 case "title":
                     SessionFlow.ReturnToTitle();
                     return "Returning to the title screen";

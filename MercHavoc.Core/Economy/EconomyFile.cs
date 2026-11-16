@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Economy;
 
 /// <summary>
-///     A parsed economy content file: JSON with a <c>schemaVersion</c> and the <c>monthlyUpkeep</c> rates. Comments are
+///     A parsed economy content file: JSON with a <c>schemaVersion</c>, the <c>monthlyUpkeep</c> rates and the
+///     <c>refit</c> rates. Comments are
 ///     allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class EconomyFile
@@ -15,14 +17,18 @@ public sealed class EconomyFile
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
-    private EconomyFile(UpkeepRates? upkeep, IReadOnlyList<string> errors)
+    private EconomyFile(UpkeepRates? upkeep, RefitRates? refit, IReadOnlyList<string> errors)
     {
         Upkeep = upkeep;
+        Refit = refit;
         Errors = errors;
     }
 
     /// <summary>The upkeep rates, or null if the file has problems.</summary>
     public UpkeepRates? Upkeep { get; }
+
+    /// <summary>The refit rates, or null if the file has problems.</summary>
+    public RefitRates? Refit { get; }
 
     /// <summary>Problems found in the file.</summary>
     public IReadOnlyList<string> Errors { get; }
@@ -46,6 +52,8 @@ public sealed class EconomyFile
             return Failed($"Unsupported economy file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
         if (file.MonthlyUpkeep is not { } upkeep)
             return Failed("monthlyUpkeep is missing");
+        if (file.Refit is not { } refit)
+            return Failed("refit is missing");
 
         var errors = new List<string>();
         if (upkeep.Base < 0)
@@ -54,17 +62,24 @@ public sealed class EconomyFile
             errors.Add("monthlyUpkeep.perUnit can't be negative");
         var chassis = upkeep.Chassis ?? new Dictionary<string, int>();
         errors.AddRange(chassis.Where(rate => rate.Value < 0).Select(rate => $"monthlyUpkeep.chassis '{rate.Key}' can't be negative"));
+        if (refit.Days < 0)
+            errors.Add("refit.days can't be negative");
+        if (refit.CostPerItem < 0)
+            errors.Add("refit.costPerItem can't be negative");
 
-        return errors.Count > 0 ? new EconomyFile(null, errors) : new EconomyFile(new UpkeepRates(upkeep.Base, upkeep.PerUnit, chassis), []);
+        return errors.Count > 0
+            ? new EconomyFile(null, null, errors)
+            : new EconomyFile(new UpkeepRates(upkeep.Base, upkeep.PerUnit, chassis), new RefitRates(refit.Days, refit.CostPerItem), []);
     }
 
-    private static EconomyFile Failed(string error) => new(null, [error]);
+    private static EconomyFile Failed(string error) => new(null, null, [error]);
 
     // The file's JSON shape. Field names match case-insensitively.
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
         public UpkeepDto? MonthlyUpkeep { get; set; }
+        public RefitDto? Refit { get; set; }
     }
 
     private sealed class UpkeepDto
@@ -72,5 +87,11 @@ public sealed class EconomyFile
         public int Base { get; set; }
         public int PerUnit { get; set; }
         public Dictionary<string, int>? Chassis { get; set; }
+    }
+
+    private sealed class RefitDto
+    {
+        public int Days { get; set; }
+        public int CostPerItem { get; set; }
     }
 }

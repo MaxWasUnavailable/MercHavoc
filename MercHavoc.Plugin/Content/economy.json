@@ -2,6 +2,8 @@
 // monthlyUpkeep is charged on each month rollover: "base" for the outfit itself (its base walker and crew), plus
 // "perUnit" for each unit on the roster, or the chassis's own rate from "chassis" (keyed by the game's identifier, the
 // "guid" field in the dump-items output). An outfit that can't pay its upkeep goes bankrupt.
+// A refit (fitting or removing items in the vehicle builder) takes "days" and costs "costPerItem" for each item fitted
+// or removed; moving an item to another mount is free.
 {
   "schemaVersion": 1,
   "monthlyUpkeep": {
@@ -11,5 +13,9 @@
       "e1eff2a9-093f-4713-b939-5b78e2527cb5": 3500, // Badger
       "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24": 1500 // Scout Car
     }
+  },
+  "refit": {
+    "days": 2,
+    "costPerItem": 150
   }
 }

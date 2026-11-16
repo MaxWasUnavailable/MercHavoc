@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Economy;
 
@@ -29,13 +29,13 @@ public sealed class UpkeepRates
     /// <summary>The monthly cost of a unit whose chassis has no rate of its own.</summary>
     public int PerUnit { get; }
 
-    /// <summary>The monthly cost of <paramref name="unit" />.</summary>
-    public int ForUnit(UnitSpec unit) => _byChassis.TryGetValue(unit.Chassis, out var rate) ? rate : PerUnit;
+    /// <summary>The monthly cost of a unit of chassis <paramref name="chassis" />.</summary>
+    public int ForChassis(string chassis) => _byChassis.TryGetValue(chassis, out var rate) ? rate : PerUnit;
 
     /// <summary>The month's upkeep for a roster of <paramref name="units" />, with a line describing it.</summary>
-    public (int Amount, string Breakdown) Monthly(IReadOnlyCollection<UnitSpec> units)
+    public (int Amount, string Breakdown) Monthly(IReadOnlyCollection<UnitInstance> units)
     {
-        var unitCost = units.Sum(ForUnit);
+        var unitCost = units.Sum(unit => ForChassis(unit.Chassis));
         return (Base + unitCost, $"base {Base}, {units.Count} unit{(units.Count == 1 ? "" : "s")} {unitCost}");
     }
 }

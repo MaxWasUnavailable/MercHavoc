@@ -5,6 +5,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -57,8 +58,8 @@ internal static class SessionFlow
         if (!OutfitName.TryParse(name, out var outfitName))
             throw new InvalidOperationException($"Enter an outfit name of 1 to {OutfitName.MaxLength} characters.");
 
-        var (scenario, content) = StartingScenarios.Resolve(scenarioId);
-        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario, content));
+        var scenario = StartingScenarios.Resolve(scenarioId);
+        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario));
 
         _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}'");
         Continue(slot.Id);
@@ -74,6 +75,8 @@ internal static class SessionFlow
         RequireSessionStartable();
         if (!MercMode.IsAvailable)
             throw new InvalidOperationException("Merc mode is unavailable; see the log.");
+        if (!UnitBay.IsAvailable)
+            throw new InvalidOperationException("Unit instances are unavailable; see the log.");
         var slot = FindSlot(slotId);
         var company = PlayableCompany(slot, "continued");
         var loader = TitleContinueLoader()
@@ -125,7 +128,8 @@ internal static class SessionFlow
     }
 
     /// <summary>
-    ///     Saves the session's documents and the outfit's company (merc mode only; vanilla saves on its own schedule),
+    ///     Refits the outfit's selected unit with what is fitted, saves the session's documents and the outfit's company
+    ///     (merc mode only; vanilla saves on its own schedule),
     ///     tears down the data managers, leaves merc mode and loads the title screen.
     /// </summary>
     public static void ReturnToTitle()
@@ -135,6 +139,7 @@ internal static class SessionFlow
 
         if (MercMode.State.IsActive)
         {
+            UnitBay.CommitSafely();
             DataManagers.SaveDocuments();
             ActiveOutfit.Save();
         }

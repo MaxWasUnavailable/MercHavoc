@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
-using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Plugin.GameMode;
 
@@ -14,6 +16,8 @@ namespace MercHavoc.Plugin.GameMode;
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class ActiveOutfit
 {
+    private const string RatesUnavailable = "The economy rates are unavailable; see the log.";
+
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
     private static Slot? _slot;
@@ -56,23 +60,49 @@ internal static class ActiveOutfit
     /// <summary>Lets <paramref name="days" /> days pass while the outfit waits, charging upkeep on month rollovers.</summary>
     public static CalendarAdvance Wait(int days)
     {
+        var company = RunningCompany();
+        if (days < 1)
+            throw new InvalidOperationException("At least one day must pass.");
+
+        var advance = company.Advance(days, Upkeep());
+        Report(advance);
+        return advance;
+    }
+
+    /// <summary>
+    ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />, taking the refit's days and charging
+    ///     upkeep on month rollovers; a refit the stock can't cover is refused (see <see cref="RefitOutcome.Shortfall" />).
+    /// </summary>
+    public static RefitOutcome Refit(int unitId, UnitLoadout loadout)
+    {
+        var company = RunningCompany();
+        var refit = EconomyRates.Refit ?? throw new InvalidOperationException(RatesUnavailable);
+
+        var outcome = company.Refit(unitId, loadout, refit, Upkeep());
+        if (outcome.Advance != null)
+            Report(outcome.Advance);
+        return outcome;
+    }
+
+    private static Company RunningCompany()
+    {
         var company = Company ?? throw new InvalidOperationException("No outfit is being played.");
         if (company.End != null)
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
-        if (days < 1)
-            throw new InvalidOperationException("At least one day must pass.");
-        var upkeep = EconomyRates.Upkeep ?? throw new InvalidOperationException("The economy rates are unavailable; see the log.");
+        return company;
+    }
 
-        var advance = company.Advance(days, upkeep);
+    private static UpkeepRates Upkeep() => EconomyRates.Upkeep ?? throw new InvalidOperationException(RatesUnavailable);
+
+    private static void Report(CalendarAdvance advance)
+    {
         foreach (var charge in advance.Charges)
             _logger.Info($"Outfit '{Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (advance.WentBankrupt)
         {
-            _logger.Warn($"Outfit '{Name}' went bankrupt on {advance.To} with {company.Funds} Scrip");
+            _logger.Warn($"Outfit '{Name}' went bankrupt on {advance.To} with {Company!.Funds} Scrip");
             Save();
         }
-
-        return advance;
     }
 
     private static string Describe()
@@ -83,6 +113,7 @@ internal static class ActiveOutfit
 
         var ended = company.End == null ? "" : $", {Slot.Describe(company.End)}";
         return $"scenario {company.ScenarioId}, {company.Date}, {company.Funds} Scrip, " +
-               $"{StartingScenarios.DescribeContents(company.Units, company.Gear)}, {company.Ledger.Entries.Count} ledger entries{ended}";
+               $"{company.Units.Count} units, selected {company.SelectedUnit?.ToString() ?? "none"}, " +
+               $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries{ended}";
     }
 }

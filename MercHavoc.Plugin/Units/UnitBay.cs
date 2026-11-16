@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DataManager;
+using ManagerData;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Logging;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.Units;
+
+/// <summary>
+///     The outfit's units in the game's single active loadout. The selected unit's loadout is swapped in when the
+///     loadout manager starts and when another unit is selected; what the vehicle builder fitted is read back as a
+///     refit of that unit when the builder closes, when a mission loads, and before another unit is selected. While
+///     the builder is open, its lists offer only the outfit's chassis and the items that can still be fitted.
+/// </summary>
+[Feature(FeatureName)]
+[RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
+internal static class UnitBay
+{
+    /// <summary>The self-check feature of unit instances.</summary>
+    public const string FeatureName = "Unit instances";
+
+    private static ILogger _logger = null!;
+
+    /// <summary>True if the self-check left the feature enabled.</summary>
+    public static bool IsAvailable => Features.IsEnabled(typeof(UnitBay));
+
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        if (!IsAvailable)
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; outfits can't be started");
+            return;
+        }
+
+        DebugState.Register("loadout", DescribeLoadout);
+        SceneLoadManager.OnMissionSceneLoaded += CommitSafely;
+    }
+
+    /// <summary>Swaps the outfit's selected unit into the active loadout; does nothing when no outfit is being played.</summary>
+    public static void SwapInSelected(PlayerLoadoutManager manager)
+    {
+        var unit = ActiveOutfit.Company?.SelectedUnit;
+        if (unit == null || manager._itemsData == null || manager._playerLoadoutData == null)
+            return;
+
+        var vehicle = Chassis(manager, unit.Chassis);
+        if (vehicle == null)
+        {
+            _logger.Warn($"Unit {unit} has chassis '{unit.Chassis}', which the game doesn't have; keeping the active loadout");
+            return;
+        }
+
+        UnitLoadouts.Apply(manager, vehicle, unit.Loadout);
+    }
+
+    /// <summary>Refits the selected unit with what is fitted now, then selects <paramref name="unitId" /> and swaps it in.</summary>
+    public static UnitInstance Select(int unitId)
+    {
+        var company = RunningCompany();
+        Commit();
+        try
+        {
+            company.SelectUnit(unitId);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+
+        var manager = Manager();
+        if (manager != null)
+            SwapInSelected(manager);
+        return company.SelectedUnit!;
+    }
+
+    /// <summary>
+    ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: refits the selected unit with what is
+    ///     fitted now, selects the outfit's unit of that chassis (the selected one if it has it) and stages its loadout.
+    ///     Returns false if the outfit has no unit of that chassis, so the switch must not happen.
+    /// </summary>
+    public static bool SwitchToChassis(VehicleItemData vehicle)
+    {
+        var company = ActiveOutfit.Company;
+        var manager = Manager();
+        if (company == null || manager == null || vehicle == null)
+            return true;
+
+        Commit();
+        var unit = company.SelectedUnit is { } selected && selected.Chassis == vehicle.UnlockGuid
+            ? selected
+            : company.Units.FirstOrDefault(u => u.Chassis == vehicle.UnlockGuid);
+        if (unit == null)
+        {
+            _logger.Warn($"The outfit has no unit with chassis '{vehicle.ItemName}'; keeping the selected unit");
+            return false;
+        }
+
+        company.SelectUnit(unit.Id);
+        UnitLoadouts.Stage(manager, vehicle, unit.Loadout);
+        return true;
+    }
+
+    /// <summary>
+    ///     Refits the selected unit with what is fitted in the active loadout, if that loadout is on the unit's chassis
+    ///     and differs from it. A refit the stock can't cover is refused and the unit's loadout swapped back in.
+    ///     Returns the refit, or null if there was nothing to refit.
+    /// </summary>
+    public static RefitOutcome? Commit()
+    {
+        var company = ActiveOutfit.Company;
+        var unit = company?.SelectedUnit;
+        var manager = Manager();
+        var data = manager == null ? null : manager._playerLoadoutData;
+        if (company == null || company.HasEnded || unit == null || data == null || data.SelectedVehicleItem == null ||
+            data.SelectedVehicleItem.UnlockGuid != unit.Chassis)
+            return null;
+
+        var outcome = ActiveOutfit.Refit(unit.Id, UnitLoadouts.Read(data));
+        if (!outcome.Succeeded)
+        {
+            var missing = string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {item.Item}"));
+            _logger.Error($"Refit of unit {unit} refused, the stock lacks {missing}; restoring its loadout");
+            SwapInSelected(manager!);
+        }
+        else if (!outcome.Change.IsEmpty)
+        {
+            _logger.Info($"Refitted unit {unit}: {Describe(outcome.Change)}; {outcome.Cost} Scrip" +
+                         (outcome.Advance == null ? "" : $", day {outcome.Advance.From.Day} to {outcome.Advance.To.Day}"));
+        }
+
+        return outcome;
+    }
+
+    /// <summary>Like <see cref="Commit" />, but logs a failure instead of throwing it.</summary>
+    public static void CommitSafely()
+    {
+        try
+        {
+            Commit();
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not refit the selected unit from the active loadout", e);
+        }
+    }
+
+    /// <summary>
+    ///     The test for what the vehicle builder's lists offer while an outfit is played: chassis the outfit has a unit
+    ///     of, and equipment and modules the selected unit can still be fitted with. Null when not filtering.
+    /// </summary>
+    public static Func<ItemData, bool>? Offers()
+    {
+        var company = ActiveOutfit.Company;
+        if (company == null)
+            return null;
+
+        var unit = company.SelectedUnit;
+        var manager = Manager();
+        var data = manager == null ? null : manager._playerLoadoutData;
+        var fitting = unit != null && data != null && data.SelectedVehicleItem != null && data.SelectedVehicleItem.UnlockGuid == unit.Chassis
+            ? UnitLoadouts.Read(data)
+            : null;
+        return item => item.Category switch
+        {
+            ItemData.ItemCategory.Vehicle => company.Units.Any(u => u.Chassis == item.UnlockGuid),
+            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module =>
+                (unit != null && fitting != null ? company.Available(unit.Id, fitting, item.UnlockGuid) : company.Stock.Count(item.UnlockGuid)) > 0,
+            _ => true
+        };
+    }
+
+    /// <summary>The pending refit of the selected unit: the change from its loadout to the active one, or null if not on its chassis.</summary>
+    public static LoadoutChange? Pending()
+    {
+        var unit = ActiveOutfit.Company?.SelectedUnit;
+        var manager = Manager();
+        var data = manager == null ? null : manager._playerLoadoutData;
+        if (unit == null || data == null || data.SelectedVehicleItem == null || data.SelectedVehicleItem.UnlockGuid != unit.Chassis)
+            return null;
+        return LoadoutChange.Between(unit.Loadout, UnitLoadouts.Read(data));
+    }
+
+    /// <summary>A change as readable text, with item names where the game has the items.</summary>
+    public static string Describe(LoadoutChange change)
+    {
+        var name = GameContent.Names();
+        string Items(IEnumerable<GearStock> items) =>
+            string.Join(", ", items.Select(item => $"{item.Count}x {name(item.Item)}"));
+        return $"fitted [{Items(change.Fitted)}], removed [{Items(change.Removed)}]";
+    }
+
+    private static Company RunningCompany()
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        if (company.End != null)
+            throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
+        return company;
+    }
+
+    private static PlayerLoadoutManager? Manager()
+    {
+        var manager = Object.FindAnyObjectByType<PlayerLoadoutManager>();
+        return manager == null ? null : manager;
+    }
+
+    private static VehicleItemData? Chassis(PlayerLoadoutManager manager, string guid)
+    {
+        var vehicle = manager._itemsData.Items.OfType<VehicleItemData>().FirstOrDefault(v => v != null && v.UnlockGuid == guid);
+        return vehicle == null ? null : vehicle;
+    }
+
+    private static string DescribeLoadout()
+    {
+        var manager = Manager();
+        var loadout = manager == null ? null : manager._playerLoadoutData;
+        if (loadout == null || loadout.SelectedVehicleItem == null)
+            return "none";
+
+        var name = GameContent.Names();
+        var read = UnitLoadouts.Read(loadout);
+        var unit = ActiveOutfit.Company?.SelectedUnit;
+        return $"{loadout.SelectedVehicleItem.ItemName}{(unit == null ? "" : $" (unit {unit})")}; " +
+               $"weapons [{string.Join(", ", read.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}]; " +
+               $"modules [{string.Join(", ", read.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}]; " +
+               $"supports [{string.Join(", ", read.Supports.Select(s => $"{s.Slot}:{name(s.Item)}"))}]";
+    }
+}

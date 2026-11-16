@@ -11,6 +11,7 @@ using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.UI.Hub;
+using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
 
 namespace MercHavoc.Plugin;
@@ -46,6 +47,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
         var slots = new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log);
         ActiveOutfit.Initialize(Log, slots);
+        // Before the autosave, so a refit committed as a mission loads is saved with it.
+        UnitBay.Initialize(Log);
         CompanyAutosave.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);

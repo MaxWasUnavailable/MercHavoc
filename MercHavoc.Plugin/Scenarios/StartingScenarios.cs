@@ -2,27 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DataManager;
-using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
-using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>
 ///     The starting scenarios shipped as content (<see cref="FileName" /> next to the plugin, read once at startup),
-///     and founding an outfit with one: the slot gets the outfit's company document and the vehicle builder's loadout
-///     document, so the outfit opens with its starter units fitted. Item references are checked against the loaded
-///     game items when an outfit is founded.
+///     and founding an outfit with one: the slot gets the outfit's company document with the starter units and their
+///     loadouts. Item references are checked against the loaded game items when an outfit is founded.
 /// </summary>
 [Feature(FeatureName)]
-[RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager._itemsData))]
-[RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager._playerLoadoutData))]
-[RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager.HandleVehicleSelection))]
 internal static class StartingScenarios
 {
     /// <summary>The self-check feature of starting scenarios.</summary>
@@ -53,8 +46,6 @@ internal static class StartingScenarios
             return;
         }
 
-        DebugState.Register("loadout", DescribeLoadout);
-
         ScenarioFile file;
         try
         {
@@ -83,7 +74,7 @@ internal static class StartingScenarios
     ///     against the loaded game items; throws <see cref="InvalidOperationException" /> with a player-facing message if
     ///     no scenario is available, there is no such scenario, or it references items the game doesn't have.
     /// </summary>
-    public static (StartingScenario Scenario, ContentCatalog Content) Resolve(string? id)
+    public static StartingScenario Resolve(string? id)
     {
         if (_scenarios.Count == 0)
             throw new InvalidOperationException(Unavailable);
@@ -100,37 +91,12 @@ internal static class StartingScenarios
             throw new InvalidOperationException($"The starting scenario '{scenario.Name}' doesn't match the game's items; see the log.");
         }
 
-        return (scenario, content);
+        return scenario;
     }
 
-    /// <summary>The company and loadout documents of an outfit founded with <paramref name="scenario" />, by file name.</summary>
-    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, ContentCatalog content) =>
-        new Dictionary<string, object>
-        {
-            [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario)),
-            [StartingLoadouts.FileName] = StartingLoadouts.Document(scenario.Units, content)
-        };
-
-    /// <summary>
-    ///     Selects the company's first unit in the vehicle builder. The game selects its default vehicle whenever the
-    ///     loadout manager starts; for an outfit, its first unit takes that place.
-    /// </summary>
-    public static void SelectLeadUnit(PlayerLoadoutManager manager, Company company)
-    {
-        var chassis = company.Units.FirstOrDefault()?.Chassis;
-        if (chassis == null || manager._itemsData == null || manager._playerLoadoutData == null)
-            return;
-
-        var vehicle = manager._itemsData.Items.OfType<VehicleItemData>().FirstOrDefault(v => v != null && v.UnlockGuid == chassis);
-        if (vehicle == null)
-        {
-            _logger.Warn($"The outfit's first unit has chassis '{chassis}', which the game doesn't have; keeping the default vehicle");
-            return;
-        }
-
-        if (manager._playerLoadoutData.SelectedVehicleItem != vehicle)
-            manager.HandleVehicleSelection(vehicle);
-    }
+    /// <summary>The documents of an outfit founded with <paramref name="scenario" />, by file name.</summary>
+    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario) =>
+        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario)) };
 
     /// <summary>Units and gear as readable text, with item names where the game has the items.</summary>
     public static string DescribeContents(IEnumerable<UnitSpec> units, IEnumerable<GearStock> gear)
@@ -138,24 +104,5 @@ internal static class StartingScenarios
         var name = GameContent.Names();
         return $"units [{string.Join(", ", units.Select(u => $"{u.Name} ({name(u.Chassis)}, condition {u.Condition:0.##})"))}], " +
                $"gear [{string.Join(", ", gear.Select(g => $"{g.Count}x {name(g.Item)}"))}]";
-    }
-
-    private static string DescribeLoadout()
-    {
-        var manager = Object.FindAnyObjectByType<PlayerLoadoutManager>();
-        var loadout = manager == null ? null : manager._playerLoadoutData;
-        if (loadout == null || loadout.SelectedVehicleItem == null)
-            return "none";
-
-        var weapons = loadout.SelectedWeaponItems
-            .Select((item, mount) => (item, mount))
-            .Where(w => w.item != null)
-            .Select(w => $"{w.mount}:{w.item.ItemName}");
-        var modules = loadout.SelectedModulesByGroup
-            .Select((group, mount) => (group, mount))
-            .SelectMany(g => (g.group.Slots ?? [])
-                .Where((slot, index) => slot.Module != null && slot.AnchorIndex == index)
-                .Select(slot => $"{g.mount}:{slot.Module.ItemName}"));
-        return $"{loadout.SelectedVehicleItem.ItemName}; weapons [{string.Join(", ", weapons)}]; modules [{string.Join(", ", modules)}]";
     }
 }

@@ -1,0 +1,82 @@
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Commands;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
+
+namespace MercHavoc.Plugin.Commands;
+
+/// <summary>
+///     The <c>merc units</c>, <c>merc stock</c> and <c>merc refit</c> subcommands: the active outfit's units, stock and
+///     pending refit. <c>add</c> puts a bare unit or items into the outfit, as a development aid.
+/// </summary>
+internal static class UnitBayReport
+{
+    public const string Usage = "units [select <id> | add <chassis-guid> <name>] | stock [add <item-guid> <count>] | refit";
+
+    /// <summary>Lists the units, the selected one marked with <c>*</c>, after selecting or adding one if asked.</summary>
+    public static string Units(IReadOnlyList<string> args)
+    {
+        var company = Company();
+        var action = args.Count > 1 ? args[1].ToLowerInvariant() : "";
+        if (action == "select" && args.Count == 3 && int.TryParse(args[2], out var id))
+            UnitBay.Select(id);
+        else if (action == "add" && args.Count >= 4)
+            company.AddUnit(string.Join(" ", args.Skip(3)), Item(args[2], ContentKind.Vehicle));
+        else if (action != "")
+            throw new CommandException("Usage: merc units [select <id> | add <chassis-guid> <name>]");
+
+        var name = GameContent.Names();
+        return string.Join("\n", company.Units.Select(unit =>
+            $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | {Describe(unit.Loadout)}"));
+    }
+
+    /// <summary>Lists the items in stock, after adding some if asked.</summary>
+    public static string Stock(IReadOnlyList<string> args)
+    {
+        var company = Company();
+        if (args.Count > 1)
+        {
+            if (args[1].ToLowerInvariant() != "add" || args.Count != 4 || !int.TryParse(args[3], out var count) || count < 1)
+                throw new CommandException("Usage: merc stock [add <item-guid> <count>]");
+            company.AddStock(Item(args[2], ContentKind.Equipment, ContentKind.Module), count);
+        }
+
+        var name = GameContent.Names();
+        var items = company.Stock.Items;
+        return items.Count == 0 ? "Nothing in stock" : string.Join("\n", items.Select(item => $"{item.Count}x {name(item.Item)} ({item.Item})"));
+    }
+
+    /// <summary>Shows what the selected unit's refit would fit and remove if the vehicle builder closed now, and what it would take.</summary>
+    public static string Refit()
+    {
+        var unit = Company().SelectedUnit ?? throw new CommandException("The outfit has no units");
+        var change = UnitBay.Pending() ?? throw new CommandException($"The active loadout isn't on unit {unit}'s chassis");
+        if (change.IsEmpty)
+            return $"No refit pending for unit {unit}";
+
+        var rates = EconomyRates.Refit;
+        var takes = rates == null ? "" : $"; it would take {rates.Days} day(s) and cost {rates.CostPerItem * change.ItemCount} Scrip";
+        return $"Pending refit of unit {unit}: {UnitBay.Describe(change)}{takes}";
+    }
+
+    // The game's identifier of the loaded item with identifier guid, which must be of one of the kinds.
+    private static string Item(string guid, params ContentKind[] kinds) =>
+        GameContent.Catalog().TryGet(guid, out var item) && kinds.Contains(item.Kind)
+            ? item.Guid
+            : throw new CommandException($"'{guid}' is not a loaded {string.Join(" or ", kinds).ToLowerInvariant()} item");
+
+    private static Company Company() => ActiveOutfit.Company ?? throw new CommandException("No outfit is being played");
+
+    private static string Describe(UnitLoadout loadout)
+    {
+        var name = GameContent.Names();
+        return $"weapons [{string.Join(", ", loadout.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}] | " +
+               $"modules [{string.Join(", ", loadout.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}] | " +
+               $"supports [{string.Join(", ", loadout.Supports.Select(s => $"{s.Slot}:{name(s.Item)}"))}]";
+    }
+}

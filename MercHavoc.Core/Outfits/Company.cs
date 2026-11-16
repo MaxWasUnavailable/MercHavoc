@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Outfits;
 
@@ -38,21 +39,29 @@ public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdo
 }
 
 /// <summary>
-///     An outfit's company: its calendar, its funds as a ledger, its roster and gear, and whether it has ended. Upkeep is
-///     charged on each month rollover; an outfit whose funds are negative once upkeep is charged is bankrupt. Losing units
-///     never ends an outfit; only bankruptcy or retirement do.
+///     An outfit's company: its calendar, its funds as a ledger, its units and the items it keeps in stock, and whether
+///     it has ended. Upkeep is charged on each month rollover; an outfit whose funds are negative once upkeep is charged
+///     is bankrupt. Losing units never ends an outfit; only bankruptcy or retirement do.
 /// </summary>
 public sealed class Company
 {
-    /// <summary>Restores a company from its parts.</summary>
-    public Company(string scenarioId, CalendarDate date, IEnumerable<UnitSpec> units, IEnumerable<GearStock> gear, Ledger ledger, OutfitEnd? end)
+    private readonly List<UnitInstance> _units;
+
+    /// <summary>Restores a company from its parts. A <paramref name="selectedUnitId" /> of null selects the first unit.</summary>
+    /// <exception cref="ArgumentException">Two units share an id, or the selected unit isn't among them.</exception>
+    public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int? selectedUnitId, Stock stock, Ledger ledger,
+        OutfitEnd? end)
     {
+        _units = units.ToList();
+        if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
+            throw new ArgumentException($"Unit id {shared.Key} is used more than once", nameof(units));
+
         ScenarioId = scenarioId;
         Date = date;
-        Units = units.ToList();
-        Gear = gear.ToList();
+        Stock = stock;
         Ledger = ledger;
         End = end;
+        SelectedUnit = selectedUnitId == null ? _units.FirstOrDefault() : Unit(selectedUnitId.Value);
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -61,11 +70,14 @@ public sealed class Company
     /// <summary>Today's date on the outfit's calendar.</summary>
     public CalendarDate Date { get; private set; }
 
-    /// <summary>The outfit's units; the first is the one it fields first.</summary>
-    public IReadOnlyList<UnitSpec> Units { get; }
+    /// <summary>The outfit's units, in the order they joined.</summary>
+    public IReadOnlyList<UnitInstance> Units => _units;
 
-    /// <summary>Items in stock beyond what the units carry.</summary>
-    public IReadOnlyList<GearStock> Gear { get; }
+    /// <summary>The unit the outfit fields and refits next, or null without units.</summary>
+    public UnitInstance? SelectedUnit { get; private set; }
+
+    /// <summary>The items in stock; items fitted to units are not counted here.</summary>
+    public Stock Stock { get; }
 
     /// <summary>Every change to the outfit's funds.</summary>
     public Ledger Ledger { get; }
@@ -79,12 +91,80 @@ public sealed class Company
     /// <summary>True once the outfit is bankrupt or retired.</summary>
     public bool HasEnded => End != null;
 
-    /// <summary>The company of an outfit founded today with <paramref name="scenario" />.</summary>
+    /// <summary>The company of an outfit founded today with <paramref name="scenario" />: its starter units numbered from 1, its gear in stock.</summary>
     public static Company Found(StartingScenario scenario)
     {
         var ledger = new Ledger([]);
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
-        return new Company(scenario.Id, CalendarDate.First, scenario.Units, scenario.Gear, ledger, null);
+        var units = scenario.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec));
+        return new Company(scenario.Id, CalendarDate.First, units, null, new Stock(scenario.Gear), ledger, null);
+    }
+
+    /// <summary>The unit with id <paramref name="unitId" />.</summary>
+    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
+    public UnitInstance Unit(int unitId) =>
+        _units.FirstOrDefault(unit => unit.Id == unitId) ?? throw new ArgumentException($"The outfit has no unit #{unitId}", nameof(unitId));
+
+    /// <summary>Adds an undamaged unit of chassis <paramref name="chassis" /> with nothing fitted, numbered after the others.</summary>
+    public UnitInstance AddUnit(string name, string chassis)
+    {
+        var unit = new UnitInstance(_units.Count == 0 ? 1 : _units.Max(u => u.Id) + 1, name, chassis, 1, UnitLoadout.Empty);
+        _units.Add(unit);
+        SelectedUnit ??= unit;
+        return unit;
+    }
+
+    /// <summary>Puts <paramref name="count" /> of <paramref name="item" /> in stock.</summary>
+    public void AddStock(string item, int count)
+    {
+        if (count < 1)
+            throw new ArgumentOutOfRangeException(nameof(count), count, "At least one item must be added");
+        Stock.Add(item, count);
+    }
+
+    /// <summary>Makes the unit with id <paramref name="unitId" /> the one the outfit fields and refits next.</summary>
+    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
+    public void SelectUnit(int unitId) => SelectedUnit = Unit(unitId);
+
+    /// <summary>
+    ///     How many of <paramref name="item" /> can still be fitted while the unit <paramref name="unitId" /> is being
+    ///     refitted to <paramref name="fitting" />: the stock, plus what the unit had fitted, minus what is fitted now.
+    /// </summary>
+    public int Available(int unitId, UnitLoadout fitting, string item) => Stock.Count(item) + Unit(unitId).Loadout.Count(item) - fitting.Count(item);
+
+    /// <summary>
+    ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />: fitted items are taken from stock and
+    ///     removed ones returned to it. If any item is fitted or removed, the refit costs Scrip per item and then takes
+    ///     its days, charging upkeep on month rollovers. A refit the stock can't cover is refused and changes nothing.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
+    public RefitOutcome Refit(int unitId, UnitLoadout loadout, RefitRates rates, UpkeepRates upkeep)
+    {
+        RequireRunning();
+        var unit = Unit(unitId);
+        var change = LoadoutChange.Between(unit.Loadout, loadout);
+        var shortfall = change.Fitted
+            .Where(item => item.Count > Stock.Count(item.Item))
+            .Select(item => item with { Count = item.Count - Stock.Count(item.Item) })
+            .ToList();
+        if (shortfall.Count > 0)
+            return new RefitOutcome(unit, change, shortfall, 0, null);
+
+        foreach (var item in change.Removed)
+            Stock.Add(item.Item, item.Count);
+        foreach (var item in change.Fitted)
+            Stock.Add(item.Item, -item.Count);
+        unit.Loadout = loadout;
+        if (change.IsEmpty)
+            return new RefitOutcome(unit, change, [], 0, null);
+
+        var cost = rates.CostPerItem * change.ItemCount;
+        if (cost > 0)
+            Ledger.Record(Date, LedgerEntryKind.Refit, -cost,
+                $"Refit of {unit.Name}: {change.Fitted.Sum(item => item.Count)} fitted, {change.Removed.Sum(item => item.Count)} removed");
+        var advance = rates.Days > 0 ? Advance(rates.Days, upkeep) : null;
+        return new RefitOutcome(unit, change, [], cost, advance);
     }
 
     /// <summary>
@@ -121,7 +201,7 @@ public sealed class Company
     /// <summary>The upkeep at <paramref name="upkeep" /> rates that falls due at the next month rollover.</summary>
     public UpkeepForecast NextUpkeep(UpkeepRates upkeep)
     {
-        var (amount, breakdown) = upkeep.Monthly(Units);
+        var (amount, breakdown) = upkeep.Monthly(_units);
         return new UpkeepForecast(Date.StartOfNextMonth(), amount, breakdown, Funds - amount);
     }
 

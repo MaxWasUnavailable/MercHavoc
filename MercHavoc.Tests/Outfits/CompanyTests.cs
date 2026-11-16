@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
@@ -27,8 +28,8 @@ public class CompanyTests
         var company = Company.Found(Scenario);
 
         company.Should().BeEquivalentTo(new { ScenarioId = "broke", Date = CalendarDate.First, Funds = 7000, End = (OutfitEnd?)null });
-        company.Units.Should().Equal(Scenario.Units);
-        company.Gear.Should().Equal(Scenario.Gear);
+        company.Units.Select(unit => unit.Name).Should().Equal("Creaker", "Pothole");
+        company.Stock.Items.Should().Equal(Scenario.Gear);
         company.Ledger.Entries.Should().ContainSingle()
             .Which.Should().Be(new LedgerEntry(CalendarDate.First, LedgerEntryKind.Founding, 7000, "Starting funds"));
     }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 namespace MercHavoc.Core.Scenarios;
 
@@ -27,10 +26,6 @@ public sealed record StartingScenario(
         var errors = new List<string>();
         foreach (var unit in Units)
             ValidateUnit(unit, content, errors);
-
-        foreach (var chassis in Units.GroupBy(unit => unit.Chassis).Where(group => group.Count() > 1))
-            errors.Add($"Scenario '{Id}': units {string.Join(", ", chassis.Select(unit => $"'{unit.Name}'"))} share chassis '{chassis.Key}', " +
-                       "but the vehicle builder keeps one loadout per chassis");
 
         foreach (var stock in Gear)
             if (!content.TryGet(stock.Item, out var item))

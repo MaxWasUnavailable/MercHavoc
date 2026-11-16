@@ -1,6 +1,7 @@
 using System.IO;
 using FluentAssertions;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Tests.Scenarios;
 

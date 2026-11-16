@@ -3,29 +3,28 @@ using DataManager;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
-using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Opens an outfit's vehicle builder on its first unit instead of the game's default vehicle.</summary>
+/// <summary>Swaps the outfit's selected unit into the active loadout in place of the game's default vehicle.</summary>
 [HarmonyPatch(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager.Start))]
-[Feature(StartingScenarios.FeatureName)]
+[Feature(UnitBay.FeatureName)]
 internal static class PlayerLoadoutManagerPatch
 {
     [HarmonyPostfix]
     private static void StartPostfix(PlayerLoadoutManager __instance)
     {
-        var company = ActiveOutfit.Company;
-        if (!MercMode.State.IsActive || company == null)
+        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
             return;
 
         try
         {
-            StartingScenarios.SelectLeadUnit(__instance, company);
+            UnitBay.SwapInSelected(__instance);
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to select the outfit's first unit; the vehicle builder keeps the default vehicle", e);
+            MercHavocPlugin.Log.Error("Failed to swap in the outfit's selected unit; the vehicle builder keeps the default vehicle", e);
         }
     }
 }

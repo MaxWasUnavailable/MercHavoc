@@ -1,7 +1,7 @@
 using System.IO;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
-using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Tests.Economy;
 
@@ -11,7 +11,8 @@ public class EconomyFileTests
         {
           // Comments are allowed.
           "schemaVersion": 1,
-          "monthlyUpkeep": { "base": 1000, "perUnit": {{perUnit}}, "chassis": { "mech-guid": 900 } }
+          "monthlyUpkeep": { "base": 1000, "perUnit": {{perUnit}}, "chassis": { "mech-guid": 900 } },
+          "refit": { "days": 2, "costPerItem": 150 }
         }
         """;
 
@@ -22,14 +23,16 @@ public class EconomyFileTests
 
         file.Errors.Should().BeEmpty();
         var upkeep = file.Upkeep!;
-        upkeep.ForUnit(new UnitSpec("Creaker", "MECH-GUID", 1, [], [])).Should().Be(900);
-        upkeep.ForUnit(new UnitSpec("Pothole", "car-guid", 1, [], [])).Should().Be(400);
+        upkeep.ForChassis("MECH-GUID").Should().Be(900);
+        upkeep.ForChassis("car-guid").Should().Be(400);
         upkeep.Base.Should().Be(1000);
+        file.Refit.Should().Be(new RefitRates(2, 150));
     }
 
     [TestCase("{ \"schemaVersion\": 2 }", "schemaVersion 2")]
     [TestCase("{ \"schemaVersion\": 1, \"upkeep\": {} }", "upkeep")]
     [TestCase("{ \"schemaVersion\": 1 }", "monthlyUpkeep is missing")]
+    [TestCase("{ \"schemaVersion\": 1, \"monthlyUpkeep\": {} }", "refit is missing")]
     public void Parse_RejectsBadFiles(string json, string error)
     {
         var file = EconomyFile.Parse(json);

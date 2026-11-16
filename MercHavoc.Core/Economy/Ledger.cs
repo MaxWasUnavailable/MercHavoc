@@ -11,7 +11,10 @@ public enum LedgerEntryKind
     Founding,
 
     /// <summary>Monthly running costs.</summary>
-    Upkeep
+    Upkeep,
+
+    /// <summary>Fitting and removing items on a unit.</summary>
+    Refit
 }
 
 /// <summary>A dated change to an outfit's funds.</summary>
