@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Owned unit instances with their own loadouts, and counted stock for unfitted items.
 - Market for buying and selling units and gear, with prices derived from the game's item data.
 - Timeline: refits and repairs are jobs that take days, and time passing completes jobs and charges upkeep.
+- "Wait until next event" asks for confirmation before a wait that runs into an upkeep the funds don't cover.
 - Contracts with employers, target factions, objectives, bonus objectives, time limits, pay and standing; missions run only as contracts.
 - Debrief after each contract with pay, unit fates and destroyed enemies.
 - Permadeath for totaled units, with a chance to recover wrecks, item survival rolls and chassis assembled from salvaged pieces.

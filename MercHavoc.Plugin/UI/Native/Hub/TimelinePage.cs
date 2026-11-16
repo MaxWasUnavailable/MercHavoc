@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,15 +11,18 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's timeline: today's date, a warning when the funds don't cover the next upkeep, "Wait until next
 ///     event" with the next event and what the last wait resolved, and the events ahead with their day, days left and
-///     description.
+///     description. A wait that reaches an upkeep the funds don't cover asks first: the button gives way to "Cancel" and
+///     "Wait and go bankrupt" beside the upkeep that ends the outfit.
 /// </summary>
 internal sealed class TimelinePage : IHubPage
 {
     private const float WaitButtonWidth = 360f;
+    private const float ConfirmButtonWidth = 240f;
     private const float DayWidth = 110f;
     private const float DaysLeftWidth = 150f;
 
     private string? _lastWait;
+    private bool _confirming;
 
     public string Title => "Timeline";
 
@@ -27,7 +31,10 @@ internal sealed class TimelinePage : IHubPage
     public void Build(PageContext context)
     {
         if (context.Entered)
+        {
             _lastWait = null;
+            _confirming = false;
+        }
 
         var company = context.Company;
         var column = NativeWidgets.Column(context.Root);
@@ -44,12 +51,44 @@ internal sealed class TimelinePage : IHubPage
                                         $"the outfit goes bankrupt on day {due.Date.Day} unless it earns {MercText.Scrip(-due.Upkeep.FundsAfter)} first.",
                 NativeWidgets.RefusalColor);
 
+        var bankrupting = company.BankruptingUpkeep(company.DaysUntilNextEvent(upkeep), upkeep);
+        _confirming &= bankrupting != null;
         var wait = NativeWidgets.Row(column, 16f, false);
-        NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait until next event", () => context.Run(() => _lastWait = Describe(company, ActiveOutfit.WaitUntilNextEvent()))))
-            .preferredWidth = WaitButtonWidth;
         wait.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-        var next = NativeWidgets.Label(wait, $"Next: {MercText.Event(company, upcoming[0], false)}, {MercText.DaysLeft(company.Date, upcoming[0].Date)}");
-        NativeWidgets.Layout(next).flexibleWidth = 1f;
+        TMP_Text line;
+        if (_confirming)
+        {
+            // Cancel takes the wait button's place, so a second click there doesn't confirm.
+            NativeWidgets.Layout(NativeWidgets.Button(wait, "Cancel", () =>
+            {
+                _confirming = false;
+                context.Rebuild();
+            })).preferredWidth = ConfirmButtonWidth;
+            NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait and go bankrupt", () => context.Run(() =>
+            {
+                _confirming = false;
+                Wait(context);
+            }))).preferredWidth = ConfirmButtonWidth;
+            line = NativeWidgets.Label(wait, $"The upkeep of {MercText.Scrip(bankrupting!.Amount)} on day {bankrupting.Due.Day} will bankrupt the outfit. Wait anyway?",
+                NativeWidgets.RefusalColor);
+        }
+        else
+        {
+            NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait until next event", () =>
+            {
+                if (bankrupting == null)
+                {
+                    context.Run(() => Wait(context));
+                    return;
+                }
+
+                _confirming = true;
+                context.Rebuild();
+            })).preferredWidth = WaitButtonWidth;
+            line = NativeWidgets.Label(wait, $"Next: {MercText.Event(company, upcoming[0], false)}, {MercText.DaysLeft(company.Date, upcoming[0].Date)}");
+        }
+
+        NativeWidgets.Layout(line).flexibleWidth = 1f;
         if (_lastWait != null)
             NativeWidgets.Label(column, _lastWait, NativeWidgets.MutedColor);
 
@@ -60,6 +99,8 @@ internal sealed class TimelinePage : IHubPage
                 new HubRows.Cell($"Day {timelineEvent.Date.Day}", DayWidth, NativeWidgets.MutedColor),
                 new HubRows.Cell(MercText.DaysLeft(company.Date, timelineEvent.Date), DaysLeftWidth, NativeWidgets.MutedColor));
     }
+
+    private void Wait(PageContext context) => _lastWait = Describe(context.Company, ActiveOutfit.WaitUntilNextEvent());
 
     // "Waited until Month 1, day 3 (day 3): Refit of #1 Creaker done." for the events the wait resolved.
     private static string Describe(Company company, CalendarAdvance advance)

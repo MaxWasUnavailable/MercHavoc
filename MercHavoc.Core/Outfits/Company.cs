@@ -384,7 +384,30 @@ public sealed class Company
     public CalendarAdvance WaitUntilNextEvent(UpkeepRates upkeep)
     {
         RequireRunning();
-        return Advance(Upcoming(upkeep)[0].Date.Day - Date.Day, upkeep);
+        return Advance(DaysUntilNextEvent(upkeep), upkeep);
+    }
+
+    /// <summary>The days <see cref="WaitUntilNextEvent" /> lets pass: those until the first of the <see cref="Upcoming" /> events.</summary>
+    public int DaysUntilNextEvent(UpkeepRates upkeep) => Upcoming(upkeep)[0].Date.Day - Date.Day;
+
+    /// <summary>
+    ///     The first upkeep at <paramref name="upkeep" /> rates that <see cref="Advance" /> would charge over
+    ///     <paramref name="days" /> days and the funds wouldn't cover, so the outfit would go bankrupt on its day; null if
+    ///     the funds cover every upkeep on the way. Only upkeep changes the funds while days pass, so this is exact.
+    /// </summary>
+    public UpkeepForecast? BankruptingUpkeep(int days, UpkeepRates upkeep)
+    {
+        var target = Date.AddDays(days);
+        var (amount, breakdown) = upkeep.Monthly(_units);
+        var funds = Funds;
+        for (var due = Date.StartOfNextMonth(); due.Day <= target.Day; due = due.StartOfNextMonth())
+        {
+            funds -= amount;
+            if (funds < 0)
+                return new UpkeepForecast(due, amount, breakdown, funds);
+        }
+
+        return null;
     }
 
     /// <summary>

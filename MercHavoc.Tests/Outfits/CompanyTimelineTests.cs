@@ -124,4 +124,44 @@ public class CompanyTimelineTests
         advance.Charges.Should().ContainSingle();
         company.Funds.Should().Be(4000);
     }
+
+    // 7000 Scrip covers the upkeep of 3000 on days 31 and 61, not on day 91.
+    [Test]
+    public void BankruptingUpkeep_IsTheFirstUpkeepOnTheWayTheFundsDontCover_AsAdvanceCharges()
+    {
+        var company = Company.Found(Scenario);
+
+        var bankrupting = company.BankruptingUpkeep(90, Upkeep);
+
+        bankrupting.Should().Be(new UpkeepForecast(new CalendarDate(91), 3000, "base 1000, 2 units 2000", -2000));
+        company.Advance(90, Upkeep).Should().BeEquivalentTo(new { To = new CalendarDate(91), WentBankrupt = true });
+    }
+
+    [Test]
+    public void BankruptingUpkeep_WhenEveryUpkeepOnTheWayIsCovered_IsNull()
+    {
+        var company = Company.Found(Scenario);
+
+        company.BankruptingUpkeep(89, Upkeep).Should().BeNull();
+    }
+
+    [Test]
+    public void BankruptingUpkeep_WhenAnUpkeepTakesExactlyTheFunds_IsNull()
+    {
+        var company = Company.Found(Scenario with { StartingFunds = 6000 });
+
+        company.BankruptingUpkeep(60, Upkeep).Should().BeNull();
+        company.Advance(60, Upkeep).WentBankrupt.Should().BeFalse();
+    }
+
+    [Test]
+    public void DaysUntilNextEvent_CountsTheDaysWaitUntilNextEventLetsPass()
+    {
+        var company = WithTwoJobs();
+
+        var days = company.DaysUntilNextEvent(Upkeep);
+
+        days.Should().Be(19);
+        company.WaitUntilNextEvent(Upkeep).To.Should().Be(company.Date).And.Be(new CalendarDate(1 + days));
+    }
 }
