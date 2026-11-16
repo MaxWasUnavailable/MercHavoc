@@ -66,7 +66,7 @@ internal sealed class MarketTab : IHubTab
                 GUILayout.Label("Selected, can't be sold", style.Note, GUILayout.Width(ActionWidth));
             else if (price == null)
                 GUILayout.Label("Not traded", style.Note, GUILayout.Width(ActionWidth));
-            else if (GUILayout.Button($"Sell for {HubText.Scrip(price.Value)}", style.Button, GUILayout.Width(ActionWidth)))
+            else if (MenuButton.Draw($"Sell for {HubText.Scrip(price.Value)}", style.Button, GUILayout.Width(ActionWidth)))
                 context.Run(() => _lastTrade = OutfitMarket.SellUnit(unit.Id).Description);
             GUILayout.EndHorizontal();
         }
@@ -87,7 +87,7 @@ internal sealed class MarketTab : IHubTab
             GUILayout.FlexibleSpace();
             if (traded == null || traded.Kind == ContentKind.Vehicle)
                 GUILayout.Label("Not traded", style.Note, GUILayout.Width(ActionWidth));
-            else if (GUILayout.Button($"Sell 1 for {HubText.Scrip(market.SellPrice(traded))}", style.Button, GUILayout.Width(ActionWidth)))
+            else if (MenuButton.Draw($"Sell 1 for {HubText.Scrip(market.SellPrice(traded))}", style.Button, GUILayout.Width(ActionWidth)))
                 context.Run(() => _lastTrade = OutfitMarket.Sell(item.Item, 1).Description);
             GUILayout.EndHorizontal();
         }
@@ -99,8 +99,8 @@ internal sealed class MarketTab : IHubTab
         GUILayout.Label("For sale", style.Heading);
         GUILayout.BeginHorizontal();
         foreach (var (kind, label) in Kinds)
-            if (GUILayout.Button(label, kind == _kind ? style.SelectedTab : style.Button, GUILayout.Height(36)))
-                _kind = kind;
+            if (MenuButton.Draw(label, kind == _kind ? style.SelectedTab : style.Button, GUILayout.Height(36)))
+                context.Run(() => _kind = kind);
         GUILayout.FlexibleSpace();
         GUILayout.EndHorizontal();
 
@@ -114,7 +114,7 @@ internal sealed class MarketTab : IHubTab
             GUILayout.FlexibleSpace();
             GUI.enabled = context.Company.Funds >= item.Price;
             var label = item.Kind == ContentKind.Vehicle ? "Buy unit for" : "Buy 1 for";
-            if (GUILayout.Button($"{label} {HubText.Scrip(item.Price)}", style.Button, GUILayout.Width(ActionWidth)))
+            if (MenuButton.Draw($"{label} {HubText.Scrip(item.Price)}", style.Button, GUILayout.Width(ActionWidth)))
                 context.Run(() => _lastTrade = item.Kind == ContentKind.Vehicle
                     ? $"Bought unit {OutfitMarket.BuyUnit(item.Item)}"
                     : OutfitMarket.Buy(item.Item, 1).Description);

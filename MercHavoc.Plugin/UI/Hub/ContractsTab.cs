@@ -63,7 +63,7 @@ internal sealed class ContractsTab : IHubTab
         GUILayout.BeginVertical(style.Panel);
         GUILayout.BeginHorizontal();
         GUILayout.Label($"{c.Name}: {c.EmployerName} vs {c.TargetName}", style.Heading);
-        if (book.Accepted == null && GUILayout.Button("Accept", style.Button, GUILayout.Width(140)))
+        if (book.Accepted == null && MenuButton.Draw("Accept", style.Button, GUILayout.Width(140)))
             context.Run(() => OutfitContracts.Accept(index));
         GUILayout.EndHorizontal();
 

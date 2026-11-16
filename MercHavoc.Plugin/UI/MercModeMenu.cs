@@ -24,6 +24,7 @@ internal sealed class MercModeMenu : MonoBehaviour
     private string _newName = "";
     private (SlotId Slot, SlotAction Action)? _pendingConfirm;
     private string? _message;
+    private Action? _pending;
     private Vector2 _scroll;
 
     /// <summary>The running menu, for debug commands.</summary>
@@ -115,6 +116,7 @@ internal sealed class MercModeMenu : MonoBehaviour
         GUILayout.BeginArea(MenuStyle.Centered(screenWidth, 720, 640), style.Panel);
         DrawPicker(style);
         GUILayout.EndArea();
+        RunPending();
     }
 
     private void DrawPicker(MenuStyle style)
@@ -127,7 +129,7 @@ internal sealed class MercModeMenu : MonoBehaviour
         GUILayout.Label("New outfit", style.Label);
         GUILayout.BeginHorizontal();
         _newName = GUILayout.TextField(_newName, OutfitName.MaxLength, style.Field, GUILayout.Height(40));
-        if (GUILayout.Button("Found outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
+        if (MenuButton.Draw("Found outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
             Run(() => SessionFlow.NewOutfit(_newName));
         GUILayout.EndHorizontal();
         if (StartingScenarios.LoadProblem != null)
@@ -143,7 +145,7 @@ internal sealed class MercModeMenu : MonoBehaviour
             DrawSlot(style, slot);
         GUILayout.EndScrollView();
 
-        if (GUILayout.Button("Back", style.Button, GUILayout.Height(40)))
+        if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
             ClosePicker();
     }
 
@@ -154,7 +156,7 @@ internal sealed class MercModeMenu : MonoBehaviour
         if (_pendingConfirm is { } pending && pending.Slot == slot.Id)
         {
             var retire = pending.Action == SlotAction.Retire;
-            if (GUILayout.Button(retire ? "Confirm retire" : "Confirm delete", style.Button, GUILayout.Width(180), GUILayout.Height(48)))
+            if (MenuButton.Draw(retire ? "Confirm retire" : "Confirm delete", style.Button, GUILayout.Width(180), GUILayout.Height(48)))
                 Run(() =>
                 {
                     if (retire)
@@ -164,27 +166,37 @@ internal sealed class MercModeMenu : MonoBehaviour
                     _pendingConfirm = null;
                     RefreshSlots();
                 });
-            if (GUILayout.Button("Keep", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
-                _pendingConfirm = null;
+            if (MenuButton.Draw("Keep", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
+                Defer(() => _pendingConfirm = null);
         }
         else
         {
             if (slot.CanContinue)
             {
-                if (GUILayout.Button("Continue", style.Button, GUILayout.Width(140), GUILayout.Height(48)))
+                if (MenuButton.Draw("Continue", style.Button, GUILayout.Width(140), GUILayout.Height(48)))
                     Run(() => SessionFlow.Continue(slot.Id));
-                if (GUILayout.Button("Retire", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
-                    _pendingConfirm = (slot.Id, SlotAction.Retire);
+                if (MenuButton.Draw("Retire", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
+                    Defer(() => _pendingConfirm = (slot.Id, SlotAction.Retire));
             }
 
-            if (GUILayout.Button("Delete", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
-                _pendingConfirm = (slot.Id, SlotAction.Delete);
+            if (MenuButton.Draw("Delete", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
+                Defer(() => _pendingConfirm = (slot.Id, SlotAction.Delete));
         }
 
         GUILayout.EndHorizontal();
     }
 
-    private void Run(Action action) => _message = MenuAction.Run(action, _logger);
+    // Actions run after the frame's GUI is drawn, so they can't change the layout between its layout and draw passes.
+    private void Defer(Action action) => _pending = action;
+
+    private void Run(Action action) => Defer(() => _message = MenuAction.Run(action, _logger));
+
+    private void RunPending()
+    {
+        var action = _pending;
+        _pending = null;
+        action?.Invoke();
+    }
 
     private enum SlotAction
     {

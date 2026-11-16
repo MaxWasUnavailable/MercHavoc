@@ -3,6 +3,7 @@ using BepInEx;
 using HarmonyLib;
 using MercHavoc.Common;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Gui;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
 using MercHavoc.DevTools.Patches;
@@ -45,6 +46,7 @@ public sealed class DevToolsPlugin : BaseUnityPlugin
         }
 
         CommandRegistry.RegisterAll(typeof(DevToolsPlugin).Assembly, logger);
+        SyntheticClicks.Enabled = true;
         Directory.CreateDirectory(DevToolsPaths.Root);
         CommandChannel.Create(logger);
         logger.Info($"Command channel listening on {DevToolsPaths.CommandFile}");

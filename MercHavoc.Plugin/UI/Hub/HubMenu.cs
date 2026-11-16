@@ -128,7 +128,7 @@ internal sealed class HubMenu : MonoBehaviour
     private void DrawVanillaButton(MenuStyle style)
     {
         GUILayout.BeginArea(VanillaButtonArea);
-        if (GUILayout.Button("Title screen", style.Button, GUILayout.ExpandHeight(true)))
+        if (MenuButton.Draw("Title screen", style.Button, GUILayout.ExpandHeight(true)))
             Defer(SessionFlow.ReturnToTitle);
         GUILayout.EndArea();
         DrawBarMessage(style, VanillaButtonArea.x, VanillaButtonArea.yMax);
@@ -144,7 +144,7 @@ internal sealed class HubMenu : MonoBehaviour
         var status = company.End is { } end ? Slot.Describe(end) : HubText.Date(company.Date);
         GUILayout.Label($"{ActiveOutfit.Name}  |  {status}  |  {HubText.Scrip(company.Funds)}", style.Inline, GUILayout.ExpandHeight(true));
         GUILayout.Space(12);
-        if (!company.HasEnded && GUILayout.Button(IsOpen ? "Close hub" : "Hub", style.Button, GUILayout.Width(130), GUILayout.ExpandHeight(true)))
+        if (!company.HasEnded && MenuButton.Draw(IsOpen ? "Close hub" : "Hub", style.Button, GUILayout.Width(130), GUILayout.ExpandHeight(true)))
             Defer(() =>
             {
                 if (IsOpen)
@@ -152,7 +152,7 @@ internal sealed class HubMenu : MonoBehaviour
                 else
                     Open();
             });
-        if (GUILayout.Button("Title screen", style.Button, GUILayout.Width(160), GUILayout.ExpandHeight(true)))
+        if (MenuButton.Draw("Title screen", style.Button, GUILayout.Width(160), GUILayout.ExpandHeight(true)))
             Defer(SessionFlow.ReturnToTitle);
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
@@ -197,7 +197,7 @@ internal sealed class HubMenu : MonoBehaviour
 
         GUILayout.BeginHorizontal();
         foreach (var tab in HubTabs.All)
-            if (GUILayout.Button(tab.Title, tab == SelectedTab ? style.SelectedTab : style.Button, GUILayout.Height(40), GUILayout.MinWidth(140)))
+            if (MenuButton.Draw(tab.Title, tab == SelectedTab ? style.SelectedTab : style.Button, GUILayout.Height(40), GUILayout.MinWidth(140)))
                 Defer(() => Select(tab));
         GUILayout.FlexibleSpace();
         GUILayout.EndHorizontal();
@@ -212,7 +212,7 @@ internal sealed class HubMenu : MonoBehaviour
 
         GUILayout.BeginHorizontal();
         GUILayout.FlexibleSpace();
-        if (GUILayout.Button("Close", style.Button, GUILayout.Width(160), GUILayout.Height(40)))
+        if (MenuButton.Draw("Close", style.Button, GUILayout.Width(160), GUILayout.Height(40)))
             Defer(Close);
         GUILayout.EndHorizontal();
     }
@@ -254,7 +254,7 @@ internal sealed class HubMenu : MonoBehaviour
         if (_message != null)
             GUILayout.Label(_message, style.Error);
         GUILayout.FlexibleSpace();
-        if (GUILayout.Button("Title screen", style.Button, GUILayout.Height(48)))
+        if (MenuButton.Draw("Title screen", style.Button, GUILayout.Height(48)))
             Defer(SessionFlow.ReturnToTitle);
     }
 

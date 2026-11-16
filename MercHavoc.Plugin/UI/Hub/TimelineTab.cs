@@ -32,7 +32,7 @@ internal sealed class TimelineTab : IHubTab
         var upcoming = company.Upcoming(upkeep);
         GUILayout.Label($"Today: {HubText.Date(company.Date)}", style.Heading);
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Wait until next event", style.Button, GUILayout.Width(280), GUILayout.Height(40)))
+        if (MenuButton.Draw("Wait until next event", style.Button, GUILayout.Width(280), GUILayout.Height(40)))
             context.Run(() => _lastWait = Describe(company, ActiveOutfit.WaitUntilNextEvent()));
         GUILayout.Space(16);
         GUILayout.Label($"{HubText.Event(company, upcoming[0], false)}, {HubText.DaysLeft(company.Date, upcoming[0].Date)}", style.Inline,
