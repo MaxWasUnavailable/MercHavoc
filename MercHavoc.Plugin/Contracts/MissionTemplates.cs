@@ -55,6 +55,8 @@ internal static class MissionTemplates
             return [$"mission '{contract.Mission}' not found"];
 
         var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec)).ToList();
+        problems.AddRange(contract.UnfieldedObjectives()
+            .Select(o => $"objective '{o.Id}' is a Destroy objective, but the contract's force fields none of its units"));
         if (contract.Enemies.EnemyType is { } enemyType && FindEnemyType(enemyType) == null)
             problems.Add($"enemy type '{enemyType}' not found");
         return problems;
@@ -101,6 +103,8 @@ internal static class MissionTemplates
         {
             if (!ContractObjectives.Available)
                 yield return $"objective '{id}' is a {spec.Kind} objective, but feature '{ContractObjectives.FeatureName}' is disabled";
+            if (spec.Kind == ObjectiveKind.Destroy && !Features.IsEnabled(typeof(ForceDirector)))
+                yield return $"objective '{id}' is a Destroy objective, but feature '{ForceDirector.FeatureName}' is disabled";
             if (objective != null)
                 yield return $"objective '{id}' has a kind, but mission '{mission.name}' has an objective of that name";
         }

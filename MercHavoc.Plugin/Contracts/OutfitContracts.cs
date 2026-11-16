@@ -147,6 +147,32 @@ internal static class OutfitContracts
         return contract;
     }
 
+    /// <summary>
+    ///     Replaces the board's contract at <paramref name="index" /> with one generated from the template
+    ///     <paramref name="templateId" />, for testing; returns it.
+    /// </summary>
+    public static Contract Repost(int index, string templateId)
+    {
+        var board = Board();
+        if (index < 0 || index >= board.Count)
+            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
+        var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
+        var template = content.Template(templateId) ?? throw new InvalidOperationException($"There is no template '{templateId}'.");
+        var problems = MissionTemplates.Problems(template, content);
+        if (problems.Count > 0)
+            throw new InvalidOperationException($"Template '{templateId}' can't be played: {string.Join("; ", problems)}.");
+
+        var book = Book();
+        var seed = DateTime.UtcNow.Ticks;
+        var contract = new ContractGenerator(content, [template], ContractRules.Forces).Generate(seed, 1)[0] with
+        {
+            Id = $"{unchecked((uint)seed):x8}-r{index}"
+        };
+        book.Replace(board[index].Id, contract);
+        Save(book);
+        return Board()[index];
+    }
+
     /// <summary>Gives the board's contract at <paramref name="index" /> <paramref name="objectives" />, for testing; returns it.</summary>
     public static Contract ChangeObjectives(int index, Func<Contract, IReadOnlyList<ContractObjective>> objectives)
     {

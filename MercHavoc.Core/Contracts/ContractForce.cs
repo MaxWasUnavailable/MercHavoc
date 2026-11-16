@@ -104,6 +104,10 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 ///     spawn that respawns is never a target.
 /// </param>
 /// <param name="Entry">How they enter the map.</param>
+/// <param name="Tag">
+///     A name the contract's destroy objectives (<see cref="ObjectiveKind.Destroy" />) count its units by, or null. A spawn
+///     that respawns has none.
+/// </param>
 public sealed record ForceSpawn(
     string Lance,
     IReadOnlyList<string> Groups,
@@ -112,11 +116,21 @@ public sealed record ForceSpawn(
     ForceOrder Order,
     ForceRespawn? Respawn = null,
     bool Target = false,
-    ForceEntry Entry = ForceEntry.Ground)
+    ForceEntry Entry = ForceEntry.Ground,
+    string? Tag = null)
 {
     /// <summary>True when it respawns without end.</summary>
     [JsonIgnore]
     public bool RespawnsEndlessly => Respawn is { Times: null };
+
+    /// <summary>True when a destroy objective of <paramref name="tag" /> counts its units: tagged so, or a target for null.</summary>
+    public bool Counts(string? tag) => Counts(tag, Target, Tag);
+
+    /// <summary>
+    ///     True when a destroy objective of <paramref name="tag" /> counts the units of a spawn that is a
+    ///     <paramref name="target" /> or not and has <paramref name="spawnTag" />.
+    /// </summary>
+    internal static bool Counts(string? tag, bool target, string? spawnTag) => tag == null ? target : spawnTag == tag;
 }
 
 /// <summary>A spawn of a contract's force that waits for a mission event.</summary>
@@ -165,5 +179,11 @@ public sealed record ContractForce(
 
     /// <summary>True when a start spawn or reinforcement is a target (<see cref="ForceSpawn.Target" />).</summary>
     [JsonIgnore]
-    public bool HasTargets => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.Target);
+    public bool HasTargets => Fields(null);
+
+    /// <summary>
+    ///     True when a start spawn or reinforcement has units a destroy objective of <paramref name="tag" /> counts
+    ///     (<see cref="ForceSpawn.Counts(string)" />).
+    /// </summary>
+    public bool Fields(string? tag) => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.Counts(tag));
 }

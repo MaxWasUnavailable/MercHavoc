@@ -39,8 +39,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///         comes after the delay while the mission is played. <see cref="Spawn" /> fields further copies, for reinforcements.
 ///     </para>
 ///     <para>
-///         The units of copies of target spawns (<see cref="ForceSpawn.Target" />) are tracked as <see cref="Targets" /> from
-///         when they are fielded; one whose <see cref="CoreComponent" /> dies counts as destroyed.
+///         The units of copies of target spawns (<see cref="ForceSpawn.Target" />) and of tagged spawns
+///         (<see cref="ForceSpawn.Tag" />) are tracked as <see cref="Targets" /> from when they are fielded; one whose
+///         <see cref="CoreComponent" /> dies counts as destroyed. Destroy objectives read them through <see cref="Tally" />
+///         and <see cref="TargetPosition" />.
 ///     </para>
 /// </remarks>
 [Feature(FeatureName)]
@@ -85,6 +87,27 @@ internal sealed partial class ForceDirector : MonoBehaviour
         _field is { Force.HasTargets: true, Targets.GivenUp: false } running && running.PlanInScene() is { Mode: not ForceMode.MapSpawning }
             ? running.Targets
             : null;
+
+    /// <summary>
+    ///     The units of the running contract's force that a destroy objective of <paramref name="tag" /> counts
+    ///     (<see cref="ForceTargets.Tally" />): unfieldable when the force falls back to the map's own spawning or has no
+    ///     such spawn; null when no force is being fielded (none was, or it stopped after a failure), so the objective
+    ///     keeps its last count, and until the force is planned in the mission scene.
+    /// </summary>
+    public static TargetTally? Tally(string? tag)
+    {
+        if (_field == null)
+            return null;
+        return _field.PlanInScene() switch
+        {
+            null => null,
+            { Mode: ForceMode.MapSpawning } => new TargetTally(0, 0, Unfieldable: true),
+            _ => _field.Force.Fields(tag) ? _field.Targets.Tally(tag) : new TargetTally(0, 0, Unfieldable: true)
+        };
+    }
+
+    /// <summary>Where a living unit a destroy objective of <paramref name="tag" /> counts is, or null when none is in the field.</summary>
+    public static Vector3? TargetPosition(string? tag) => _field?.TargetPosition(tag);
 
     internal static void Initialize(ILogger logger)
     {
@@ -209,7 +232,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private readonly Dictionary<int, List<GameObject>> _groups = new();
         private readonly Dictionary<int, int> _load = new();
         private readonly HashSet<string> _warned = [];
-        private readonly Dictionary<int, CoreComponent> _targetUnits = new();
+        private readonly Dictionary<int, (CoreComponent Unit, ForceSpawn Spawn)> _targetUnits = new();
         private Dictionary<string, UnitGroupData> _data = new();
         private ForcePlan? _plan;
         private float? _playingSince;
@@ -375,40 +398,70 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private static IEnumerable<CoreComponent> LivingCores(GameObject group) =>
             group.GetComponentsInChildren<CoreComponent>().Where(c => !c._onDeathInvoked);
 
-        // Counts the units of a fielded copy as targets if its spawn is one.
+        // Counts the units of a fielded copy as targets if its spawn is one, and by its tag if it has one.
         private void TrackTargets(ForceCopy copy, IEnumerable<GameObject> groups)
         {
-            if (!copy.Spawn.Target)
+            if (!copy.Spawn.Target && copy.Spawn.Tag == null)
                 return;
             var units = groups.SelectMany(LivingCores).ToList();
             foreach (var unit in units)
-                _targetUnits[unit.GetInstanceID()] = unit;
+                _targetUnits[unit.GetInstanceID()] = (unit, copy.Spawn);
             Targets.Fielded(copy, units.Select(u => u.GetInstanceID()));
         }
 
-        // Counts the target units destroyed since the last check.
+        // Counts the target and tagged units destroyed since the last check.
         public void CheckTargets()
         {
-            foreach (var id in _targetUnits.Where(u => u.Value == null || u.Value._onDeathInvoked).Select(u => u.Key).ToList())
+            foreach (var (id, spawn) in _targetUnits.Where(u => u.Value.Unit == null || u.Value.Unit._onDeathInvoked)
+                         .Select(u => (u.Key, u.Value.Spawn)).ToList())
             {
                 _targetUnits.Remove(id);
-                if (Targets.Destroy(id))
+                if (!Targets.Destroy(id))
+                    continue;
+                if (spawn.Target)
                     _logger.Info($"Force '{Force.Id}': target {Targets.Destroyed}/{Targets.Total} destroyed" +
                                  (Targets.Eliminated ? "; every target is destroyed" : ""));
+                if (spawn.Tag is not { } tag)
+                    continue;
+                var tally = Targets.Tally(tag);
+                _logger.Info($"Force '{Force.Id}': '{tag}' unit {tally.Destroyed}/{tally.Fielded} destroyed");
             }
         }
 
-        // Gives the targets up when the start has targets but none was fielded, so elimination stays reachable.
+        // Gives the targets up when the start has targets but none was fielded, so elimination stays reachable, and marks
+        // the tags of start spawns none of which was fielded and no reinforcement carries, so their destroy objectives fail.
         private void CheckStartTargets()
         {
-            if (Targets.StartFielded(Force.Start))
+            if (Targets.StartFielded(Force.Start, Force.Reinforcements.Select(r => r.Spawn)))
                 _logger.Warn($"Force '{Force.Id}': none of its start targets was fielded; elimination objectives count the game's score");
+            foreach (var tag in Targets.UnfieldableTags)
+                _logger.Warn($"Force '{Force.Id}': none of its '{tag}' spawns was fielded and none can be; their destroy objectives fail");
         }
 
-        public string TargetStatus() =>
-            !Force.HasTargets ? "Targets: none; elimination objectives count the game's score"
-            : Targets.GivenUp ? "Targets: none fielded; elimination objectives count the game's score"
-            : $"Targets: {Targets.Destroyed}/{Targets.Total} destroyed";
+        // The position of a living unit counted for tag: where it moves, as the object of its UnitPosition.
+        public Vector3? TargetPosition(string? tag)
+        {
+            var unit = _targetUnits.Values.FirstOrDefault(u => u.Spawn.Counts(tag) && u.Unit != null && !u.Unit._onDeathInvoked).Unit;
+            if (unit == null)
+                return null;
+            var moving = unit.GetComponent<Unit>();
+            return moving != null && moving._unitPosition != null ? moving._unitPosition.transform.position : unit.transform.position;
+        }
+
+        public string TargetStatus()
+        {
+            var targets = !Force.HasTargets ? "Targets: none; elimination objectives count the game's score"
+                : Targets.GivenUp ? "Targets: none fielded; elimination objectives count the game's score"
+                : $"Targets: {Targets.Destroyed}/{Targets.Total} destroyed";
+            var tags = Force.Start.Concat(Force.Reinforcements.Select(r => r.Spawn)).Select(s => s.Tag).Where(t => t != null).Distinct().Select(Tagged);
+            return string.Join("; ", tags.Prepend(targets));
+
+            string Tagged(string? tag)
+            {
+                var tally = Targets.Tally(tag);
+                return tally.Unfieldable ? $"'{tag}' unfieldable" : $"'{tag}' {tally.Destroyed}/{tally.Fielded} destroyed";
+            }
+        }
 
         // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors.
         private Site? Site(ForcePlacement at)

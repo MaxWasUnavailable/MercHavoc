@@ -141,4 +141,36 @@ public class ForceFileTests
         file.Errors.Should().BeEmpty();
         file.Content!.Forces.Should().NotBeEmpty();
     }
+
+    [Test]
+    public void Parse_ReadsSpawnTagsThatDestroyObjectivesCount()
+    {
+        var file = ForceFixtures.Parse(
+            ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 1, \"max\": 4 }, \"tag\": \"target-squad\""),
+            ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }"));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Force("haven-garrison")!.Start[0].Tag.Should().Be("target-squad");
+    }
+
+    [TestCase("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }", "", "",
+        "template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' has no spawn tagged 'target-squad'")]
+    [TestCase("", "", "\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": 1, \"target\": false",
+        "template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' has no target spawn")]
+    [TestCase("\"targets\": [\"haven\"]", "\"targets\": [\"haven\", \"industrial\"]", "", "",
+        "template 'foreman-hit': destroy objective 'mark': no force for target faction 'industrial'")]
+    [TestCase("", "", "\"respawn\": { \"times\": \"forever\", \"delaySeconds\": 30 }",
+        "\"respawn\": { \"times\": \"forever\", \"delaySeconds\": 30 }, \"tag\": \"waves\"",
+        "force 'industrial-waves': start 1: a spawn that respawns can't have a tag")]
+    [TestCase("", "", "\"delaySeconds\": 5", "\"delaySeconds\": 5, \"tag\": \"\"", "force 'haven-garrison': reinforcement 2: tag can't be empty")]
+    public void Parse_ReportsTagsThatDestroyObjectivesCantCount(string contractsFrom, string contractsTo, string forcesFrom, string forcesTo, string error)
+    {
+        var contracts = contractsFrom == "" ? ContractFixtures.WithDestroy : ContractFixtures.WithDestroy.Replace(contractsFrom, contractsTo);
+        var forces = forcesFrom == "" ? ForceFixtures.Json : ForceFixtures.Json.Replace(forcesFrom, forcesTo);
+
+        var file = ForceFixtures.Parse(forces, contracts);
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Contain(error);
+    }
 }

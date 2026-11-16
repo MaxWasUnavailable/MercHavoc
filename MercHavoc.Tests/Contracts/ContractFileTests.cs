@@ -134,4 +134,33 @@ public class ContractFileTests
         file.Content.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain("boardSiz");
     }
+
+    [Test]
+    public void Parse_ReadsDestroyObjectivesAndTheSquadCap()
+    {
+        var file = ContractFile.Parse(ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }"));
+
+        file.Errors.Should().BeEmpty();
+        var template = file.Content!.Template("foreman-hit")!;
+        template.Objectives[1].Should().Be(new ObjectiveOption("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad")));
+        template.MaxSquadmates.Should().Be(1);
+        file.Content.Template("gateway-raid")!.MaxSquadmates.Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_ReportsBadDestroyObjectivesAndSquadCaps()
+    {
+        var json = ContractFixtures.WithDestroy
+            .Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"seconds\": 5, \"tag\": \"\" }")
+            .Replace("\"maxSquadmates\": 1", "\"maxSquadmates\": 4")
+            .Replace("\"forces\": [\"haven-garrison\"]", "\"forces\": []");
+
+        var file = ContractFile.Parse(json);
+
+        file.Errors.Should().HaveCount(4)
+            .And.Contain(e => e.Contains("'mark'") && e.Contains("seconds"))
+            .And.Contain(e => e.Contains("'mark'") && e.Contains("tag"))
+            .And.Contain(e => e.Contains("'foreman-hit'") && e.Contains("maxSquadmates"))
+            .And.Contain(e => e.Contains("'foreman-hit'") && e.Contains("forces"));
+    }
 }

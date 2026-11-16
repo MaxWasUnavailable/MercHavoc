@@ -12,7 +12,18 @@ namespace MercHavoc.Core.Contracts;
 ///     The distance from the player's unit to the objective's place, for objectives that have a place; null when either is
 ///     unknown or the objective has none.
 /// </param>
-public readonly record struct ObjectiveInput(double DeltaSeconds, double? PlayerDistance);
+public readonly record struct ObjectiveInput(double DeltaSeconds, double? PlayerDistance)
+{
+    /// <summary>Destroy: the units of the contract's force the objective counts; null while they can't be counted yet.</summary>
+    public TargetTally? Targets { get; init; }
+}
+
+/// <summary>Units of a contract's force that an objective counts (<see cref="ForceTargets.Tally" />).</summary>
+/// <param name="Fielded">The units fielded so far.</param>
+/// <param name="Destroyed">The units destroyed so far.</param>
+/// <param name="Escaped">The units that got away so far.</param>
+/// <param name="Unfieldable">True when none of the units was fielded and none can be any more, so they can't be destroyed.</param>
+public readonly record struct TargetTally(int Fielded, int Destroyed, int Escaped = 0, bool Unfieldable = false);
 
 /// <summary>Where an objective the game mode added stands.</summary>
 public enum ObjectiveCheckState
@@ -55,6 +66,7 @@ public abstract class ObjectiveCheck
     {
         { Kind: ObjectiveKind.Survive } spec => new SurviveCheck(objective.Label, spec.Seconds),
         { Kind: ObjectiveKind.Reach } spec => new ReachCheck(objective.Label, spec.Radius),
+        { Kind: ObjectiveKind.Destroy } => new DestroyCheck(objective.Label),
         _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
     };
 
@@ -104,6 +116,24 @@ public abstract class ObjectiveCheck
                 return ObjectiveCheckState.Active;
             Progress = 1;
             return ObjectiveCheckState.Completed;
+        }
+    }
+
+    // Counts the units destroyed of those fielded; completes once every fielded unit is destroyed, and fails once one
+    // escapes or when none can be fielded.
+    private sealed class DestroyCheck(string label) : ObjectiveCheck(label)
+    {
+        public override string Label => BaseLabel;
+
+        private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+        {
+            if (input.Targets is not { } targets)
+                return ObjectiveCheckState.Active;
+            Progress = targets.Destroyed;
+            Quota = targets.Fielded;
+            if (targets.Escaped > 0 || targets.Unfieldable)
+                return ObjectiveCheckState.Failed;
+            return targets.Fielded > 0 && targets.Destroyed >= targets.Fielded ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
         }
     }
 }

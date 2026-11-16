@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
@@ -19,8 +20,9 @@ namespace MercHavoc.Plugin.Squads;
 /// <summary>
 ///     Fields the active outfit's squad: once the player's vehicle has spawned in a mission scene (the game raises the
 ///     spawn and the mission scene's load in either order), each lancemate that can deploy
-///     (<see cref="Squad.Deployable" />) spawns beside it as a player-side AI vehicle with its own loadout and its condition of
-///     health (<see cref="UnitHull" />), following the player.
+///     (<see cref="Squad.Deployable" />), up to the running contract's <see cref="Core.Contracts.Contract.MaxSquadmates" />,
+///     spawns beside it as a player-side AI vehicle with its own loadout and its condition of health
+///     (<see cref="UnitHull" />), following the player.
 ///     Once the mission has ended for the player (the main unit destroyed, the mission failed, extracted, or the contract
 ///     concluded on the end screen, as when the escape menu's Exit abandons it), the lancemates stand down
 ///     (<see cref="AiVehicle.StandDown" />) and their outcome is final, however long the result screen stays up. How
@@ -130,8 +132,12 @@ internal static class SquadDeployment
         var company = ActiveOutfit.Company;
         if (!MercMode.State.IsActive || company == null || company.HasEnded)
             return;
-        var units = OutfitSquad.Squad.Deployable(company);
+        var cap = ContractRun.Contract?.MaxSquadmates ?? Squad.MaxLancemates;
+        var units = OutfitSquad.Squad.Deployable(company, cap);
         SquadOrders.Address(null);
+        var behind = OutfitSquad.Squad.Deployable(company).Skip(units.Count).ToList();
+        if (behind.Count > 0)
+            _logger.Info($"The contract takes at most {cap} squadmate(s); {string.Join(", ", behind)} {(behind.Count == 1 ? "stays" : "stay")} behind");
         if (units.Count == 0)
             return;
 

@@ -67,11 +67,20 @@ public sealed record ContractTemplate(
     /// <summary>Ids of the forces (<see cref="ForceContent" />) its contracts can field; empty for the map's own spawning.</summary>
     public IReadOnlyList<string> Forces { get; init; } = [];
 
+    /// <summary>The most squadmates its contracts field beside the main unit, or null for the squad's own size.</summary>
+    public int? MaxSquadmates { get; init; }
+
     /// <summary>
-    ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive), so
-    ///     a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
+    ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,
+    ///     destroy), so a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
     /// </summary>
-    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive });
+    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy });
+
+    /// <summary>
+    ///     The kind of the objective <paramref name="id" /> as content writes it, such as <c>survive</c>; empty for one of
+    ///     the mission's own.
+    /// </summary>
+    public string KindName(string id) => Objectives.FirstOrDefault(o => o.Id == id)?.Spec?.Kind.ToString().ToLowerInvariant() ?? "";
 }
 
 /// <summary>How pay scales.</summary>

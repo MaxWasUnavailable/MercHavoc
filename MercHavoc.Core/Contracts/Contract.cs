@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Contracts;
@@ -58,6 +59,7 @@ public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double Po
 /// <param name="StandingLoss">Standing lost with the employer on failure.</param>
 /// <param name="Briefing">The briefing for the player (<see cref="BriefingContent" />), or null if none is written yet.</param>
 /// <param name="Force">The enemy force the contract fields, or null for the map's own spawning.</param>
+/// <param name="MaxSquadmates">The most squadmates that deploy beside the main unit, or null for the squad's own size.</param>
 public sealed record Contract(
     string Id,
     string TemplateId,
@@ -80,11 +82,19 @@ public sealed record Contract(
     int StandingGain,
     int StandingLoss,
     string? Briefing = null,
-    ContractForce? Force = null)
+    ContractForce? Force = null,
+    int? MaxSquadmates = null)
 {
     /// <summary>True when the contract fields a force and that force is finite (<see cref="ContractForce.IsFinite" />).</summary>
     [JsonIgnore]
     public bool HasFiniteForce => Force is { IsFinite: true };
+
+    /// <summary>
+    ///     Its destroy objectives whose units its force doesn't field (<see cref="ContractForce.Fields" />): all of them
+    ///     when it fields no force. Such a contract can't be played.
+    /// </summary>
+    public IEnumerable<ContractObjective> UnfieldedObjectives() =>
+        Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy } spec && Force?.Fields(spec.Tag) != true);
 
     /// <summary>The endings that fail this contract.</summary>
     public IReadOnlyList<ContractEnding> FailureConditions() =>

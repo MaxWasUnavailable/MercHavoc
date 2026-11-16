@@ -137,6 +137,19 @@ public sealed class ContractBook
         return _board[index];
     }
 
+    /// <summary>Puts <paramref name="contract" /> on the board in place of the contract <paramref name="id" />, for testing; returns it.</summary>
+    /// <exception cref="InvalidOperationException">There is no such contract on the board, or the new one's id is on it.</exception>
+    public Contract Replace(string id, Contract contract)
+    {
+        var index = _board.FindIndex(c => c.Id == id);
+        if (index < 0)
+            throw new InvalidOperationException($"There is no contract '{id}' on the board");
+        if (contract.Id != id && _board.Any(c => c.Id == contract.Id))
+            throw new InvalidOperationException($"Contract '{contract.Id}' is already on the board");
+        _board[index] = contract;
+        return contract;
+    }
+
     /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="objectives" />, for testing; returns it.</summary>
     /// <exception cref="InvalidOperationException">There is no such contract on the board, or none of the objectives is required.</exception>
     public Contract ChangeObjectives(string id, IReadOnlyList<ContractObjective> objectives)

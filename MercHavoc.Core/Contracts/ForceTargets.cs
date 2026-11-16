@@ -4,20 +4,25 @@ using System.Linq;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     The target units of a contract's force in the field (the units of copies of <see cref="ForceSpawn.Target" />
-///     spawns), which the contract's elimination objectives count. Targets count from when they are fielded, so a target
-///     reinforcement adds to the total when it arrives.
+///     The counted units of a contract's force in the field: its targets (the units of copies of
+///     <see cref="ForceSpawn.Target" /> spawns), which the contract's elimination objectives count, and the units of tagged
+///     spawns (<see cref="ForceSpawn.Tag" />), which its destroy objectives count (<see cref="Tally" />). Units count from
+///     when they are fielded, so a reinforcement adds to the total when it arrives.
 /// </summary>
 public sealed class ForceTargets
 {
     private readonly HashSet<int> _units = [];
+    private readonly Dictionary<string, HashSet<int>> _tagged = new();
     private readonly HashSet<int> _destroyed = [];
+    private readonly HashSet<int> _escaped = [];
+    private readonly HashSet<string> _unfieldableTags = [];
+    private bool _targetsUnfieldable;
 
     /// <summary>The target units fielded so far.</summary>
     public int Total => _units.Count;
 
     /// <summary>The target units destroyed so far.</summary>
-    public int Destroyed => _destroyed.Count;
+    public int Destroyed => _units.Count(_destroyed.Contains);
 
     /// <summary>True once a target is fielded and every fielded target is destroyed.</summary>
     public bool Eliminated => Total > 0 && Destroyed == Total;
@@ -29,22 +34,55 @@ public sealed class ForceTargets
     public bool GivenUp { get; private set; }
 
     /// <summary>
-    ///     Gives the targets up if <paramref name="start" /> (the force's start spawns, now fielded) has a target but none
-    ///     was fielded; true when it does.
+    ///     The tags of start spawns none of whose units was fielded and that no reinforcement carries, so their units can't
+    ///     be destroyed (<see cref="StartFielded" />).
     /// </summary>
-    public bool StartFielded(IEnumerable<ForceSpawn> start)
+    public IReadOnlyCollection<string> UnfieldableTags => _unfieldableTags;
+
+    /// <summary>
+    ///     Gives the targets up if <paramref name="start" /> (the force's start spawns, now fielded) has a target but none
+    ///     was fielded; true when it does. The targets, and each tag of the start's spawns, are unfieldable when none of
+    ///     their units was fielded and none of <paramref name="reinforcements" /> (the force's reinforcement spawns) can
+    ///     field them later.
+    /// </summary>
+    public bool StartFielded(IEnumerable<ForceSpawn> start, IEnumerable<ForceSpawn>? reinforcements = null)
     {
-        GivenUp = Total == 0 && start.Any(s => s.Target);
+        var spawns = start.ToList();
+        var later = reinforcements?.ToList() ?? [];
+        GivenUp = Total == 0 && spawns.Any(s => s.Target);
+        _targetsUnfieldable = GivenUp && !later.Any(s => s.Target);
+        _unfieldableTags.UnionWith(spawns.Where(s => s.Tag != null).Select(s => s.Tag!)
+            .Where(tag => !_tagged.ContainsKey(tag) && !later.Any(s => s.Counts(tag))));
         return GivenUp;
     }
 
-    /// <summary>Counts <paramref name="units" /> (unit ids) of <paramref name="copy" /> as targets if its spawn is one.</summary>
+    /// <summary>Counts <paramref name="units" /> (unit ids) of <paramref name="copy" /> as targets and by tag where its spawn is.</summary>
     public void Fielded(ForceCopy copy, IEnumerable<int> units)
     {
+        var ids = units.ToList();
         if (copy.Spawn.Target)
-            _units.UnionWith(units);
+            _units.UnionWith(ids);
+        if (copy.Spawn.Tag is { } tag)
+        {
+            if (!_tagged.TryGetValue(tag, out var tagged))
+                _tagged[tag] = tagged = [];
+            tagged.UnionWith(ids);
+        }
     }
 
-    /// <summary>Counts the unit <paramref name="unit" /> as destroyed; true when it is a target not destroyed before.</summary>
-    public bool Destroy(int unit) => _units.Contains(unit) && _destroyed.Add(unit);
+    /// <summary>Counts the unit <paramref name="unit" /> as destroyed; true when it is counted and wasn't destroyed or gone before.</summary>
+    public bool Destroy(int unit) => Counted(unit) && !_escaped.Contains(unit) && _destroyed.Add(unit);
+
+    /// <summary>Counts the unit <paramref name="unit" /> as escaped; true when it is counted and wasn't destroyed or gone before.</summary>
+    public bool Escape(int unit) => Counted(unit) && !_destroyed.Contains(unit) && _escaped.Add(unit);
+
+    /// <summary>The units a destroy objective of <paramref name="tag" /> counts: those of spawns with the tag, or the targets for null.</summary>
+    public TargetTally Tally(string? tag)
+    {
+        IReadOnlyCollection<int> units = tag == null ? _units : _tagged.TryGetValue(tag, out var tagged) ? tagged : [];
+        return new TargetTally(units.Count, units.Count(_destroyed.Contains), units.Count(_escaped.Contains),
+            tag == null ? _targetsUnfieldable : _unfieldableTags.Contains(tag));
+    }
+
+    private bool Counted(int unit) => _units.Contains(unit) || _tagged.Values.Any(t => t.Contains(unit));
 }

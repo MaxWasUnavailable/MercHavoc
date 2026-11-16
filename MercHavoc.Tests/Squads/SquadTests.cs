@@ -119,4 +119,17 @@ public class SquadTests
 
         report.Losses.Should().Equal(3);
     }
+
+    [Test]
+    public void Deployable_KeepsToAContractsSquadmateCap()
+    {
+        var company = Outfit();
+        var squad = new Squad();
+        foreach (var unitId in new[] { 2, 3, 4 })
+            squad.Add(company, unitId);
+        PutInWork(company, 2);
+
+        squad.Deployable(company, 1).Select(unit => unit.Id).Should().Equal(3);
+        squad.Deployable(company, 0).Should().BeEmpty();
+    }
 }

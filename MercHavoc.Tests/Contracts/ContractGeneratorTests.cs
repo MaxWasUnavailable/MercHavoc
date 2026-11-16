@@ -119,4 +119,15 @@ public class ContractGeneratorTests
         contracts.First(c => c is { TemplateId: "gateway-raid", EmployerId: "broker", Difficulty: 3 })
             .Should().BeEquivalentTo(new { Pay = 10500, BonusPerObjective = 750 });
     }
+
+    [Test]
+    public void Generate_CarriesTheTemplatesSquadCap()
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithDestroy).Content!;
+
+        var contracts = new ContractGenerator(content, content.Templates).Generate(7, 12);
+
+        contracts.Should().OnlyContain(c => c.MaxSquadmates == content.Template(c.TemplateId)!.MaxSquadmates)
+            .And.Contain(c => c.MaxSquadmates == 1);
+    }
 }

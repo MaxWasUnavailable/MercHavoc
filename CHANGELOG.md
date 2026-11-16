@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Contracts can add objectives of their own to a mission (`kind` in `contracts.json`): survive, holding out for a time with a countdown on the HUD, and reach, bringing the unit to a marked place on the map. They show on the mission HUD and tac map, complete or fail the mission and count as bonus objectives like the game's own.
 - MercHavoc.Allies fields player vehicles under AI control on the enemy side as well: an enemy-side vehicle and its projectiles are moved to the enemy layers, it fights the player and the squad, and it stays out of the player's events, death flow and mission triggers. The library's API is named for both sides (`AiVehicles.Spawn(loadout, position, side, leader, name, behaviour)`, `AiVehicle`, `AiOrder`, `IAiBehaviour`), and the `foe` debug command spawns and inspects enemy-side vehicles.
+- Destroy objectives (`"kind": "destroy"`) count the units of the contract's force tagged for them (`"tag"` on a spawn in `forces.json`), or its targets, with the hunted unit marked on the tac map, radar and HUD; the Foreman hit contract at Dune Compound sends the outfit after a HIVE foreman.
+- Contract templates can cap the squadmates that deploy beside the main unit (`maxSquadmates`); the contract details show the cap.
+- Debug command `merc contract template <n> <id>` replaces a board contract with one from the given template.
 
 ### Changed
 

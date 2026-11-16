@@ -67,6 +67,19 @@ public class ContractBookTests
     }
 
     [Test]
+    public void Replace_PutsAContractInPlaceOfABoardContract()
+    {
+        var book = ContractBook.New(7);
+        book.PostBoard(Generator, Content.BoardSize);
+        var replacement = Generator.Generate(8, 1)[0] with { Id = "new" };
+
+        book.Replace(book.Board[1].Id, replacement);
+
+        book.Board[1].Should().Be(replacement);
+        book.Invoking(b => b.Replace(b.Board[0].Id, replacement)).Should().Throw<InvalidOperationException>();
+    }
+
+    [Test]
     public void Settle_Success_PaysWithBonusesRaisesStandingAndLetsTheDaysPass()
     {
         var company = ContractFixtures.Company();

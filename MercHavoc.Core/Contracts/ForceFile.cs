@@ -108,7 +108,11 @@ public sealed class ForceFile
 
         if (dto.Target == true && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't be a target");
-        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind);
+        if (dto.Tag == "")
+            problems.Add($"{entry}: tag can't be empty");
+        else if (dto.Tag != null && respawn != null)
+            problems.Add($"{entry}: a spawn that respawns can't have a tag");
+        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag);
     }
 
     private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
@@ -253,7 +257,24 @@ public sealed class ForceFile
                 yield return $"force '{id}' names objective '{objective}', which it doesn't have";
             var placements = force.Start.Select(s => s.At).Concat(force.Reinforcements.Select(r => r.Spawn.At));
             foreach (var objective in placements.Select(ForceDefinition.ObjectiveOf).Where(o => o != null && template.HasNoPlace(o)).Distinct())
-                yield return $"force '{id}' spawns near objective '{objective}', a survive objective, which has no place";
+                yield return $"force '{id}' spawns near objective '{objective}', a {template.KindName(objective!)} objective, which has no place";
+        }
+
+        foreach (var error in CheckDestroy(template, forces))
+            yield return error;
+    }
+
+    // Every contract of a template with a destroy objective fields a force with units the objective counts.
+    private static IEnumerable<string> CheckDestroy(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
+    {
+        var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
+        foreach (var objective in template.Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy }))
+        {
+            var tag = objective.Spec!.Tag;
+            foreach (var faction in template.Targets.Where(t => listed.All(f => f.Faction != t)))
+                yield return $"destroy objective '{objective.Id}': no force for target faction '{faction}'";
+            foreach (var force in listed.Where(f => template.Targets.Contains(f.Faction) && !f.Fields(tag)))
+                yield return $"destroy objective '{objective.Id}': force '{force.Id}' has no {(tag == null ? "target spawn" : $"spawn tagged '{tag}'")}";
         }
     }
 
@@ -320,6 +341,7 @@ public sealed class ForceFile
         public RespawnDto? Respawn { get; set; }
         public bool? Target { get; set; }
         public string? Entry { get; set; }
+        public string? Tag { get; set; }
     }
 
     private sealed class ReinforcementDto : SpawnDto

@@ -64,6 +64,24 @@ internal static class ContractFixtures
             },
         """);
 
+    /// <summary>
+    ///     <see cref="Json" /> with a third template, against Haven only, whose required objective destroys the targets of
+    ///     its one force and which fields at most one squadmate.
+    /// </summary>
+    public static readonly string WithDestroy = Json.Replace("\"templates\": [", """
+        "templates": [
+            {
+              "id": "foreman-hit", "name": "Foreman hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town",
+              "native": "industrial", "employers": ["broker"], "targets": ["haven"],
+              "objectives": [
+                { "id": "Obj_Radar", "label": "Destroy Radar", "required": false },
+                { "id": "mark", "kind": "destroy", "label": "Assassinate the foreman", "required": true }
+              ],
+              "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 3000, "maxSquadmates": 1,
+              "forces": ["haven-garrison"]
+            },
+        """);
+
     public static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
 
     public static ContractContent Content() => ContractFile.Parse(Json).Content!;

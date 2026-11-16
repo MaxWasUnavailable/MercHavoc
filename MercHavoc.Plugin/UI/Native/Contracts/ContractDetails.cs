@@ -113,6 +113,8 @@ internal static class ContractDetails
         Row(list, "Location", contract.Map, list._missionLocationType);
         Row(list, "Difficulty", contract.Difficulty.ToString(), list._missionDifficultyType);
         Row(list, "Days", contract.Days.ToString());
+        if (contract.MaxSquadmates is { } squadmates)
+            Row(list, "Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}");
         Spacer(list);
 
         Header(list, "Objectives", list._missionObjectivesHeaderType);

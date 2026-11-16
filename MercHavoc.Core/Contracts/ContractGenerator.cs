@@ -64,7 +64,8 @@ public sealed class ContractGenerator
 
         return new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, employer.StandingGain, employer.StandingLoss, Force: PickForce(id, template, target, difficulty, objectives));
+            pay, bonus, salvage, employer.StandingGain, employer.StandingLoss, Force: PickForce(id, template, target, difficulty, objectives),
+            MaxSquadmates: template.MaxSquadmates);
     }
 
     private ContractForce? PickForce(string id, ContractTemplate template, TargetFaction target, int difficulty, IReadOnlyList<ContractObjective> objectives)

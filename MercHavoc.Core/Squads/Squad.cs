@@ -91,7 +91,7 @@ public sealed class Squad
         return gone;
     }
 
-    /// <summary>The lancemates that deploy now, in squad order.</summary>
-    public IReadOnlyList<UnitInstance> Deployable(Company company) =>
-        _lancemates.Where(id => Refusal(company, id) == LancemateRefusal.None).Select(company.Unit).ToList();
+    /// <summary>The lancemates that deploy now, in squad order, at most <paramref name="maxSquadmates" /> of them (a contract's cap).</summary>
+    public IReadOnlyList<UnitInstance> Deployable(Company company, int maxSquadmates = MaxLancemates) =>
+        _lancemates.Where(id => Refusal(company, id) == LancemateRefusal.None).Take(maxSquadmates).Select(company.Unit).ToList();
 }

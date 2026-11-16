@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Squads;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Contracts;
@@ -123,7 +124,12 @@ public sealed class ContractFile
         if (kinds.Count + (kinds.Any(o => o.Required) ? 0 : 1) > MaxObjectives)
             yield return $"its objectives with a kind, and a required objective when none of them is required, exceed {MaxObjectives}";
         foreach (var objective in kinds.Where(o => o.Spec!.Place is { Kind: ForcePlacementKind.NearObjective } place && template.HasNoPlace(place.Target!)))
-            yield return $"objective '{objective.Id}': place '{objective.Spec!.Place!.Target}' is a survive objective, which has no place";
+            yield return $"objective '{objective.Id}': place '{objective.Spec!.Place!.Target}' is a {template.KindName(objective.Spec.Place.Target!)} objective, " +
+                         "which has no place";
+        if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0)
+            yield return "a destroy objective needs forces that field what it counts";
+        if (template.MaxSquadmates is < 0 or > Squad.MaxLancemates)
+            yield return $"maxSquadmates must be from 0 to {Squad.MaxLancemates}";
         if (template.Difficulty.Min < 1 || template.Difficulty.Max > 10 || template.Difficulty.Min > template.Difficulty.Max)
             yield return "difficulty must be a range within 1 to 10";
         if (template.Days < 1)
@@ -155,7 +161,8 @@ public sealed class ContractFile
             objectives.Select(o => new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, $"template '{t.Id}': objective '{o.Id}'", errors))).ToList(),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
-            Forces = t.Forces ?? []
+            Forces = t.Forces ?? [],
+            MaxSquadmates = t.MaxSquadmates
         };
     }
 
@@ -169,14 +176,14 @@ public sealed class ContractFile
         switch (o.Kind)
         {
             case null:
-                if (o.Seconds != null || o.Place != null || o.Radius != null)
-                    problems.Add("seconds, place and radius need a kind");
+                if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null)
+                    problems.Add("seconds, place, radius and tag need a kind");
                 break;
             case "survive":
                 if (o.Seconds is not >= 1)
                     problems.Add("survive needs seconds of at least 1");
-                if (o.Place != null || o.Radius != null)
-                    problems.Add("survive takes no place or radius");
+                if (o.Place != null || o.Radius != null || o.Tag != null)
+                    problems.Add("survive takes no place, radius or tag");
                 spec = ObjectiveSpec.Survive(o.Seconds ?? 0);
                 break;
             case "reach":
@@ -187,12 +194,19 @@ public sealed class ContractFile
                     problems.Add($"place '{o.Place}' names no other objective of the template");
                 if (o.Radius is <= 0)
                     problems.Add("radius must be positive");
-                if (o.Seconds != null)
-                    problems.Add("reach takes no seconds");
+                if (o.Seconds != null || o.Tag != null)
+                    problems.Add("reach takes no seconds or tag");
                 spec = ObjectiveSpec.Reach(place ?? ForcePlacement.Sectors, o.Radius ?? ObjectiveSpec.DefaultRadius);
                 break;
+            case "destroy":
+                if (o.Seconds != null || o.Place != null || o.Radius != null)
+                    problems.Add("destroy takes no seconds, place or radius");
+                if (o.Tag == "")
+                    problems.Add("destroy's tag can't be empty; leave it out to count the force's targets");
+                spec = ObjectiveSpec.Destroy(o.Tag);
+                break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive or reach");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach or destroy");
                 break;
         }
 
@@ -271,6 +285,7 @@ public sealed class ContractFile
         public RangeDto? TimeLimitMinutes { get; set; }
         public int BasePay { get; set; }
         public List<string>? Forces { get; set; }
+        public int? MaxSquadmates { get; set; }
     }
 
     private sealed class ObjectiveDto
@@ -282,5 +297,6 @@ public sealed class ContractFile
         public int? Seconds { get; set; }
         public string? Place { get; set; }
         public double? Radius { get; set; }
+        public string? Tag { get; set; }
     }
 }

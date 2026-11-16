@@ -7,6 +7,7 @@ public class ForceTargetsTests
 {
     private static readonly ForceCopy Target = new(0, ForceFixtures.Spawn() with { Target = true }, 0);
     private static readonly ForceCopy Escort = new(1, ForceFixtures.Spawn(), 0);
+    private static readonly ForceCopy Marked = new(2, ForceFixtures.Spawn() with { Tag = "target-squad" }, 0);
 
     [Test]
     public void Fielded_CountsOnlyTheUnitsOfTargetCopies()
@@ -91,5 +92,53 @@ public class ForceTargetsTests
 
         targets.Total.Should().Be(2);
         targets.Eliminated.Should().BeFalse();
+    }
+
+    [Test]
+    public void Tally_CountsTheUnitsOfSpawnsWithTheTag_OrTheTargetsWithout()
+    {
+        var targets = new ForceTargets();
+        targets.Fielded(Target, [10, 11]);
+        targets.Fielded(Marked, [30]);
+        targets.Fielded(Escort, [20]);
+
+        targets.Destroy(30).Should().BeTrue();
+        targets.Destroy(10).Should().BeTrue();
+
+        targets.Tally("target-squad").Should().Be(new TargetTally(1, 1));
+        targets.Tally(null).Should().Be(new TargetTally(2, 1));
+        targets.Tally("other").Should().Be(new TargetTally(0, 0));
+        targets.Should().BeEquivalentTo(new { Total = 2, Destroyed = 1 });
+    }
+
+    [Test]
+    public void StartFielded_MakesATagUnfieldableOnlyWhenNoReinforcementCanFieldIt()
+    {
+        var withoutReinforcement = new ForceTargets();
+        var withReinforcement = new ForceTargets();
+        withoutReinforcement.Fielded(Target, [10]);
+
+        withoutReinforcement.StartFielded([Target.Spawn, Marked.Spawn]).Should().BeFalse();
+        withReinforcement.StartFielded([Target.Spawn, Marked.Spawn], [Marked.Spawn, Target.Spawn]).Should().BeTrue();
+
+        withoutReinforcement.Tally("target-squad").Unfieldable.Should().BeTrue();
+        withoutReinforcement.Tally(null).Unfieldable.Should().BeFalse();
+        withReinforcement.Tally("target-squad").Unfieldable.Should().BeFalse();
+        withReinforcement.Tally(null).Unfieldable.Should().BeFalse();
+        var noTargets = new ForceTargets();
+        noTargets.StartFielded([Target.Spawn]);
+        noTargets.Tally(null).Unfieldable.Should().BeTrue();
+    }
+
+    [Test]
+    public void Escape_CountsAnEscapedUnitApartFromTheDestroyed()
+    {
+        var targets = new ForceTargets();
+        targets.Fielded(Marked, [30, 31]);
+
+        targets.Escape(30).Should().BeTrue();
+        targets.Destroy(30).Should().BeFalse();
+
+        targets.Tally("target-squad").Should().Be(new TargetTally(2, 0, 1));
     }
 }

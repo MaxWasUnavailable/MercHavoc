@@ -15,7 +15,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | " +
+        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | template <n> <id> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage = "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | only";
@@ -48,6 +48,10 @@ internal static class ContractCommand
                 return failed == 0 ? $"Objective '{args[1]}' has no target left to fail" : $"Failed {failed} target(s) of objective '{args[1]}'";
             case "objective":
                 return Objective(args);
+            case "template":
+                if (args.Count < 3 || !int.TryParse(args[1], out var slot))
+                    throw new CommandException("Usage: merc contract template <n> <template id>");
+                return $"{slot}: {Describe(OutfitContracts.Repost(slot, args[2]))}";
             case "time":
                 if (args.Count < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
                     throw new CommandException("Usage: merc contract time <seconds>");
@@ -134,6 +138,7 @@ internal static class ContractCommand
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
                $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +
+               $"force {c.Force?.Id ?? "none"} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | " +
                $"briefing: {c.Briefing ?? "none"}";
     }
 

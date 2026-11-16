@@ -21,7 +21,12 @@ public class ContractsDocumentTests
                 new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40))
             ]
         };
-        var book = new ContractBook(-5, [ContractFixtures.Contract() with { Id = "c-2", Briefing = "Hit the gate." }], accepted,
+        var board = ContractFixtures.Contract() with
+        {
+            Id = "c-2", Briefing = "Hit the gate.", MaxSquadmates = 1,
+            Objectives = [new ContractObjective("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad"))]
+        };
+        var book = new ContractBook(-5, [board], accepted,
             new Dictionary<string, int> { ["militia"] = 4 },
             [
                 new ContractRecord("c-0", "Town sweep", "militia", "Planetary Militia", ContractEnding.UnitLost, 0, -2, 2, new CalendarDate(3)),

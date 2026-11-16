@@ -122,4 +122,17 @@ public class ContractForceTests
 
         content.Resolve(definition, 5, ["Obj_SAM"], new SeededRandom(1)).Should().BeNull();
     }
+
+    [Test]
+    public void UnfieldedObjectives_AreDestroyObjectivesTheForceFieldsNothingFor()
+    {
+        var mark = new ContractObjective("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad"));
+        var targets = new ContractObjective("sweep", "Destroy the patrol", false, ObjectiveSpec.Destroy());
+        var contract = ContractFixtures.Contract() with { Objectives = [mark, targets] };
+        var tagged = ForceFixtures.Force() with { Start = [ForceFixtures.Spawn() with { Target = true, Tag = "target-squad" }] };
+
+        contract.UnfieldedObjectives().Should().Equal(mark, targets);
+        (contract with { Force = ForceFixtures.Force() }).UnfieldedObjectives().Should().Equal(mark, targets);
+        (contract with { Force = tagged }).UnfieldedObjectives().Should().BeEmpty();
+    }
 }
