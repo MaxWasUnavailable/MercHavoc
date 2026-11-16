@@ -7,18 +7,15 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The main game menu's IMGUI overlay, drawn on a hidden persistent GameObject. In vanilla play it adds a "Title
-///     screen" button; a failed press shows in a line under it. In merc mode, an outfit that has ended gets a window over
-///     the menu's tabs, which stay drawn but take no input, showing how it ended, its latest ledger entries and only the
-///     way back to the title screen.
+///     The main game menu's IMGUI overlay, drawn on a hidden persistent GameObject: an outfit that has ended gets a
+///     window over the menu's tabs, which stay drawn but take no input, showing how it ended, its latest ledger entries
+///     and only the way back to the title screen; a failure of that way shows in the window.
 /// </summary>
 internal sealed class MenuOverlay : MonoBehaviour
 {
-    private static readonly Rect TitleButtonArea = new(1140, 22, 250, 56);
     private const float WindowWidth = 1040f;
     private const float WindowHeight = 760f;
     private const int EndedLedgerEntries = 10;
-    private const float FailureWidth = 600f;
 
     private readonly UguiInputBlock _inputBlock = new();
     private ILogger _logger = null!;
@@ -60,29 +57,12 @@ internal sealed class MenuOverlay : MonoBehaviour
             return;
         }
 
-        var (style, screenWidth) = MenuStyle.Begin();
-        var company = MenuCompany;
-        if (company is { HasEnded: true })
-            DrawEnded(style, screenWidth, company);
-        else if (!MercMode.State.IsActive)
-        {
-            GUILayout.BeginArea(TitleButtonArea);
-            if (MenuButton.Draw("Title screen", style.Button, GUILayout.ExpandHeight(true)))
-                _pending = SessionFlow.ReturnToTitle;
-            GUILayout.EndArea();
-            DrawFailure(style, TitleButtonArea.xMax, TitleButtonArea.yMax);
-        }
-
-        RunPending();
-    }
-
-    // The failed action's message right-aligned under the button ending at right, bottom.
-    private void DrawFailure(MenuStyle style, float right, float bottom)
-    {
-        if (_failure == null)
+        if (MenuCompany is not { HasEnded: true } company)
             return;
-        var content = new GUIContent(_failure);
-        GUI.Label(new Rect(right - FailureWidth, bottom + 4, FailureWidth, style.Error.CalcHeight(content, FailureWidth)), content, style.Error);
+
+        var (style, screenWidth) = MenuStyle.Begin();
+        DrawEnded(style, screenWidth, company);
+        RunPending();
     }
 
     private void DrawEnded(MenuStyle style, float screenWidth, Company company)

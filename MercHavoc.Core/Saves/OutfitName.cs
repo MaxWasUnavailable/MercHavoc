@@ -7,7 +7,7 @@ namespace MercHavoc.Core.Saves;
 /// </summary>
 public sealed record OutfitName
 {
-    /// <summary>The longest name the slot picker shows in full.</summary>
+    /// <summary>The longest name the title screen's outfit list shows in full.</summary>
     public const int MaxLength = 40;
 
     private static readonly Regex Whitespace = new(@"\s+");

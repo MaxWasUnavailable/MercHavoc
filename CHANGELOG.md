@@ -28,10 +28,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The mission HUD in merc mode docks to the screen edges without panels: a squad strip at the bottom left shows the player's unit and each squadmate on its chassis drawing, turned to face up and tinted live by the state of each section and the hull (the schematic doll for a drawing that can't be tinted), with the player's hull and section percentages, each lancemate's order, hull and armor, the "All" toggle and the order buttons; pressing a lancemate's card addresses orders to it. The contract line is a tab hanging from the top edge with the time left, amber under two minutes and flashing red under thirty seconds. Outside merc mode the Damage plugin shows the player's picture and readout in the bottom-left corner in place of the boxes.
+- MercHavoc is a total conversion: the title screen's Continue (the most recently played outfit), New Game (a starting scenario and the outfit's name) and Load Game (continue, retire or delete an outfit) are MercHavoc's, and the vanilla campaign can't be reached. Options and Exit stay the game's.
+- Without a loaded outfit the game has no save folder: any read, write or delete of its save is refused and logged, so the vanilla save is never used.
+- `merc continue` without a slot continues the most recently played outfit.
 - In every contract, the enemy units the map places itself (active at load, or in the contract mission's own objects) are removed as the mission loads, before anything spawns, so units of another faction than the contract's target appear only as objective targets; the targets of the contract's objectives stay, with a warning in the log for each one of another faction. `merc-mission enemies` lists the enemy units alive with their position as force, objective target, left or from a map spawner.
 - The merc-mode status bar is part of the game menu's header, in the game's font, beside the tab toggles: the outfit, the date, the funds, the next upkeep with a countdown and the next job when it comes first, each a value over a caption. The funds are green when they cover the next two upkeeps, orange when they cover only the next and red when they don't (the upkeep turns red with them), and a countdown of three days or less is orange. The fields shrink or drop the job and outfit name rather than run into the toggles. `dump-state` shows `status-bar` with each field's value, caption and tones.
-- Merc mode has no "Title screen" button in the game menu: the game's escape menu leads back to the title screen. The ended-outfit window keeps its own.
+- Merc mode has no "Title screen" button in the game menu: the escape menu in the base shows "Exit to Title", which saves the outfit and returns to the title screen, and its Quit Game saves the outfit before the game closes. The ended-outfit window keeps its own "Title screen" button.
 - A destroy objective fails, with an error and the count it had, when the contract's force stops being fielded after an error, as a protect objective until cleared does; a required one fails the mission.
+
+### Removed
+
+- The title screen's separate "Mercenaries" entry and its outfit picker, the vanilla game menu's "Title screen" button, the `merc picker` debug command and the `[Development] ForceMercModeSlot` config entry.
 
 ## [0.2.0] - 2026-11-16
 

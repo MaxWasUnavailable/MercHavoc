@@ -14,7 +14,7 @@ public class OutfitNameTests
 
     [TestCase(null)]
     [TestCase("   ")]
-    [TestCase("A name that is far too long to fit in the slot picker list")]
+    [TestCase("A name that is far too long to fit in the outfit list")]
     public void TryParse_RejectsEmptyOrOverlongNames(string? value)
     {
         OutfitName.TryParse(value, out var name).Should().BeFalse();

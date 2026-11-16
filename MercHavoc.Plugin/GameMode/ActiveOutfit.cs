@@ -69,7 +69,7 @@ internal static class ActiveOutfit
         MarkPlayed(_slot);
     }
 
-    /// <summary>Records the slot as played now; a failure is only logged, as it affects no more than the picker's order.</summary>
+    /// <summary>Records the slot as played now; a failure is only logged, as it affects no more than the order of the outfits on the title screen.</summary>
     internal static void MarkPlayed(Slot slot)
     {
         try

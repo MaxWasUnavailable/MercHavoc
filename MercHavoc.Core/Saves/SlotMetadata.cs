@@ -3,7 +3,7 @@ using System;
 namespace MercHavoc.Core.Saves;
 
 /// <summary>
-///     The slot picker's view of an outfit slot, stored as <c>slot.json</c> in the slot's folder.
+///     The title screen's view of an outfit slot, stored as <c>slot.json</c> in the slot's folder.
 /// </summary>
 public sealed class SlotMetadata
 {

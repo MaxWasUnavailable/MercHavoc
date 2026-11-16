@@ -7,10 +7,11 @@ using Application = UnityEngine.Application;
 namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
-///     The merc-mode switch that patches and features query. Merc mode can only be entered while the save root
-///     redirect is applied, so a merc-mode session never writes the vanilla save. The redirect belongs to the
-///     <see cref="FeatureName" /> feature: if the self-check disables it, the redirect is not applied and
-///     <see cref="TryEnter" /> refuses. The save root only changes while no data manager is active, so a manager
+///     Whether an outfit's slot is loaded, which patches and features query. Merc mode is active for the whole of an
+///     outfit's session, in the menus and missions; between sessions (the title screen) no slot is active and the game
+///     has no save root at all. Merc mode can only be entered while the save root redirect is applied, so the game never
+///     writes the vanilla save. The redirect belongs to the <see cref="FeatureName" /> feature: if the self-check
+///     disables it, the redirect is not applied and <see cref="TryEnter" /> refuses. The save root only changes while no data manager is active, so a manager
 ///     never writes documents it loaded from one root into another.
 /// </summary>
 [Feature(FeatureName)]
@@ -33,7 +34,7 @@ public static class MercMode
         _logger = logger;
         _saveRedirectApplied = saveRedirectApplied;
         DebugState.Register("merc-mode", () => State.IsActive ? $"slot {State.Slot}" : "off");
-        DebugState.Register("save-root", () => State.SaveRoot ?? "vanilla");
+        DebugState.Register("save-root", () => State.SaveRoot ?? "none");
         DebugState.Register("data-managers", () => DataManagers.AnyActive ? "loaded" : "none");
         if (!saveRedirectApplied)
             logger.Error("Save root redirect is not applied; merc mode is unavailable");
@@ -59,7 +60,7 @@ public static class MercMode
 
         if (DataManagers.AnyActive)
         {
-            _logger?.Error($"Cannot enter merc mode for slot '{slot}': game data is loaded from {State.SaveRoot ?? "the vanilla save"}");
+            _logger?.Error($"Cannot enter merc mode for slot '{slot}': game data is loaded from {State.SaveRoot ?? "no save root"}");
             return false;
         }
 
@@ -68,7 +69,7 @@ public static class MercMode
         return true;
     }
 
-    /// <summary>Leaves merc mode, restoring the vanilla save root; returns false if that isn't possible.</summary>
+    /// <summary>Leaves merc mode, leaving the game without a save root; returns false if that isn't possible.</summary>
     public static bool TryExit()
     {
         if (!State.IsActive)
@@ -80,7 +81,7 @@ public static class MercMode
             return false;
         }
 
-        _logger?.Info($"Merc mode off (was slot '{State.Slot}'); save root is vanilla again");
+        _logger?.Info($"Merc mode off (was slot '{State.Slot}'); the game has no save root");
         State.Exit();
         return true;
     }

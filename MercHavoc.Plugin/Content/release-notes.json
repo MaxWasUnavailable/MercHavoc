@@ -7,6 +7,7 @@
       "version": "0.3.0",
       "date": "unreleased",
       "highlights": [
+        "MercHavoc takes over the title screen: Continue picks up your last outfit, New Game founds a new one and Load Game lists them all.",
         "Contracts can ask for more than the mission's own objectives: hold out with a countdown on your HUD, or reach a point marked on your map.",
         "Contracts field only the enemies they are about: the units a map places itself are gone when the mission starts. The targets of your objectives are still there.",
         "Assassination contracts send you after a marked enemy unit, and some contracts only let a small squad come along.",

@@ -9,7 +9,7 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI.Branding;
 
 /// <summary>
-///     Marks the menus of the modded game, in vanilla play and merc mode alike: the menu window title reads
+///     Marks the menus of the modded game, the title screen and the main game menu alike: the menu window title reads
 ///     "MercHavoc.exe" with a red "Merc", a burning "Merc" is stamped over the title logo's "MECH", and the mod's version
 ///     is shown under the game's wherever the game shows its own; clicking it opens the release notes
 ///     (<see cref="ReleaseNotesWindow" />). Purely cosmetic: each element is applied on its own,

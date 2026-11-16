@@ -24,8 +24,8 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 ///     the book would settle (<see cref="ContractBook.Preview" />) and the units' fates the debrief would resolve
 ///     (<see cref="Debriefing.Preview" />), by the same rules. The banner names the contract's outcome, the replay button
 ///     is hidden so "Return to Base" is the one way out, and the HUD over the screen (the game's mission HUD, the paper
-///     doll, and the squad panel, which hides once the lancemates stand down) is hidden. Without a contract running, in
-///     vanilla play or merc mode, the screen stays the game's.
+///     doll, and the squad panel, which hides once the lancemates stand down) is hidden. Without a contract running the
+///     screen stays the game's.
 /// </summary>
 /// <remarks>
 ///     The widgets come from the templates the main game menu resolved (<see cref="NativeTemplates" />); without them,

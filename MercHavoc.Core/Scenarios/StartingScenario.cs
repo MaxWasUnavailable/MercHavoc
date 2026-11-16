@@ -9,7 +9,7 @@ namespace MercHavoc.Core.Scenarios;
 /// <summary>How a new outfit begins: its funds in Scrip, its starter units and the gear it has in stock.</summary>
 /// <param name="Id">Stable identifier, recorded in the slot of an outfit founded with it.</param>
 /// <param name="Name">Display name.</param>
-/// <param name="Blurb">One or two sentences for the slot picker.</param>
+/// <param name="Blurb">One or two sentences for the New Game window.</param>
 /// <param name="StartingFunds">Scrip the outfit starts with.</param>
 /// <param name="Units">Starter units; the first is the one the outfit fields first.</param>
 /// <param name="Gear">Items in stock beyond what the units carry.</param>

@@ -10,32 +10,6 @@ using Newtonsoft.Json;
 
 namespace MercHavoc.Plugin.GameMode;
 
-/// <summary>An outfit slot as listed by the slot picker, with its company as read when it was listed.</summary>
-internal sealed class Slot(SlotId id, SlotMetadata metadata, CompanyRead company)
-{
-    public SlotId Id { get; } = id;
-
-    public SlotMetadata Metadata { get; } = metadata;
-
-    public CompanyRead Company { get; } = company;
-
-    /// <summary>True if the outfit's company was read and the outfit hasn't ended.</summary>
-    public bool CanContinue => Company.Company is { HasEnded: false };
-
-    /// <summary>One line for the player on where the outfit stands, or why it can't be continued.</summary>
-    public string Status => Company switch
-    {
-        { Company: { End: { } end } } => Describe(end),
-        { Company: { } company } => $"{Formats.Date(company.Date)} | {Formats.Scrip(company.Funds)}",
-        { Failure: CompanyReadFailure.Missing } => "No company record",
-        { Failure: CompanyReadFailure.UnsupportedVersion } => "Saved by a newer version of MercHavoc",
-        _ => "Damaged company record"
-    };
-
-    /// <summary>How an outfit ended, for the player.</summary>
-    public static string Describe(OutfitEnd end) => $"{(end.Reason == OutfitEndReason.Bankrupt ? "Bankrupt" : "Retired")} on {Formats.Date(end.Date)}";
-}
-
 /// <summary>
 ///     Outfit slots on disk: one folder per slot under <c>Saves/MercHavoc</c>, each with a <c>slot.json</c>
 ///     metadata document and the outfit's <see cref="CompanyDocument.FileName" /> next to the game's own documents.

@@ -15,11 +15,12 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
-///     Moves between the title screen and an outfit or vanilla session. A session starts from the title screen through
-///     the game's own Continue loader, which shows the loading scene before the scene that creates the data managers.
-///     Merc mode is entered once that load is under way, before any manager exists, and the load is turned back to the
-///     title if it can't be. Returning to the title tears the managers down and leaves merc mode, so the next session
-///     loads them afresh.
+///     Moves between the title screen and an outfit's session. A session starts from the title screen through the
+///     game's own Continue loader, which shows the loading scene before the scene that creates the data managers. Merc
+///     mode is entered for the outfit's slot once that load is under way, before any manager exists, and the load is
+///     turned back to the title if it can't be. The session ends when the title screen loads, however it was left
+///     (Exit to Title, the ended-outfit window or <c>merc title</c>, all through <see cref="ReturnToTitle" />): the outfit is saved, the managers are torn down and merc
+///     mode is left, so the next session loads them afresh from its own slot.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 [Feature(MercMode.FeatureName)]
@@ -32,7 +33,7 @@ internal static class SessionFlow
 
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
-    private static GameObject? _openingManagersToKeep;
+    private static GameObject? _openingManagers;
     private static Slot? _pendingSlot;
     private static Company? _pendingCompany;
 
@@ -45,7 +46,12 @@ internal static class SessionFlow
         _logger = logger;
         _store = store;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        Application.quitting += OnQuitting;
+        RememberOpeningManagers();
     }
+
+    /// <summary>Raised after an outfit is retired or deleted.</summary>
+    public static event Action? SlotsChanged;
 
     public static IReadOnlyList<Slot> Slots() => _store.List();
 
@@ -97,6 +103,14 @@ internal static class SessionFlow
         _logger.Info($"Loading outfit '{slot.Metadata.Name}'");
     }
 
+    /// <summary>Continues the most recently played outfit that can be continued and returns its slot.</summary>
+    public static Slot ContinueLatest()
+    {
+        var slot = Slot.ToContinue(_store.List()) ?? throw new InvalidOperationException("There is no outfit to continue.");
+        Continue(slot.Id);
+        return slot;
+    }
+
     /// <summary>Retires an outfit: it stays listed but can't be continued.</summary>
     public static void Retire(SlotId slotId)
     {
@@ -109,6 +123,7 @@ internal static class SessionFlow
         company.Retire();
         _store.WriteCompany(slot.Id, company);
         _logger.Info($"Retired outfit '{slot.Metadata.Name}' on {company.Date} with {company.Funds} Scrip");
+        SlotsChanged?.Invoke();
     }
 
     /// <summary>Deletes an outfit slot. The active slot can't be deleted.</summary>
@@ -124,39 +139,21 @@ internal static class SessionFlow
             throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
 
         _logger.Info($"Deleted outfit slot '{slotId}'");
+        SlotsChanged?.Invoke();
     }
 
-    /// <summary>
-    ///     Refits the outfit's selected unit with what is fitted, saves the session's documents and the outfit's company
-    ///     (merc mode only; vanilla saves on its own schedule),
-    ///     tears down the data managers, leaves merc mode, forgets the native menu templates and loads the title screen.
-    /// </summary>
+    /// <summary>Loads the title screen from the main game menu, which ends the outfit's session.</summary>
     public static void ReturnToTitle()
     {
         if (!InHub)
             throw new InvalidOperationException("Returning to the title screen is only possible from the main game menu.");
 
-        if (MercMode.State.IsActive)
-        {
-            UnitBay.CommitSafely();
-            DataManagers.SaveDocuments();
-            ActiveOutfit.Save();
-        }
-
-        LeaveToTitle();
+        LoadTitle();
     }
 
-    private static void LeaveToTitle()
+    private static void LoadTitle()
     {
-        var roots = DataManagers.TearDown();
-        if (!MercMode.TryExit())
-            throw new InvalidOperationException("Merc mode could not be left; see the log.");
-
-        ActiveOutfit.Stop();
-        NativeTemplates.Clear();
-        var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
-        _openingManagersToKeep = sceneLoadManager != null ? sceneLoadManager.transform.root.gameObject : null;
-        _logger.Info($"Returning to the title screen; tore down {roots} data manager root(s)");
+        _logger.Info("Returning to the title screen");
         SceneManager.LoadScene(TitleScene);
     }
 
@@ -209,6 +206,7 @@ internal static class SessionFlow
             _pendingSlot = null;
             _pendingCompany = null;
             RemoveDuplicateOpeningManagers();
+            EndSession();
         }
         else if (_pendingSlot != null)
         {
@@ -218,8 +216,7 @@ internal static class SessionFlow
 
     // Runs when the first scene of a Continue load has loaded. In the vanilla flow that is the loading scene, so no
     // data manager exists yet and all of them will load from the slot. If merc mode can't be entered, the managers must
-    // not load from the vanilla save on the outfit's behalf: the pending scene switch is cancelled and the game returns
-    // to the title.
+    // not load at all: the pending scene switch is cancelled and the game returns to the title.
     private static void EnterPendingSlot()
     {
         var slot = _pendingSlot!;
@@ -233,7 +230,7 @@ internal static class SessionFlow
             var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
             if (sceneLoadManager != null)
                 sceneLoadManager.CancelInvoke();
-            LeaveToTitle();
+            LoadTitle();
             return;
         }
 
@@ -241,17 +238,66 @@ internal static class SessionFlow
         ActiveOutfit.MarkPlayed(slot);
     }
 
-    // The title scene creates the game's persistent opening managers (scene loading, Steam, settings). The game never
-    // reloads it, so after a return to the title the fresh copies are disabled before they start and the originals
-    // stay in charge.
-    private static void RemoveDuplicateOpeningManagers()
+    // Ends the outfit's session as the title screen loads, before its buttons are set up: saves the session while the
+    // managers and the slot root are still there, then tears the managers down and leaves merc mode, so the next
+    // session can start even when the save failed.
+    private static void EndSession()
     {
-        if (_openingManagersToKeep == null)
+        SaveSession();
+        var roots = DataManagers.TearDown();
+        if (!MercMode.TryExit())
+            _logger.Error("Merc mode could not be left; no outfit can be started until the game is restarted");
+        ActiveOutfit.Stop();
+        NativeTemplates.Clear();
+        if (roots > 0)
+            _logger.Info($"Left the outfit's session; tore down {roots} data manager root(s)");
+    }
+
+    // Quitting the game from the main game menu (the escape menu's Quit Game, or closing the window) saves the session
+    // as leaving it does. A mission's progress isn't saved on quitting: its contract settles only when it ends.
+    private static void OnQuitting()
+    {
+        if (InHub)
+            SaveSession();
+    }
+
+    // Commits the selected unit's fit and saves the session's documents and the company into the slot. Nothing is saved
+    // without an active slot, as there is no save root; a failure is logged, never thrown.
+    private static void SaveSession()
+    {
+        if (!MercMode.State.IsActive)
             return;
 
+        try
+        {
+            UnitBay.CommitSafely();
+            DataManagers.SaveDocuments();
+            ActiveOutfit.Save();
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Could not save outfit '{ActiveOutfit.Name}'", e);
+        }
+    }
+
+    // The title scene creates the game's persistent opening managers (scene loading, Steam, settings) on a
+    // DontDestroyOnLoad root without checking for an existing one. The first root stays in charge; the copies a later
+    // title load creates are disabled before they start.
+    private static void RememberOpeningManagers()
+    {
+        if (_openingManagers != null)
+            return;
+        var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
+        if (sceneLoadManager != null)
+            _openingManagers = sceneLoadManager.transform.root.gameObject;
+    }
+
+    private static void RemoveDuplicateOpeningManagers()
+    {
+        RememberOpeningManagers();
         var duplicates = Object.FindObjectsByType<SceneLoadManager>(FindObjectsSortMode.None)
             .Select(manager => manager.transform.root.gameObject)
-            .Where(root => root != _openingManagersToKeep)
+            .Where(root => root != _openingManagers)
             .Distinct()
             .ToList();
         foreach (var root in duplicates)
@@ -260,7 +306,7 @@ internal static class SessionFlow
             Object.Destroy(root);
         }
 
-        _openingManagersToKeep = null;
-        _logger.Info($"Title screen reloaded; removed {duplicates.Count} duplicate opening manager root(s)");
+        if (duplicates.Count > 0)
+            _logger.Info($"Title screen reloaded; removed {duplicates.Count} duplicate opening manager root(s)");
     }
 }

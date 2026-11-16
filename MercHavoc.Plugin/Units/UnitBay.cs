@@ -8,6 +8,7 @@ using MercHavoc.Common.Items;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;

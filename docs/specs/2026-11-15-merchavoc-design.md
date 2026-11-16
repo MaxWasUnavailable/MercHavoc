@@ -6,7 +6,7 @@ This spec is the picture of what MercHavoc is, how it is built, and what the fir
 
 ## 1. Vision and setting
 
-MercHavoc adds a separate game mode to MechHavoc in which the player runs an independent mercenary outfit on the game's planet. The outfit is not part of the Planetary Militia, the player's side in the vanilla game. It takes contracts from whoever pays:
+MercHavoc is a total conversion of MechHavoc (D41) in which the player runs an independent mercenary outfit on the game's planet. The outfit is not part of the Planetary Militia, the player's side in the vanilla game. It takes contracts from whoever pays:
 
 | Employer | Role |
 |---|---|
@@ -19,7 +19,7 @@ MercHavoc adds a separate game mode to MechHavoc in which the player runs an ind
 
 The outfit's mobile base is a custom eight-legged walker, far larger than any fieldable chassis, with a launch platform that catapults units into the area of operations. The walker grows with the outfit: upgrades add storage, more and better catapults, better engineering bays and better intel.
 
-The vanilla campaign, research tree and the four vanilla resources don't exist in this mode, the vanilla save is never touched, and merc-mode play doesn't count toward vanilla Steam stats or achievements. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
+The vanilla campaign can't be reached with the mod installed, the research tree and the four vanilla resources don't exist, the vanilla save is never touched, and merc-mode play doesn't count toward vanilla Steam stats or achievements. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
 
 ## 2. Gameplay
 
@@ -45,7 +45,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 ### MVP (first playable version)
 | Area | Contents |
 |---|---|
-| Merc mode | Separate main-menu entry with a slot picker (new / continue / delete); returning to the menu restores vanilla. Multiple company slots on their own save root. |
+| Merc mode | The title screen's Continue, New Game and Load Game (continue / retire / delete) are MercHavoc's; the vanilla campaign is unreachable. Multiple company slots on their own save root. |
 | Company | Funds, ledger, calendar (travel, missions, repairs and refits take days), monthly upkeep, bankruptcy. Data-defined starting scenarios, starting with a down-on-their-luck band (one shabby small mech and a scout vehicle). |
 | Contracts | Generated contracts on vanilla maps; 2–3 objective types the game supports; time limits and failure conditions; difficulty-scaled enemy mix and pay. Employers from the main and opposing factions with flat standing. |
 | Units | Owned instances with own loadout and damage; counted stock; refit in the vanilla builder, filtered by stock, taking days. |
@@ -94,7 +94,7 @@ Libraries don't depend on each other except through Common; e.g. Damage and Alli
 ### Key technical approaches
 | Concern | Approach | Details |
 |---|---|---|
-| Save isolation | Prefix `DocumentSerializer.GetPath()` to a per-slot root while merc mode is active | [01](../plan/01-merc-mode-company-saves.md) |
+| Save isolation | Prefix `DocumentSerializer.GetPath()` to the loaded outfit's slot root; refused without one | [01](../plan/01-merc-mode-company-saves.md) |
 | Vanilla progression off | Everything known, unlock gating bypassed, resource rewards suppressed, research/resource UI hidden | [01](../plan/01-merc-mode-company-saves.md) |
 | Unit instances | Swap an instance's loadout in and out of the single global `PlayerLoadoutData`; diff stock around builder sessions | [02](../plan/02-ownership-and-inventory.md) |
 | Section damage | Attach the game's own `UnitComponent`/`CoreComponent` system to player vehicles at spawn | [03](../plan/03-component-damage.md) |
@@ -107,7 +107,7 @@ Libraries don't depend on each other except through Common; e.g. Damage and Alli
 - Content as data files: section definitions per chassis, loot tables, price table, contract templates, employers and factions, starting scenarios. Balance changes don't need a rebuild.
 
 ### Errors and game updates
-Every patch class applies in isolation and every feature declares the game members it needs; the startup self-check disables a feature whose requirements are missing and reports it. Patches catch their own exceptions and fall back to vanilla behaviour. After a game update: re-decompile and diff, read the self-check report, run the scripted smoke test, record the supported build.
+Every patch class applies in isolation and every feature declares the game members it needs; the startup self-check disables a feature whose requirements are missing and reports it. Patches catch their own exceptions and fall back to vanilla behaviour, except where that would touch the vanilla save: those fail closed. After a game update: re-decompile and diff, read the self-check report, run the scripted smoke test, record the supported build.
 
 ### Verification
 Domain logic: lean unit tests on primary success and failure paths. In-game: checks drive the game through the DevTools command channel (dumps, scene jumps, mission finish/fail, damage, time advance) and checks logs and screenshots. Feel and balance: maintainer playtests.

@@ -1,13 +1,13 @@
 # MercHavoc
 
-A mercenary-company game mode for MechHavoc, built as a BepInEx 5 mod.
+A mercenary-company total conversion for MechHavoc, built as a BepInEx 5 mod.
 
 Run a company of mech pilots: take contracts, keep your units patched up between missions, lose them for good when they're totaled, rebuild from salvage and trade on regional markets.
 
 > **Status:** early development, not playable yet. See [docs/plan](docs/plan/index.html) for the roadmap.
 
 ## Features (planned)
-- Separate game mode with multiple company save slots. Your regular MechHavoc save is never touched.
+- Replaces the campaign: the title screen's Continue, New Game and Load Game run your mercenary outfits, in multiple save slots. The vanilla campaign isn't reachable while the mod is installed, and your regular MechHavoc save is never touched.
 - Procedurally generated contracts across the strategic map's regions.
 - Owned units with per-section damage, repair time and costs.
 - Permadeath for totaled units, recovery from salvage pieces.

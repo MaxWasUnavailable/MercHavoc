@@ -10,7 +10,7 @@ using MercHavoc.Plugin.UI;
 
 namespace MercHavoc.Plugin.Commands;
 
-/// <summary>Drives the merc-mode entry flow the way the menus do.</summary>
+/// <summary>Drives the outfits and the active outfit the way the menus do.</summary>
 internal sealed class MercCommand : ICommand
 {
     public string Name => "merc";
@@ -18,18 +18,18 @@ internal sealed class MercCommand : ICommand
     private const int RecentLedgerEntries = 10;
 
     public string Usage =>
-        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | title | picker [open|close] | {TabCommand.Usage} | {ContractCommand.Usage}";
+        "slots | scenarios | new <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
+        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
-        "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
+        "Lists, founds (with the default starting scenario), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
         "lists, adds or removes the lancemates its squad fields beside the selected unit, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
-        "returns to the title screen, shows the slot picker, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
+        "returns to the title screen, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
         "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
         "the game mode adds, and describes the game's missions for authoring templates.";
@@ -53,6 +53,8 @@ internal sealed class MercCommand : ICommand
                 case "new":
                     var founded = SessionFlow.NewOutfit(string.Join(" ", args.Skip(1)));
                     return $"Founded outfit '{founded.Metadata.Name}' (slot {founded.Id}); loading";
+                case "continue" when args.Count == 1:
+                    return $"Continuing slot {SessionFlow.ContinueLatest().Id}; loading";
                 case "continue":
                     var continued = SlotArgument(args);
                     SessionFlow.Continue(continued);
@@ -86,8 +88,6 @@ internal sealed class MercCommand : ICommand
                 case "title":
                     SessionFlow.ReturnToTitle();
                     return "Returning to the title screen";
-                case "picker":
-                    return Picker(args.Count > 1 ? args[1] : "open");
                 case "tab":
                     return TabCommand.Execute(args);
                 case "contract":
@@ -153,20 +153,5 @@ internal sealed class MercCommand : ICommand
         if (StartingScenarios.LoadProblem != null)
             lines.Insert(0, StartingScenarios.LoadProblem);
         return lines.Count == 0 ? "No starting scenarios" : string.Join("\n", lines);
-    }
-
-    private static string Picker(string action)
-    {
-        var menu = MercModeMenu.Instance;
-        if (menu == null)
-            throw new CommandException("The merc-mode menu isn't running");
-
-        if (action == "close")
-        {
-            menu.ClosePicker();
-            return "Picker closed";
-        }
-
-        return menu.ClickEntry() ? "Clicked the title screen entry" : throw new CommandException("The title screen entry isn't there");
     }
 }

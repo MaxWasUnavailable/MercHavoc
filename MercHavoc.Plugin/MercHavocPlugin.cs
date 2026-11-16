@@ -45,10 +45,6 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         Log = new BepInExLoggerAdapter(Logger);
         Log.Info($"Loading {MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}");
 
-        var forcedSlot = Config.Bind("Development", "ForceMercModeSlot", "",
-            "Development aid: a slot id (letters, digits, '-' and '_') to start the game in merc mode for that slot. " +
-            "Empty starts in vanilla mode.").Value;
-
         var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, Log);
         CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
@@ -84,7 +80,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         MissionEndScreen.Initialize(Log);
         MissionAbandon.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
-        MercModeMenu.Create(Log);
+        TitleMenu.Create(Log);
         Notices.Initialize();
         MenuOverlay.Create(Log);
         TabPages.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
@@ -100,8 +96,5 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
             Log.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");
         else
             Log.Error($"{MyPluginInfo.PLUGIN_NAME} loaded with {failures} patching failure(s); affected features are unavailable");
-
-        if (forcedSlot != "")
-            MercMode.TryEnter(forcedSlot);
     }
 }

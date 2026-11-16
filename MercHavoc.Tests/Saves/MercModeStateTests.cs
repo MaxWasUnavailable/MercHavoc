@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using FluentAssertions;
 using MercHavoc.Core.Saves;
@@ -31,6 +32,23 @@ public class MercModeStateTests
         state.IsActive.Should().BeFalse();
         state.Slot.Should().BeNull();
         state.SaveRoot.Should().BeNull();
+    }
+
+    [Test]
+    public void RequireSaveRoot_IsTheActiveSlotsRoot()
+    {
+        var state = new MercModeState();
+        state.Enter(Slot("slot-1"), PersistentDataPath);
+
+        state.RequireSaveRoot().Should().Be(state.SaveRoot);
+    }
+
+    [Test]
+    public void RequireSaveRoot_WithoutAnActiveSlot_Refuses()
+    {
+        var require = () => new MercModeState().RequireSaveRoot();
+
+        require.Should().Throw<InvalidOperationException>();
     }
 
     private static SlotId Slot(string value)

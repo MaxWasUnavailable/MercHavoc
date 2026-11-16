@@ -21,9 +21,9 @@ On `main`, in merc mode, through `tools/game.ps1` (it deploys the build, DevTool
    $before = Get-Save1Hashes
    ```
 2. `just game-start release`.
-3. From the title screen's Mercenaries entry, found an outfit, buy a unit on the Hub's Market and fit it in the Unit Bay.
+3. From the title screen's New Game, found an outfit, buy a unit on the Hub's Market and fit it in the Unit Bay.
 4. Accept a contract on the Strategic Map and run it to the after-action report; confirm the report.
-5. Return to the title screen through the game menu's Title screen button (the outfit is saved after every completed action) and continue the outfit from the Mercenaries entry: the date, Scrip, units and fits are as they were.
+5. Return to the title screen through the escape menu's Exit to Title in the game menu and continue the outfit with the title screen's Continue: the date, Scrip, units and fits are as they were.
 6. `just game-stop release`; `Compare-Object $before (Get-Save1Hashes)` prints nothing.
 7. In `<game>\BepInEx\LogOutput.log`: no errors from a MercHavoc source, and each `Self-check on game build ...` line (Allies, Damage, the game mode, DevTools) ends in `0 missing`.
 

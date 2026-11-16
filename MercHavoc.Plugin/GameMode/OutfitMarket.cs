@@ -6,6 +6,7 @@ using ManagerData;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.Scenarios;
