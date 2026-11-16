@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
@@ -22,7 +23,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         objective group from <see cref="MissionHandler._objGroupIndex" /> (the contract's own groups, which
 ///         <see cref="MissionOverride" /> wrote onto the mission), the extraction open while
 ///         <see cref="MissionHandler._exitObject" /> is active (also while a group's temporary extraction runs), the
-///         player's unit (<see cref="PlayerHealthHandler" />) and its <see cref="HealthHandler" />, every living enemy
+///         player's unit (<see cref="PlayerUnit" />) and its <see cref="HealthHandler" />, every living enemy
 ///         unit (<see cref="EnemyUnits" />), the force's units and the deployed lancemates. Triggers on
 ///         an objective group the contract doesn't have are dropped with a warning. Each reinforcement due fields its
 ///         copies like <see cref="Spawn" /> and shows its notice (<see cref="HudNotices" />).
@@ -121,10 +122,11 @@ internal sealed partial class ForceDirector
         private MissionSnapshot Snapshot()
         {
             var handler = ContractRun.Handler();
-            var player = Player();
+            var player = PlayerUnit.Position();
             var exit = handler == null ? null : handler._exitObject;
             var open = exit != null && exit.activeInHierarchy;
-            var health = player == null ? null : player.GetComponent<HealthHandler>();
+            var bridge = Object.FindAnyObjectByType<PlayerHealthHandler>();
+            var health = bridge == null ? null : bridge.GetComponent<HealthHandler>();
             var lancemates = SquadDeployment.Deployed.Select(d => d.Ally).ToList();
             return new MissionSnapshot
             {
@@ -132,7 +134,7 @@ internal sealed partial class ForceDirector
                 Objectives = Objectives(),
                 Group = handler != null && handler._active ? handler._objGroupIndex + 1 : 0,
                 ExtractionAvailable = open,
-                ExtractionDistance = open && player != null ? Vector2.Distance(player.position, exit!.transform.position) : null,
+                ExtractionDistance = open && player is { } position ? Vector2.Distance(position, exit!.transform.position) : null,
                 Enemies = EnemyUnits.Living().Count(),
                 ForceFielded = _fieldedUnits,
                 ForceDestroyed = _fieldedUnits - Units().Count,
@@ -162,9 +164,8 @@ internal sealed partial class ForceDirector
         private void CopySpawned(IReadOnlyList<GameObject> groups, Site site)
         {
             _fieldedUnits += groups.Sum(g => LivingCores(g).Count());
-            var player = Player();
-            if (player != null)
-                _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(groups[0].transform.position, player.position):0} units from the player's unit");
+            if (PlayerUnit.Position() is { } player)
+                _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(groups[0].transform.position, player):0} units from the player's unit");
             if (site.Area == null)
                 return;
             if (site.Area._marker != null)
@@ -195,10 +196,8 @@ internal sealed partial class ForceDirector
         // Sends the units of the hunting copies' living groups to points around the player's unit.
         private void Hunt()
         {
-            var player = Player();
-            if (player == null)
+            if (PlayerUnit.Position() is not { } target)
                 return;
-            Vector2 target = player.position;
             foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt))
             foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
             foreach (var unit in group.GetComponentsInChildren<Unit>().Where(u => u._unitPosition != null))
@@ -209,23 +208,23 @@ internal sealed partial class ForceDirector
         {
             if (_schedule == null)
                 return [];
-            var player = Player();
+            var player = PlayerUnit.Position();
             var exit = ContractRun.Handler() is { } handler && handler != null ? handler._exitObject : null;
             var extraction = exit == null || !exit.activeInHierarchy ? "closed"
-                : player == null ? "open"
-                : $"open at {(Vector2)(exit.transform.position - player.position):0} from the player's unit";
+                : player is not { } position ? "open"
+                : $"open at {(Vector2)exit.transform.position - position:0} from the player's unit";
             var lines = new List<string> { $"Reinforcements: armed {_schedule.Armed}, force units fielded {_fieldedUnits}, extraction {extraction}" };
             lines.AddRange(_schedule.Pending.Select(p => $"  reinforcement '{p.Reinforcement.Spawn.Lance}' spawns at {p.At:0}s"));
             lines.AddRange(_schedule.Waiting.Select(r => $"  reinforcement '{r.Spawn.Lance}' waits for {Describe(r.When)}"));
-            if (player != null)
+            if (player is { } unit)
                 lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>
-                    $"  #{c.Id} '{c.Spawn.Lance}' hunting: {Distance(c.Id, player.position):0} from the player's unit"));
+                    $"  #{c.Id} '{c.Spawn.Lance}' hunting: {Distance(c.Id, unit):0} from the player's unit"));
             return lines;
         }
 
         // The distance from the copy's nearest unit to the position. A unit moves as the object of its UnitPosition, below
         // the object carrying its Unit and CoreComponent.
-        private float Distance(int copy, Vector3 position) =>
+        private float Distance(int copy, Vector2 position) =>
             _groups[copy].Where(Alive).SelectMany(g => g.GetComponentsInChildren<Unit>()).Where(u => u._unitPosition != null)
                 .Select(u => Vector2.Distance(u._unitPosition.transform.position, position))
                 .DefaultIfEmpty(float.NaN).Min();

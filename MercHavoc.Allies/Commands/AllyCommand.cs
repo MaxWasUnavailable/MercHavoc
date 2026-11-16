@@ -7,6 +7,7 @@ using Combat;
 using HarmonyLib;
 using MercHavoc.Allies.Isolation;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Units;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -86,7 +87,7 @@ internal sealed class AllyCommand : ICommand
 
     private static string Spawn(string? vehicleName)
     {
-        var player = AlliedUnits.PlayerVehicle;
+        var player = PlayerUnit.Body();
         var playerLoadout = AlliedUnits.PlayerLoadout;
         if (player == null || playerLoadout == null)
             throw new CommandException("No player vehicle has spawned in this scene");
@@ -100,7 +101,7 @@ internal sealed class AllyCommand : ICommand
         }
 
         var before = string.Join(", ", PlayerEvents.Counts());
-        var unit = AlliedUnits.Spawn(loadout, AlliedUnits.FreeSpotNear(player.transform.position), player.transform,
+        var unit = AlliedUnits.Spawn(loadout, AlliedUnits.FreeSpotNear(player.position), player.transform,
             $"MercHavoc ally ({loadout.SelectedVehicleItem.ItemName})");
         return $"{unit.Describe()}\nlisteners before: {before}\nlisteners after:  {string.Join(", ", PlayerEvents.Counts())}";
     }
@@ -143,18 +144,16 @@ internal sealed class AllyCommand : ICommand
 
         if (args.Count < 4)
             throw new CommandException("Usage: ally teleport <index> (<dx> <dy> | trigger)");
-        var player = AlliedUnits.PlayerVehicle;
-        var origin = player == null ? unit.Position : (Vector2)player.transform.position;
+        var origin = PlayerUnit.Position() ?? unit.Position;
         unit.Teleport(AlliedUnits.FreeSpotNear(origin + new Vector2(Float(args[2]), Float(args[3]))));
         return unit.Describe();
     }
 
     private static string WarpPlayer(IReadOnlyList<string> args)
     {
-        var vehicle = AlliedUnits.PlayerVehicle;
-        if (vehicle == null)
+        var body = PlayerUnit.Body();
+        if (body == null)
             throw new CommandException("No player vehicle");
-        var body = vehicle.GetComponentInChildren<Rigidbody2D>();
 
         Vector2 destination;
         if (args.Count >= 2 && args[1] == "enemy")

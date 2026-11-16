@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.Squads;
@@ -83,9 +84,9 @@ internal sealed partial class ForceDirector
                 throw;
             }
 
-            var player = Player();
+            var player = PlayerUnit.Position();
             _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} drops by pod '{pods.Pod.name}' (size {size:0.#}) near {site.Name}" +
-                         (player == null ? "" : $", {Vector2.Distance(spot, player.position):0} units from the player's unit") +
+                         (player is { } position ? $", {Vector2.Distance(spot, position):0} units from the player's unit" : "") +
                          $"; out in {plan.InPodSeconds:0.0}s");
             return prefabs.Count;
         }
@@ -98,8 +99,7 @@ internal sealed partial class ForceDirector
             if (Anchor(at) is not { } anchor)
                 return point;
 
-            var player = Player();
-            var playerPosition = player == null ? new System.Numerics.Vector2(float.MaxValue, float.MaxValue) : ToVector(player.position);
+            var playerPosition = PlayerUnit.Position() is { } player ? ToVector(player) : new System.Numerics.Vector2(float.MaxValue, float.MaxValue);
             foreach (var spot in PodLanding.Candidates(ToVector(anchor), playerPosition, Random.value))
             {
                 var candidate = new Vector2(spot.X, spot.Y);

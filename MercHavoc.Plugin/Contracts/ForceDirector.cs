@@ -4,6 +4,7 @@ using System.Linq;
 using AI.Commanding;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using Units.ComponentSystem;
 using UnityEngine;
@@ -251,7 +252,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         public void TryStart()
         {
             _playingSince ??= Time.time;
-            if (Player() == null && Time.time - _playingSince < PlayerWait)
+            if (PlayerUnit.Position() == null && Time.time - _playingSince < PlayerWait)
                 return;
             if (Object.FindAnyObjectByType<AICommand>() == null)
             {
@@ -409,12 +410,6 @@ internal sealed partial class ForceDirector : MonoBehaviour
             : Targets.GivenUp ? "Targets: none fielded; elimination objectives count the game's score"
             : $"Targets: {Targets.Destroyed}/{Targets.Total} destroyed";
 
-        private static Transform? Player()
-        {
-            var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
-            return player == null ? null : player.transform;
-        }
-
         // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors.
         private Site? Site(ForcePlacement at)
         {
@@ -425,8 +420,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 .SelectMany(a => a._spawnPoints.Where(p => p != null).Select(p => new Site(p, WaveSector(a, p, sectors), a.GetInstanceID(), $"wave area '{a.name}'", a)))
                 .ToList();
 
-            var player = Player();
-            var playerPosition = player == null ? new Numerics.Vector2(float.MaxValue, float.MaxValue) : ToVector(player.position);
+            var playerPosition = PlayerUnit.Position() is { } player ? ToVector(player) : new Numerics.Vector2(float.MaxValue, float.MaxValue);
             Site? Nearest(IReadOnlyList<Site> sites, Vector3? anchor, string what)
             {
                 if (anchor is { } position)
@@ -475,8 +469,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     var handler = ContractRun.Handler();
                     return handler == null || handler._exitObject == null ? null : handler._exitObject.transform.position;
                 case ForcePlacementKind.NearPlayer:
-                    var player = Player();
-                    return player == null ? null : player.position;
+                    return PlayerUnit.Position();
                 default:
                     return null;
             }

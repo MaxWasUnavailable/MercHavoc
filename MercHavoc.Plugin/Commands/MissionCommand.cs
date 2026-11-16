@@ -3,6 +3,7 @@ using System.Linq;
 using DataManager;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
@@ -131,9 +132,8 @@ internal sealed class MissionCommand : ICommand
     // The living enemy units nearest the player's unit.
     private static List<CoreComponent> Nearest(int count)
     {
-        var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
-        var from = player == null ? Vector3.zero : player.transform.position;
-        return EnemyUnits.Living().OrderBy(core => (core.transform.position - from).sqrMagnitude).Take(count).ToList();
+        var from = PlayerUnit.Position() ?? Vector2.zero;
+        return EnemyUnits.Living().OrderBy(core => ((Vector2)core.transform.position - from).sqrMagnitude).Take(count).ToList();
     }
 
     private static string Spawns(bool stop)

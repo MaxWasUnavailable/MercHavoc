@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unit variants: named, ready-fitted builds of a chassis, defined per chassis in `variants/`, with starter variants of the Badger, Scout Car and Buster H-1. The market's Chassis page lists them after their chassis with their loadout and price, starting scenarios can name them (Scraping By's units are variants), and the Unit Bay shows a unit's variant.
 - Loadouts in scenarios and variants are checked against the chassis's mounts the way the vehicle builder places items.
 
+### Fixed
+
+- Contract forces measure from where the player's unit is rather than where it spawned: enemies placed near the player, drop pods, hunting enemies, the spawn distance and the distance to the extraction follow the unit as it moves.
+
 ## [0.1.0] - 2026-11-16
 
 ### Added
