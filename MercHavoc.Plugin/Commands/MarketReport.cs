@@ -78,7 +78,8 @@ internal static class MarketReport
         return market.Variants.Count == 0
             ? "No variants for sale"
             : string.Join("\n", market.Variants.Select(offer =>
-                $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {offer.Price} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}"));
+                $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {offer.Price} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}" +
+                (offer.Variant.Changes.Traits.Count == 0 ? "" : $" | {UnitBayReport.Describe(offer.Variant.Changes.Traits)}")));
     }
 
     private static Market Market() => OutfitMarket.Current(out var unavailable) ?? throw new CommandException(unavailable);

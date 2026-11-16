@@ -7,6 +7,7 @@
       "id": "buster-h1-line",
       "designation": "Buster H-1L",
       "availability": [ "market" ],
+      "traits": [ "fussy-systems" ],
       "weapons": [
         { "mount": 0, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
         { "mount": 1, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
@@ -26,6 +27,7 @@
       "designation": "Buster H-1S",
       "nickname": "Overwatch",
       "availability": [ "market" ],
+      "traits": [ "braced-mounts", "long-range-radar" ],
       "weapons": [
         { "mount": 0, "item": "7b4e42d1-c78d-4dc0-8484-ca183a652da5" }, // Dual AC-20
         { "mount": 1, "item": "4e726cf4-94e6-481e-a645-cb7d11acf5e6" }, // RCL
@@ -46,6 +48,7 @@
       "designation": "Buster H-1X",
       "nickname": "Needle",
       "availability": [ "market", "scenarios" ],
+      "traits": [ "field-conversion", "shock-mounted-weapons" ],
       "weapons": [
         { "mount": 0, "item": "f0c10dc7-ca9b-485c-b28b-029cf70e163f", "locked": true }, // EXOR Railgun
         { "mount": 1, "item": "6055a9f5-0efc-4319-b290-e437cc18ce86" }, // Coilgun

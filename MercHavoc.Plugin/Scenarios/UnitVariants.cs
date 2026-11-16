@@ -9,8 +9,9 @@ namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>
 ///     The variants shipped as content: every <c>*.json</c> file in the <see cref="FolderName" /> folder next to the
-///     plugin, read in file-name order once at startup. Their item references are checked against the loaded game items
-///     when they are first used; variants with problems are left out, with the problems logged.
+///     plugin, read in file-name order once at startup. Their item references are checked against the loaded game items,
+///     and their traits against <see cref="UnitTraits" />, when they are first used; variants with problems are left
+///     out, with the problems logged.
 /// </summary>
 internal static class UnitVariants
 {
@@ -61,7 +62,7 @@ internal static class UnitVariants
             if (content.Count == 0)
                 return VariantBook.Empty;
 
-            _checked = _parsed.Checked(content);
+            _checked = _parsed.Checked(content, UnitTraits.Book);
             foreach (var error in _checked.Errors)
                 _logger.Error($"{FolderName}: {error}");
             return _checked;

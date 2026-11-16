@@ -71,6 +71,7 @@ function Test-Package {
         if ("BepInEx/plugins/$plugin/$plugin.dll" -notin $entries) { throw "The package is missing $plugin.dll." }
     }
     if ('BepInEx/plugins/MaxWasUnavailable.MercHavoc/release-notes.json' -notin $entries) { throw 'The package is missing the game mode content.' }
+    if ('BepInEx/plugins/MaxWasUnavailable.MercHavoc/traits.json' -notin $entries) { throw 'The package is missing the unit traits.' }
     foreach ($folder in $contentFolders) {
         if (-not ($entries -match "^BepInEx/plugins/MaxWasUnavailable\.MercHavoc/$folder/[^/]+\.json$")) { throw "The package is missing the game mode's $folder." }
     }

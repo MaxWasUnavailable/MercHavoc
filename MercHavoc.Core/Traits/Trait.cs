@@ -1,0 +1,138 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+
+namespace MercHavoc.Core.Traits;
+
+/// <summary>The kinds of effect a trait can have. Each kind has its own handler; content combines them but can't add kinds.</summary>
+[JsonConverter(typeof(StringEnumConverter))]
+public enum TraitEffectKind
+{
+    /// <summary>Changes a chassis stat (<see cref="ChassisStat" />) by a percentage or an amount, on the unit's own vehicle data.</summary>
+    ChassisStat,
+
+    /// <summary>Adds one of the game's vehicle modifiers (<see cref="TraitEffect.VehicleModifiers" />) to the unit's own vehicle data.</summary>
+    VehicleModifier,
+
+    /// <summary>Adds one of the game's mount modifiers (<see cref="TraitEffect.MountModifiers" />) to weapon mounts of the unit's own vehicle data.</summary>
+    MountModifier,
+
+    /// <summary>Changes the unit's top speed by a percentage.</summary>
+    Speed,
+
+    /// <summary>Changes what repairing the unit costs by a percentage.</summary>
+    RepairCost,
+
+    /// <summary>Changes the unit's monthly upkeep by a percentage.</summary>
+    Upkeep,
+
+    /// <summary>Changes the share of a hit on a weapon section that passes through to the hull by a percentage.</summary>
+    SectionPassThrough
+}
+
+/// <summary>A chassis stat a <see cref="TraitEffectKind.ChassisStat" /> effect changes.</summary>
+[JsonConverter(typeof(StringEnumConverter))]
+public enum ChassisStat
+{
+    /// <summary>Maximum structure health.</summary>
+    Health,
+
+    /// <summary>Maximum armor.</summary>
+    Armor,
+
+    /// <summary>Maximum shield.</summary>
+    Shield,
+
+    /// <summary>Health regeneration rate.</summary>
+    HealthRegeneration,
+
+    /// <summary>Armor regeneration rate.</summary>
+    ArmorRegeneration,
+
+    /// <summary>Shield regeneration rate.</summary>
+    ShieldRegeneration
+}
+
+/// <summary>One effect of a trait.</summary>
+/// <param name="Kind">What the effect changes.</param>
+/// <param name="Amount">
+///     The change: a percentage for the percentage kinds (speed, repair cost, upkeep, section pass-through) and for a
+///     chassis stat unless <paramref name="Added" />, the game's modifier amount for vehicle and mount modifiers.
+/// </param>
+/// <param name="Stat">The chassis stat of a chassis stat effect; null otherwise.</param>
+/// <param name="Modifier">The game's name of the modifier of a vehicle or mount modifier effect; null otherwise.</param>
+/// <param name="Mounts">The weapon mounts a mount modifier applies to; null for every weapon mount.</param>
+/// <param name="Added">True for a chassis stat effect that adds <paramref name="Amount" /> to the stat rather than a percentage of it.</param>
+public sealed record TraitEffect(
+    TraitEffectKind Kind,
+    double Amount,
+    ChassisStat? Stat = null,
+    string? Modifier = null,
+    IReadOnlyList<int>? Mounts = null,
+    bool Added = false)
+{
+    /// <summary>
+    ///     The vehicle modifiers a trait can add: those the game applies to a player vehicle (<c>RearmSpeed</c> in
+    ///     <c>P_SupportSpawner</c>, <c>ReloadSpeed</c> in <c>P_WeaponSpawner</c>, <c>RadarRange</c> in
+    ///     <c>TacRadarHandler</c>, all through <c>ModifierHelperClass</c>). The other types are only shown in stats or
+    ///     work through components of the vehicle's model.
+    /// </summary>
+    public static readonly IReadOnlyList<string> VehicleModifiers = ["RearmSpeed", "ReloadSpeed", "RadarRange"];
+
+    /// <summary>The mount modifiers a trait can add, which <c>P_WeaponSpawner</c> applies to the weapon on the mount.</summary>
+    public static readonly IReadOnlyList<string> MountModifiers = ["ReloadSpeed", "RecoilModifier"];
+
+    /// <summary>True if the effect changes the unit's vehicle data, so the unit needs its own copy of it.</summary>
+    [JsonIgnore]
+    public bool ChangesVehicleData => Kind is TraitEffectKind.ChassisStat or TraitEffectKind.VehicleModifier or TraitEffectKind.MountModifier;
+
+    /// <summary>The effect for the player, such as "armor +15%", "reload speed +10%" or "upkeep -20%".</summary>
+    [JsonIgnore]
+    public string Summary => Kind switch
+    {
+        TraitEffectKind.ChassisStat => $"{StatName(Stat)} {(Added ? Signed(Amount) : Percent(Amount))}",
+        TraitEffectKind.VehicleModifier when Modifier == "RadarRange" => $"radar range {Signed(Amount)}",
+        TraitEffectKind.VehicleModifier => $"{ModifierName(Modifier)} {Percent(Amount * 100)}",
+        TraitEffectKind.MountModifier when Modifier == "RecoilModifier" => $"recoil {Percent((Amount - 1) * 100)}{OnMounts()}",
+        TraitEffectKind.MountModifier => $"{ModifierName(Modifier)} {Percent(Amount * 100)}{OnMounts()}",
+        TraitEffectKind.Speed => $"top speed {Percent(Amount)}",
+        TraitEffectKind.RepairCost => $"repair cost {Percent(Amount)}",
+        TraitEffectKind.Upkeep => $"upkeep {Percent(Amount)}",
+        _ => $"hits passed from weapon sections to the hull {Percent(Amount)}"
+    };
+
+    private string OnMounts() => Mounts == null ? "" : $" on weapon mount{(Mounts.Count == 1 ? "" : "s")} {string.Join(", ", Mounts.Select(m => m + 1))}";
+
+    private static string StatName(ChassisStat? stat) => stat switch
+    {
+        ChassisStat.HealthRegeneration => "health regeneration",
+        ChassisStat.ArmorRegeneration => "armor regeneration",
+        ChassisStat.ShieldRegeneration => "shield regeneration",
+        _ => stat?.ToString().ToLowerInvariant() ?? "stat"
+    };
+
+    private static string ModifierName(string? modifier) => modifier switch
+    {
+        "RearmSpeed" => "rearm speed",
+        "ReloadSpeed" => "reload speed",
+        _ => modifier ?? "modifier"
+    };
+
+    private static string Percent(double percent) => $"{Signed(percent)}%";
+
+    private static string Signed(double amount) => amount.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture);
+}
+
+/// <summary>A named difference of a variant from its stock chassis, for better or worse, with the effects it has.</summary>
+/// <param name="Id">Stable identifier, which variant files list.</param>
+/// <param name="Name">The trait's name for the player.</param>
+/// <param name="Description">What the trait is, for the player.</param>
+/// <param name="Effects">What the trait changes; at least one.</param>
+public sealed record Trait(string Id, string Name, string Description, IReadOnlyList<TraitEffect> Effects)
+{
+    /// <summary>The effects for the player, such as "armor +15%, top speed -10%".</summary>
+    [JsonIgnore]
+    public string Summary => string.Join(", ", Effects.Select(effect => effect.Summary));
+}

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Traits;
 
 namespace MercHavoc.Core.Units;
 
@@ -38,21 +39,22 @@ public sealed record RepairQuote(IReadOnlyList<RepairLine> Lines)
     ///     The repair of <paramref name="unit" /> at <paramref name="rates" />: each damaged or destroyed section, and the
     ///     hull if its condition is below full or the unit is a wreck. A destroyed section's line includes restoring the
     ///     locked items it carried, at the rates' share of each item's price by <paramref name="itemPrice" /> (none
-    ///     without it).
+    ///     without it). The unit's repair cost traits scale every line's cost.
     /// </summary>
     public static RepairQuote For(UnitInstance unit, RepairRates rates, Func<string, int>? itemPrice = null)
     {
+        var factor = TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.RepairCost);
         var lines = unit.Sections
             .Where(s => s.Structure < 1 || s.Armor < 1)
             .Select(s => new RepairLine(s.Section,
-                Round(rates.SectionCost * (1 - Clamp(s.Structure)) + rates.ArmorCost * (1 - Clamp(s.Armor)) +
-                      rates.LockedItemShare * s.LockedItems.Sum(item => itemPrice?.Invoke(item) ?? 0)),
+                Round(factor * (rates.SectionCost * (1 - Clamp(s.Structure)) + rates.ArmorCost * (1 - Clamp(s.Armor)) +
+                                rates.LockedItemShare * s.LockedItems.Sum(item => itemPrice?.Invoke(item) ?? 0))),
                 s.Destroyed ? rates.DestroyedSectionDays : s.Structure < 1 ? rates.DamagedSectionDays : 0))
             .ToList();
         if (unit.Condition < 1 || unit.Wrecked)
         {
             var lost = 1 - Clamp(unit.Condition);
-            lines.Add(new RepairLine(Hull, Round(rates.HullCost * lost), Math.Max(1, (int)Math.Ceiling(rates.HullDays * lost - 1e-9))));
+            lines.Add(new RepairLine(Hull, Round(factor * rates.HullCost * lost), Math.Max(1, (int)Math.Ceiling(rates.HullDays * lost - 1e-9))));
         }
 
         return new RepairQuote(lines);

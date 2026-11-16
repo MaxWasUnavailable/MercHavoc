@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 using static MercHavoc.Tests.Scenarios.TestContent;
@@ -20,7 +21,7 @@ public class VariantMountsTests
     }
 
     private static Variant? Check(string variant, out IReadOnlyList<string> problems, string availability = "market") =>
-        Parse(variant, availability).Checked(Catalog, out problems);
+        Parse(variant, availability).Checked(Catalog, TraitBook.Empty, out problems);
 
     [Test]
     public void Parse_ReadsMountChangesAndLockedItems()

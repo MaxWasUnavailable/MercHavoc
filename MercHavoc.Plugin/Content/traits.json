@@ -1,0 +1,103 @@
+// Traits: named differences of a variant from its stock chassis, for better or worse. Variant files list trait ids
+// ("traits": [ "<id>" ]); a variant naming a trait that isn't here fails its check and isn't offered. A unit keeps the
+// traits it was built with, effects included, even if this file changes later.
+//
+// A trait has an "id", a "name" and a "description" for the player, and one or more "effects". Each effect has a "kind":
+// - "chassisStat": "stat" (health, armor, shield, healthRegeneration, armorRegeneration or shieldRegeneration) changed
+//   by "percent", or by an "amount" added after the percentages, on the unit's own copy of the chassis data. Many
+//   chassis have no armor or shield of their own, so a percentage of those changes nothing.
+// - "vehicleModifier": adds the game's vehicle "modifier" RearmSpeed, ReloadSpeed (an "amount" of 0.1 is 10% faster) or
+//   RadarRange (an "amount" in the radar's own units, 150 by default).
+// - "mountModifier": adds the game's mount "modifier" ReloadSpeed (as above) or RecoilModifier (an "amount" that
+//   multiplies the weapon's recoil, 0.75 is a quarter less) to the weapon "mounts" listed (numbered from 0), or to every
+//   weapon mount if left out.
+// - "speed": the top speed, by "percent".
+// - "repairCost": what repairs cost, by "percent".
+// - "upkeep": the unit's monthly upkeep, by "percent".
+// - "sectionPassThrough": the share of a hit on a weapon section that reaches the hull instead (a tenth by default), by
+//   "percent": more spares the weapons, less spares the hull.
+// Percentages of one kind (and stat) add up across a unit's traits; they never take a value below a tenth of itself.
+// Economy effects are placeholders for balancing, so their percentages are kept small.
+{
+  "schemaVersion": 1,
+  "traits": [
+    {
+      "id": "reinforced-plating",
+      "name": "Reinforced plating",
+      "description": "Extra plates bolted over the hull. The weight costs a little speed.",
+      "effects": [
+        { "kind": "chassisStat", "stat": "armor", "amount": 40 },
+        { "kind": "speed", "percent": -5 }
+      ]
+    },
+    {
+      "id": "tuned-drive",
+      "name": "Tuned drive",
+      "description": "The drive runs past its factory settings.",
+      "effects": [ { "kind": "speed", "percent": 10 } ]
+    },
+    {
+      "id": "sluggish-drive",
+      "name": "Sluggish drive",
+      "description": "A tired drive that never quite reaches full power.",
+      "effects": [ { "kind": "speed", "percent": -10 } ]
+    },
+    {
+      "id": "quick-loaders",
+      "name": "Quick loaders",
+      "description": "Reworked feeds reload every weapon faster.",
+      "effects": [ { "kind": "vehicleModifier", "modifier": "ReloadSpeed", "amount": 0.1 } ]
+    },
+    {
+      "id": "long-range-radar",
+      "name": "Long-range radar",
+      "description": "A stronger radar set that sees farther.",
+      "effects": [ { "kind": "vehicleModifier", "modifier": "RadarRange", "amount": 25 } ]
+    },
+    {
+      "id": "braced-mounts",
+      "name": "Braced mounts",
+      "description": "Bracing on the weapon mounts soaks up recoil.",
+      "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 0.75 } ]
+    },
+    {
+      "id": "shock-mounted-weapons",
+      "name": "Shock-mounted weapons",
+      "description": "Damped weapon mounts pass more of a hit on to the hull, sparing the weapons.",
+      "effects": [ { "kind": "sectionPassThrough", "percent": 50 } ]
+    },
+    {
+      "id": "patchwork-frame",
+      "name": "Patchwork frame",
+      "description": "Welded together from several wrecks; the structure is weaker than it looks.",
+      "effects": [ { "kind": "chassisStat", "stat": "health", "percent": -10 } ]
+    },
+    {
+      "id": "common-parts",
+      "name": "Common parts",
+      "description": "Built from parts every scrapyard stocks, so repairs come cheap.",
+      "effects": [ { "kind": "repairCost", "percent": -15 } ]
+    },
+    {
+      "id": "cheap-to-run",
+      "name": "Cheap to run",
+      "description": "Simple systems keep the monthly running costs down.",
+      "effects": [ { "kind": "upkeep", "percent": -10 } ]
+    },
+    {
+      "id": "fussy-systems",
+      "name": "Fussy systems",
+      "description": "Finicky systems need constant attention and costly parts.",
+      "effects": [
+        { "kind": "upkeep", "percent": 10 },
+        { "kind": "repairCost", "percent": 10 }
+      ]
+    },
+    {
+      "id": "field-conversion",
+      "name": "Field conversion",
+      "description": "Non-standard parts throughout: every repair needs custom work.",
+      "effects": [ { "kind": "repairCost", "percent": 15 } ]
+    }
+  ]
+}

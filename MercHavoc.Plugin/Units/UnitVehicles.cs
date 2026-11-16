@@ -12,8 +12,9 @@ namespace MercHavoc.Plugin.Units;
 
 /// <summary>
 ///     The vehicle data a unit is fitted and spawned with. A unit on a stock chassis uses the chassis's shared
-///     <see cref="VehicleItemData" />; a unit whose mounts differ (<see cref="ChassisChanges" />) uses a runtime copy of
-///     it with those mounts replaced, so the shared chassis, which enemies and other units use, never changes. A copy
+///     <see cref="VehicleItemData" />; a unit whose mounts differ or whose traits change vehicle data
+///     (<see cref="ChassisChanges.ChangesVehicleData" />) uses a runtime copy of it with those mounts replaced and the
+///     traits applied (<see cref="VehicleTraits" />), so the shared chassis, which enemies and other units use, never changes. A copy
 ///     keeps the chassis's <see cref="UnlockableData.UnlockGuid" />, prefab and pictures, so everything keyed by the
 ///     chassis (loadout selections, section maps, pictures) treats it as the chassis. Units with the same changes share a
 ///     copy. Copies aren't game content: they are registered with <see cref="ItemCopies" />, so lookups over the loaded
@@ -28,15 +29,16 @@ internal static class UnitVehicles
 
     /// <summary>
     ///     The vehicle data <paramref name="unit" /> uses on <paramref name="chassis" />: the chassis itself when its
-    ///     mounts are the chassis's, else the copy with its mounts. A mount type the game doesn't have keeps the
-    ///     chassis's mount, with a warning.
+    ///     vehicle data is the chassis's, else the copy with its mounts and traits. A mount type the game doesn't have
+    ///     keeps the chassis's mount, with a warning; a trait effect that can't be applied is left out, with an error.
     /// </summary>
     public static VehicleItemData For(UnitInstance unit, VehicleItemData chassis)
     {
-        if (!unit.Changes.ChangesMounts)
+        if (!unit.Changes.ChangesVehicleData)
             return chassis;
 
-        var key = $"{chassis.UnlockGuid}|{JsonConvert.SerializeObject(unit.Changes.WeaponMounts)}|{JsonConvert.SerializeObject(unit.Changes.ModuleMounts)}";
+        var key = $"{chassis.UnlockGuid}|{JsonConvert.SerializeObject(unit.Changes.WeaponMounts)}|{JsonConvert.SerializeObject(unit.Changes.ModuleMounts)}|" +
+                  JsonConvert.SerializeObject(unit.Changes.Traits.Select(trait => trait.Effects.Where(effect => effect.ChangesVehicleData)));
         if (Copies.TryGetValue(key, out var copy) && copy != null)
             return copy;
 
@@ -47,6 +49,7 @@ internal static class UnitVehicles
             copy.WeaponMounts[mount.Mount] = WeaponMount(mount.Spec, copy.WeaponMounts[mount.Mount]);
         foreach (var mount in unit.Changes.ModuleMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.ModulesMounts?.Count ?? 0)))
             copy.ModulesMounts[mount.Mount] = ModuleMount(mount.Spec, copy.ModulesMounts[mount.Mount], chassis);
+        VehicleTraits.Apply(copy, unit.Changes.Traits, _logger);
         Copies[key] = copy;
         ItemCopies.Add(copy);
         return copy;

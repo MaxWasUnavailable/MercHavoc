@@ -8,6 +8,7 @@
       "designation": "Scout Car P-1",
       "nickname": "Runabout",
       "availability": [ "scenarios" ],
+      "traits": [ "tuned-drive", "cheap-to-run" ],
       "weapons": [
         { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
       ]
@@ -17,6 +18,7 @@
       "designation": "Scout Car H-2",
       "nickname": "Hotfoot",
       "availability": [ "market" ],
+      "traits": [ "tuned-drive" ],
       "weapons": [
         { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG

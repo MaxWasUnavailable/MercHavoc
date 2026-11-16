@@ -3,6 +3,7 @@ using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -48,7 +49,7 @@ internal static class UnitBayReport
             (unit.Sections.Count == 0 ? "" : $" | sections {UnitSections.Describe(unit, name)}")));
     }
 
-    // "locked [0:EXOR Railgun, 2.0:Loader I] | mounts [weapon 1: Light/Medium Ballistic/Experimental, module 3: Armor x3]".
+    // "locked [0:EXOR Railgun, 2.0:Loader I] | mounts [weapon 1: Light/Medium Ballistic/Experimental, module 3: Armor x3] | traits [field-conversion]".
     private static string Describe(ChassisChanges changes)
     {
         var name = GameContent.Names();
@@ -58,7 +59,7 @@ internal static class UnitBayReport
         var mounts = changes.WeaponMounts.Select(m => $"weapon {m.Mount}: {string.Join("/", m.Spec.Sizes)} {string.Join("/", m.Spec.Types)}" +
                                                        string.Concat(m.Spec.Modifiers.Select(x => $" {x.Type} {x.Amount:0.##}")))
             .Concat(changes.ModuleMounts.Select(m => $"module {m.Mount}: {m.Spec.MountType} x{m.Spec.Slots}"));
-        return $"locked [{string.Join(", ", locked)}] | mounts [{string.Join(", ", mounts)}]";
+        return $"locked [{string.Join(", ", locked)}] | mounts [{string.Join(", ", mounts)}] | {Describe(changes.Traits)}";
     }
 
     /// <summary>Lists the items in stock, after adding some if asked.</summary>
@@ -98,6 +99,9 @@ internal static class UnitBayReport
             : throw new CommandException($"'{guid}' is not a loaded {string.Join(" or ", kinds).ToLowerInvariant()} item");
 
     private static Company Company() => ActiveOutfit.Company ?? throw new CommandException("No outfit is being played");
+
+    /// <summary>"traits [reinforced-plating: armor +15%, top speed -5%; quick-loaders: reload speed +10%]".</summary>
+    public static string Describe(IReadOnlyList<Trait> traits) => $"traits [{string.Join("; ", traits.Select(t => $"{t.Id}: {t.Summary}"))}]";
 
     /// <summary>The loadout as one line of item names by mount and slot.</summary>
     public static string Describe(UnitLoadout loadout)

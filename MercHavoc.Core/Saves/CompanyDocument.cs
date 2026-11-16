@@ -6,6 +6,7 @@ using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
@@ -39,12 +40,12 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 9 holds the
-///     calendar day, the units with their ids, variants, chassis changes (changed mounts and locked items), loadouts,
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 10 holds the
+///     calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the selected unit, the stock and chassis pieces, the
 ///     ledger (entries may reference what they settle, such as a contract), the jobs in work (refits and repairs), the
-///     last contract's debrief and how the outfit ended. Version 8 isn't read. Older versions are migrated
+///     last contract's debrief and how the outfit ended. Versions 8 and 9 aren't read. Older versions are migrated
 ///     on read: version 7 has no chassis changes or variants; version 6 also has no wrecks,
 ///     chassis pieces, repairs, debrief or item mounts (its destroyed sections' items are matched to the loadout by
 ///     item); version 5 also has no section conditions, so its units are undamaged; version 4 also has no jobs and
@@ -57,7 +58,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 9;
+    public const int CurrentSchemaVersion = 10;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -129,7 +130,7 @@ public sealed class CompanyDocument
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
                 2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
-                // Versions 3 to 7 are version 9 without its additions; their fields default to none. Version 8 isn't read.
+                // Versions 3 to 7 are version 10 without its additions; their fields default to none. Versions 8 and 9 aren't read.
                 3 or 4 or 5 or 6 or 7 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to 7 and {CurrentSchemaVersion}")
@@ -273,6 +274,9 @@ public sealed class ChassisChangesDocument
     /// <summary>The locked support items by slot.</summary>
     public List<SupportFit> LockedSupports { get; set; } = [];
 
+    /// <summary>The traits, with their names, descriptions and effects.</summary>
+    public List<Trait> Traits { get; set; } = [];
+
     /// <summary>The document that stores <paramref name="changes" />.</summary>
     public static ChassisChangesDocument From(ChassisChanges changes) => new()
     {
@@ -280,10 +284,11 @@ public sealed class ChassisChangesDocument
         ModuleMounts = changes.ModuleMounts.ToList(),
         LockedWeapons = changes.Locked.Weapons.ToList(),
         LockedModules = changes.Locked.Modules.ToList(),
-        LockedSupports = changes.Locked.Supports.ToList()
+        LockedSupports = changes.Locked.Supports.ToList(),
+        Traits = changes.Traits.ToList()
     };
 
-    internal ChassisChanges ToChanges() => new(WeaponMounts, ModuleMounts, new UnitLoadout(LockedWeapons, LockedModules, LockedSupports, []));
+    internal ChassisChanges ToChanges() => new(WeaponMounts, ModuleMounts, new UnitLoadout(LockedWeapons, LockedModules, LockedSupports, []), Traits);
 }
 
 /// <summary>A stored <see cref="SectionCondition" />.</summary>

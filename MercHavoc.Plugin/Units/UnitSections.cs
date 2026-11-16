@@ -6,6 +6,7 @@ using ManagerData;
 using MercHavoc.Allies;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage;
 using MercHavoc.Damage.Core;
@@ -21,7 +22,8 @@ namespace MercHavoc.Plugin.Units;
 ///     Per-section damage on the outfit's units. In merc mode the player's spawned vehicle and each deployed lancemate
 ///     get weapon sections in the condition their unit came back in from its last mission, and every hit on a section
 ///     records the sections' condition on the unit, so the company saved when the mission is left holds it. Only damaged sections are kept;
-///     a destroyed section keeps the items it carried for the debrief's loss rolls.
+///     a destroyed section keeps the items it carried for the debrief's loss rolls. The unit's section pass-through traits
+///     change the share of a hit on a section that passes through to the hull (<see cref="TraitRules.PassThrough" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
@@ -102,7 +104,7 @@ internal static class UnitSections
     private static void Field(Company company, UnitInstance unit, GameObject vehicle, PlayerLoadoutData loadout, VehicleRole role)
     {
         Fielded.Keys.Where(v => v == null).ToList().ForEach(v => Fielded.Remove(v));
-        var sectioned = SectionDamage.Attach(vehicle, loadout, States(unit), role);
+        var sectioned = SectionDamage.Attach(vehicle, loadout, States(unit), role, share => TraitRules.PassThrough(unit.Changes.Traits, share));
         if (sectioned == null)
             return;
         Fielded[sectioned] = (company, unit.Id);

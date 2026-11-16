@@ -111,11 +111,13 @@ public static class SectionDamage
     ///     Attaches weapon sections to a spawned <paramref name="vehicle" /> (the object holding its rigidbody, as
     ///     <c>P_VehicleSpawner.OnPlayerSpawned</c> passes it) fitted with <paramref name="loadout" />, after its weapons
     ///     were loaded. Sections are sized from the loadout's maximum health and armor and start in the condition
-    ///     <paramref name="state" /> gives for them, intact otherwise. Returns null, leaving the vehicle's damage as it is,
+    ///     <paramref name="state" /> gives for them, intact otherwise. <paramref name="passThrough" />, if given, maps each
+    ///     section's pass-through share to the one the vehicle uses. Returns null, leaving the vehicle's damage as it is,
     ///     if the feature is disabled or the vehicle has no pooled health or no sections; returns the existing sections if
     ///     the vehicle has them already.
     /// </summary>
-    public static SectionedVehicle? Attach(GameObject vehicle, PlayerLoadoutData loadout, IEnumerable<SectionState> state, VehicleRole role)
+    public static SectionedVehicle? Attach(GameObject vehicle, PlayerLoadoutData loadout, IEnumerable<SectionState> state, VehicleRole role,
+        Func<double, double>? passThrough = null)
     {
         if (!IsAvailable || vehicle == null || loadout == null || loadout.SelectedVehicleItem == null)
             return null;
@@ -139,6 +141,8 @@ public static class SectionDamage
         var paths = vehicle.GetComponentsInChildren<Transform>().ToDictionary(t => t, t => PathOf(t, vehicle.transform));
         var mapped = SectionMaps.Map.For(chassis);
         var definitions = mapped ?? ArmDiscovery.Discover(vehicle.GetComponentsInChildren<P_WeaponSpawner>().Select(s => paths[s.transform]), SectionMaps.Map.PassThrough);
+        if (passThrough != null)
+            definitions = definitions.Select(d => d with { PassThrough = passThrough(d.PassThrough) }).ToList();
         var plan = SectionPlan.Build(definitions, ModifierHelperClass.CalculateMaxHealth(loadout), ModifierHelperClass.CalculateMaxArmor(loadout), state);
         foreach (var unmatched in plan.Unmatched)
             _logger.Warn($"'{loadout.SelectedVehicleItem.ItemName}' has no section '{unmatched.Section}'; its stored state is ignored");

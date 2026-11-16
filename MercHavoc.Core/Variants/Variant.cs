@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Variants;
@@ -47,6 +48,7 @@ public sealed record MountChanges(IReadOnlyList<WeaponMountChange> Weapons, IRea
 /// <param name="Price">A fixed market price that replaces the derived one; 0 keeps it off the market.</param>
 /// <param name="Locked">The items of the loadout that are locked on their mounts; null for none.</param>
 /// <param name="Mounts">The chassis mounts it changes; null for none.</param>
+/// <param name="Traits">The ids of its traits, defined in the trait file; null for none.</param>
 public sealed record Variant(
     string Id,
     string Designation,
@@ -56,13 +58,17 @@ public sealed record Variant(
     IReadOnlyCollection<VariantAvailability> Availability,
     int? Price = null,
     UnitLoadout? Locked = null,
-    MountChanges? Mounts = null)
+    MountChanges? Mounts = null,
+    IReadOnlyList<string>? Traits = null)
 {
     /// <summary>The items of the loadout that are locked on their mounts.</summary>
     public UnitLoadout Locked { get; init; } = Locked ?? UnitLoadout.Empty;
 
     /// <summary>The chassis mounts it changes.</summary>
     public MountChanges Mounts { get; init; } = Mounts ?? MountChanges.None;
+
+    /// <summary>The ids of its traits.</summary>
+    public IReadOnlyList<string> Traits { get; init; } = Traits ?? [];
 
     /// <summary>
     ///     How a unit of the variant differs from the stock chassis, worked out against the chassis by
@@ -81,11 +87,12 @@ public sealed record Variant(
     ///     must exist and be a chassis; each changed mount must be one the chassis has, with sizes, types, modifiers and
     ///     mount types the game knows; and the loadout must fit the changed mounts (<see cref="LoadoutCheck" />). A
     ///     locked weapon makes its mount take only weapons of its size and type, so it may differ from what the chassis's
-    ///     mount takes; locked modules and support items fit their mounts like any other. Returns the variant with its
-    ///     changes and its identifiers spelt as the game spells them (they match case-insensitively), or null with the
-    ///     problems found.
+    ///     mount takes; locked modules and support items fit their mounts like any other. Each trait must be in
+    ///     <paramref name="traits" />, and a trait's mount modifiers must name weapon mounts the chassis has. Returns the
+    ///     variant with its changes, its traits included, and its identifiers spelt as the game spells them (they match
+    ///     case-insensitively), or null with the problems found.
     /// </summary>
-    public Variant? Checked(ContentCatalog content, out IReadOnlyList<string> problems)
+    public Variant? Checked(ContentCatalog content, TraitBook traits, out IReadOnlyList<string> problems)
     {
         var where = $"Variant '{Id}'";
         var errors = new List<string>();
@@ -117,7 +124,8 @@ public sealed record Variant(
             .Where(mount => mount != null)
             .Select(mount => mount!)
             .ToList();
-        var changes = new ChassisChanges(weapons.Values.OrderBy(mount => mount.Mount).ToList(), modules, lockedFits);
+        var changes = new ChassisChanges(weapons.Values.OrderBy(mount => mount.Mount).ToList(), modules, lockedFits,
+            Traits.Select(id => ResolveTrait(id, traits, stock, where, errors)).Where(trait => trait != null).Select(trait => trait!).ToList());
         errors.AddRange(LoadoutCheck.Problems(loadout, changes.Apply(stock), content, where));
         return errors.Count == 0 ? this with { Chassis = chassis.Guid, Loadout = loadout, Locked = lockedFits, Changes = changes } : null;
     }
@@ -132,6 +140,24 @@ public sealed record Variant(
             Modules = loadout.Modules.Select(m => m with { Item = Guid(m.Item) }).ToList(),
             Supports = loadout.Supports.Select(s => s with { Item = Guid(s.Item) }).ToList()
         };
+    }
+
+    private static Trait? ResolveTrait(string id, TraitBook traits, ChassisMounts stock, string where, List<string> errors)
+    {
+        if (traits.Find(id) is not { } trait)
+        {
+            errors.Add($"{where}: unknown trait '{id}'");
+            return null;
+        }
+
+        var missing = TraitRules.Effects([trait], TraitEffectKind.MountModifier)
+            .SelectMany(effect => effect.Mounts ?? [])
+            .Where(mount => mount >= stock.Weapons.Count)
+            .Distinct()
+            .ToList();
+        foreach (var mount in missing)
+            errors.Add($"{where}: trait '{id}' changes weapon mount {mount}, which the chassis doesn't have; it has {stock.Weapons.Count}");
+        return missing.Count == 0 ? trait : null;
     }
 
     private static WeaponMountOverride? WeaponMount(WeaponMountChange change, ChassisMounts stock, ContentCatalog content, string where, List<string> errors)

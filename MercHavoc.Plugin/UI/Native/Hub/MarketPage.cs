@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons and support, modules) and
 ///     for the outfit's units and stock, a tile per entry with its price, condition or count, and beside them the
 ///     selected entry with its prices, its buy or sell button and the game's stats of the item. The chassis view lists
-///     each chassis followed by its variants; a variant shows its loadout. Buying a chassis adds a bare unit and buying a
+///     each chassis followed by its variants; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a
 ///     variant a unit with the variant's loadout fitted; selling a unit returns its fitted items to stock. The selected unit and a unit in work can't be sold,
 ///     and a buy the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes.
 /// </summary>
@@ -191,6 +191,7 @@ internal sealed class MarketPage : IHubPage
         if (!affordable)
             NativeWidgets.Label(column, "The funds don't cover it.", NativeWidgets.MutedColor);
         NativeWidgets.Label(column, "Comes with its loadout fitted.", NativeWidgets.MutedColor);
+        UnitDetail.Traits(column, variant.Changes.Traits);
         UnitDetail.Loadout(column, variant.Loadout, _items!);
         Properties(column, variant.Chassis);
     }
@@ -211,6 +212,7 @@ internal sealed class MarketPage : IHubPage
             NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description), reason == null);
         if (reason != null)
             NativeWidgets.Label(column, reason, NativeWidgets.MutedColor);
+        UnitDetail.Traits(column, unit.Changes.Traits);
         Properties(column, unit.Chassis);
     }
 

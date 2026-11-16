@@ -19,8 +19,9 @@
 // or "RecoilModifier", "amount": <number> }); "modules" entries name a "mount" and replace its "type" (a module mount
 // type, such as Body, Chassis, Systems, Weapon Systems, Armor or Mount, which decides the module types it takes) or its
 // number of "slots". A variant can't add weapon mounts (the chassis's model has a fixed number), and the support slots
-// are shared by every chassis, so they can't be changed. A unit keeps the mounts and locked items it was built with, even
-// if its variant changes later.
+// are shared by every chassis, so they can't be changed. "traits" lists the ids of the variant's traits, defined in
+// traits.json; a variant naming an unknown trait fails its check and isn't offered. A unit keeps the mounts, locked items
+// and traits it was built with, even if its variant or the traits change later.
 {
   "schemaVersion": 1,
   "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
@@ -30,6 +31,7 @@
       "designation": "Badger S-1",
       "nickname": "Scrapheap",
       "availability": [ "scenarios" ],
+      "traits": [ "reinforced-plating", "quick-loaders" ],
       "weapons": [
         { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
         { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
@@ -43,6 +45,7 @@
       "designation": "Badger G-2",
       "nickname": "Rivet Gun",
       "availability": [ "market" ],
+      "traits": [ "patchwork-frame", "common-parts" ],
       "weapons": [
         { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
@@ -59,6 +62,7 @@
       "id": "badger-r3",
       "designation": "Badger R-3",
       "availability": [ "market", "scenarios" ],
+      "traits": [ "long-range-radar" ],
       "weapons": [
         { "mount": 0, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
         { "mount": 1, "item": "27c2da9d-a63d-4d6c-bfda-35cf7bc38118" } // GL40

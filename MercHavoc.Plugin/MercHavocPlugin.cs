@@ -50,6 +50,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
+        UnitTraits.Initialize(Log, Path.Combine(contentFolder, UnitTraits.FileName));
         UnitVariants.Initialize(Log, Path.Combine(contentFolder, UnitVariants.FolderName));
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
@@ -62,6 +63,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         UnitBay.Initialize(Log);
         UnitSections.Initialize(Log);
         UnitHull.Initialize(Log);
+        UnitSpeed.Initialize(Log);
         CompanyAutosave.Initialize(Log);
         // Before the contract run, so the squad report is out before a contract settles.
         SquadDeployment.Initialize(Log);

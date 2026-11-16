@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Economy;
 
 /// <summary>
 ///     An outfit's monthly running costs in Scrip: a base amount for the outfit itself plus an amount per unit on the
-///     roster, which can be set per chassis.
+///     roster, which can be set per chassis and which the unit's upkeep traits scale.
 /// </summary>
 public sealed class UpkeepRates
 {
@@ -33,10 +34,14 @@ public sealed class UpkeepRates
     /// <summary>The monthly cost of a unit of chassis <paramref name="chassis" />.</summary>
     public int ForChassis(string chassis) => _byChassis.TryGetValue(chassis, out var rate) ? rate : PerUnit;
 
+    /// <summary>The monthly cost of <paramref name="unit" />: its chassis's, scaled by its upkeep traits.</summary>
+    public int ForUnit(UnitInstance unit) =>
+        (int)Math.Round(ForChassis(unit.Chassis) * TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.Upkeep), MidpointRounding.AwayFromZero);
+
     /// <summary>The month's upkeep for a roster of <paramref name="units" />, with a line describing it ("base 8,000 + 3 units 7,500").</summary>
     public (int Amount, string Breakdown) Monthly(IReadOnlyCollection<UnitInstance> units)
     {
-        var unitCost = units.Sum(unit => ForChassis(unit.Chassis));
+        var unitCost = units.Sum(ForUnit);
         return (Base + unitCost, $"base {Formats.Amount(Base)} + {units.Count} unit{(units.Count == 1 ? "" : "s")} {Formats.Amount(unitCost)}");
     }
 }

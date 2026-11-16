@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Scenarios;
@@ -18,8 +19,8 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     The unit bay's detail column for a unit: "Select" and "Open vehicle builder" (with why nothing can be fitted on a
 ///     unit in work), a warning for a destroyed weapon section or low condition, the chassis picture tinted by section
 ///     damage with each section's condition (<see cref="SectionPicture" />), the unit's chassis, variant, condition, state and squad
-///     membership, its loadout, its repair quote per part with "Repair", the squad with "Add to squad" or "Remove from
-///     squad", and the chassis' stats.
+///     membership, its traits, its loadout, its repair quote per part with "Repair", the squad with "Add to squad" or
+///     "Remove from squad", and the chassis' stats.
 /// </summary>
 internal static class UnitDetail
 {
@@ -59,6 +60,7 @@ internal static class UnitDetail
         if (squad != null)
             NativeWidgets.PropertyRow(parent, "Squad", Membership(company, squad, unit));
 
+        Traits(parent, unit.Changes.Traits);
         Loadout(parent, unit.Loadout, items);
 
         if (UnitRepairs.Quote(unit) is { IsEmpty: false } quote)
@@ -117,6 +119,19 @@ internal static class UnitDetail
         return Squad.Refusal(company, unit.Id) is var refusal and not LancemateRefusal.None
             ? $"Lancemate, stays behind: {OutfitSquad.Describe(refusal)}"
             : "Lancemate";
+    }
+
+    /// <summary>A "Traits" sub-header with each of <paramref name="traits" />: its name, its effects and its description; nothing without traits.</summary>
+    public static void Traits(Transform parent, IReadOnlyList<Trait> traits)
+    {
+        if (traits.Count == 0)
+            return;
+        NativeWidgets.SubHeader(parent, "Traits");
+        foreach (var trait in traits)
+        {
+            NativeWidgets.PropertyRow(parent, trait.Name, Formats.Capitalised(trait.Summary));
+            NativeWidgets.Label(parent, trait.Description, NativeWidgets.MutedColor);
+        }
     }
 
     /// <summary>A "Loadout" sub-header with the weapons, modules and support items of <paramref name="loadout" />, counted by name.</summary>

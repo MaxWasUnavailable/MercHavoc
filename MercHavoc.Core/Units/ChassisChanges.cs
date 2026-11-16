@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Traits;
 
 namespace MercHavoc.Core.Units;
 
@@ -15,24 +16,38 @@ public sealed record WeaponMountOverride(int Mount, EquipmentMountSpec Spec);
 public sealed record ModuleMountOverride(int Mount, ModuleMountSpec Spec);
 
 /// <summary>
-///     How a unit's chassis differs from the stock chassis: mounts that take other items, and items locked on its mounts.
-///     A locked item is a permanent part of the unit: no refit removes, replaces or moves it, it is sold with the unit,
-///     and it never risks loss with a destroyed section, which repairs restore it with. A unit built as a variant keeps
-///     a copy of its variant's changes, so later content changes don't alter it.
+///     How a unit's chassis differs from the stock chassis: mounts that take other items, items locked on its mounts, and
+///     traits. A locked item is a permanent part of the unit: no refit removes, replaces or moves it, it is sold with the
+///     unit, and it never risks loss with a destroyed section, which repairs restore it with. A unit built as a variant
+///     keeps a copy of its variant's changes, its traits' effects included, so later content changes don't alter it.
 /// </summary>
 /// <param name="WeaponMounts">The weapon mounts that differ, at most one per mount.</param>
 /// <param name="ModuleMounts">The module mounts that differ, at most one per mount.</param>
 /// <param name="Locked">The locked items with their mounts and slots; they are also in the unit's loadout.</param>
-public sealed record ChassisChanges(IReadOnlyList<WeaponMountOverride> WeaponMounts, IReadOnlyList<ModuleMountOverride> ModuleMounts, UnitLoadout Locked)
+/// <param name="Traits">The unit's traits; null for none.</param>
+public sealed record ChassisChanges(
+    IReadOnlyList<WeaponMountOverride> WeaponMounts,
+    IReadOnlyList<ModuleMountOverride> ModuleMounts,
+    UnitLoadout Locked,
+    IReadOnlyList<Trait>? Traits = null)
 {
     /// <summary>A stock chassis.</summary>
     public static ChassisChanges None { get; } = new([], [], UnitLoadout.Empty);
 
+    /// <summary>The unit's traits.</summary>
+    public IReadOnlyList<Trait> Traits { get; init; } = Traits ?? [];
+
     /// <summary>True if any mount differs from the chassis's.</summary>
     public bool ChangesMounts => WeaponMounts.Count > 0 || ModuleMounts.Count > 0;
 
-    /// <summary>True for a stock chassis: no mount differs and nothing is locked.</summary>
-    public bool IsNone => !ChangesMounts && !Locked.Items.Any();
+    /// <summary>
+    ///     True if the unit's vehicle data differs from the chassis's: a mount differs, or a trait changes a chassis stat
+    ///     or adds a vehicle or mount modifier.
+    /// </summary>
+    public bool ChangesVehicleData => ChangesMounts || Traits.Any(trait => trait.Effects.Any(effect => effect.ChangesVehicleData));
+
+    /// <summary>True for a stock chassis: no mount differs, nothing is locked and there are no traits.</summary>
+    public bool IsNone => !ChangesMounts && !Locked.Items.Any() && Traits.Count == 0;
 
     /// <summary><paramref name="mounts" /> with the overridden mounts replaced; overrides of mounts it doesn't have are left out.</summary>
     public ChassisMounts Apply(ChassisMounts mounts) => mounts with
