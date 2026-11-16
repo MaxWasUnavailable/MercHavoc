@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AI.Units;
 using Newtonsoft.Json.Linq;
+using Pathfinding;
 using Units.ComponentSystem;
 using UnityEngine;
 
@@ -166,6 +167,8 @@ internal sealed class PrefabDump
             maxAmmo = w._maxAmmo,
             fireDelay = w._fireDelay
         },
+        EliminationScoringHandler e => new { score = e._scoreAmount, callOnDisable = e._callOnDisable },
+        FollowerEntity f => new { maxSpeed = f.maxSpeed, rotationSpeed = f.rotationSpeed },
         P_WeaponSpawner s => new
         {
             weaponMountId = s._weaponMountId,
