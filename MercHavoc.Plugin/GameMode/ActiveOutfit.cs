@@ -4,6 +4,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -24,6 +25,9 @@ internal static class ActiveOutfit
 
     /// <summary>The outfit's name, or null when no outfit is being played.</summary>
     public static string? Name => _slot?.Metadata.Name;
+
+    /// <summary>The outfit's slot, or null when no outfit is being played.</summary>
+    public static SlotId? SlotId => _slot?.Id;
 
     /// <summary>The outfit's company, or null when no outfit is being played.</summary>
     public static Company? Company { get; private set; }

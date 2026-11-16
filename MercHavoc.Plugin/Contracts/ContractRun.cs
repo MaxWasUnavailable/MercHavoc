@@ -1,0 +1,275 @@
+using System;
+using System.Linq;
+using DataManager;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Contracts;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.Contracts;
+
+/// <summary>
+///     The accepted contract's mission while it is played: launches it on its overridden template mission, records how
+///     it ends from the game's events (objectives completed, mission failed, unit destroyed), runs the time limit, and
+///     once the game leaves the mission restores the template and hands the report to <see cref="OutfitContracts" />.
+///     An expired time limit fails the mission through the game's own failure flow.
+/// </summary>
+/// <remarks>
+///     The mission is left through <c>SceneLoadManager.OnExitMission</c> in the game's own flow. Any other scene that
+///     replaces the mission (a direct scene load, or the mission scene reloaded in place) ends the run the same way,
+///     with the bonus objectives counted while it was played.
+/// </remarks>
+[Feature(FeatureName)]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler.OnMissionCompleted))]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._missionData))]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._objectives))]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._active))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFailed))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.FailMission))]
+[RequiresMember(typeof(PlayerHealthManager), nameof(PlayerHealthManager.OnPlayerDeath))]
+[RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnSelectedMissionSceneLoaded))]
+[RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnExitMission))]
+[RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.LoadMissionScene))]
+[RequiresMember(typeof(MissionDataManager), nameof(MissionDataManager.SelectMission))]
+internal sealed class ContractRun : MonoBehaviour
+{
+    /// <summary>The self-check feature of contracts.</summary>
+    public const string FeatureName = "Contracts";
+
+    // The game's loading scene, shown between leaving one scene and loading the next.
+    private const string LoadingScene = "LoadingScene";
+
+    private static ILogger _logger = null!;
+    private static Run? _run;
+
+    /// <summary>True if the contract feature passed the self-check.</summary>
+    public static bool Available { get; private set; }
+
+    /// <summary>True while an accepted contract's mission is loading or being played.</summary>
+    public static bool Active => _run != null;
+
+    /// <summary>The running contract's remaining time in seconds, or null without a running time limit.</summary>
+    public static float? RemainingSeconds => _run is { Deadline: { } deadline, Tracker.Ending: null } ? Math.Max(0, deadline - Time.time) : null;
+
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        Available = Features.IsEnabled(typeof(ContractRun)) && Features.IsEnabled(typeof(MissionTemplates));
+        if (!Available)
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; no contracts are offered");
+            return;
+        }
+
+        SceneLoadManager.OnSelectedMissionSceneLoaded += OnMissionLoaded;
+        SceneLoadManager.OnExitMission += OnExitMission;
+        MissionHandler.OnMissionCompleted += OnMissionCompleted;
+        PlayerExitHandler.OnMissionFailed += () => Record(ContractEnding.ObjectiveFailed);
+        PlayerHealthManager.OnPlayerDeath += () => Record(ContractEnding.UnitLost);
+        SceneManager.sceneLoaded += OnSceneLoaded;
+
+        var host = new GameObject("MercHavoc.ContractRun") { hideFlags = HideFlags.HideAndDontSave };
+        DontDestroyOnLoad(host);
+        host.AddComponent<ContractRun>();
+    }
+
+    /// <summary>Overrides the contract's template mission and loads it through the game's mission flow.</summary>
+    /// <exception cref="InvalidOperationException">The mission can't be launched; nothing is left overridden.</exception>
+    public static void Launch(Contract contract)
+    {
+        if (_run != null)
+            throw new InvalidOperationException("A contract's mission is already running.");
+        var mission = MissionTemplates.Find(contract.Mission) ?? throw new InvalidOperationException($"Mission '{contract.Mission}' isn't loaded.");
+        var missionManager = Object.FindAnyObjectByType<MissionDataManager>();
+        var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
+        if (missionManager == null || sceneLoadManager == null)
+            throw new InvalidOperationException("The game's managers are not loaded yet.");
+        var enemyType = contract.Enemies.EnemyType == null ? null : MissionTemplates.FindEnemyType(contract.Enemies.EnemyType);
+
+        var applied = MissionOverride.Apply(mission, contract, enemyType);
+        _run = new Run(contract, mission, applied);
+        try
+        {
+            missionManager.SelectMission(mission);
+            sceneLoadManager.LoadMissionScene();
+        }
+        catch
+        {
+            applied.Restore();
+            _run = null;
+            throw;
+        }
+
+        _logger.Info($"Contract '{contract.Name}' ({contract.Id}) launching mission '{mission.name}': {applied.Describe()}");
+    }
+
+    /// <summary>Sets the running contract's remaining time, for testing the time limit.</summary>
+    public static void SetRemainingSeconds(float seconds)
+    {
+        if (_run is not { Started: true })
+            throw new InvalidOperationException("No contract mission is being played.");
+        _run.Deadline = Time.time + seconds;
+    }
+
+    /// <summary>
+    ///     Completes the targets of the running contract's objectives through the game's objective flow: the required
+    ///     ones, and with <paramref name="bonus" /> the bonus ones too. For testing; returns the number of objectives.
+    /// </summary>
+    public static int CompleteObjectives(bool bonus)
+    {
+        if (_run is not { Started: true } run)
+            throw new InvalidOperationException("No contract mission is being played.");
+
+        var ids = run.Contract.Objectives.Where(o => o.Required || bonus).Select(o => o.Id).ToHashSet();
+        var objectives = run.Objectives().Where(o => ids.Contains(o.MissionObjectiveData.name)).ToList();
+        foreach (var target in objectives.SelectMany(o => o.Targets ?? []).Where(t => t != null && !t.TargetCompleted))
+            target.OnTargetComplete();
+        return objectives.Count;
+    }
+
+    private static void OnMissionLoaded(MissionData mission)
+    {
+        if (_run == null)
+            return;
+        if (mission != _run.Mission)
+        {
+            _logger.Warn($"Mission '{mission.name}' loaded instead of contract mission '{_run.Mission.name}'");
+            return;
+        }
+
+        _run.Started = true;
+        if (_run.Contract.TimeLimitSeconds is { } limit)
+            _run.Deadline = Time.time + limit;
+
+        var handler = _run.Handler();
+        var objectives = _run.Objectives().Select(o => $"{o.MissionObjectiveData.name} ({o.State})");
+        _logger.Info($"Contract mission loaded: handler '{(handler == null ? "none" : handler.name)}' " +
+                     $"active={(handler != null && handler._active)}, objectives {string.Join(", ", objectives)}" +
+                     $"{(_run.Deadline == null ? "" : $", time limit {_run.Contract.TimeLimitSeconds}s")}");
+    }
+
+    private static void OnMissionCompleted(MissionData mission)
+    {
+        if (_run != null && mission == _run.Mission)
+            Record(ContractEnding.Completed);
+    }
+
+    private static void Record(ContractEnding ending)
+    {
+        if (_run is not { Started: true } run || run.Tracker.Ending != null)
+            return;
+        run.Tracker.Record(ending);
+        _logger.Info($"Contract '{run.Contract.Name}' mission ended: {ending}");
+    }
+
+    private static void OnExitMission()
+    {
+        if (_run == null)
+            return;
+        _run.CountBonusObjectives();
+        End("the mission was left");
+    }
+
+    // A single-mode scene load other than the loading scene, or than the first load of the contract's mission scene,
+    // means the mission scene is gone without the game's exit flow.
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (_run == null || mode != LoadSceneMode.Single || scene.name == LoadingScene)
+            return;
+        if (!_run.Started && scene.name == _run.SceneName)
+            return;
+
+        _logger.Warn($"Scene '{scene.name}' replaced the mission of contract '{_run.Contract.Name}' without the mission exit");
+        End($"scene '{scene.name}' was loaded");
+    }
+
+    // Restores the template mission and settles the contract with what the run recorded.
+    private static void End(string why)
+    {
+        var run = _run!;
+        _run = null;
+        run.Override.Restore();
+        _logger.Info($"Restored mission '{run.Mission.name}' after contract '{run.Contract.Name}': {why}");
+        try
+        {
+            OutfitContracts.Settle(run.Tracker.Report(run.BonusCompleted));
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Could not settle contract '{run.Contract.Name}'", e);
+        }
+    }
+
+    private void Update()
+    {
+        if (_run is not { Started: true } run)
+            return;
+
+        run.CountBonusObjectives();
+        if (run.Deadline is not { } deadline || run.Tracker.Ending != null || Time.time < deadline)
+            return;
+
+        _logger.Info($"Contract '{run.Contract.Name}': the time limit ran out");
+        Record(ContractEnding.TimeLimitExpired);
+        try
+        {
+            PlayerExitHandler.FailMission();
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not fail the mission after the time limit ran out", e);
+        }
+    }
+
+    private void OnGUI()
+    {
+        if (_run is not { Started: true } run)
+            return;
+
+        var remaining = RemainingSeconds;
+        var time = remaining is { } seconds ? $" | {(int)seconds / 60}:{(int)seconds % 60:00} left" : "";
+        var status = run.Tracker.Ending is { } ending ? $" | {ending}" : "";
+        GUI.Label(new Rect(Screen.width / 2f - 200, 8, 400, 24), $"Contract: {run.Contract.Name}{time}{status}");
+    }
+
+    private sealed class Run(Contract contract, MissionData mission, MissionOverride applied)
+    {
+        private MissionHandler? _handler;
+
+        public Contract Contract { get; } = contract;
+        public MissionData Mission { get; } = mission;
+        public string SceneName { get; } = mission.MapData == null ? "" : mission.MapData.MissionScene;
+        public MissionOverride Override { get; } = applied;
+        public MissionTracker Tracker { get; } = new();
+        public bool Started { get; set; }
+        public float? Deadline { get; set; }
+
+        // The contract's bonus objectives completed so far, kept for when the scene is gone before the run ends.
+        public int BonusCompleted { get; private set; }
+
+        public MissionHandler? Handler()
+        {
+            if (_handler == null)
+                _handler = Object.FindObjectsByType<MissionHandler>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(h => h._missionData == Mission);
+            return _handler == null ? null : _handler;
+        }
+
+        public MissionObjective[] Objectives()
+        {
+            var handler = Handler();
+            return handler == null ? [] : handler._objectives.Where(o => o != null && o.MissionObjectiveData != null).ToArray();
+        }
+
+        public void CountBonusObjectives()
+        {
+            if (Handler() == null)
+                return;
+            BonusCompleted = Objectives().Count(o => o.State == MissionObjective.ObjectiveState.completed &&
+                                                     Contract.Objectives.Any(c => !c.Required && c.Id == o.MissionObjectiveData.name));
+        }
+    }
+}
+

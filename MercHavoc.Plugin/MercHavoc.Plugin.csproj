@@ -29,6 +29,7 @@
         <!-- Content files deployed next to the plugin and read at startup. -->
         <ModContent Include="Content\scenarios.json"/>
         <ModContent Include="Content\economy.json"/>
+        <ModContent Include="Content\contracts.json"/>
     </ItemGroup>
 
     <Import Project="..\build\GameReferences.props"/>

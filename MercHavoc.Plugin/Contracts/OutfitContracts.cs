@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Logging;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Plugin.GameMode;
+using UnityEngine.SceneManagement;
+
+namespace MercHavoc.Plugin.Contracts;
+
+/// <summary>
+///     The active outfit's contracts (<see cref="ContractsDocument.FileName" /> in its slot): the board, accepting a
+///     contract and launching its mission, and settling it into the company once the mission is over. The document is
+///     written on every change.
+/// </summary>
+/// <remarks>
+///     <para>
+///         A settlement is written to the contracts document first and then applied to the company, whose ledger entry
+///         references the contract (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when
+///         the main game menu loads, they are reconciled with the company: a settled contract the company lacks is
+///         applied, and a contract still accepted with no mission running (the game closed during its mission, or its
+///         settlement failed) is settled as a withdrawal.
+///     </para>
+///     <para>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</para>
+/// </remarks>
+internal static class OutfitContracts
+{
+    private static ILogger _logger = null!;
+    private static SlotStore _store = null!;
+    private static ContractBook? _book;
+    private static Company? _bookCompany;
+    private static bool _reconciling;
+
+    internal static void Initialize(ILogger logger, SlotStore store)
+    {
+        _logger = logger;
+        _store = store;
+        DebugState.Register("outfit-contracts", Describe);
+        SceneManager.sceneLoaded += (scene, _) =>
+        {
+            if (scene.name == SessionFlow.HubScene && ActiveOutfit.Company != null)
+                ReconcileQuietly();
+        };
+    }
+
+    /// <summary>The active outfit's contracts, reconciled with its company.</summary>
+    public static ContractBook Book()
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        var book = Load(company);
+        Reconcile(book, company);
+        return book;
+    }
+
+    // The active outfit's contracts, read from its slot once per session (a new session has a new company instance).
+    private static ContractBook Load(Company company)
+    {
+        if (_book != null && _bookCompany == company)
+            return _book;
+
+        var read = ContractsDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, ContractsDocument.FileName));
+        _book = read.Failure switch
+        {
+            ContractsReadFailure.None => read.Book!,
+            ContractsReadFailure.Missing => ContractBook.New(DateTime.UtcNow.Ticks),
+            _ => throw Unreadable(read)
+        };
+        _bookCompany = company;
+        return _book;
+    }
+
+    private static void Reconcile(ContractBook book, Company company)
+    {
+        if (_reconciling || ContractRun.Active || company.HasEnded || EconomyRates.Upkeep is not { } upkeep)
+            return;
+
+        _reconciling = true;
+        try
+        {
+            if (book.Accepted != null)
+            {
+                _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as a withdrawal");
+                Settle(new MissionReport(ContractEnding.Withdrawn, 0));
+            }
+            else if (book.ApplyLastTo(company, upkeep) is { } days)
+            {
+                _logger.Warn($"Applied settled contract '{book.History[book.History.Count - 1].Name}' to the company, which lacked it");
+                LogDays(days);
+                ActiveOutfit.Save();
+            }
+        }
+        finally
+        {
+            _reconciling = false;
+        }
+    }
+
+    private static void ReconcileQuietly()
+    {
+        try
+        {
+            Book();
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not reconcile the outfit's contracts", e);
+        }
+    }
+
+    /// <summary>The contracts on offer, posting a new board if there is none.</summary>
+    public static IReadOnlyList<Contract> Board()
+    {
+        var book = Book();
+        if (book.Accepted == null && book.Board.Count == 0)
+        {
+            var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
+            book.PostBoard(Generator(content), content.BoardSize);
+            Save(book);
+            _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
+        }
+
+        return book.Board;
+    }
+
+    /// <summary>Accepts the board's contract at <paramref name="index" /> and loads its mission.</summary>
+    public static Contract Accept(int index)
+    {
+        if (!ContractRun.Available)
+            throw new InvalidOperationException("Contracts are unavailable; see the log.");
+        if (!SessionFlow.InHub)
+            throw new InvalidOperationException("Contracts can only be accepted from the main game menu.");
+        if (ContractRun.Active)
+            throw new InvalidOperationException("A contract's mission is already running.");
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        if (company.End != null)
+            throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
+        if (EconomyRates.Upkeep == null)
+            throw new InvalidOperationException("The economy rates are unavailable; see the log.");
+
+        var board = Board();
+        if (index < 0 || index >= board.Count)
+            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
+        var contract = board[index];
+        var problems = MissionTemplates.Problems(contract);
+        if (problems.Count > 0)
+            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
+
+        var book = Book();
+        book.Accept(contract.Id);
+        Save(book);
+        try
+        {
+            ContractRun.Launch(contract);
+        }
+        catch
+        {
+            book.CancelAcceptance();
+            Save(book);
+            throw;
+        }
+
+        _logger.Info($"Accepted contract '{contract.Name}' ({contract.Id}) for {contract.EmployerName}");
+        return contract;
+    }
+
+    /// <summary>
+    ///     Settles the accepted contract by its mission's report: writes the contracts, then applies the settlement to the
+    ///     company and saves it.
+    /// </summary>
+    internal static void Settle(MissionReport report)
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        var book = Load(company);
+        var upkeep = EconomyRates.Upkeep ?? throw new InvalidOperationException("The economy rates are unavailable; see the log.");
+
+        var record = book.Settle(report, company.Date);
+        Save(book);
+        _logger.Info($"Settled contract '{record.Name}': {record.Ending}, {record.Pay} Scrip, " +
+                     $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}");
+
+        if (book.ApplyLastTo(company, upkeep) is { } days)
+            LogDays(days);
+        ActiveOutfit.Save();
+    }
+
+    private static void LogDays(CalendarAdvance days)
+    {
+        _logger.Info($"Outfit '{ActiveOutfit.Name}': days {days.From.Day} to {days.To.Day}");
+        foreach (var charge in days.Charges)
+            _logger.Info($"Outfit '{ActiveOutfit.Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
+        if (days.WentBankrupt)
+            _logger.Warn($"Outfit '{ActiveOutfit.Name}' went bankrupt on {days.To} with {ActiveOutfit.Company?.Funds} Scrip");
+    }
+
+    private static ContractGenerator Generator(ContractContent content)
+    {
+        if (!MissionTemplates.Loaded)
+            throw new InvalidOperationException("The game's missions are not loaded yet; open the main game menu first.");
+
+        var usable = new List<ContractTemplate>();
+        foreach (var template in content.Templates)
+        {
+            var problems = MissionTemplates.Problems(template, content);
+            if (problems.Count == 0)
+                usable.Add(template);
+            else
+                _logger.Warn($"Contract template '{template.Id}' is left out: {string.Join("; ", problems)}");
+        }
+
+        if (usable.Count == 0)
+            throw new InvalidOperationException("No contract template matches the game's missions; see the log.");
+        return new ContractGenerator(content, usable);
+    }
+
+    private static void Save(ContractBook book) =>
+        _store.WriteDocument(ActiveOutfit.SlotId!, ContractsDocument.FileName, ContractsDocument.From(book));
+
+    private static InvalidOperationException Unreadable(ContractsRead read)
+    {
+        _logger.Error($"{ContractsDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}");
+        return new InvalidOperationException(read.Failure == ContractsReadFailure.UnsupportedVersion
+            ? "The outfit's contracts were saved by a newer version of MercHavoc."
+            : "The outfit's contracts record is damaged; see the log.");
+    }
+
+    private static string Describe()
+    {
+        if (ActiveOutfit.Company == null)
+            return "none";
+
+        try
+        {
+            var book = Book();
+            var standing = book.Standing.Count == 0 ? "none" : string.Join(", ", book.Standing.Select(s => $"{s.Key} {s.Value:+0;-0;0}"));
+            return $"board {book.Board.Count}, accepted {book.Accepted?.Name ?? "none"}, settled {book.History.Count}, standing {standing}" +
+                   $"{(ContractRun.Active ? ", mission running" : "")}";
+        }
+        catch (InvalidOperationException e)
+        {
+            return e.Message;
+        }
+    }
+}

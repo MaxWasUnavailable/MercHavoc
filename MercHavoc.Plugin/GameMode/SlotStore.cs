@@ -129,8 +129,17 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
     }
 
     /// <summary>Writes <paramref name="company" /> as the slot's company document.</summary>
-    public void WriteCompany(SlotId id, Company company) =>
-        WriteJson(Path.Combine(SlotPath(id), CompanyDocument.FileName), CompanyDocument.From(company));
+    public void WriteCompany(SlotId id, Company company) => WriteDocument(id, CompanyDocument.FileName, CompanyDocument.From(company));
+
+    /// <summary>The JSON of the slot's document <paramref name="fileName" />, or null if there is none.</summary>
+    public string? ReadDocument(SlotId id, string fileName)
+    {
+        var path = Path.Combine(SlotPath(id), fileName);
+        return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+
+    /// <summary>Writes <paramref name="document" /> as the slot's document <paramref name="fileName" />, atomically.</summary>
+    public void WriteDocument(SlotId id, string fileName, object document) => WriteJson(Path.Combine(SlotPath(id), fileName), document);
 
     private string SlotPath(SlotId id) => Path.Combine(slotsRoot, id.Value);
 

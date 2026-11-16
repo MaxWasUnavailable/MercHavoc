@@ -6,6 +6,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
 using MercHavoc.Core.Saves;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
@@ -50,6 +51,9 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         // Before the autosave, so a refit committed as a mission loads is saved with it.
         UnitBay.Initialize(Log);
         CompanyAutosave.Initialize(Log);
+        ContractRules.Initialize(Log, Path.Combine(contentFolder, ContractRules.FileName));
+        OutfitContracts.Initialize(Log, slots);
+        ContractRun.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);

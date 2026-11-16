@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>
+///     Generates contracts from templates, seeded: a template, then an employer that posts it and a target faction both
+///     accept, difficulty, 2 to 3 of the template's objectives with at least one required, a time limit if the template
+///     has one, a salvage share, and pay scaled by difficulty and employer.
+/// </summary>
+public sealed class ContractGenerator
+{
+    private readonly ContractContent _content;
+    private readonly IReadOnlyList<ContractTemplate> _templates;
+
+    /// <summary>Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates.</summary>
+    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates)
+    {
+        if (templates.Count == 0)
+            throw new ArgumentException("At least one template is needed", nameof(templates));
+        _content = content;
+        _templates = templates;
+    }
+
+    /// <summary>Generates <paramref name="count" /> contracts; the same seed gives the same contracts.</summary>
+    public IReadOnlyList<Contract> Generate(long seed, int count)
+    {
+        var random = new SeededRandom(seed);
+        return Enumerable.Range(1, count).Select(n => Generate(random, $"{unchecked((uint)seed):x8}-{n}")).ToList();
+    }
+
+    private Contract Generate(SeededRandom random, string id)
+    {
+        var template = random.Pick(_templates);
+        var employers = template.Employers
+            .Select(_content.Employer)
+            .Where(e => e != null && e.Targets.Any(template.Targets.Contains))
+            .Select(e => e!)
+            .ToList();
+        var employer = random.Pick(employers);
+        var target = _content.Faction(random.Pick(template.Targets.Where(employer.Targets.Contains).ToList()))!;
+        var difficulty = random.Range(template.Difficulty.Min, template.Difficulty.Max);
+        var objectives = PickObjectives(random, template.Objectives);
+        int? timeLimit = template.TimeLimitMinutes is { } limit ? random.Range(limit.Min, limit.Max) * 60 : null;
+        var salvage = random.Range(_content.Pay.SalvageSharePercent.Min, _content.Pay.SalvageSharePercent.Max);
+
+        var pay = Round((template.BasePay + _content.Pay.PerDifficulty * difficulty) * employer.PayMultiplier);
+        var bonus = Round(_content.Pay.BonusPerObjective * employer.PayMultiplier);
+        var steps = difficulty - 1;
+        var enemies = new EnemyMix(
+            target.Id == template.Native ? null : target.EnemyType,
+            Math.Round(1 + _content.Enemies.SpawnModifierPerDifficulty * steps, 2),
+            Math.Round(1 + _content.Enemies.PointLimitModifierPerDifficulty * steps, 2));
+
+        return new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
+            template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
+            pay, bonus, salvage, employer.StandingGain, employer.StandingLoss);
+    }
+
+    // One required objective, then others up to the count, kept in the template's order.
+    private static IReadOnlyList<ContractObjective> PickObjectives(SeededRandom random, IReadOnlyList<ObjectiveOption> options)
+    {
+        var count = random.Range(ContractFile.MinObjectives, Math.Min(ContractFile.MaxObjectives, options.Count));
+        var chosen = new List<ObjectiveOption> { random.Pick(options.Where(o => o.Required).ToList()) };
+        var rest = options.Where(o => o != chosen[0]).ToList();
+        while (chosen.Count < count)
+        {
+            var next = random.Pick(rest);
+            chosen.Add(next);
+            rest.Remove(next);
+        }
+
+        return options.Where(chosen.Contains).Select(o => new ContractObjective(o.Id, o.Label, o.Required)).ToList();
+    }
+
+    private int Round(double amount)
+    {
+        var step = _content.Pay.RoundTo;
+        return (int)Math.Round(amount / step, MidpointRounding.AwayFromZero) * step;
+    }
+}

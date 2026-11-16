@@ -19,13 +19,15 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | " +
-        $"{UnitBayReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close]";
+        $"{UnitBayReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close] | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, recent ledger) or lets days pass for it, " +
         "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
-        "returns to the title screen, shows the slot picker, or opens the outfit hub (on a tab) or closes it.";
+        "returns to the title screen, shows the slot picker, or opens the outfit hub (on a tab) or closes it. 'contract' lists " +
+        "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
+        "times out a running contract's mission for testing, and describes the game's missions for authoring templates.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -73,6 +75,8 @@ internal sealed class MercCommand : ICommand
                     return Picker(args.Count > 1 ? args[1] : "open");
                 case "hub":
                     return Hub(args);
+                case "contract":
+                    return ContractCommand.Execute(args.Skip(1).ToList());
                 default:
                     throw new CommandException($"Usage: merc {Usage}");
             }

@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Economy;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Saves;
+using Newtonsoft.Json;
+
+namespace MercHavoc.Tests.Contracts;
+
+public class ContractBookTests
+{
+    private static readonly ContractContent Content = ContractFixtures.Content();
+    private static readonly ContractGenerator Generator = new(Content, Content.Templates);
+
+    private static ContractBook BookWithAccepted(Contract contract)
+    {
+        var book = new ContractBook(7, [contract], null, new Dictionary<string, int>(), []);
+        book.Accept(contract.Id);
+        return book;
+    }
+
+    [Test]
+    public void PostBoard_FillsAnEmptyBoardOnce()
+    {
+        var book = ContractBook.New(7);
+
+        book.PostBoard(Generator, Content.BoardSize).Should().BeTrue();
+        var board = book.Board.ToList();
+        book.PostBoard(Generator, Content.BoardSize).Should().BeFalse();
+
+        board.Should().HaveCount(4);
+        book.Board.Should().Equal(board);
+    }
+
+    [Test]
+    public void Accept_TakesTheContractOffTheBoard()
+    {
+        var book = ContractBook.New(7);
+        book.PostBoard(Generator, Content.BoardSize);
+        var chosen = book.Board[1];
+
+        book.Accept(chosen.Id);
+
+        book.Accepted.Should().Be(chosen);
+        book.Board.Should().NotContain(chosen);
+        book.Invoking(b => b.Accept(book.Board[0].Id)).Should().Throw<InvalidOperationException>();
+    }
+
+    [Test]
+    public void Settle_Success_PaysWithBonusesRaisesStandingAndLetsTheDaysPass()
+    {
+        var company = ContractFixtures.Company();
+        var book = BookWithAccepted(ContractFixtures.Contract());
+
+        var record = book.Settle(new MissionReport(ContractEnding.Completed, 1), company.Date);
+        var days = book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
+
+        record.Should().BeEquivalentTo(new { ContractId = "c-1", Ending = ContractEnding.Completed, Pay = 7500, StandingChange = 3, Days = 3 });
+        book.History.Should().ContainSingle().Which.Should().Be(record);
+        book.StandingWith("militia").Should().Be(3);
+        book.Accepted.Should().BeNull();
+        book.Board.Should().BeEmpty();
+        company.Ledger.Entries.Last().Should().BeEquivalentTo(new
+        {
+            Date = CalendarDate.First, Kind = LedgerEntryKind.Contract, Amount = 7500, Reference = "c-1"
+        });
+        days!.To.Should().Be(new CalendarDate(4));
+        company.Date.Should().Be(new CalendarDate(4));
+    }
+
+    [Test]
+    public void Settle_Failure_PaysNothingAndCostsStanding()
+    {
+        var company = ContractFixtures.Company();
+        var book = BookWithAccepted(ContractFixtures.Contract(600));
+
+        var record = book.Settle(new MissionReport(ContractEnding.TimeLimitExpired, 1), company.Date);
+        book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
+
+        record.Should().BeEquivalentTo(new { Pay = 0, StandingChange = -2 });
+        book.StandingWith("militia").Should().Be(-2);
+        company.Funds.Should().Be(10000);
+        company.Ledger.Entries.Last().Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Contract, Amount = 0, Reference = "c-1" });
+        company.Date.Should().Be(new CalendarDate(4));
+    }
+
+    [Test]
+    public void ApplyLastTo_SkipsAContractTheCompanyAlreadyHas()
+    {
+        var company = ContractFixtures.Company();
+        var book = BookWithAccepted(ContractFixtures.Contract());
+        book.Settle(new MissionReport(ContractEnding.Completed, 0), company.Date);
+        book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
+        var saved = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
+
+        book.ApplyLastTo(saved, ContractFixtures.NoUpkeep).Should().BeNull();
+
+        saved.Should().BeEquivalentTo(new { Funds = 17000, Date = new CalendarDate(4) });
+    }
+
+    [Test]
+    public void ApplyLastTo_CatchesUpACompanySavedBeforeTheSettlement()
+    {
+        var company = ContractFixtures.Company();
+        var book = BookWithAccepted(ContractFixtures.Contract());
+        book.Settle(new MissionReport(ContractEnding.Completed, 0), company.Date);
+
+        book.ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().NotBeNull();
+
+        company.Should().BeEquivalentTo(new { Funds = 17000, Date = new CalendarDate(4) });
+        ContractBook.New(1).ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().BeNull();
+    }
+
+    [Test]
+    public void Settle_NextBoardUsesANewSeed()
+    {
+        var book = BookWithAccepted(ContractFixtures.Contract());
+
+        book.Settle(new MissionReport(ContractEnding.Withdrawn, 0), CalendarDate.First);
+        book.PostBoard(Generator, Content.BoardSize);
+
+        book.Seed.Should().NotBe(7);
+        book.Board.Should().BeEquivalentTo(Generator.Generate(book.Seed, Content.BoardSize));
+    }
+
+    [Test]
+    public void Contract_FailureConditionsIncludeTheTimeLimitOnlyWhenSet()
+    {
+        ContractFixtures.Contract().FailureConditions().Should().NotContain(ContractEnding.TimeLimitExpired)
+            .And.Contain([ContractEnding.UnitLost, ContractEnding.ObjectiveFailed, ContractEnding.Withdrawn]);
+        ContractFixtures.Contract(600).FailureConditions().Should().Contain(ContractEnding.TimeLimitExpired);
+    }
+}

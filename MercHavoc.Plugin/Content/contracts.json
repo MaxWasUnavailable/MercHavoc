@@ -1,0 +1,267 @@
+// Contract content. Placeholder values, to be tuned in playtesting.
+// A contract is generated from a template: one of the game's missions ("mission" is its asset name and "objectives"
+// are its objective asset names, as `merc contract missions` lists them; "required" marks the mission's Main objectives,
+// the others are bonus objectives). Each contract takes 2 or 3 of the listed objectives, at least one of them required.
+// "native" is the faction the map fields by itself; another target faction is fielded through its "enemyType".
+// Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier, plus pay.bonusPerObjective x the
+// multiplier per completed bonus objective. Enemy spawn and point limit modifiers grow per difficulty level above 1.
+{
+  "schemaVersion": 1,
+  "boardSize": 5,
+  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 40 } },
+  "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 },
+  "factions": [
+    { "id": "hive-industrial", "name": "HIVE Industrial" },
+    { "id": "hive-haven", "name": "HIVE Haven", "enemyType": "EnemyTypeData_Haven" }
+  ],
+  "employers": [
+    { "id": "militia", "name": "Planetary Militia", "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "uee", "name": "United Earth Empire", "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "hive-broker", "name": "HIVE broker", "payMultiplier": 1.6, "standingGain": 1, "standingLoss": 4, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "coalition", "name": "Free Systems Coalition", "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "holdouts", "name": "Holdout settlements", "payMultiplier": 0.7, "standingGain": 4, "standingLoss": 1, "targets": ["hive-industrial", "hive-haven"] },
+    { "id": "haulers", "name": "Hauler convoys", "payMultiplier": 0.9, "standingGain": 3, "standingLoss": 2, "targets": ["hive-industrial", "hive-haven"] }
+  ],
+  "templates": [
+    {
+      "id": "checkpoint-strike", "name": "Checkpoint strike", "mission": "OS_CanyonCheckpoint", "region": "Outskirts", "map": "Canyon Checkpoint",
+      "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_CanyonCheckpoint_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "Obj_CanyonCheckpoint_Cargo", "label": "Destroy Cargo", "required": false }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000
+    },
+    {
+      "id": "grounded-ships", "name": "Grounded ships", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OS01-OBJ01-Ships", "label": "Destroy Ship", "required": true },
+        { "id": "OS01-OBJ02-Cargo", "label": "Destroy Cargo", "required": false }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000
+    },
+    {
+      "id": "road-sabotage", "name": "Road sabotage", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road",
+      "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "Obj_SandySabotage_Machines", "label": "Destroy Machine", "required": true }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 3500
+    },
+    {
+      "id": "factory-salvage", "name": "Factory salvage run", "mission": "OS_Collectathon", "region": "Outskirts", "map": "Forest Factory",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OS03-OBJ03-Ships", "label": "Destroy Ship", "required": false },
+        { "id": "OS03-OBJ01-CollectResources", "label": "Collect Materials", "required": true },
+        { "id": "OS03-OBJ02-Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "OS03-OBJ04-Radar", "label": "Destroy Radar", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 3500
+    },
+    {
+      "id": "frozen-outpost-raid", "name": "Frozen outpost raid", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes",
+      "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "Obj_FrozenFire_Radar", "label": "Destroy Radar", "required": true },
+        { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
+    },
+    {
+      "id": "mill-artillery", "name": "Mill artillery", "mission": "OS_ArtilleryTown", "region": "Outskirts", "map": "Mill",
+      "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OS01-OBJ01-Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "OS01-OBJ02-Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 4 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500
+    },
+    {
+      "id": "convoy-escort", "name": "Convoy escort", "mission": "OS_Convoy", "region": "Outskirts", "map": "Forest Factory",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true },
+        { "id": "OBJ02-Artillery", "label": "Destroy Artillery", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+    },
+    {
+      "id": "mill-cleanup", "name": "Mill cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill",
+      "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ01-Elimination", "label": "Elimination", "required": true },
+        { "id": "OBJ02-Elimination", "label": "Elimination", "required": false },
+        { "id": "OBJ03-Elimination", "label": "Elimination", "required": false },
+        { "id": "OBJ04-Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 4000
+    },
+    {
+      "id": "depot-demolition", "name": "Depot demolition", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot",
+      "native": "hive-industrial", "employers": ["militia", "hive-broker", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Ordnance", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+    },
+    {
+      "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway",
+      "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_DuneGateway_Radar", "label": "Destroy Radar", "required": true },
+        { "id": "Obj_DuneGateway_SAM", "label": "Destroy SAM", "required": false },
+        { "id": "Obj_DuneGateway_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "Obj_DuneGateway_Turrets", "label": "Destroy Turret", "required": true }
+      ],
+      "difficulty": { "min": 2, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
+    },
+    {
+      "id": "prototype-retrieval", "name": "Prototype retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound",
+      "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "Obj_Scavenged_Turrets", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_Scavenged_Elimination", "label": "Elimination", "required": false },
+        { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true }
+      ],
+      "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 5000
+    },
+    {
+      "id": "barbican-assault", "name": "Barbican assault", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Barbican_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false },
+        { "id": "Obj_Barbican_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "Obj_Barbican_Turret", "label": "Destroy Turret", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 6 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
+    },
+    {
+      "id": "pass-convoy", "name": "Pass convoy", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_FOB_Convoy", "label": "Escort Tortoise", "required": true },
+        { "id": "Obj_FOB_Turret", "label": "Destroy Turret", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
+    },
+    {
+      "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle",
+      "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Guardnt_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 5, "basePay": 5500
+    },
+    {
+      "id": "outskirt-diversion", "name": "Outskirt diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path",
+      "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ_Distraction_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "OBJ_Distraction_CollectResources", "label": "Collect Materials", "required": true },
+        { "id": "OBJ_Distraction_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "OBJ_Distraction_Turret", "label": "Destroy Turret", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+    },
+    {
+      "id": "compound-strike", "name": "Compound strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
+        { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+    },
+    {
+      "id": "field-sabotage", "name": "Field sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field",
+      "native": "hive-industrial", "employers": ["coalition", "hive-broker", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true },
+        { "id": "Obj_FieldSabotage_SAM", "label": "Destroy SAM", "required": false },
+        { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_FieldSabotage_Airplane", "label": "Destroy Ship", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+    },
+    {
+      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite",
+      "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Respite__Main_Assassination", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Respite__Main_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "Obj_Respite__Main_Turret", "label": "Destroy Turret", "required": true },
+        { "id": "Obj_Respite__Secondary_Crate", "label": "Destroy Cargo", "required": false },
+        { "id": "Obj_Respite__Secondary_Radar", "label": "Destroy Radar", "required": false },
+        { "id": "Obj_Respite__Secondary_SAM", "label": "Destroy SAM", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+    },
+    {
+      "id": "crossing-escort", "name": "Crossing escort", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing",
+      "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true },
+        { "id": "Obj_Crossing-Escort_Secondary_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_Crossing-Escort_Secondary_Turret", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_Crossing-Escort_Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
+    },
+    {
+      "id": "respite-escort", "name": "Respite escort", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite",
+      "native": "hive-haven", "employers": ["haulers", "holdouts"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true },
+        { "id": "Obj_Respite__Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
+    },
+    {
+      "id": "zwinger-artillery", "name": "Zwinger artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger",
+      "native": "hive-haven", "employers": ["militia", "hive-broker"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_Haven_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "Obj_Haven_Elimination", "label": "Elimination", "required": true },
+        { "id": "Obj_Haven_Elimination 1", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+    },
+    {
+      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid",
+      "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "Obj_CityGates_Assassination_Interceptor", "label": "Destroy Target", "required": true },
+        { "id": "Obj_CityGates_Assassination_Peacekeeper", "label": "Destroy Target", "required": true },
+        { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Target", "required": true },
+        { "id": "Obj_CityGates_Ordnance", "label": "Destroy Ordnance", "required": false }
+      ],
+      "difficulty": { "min": 5, "max": 7 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500
+    },
+    {
+      "id": "signal-jam", "name": "Signal jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid",
+      "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 2", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Collection 1", "label": "Collect Materials", "required": false },
+        { "id": "Obj_SignalJam_Jammer 3", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Collection 2", "label": "Collect Materials", "required": false }
+      ],
+      "difficulty": { "min": 5, "max": 7 }, "days": 5, "basePay": 6500
+    }
+  ]
+}

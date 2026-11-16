@@ -76,11 +76,23 @@ public class CompanyDocumentTests
         read.Company!.Date.Should().Be(new CalendarDate(12));
     }
 
+    [Test]
+    public void Read_ReadsVersion3AsIs()
+    {
+        var company = Company.Found(Scenario);
+        var version3 = Write(company).Replace($"\"SchemaVersion\": {CompanyDocument.CurrentSchemaVersion}", "\"SchemaVersion\": 3");
+
+        var read = CompanyDocument.Read(version3);
+
+        read.Failure.Should().Be(CompanyReadFailure.None);
+        read.Company.Should().BeEquivalentTo(company);
+    }
+
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 4 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 3, \"Day\": ", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 3, \"Day\": 0 }", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 3, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 5 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 4, \"Day\": ", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 4, \"Day\": 0 }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 4, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
     [TestCase("[]", CompanyReadFailure.Malformed)]
     public void Read_RefusesWhatItCantRead(string? json, CompanyReadFailure failure)
     {

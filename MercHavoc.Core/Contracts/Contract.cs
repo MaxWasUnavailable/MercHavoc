@@ -1,0 +1,84 @@
+using System.Collections.Generic;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>How a contract's mission ended. Every ending but <see cref="Completed" /> fails the contract.</summary>
+public enum ContractEnding
+{
+    /// <summary>The required objectives were completed.</summary>
+    Completed,
+
+    /// <summary>The time limit ran out first.</summary>
+    TimeLimitExpired,
+
+    /// <summary>The game failed the mission first, such as when an escorted unit was destroyed.</summary>
+    ObjectiveFailed,
+
+    /// <summary>The outfit's unit was destroyed first.</summary>
+    UnitLost,
+
+    /// <summary>The outfit left the mission before any other ending.</summary>
+    Withdrawn
+}
+
+/// <summary>An objective of a contract.</summary>
+/// <param name="Id">The game's objective asset name.</param>
+/// <param name="Label">Objective type for the player.</param>
+/// <param name="Required">True for a main objective; false for a bonus objective.</param>
+public sealed record ContractObjective(string Id, string Label, bool Required);
+
+/// <summary>The enemy force of a contract's mission.</summary>
+/// <param name="EnemyType">The game's enemy type asset to field, or null for the map's own units.</param>
+/// <param name="SpawnModifier">The mission's spawn modifier.</param>
+/// <param name="PointLimitModifier">The mission's spawn point limit modifier.</param>
+public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double PointLimitModifier);
+
+/// <summary>A job offered to the outfit: a mission of the game with the contract's objectives, enemies and terms.</summary>
+/// <param name="Id">Unique id on the outfit's boards.</param>
+/// <param name="TemplateId">The template it was generated from.</param>
+/// <param name="Name">Name for the player.</param>
+/// <param name="EmployerId">The employer's content id.</param>
+/// <param name="EmployerName">The employer's name.</param>
+/// <param name="TargetId">The target faction's content id.</param>
+/// <param name="TargetName">The target faction's name.</param>
+/// <param name="Mission">The game's mission asset name.</param>
+/// <param name="Region">The strategic-map region.</param>
+/// <param name="Map">The map's name.</param>
+/// <param name="Objectives">The objectives, in the mission's order.</param>
+/// <param name="Difficulty">Difficulty from 1 to 10; also the mission's difficulty in the game.</param>
+/// <param name="Enemies">The enemy force.</param>
+/// <param name="TimeLimitSeconds">The in-mission time limit, or null for none.</param>
+/// <param name="Days">Days the contract takes on the outfit's calendar.</param>
+/// <param name="Pay">Scrip paid on completion.</param>
+/// <param name="BonusPerObjective">Scrip added per completed bonus objective.</param>
+/// <param name="SalvageSharePercent">The outfit's share of the salvage.</param>
+/// <param name="StandingGain">Standing gained with the employer on completion.</param>
+/// <param name="StandingLoss">Standing lost with the employer on failure.</param>
+public sealed record Contract(
+    string Id,
+    string TemplateId,
+    string Name,
+    string EmployerId,
+    string EmployerName,
+    string TargetId,
+    string TargetName,
+    string Mission,
+    string Region,
+    string Map,
+    IReadOnlyList<ContractObjective> Objectives,
+    int Difficulty,
+    EnemyMix Enemies,
+    int? TimeLimitSeconds,
+    int Days,
+    int Pay,
+    int BonusPerObjective,
+    int SalvageSharePercent,
+    int StandingGain,
+    int StandingLoss)
+{
+    /// <summary>The endings that fail this contract.</summary>
+    public IReadOnlyList<ContractEnding> FailureConditions() =>
+        TimeLimitSeconds == null
+            ? [ContractEnding.ObjectiveFailed, ContractEnding.UnitLost, ContractEnding.Withdrawn]
+            : [ContractEnding.TimeLimitExpired, ContractEnding.ObjectiveFailed, ContractEnding.UnitLost, ContractEnding.Withdrawn];
+}

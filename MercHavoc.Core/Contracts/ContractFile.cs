@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>
+///     A parsed contract content file: JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling, and the
+///     factions, employers and templates. Comments are allowed and unknown fields are errors. References between
+///     entries are checked here; references to game assets are checked by the game mode.
+/// </summary>
+public sealed class ContractFile
+{
+    /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    /// <summary>A contract has at least this many objectives.</summary>
+    public const int MinObjectives = 2;
+
+    /// <summary>A contract has at most this many objectives.</summary>
+    public const int MaxObjectives = 3;
+
+    private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
+
+    private ContractFile(ContractContent? content, IReadOnlyList<string> errors)
+    {
+        Content = content;
+        Errors = errors;
+    }
+
+    /// <summary>The content, or null if the file has problems.</summary>
+    public ContractContent? Content { get; }
+
+    /// <summary>Problems found in the file.</summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>Parses a contract content file. Problems are reported in <see cref="Errors" />, never thrown.</summary>
+    public static ContractFile Parse(string json)
+    {
+        FileDto? file;
+        try
+        {
+            file = JsonConvert.DeserializeObject<FileDto>(json, Settings);
+        }
+        catch (JsonException e)
+        {
+            return Failed($"Invalid contract file: {e.Message}");
+        }
+
+        if (file == null)
+            return Failed("Invalid contract file: it is empty");
+        if (file.SchemaVersion != CurrentSchemaVersion)
+            return Failed($"Unsupported contract file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
+        if (file.Pay == null || file.Enemies == null)
+            return Failed("pay and enemies are required");
+
+        var errors = new List<string>();
+        if (file.BoardSize < 1)
+            errors.Add("boardSize must be at least 1");
+        var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent));
+        if (pay.PerDifficulty < 0 || pay.BonusPerObjective < 0 || pay.RoundTo < 1)
+            errors.Add("pay.perDifficulty and pay.bonusPerObjective can't be negative, and pay.roundTo must be at least 1");
+        if (pay.SalvageSharePercent.Min < 0 || pay.SalvageSharePercent.Max > 100 || pay.SalvageSharePercent.Min > pay.SalvageSharePercent.Max)
+            errors.Add("pay.salvageSharePercent must be a range within 0 to 100");
+        var enemies = new EnemyScaling(file.Enemies.SpawnModifierPerDifficulty, file.Enemies.PointLimitModifierPerDifficulty);
+        if (enemies.SpawnModifierPerDifficulty < 0 || enemies.PointLimitModifierPerDifficulty < 0)
+            errors.Add("enemies modifiers can't be negative");
+
+        var factions = (file.Factions ?? []).Select(f => new TargetFaction(f.Id, f.Name, f.EnemyType)).ToList();
+        var employers = (file.Employers ?? [])
+            .Select(e => new Employer(e.Id, e.Name, e.PayMultiplier, e.StandingGain, e.StandingLoss, e.Targets ?? []))
+            .ToList();
+        var templates = (file.Templates ?? []).Select(ToTemplate).ToList();
+
+        CheckIds("faction", factions.Select(f => f.Id), errors);
+        CheckIds("employer", employers.Select(e => e.Id), errors);
+        CheckIds("template", templates.Select(t => t.Id), errors);
+        var factionIds = factions.Select(f => f.Id).ToHashSet();
+        foreach (var employer in employers)
+        {
+            if (employer.PayMultiplier <= 0 || employer.StandingGain < 0 || employer.StandingLoss < 0)
+                errors.Add($"employer '{employer.Id}': payMultiplier must be positive and standing changes can't be negative");
+            errors.AddRange(employer.Targets.Where(t => !factionIds.Contains(t)).Select(t => $"employer '{employer.Id}': unknown target faction '{t}'"));
+        }
+
+        foreach (var template in templates)
+            errors.AddRange(Check(template, factions, employers).Select(e => $"template '{template.Id}': {e}"));
+        if (templates.Count == 0)
+            errors.Add("there are no templates");
+
+        return errors.Count > 0
+            ? new ContractFile(null, errors)
+            : new ContractFile(new ContractContent(file.BoardSize, pay, enemies, employers, factions, templates), []);
+    }
+
+    private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<TargetFaction> factions, IReadOnlyList<Employer> employers)
+    {
+        if (template.Mission == "")
+            yield return "mission is required";
+        if (factions.All(f => f.Id != template.Native))
+            yield return $"unknown native faction '{template.Native}'";
+        foreach (var target in template.Targets)
+        {
+            var faction = factions.FirstOrDefault(f => f.Id == target);
+            if (faction == null)
+                yield return $"unknown target faction '{target}'";
+            else if (target != template.Native && faction.EnemyType == null)
+                yield return $"target faction '{target}' isn't native to the map and has no enemyType";
+        }
+
+        foreach (var id in template.Employers.Where(id => employers.All(e => e.Id != id)))
+            yield return $"unknown employer '{id}'";
+        if (!employers.Any(e => template.Employers.Contains(e.Id) && e.Targets.Any(template.Targets.Contains)))
+            yield return "none of its employers hires against one of its targets";
+        if (template.Objectives.Count < MinObjectives)
+            yield return $"needs at least {MinObjectives} objectives";
+        if (!template.Objectives.Any(o => o.Required))
+            yield return "needs a required objective";
+        if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
+            yield return "objective ids must be unique";
+        if (template.Difficulty.Min < 1 || template.Difficulty.Max > 10 || template.Difficulty.Min > template.Difficulty.Max)
+            yield return "difficulty must be a range within 1 to 10";
+        if (template.Days < 1)
+            yield return "days must be at least 1";
+        if (template.TimeLimitMinutes is { } limit && (limit.Min < 1 || limit.Min > limit.Max))
+            yield return "timeLimitMinutes must be a range from at least 1";
+        if (template.BasePay < 0)
+            yield return "basePay can't be negative";
+    }
+
+    private static void CheckIds(string kind, IEnumerable<string> ids, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        foreach (var id in ids)
+        {
+            if (id == "")
+                errors.Add($"a {kind} has no id");
+            else if (!seen.Add(id))
+                errors.Add($"{kind} id '{id}' is used twice");
+        }
+    }
+
+    private static ContractTemplate ToTemplate(TemplateDto t) => new(
+        t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
+        (t.Objectives ?? []).Select(o => new ObjectiveOption(o.Id, o.Label, o.Required)).ToList(),
+        Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay);
+
+    private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
+
+    private static ContractFile Failed(string error) => new(null, [error]);
+
+    // The file's JSON shape. Field names match case-insensitively.
+    private sealed class FileDto
+    {
+        public int SchemaVersion { get; set; }
+        public int BoardSize { get; set; }
+        public PayDto? Pay { get; set; }
+        public EnemiesDto? Enemies { get; set; }
+        public List<FactionDto>? Factions { get; set; }
+        public List<EmployerDto>? Employers { get; set; }
+        public List<TemplateDto>? Templates { get; set; }
+    }
+
+    private sealed class PayDto
+    {
+        public int PerDifficulty { get; set; }
+        public int BonusPerObjective { get; set; }
+        public int RoundTo { get; set; } = 1;
+        public RangeDto? SalvageSharePercent { get; set; }
+    }
+
+    private sealed class EnemiesDto
+    {
+        public double SpawnModifierPerDifficulty { get; set; }
+        public double PointLimitModifierPerDifficulty { get; set; }
+    }
+
+    private sealed class RangeDto
+    {
+        public int Min { get; set; }
+        public int Max { get; set; }
+    }
+
+    private sealed class FactionDto
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string? EnemyType { get; set; }
+    }
+
+    private sealed class EmployerDto
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public double PayMultiplier { get; set; } = 1;
+        public int StandingGain { get; set; }
+        public int StandingLoss { get; set; }
+        public List<string>? Targets { get; set; }
+    }
+
+    private sealed class TemplateDto
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Mission { get; set; } = "";
+        public string Region { get; set; } = "";
+        public string Map { get; set; } = "";
+        public string Native { get; set; } = "";
+        public List<string>? Employers { get; set; }
+        public List<string>? Targets { get; set; }
+        public List<ObjectiveDto>? Objectives { get; set; }
+        public RangeDto? Difficulty { get; set; }
+        public int Days { get; set; }
+        public RangeDto? TimeLimitMinutes { get; set; }
+        public int BasePay { get; set; }
+    }
+
+    private sealed class ObjectiveDto
+    {
+        public string Id { get; set; } = "";
+        public string Label { get; set; } = "";
+        public bool Required { get; set; }
+    }
+}

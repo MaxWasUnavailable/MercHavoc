@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Core.Economy;
+using MercHavoc.Core.Outfits;
+
+namespace MercHavoc.Core.Contracts;
+
+/// <summary>A settled contract, as the outfit remembers it.</summary>
+/// <param name="ContractId">The contract's id.</param>
+/// <param name="Name">The contract's name.</param>
+/// <param name="EmployerId">The employer's content id.</param>
+/// <param name="EmployerName">The employer's name.</param>
+/// <param name="Ending">How its mission ended.</param>
+/// <param name="Pay">Scrip earned, bonuses included; 0 on failure.</param>
+/// <param name="StandingChange">The change in standing with the employer.</param>
+/// <param name="Days">Days the contract takes on the outfit's calendar.</param>
+/// <param name="Date">The day its mission ended.</param>
+public sealed record ContractRecord(
+    string ContractId,
+    string Name,
+    string EmployerId,
+    string EmployerName,
+    ContractEnding Ending,
+    int Pay,
+    int StandingChange,
+    int Days,
+    CalendarDate Date)
+{
+    /// <summary>True if the contract was completed.</summary>
+    public bool Success => Ending == ContractEnding.Completed;
+}
+
+/// <summary>
+///     An outfit's contracts: the board of offered contracts, the accepted one, standing per employer and the settled
+///     ones. A board is posted from a seed; settling a contract clears the board and moves to the next seed, so the next
+///     board is new.
+/// </summary>
+public sealed class ContractBook
+{
+    private readonly List<Contract> _board;
+    private readonly Dictionary<string, int> _standing;
+    private readonly List<ContractRecord> _history;
+
+    /// <summary>Restores a book from its parts.</summary>
+    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, IReadOnlyDictionary<string, int> standing, IEnumerable<ContractRecord> history)
+    {
+        Seed = seed;
+        _board = board.ToList();
+        Accepted = accepted;
+        _standing = standing.ToDictionary(pair => pair.Key, pair => pair.Value);
+        _history = history.ToList();
+    }
+
+    /// <summary>The seed of the current or next board.</summary>
+    public long Seed { get; private set; }
+
+    /// <summary>The contracts on offer.</summary>
+    public IReadOnlyList<Contract> Board => _board;
+
+    /// <summary>The accepted contract, or null.</summary>
+    public Contract? Accepted { get; private set; }
+
+    /// <summary>Standing per employer id; an employer not listed has 0.</summary>
+    public IReadOnlyDictionary<string, int> Standing => _standing;
+
+    /// <summary>Settled contracts, oldest first.</summary>
+    public IReadOnlyList<ContractRecord> History => _history;
+
+    /// <summary>An empty book whose first board comes from <paramref name="seed" />.</summary>
+    public static ContractBook New(long seed) => new(seed, [], null, new Dictionary<string, int>(), []);
+
+    /// <summary>The outfit's standing with <paramref name="employerId" />.</summary>
+    public int StandingWith(string employerId) => _standing.TryGetValue(employerId, out var standing) ? standing : 0;
+
+    /// <summary>Posts a board of <paramref name="size" /> contracts if the board is empty and none is accepted; returns true if it did.</summary>
+    public bool PostBoard(ContractGenerator generator, int size)
+    {
+        if (_board.Count > 0 || Accepted != null)
+            return false;
+
+        _board.AddRange(generator.Generate(Seed, size));
+        return true;
+    }
+
+    /// <summary>Accepts the board's contract <paramref name="id" />.</summary>
+    /// <exception cref="InvalidOperationException">A contract is already accepted, or there is no such contract.</exception>
+    public Contract Accept(string id)
+    {
+        if (Accepted != null)
+            throw new InvalidOperationException($"Contract '{Accepted.Name}' is already accepted");
+        var contract = _board.FirstOrDefault(c => c.Id == id) ?? throw new InvalidOperationException($"There is no contract '{id}' on the board");
+
+        _board.Remove(contract);
+        Accepted = contract;
+        return contract;
+    }
+
+    /// <summary>Puts the accepted contract back on the board, as if it hadn't been accepted.</summary>
+    public void CancelAcceptance()
+    {
+        if (Accepted == null)
+            return;
+        _board.Insert(0, Accepted);
+        Accepted = null;
+    }
+
+    /// <summary>
+    ///     Settles the accepted contract by its mission's <paramref name="report" />: on completion it earns its pay and
+    ///     bonuses and standing with the employer rises; otherwise it earns nothing and standing falls. The board is
+    ///     cleared for the next seed. The company's side follows with <see cref="ApplyLastTo" />.
+    /// </summary>
+    /// <param name="report">How the mission went.</param>
+    /// <param name="today">The day the mission ended.</param>
+    /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
+    public ContractRecord Settle(MissionReport report, CalendarDate today)
+    {
+        var contract = Accepted ?? throw new InvalidOperationException("No contract is accepted");
+
+        var success = report.Ending == ContractEnding.Completed;
+        var bonuses = Math.Min(report.BonusObjectivesCompleted, contract.Objectives.Count(o => !o.Required));
+        var pay = success ? contract.Pay + contract.BonusPerObjective * bonuses : 0;
+        var standingChange = success ? contract.StandingGain : -contract.StandingLoss;
+        _standing[contract.EmployerId] = StandingWith(contract.EmployerId) + standingChange;
+
+        var record = new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,
+            standingChange, contract.Days, today);
+        _history.Add(record);
+        Accepted = null;
+        _board.Clear();
+        Seed = unchecked((long)new SeededRandom(Seed).NextULong());
+        return record;
+    }
+
+    /// <summary>
+    ///     Applies the latest settled contract to <paramref name="company" /> unless its ledger already has it: a
+    ///     <see cref="LedgerEntryKind.Contract" /> entry with the pay (0 on failure) referencing the contract, then the
+    ///     contract's days pass, charging <paramref name="upkeep" /> on month rollovers. Returns null if there was nothing
+    ///     to apply, so a company saved before or after a settlement ends up with it exactly once.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The company has ended.</exception>
+    public CalendarAdvance? ApplyLastTo(Company company, UpkeepRates upkeep)
+    {
+        var record = _history.LastOrDefault();
+        if (record == null || company.Ledger.HasReference(record.ContractId))
+            return null;
+        if (company.HasEnded)
+            throw new InvalidOperationException("The outfit has ended");
+
+        var result = record.Success ? "completed" : $"failed ({record.Ending})";
+        company.Ledger.Record(company.Date, LedgerEntryKind.Contract, record.Pay, $"Contract '{record.Name}' for {record.EmployerName}: {result}",
+            record.ContractId);
+        return company.Advance(record.Days, upkeep);
+    }
+}

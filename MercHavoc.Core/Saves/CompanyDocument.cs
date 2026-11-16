@@ -37,11 +37,12 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 3 holds the
-///     calendar day, the units with their ids and loadouts, the selected unit, the stock, the ledger and how the outfit
-///     ended. Older versions are migrated on read: version 2 (units without ids, gear) numbers the units from 1 in
-///     roster order and stocks the gear; version 1 (funds without a ledger) is read as founded on day 1 with its funds
-///     as starting funds.
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 4 holds the
+///     calendar day, the units with their ids and loadouts, the selected unit, the stock, the ledger (entries may
+///     reference what they settle, such as a contract) and how the outfit ended. Older versions are migrated on read:
+///     version 3 has no ledger references and is otherwise read as is; version 2 (units without ids, gear) numbers the
+///     units from 1 in roster order and stocks the gear; version 1 (funds without a ledger) is read as founded on day 1
+///     with its funds as starting funds.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -49,7 +50,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -84,7 +85,7 @@ public sealed class CompanyDocument
         SelectedUnit = company.SelectedUnit?.Id,
         Stock = company.Stock.Items.ToList(),
         Ledger = company.Ledger.Entries
-            .Select(entry => new LedgerEntryDocument { Day = entry.Date.Day, Kind = entry.Kind, Amount = entry.Amount, Description = entry.Description })
+            .Select(entry => new LedgerEntryDocument { Day = entry.Date.Day, Kind = entry.Kind, Amount = entry.Amount, Description = entry.Description, Reference = entry.Reference })
             .ToList(),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
@@ -105,7 +106,7 @@ public sealed class CompanyDocument
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
                 2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
-                CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
+                3 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}")
             };
@@ -126,7 +127,7 @@ public sealed class CompanyDocument
         ToEnd(End));
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
-        new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description)));
+        new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));
 
     private static OutfitEnd? ToEnd(OutfitEndDocument? end) => end == null ? null : new OutfitEnd(end.Reason, new CalendarDate(end.Day));
 
@@ -220,6 +221,10 @@ public sealed class LedgerEntryDocument
 
     /// <summary>A line for the player.</summary>
     public string Description { get; set; } = "";
+
+    /// <summary>Id of what the entry settles, or null; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? Reference { get; set; }
 }
 
 /// <summary>A stored <see cref="OutfitEnd" />.</summary>
