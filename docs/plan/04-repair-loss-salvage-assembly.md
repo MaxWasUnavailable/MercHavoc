@@ -17,7 +17,7 @@ Rolls are seeded from the contract id (`SeededRandom.From`), and a debrief resol
 - After-action report: `SalvagePicks` (picks toggled up to the share; `Assembly(company, rules)` gives each chassis in the pool as a `ChassisAssembly`: pieces in stock and picked, pieces per unit, units the claim assembles, pieces missing), `AfterActionReport.Repairs(company, debrief, rates)` (the deployed units the outfit still has that came back damaged or as wrecks, as a `UnitRepair` with quote and job; a unit repaired since stays listed with its job).
 - `Debrief` record on `Company.Debrief`: contract, ending, pay, standing change, `UnitFate`s (`Returned`/`Recovered`/`Lost` with items lost and kept), kills, rewards, salvage pool, picks, claimed indexes, assembled units, closed.
 - `RepairQuote.For(unit, RepairRates)` (a `RepairLine` per section and the hull), `Company.Repair(unitId, rates, bay)` → `RepairOutcome`, `RepairJob(UnitId, Start, Completes, Parts)` on the `Timeline`, `LedgerEntryKind.Repair`.
-- `Units/SectionNames.Display(section)`: a section's player-facing name ("left arm" for `arm-left`, "torso turret" for `torso-turret`), for every screen that names sections.
+- `SectionNames.Display(section)` (MercHavoc.Damage.Core): a section's player-facing name ("left arm" for `arm-left`, "torso turret" for `torso-turret`), for every screen that names sections.
 - `UnitInstance.Wrecked`, `Company.ChassisPieces` (a `Stock` by chassis id), `UnitLoadout.Without(item)`, `LancemateRefusal.Wrecked`.
 - `Company.json` version 7 adds `Wrecked` per unit, `ChassisPieces`, `Repair` jobs with their `Parts`, and `Debrief`; version 6 reads with none of them.
 

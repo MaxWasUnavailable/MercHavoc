@@ -1,13 +1,13 @@
 using System.Linq;
 
-namespace MercHavoc.Core.Units;
+namespace MercHavoc.Damage.Core;
 
 /// <summary>How the player reads a weapon section's name: "left arm" for <c>arm-left</c>, "torso turret" for <c>torso-turret</c>.</summary>
 public static class SectionNames
 {
     /// <summary>
-    ///     The player-facing name of <paramref name="section" /> (a name from the section map, see
-    ///     <see cref="SectionCondition.Section" />), in lower case: an arm's side comes first, the other words keep their order.
+    ///     The player-facing name of <paramref name="section" /> (a name from the section map or arm discovery, see
+    ///     <see cref="SectionDefinition.Name" />), in lower case: an arm's side comes first, the other words keep their order.
     /// </summary>
     public static string Display(string section)
     {

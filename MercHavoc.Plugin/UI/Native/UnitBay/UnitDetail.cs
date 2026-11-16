@@ -6,6 +6,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;

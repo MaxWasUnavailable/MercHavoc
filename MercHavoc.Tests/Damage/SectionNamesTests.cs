@@ -1,7 +1,7 @@
 using FluentAssertions;
-using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
 
-namespace MercHavoc.Tests.Units;
+namespace MercHavoc.Tests.Damage;
 
 public class SectionNamesTests
 {

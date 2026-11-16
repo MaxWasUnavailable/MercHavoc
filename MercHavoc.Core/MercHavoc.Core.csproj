@@ -13,4 +13,9 @@
     <ItemGroup>
         <PackageReference Include="Newtonsoft.Json" PrivateAssets="all"/>
     </ItemGroup>
+
+    <ItemGroup>
+        <!-- The Damage library's rules (section names); it deploys with the Damage plugin, so it isn't copied next to this one. -->
+        <ProjectReference Include="..\MercHavoc.Damage.Core\MercHavoc.Damage.Core.csproj" Private="false"/>
+    </ItemGroup>
 </Project>

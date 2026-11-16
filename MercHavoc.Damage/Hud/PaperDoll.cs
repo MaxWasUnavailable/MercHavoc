@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq;
+using MercHavoc.Damage.Core;
 using UnityEngine;
 
 namespace MercHavoc.Damage.Hud;
@@ -7,7 +8,8 @@ namespace MercHavoc.Damage.Hud;
 /// <summary>
 ///     A small IMGUI paper doll of the player's vehicle in the bottom-left corner: the hull with the pooled health in the
 ///     middle, the left and right arm sections beside it (the hull takes the full width on a vehicle without arm
-///     sections), other sections as bars below. Each part fills by its remaining
+///     sections), other sections as bars below, each named as the player reads it (<see cref="SectionNames" />). Each part
+///     fills by its remaining
 ///     structure and is green, amber below half and red below a quarter; a destroyed section shows an X.
 /// </summary>
 internal static class PaperDoll
@@ -29,7 +31,7 @@ internal static class PaperDoll
         var right = vehicle.Find("arm-right");
         var others = vehicle.Sections.Where(s => s != left && s != right).ToList();
 
-        float armWidth = 46 * scale, hullWidth = 64 * scale, height = 86 * scale, gap = 4 * scale, pad = 6 * scale;
+        float armWidth = 52 * scale, hullWidth = 64 * scale, height = 86 * scale, gap = 4 * scale, pad = 6 * scale;
         float titleHeight = 18 * scale, barHeight = 20 * scale, margin = 16 * scale;
         var width = armWidth * 2 + hullWidth + gap * 2;
         var totalHeight = titleHeight + height + others.Count * (barHeight + gap);
@@ -48,21 +50,22 @@ internal static class PaperDoll
             Bar(new Rect(x, y, width, height), hullText, hull, hull <= 0, vertical: true, label);
         else
         {
-            Part(new Rect(x, y, armWidth, height), "L", left, label);
+            Part(new Rect(x, y, armWidth, height), left, label);
             Bar(new Rect(x + armWidth + gap, y, hullWidth, height), hullText, hull, hull <= 0, vertical: true, label);
-            Part(new Rect(x + armWidth + hullWidth + gap * 2, y, armWidth, height), "R", right, label);
+            Part(new Rect(x + armWidth + hullWidth + gap * 2, y, armWidth, height), right, label);
         }
 
         y += height + gap;
 
         foreach (var section in others)
         {
-            Part(new Rect(x, y, width, barHeight), section.SectionName, section, label, vertical: false);
+            Part(new Rect(x, y, width, barHeight), section, label, vertical: false);
             y += barHeight + gap;
         }
     }
 
-    private static void Part(Rect rect, string name, WeaponSection? section, GUIStyle label, bool vertical = true)
+    // A vertical part stacks its name's words ("LEFT", "ARM") over its value; a bar keeps them on one line.
+    private static void Part(Rect rect, WeaponSection? section, GUIStyle label, bool vertical = true)
     {
         if (section == null)
         {
@@ -71,8 +74,9 @@ internal static class PaperDoll
         }
 
         var state = section.State;
-        var text = state.Destroyed ? $"{name}\nX" : $"{name}\n{Percent(state.Structure)}";
-        Bar(rect, vertical ? text : text.Replace('\n', ' '), (float)state.Structure, state.Destroyed, vertical, label);
+        var name = SectionNames.Display(section.SectionName).ToUpperInvariant();
+        var value = state.Destroyed ? "X" : Percent(state.Structure);
+        Bar(rect, vertical ? $"{name.Replace(' ', '\n')}\n{value}" : $"{name} {value}", (float)state.Structure, state.Destroyed, vertical, label);
     }
 
     private static void Bar(Rect rect, string text, float fraction, bool destroyed, bool vertical, GUIStyle label)

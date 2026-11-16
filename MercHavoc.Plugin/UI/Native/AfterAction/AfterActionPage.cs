@@ -4,6 +4,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;

@@ -5,6 +5,7 @@ using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
 
 namespace MercHavoc.Core.Outfits;
 

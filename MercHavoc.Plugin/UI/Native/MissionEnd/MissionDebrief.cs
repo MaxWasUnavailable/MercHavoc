@@ -6,6 +6,7 @@ using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.Hub;
