@@ -10,6 +10,7 @@ using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
+using MercHavoc.Plugin.UI.Hub;
 using Application = UnityEngine.Application;
 
 namespace MercHavoc.Plugin;
@@ -48,6 +49,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         CompanyAutosave.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
+        HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
+        HubMenu.Create(Log);
         SteamStatsManagerPatch.Initialize(Log, Harmony);
 
         if (failures == 0)

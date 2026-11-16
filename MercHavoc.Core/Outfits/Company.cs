@@ -26,6 +26,17 @@ public sealed record OutfitEnd(OutfitEndReason Reason, CalendarDate Date);
 /// <param name="WentBankrupt">True if the outfit couldn't pay its upkeep and ended on <paramref name="To" />.</param>
 public sealed record CalendarAdvance(CalendarDate From, CalendarDate To, IReadOnlyList<LedgerEntry> Charges, bool WentBankrupt);
 
+/// <summary>The next month's upkeep as it stands today.</summary>
+/// <param name="Due">The day it is charged: the first day of the next month.</param>
+/// <param name="Amount">Scrip to pay for the current roster.</param>
+/// <param name="Breakdown">A line describing the amount.</param>
+/// <param name="FundsAfter">The funds once it is paid, if nothing else changes before then.</param>
+public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdown, int FundsAfter)
+{
+    /// <summary>True if paying it would leave the funds negative, so the outfit would go bankrupt.</summary>
+    public bool WouldBankrupt => FundsAfter < 0;
+}
+
 /// <summary>
 ///     An outfit's company: its calendar, its funds as a ledger, its roster and gear, and whether it has ended. Upkeep is
 ///     charged on each month rollover; an outfit whose funds are negative once upkeep is charged is bankrupt. Losing units
@@ -93,9 +104,9 @@ public sealed class Company
         while (Date.StartOfNextMonth().Day <= target.Day)
         {
             var monthEnded = Date.Month;
-            Date = Date.StartOfNextMonth();
-            var (amount, breakdown) = upkeep.Monthly(Units);
-            charges.Add(Ledger.Record(Date, LedgerEntryKind.Upkeep, -amount, $"Upkeep for month {monthEnded}: {breakdown}"));
+            var due = NextUpkeep(upkeep);
+            Date = due.Due;
+            charges.Add(Ledger.Record(Date, LedgerEntryKind.Upkeep, -due.Amount, $"Upkeep for month {monthEnded}: {due.Breakdown}"));
             if (Funds < 0)
             {
                 End = new OutfitEnd(OutfitEndReason.Bankrupt, Date);
@@ -105,6 +116,13 @@ public sealed class Company
 
         Date = target;
         return new CalendarAdvance(from, Date, charges, false);
+    }
+
+    /// <summary>The upkeep at <paramref name="upkeep" /> rates that falls due at the next month rollover.</summary>
+    public UpkeepForecast NextUpkeep(UpkeepRates upkeep)
+    {
+        var (amount, breakdown) = upkeep.Monthly(Units);
+        return new UpkeepForecast(Date.StartOfNextMonth(), amount, breakdown, Funds - amount);
     }
 
     /// <summary>Retires the outfit today.</summary>

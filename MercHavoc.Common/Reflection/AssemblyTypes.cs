@@ -5,7 +5,8 @@ using MercHavoc.Common.Logging;
 
 namespace MercHavoc.Common.Reflection;
 
-internal static class AssemblyTypes
+/// <summary>Type discovery that survives types a game update broke.</summary>
+public static class AssemblyTypes
 {
     /// <summary>
     ///     Returns the assembly's types, skipping (and counting in <paramref name="failures" />) those that fail to load,

@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Plugin.GameMode;
+using UnityEngine;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+
+namespace MercHavoc.Plugin.UI.Hub;
+
+/// <summary>
+///     The main game menu's IMGUI overlay, drawn on a hidden persistent GameObject. In vanilla play it adds only a
+///     "Title screen" button. In merc mode it adds a bar over the game's header with the outfit's name, date and funds,
+///     a "Hub" button and the "Title screen" button. The hub is a window with a tab per registered
+///     <see cref="IHubTab" />; while it is open the vanilla menu behind it takes no input, and closing it hands the
+///     strategic map back. An outfit that has ended keeps the hub open, showing how it ended and only the way back to
+///     the title screen.
+/// </summary>
+internal sealed class HubMenu : MonoBehaviour
+{
+    private const float WindowWidth = 1040f;
+    private const float WindowHeight = 760f;
+    private static readonly Rect VanillaButtonArea = new(1140, 22, 250, 56);
+    private const float BarWidth = 1000f;
+    private const float BarMargin = 30f;
+
+    private readonly UguiInputBlock _inputBlock = new();
+    private readonly HashSet<IHubTab> _failedTabs = [];
+    private ILogger _logger = null!;
+    private IHubTab? _selected;
+    private string? _message;
+    private Action? _pending;
+    private Vector2 _scroll;
+
+    /// <summary>The running overlay, for debug commands.</summary>
+    public static HubMenu? Instance { get; private set; }
+
+    /// <summary>True while the hub window is open.</summary>
+    public bool IsOpen { get; private set; }
+
+    /// <summary>The tab the hub shows, or null if there are no tabs.</summary>
+    public IHubTab? SelectedTab => _selected ??= HubTabs.All.FirstOrDefault();
+
+    // The running outfit's company while in the main game menu in merc mode, else null.
+    private static Company? HubCompany => SessionFlow.InHub && MercMode.State.IsActive ? ActiveOutfit.Company : null;
+
+    public static void Create(ILogger logger)
+    {
+        var host = new GameObject("MercHavoc.HubMenu") { hideFlags = HideFlags.HideAndDontSave };
+        DontDestroyOnLoad(host);
+        Instance = host.AddComponent<HubMenu>();
+        Instance._logger = logger;
+    }
+
+    /// <summary>Opens the hub on the tab titled <paramref name="tabTitle" />, or on the current tab for null.</summary>
+    /// <exception cref="InvalidOperationException">Not in merc mode's main game menu, or there is no such tab.</exception>
+    public void Open(string? tabTitle = null)
+    {
+        if (HubCompany == null)
+            throw new InvalidOperationException("The hub only opens in the main game menu while an outfit is being played.");
+        if (tabTitle != null)
+            _selected = HubTabs.Find(tabTitle) ?? throw new InvalidOperationException(
+                $"There is no hub tab '{tabTitle}'; tabs: {string.Join(", ", HubTabs.All.Select(t => t.Title))}.");
+
+        IsOpen = true;
+        _inputBlock.Suspend();
+    }
+
+    /// <summary>Closes the hub. An outfit that has ended reopens it on the next frame.</summary>
+    public void Close()
+    {
+        IsOpen = false;
+        _message = null;
+        _scroll = Vector2.zero;
+        _inputBlock.Resume();
+    }
+
+    private void Update()
+    {
+        var company = HubCompany;
+        if (company == null)
+        {
+            if (IsOpen)
+                Close();
+            return;
+        }
+
+        if (company.HasEnded && !IsOpen)
+            Open();
+
+        // The scene's event system may not exist yet when the hub opens.
+        if (IsOpen)
+            _inputBlock.Suspend();
+    }
+
+    private void OnGUI()
+    {
+        if (!SessionFlow.InHub)
+            return;
+
+        var (style, screenWidth) = MenuStyle.Begin();
+        var company = HubCompany;
+        if (company == null)
+        {
+            DrawVanillaButton(style);
+            return;
+        }
+
+        DrawBar(style, screenWidth, company);
+        if (IsOpen)
+        {
+            GUILayout.BeginArea(MenuStyle.Centered(screenWidth, WindowWidth, WindowHeight), style.Panel);
+            if (company.HasEnded)
+                DrawEnded(style, company);
+            else
+                DrawWindow(style, company);
+            GUILayout.EndArea();
+        }
+
+        RunPending();
+    }
+
+    private void DrawVanillaButton(MenuStyle style)
+    {
+        GUILayout.BeginArea(VanillaButtonArea);
+        if (GUILayout.Button("Title screen", style.Button, GUILayout.ExpandHeight(true)))
+            Defer(SessionFlow.ReturnToTitle);
+        GUILayout.EndArea();
+        DrawBarMessage(style, VanillaButtonArea.x, VanillaButtonArea.yMax);
+        RunPending();
+    }
+
+    private void DrawBar(MenuStyle style, float screenWidth, Company company)
+    {
+        var area = new Rect(screenWidth - BarMargin - BarWidth, 24, BarWidth, 48);
+        GUILayout.BeginArea(area);
+        GUILayout.BeginHorizontal(GUILayout.ExpandHeight(true));
+        GUILayout.FlexibleSpace();
+        var status = company.End is { } end ? Slot.Describe(end) : HubText.Date(company.Date);
+        GUILayout.Label($"{ActiveOutfit.Name}  |  {status}  |  {HubText.Scrip(company.Funds)}", style.Inline, GUILayout.ExpandHeight(true));
+        GUILayout.Space(12);
+        if (!company.HasEnded && GUILayout.Button(IsOpen ? "Close hub" : "Hub", style.Button, GUILayout.Width(130), GUILayout.ExpandHeight(true)))
+            Defer(() =>
+            {
+                if (IsOpen)
+                    Close();
+                else
+                    Open();
+            });
+        if (GUILayout.Button("Title screen", style.Button, GUILayout.Width(160), GUILayout.ExpandHeight(true)))
+            Defer(SessionFlow.ReturnToTitle);
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
+        if (!IsOpen)
+            DrawBarMessage(style, area.x, area.yMax);
+    }
+
+    private void DrawBarMessage(MenuStyle style, float x, float y)
+    {
+        if (_message != null)
+            GUI.Label(new Rect(x, y + 4, 800, 60), _message, style.Error);
+    }
+
+    private void DrawWindow(MenuStyle style, Company company)
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(ActiveOutfit.Name, style.Title, GUILayout.Height(40));
+        GUILayout.FlexibleSpace();
+        GUILayout.Label($"{HubText.Date(company.Date)}  |  {HubText.Scrip(company.Funds)}", style.Inline, GUILayout.Height(40));
+        GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        foreach (var tab in HubTabs.All)
+            if (GUILayout.Button(tab.Title, tab == SelectedTab ? style.SelectedTab : style.Button, GUILayout.Height(40), GUILayout.MinWidth(140)))
+                Defer(() => Select(tab));
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+
+        if (_message != null)
+            GUILayout.Label(_message, style.Error);
+
+        GUILayout.Space(8);
+        _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
+        DrawSelectedTab(style, company);
+        GUILayout.EndScrollView();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Close", style.Button, GUILayout.Width(160), GUILayout.Height(40)))
+            Defer(Close);
+        GUILayout.EndHorizontal();
+    }
+
+    private void DrawSelectedTab(MenuStyle style, Company company)
+    {
+        var tab = SelectedTab;
+        if (tab == null)
+        {
+            GUILayout.Label("Nothing to show yet.", style.Note);
+            return;
+        }
+
+        if (_failedTabs.Contains(tab))
+        {
+            GUILayout.Label($"The {tab.Title} tab failed; see the log.", style.Error);
+            return;
+        }
+
+        try
+        {
+            tab.Draw(new HubContext(company, style, Defer));
+        }
+        catch (Exception e) when (e is not ExitGUIException)
+        {
+            _failedTabs.Add(tab);
+            _logger.Error($"Hub tab '{tab.Title}' failed to draw; it is disabled for this session", e);
+        }
+    }
+
+    private void DrawEnded(MenuStyle style, Company company)
+    {
+        GUILayout.Label(ActiveOutfit.Name, style.Title);
+        GUILayout.Space(8);
+        var end = company.End!;
+        var reason = end.Reason == OutfitEndReason.Bankrupt ? "went bankrupt" : "was retired";
+        GUILayout.Label($"The outfit {reason} on {HubText.Date(end.Date)} with {HubText.Scrip(company.Funds)}.", style.Error);
+        GUILayout.Label("An ended outfit can't be played on. It stays listed on the title screen.", style.Label);
+        if (_message != null)
+            GUILayout.Label(_message, style.Error);
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Title screen", style.Button, GUILayout.Height(48)))
+            Defer(SessionFlow.ReturnToTitle);
+    }
+
+    private void Select(IHubTab tab)
+    {
+        _selected = tab;
+        _message = null;
+        _scroll = Vector2.zero;
+    }
+
+    // Actions run after the frame's GUI is drawn, so they can't change the layout between its layout and draw passes.
+    private void Defer(Action action) => _pending = action;
+
+    private void RunPending()
+    {
+        var action = _pending;
+        _pending = null;
+        if (action != null)
+            _message = MenuAction.Run(action, _logger);
+    }
+}

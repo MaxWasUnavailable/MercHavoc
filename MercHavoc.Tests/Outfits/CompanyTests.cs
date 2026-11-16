@@ -86,6 +86,29 @@ public class CompanyTests
     }
 
     [Test]
+    public void NextUpkeep_IsDueAtTheNextMonthRolloverForTheCurrentRoster()
+    {
+        var company = Company.Found(Scenario);
+        company.Advance(12, Upkeep);
+
+        var forecast = company.NextUpkeep(Upkeep);
+
+        forecast.Should().Be(new UpkeepForecast(new CalendarDate(31), 3000, "base 1000, 2 units 2000", 4000));
+        forecast.WouldBankrupt.Should().BeFalse();
+    }
+
+    [Test]
+    public void NextUpkeep_WhenFundsDontCoverIt_WouldBankrupt()
+    {
+        var company = Company.Found(Scenario);
+        company.Advance(60, Upkeep);
+
+        var forecast = company.NextUpkeep(Upkeep);
+
+        forecast.Should().BeEquivalentTo(new { Due = new CalendarDate(91), FundsAfter = -2000, WouldBankrupt = true });
+    }
+
+    [Test]
     public void Retire_EndsTheOutfitOnItsCurrentDate()
     {
         var company = Company.Found(Scenario);

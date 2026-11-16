@@ -6,6 +6,7 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
+using MercHavoc.Plugin.UI.Hub;
 
 namespace MercHavoc.Plugin.Commands;
 
@@ -17,12 +18,13 @@ internal sealed class MercCommand : ICommand
     private const int RecentLedgerEntries = 10;
 
     public string Usage =>
-        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | title | picker [open|close]";
+        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | title | " +
+        "picker [open|close] | hub [open [<tab>]|close]";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, recent ledger) or lets days pass for it, " +
-        "returns to the title screen, or shows the slot picker.";
+        "returns to the title screen, shows the slot picker, or opens the outfit hub (on a tab) or closes it.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -62,6 +64,8 @@ internal sealed class MercCommand : ICommand
                     return "Returning to the title screen";
                 case "picker":
                     return Picker(args.Count > 1 ? args[1] : "open");
+                case "hub":
+                    return Hub(args);
                 default:
                     throw new CommandException($"Usage: merc {Usage}");
             }
@@ -110,6 +114,19 @@ internal sealed class MercCommand : ICommand
         if (StartingScenarios.LoadProblem != null)
             lines.Insert(0, StartingScenarios.LoadProblem);
         return lines.Count == 0 ? "No starting scenarios" : string.Join("\n", lines);
+    }
+
+    private static string Hub(IReadOnlyList<string> args)
+    {
+        var hub = HubMenu.Instance ?? throw new CommandException("The hub isn't running");
+        if (args.Count > 1 && args[1].ToLowerInvariant() == "close")
+        {
+            hub.Close();
+            return "Hub closed";
+        }
+
+        hub.Open(args.Count > 2 ? string.Join(" ", args.Skip(2)) : null);
+        return $"Hub open on tab '{hub.SelectedTab?.Title ?? "none"}'";
     }
 
     private static string Picker(string action)

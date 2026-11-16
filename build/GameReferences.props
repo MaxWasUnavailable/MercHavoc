@@ -10,6 +10,7 @@
     <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.ParticleSystemModule.dll" Private="False"/>
     <Reference Include="UnityEngine.Physics2DModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.Physics2DModule.dll" Private="False"/>
     <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.ScreenCaptureModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TextRenderingModule.dll" Private="False"/>
     <Reference Include="UnityEngine.TilemapModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TilemapModule.dll" Private="False"/>
     <Reference Include="UnityEngine.UI" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UI.dll" Private="False"/>
     <Reference Include="Unity.InputSystem" HintPath="$(MECHHAVOC_MANAGED)\Unity.InputSystem.dll" Private="False"/>
