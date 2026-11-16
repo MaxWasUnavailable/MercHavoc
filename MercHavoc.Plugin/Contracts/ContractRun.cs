@@ -207,6 +207,9 @@ internal sealed class ContractRun : MonoBehaviour
                      $"force: {run.Contract.Force?.Id ?? "none"}; still spawning: {spawning}; enemy units alive: {enemies.Alive?.ToString() ?? "unknown"}");
     }
 
+    /// <summary>The contract whose mission is loading or being played, or null.</summary>
+    public static Contract? Contract => _run?.Contract;
+
     /// <summary>The running contract's mission handler, or null when none is running or its scene isn't loaded.</summary>
     public static MissionHandler? Handler() => _run?.Handler();
 

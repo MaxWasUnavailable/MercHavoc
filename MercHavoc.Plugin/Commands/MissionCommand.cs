@@ -26,13 +26,15 @@ internal sealed class MissionCommand : ICommand
 {
     public string Name => "merc-mission";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop]";
+    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | spawns [stop] | enemies [remove [<count>] | clear]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
         "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
         "by default) through their essential components, or lists the enemy spawners still bringing in enemies and " +
-        "counts the enemy units alive, with stop deactivating the spawners other than the contract's force (merc mode only).";
+        "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
+        "enemy units alive as spawned, force, objective target or pre-placed, with remove taking the nearest ones (one by " +
+        "default) and clear the pre-placed ones off the map without their death (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -58,6 +60,8 @@ internal sealed class MissionCommand : ICommand
                 return Kill(args.Count > 1 && int.TryParse(args[1], out var count) ? count : 1);
             case "spawns":
                 return Spawns(args.Count > 1 && args[1].ToLowerInvariant() == "stop");
+            case "enemies":
+                return Enemies(args);
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
@@ -101,18 +105,35 @@ internal sealed class MissionCommand : ICommand
     // Destroys the essential components of the nearest enemy cores, so they die through the game's own core flow.
     private static string Kill(int count)
     {
-        var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
-        var from = player == null ? Vector3.zero : player.transform.position;
-        var enemies = EnemyUnits.Living()
-            .OrderBy(core => (core.transform.position - from).sqrMagnitude)
-            .Take(count)
-            .ToList();
+        var enemies = Nearest(count);
         if (enemies.Count == 0)
             throw new CommandException("No enemy units in the scene");
 
         foreach (var component in enemies.SelectMany(core => core._essentialComponents).Where(c => c != null && !c.IsDestroyed))
             component.DestroyComponent();
         return $"Destroyed {string.Join(", ", enemies.Select(core => core._coreName))}";
+    }
+
+    private static string Enemies(IReadOnlyList<string> args)
+    {
+        if (args.Count > 1 && args[1].ToLowerInvariant() == "remove")
+        {
+            var removed = PreplacedEnemies.Remove(Nearest(args.Count > 2 && int.TryParse(args[2], out var count) ? count : 1));
+            return removed.Count == 0 ? "No enemy units in the scene" : $"Removed {string.Join(", ", removed)}";
+        }
+
+        if (args.Count > 1 && args[1].ToLowerInvariant() == "clear")
+            return PreplacedEnemies.RemovePreplaced() is { Count: > 0 } cleared ? $"Removed {string.Join(", ", cleared)}" : "No pre-placed enemy units";
+
+        return PreplacedEnemies.List() is { Count: > 0 } enemies ? $"{enemies.Count} enemy unit(s) alive:\n{string.Join("\n", enemies)}" : "No enemy units alive";
+    }
+
+    // The living enemy units nearest the player's unit.
+    private static List<CoreComponent> Nearest(int count)
+    {
+        var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
+        var from = player == null ? Vector3.zero : player.transform.position;
+        return EnemyUnits.Living().OrderBy(core => (core.transform.position - from).sqrMagnitude).Take(count).ToList();
     }
 
     private static string Spawns(bool stop)

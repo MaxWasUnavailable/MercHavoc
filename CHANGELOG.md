@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Enemy forces of a contract can enter by drop pod (`"entry": "pod"` in `forces.json`): the pod comes down in view near the player, an objective or the extraction and the enemies come out as it opens; the garrison force's heavy unit drops in next to the player once a required objective is done.
+- A contract's mission logs a warning for each enemy unit placed on the map rather than spawned for the contract or targeted by its objectives; the debug command `merc-mission enemies` lists the enemy units alive by origin.
 
 ## [0.1.0] - 2026-11-16
 
