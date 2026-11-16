@@ -1,3 +1,4 @@
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 
@@ -100,6 +101,59 @@ public class ContractFileTests
         file.Errors.Should().HaveCount(2)
             .And.Contain(e => e.Contains("'hold'") && e.Contains("label"))
             .And.Contain(e => e.Contains("'relay'") && e.Contains("survive"));
+    }
+
+    private const string Relay = """{ "id": "relay", "kind": "reach", "label": "Reach the relay", "required": false, "place": "sector:North", "radius": 40 }""";
+
+    [Test]
+    public void Parse_ReadsProtectObjectives()
+    {
+        var json = ContractFixtures.WithObjectiveKinds.Replace(Relay, """
+            { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": false, "sites": 2, "place": "sector:North",
+              "health": 400, "lose": "all", "until": 240 },
+            { "id": "radars", "kind": "protect", "label": "Protect the radars", "required": false, "structures": "Obj_Radar", "lose": 2 }
+            """);
+
+        var file = ContractFile.Parse(json);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("hold-the-town")!.Objectives.Skip(2).Select(o => o.Spec).Should().Equal(
+            ObjectiveSpec.Protecting(new ProtectTerms(2, Health: 400, Losses: null, Seconds: 240), new ForcePlacement(ForcePlacementKind.Sector, "North")),
+            ObjectiveSpec.Protecting(new ProtectTerms(0, "Obj_Radar", Losses: 2)));
+    }
+
+    [Test]
+    public void Parse_ReportsProtectObjectivesWithBadParameters()
+    {
+        var json = ContractFixtures.WithObjectiveKinds
+            .Replace("\"seconds\": 180", "\"seconds\": 180, \"sites\": 1")
+            .Replace(Relay, """
+                { "id": "both", "kind": "protect", "label": "Protect", "required": true, "sites": 2, "structures": "Obj_Radar", "lose": 3, "until": 60 },
+                { "id": "own", "kind": "protect", "label": "Protect", "required": true, "structures": "Obj_Elimination", "place": "sectors", "lose": "some" }
+                """);
+
+        var file = ContractFile.Parse(json);
+
+        file.Errors.Should().HaveCount(7)
+            .And.Contain(e => e.Contains("'hold'") && e.Contains("sites"))
+            .And.Contain(e => e.Contains("'both'") && e.Contains("either sites or structures"))
+            .And.Contain(e => e.Contains("'both'") && e.Contains("lose 3"))
+            .And.Contain(e => e.Contains("'own'") && e.Contains("'Obj_Elimination'"))
+            .And.Contain(e => e.Contains("'own'") && e.Contains("place"))
+            .And.Contain(e => e.Contains("'own'") && e.Contains("lose"))
+            .And.Contain(e => e.Contains("'own'") && e.Contains("until"));
+    }
+
+    [Test]
+    public void Parse_RequiresAForceForAProtectObjectiveUntilCleared()
+    {
+        var json = ContractFixtures.WithObjectiveKinds.Replace(Relay,
+            """{ "id": "depots", "kind": "protect", "label": "Protect the depots", "required": false, "sites": 1, "until": "cleared" }""");
+
+        var file = ContractFile.Parse(json);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'depots'").And.Contain("forces");
+        ContractFile.Parse(json.Replace("\"basePay\": 2500", "\"basePay\": 2500, \"forces\": [\"haven-garrison\"]")).Errors.Should().BeEmpty();
     }
 
     [Test]

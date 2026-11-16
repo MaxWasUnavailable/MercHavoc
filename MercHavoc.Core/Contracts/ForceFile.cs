@@ -198,8 +198,10 @@ public sealed class ForceFile
                 return ForceOrder.Convoy;
             case "escort":
                 return ForceOrder.Escort;
+            case "assault":
+                return ForceOrder.Assault;
             default:
-                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy or escort");
+                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort or assault");
                 return ForceOrder.Defend;
         }
     }
@@ -278,7 +280,7 @@ public sealed class ForceFile
                 yield return $"force '{id}' spawns near objective '{objective}', a {template.KindName(objective!)} objective, which has no place";
         }
 
-        foreach (var error in CheckDestroy(template, forces))
+        foreach (var error in CheckDestroy(template, forces).Concat(CheckCleared(template, forces)))
             yield return error;
     }
 
@@ -295,6 +297,40 @@ public sealed class ForceFile
                 yield return $"destroy objective '{objective.Id}': force '{force.Id}' has no {(tag == null ? "target spawn" : $"spawn tagged '{tag}'")}";
         }
     }
+
+    // A protect objective until cleared completes once the force has fielded its units, nothing more can arrive and none
+    // is left, so every contract of the template fields a finite force. A required one also holds up what comes after it,
+    // so a reinforcement waiting on that (its own outcome, any or required outcomes, the extraction, later objective
+    // groups) would stay armed until it resolves and keep the area from ever being safe. A bonus one completes with the
+    // mission at the latest, so nothing waits on it for good. An objective id of the mission in a later group than the
+    // objectives the game mode adds would hold it up too, but the content doesn't say which group a mission objective is
+    // in, so that isn't checked.
+    private static IEnumerable<string> CheckCleared(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
+    {
+        var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
+        foreach (var objective in template.Objectives.Where(o => o.Spec?.Protect is { UntilCleared: true }))
+        {
+            foreach (var faction in template.Targets.Where(t => listed.All(f => f.Faction != t)))
+                yield return $"protect objective '{objective.Id}': no force for target faction '{faction}'";
+            foreach (var force in listed.Where(f => !f.IsFinite))
+                yield return $"protect objective '{objective.Id}': force '{force.Id}' isn't finite, so the area is never cleared";
+            foreach (var (force, reinforcement) in listed.SelectMany(f => f.Reinforcements.Select(r => (f, r))))
+            {
+                if (WaitsOn(reinforcement.When, objective))
+                    yield return $"protect objective '{objective.Id}': force '{force.Id}' reinforcement '{reinforcement.Spawn.Lance}' " +
+                                 $"waits for {Key(reinforcement.When.Kind)}, which comes only after the objective, so the area is never cleared";
+            }
+        }
+    }
+
+    private static bool WaitsOn(ForceTrigger when, ObjectiveOption objective) => objective.Required && when.Kind switch
+    {
+        ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed =>
+            when.Objective is ForceTrigger.Any or ForceTrigger.Required || when.Objective == objective.Id,
+        ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.NearExtraction => true,
+        ForceTriggerKind.ObjectiveGroup => when.Value >= 2,
+        _ => false
+    };
 
     private static T? ToObject<T>(JToken token, string entry, List<string> problems) where T : class
     {

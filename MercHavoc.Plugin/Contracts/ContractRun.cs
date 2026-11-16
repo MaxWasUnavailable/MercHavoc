@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DataManager;
+using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
@@ -96,6 +97,7 @@ internal sealed class ContractRun : MonoBehaviour
         PlayerExitHandler.OnMissionFailed += () => Record(ContractEnding.ObjectiveFailed);
         PlayerHealthManager.OnPlayerDeath += OnPlayerDeath;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        DebugState.Register("protect-sites", ProtectTarget.Status);
         SquadDeployment.Reported += report =>
         {
             if (_run != null)

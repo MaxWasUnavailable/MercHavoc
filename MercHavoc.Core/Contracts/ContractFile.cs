@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Squads;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -133,6 +134,8 @@ public sealed class ContractFile
             yield return "a destroy objective needs forces that field what it counts";
         if (template.MaxSquadmates is < 0 or > Squad.MaxLancemates)
             yield return $"maxSquadmates must be from 0 to {Squad.MaxLancemates}";
+        foreach (var objective in kinds.Where(o => o.Spec!.Protect is { UntilCleared: true } && template.Forces.Count == 0))
+            yield return $"objective '{objective.Id}': until cleared needs forces, since only a finite force can be cleared";
         if (template.Difficulty.Min < 1 || template.Difficulty.Max > 10 || template.Difficulty.Min > template.Difficulty.Max)
             yield return "difficulty must be a range within 1 to 10";
         if (template.Days < 1)
@@ -221,11 +224,16 @@ public sealed class ContractFile
                     problems.Add("only recover takes deliverTo and deliverLabel");
                 spec = ObjectiveSpec.Destroy(o.Tag);
                 break;
+            case "protect":
+                spec = Protect(o, ids, problems);
+                break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy or recover");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover or protect");
                 break;
         }
 
+        if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
+            problems.Add($"{string.Join(", ", named)} need kind protect");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec;
     }
@@ -240,6 +248,84 @@ public sealed class ContractFile
         else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
             problems.Add($"{field} '{at}' names no other objective of the template");
         return place ?? ForcePlacement.Sectors;
+    }
+
+    private static IEnumerable<string> ProtectParameters(ObjectiveDto o)
+    {
+        if (o.Sites != null)
+            yield return "sites";
+        if (o.Structures != null)
+            yield return "structures";
+        if (o.Health != null)
+            yield return "health";
+        if (o.Lose != null)
+            yield return "lose";
+        if (o.Until != null)
+            yield return "until";
+    }
+
+    // Built sites (sites, place, health) or a mission objective's structures; lose any (default), all or n; until seconds or
+    // cleared, which a required one needs, since only the mission's completion completes one without.
+    private static ObjectiveSpec Protect(ObjectiveDto o, IReadOnlyList<string> ids, List<string> problems)
+    {
+        if ((o.Sites == null) == (o.Structures == null))
+            problems.Add("protect needs either sites or structures");
+        if (o.Sites is < 1 or > ProtectTerms.MaxSites)
+            problems.Add($"sites must be from 1 to {ProtectTerms.MaxSites}");
+        if (o.Structures is { } structures && (structures == "" || ids.Contains(structures)))
+            problems.Add($"structures '{structures}' must name a mission objective the template doesn't list");
+        ForcePlacement? place = null;
+        if (o.Structures != null && (o.Place != null || o.Health != null))
+            problems.Add("structures take no place or health");
+        else if (o.Place != null)
+            place = Place(o, "place", o.Place, ids, problems);
+        if (o.Health is <= 0)
+            problems.Add("health must be positive");
+        if (o.Seconds != null || o.Radius != null || o.Tag != null || o.DeliverTo != null || o.DeliverLabel != null)
+            problems.Add("protect takes no seconds, radius, tag, deliverTo or deliverLabel");
+
+        int? losses = 1;
+        switch (o.Lose)
+        {
+            case null:
+                break;
+            case { Type: JTokenType.String } any when (string?)any == "any":
+                break;
+            case { Type: JTokenType.String } all when (string?)all == "all":
+                losses = null;
+                break;
+            case { Type: JTokenType.Integer } n when (int)n >= 1:
+                losses = (int)n;
+                if (o.Sites is { } sites && losses > sites)
+                    problems.Add($"lose {losses} is more than its {sites} sites");
+                break;
+            default:
+                problems.Add($"lose must be any, all or a number of at least 1, not '{o.Lose}'");
+                break;
+        }
+
+        int? seconds = null;
+        var cleared = false;
+        switch (o.Until)
+        {
+            case null when o.Required:
+                problems.Add("a required protect objective needs until: seconds or cleared");
+                break;
+            case null:
+                break;
+            case { Type: JTokenType.String } until when (string?)until == "cleared":
+                cleared = true;
+                break;
+            case { Type: JTokenType.Integer } n when (int)n >= 1:
+                seconds = (int)n;
+                break;
+            default:
+                problems.Add($"until must be seconds of at least 1 or cleared, not '{o.Until}'");
+                break;
+        }
+
+        var terms = new ProtectTerms(o.Sites ?? 0, o.Structures, o.Health ?? ProtectTerms.DefaultHealth, losses, seconds, cleared);
+        return ObjectiveSpec.Protecting(terms, place);
     }
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
@@ -328,5 +414,10 @@ public sealed class ContractFile
         public string? Tag { get; set; }
         public string? DeliverTo { get; set; }
         public string? DeliverLabel { get; set; }
+        public int? Sites { get; set; }
+        public string? Structures { get; set; }
+        public double? Health { get; set; }
+        public JToken? Lose { get; set; }
+        public JToken? Until { get; set; }
     }
 }

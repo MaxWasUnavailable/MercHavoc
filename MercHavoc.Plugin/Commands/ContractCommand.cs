@@ -19,7 +19,10 @@ internal static class ContractCommand
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
-        "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | recover <place> [<deliverTo>] [radius] [bonus] | only";
+        "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | recover <place> [<deliverTo>] [radius] [bonus] | " +
+        $"protect {ProtectUsage} | only";
+
+    private const string ProtectUsage = "<sites|structures:<objective>> [place=<place>] [lose=any|all|<n>] [until=<seconds>|cleared] [health=<n>] [bonus] [label...]";
 
     private const string Places = "sectors|sector:<name>|waveArea|nearObjective:<id>|nearExtraction";
 
@@ -80,6 +83,7 @@ internal static class ContractCommand
         {
             "only" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Where(o => o.Spec != null).ToList()),
             "survive" or "reach" or "recover" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Append(Added(c, kind, args.Skip(3).ToList())).ToList()),
+            "protect" => OutfitContracts.ChangeObjectives(index, c => c.Objectives.Append(Protecting(c, args.Skip(3).ToList())).ToList()),
             _ => throw new CommandException($"Usage: merc contract objective <n> {ObjectiveUsage}")
         };
         return $"Contract '{changed.Name}' objectives: " + string.Join(", ", changed.Objectives.Select(o =>
@@ -132,6 +136,52 @@ internal static class ContractCommand
             return null;
         rest.RemoveAt(0);
         return place;
+    }
+
+    // protect <sites|structures:<objective>> [place=..] [lose=..] [until=..] [health=..] [bonus] [label...]
+    private static ContractObjective Protecting(Contract contract, List<string> rest)
+    {
+        var usage = new CommandException($"Usage: merc contract objective <n> protect {ProtectUsage}");
+        if (rest.Count == 0)
+            throw usage;
+        var what = rest[0];
+        rest.RemoveAt(0);
+        var terms = what.StartsWith("structures:")
+            ? new ProtectTerms(0, what.Substring("structures:".Length))
+            : int.TryParse(what, out var sites) && sites is >= 1 and <= ProtectTerms.MaxSites ? new ProtectTerms(sites) : throw usage;
+        ForcePlacement? place = null;
+        while (rest.Count > 0 && rest[0].Split(['='], 2) is [var key, var value])
+        {
+            rest.RemoveAt(0);
+            switch (key)
+            {
+                case "place":
+                    place = ForcePlacement.Parse(value) is { Kind: not ForcePlacementKind.NearPlayer } parsed ? parsed : throw usage;
+                    break;
+                case "lose":
+                    terms = terms with { Losses = value == "all" ? null : value == "any" ? 1 : int.TryParse(value, out var n) && n >= 1 ? n : throw usage };
+                    break;
+                case "until":
+                    terms = value == "cleared" ? terms with { UntilCleared = true }
+                        : int.TryParse(value, out var seconds) && seconds >= 1 ? terms with { Seconds = seconds } : throw usage;
+                    break;
+                case "health":
+                    terms = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var health) && health > 0
+                        ? terms with { Health = health }
+                        : throw usage;
+                    break;
+                default:
+                    throw usage;
+            }
+        }
+
+        var bonus = rest.Count > 0 && rest[0].ToLowerInvariant() == "bonus";
+        if (bonus)
+            rest.RemoveAt(0);
+        else if (!terms.HasUntil)
+            throw new CommandException("A required protect objective needs until=<seconds>|cleared");
+        var label = rest.Count > 0 ? string.Join(" ", rest) : "Protect the site";
+        return new ContractObjective($"protect-{contract.Objectives.Count(o => o.Spec != null) + 1}", label, !bonus, ObjectiveSpec.Protecting(terms, place));
     }
 
     private static string List()

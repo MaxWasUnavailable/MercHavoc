@@ -19,6 +19,24 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
 
     /// <summary>Recover: whether the player's unit has picked up the objective's cargo.</summary>
     public bool Carried { get; init; }
+
+    /// <summary>Protect: the sites the objective protects.</summary>
+    public int SitesTotal { get; init; }
+
+    /// <summary>Protect: the sites destroyed so far.</summary>
+    public int SitesLost { get; init; }
+
+    /// <summary>Protect until cleared: true when the area is safe (<see cref="EnemyForce.AreaSafe" />).</summary>
+    public bool AreaSafe { get; init; }
+
+    /// <summary>
+    ///     Protect until cleared: all the units of the contract's force (<see cref="TargetTally.Unfieldable" /> when it
+    ///     fielded none and can't any more); null while they can't be counted yet.
+    /// </summary>
+    public TargetTally? Force { get; init; }
+
+    /// <summary>Protect: true once the mission is completed (its main objectives done).</summary>
+    public bool MissionCompleted { get; init; }
 }
 
 /// <summary>Units of a contract's force that an objective counts (<see cref="ForceTargets.Tally" />).</summary>
@@ -71,6 +89,7 @@ public abstract class ObjectiveCheck
         { Kind: ObjectiveKind.Reach } spec => new ReachCheck(objective.Label, spec.Radius),
         { Kind: ObjectiveKind.Destroy } => new DestroyCheck(objective.Label),
         { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
+        { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
         _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
     };
 
@@ -167,6 +186,41 @@ public abstract class ObjectiveCheck
             return ObjectiveCheckState.Completed;
         }
     }
+
+    // Fails once its losses are reached; completes after its seconds, once the area is safe or with the mission. The HUD
+    // shows the time left, if it has seconds, and the sites standing. Until cleared, the area counts as cleared only after
+    // the force has fielded units, and a force that fielded none and can't any more fails it, since nothing would ever
+    // test the sites.
+    private sealed class ProtectCheck : ObjectiveCheck
+    {
+        private readonly ProtectTerms _terms;
+        private double _held;
+
+        public ProtectCheck(string label, ProtectTerms terms) : base(label)
+        {
+            _terms = terms;
+            Quota = terms.Sites;
+            Progress = terms.Sites;
+        }
+
+        public override string Label => _terms.Seconds is { } seconds
+            ? $"{BaseLabel} {Formats.Clock((int)Math.Ceiling(Math.Max(0, seconds - _held)))}"
+            : BaseLabel;
+
+        private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+        {
+            Quota = input.SitesTotal;
+            Progress = Math.Max(0, input.SitesTotal - input.SitesLost);
+            if (input.SitesLost >= Math.Min(_terms.Losses ?? input.SitesTotal, input.SitesTotal))
+                return ObjectiveCheckState.Failed;
+            if (_terms.UntilCleared && input.Force is { Unfieldable: true })
+                return ObjectiveCheckState.Failed;
+            _held += input.DeltaSeconds;
+            var held = _terms.Seconds is { } seconds && _held >= seconds;
+            var cleared = _terms.UntilCleared && input.AreaSafe && input.Force is { Fielded: > 0 };
+            return held || cleared || input.MissionCompleted ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
+        }
+    }
 }
 
 /// <summary>Picking the place of a reach or recover objective among the candidates its placement gives on the map.</summary>
@@ -197,5 +251,40 @@ public static class ObjectivePlaces
         if (deliverable.Count == 0)
             return null;
         return deliverable[Pick(deliverable.Select(i => places[i]).ToList(), cargo, seed)];
+    }
+
+    /// <summary>How far apart sites are put around a place when the placement gives too few places.</summary>
+    public const float SiteSpacing = 20f;
+
+    /// <summary>
+    ///     The positions of <paramref name="count" /> sites of a protect objective, clear of the sites other objectives
+    ///     already hold (<paramref name="taken" />): the first free place as <see cref="Pick" /> picks it, or with
+    ///     <paramref name="nearPlayer" /> the free place nearest the player's unit, then the free places nearest it. When
+    ///     there are too few, the rest go on rings <see cref="SiteSpacing" /> apart around the first (around the picked
+    ///     place when none is free).
+    /// </summary>
+    public static IReadOnlyList<Vector2> Sites(IReadOnlyList<Vector2> places, Vector2? player, string seed, int count,
+        IReadOnlyCollection<Vector2>? taken = null, bool nearPlayer = false)
+    {
+        var occupied = (taken ?? []).ToList();
+        bool Free(Vector2 p) => occupied.All(o => Vector2.Distance(p, o) >= SiteSpacing / 2);
+
+        var free = places.Where(Free).Distinct().ToList();
+        var pool = free.Count > 0 ? free : places;
+        var anchor = nearPlayer && player is { } unit ? pool.OrderBy(p => Vector2.Distance(p, unit)).First() : pool[Pick(pool, player, seed)];
+        var sites = free.OrderBy(p => Vector2.Distance(p, anchor)).Take(count).ToList();
+        occupied.AddRange(sites);
+        for (var ring = 1; sites.Count < count; ring++)
+        for (var step = 0; step < 6 * ring && sites.Count < count; step++)
+        {
+            var angle = 2 * Math.PI * step / (6 * ring);
+            var site = anchor + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * SiteSpacing * ring;
+            if (!Free(site))
+                continue;
+            sites.Add(site);
+            occupied.Add(site);
+        }
+
+        return sites;
     }
 }

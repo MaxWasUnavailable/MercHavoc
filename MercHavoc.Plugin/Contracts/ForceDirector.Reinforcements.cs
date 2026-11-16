@@ -67,6 +67,9 @@ internal sealed partial class ForceDirector
         private float _nextTick;
         private float _nextHunt;
 
+        // The units fielded so far: start, respawns and reinforcements, counted as they spawn.
+        public int FieldedUnits => _fieldedUnits;
+
         // The schedule's reinforcements that can still bring in enemies, for Ongoing.
         public IEnumerable<string> ArmedReinforcements() =>
             _schedule == null
@@ -98,6 +101,7 @@ internal sealed partial class ForceDirector
             {
                 _nextHunt = now + HuntInterval;
                 Hunt();
+                Assault();
             }
 
             Steer(now);
@@ -222,6 +226,11 @@ internal sealed partial class ForceDirector
             if (player is { } unit)
                 lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>
                     $"  #{c.Id} '{c.Spawn.Lance}' hunting: {Distance(c.Id, unit):0} from the player's unit"));
+            var sites = ProtectTarget.StandingSites().ToList();
+            lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault && _groups.ContainsKey(c.Id)).Select(c =>
+                sites.Count > 0
+                    ? $"  #{c.Id} '{c.Spawn.Lance}' assaulting: {sites.Min(s => Distance(c.Id, s)):0} from the nearest protect site"
+                    : $"  #{c.Id} '{c.Spawn.Lance}' assaulting: no protect site standing; hunting"));
             return lines;
         }
 

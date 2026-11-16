@@ -1,0 +1,252 @@
+using System.Collections.Generic;
+using System.Linq;
+using AI.Commanding;
+using AI.Units;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Plugin.UI;
+using Pathfinding;
+using Units.ComponentSystem;
+using UnityEngine;
+using Numerics = System.Numerics;
+
+namespace MercHavoc.Plugin.Contracts;
+
+/// <summary>
+///     The target of a protect objective. Once the objective is active and the player's unit is in the scene (or after
+///     <see cref="PlacedTarget.PlayerWait" /> seconds), it sets up its sites: built sites (<see cref="ProtectSite" />) at the
+///     places <see cref="ObjectivePlaces.Sites" /> picks among its placement's candidates (without a placement, the spawn
+///     sectors' defend points nearest the player's unit), each snapped to the walkable ground of the scene's A* graph, or
+///     the structures of the mission objective it names (each of its selected targets' <c>Target</c>), taken out of that
+///     objective and put on the player's side. Enemies spot, target and hit them as the player's unit, since the game's
+///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
+///     collider through the <c>HitHandler</c> above it. A site is lost once it is gone, inactive or its
+///     <c>HealthHandler</c> is dead. The objective's objects, the target's <c>Target</c>, sit at the sites' centre for the
+///     tac map, radar and HUD markers. Its check is fed the sites lost, whether the mission is completed
+///     (<see cref="MissionHandler._completed" />) and, when it waits for the area to be cleared, whether the area is safe
+///     (<see cref="EnemyForce.AreaSafe" />, once a second) and what the force has fielded (<see cref="ForceDirector.Fielding" />).
+/// </summary>
+[Feature(ContractObjectives.FeatureName)]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._completed))]
+[RequiresMember(typeof(MissionObjective), nameof(MissionObjective.Targets))]
+[RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
+[RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler.IsDead))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
+[RequiresMember(typeof(HitHandler), nameof(HitHandler._canTakeCollisionDamage))]
+[RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._callOnDisable))]
+[RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
+[RequiresMember(typeof(Unit), nameof(Unit._unitPosition))]
+internal sealed class ProtectTarget : ContractTarget
+{
+    // Seconds between checks of whether the area is safe.
+    private const float ClearedInterval = 1f;
+
+    private readonly List<(GameObject Site, HealthHandler? Health)> _sites = [];
+    private ProtectTerms _terms = null!;
+    private bool _placed;
+    private int _lost;
+    private bool _areaSafe;
+    private float _nextClearedCheck;
+
+    /// <summary>The positions of the sites still standing of the running contract's active protect objectives.</summary>
+    public static IEnumerable<Vector2> StandingSites() =>
+        ContractRun.Objectives()
+            .Where(o => o.State == MissionObjective.ObjectiveState.active)
+            .SelectMany(o => o.Targets ?? [])
+            .OfType<ProtectTarget>()
+            .Where(t => t != null)
+            .SelectMany(t => t._sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position));
+
+    /// <summary>
+    ///     The sites of the running contract's protect objectives with their health and the nearest enemy unit, for
+    ///     <c>dump-state</c>.
+    /// </summary>
+    public static string Status()
+    {
+        var lines = ContractRun.Objectives()
+            .SelectMany(o => (o.Targets ?? []).OfType<ProtectTarget>().Where(t => t != null).Select(t => (Objective: o, Target: t)))
+            .Select(p => $"{p.Objective.MissionObjectiveData.name} ({p.Objective.State}): " + string.Join(", ", p.Target._sites.Select(Describe)))
+            .ToList();
+        return lines.Count == 0 ? "none" : string.Join("; ", lines);
+    }
+
+    private static string Describe((GameObject Site, HealthHandler? Health) site)
+    {
+        if (Lost(site))
+            return "lost";
+        var position = (Vector2)site.Site.transform.position;
+        var health = site.Health == null ? "no health" : $"{site.Health._currentHealth:0}/{site.Health._maxHealth:0}";
+        return $"{health} at ({position.x:0}, {position.y:0}), nearest enemy {NearestEnemy(position):0}";
+    }
+
+    /// <inheritdoc />
+    public override void Setup(Contract contract, ContractObjective objective, ObjectiveTypeData type, GameObject objects)
+    {
+        base.Setup(contract, objective, type, objects);
+        _terms = objective.Spec!.Protect!;
+        Target = objects;
+    }
+
+    /// <inheritdoc />
+    protected override ObjectiveInput? Input()
+    {
+        if (!_placed && !Place())
+            return null;
+
+        var lost = _sites.Count(Lost);
+        if (lost > _lost)
+        {
+            _lost = lost;
+            MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': {lost} of {_sites.Count} site(s) lost at {Time.timeSinceLevelLoad:0}s; " +
+                                     $"nearest enemy unit {NearestEnemy(Objects.transform.position):0} units from the sites' centre");
+            HudNotices.Show($"{Objective.Label}: site lost ({_sites.Count - lost} of {_sites.Count} left)");
+        }
+
+        return new ObjectiveInput(Time.deltaTime, null)
+        {
+            SitesTotal = _sites.Count,
+            SitesLost = lost,
+            AreaSafe = AreaSafe(),
+            Force = _terms.UntilCleared ? ForceDirector.Fielding() : null,
+            MissionCompleted = MissionCompleted()
+        };
+    }
+
+    // The distance from a position to the nearest living enemy unit, for the log; NaN when none is alive. A game unit moves
+    // as the object of its UnitPosition, which its core may not be on.
+    private static float NearestEnemy(Vector2 position) =>
+        EnemyUnits.Living()
+            .Select(enemy => enemy.Core != null && enemy.Core.GetComponentInParent<Unit>() is { } unit && unit != null && unit._unitPosition != null
+                ? (Vector2)unit._unitPosition.transform.position
+                : enemy.Position)
+            .Select(at => Vector2.Distance(at, position))
+            .DefaultIfEmpty(float.NaN)
+            .Min();
+
+    private static bool Lost((GameObject Site, HealthHandler? Health) site) =>
+        site.Site == null || !site.Site.activeInHierarchy || (site.Health != null && site.Health.IsDead);
+
+    private bool Place()
+    {
+        var player = PlayerUnit.Position();
+        if (player == null && Time.timeSinceLevelLoad < PlacedTarget.PlayerWait)
+        {
+            Objects.SetActive(false);
+            return false;
+        }
+
+        var sites = _terms.Structures is { } structures ? TakeStructures(structures) : Build(player);
+        _sites.AddRange(sites.Select(s => (s, (HealthHandler?)s.GetComponentInChildren<HealthHandler>())));
+        if (_sites.Count > 0)
+            Objects.transform.position = _sites.Aggregate(Vector3.zero, (sum, s) => sum + s.Site.transform.position) / _sites.Count;
+        Objects.SetActive(true);
+        _placed = true;
+        MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': protecting {_sites.Count} site(s) " +
+                                 $"({string.Join(", ", _sites.Select(s => $"{s.Site.name} at ({s.Site.transform.position.x:0}, {s.Site.transform.position.y:0})"))})" +
+                                 (player is { } unit ? $", {Vector2.Distance(unit, Objects.transform.position):0} units from the player's unit" : ""));
+        return true;
+    }
+
+    private List<GameObject> Build(Vector2? player)
+    {
+        var nearPlayer = Objective.Spec!.Place == null;
+        var (candidates, _) = ScenePlaces.Candidates(Objective.Id, Objective.Spec.Place ?? ForcePlacement.Sectors);
+
+        if (candidates.Count == 0)
+        {
+            MercHavocPlugin.Log.Warn($"Objective '{Objective.Id}': the map has no place for its sites; they are placed at the player's unit");
+            candidates = [player is { } at ? (Vector3)at : transform.position];
+        }
+
+        var positions = ObjectivePlaces.Sites(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(),
+            player is { } from ? ScenePlaces.ToVector(from) : null, Seed, _terms.Sites, TakenSites(), nearPlayer);
+        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", Walkable(new Vector2(p.X, p.Y)), (float)_terms.Health))
+            .ToList();
+    }
+
+    // The walkable point of the scene's A* graph nearest a site's place, so that no site stands inside the map's geometry.
+    private static Vector3 Walkable(Vector2 place)
+    {
+        if (AstarPath.active == null)
+            return place;
+        var nearest = AstarPath.active.GetNearest(place, NearestNodeConstraint.Walkable);
+        return nearest.node == null ? place : (Vector2)nearest.position;
+    }
+
+    // The positions of the sites the contract's other protect objectives hold.
+    private List<Numerics.Vector2> TakenSites() =>
+        ContractRun.Objectives()
+            .SelectMany(o => o.Targets ?? [])
+            .OfType<ProtectTarget>()
+            .Where(t => t != null && t != this)
+            .SelectMany(t => t._sites.Where(s => s.Site != null).Select(s => new Numerics.Vector2(s.Site.transform.position.x, s.Site.transform.position.y)))
+            .ToList();
+
+    // The objects of the named objective's selected targets, taken from that objective so that, inactive, it no longer
+    // switches them off (MissionObjective.EnableObjectiveObjects), and put on the player's side: hitboxes, enemy-layer parts
+    // and cores on layer 6, weapons off, no collision damage from units ramming them, and no elimination score or salvage
+    // when destroyed (CoreComponentPatch counts only cores off the player's side).
+    private List<GameObject> TakeStructures(string id)
+    {
+        var source = ContractRun.Objectives().FirstOrDefault(o => o.MissionObjectiveData.name == id);
+        if (source == null)
+        {
+            MercHavocPlugin.Log.Warn($"Objective '{Objective.Id}': objective '{id}' isn't in the scene; there is nothing to protect");
+            return [];
+        }
+
+        var taken = source._selectedObjectiveTargets.Where(t => t != null && t.Target != null).ToList();
+        var structures = taken.Select(t => t.Target).Distinct().ToList();
+        foreach (var target in taken)
+        {
+            target.Target = null;
+            target.enabled = false;
+        }
+
+        source.Targets = (source.Targets ?? []).Except(taken).ToArray();
+        source._selectedObjectiveTargets = source._selectedObjectiveTargets.Except(taken).ToList();
+        source._objectiveObjects = (source._objectiveObjects ?? []).Where(o => !structures.Contains(o)).ToArray();
+        if (structures.Count == 0)
+            MercHavocPlugin.Log.Warn($"Objective '{Objective.Id}': objective '{id}' has no structures in the scene; there is nothing to protect");
+        foreach (var structure in structures)
+        {
+            structure.transform.SetParent(null, true);
+            structure.SetActive(true);
+            foreach (var hitbox in structure.GetComponentsInChildren<HitHandler>(true))
+            {
+                hitbox.gameObject.layer = UnitSides.PlayerLayer;
+                hitbox._canTakeCollisionDamage = false;
+            }
+
+            foreach (var part in structure.GetComponentsInChildren<Transform>(true).Where(t => t.gameObject.layer == UnitSides.EnemyLayer))
+                part.gameObject.layer = UnitSides.PlayerLayer;
+            foreach (var core in structure.GetComponentsInChildren<CoreComponent>(true))
+                core.gameObject.layer = UnitSides.PlayerLayer;
+            foreach (var weapon in structure.GetComponentsInChildren<UnitWeaponHandler>(true))
+                weapon.enabled = false;
+            foreach (var scoring in structure.GetComponentsInChildren<EliminationScoringHandler>(true))
+                scoring._callOnDisable = false;
+        }
+
+        return structures;
+    }
+
+    // Whether the area is safe (EnemyForce.AreaSafe), checked once a second while the objective waits for it.
+    private bool AreaSafe()
+    {
+        if (!_terms.UntilCleared || Time.time < _nextClearedCheck || ContractRun.Contract is not { } contract)
+            return _areaSafe;
+        _nextClearedCheck = Time.time + ClearedInterval;
+        _areaSafe = EnemyForce.AreaSafe(contract, EnemySpawns.Current());
+        return _areaSafe;
+    }
+
+    private static bool MissionCompleted()
+    {
+        var handler = ContractRun.Handler();
+        return handler != null && handler._completed;
+    }
+}

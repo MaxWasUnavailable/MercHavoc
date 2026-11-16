@@ -123,6 +123,62 @@ public class ForceFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheAssaultOrder()
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"order\": \"hunt\"", "\"order\": \"assault\""));
+
+        file.Content!.Force("haven-garrison")!.Reinforcements[0].Spawn.Order.Should().Be(ForceOrder.Assault);
+    }
+
+    [Test]
+    public void Parse_RequiresFiniteForcesForAProtectObjectiveUntilCleared()
+    {
+        var contracts = ContractFixtures.Json.Replace("""{ "id": "Obj_Turrets", "label": "Destroy Turret", "required": true }""",
+            """
+            { "id": "Obj_Turrets", "label": "Destroy Turret", "required": true },
+            { "id": "depot", "kind": "protect", "label": "Protect the depot", "required": false, "sites": 1, "until": "cleared" }
+            """);
+
+        var file = ForceFixtures.Parse(contracts: contracts);
+
+        file.Errors.Should().HaveCount(2)
+            .And.OnlyContain(e => e.StartsWith("template 'gateway-raid': protect objective 'depot': force 'industrial-") && e.Contains("finite"));
+    }
+
+    [TestCase("{ \"objectiveCompleted\": \"Obj_Radar\" }", "{ \"objectiveCompleted\": \"required\" }")]
+    [TestCase("{ \"objectiveCompleted\": \"Obj_Radar\" }", "{ \"objectiveFailed\": \"depot\" }")]
+    [TestCase("{ \"afterSeconds\": 120 }", "{ \"extractionAvailable\": true }")]
+    [TestCase("{ \"afterSeconds\": 120 }", "{ \"objectiveGroup\": 2 }")]
+    public void Parse_RejectsReinforcementsThatWaitOnARequiredProtectObjectiveUntilCleared(string from, string to)
+    {
+        var contracts = ContractFixtures.Json
+            .Replace("""{ "id": "Obj_Turrets", "label": "Destroy Turret", "required": true }""",
+                """{ "id": "depot", "kind": "protect", "label": "Protect the depot", "required": true, "sites": 1, "until": "cleared" }""")
+            .Replace("\"forces\": [\"haven-garrison\", \"industrial-waves\", \"industrial-patrol\"]", "\"forces\": [\"haven-garrison\"]");
+
+        ForceFixtures.Parse(contracts: contracts).Errors.Should().ContainSingle()
+            .Which.Should().Be("template 'gateway-raid': protect objective 'depot': no force for target faction 'industrial'");
+
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace(from, to), contracts);
+
+        file.Errors.Should().HaveCount(2).And.Contain(e => e.StartsWith("template 'gateway-raid': protect objective 'depot': force 'haven-garrison' reinforcement"));
+    }
+
+    [Test]
+    public void Parse_AcceptsReinforcementsWaitingOnObjectivesUnderABonusProtectObjectiveUntilCleared()
+    {
+        var contracts = ContractFixtures.Json
+            .Replace("""{ "id": "Obj_Turrets", "label": "Destroy Turret", "required": true }""",
+                """{ "id": "depot", "kind": "protect", "label": "Protect the depot", "required": false, "sites": 1, "until": "cleared" }""")
+            .Replace("\"forces\": [\"haven-garrison\", \"industrial-waves\", \"industrial-patrol\"]", "\"forces\": [\"haven-garrison\"]")
+            .Replace("\"targets\": [\"industrial\", \"haven\"],", "\"targets\": [\"haven\"],");
+
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("{ \"objectiveCompleted\": \"Obj_Radar\" }", "{ \"objectiveCompleted\": \"required\" }"), contracts);
+
+        file.Errors.Should().BeEmpty();
+    }
+
+    [Test]
     public void Parse_RejectsUnknownFieldsAndOtherSchemaVersions()
     {
         ForceFixtures.Parse(ForceFixtures.Json.Replace("\"ambient\"", "\"ambiant\"")).Errors.Should().ContainSingle().Which.Should().Contain("ambiant");

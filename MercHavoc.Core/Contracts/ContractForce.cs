@@ -82,7 +82,10 @@ public enum ForceOrder
     ///     Keep station around the lead of the force's convoy (<see cref="EscortFormation" />), firing on what they see; close
     ///     on the player's unit once no convoy unit is left in the field.
     /// </summary>
-    Escort
+    Escort,
+
+    /// <summary>Attack the sites of the contract's active protect objectives; close on the player's unit when none stands.</summary>
+    Assault
 }
 
 /// <summary>How spawned groups enter the map.</summary>

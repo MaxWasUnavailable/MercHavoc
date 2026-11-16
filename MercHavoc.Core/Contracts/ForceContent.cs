@@ -65,6 +65,10 @@ public sealed record ForceDefinition(
     /// <summary>True when a spawn has units a destroy objective of <paramref name="tag" /> counts: tagged so, or a target for null.</summary>
     public bool Fields(string? tag) => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => ForceSpawn.Counts(tag, s.Target, s.Tag));
 
+    /// <summary>True when contracts field a finite number of its enemies (<see cref="ContractForce.IsFinite" />).</summary>
+    public bool IsFinite =>
+        !Ambient && !Start.Any(s => s.Respawn is { Times: null }) && !Reinforcements.Any(r => r.Times == null || r.Spawn.Respawn is { Times: null });
+
     internal static string? ObjectiveOf(ForcePlacement at) => at.Kind == ForcePlacementKind.NearObjective ? at.Target : null;
 }
 

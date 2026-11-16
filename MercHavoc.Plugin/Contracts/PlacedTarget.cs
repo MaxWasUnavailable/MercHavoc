@@ -16,8 +16,8 @@ namespace MercHavoc.Plugin.Contracts;
 [Feature(ContractObjectives.FeatureName)]
 internal abstract class PlacedTarget : ContractTarget
 {
-    // Seconds of mission time to wait for the player's unit before the place is picked without it.
-    private const float PlayerWait = 15f;
+    /// <summary>Seconds of mission time to wait for the player's unit before a place is picked without it.</summary>
+    internal const float PlayerWait = 15f;
 
     private bool _placed;
 

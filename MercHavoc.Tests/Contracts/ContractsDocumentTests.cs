@@ -18,7 +18,8 @@ public class ContractsDocumentTests
             Objectives =
             [
                 new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
-                new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40))
+                new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40)),
+                new ContractObjective("depots", "Protect the depots", false, ObjectiveSpec.Protecting(new ProtectTerms(2, Losses: null, UntilCleared: true)))
             ]
         };
         var board = ContractFixtures.Contract() with

@@ -135,4 +135,15 @@ public class ContractForceTests
         (contract with { Force = ForceFixtures.Force() }).UnfieldedObjectives().Should().Equal(mark, targets);
         (contract with { Force = tagged }).UnfieldedObjectives().Should().BeEmpty();
     }
+
+    [Test]
+    public void UnfieldedObjectives_AreProtectObjectivesUntilClearedWithoutAFiniteForce()
+    {
+        var hold = new ContractObjective("hold", "Hold the depots", true, ObjectiveSpec.Protecting(new ProtectTerms(2, UntilCleared: true)));
+        var contract = ContractFixtures.Contract() with { Objectives = [hold] };
+
+        contract.UnfieldedObjectives().Should().Equal(hold);
+        (contract with { Force = ForceFixtures.Force(times: null) }).UnfieldedObjectives().Should().Equal(hold);
+        (contract with { Force = ForceFixtures.Force() }).UnfieldedObjectives().Should().BeEmpty();
+    }
 }

@@ -23,7 +23,10 @@ public enum ObjectiveKind
     ///     Pick up the cargo at <see cref="ObjectiveSpec.Place" /> with the player's unit and bring it within
     ///     <see cref="ObjectiveSpec.Radius" /> of <see cref="ObjectiveSpec.DeliverTo" />.
     /// </summary>
-    Recover
+    Recover,
+
+    /// <summary>Keep sites from being destroyed (<see cref="ObjectiveSpec.Protect" />).</summary>
+    Protect
 }
 
 /// <summary>An objective the game mode adds to a contract's mission, with its parameters (<see cref="ObjectiveCheck" />).</summary>
@@ -71,4 +74,48 @@ public sealed record ObjectiveSpec(
     /// </summary>
     public static ObjectiveSpec Recover(ForcePlacement place, string deliverLabel, ForcePlacement deliverTo, double radius = DefaultRadius) =>
         new(ObjectiveKind.Recover, Place: place, Radius: radius, DeliverTo: deliverTo, DeliverLabel: deliverLabel);
+
+    /// <summary>Protect: what it protects and what decides it; null for the other kinds.</summary>
+    public ProtectTerms? Protect { get; init; }
+
+    /// <summary>
+    ///     Keep the sites of <paramref name="terms" /> from being destroyed. Built sites are placed at
+    ///     <paramref name="place" />, or with none at the spawn sectors' defend points nearest the player's unit; a mission
+    ///     objective's structures stay where they are.
+    /// </summary>
+    public static ObjectiveSpec Protecting(ProtectTerms terms, ForcePlacement? place = null) =>
+        new(ObjectiveKind.Protect, Place: terms.Structures == null ? place : null) { Protect = terms };
+}
+
+/// <summary>
+///     What a protect objective protects and what decides it: it fails once <see cref="Losses" /> of its sites are lost,
+///     and completes after <see cref="Seconds" />, once the area is safe (<see cref="UntilCleared" />) or, with neither
+///     reached, when the mission is completed with the sites still standing.
+/// </summary>
+/// <param name="Sites">How many sites the game mode builds; 0 when it protects <paramref name="Structures" />.</param>
+/// <param name="Structures">
+///     The mission objective whose targets' objects it protects instead of building sites (the installations of an
+///     objective the contract doesn't include), or null.
+/// </param>
+/// <param name="Health">The health of each built site.</param>
+/// <param name="Losses">How many lost sites fail it; null for all of them.</param>
+/// <param name="Seconds">How long to hold from when the objective activates, or null.</param>
+/// <param name="UntilCleared">True when it completes once the area is safe (<see cref="EnemyForce.AreaSafe" />).</param>
+public sealed record ProtectTerms(
+    int Sites,
+    string? Structures = null,
+    double Health = ProtectTerms.DefaultHealth,
+    int? Losses = 1,
+    int? Seconds = null,
+    bool UntilCleared = false)
+{
+    /// <summary>The health of a built site when the content gives none.</summary>
+    public const double DefaultHealth = 600;
+
+    /// <summary>The most sites a protect objective builds.</summary>
+    public const int MaxSites = 4;
+
+    /// <summary>True when something before the mission's completion can complete it: <see cref="Seconds" /> or <see cref="UntilCleared" />.</summary>
+    [JsonIgnore]
+    public bool HasUntil => Seconds != null || UntilCleared;
 }

@@ -90,11 +90,17 @@ public sealed record Contract(
     public bool HasFiniteForce => Force is { IsFinite: true };
 
     /// <summary>
-    ///     Its destroy objectives whose units its force doesn't field (<see cref="ContractForce.Fields" />): all of them
-    ///     when it fields no force. Such a contract can't be played.
+    ///     Its destroy objectives whose units its force doesn't field (<see cref="ContractForce.Fields" />), all of them
+    ///     when it fields no force, and its protect objectives until cleared when it fields no finite force
+    ///     (<see cref="HasFiniteForce" />), whose area would never be cleared. Such a contract can't be played.
     /// </summary>
     public IEnumerable<ContractObjective> UnfieldedObjectives() =>
-        Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy } spec && Force?.Fields(spec.Tag) != true);
+        Objectives.Where(o => o.Spec switch
+        {
+            { Kind: ObjectiveKind.Destroy } spec => Force?.Fields(spec.Tag) != true,
+            { Protect.UntilCleared: true } => !HasFiniteForce,
+            _ => false
+        });
 
     /// <summary>The endings that fail this contract.</summary>
     public IReadOnlyList<ContractEnding> FailureConditions() =>

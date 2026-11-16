@@ -109,6 +109,27 @@ internal sealed partial class ForceDirector : MonoBehaviour
         };
     }
 
+    /// <summary>
+    ///     All the units of the running contract's force, for a protect objective until cleared: the units fielded so far
+    ///     and destroyed; unfieldable when no force is being fielded (none, or the feature is off), when it falls back to the
+    ///     map's own spawning, or when its start is in the field with no unit fielded and nothing can bring one in any more
+    ///     (<see cref="Ongoing" />); null until the force is planned in the mission scene.
+    /// </summary>
+    public static TargetTally? Fielding()
+    {
+        var unfieldable = new TargetTally(0, 0, Unfieldable: true);
+        if (_field == null)
+            return unfieldable;
+        return _field.PlanInScene() switch
+        {
+            null => null,
+            { Mode: ForceMode.MapSpawning } => unfieldable,
+            _ when !_field.Started => new TargetTally(0, 0),
+            _ => new TargetTally(_field.FieldedUnits, _field.FieldedUnits - _field.Units().Count,
+                Unfieldable: _field.FieldedUnits == 0 && Ongoing().Count == 0)
+        };
+    }
+
     /// <summary>Where a living unit a destroy objective of <paramref name="tag" /> counts is, or null when none is in the field.</summary>
     public static Vector3? TargetPosition(string? tag) => _field?.TargetPosition(tag);
 

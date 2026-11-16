@@ -42,6 +42,7 @@ internal abstract class ContractTarget : EliminationTarget
         ObjectiveKind.Reach => typeof(ReachTarget),
         ObjectiveKind.Destroy => typeof(DestroyTarget),
         ObjectiveKind.Recover => typeof(RecoverTarget),
+        ObjectiveKind.Protect => typeof(ProtectTarget),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No target for this kind")
     };
 
