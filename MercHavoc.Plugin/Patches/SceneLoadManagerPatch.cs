@@ -1,18 +1,22 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Hub;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Keeps a mission from launching while the outfit's selected unit is in work (see <see cref="UnitBay.DeployRefusal" />).</summary>
+/// <summary>
+///     Keeps a mission from launching in merc mode without a contract (<see cref="ContractOnlyMissions.Refusal" />) or
+///     while the outfit's selected unit is in work (<see cref="UnitBay.DeployRefusal" />).
+/// </summary>
 [HarmonyPatch(typeof(SceneLoadManager), nameof(SceneLoadManager.LoadMissionScene))]
 [Feature(UnitBay.FeatureName)]
 internal static class SceneLoadManagerPatch
 {
-    // Skips the mission load, which every launch and replay goes through, so a unit in work doesn't deploy.
+    // Skips the mission load, which every launch goes through, so a mission without a contract or a unit in work doesn't deploy.
     [HarmonyPrefix]
     private static bool LoadMissionScenePrefix()
     {
@@ -21,7 +25,7 @@ internal static class SceneLoadManagerPatch
 
         try
         {
-            var refusal = UnitBay.DeployRefusal();
+            var refusal = ContractOnlyMissions.Refusal() ?? UnitBay.DeployRefusal();
             if (refusal == null)
                 return true;
 
@@ -33,7 +37,7 @@ internal static class SceneLoadManagerPatch
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to check whether the selected unit can deploy; the mission launches", e);
+            MercHavocPlugin.Log.Error("Failed to check whether the mission can launch; it launches", e);
             return true;
         }
     }

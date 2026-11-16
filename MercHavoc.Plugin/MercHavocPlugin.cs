@@ -63,6 +63,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractRules.Initialize(Log, Path.Combine(contentFolder, ContractRules.FileName));
         OutfitContracts.Initialize(Log, slots);
         ContractRun.Initialize(Log);
+        ContractOnlyMissions.Initialize(Log);
         SessionFlow.Initialize(Log, slots);
         MercModeMenu.Create(Log);
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);

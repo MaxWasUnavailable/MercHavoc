@@ -3,6 +3,7 @@ using System.Linq;
 using DataManager;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
@@ -13,7 +14,8 @@ namespace MercHavoc.Plugin.Commands;
 /// <summary>
 ///     Drives a mission through the game's own flow: select and load, finish (end screen), exit (after-mission
 ///     handlers), and the player's unit destroyed. Merc mode only, since loading and exiting a mission write the active
-///     save.
+///     save. <c>start</c> loads the mission without a contract, past merc mode's contract-only rule
+///     (<see cref="ContractOnlyMissions" />).
 /// </summary>
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
 internal sealed class MissionCommand : ICommand
@@ -23,8 +25,8 @@ internal sealed class MissionCommand : ICommand
     public string Usage => "list | start <index> | finish | exit | die";
 
     public string Description =>
-        "Lists, starts, finishes or exits a mission through the game's flow, or destroys the player's unit through its own " +
-        "health so the game's death flow runs (merc mode only).";
+        "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, or destroys " +
+        "the player's unit through its own health so the game's death flow runs (merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -67,8 +69,8 @@ internal sealed class MissionCommand : ICommand
 
         var mission = missions[index];
         missionManager.SelectMission(mission);
-        sceneLoadManager.LoadMissionScene();
-        return $"Loading mission '{mission.MissionName}'";
+        ContractOnlyMissions.LoadUncontracted(sceneLoadManager);
+        return $"Loading mission '{mission.MissionName}' without a contract";
     }
 
     // Deals the player's unit its remaining health as damage, so it dies through the game's own health and death flow.
