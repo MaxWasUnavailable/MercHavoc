@@ -20,11 +20,12 @@ namespace MercHavoc.Plugin.Squads;
 ///     spawn and the mission scene's load in either order), each lancemate that can deploy
 ///     (<see cref="Squad.Deployable" />) spawns beside it as an allied unit with its own loadout and its condition of
 ///     health (<see cref="UnitHull" />), following the player.
-///     Once the mission has ended for the player (the main unit destroyed, the mission failed, or extracted), the
-///     lancemates stand down (<see cref="AlliedUnit.StandDown" />) and their outcome is final, however long the result
-///     screen stays up. How they came out of the mission is reported (<see cref="Reported" />,
-///     <see cref="LastReport" />) when the mission is left, before the contract settles, or when another scene replaces
-///     it. The squad itself is the outfit's (<see cref="OutfitSquad" />).
+///     Once the mission has ended for the player (the main unit destroyed, the mission failed, extracted, or the contract
+///     concluded on the end screen, as when the escape menu's Exit abandons it), the lancemates stand down
+///     (<see cref="AlliedUnit.StandDown" />) and their outcome is final, however long the result screen stays up. How
+///     they came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when the mission is
+///     left, before the contract settles, or when another scene replaces it. The squad itself is the outfit's
+///     (<see cref="OutfitSquad" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
@@ -55,19 +56,16 @@ internal static class SquadDeployment
         Lancemates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
 
     /// <summary>
-    ///     How the lancemates deployed in the current mission stand now, as the report would give it when the mission is
-    ///     left; null without lancemates deployed.
+    ///     Ends the lancemates' part in the current mission as its contract concludes, standing down those still in the
+    ///     fight, and returns how they came out of it, as the report gives it when the mission is left; null without
+    ///     lancemates deployed.
     /// </summary>
-    public static SquadReport? Current
+    public static SquadReport? Conclude()
     {
-        get
-        {
-            if (Lancemates.Count == 0)
-                return null;
-            foreach (var lancemate in Lancemates)
-                lancemate.Record();
-            return new SquadReport(Lancemates.Select(l => l.Outcome).ToList());
-        }
+        if (Lancemates.Count == 0)
+            return null;
+        StandDown("the contract concluded");
+        return new SquadReport(Lancemates.Select(l => l.Outcome).ToList());
     }
 
     /// <summary>The report of the last mission with lancemates, or null.</summary>

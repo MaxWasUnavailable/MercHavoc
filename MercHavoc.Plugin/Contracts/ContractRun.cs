@@ -149,7 +149,7 @@ internal sealed class ContractRun : MonoBehaviour
             return run.Concluded;
 
         run.CountBonusObjectives();
-        var squad = SquadDeployment.Current ?? run.Squad;
+        var squad = SquadDeployment.Conclude() ?? run.Squad;
         run.Concluded = new ConcludedRun(run.Contract, run.Tracker.Report(run.BonusCompleted), Outcome(run, squad),
             run.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.First().State),
             run.Tracker.ExitReason);
