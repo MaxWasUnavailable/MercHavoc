@@ -4,6 +4,7 @@ using DataManager;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Units;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -60,6 +61,9 @@ internal sealed class MissionCommand : ICommand
         var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
         if (missionManager == null || sceneLoadManager == null)
             throw new CommandException("The game's managers are not loaded yet");
+
+        if (UnitBay.DeployRefusal() is { } refusal)
+            throw new CommandException(refusal);
 
         var mission = missions[index];
         missionManager.SelectMission(mission);

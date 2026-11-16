@@ -7,7 +7,7 @@ using MercHavoc.Core.Scenarios;
 namespace MercHavoc.Core.Units;
 
 /// <summary>What a refit costs: the days it takes and the Scrip per item fitted or removed.</summary>
-/// <param name="Days">Days a refit takes when it fits or removes any item.</param>
+/// <param name="Days">Days the unit is in work when a refit fits or removes any item.</param>
 /// <param name="CostPerItem">Scrip per item fitted or removed.</param>
 public sealed record RefitRates(int Days, int CostPerItem);
 
@@ -35,14 +35,40 @@ public sealed record LoadoutChange(IReadOnlyList<GearStock> Fitted, IReadOnlyLis
     }
 }
 
-/// <summary>The outcome of refitting a unit.</summary>
+/// <summary>Why a refit was refused.</summary>
+public enum RefitRefusal
+{
+    /// <summary>It wasn't: the refit was carried out.</summary>
+    None,
+
+    /// <summary>The unit is in work on another job.</summary>
+    UnitInWork,
+
+    /// <summary>The stock lacks items to fit.</summary>
+    StockShortfall,
+
+    /// <summary>The funds don't cover the cost.</summary>
+    InsufficientFunds,
+
+    /// <summary>The engineering bay has no room for another job.</summary>
+    BaysBusy
+}
+
+/// <summary>The outcome of refitting a unit. A refused refit changes nothing.</summary>
 /// <param name="Unit">The unit refitted.</param>
 /// <param name="Change">The items fitted and removed.</param>
-/// <param name="Shortfall">Items the stock lacked; if there are any, the refit was refused and nothing changed.</param>
-/// <param name="Cost">Scrip charged.</param>
-/// <param name="Advance">The days the refit took, or null if it took none.</param>
-public sealed record RefitOutcome(UnitInstance Unit, LoadoutChange Change, IReadOnlyList<GearStock> Shortfall, int Cost, CalendarAdvance? Advance)
+/// <param name="Refusal">Why the refit was refused, or <see cref="RefitRefusal.None" />.</param>
+/// <param name="Shortfall">Items the stock lacked, for <see cref="RefitRefusal.StockShortfall" />.</param>
+/// <param name="Cost">Scrip the refit costs; charged only if it was carried out.</param>
+/// <param name="Job">The job holding the unit until the refit is done, or null if it takes no time or was refused.</param>
+public sealed record RefitOutcome(
+    UnitInstance Unit,
+    LoadoutChange Change,
+    RefitRefusal Refusal,
+    IReadOnlyList<GearStock> Shortfall,
+    int Cost,
+    RefitJob? Job)
 {
     /// <summary>True if the refit was carried out.</summary>
-    public bool Succeeded => Shortfall.Count == 0;
+    public bool Succeeded => Refusal == RefitRefusal.None;
 }

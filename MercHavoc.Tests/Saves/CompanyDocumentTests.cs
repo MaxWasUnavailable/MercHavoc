@@ -22,7 +22,7 @@ public class CompanyDocumentTests
     {
         var company = Company.Found(Scenario);
         company.Refit(1, UnitLoadout.Empty with { Supports = [new SupportFit(2, "gun-guid")], WeaponGroups = [new WeaponGroup(true, [0, 1])] },
-            new RefitRates(1, 0), new UpkeepRates(0, 0, new Dictionary<string, int>()));
+            new RefitRates(40, 0), new EngineeringBay(1));
         company.Advance(30, new UpkeepRates(1000, 500, new Dictionary<string, int>()));
         company.Retire();
 
@@ -30,6 +30,32 @@ public class CompanyDocumentTests
 
         read.Failure.Should().Be(CompanyReadFailure.None);
         read.Company.Should().BeEquivalentTo(company);
+        read.Company!.Timeline.Jobs.Should().ContainSingle().Which.Should().BeOfType<RefitJob>()
+            .Which.Change.Removed.Should().Contain(new GearStock("plate-guid", 1));
+    }
+
+    [Test]
+    public void Read_ReadsVersion4AsHavingNoJobs()
+    {
+        const string version4 = """
+            {
+              "SchemaVersion": 4,
+              "ScenarioId": "broke",
+              "Day": 12,
+              "Units": [ { "Id": 1, "Name": "Creaker", "Chassis": "mech-guid", "Condition": 0.5,
+                           "Weapons": [ { "Mount": 1, "Item": "gun-guid" } ],
+                           "Modules": [ { "Mount": 0, "Slot": 0, "Item": "plate-guid" } ] } ],
+              "SelectedUnit": 1,
+              "Stock": [ { "Item": "gun-guid", "Count": 2 } ],
+              "Ledger": [ { "Day": 1, "Kind": "Founding", "Amount": 5000, "Description": "Starting funds" } ]
+            }
+            """;
+
+        var read = CompanyDocument.Read(version4);
+
+        read.Failure.Should().Be(CompanyReadFailure.None);
+        read.Company.Should().BeEquivalentTo(Company.Found(Scenario), options => options.Excluding(company => company.Date));
+        read.Company!.Timeline.Jobs.Should().BeEmpty();
     }
 
     [Test]
@@ -89,10 +115,12 @@ public class CompanyDocumentTests
     }
 
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 5 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 4, \"Day\": ", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 4, \"Day\": 0 }", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 4, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 6 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 5, \"Day\": ", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 5, \"Day\": 0 }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 5, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 5, \"Day\": 1, \"Jobs\": [ { \"Kind\": \"Refit\", \"Unit\": 9, \"StartDay\": 1, \"CompletesDay\": 3 } ] }",
+        CompanyReadFailure.Malformed)]
     [TestCase("[]", CompanyReadFailure.Malformed)]
     public void Read_RefusesWhatItCantRead(string? json, CompanyReadFailure failure)
     {

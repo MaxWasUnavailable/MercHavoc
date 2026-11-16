@@ -2,8 +2,9 @@
 // monthlyUpkeep is charged on each month rollover: "base" for the outfit itself (its base walker and crew), plus
 // "perUnit" for each unit on the roster, or the chassis's own rate from "chassis" (keyed by the game's identifier, the
 // "guid" field in the dump-items output). An outfit that can't pay its upkeep goes bankrupt.
-// A refit (fitting or removing items in the vehicle builder) takes "days" and costs "costPerItem" for each item fitted
-// or removed; moving an item to another mount is free.
+// A refit (fitting or removing items in the vehicle builder) costs "costPerItem" for each item fitted or removed and
+// puts the unit in work for "days": it can't deploy or be refitted until then. Moving an item to another mount is free.
+// The engineering bay works on up to "parallelJobs" units at once.
 {
   "schemaVersion": 1,
   "monthlyUpkeep": {
@@ -17,5 +18,8 @@
   "refit": {
     "days": 2,
     "costPerItem": 150
+  },
+  "engineeringBay": {
+    "parallelJobs": 4
   }
 }

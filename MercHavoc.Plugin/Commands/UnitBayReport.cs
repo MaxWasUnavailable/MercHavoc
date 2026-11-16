@@ -32,7 +32,8 @@ internal static class UnitBayReport
 
         var name = GameContent.Names();
         return string.Join("\n", company.Units.Select(unit =>
-            $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | {Describe(unit.Loadout)}"));
+            $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition:0.##} | " +
+            $"{(company.Timeline.JobOf(unit.Id) is { } job ? $"in work until day {job.Completes.Day}" : "ready")} | {Describe(unit.Loadout)}"));
     }
 
     /// <summary>Lists the items in stock, after adding some if asked.</summary>
@@ -60,7 +61,7 @@ internal static class UnitBayReport
             return $"No refit pending for unit {unit}";
 
         var rates = EconomyRates.Refit;
-        var takes = rates == null ? "" : $"; it would take {rates.Days} day(s) and cost {rates.CostPerItem * change.ItemCount} Scrip";
+        var takes = rates == null ? "" : $"; it would cost {rates.CostPerItem * change.ItemCount} Scrip and put the unit in work for {rates.Days} day(s)";
         return $"Pending refit of unit {unit}: {UnitBay.Describe(change)}{takes}";
     }
 

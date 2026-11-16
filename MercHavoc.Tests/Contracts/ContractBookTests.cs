@@ -6,6 +6,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
+using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Contracts;
@@ -85,6 +86,22 @@ public class ContractBookTests
         company.Funds.Should().Be(10000);
         company.Ledger.Entries.Last().Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Contract, Amount = 0, Reference = "c-1" });
         company.Date.Should().Be(new CalendarDate(4));
+    }
+
+    [Test]
+    public void ApplyLastTo_CompletesJobsDueDuringTheContract()
+    {
+        var company = ContractFixtures.Company();
+        var unit = company.AddUnit("Creaker", "mech-guid");
+        company.AddStock("gun-guid", 1);
+        company.Refit(unit.Id, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "gun-guid")] }, new RefitRates(2, 0), new EngineeringBay(1));
+        var book = BookWithAccepted(ContractFixtures.Contract());
+        book.Settle(new MissionReport(ContractEnding.Completed, 0), company.Date);
+
+        var days = book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
+
+        days!.Completed.Should().ContainSingle().Which.UnitId.Should().Be(unit.Id);
+        company.Timeline.Jobs.Should().BeEmpty();
     }
 
     [Test]

@@ -8,7 +8,7 @@
 - **Salvage pieces:** come from salvage and contract rewards. Collecting N (default 3, per chassis class) pieces of a chassis assembles a **stripped** instance: no weapons or modules, sections at low structure, so it needs repair time before deployment and has to be fitted from stock.
 
 ## Core
-`RepairQueue`, `RepairJob { UnitId, Section, Kind, Cost, DaysRemaining }`, `LossResolver` (seeded RNG: recovery roll, item survival), `ChassisAssembly` (pieces → stripped instance).
+`RepairJob { UnitId, Start, Completes, Sections, Cost }`, a `ScheduledJob` on the company's `Timeline` ([01](01-merc-mode-company-saves.md)), `LossResolver` (seeded RNG: recovery roll, item survival), `ChassisAssembly` (pieces → stripped instance).
 
 ## Verification
 Core tests for cost/time formulas, loss rolls (seeded) and assembly thresholds. In-game: `damage` → `finish-mission` → hub shows the repair job → `advance-days` → unit `Ready`.

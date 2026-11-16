@@ -6,6 +6,7 @@ using MercHavoc.Common.Logging;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Units;
 using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -138,6 +139,8 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
         if (EconomyRates.Upkeep == null)
             throw new InvalidOperationException("The economy rates are unavailable; see the log.");
+        if (UnitBay.DeployRefusal() is { } refusal)
+            throw new InvalidOperationException(refusal);
 
         var board = Board();
         if (index < 0 || index >= board.Count)
@@ -188,6 +191,8 @@ internal static class OutfitContracts
     private static void LogDays(CalendarAdvance days)
     {
         _logger.Info($"Outfit '{ActiveOutfit.Name}': days {days.From.Day} to {days.To.Day}");
+        foreach (var job in days.Completed)
+            _logger.Info($"Outfit '{ActiveOutfit.Name}', {job.Completes}: job on unit #{job.UnitId} done");
         foreach (var charge in days.Charges)
             _logger.Info($"Outfit '{ActiveOutfit.Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (days.WentBankrupt)

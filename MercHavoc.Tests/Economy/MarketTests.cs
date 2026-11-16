@@ -202,6 +202,29 @@ public class MarketTests
     }
 
     [Test]
+    public void SellUnit_IsRefusedForAUnitInWork()
+    {
+        var company = Company.Found(Scenario);
+        company.Refit(2, UnitLoadout.Empty, new RefitRates(2, 0), new EngineeringBay(1));
+
+        var sell = () => Market().SellUnit(company, 2);
+
+        sell.Should().Throw<InvalidOperationException>().WithMessage("*in work*");
+        company.Units.Should().HaveCount(2);
+    }
+
+    [Test]
+    public void BuyUnit_AfterSellingTheHighestNumberedUnit_DoesNotReuseItsId()
+    {
+        var company = Company.Found(Scenario);
+        Market().SellUnit(company, 2);
+
+        var unit = Market().BuyUnit(company, Mech);
+
+        unit.Id.Should().Be(3);
+    }
+
+    [Test]
     public void Trading_IsRefusedOnceTheOutfitHasEnded()
     {
         var company = Company.Found(Scenario);

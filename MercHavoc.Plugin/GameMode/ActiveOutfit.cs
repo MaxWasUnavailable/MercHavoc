@@ -61,7 +61,7 @@ internal static class ActiveOutfit
         _logger.Info($"Saved the company of outfit '{_slot.Metadata.Name}' ({Company.Date}, {Company.Funds} Scrip)");
     }
 
-    /// <summary>Lets <paramref name="days" /> days pass while the outfit waits, charging upkeep on month rollovers.</summary>
+    /// <summary>Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way.</summary>
     public static CalendarAdvance Wait(int days)
     {
         var company = RunningCompany();
@@ -73,19 +73,24 @@ internal static class ActiveOutfit
         return advance;
     }
 
+    /// <summary>Lets days pass until the next event on the outfit's timeline and resolves that day's events.</summary>
+    public static CalendarAdvance WaitUntilNextEvent()
+    {
+        var advance = RunningCompany().WaitUntilNextEvent(Upkeep());
+        Report(advance);
+        return advance;
+    }
+
     /// <summary>
-    ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />, taking the refit's days and charging
-    ///     upkeep on month rollovers; a refit the stock can't cover is refused (see <see cref="RefitOutcome.Shortfall" />).
+    ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />, charging Scrip and scheduling the
+    ///     refit as a job; a refused refit changes nothing (see <see cref="RefitOutcome.Refusal" />).
     /// </summary>
     public static RefitOutcome Refit(int unitId, UnitLoadout loadout)
     {
         var company = RunningCompany();
         var refit = EconomyRates.Refit ?? throw new InvalidOperationException(RatesUnavailable);
-
-        var outcome = company.Refit(unitId, loadout, refit, Upkeep());
-        if (outcome.Advance != null)
-            Report(outcome.Advance);
-        return outcome;
+        var bay = EconomyRates.Bay ?? throw new InvalidOperationException(RatesUnavailable);
+        return company.Refit(unitId, loadout, refit, bay);
     }
 
     private static Company RunningCompany()
@@ -100,6 +105,8 @@ internal static class ActiveOutfit
 
     private static void Report(CalendarAdvance advance)
     {
+        foreach (var job in advance.Completed)
+            _logger.Info($"Outfit '{Name}', {job.Completes}: job on unit {Company!.Unit(job.UnitId)} done");
         foreach (var charge in advance.Charges)
             _logger.Info($"Outfit '{Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (advance.WentBankrupt)
@@ -118,6 +125,7 @@ internal static class ActiveOutfit
         var ended = company.End == null ? "" : $", {Slot.Describe(company.End)}";
         return $"scenario {company.ScenarioId}, {company.Date}, {company.Funds} Scrip, " +
                $"{company.Units.Count} units, selected {company.SelectedUnit?.ToString() ?? "none"}, " +
-               $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries{ended}";
+               $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries, " +
+               $"jobs [{string.Join(", ", company.Timeline.Jobs.Select(job => $"unit #{job.UnitId} until day {job.Completes.Day}"))}]{ended}";
     }
 }

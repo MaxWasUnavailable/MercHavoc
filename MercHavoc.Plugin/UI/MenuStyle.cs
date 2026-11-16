@@ -35,6 +35,8 @@ internal sealed class MenuStyle
         SelectedTab = new GUIStyle(Button) { normal = { background = Button.active.background, textColor = AccentColor } };
         Panel = new GUIStyle { normal = { background = SolidTexture(new Color(0.12f, 0.12f, 0.12f, 1f)) }, padding = new RectOffset(16, 16, 12, 16) };
         Bar = new GUIStyle { normal = { background = SolidTexture(new Color(0.05f, 0.05f, 0.05f, 1f)) }, padding = new RectOffset(8, 8, 4, 4) };
+        BarNote = new GUIStyle(Label) { alignment = TextAnchor.MiddleRight, wordWrap = false, normal = { background = Bar.normal.background }, padding = Bar.padding };
+        BarNotice = new GUIStyle(Error) { normal = { background = Bar.normal.background, textColor = ErrorColor }, padding = Bar.padding };
     }
 
     public GUIStyle Label { get; }
@@ -68,6 +70,12 @@ internal sealed class MenuStyle
 
     /// <summary>The background of a bar laid over the game's own header.</summary>
     public GUIStyle Bar { get; }
+
+    /// <summary>A single right-aligned line on the bar's background, as wide as its text.</summary>
+    public GUIStyle BarNote { get; }
+
+    /// <summary>A wrapping error message on the bar's background.</summary>
+    public GUIStyle BarNotice { get; }
 
     /// <summary>
     ///     Scales the GUI to the reference screen and returns the styles with the reference screen's width. Call at the

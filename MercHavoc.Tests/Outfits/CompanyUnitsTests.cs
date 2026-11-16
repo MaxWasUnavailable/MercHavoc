@@ -15,8 +15,8 @@ public class CompanyUnitsTests
     private const string Rocket = "rocket-guid";
     private const string Plate = "plate-guid";
 
-    private static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
     private static readonly RefitRates Rates = new(2, 100);
+    private static readonly EngineeringBay Bay = new(2);
 
     // Two units of the same chassis: one with a gun on mount 0, one bare. One spare gun and one rocket in stock.
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 5000,
@@ -50,7 +50,7 @@ public class CompanyUnitsTests
         var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Gun)) with
         {
             Modules = [new ModuleFit(0, 0, Plate)]
-        }, Rates, NoUpkeep);
+        }, Rates, Bay);
 
         refit.Succeeded.Should().BeTrue();
         refit.Change.Fitted.Should().Equal(new GearStock(Rocket, 1));
@@ -62,16 +62,18 @@ public class CompanyUnitsTests
     }
 
     [Test]
-    public void Refit_ReturnsRemovedItemsAndTakesDaysAndScripPerItem()
+    public void Refit_ReturnsRemovedItemsChargesScripPerItemAndSchedulesAJob()
     {
         var company = Company.Found(Scenario);
 
-        var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, NoUpkeep);
+        var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay);
 
         refit.Change.ItemCount.Should().Be(3);
         refit.Cost.Should().Be(300);
-        refit.Advance!.To.Should().Be(new CalendarDate(3));
-        company.Date.Should().Be(new CalendarDate(3));
+        refit.Job.Should().BeEquivalentTo(new { UnitId = 1, Start = CalendarDate.First, Completes = new CalendarDate(3) });
+        company.Timeline.Jobs.Should().Equal(refit.Job);
+        company.Timeline.JobOf(1).Should().BeSameAs(refit.Job);
+        company.Date.Should().Be(CalendarDate.First);
         company.Funds.Should().Be(4700);
         company.Ledger.Entries[^1].Should().BeEquivalentTo(new { Date = CalendarDate.First, Kind = LedgerEntryKind.Refit, Amount = -300 });
         company.Stock.Count(Gun).Should().Be(2);
@@ -79,16 +81,16 @@ public class CompanyUnitsTests
     }
 
     [Test]
-    public void Refit_WithoutItemChanges_TakesNoTime()
+    public void Refit_WithoutItemChanges_SchedulesNothing()
     {
         var company = Company.Found(Scenario);
         var moved = company.Units[0].Loadout with { Weapons = [new WeaponFit(1, Gun)] };
 
-        var refit = company.Refit(1, moved, Rates, NoUpkeep);
+        var refit = company.Refit(1, moved, Rates, Bay);
 
         refit.Succeeded.Should().BeTrue();
-        refit.Advance.Should().BeNull();
-        company.Date.Should().Be(CalendarDate.First);
+        refit.Job.Should().BeNull();
+        company.Timeline.Jobs.Should().BeEmpty();
         company.Units[0].Loadout.Should().BeSameAs(moved);
     }
 
@@ -97,13 +99,52 @@ public class CompanyUnitsTests
     {
         var company = Company.Found(Scenario);
 
-        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Rocket)), Rates, NoUpkeep);
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Rocket)), Rates, Bay);
 
-        refit.Succeeded.Should().BeFalse();
+        refit.Refusal.Should().Be(RefitRefusal.StockShortfall);
         refit.Shortfall.Should().Equal(new GearStock(Rocket, 1));
         company.Stock.Count(Rocket).Should().Be(1);
         company.Units[1].Loadout.Should().BeEquivalentTo(UnitLoadout.Empty);
-        company.Date.Should().Be(CalendarDate.First);
+        company.Timeline.Jobs.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Refit_OfAUnitInWork_IsRefused()
+    {
+        var company = Company.Found(Scenario);
+        company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates, Bay);
+
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Gun)), Rates, Bay);
+
+        refit.Refusal.Should().Be(RefitRefusal.UnitInWork);
+        company.Units[1].Loadout.Weapons.Should().Equal(new WeaponFit(0, Rocket));
+        company.Stock.Count(Gun).Should().Be(1);
+    }
+
+    [Test]
+    public void Refit_BeyondFunds_IsRefusedAndChangesNothing()
+    {
+        var company = Company.Found(Scenario);
+
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), new RefitRates(2, 5001), Bay);
+
+        refit.Refusal.Should().Be(RefitRefusal.InsufficientFunds);
+        refit.Cost.Should().Be(5001);
+        company.Funds.Should().Be(5000);
+        company.Stock.Count(Rocket).Should().Be(1);
+        company.Timeline.Jobs.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Refit_WhileEveryBayIsBusy_IsRefused()
+    {
+        var company = Company.Found(Scenario);
+        company.Refit(1, UnitLoadout.Empty, Rates, new EngineeringBay(1));
+
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates, new EngineeringBay(1));
+
+        refit.Refusal.Should().Be(RefitRefusal.BaysBusy);
+        company.Stock.Count(Rocket).Should().Be(1);
     }
 
     [Test]
@@ -128,6 +169,18 @@ public class CompanyUnitsTests
         unit.Should().BeEquivalentTo(new { Id = 3, Name = "Spare", Chassis = Mech, Condition = 1.0, Loadout = UnitLoadout.Empty });
         company.Units.Should().HaveCount(3);
         company.Stock.Count(Rocket).Should().Be(3);
+    }
+
+    [Test]
+    public void AddUnit_NeverReusesAnId()
+    {
+        var found = Company.Found(Scenario);
+        var company = new Company(found.ScenarioId, found.Date, found.Units, null, 7, found.Stock, found.Ledger, found.Timeline, null);
+
+        company.AddUnit("Spare", Mech).Id.Should().Be(7);
+        company.NextUnitId.Should().Be(8);
+        company.Invoking(_ => new Company("broke", CalendarDate.First, found.Units, null, 2, found.Stock, found.Ledger, found.Timeline, null))
+            .Should().Throw<ArgumentException>();
     }
 
     [Test]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Commands;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -18,12 +19,12 @@ internal sealed class MercCommand : ICommand
     private const int RecentLedgerEntries = 10;
 
     public string Usage =>
-        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days>] | " +
+        "slots | scenarios | new <name> | continue <slot> | retire <slot> | delete <slot> | company [wait <days> | next] | " +
         $"{UnitBayReport.Usage} | {MarketReport.Usage} | title | picker [open|close] | hub [open [<tab>]|close] | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues, retires or deletes outfit slots, lists the starting scenarios, " +
-        "shows the active outfit's company (balance, date, recent ledger) or lets days pass for it, " +
+        "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "returns to the title screen, shows the slot picker, or opens the outfit hub (on a tab) or closes it. 'contract' lists " +
@@ -99,9 +100,16 @@ internal sealed class MercCommand : ICommand
         var lines = new List<string>
         {
             $"{ActiveOutfit.Name} | {company.Date} | {company.Funds} Scrip | " +
-            (company.End == null ? "running" : Slot.Describe(company.End)),
-            $"Ledger ({company.Ledger.Entries.Count} entries, newest first):"
+            (company.End == null ? "running" : Slot.Describe(company.End))
         };
+        if (company.End == null && EconomyRates.Upkeep is { } upkeep)
+        {
+            lines.Add("Timeline:");
+            lines.AddRange(company.Upcoming(upkeep).Select(e =>
+                $"  day {e.Date.Day} ({HubText.DaysLeft(company.Date, e.Date)}) | {HubText.Event(company, e, true)}"));
+        }
+
+        lines.Add($"Ledger ({company.Ledger.Entries.Count} entries, newest first):");
         lines.AddRange(company.Ledger.Recent(RecentLedgerEntries).Select(entry =>
             $"  day {entry.Date.Day} | {entry.Kind} | {entry.Amount:+0;-0;0} | {entry.Description}"));
         return string.Join("\n", lines);
@@ -109,12 +117,18 @@ internal sealed class MercCommand : ICommand
 
     private static string Wait(IReadOnlyList<string> args)
     {
-        if (args[1].ToLowerInvariant() != "wait" || args.Count < 3 || !int.TryParse(args[2], out var days))
-            throw new CommandException("Usage: merc company [wait <days>]");
+        var action = args[1].ToLowerInvariant();
+        CalendarAdvance advance;
+        if (action == "next" && args.Count == 2)
+            advance = ActiveOutfit.WaitUntilNextEvent();
+        else if (action == "wait" && args.Count == 3 && int.TryParse(args[2], out var days))
+            advance = ActiveOutfit.Wait(days);
+        else
+            throw new CommandException("Usage: merc company [wait <days> | next]");
 
-        var advance = ActiveOutfit.Wait(days);
         var bankrupt = advance.WentBankrupt ? "; the outfit went bankrupt" : "";
-        return $"Waited from day {advance.From.Day} to day {advance.To.Day}; {advance.Charges.Count} upkeep charge(s){bankrupt}\n{Company()}";
+        return $"Waited from day {advance.From.Day} to day {advance.To.Day}; {advance.Completed.Count} job(s) done, " +
+               $"{advance.Charges.Count} upkeep charge(s){bankrupt}\n{Company()}";
     }
 
     private static string Scenarios()

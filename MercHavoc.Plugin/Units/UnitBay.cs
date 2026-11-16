@@ -11,6 +11,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Hub;
 using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.Units;
@@ -19,7 +20,9 @@ namespace MercHavoc.Plugin.Units;
 ///     The outfit's units in the game's single active loadout. The selected unit's loadout is swapped in when the
 ///     loadout manager starts and when another unit is selected; what the vehicle builder fitted is read back as a
 ///     refit of that unit when the builder closes, when a mission loads, and before another unit is selected. While
-///     the builder is open, its lists offer only the outfit's chassis and the items that can still be fitted.
+///     the builder is open, its lists offer only the outfit's chassis and the items that can still be fitted, and
+///     nothing to fit on a unit in work. A mission doesn't launch while the selected unit is in work or has a pending
+///     refit that would put it in work (<see cref="DeployRefusal" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
@@ -112,7 +115,7 @@ internal static class UnitBay
 
     /// <summary>
     ///     Refits the selected unit with what is fitted in the active loadout, if that loadout is on the unit's chassis
-    ///     and differs from it. A refit the stock can't cover is refused and the unit's loadout swapped back in.
+    ///     and differs from it. A refused refit swaps the unit's loadout back in and tells the player why.
     ///     Returns the refit, or null if there was nothing to refit.
     /// </summary>
     public static RefitOutcome? Commit()
@@ -128,17 +131,58 @@ internal static class UnitBay
         var outcome = ActiveOutfit.Refit(unit.Id, UnitLoadouts.Read(data));
         if (!outcome.Succeeded)
         {
-            var missing = string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {item.Item}"));
-            _logger.Error($"Refit of unit {unit} refused, the stock lacks {missing}; restoring its loadout");
+            var refusal = RefusalMessage(company, outcome);
+            _logger.Warn($"Refit of unit {unit} refused: {refusal}");
             SwapInSelected(manager!);
+            Notify($"{refusal} Its loadout was put back.");
         }
         else if (!outcome.Change.IsEmpty)
         {
             _logger.Info($"Refitted unit {unit}: {Describe(outcome.Change)}; {outcome.Cost} Scrip" +
-                         (outcome.Advance == null ? "" : $", day {outcome.Advance.From.Day} to {outcome.Advance.To.Day}"));
+                         (outcome.Job == null ? "" : $", in work until day {outcome.Job.Completes.Day}"));
         }
 
         return outcome;
+    }
+
+    /// <summary>
+    ///     Why a mission can't launch now, for the player, or null if it can: the selected unit is in work, or the
+    ///     active loadout holds a refit of it that would put it in work.
+    /// </summary>
+    public static string? DeployRefusal()
+    {
+        var company = ActiveOutfit.Company;
+        var unit = company?.SelectedUnit;
+        if (company == null || company.HasEnded || unit == null)
+            return null;
+
+        if (company.Timeline.JobOf(unit.Id) is { } job)
+            return $"{unit.Name} is in work until {HubText.Date(job.Completes)} and can't deploy. " +
+                   "Select another unit, or wait in the hub's Timeline tab.";
+        if (Pending() is { IsEmpty: false } change && EconomyRates.Refit is { Days: > 0 } rates)
+            return $"{unit.Name} has a pending refit ({Describe(change)}) that puts it in work for {rates.Days} day(s). " +
+                   "Close the vehicle builder to start the refit, or undo the changes to deploy.";
+        return null;
+    }
+
+    private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
+    {
+        RefitRefusal.UnitInWork =>
+            $"{outcome.Unit.Name} is in work until {HubText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be refitted.",
+        RefitRefusal.StockShortfall =>
+            $"The stock lacks {string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {GameContent.Names()(item.Item)}"))} " +
+            $"to refit {outcome.Unit.Name}.",
+        RefitRefusal.InsufficientFunds =>
+            $"The refit of {outcome.Unit.Name} costs {HubText.Scrip(outcome.Cost)}; the outfit has {HubText.Scrip(company.Funds)}.",
+        RefitRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be refitted now.",
+        _ => $"The refit of {outcome.Unit.Name} was refused."
+    };
+
+    private static void Notify(string message)
+    {
+        var hub = HubMenu.Instance;
+        if (hub != null)
+            hub.Notify(message);
     }
 
     /// <summary>Like <see cref="Commit" />, but logs a failure instead of throwing it.</summary>
@@ -170,10 +214,11 @@ internal static class UnitBay
         var fitting = unit != null && data != null && data.SelectedVehicleItem != null && data.SelectedVehicleItem.UnlockGuid == unit.Chassis
             ? UnitLoadouts.Read(data)
             : null;
+        var inWork = unit != null && company.Timeline.JobOf(unit.Id) != null;
         return item => item.Category switch
         {
             ItemData.ItemCategory.Vehicle => company.Units.Any(u => u.Chassis == item.UnlockGuid),
-            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module =>
+            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module => !inWork &&
                 (unit != null && fitting != null ? company.Available(unit.Id, fitting, item.UnlockGuid) : company.Stock.Count(item.UnlockGuid)) > 0,
             _ => true
         };
@@ -190,13 +235,18 @@ internal static class UnitBay
         return LoadoutChange.Between(unit.Loadout, UnitLoadouts.Read(data));
     }
 
-    /// <summary>A change as readable text, with item names where the game has the items.</summary>
+    /// <summary>A change as readable text ("fits 1x MG7; removes 2x Improvised Armor"), with item names where the game has the items.</summary>
     public static string Describe(LoadoutChange change)
     {
         var name = GameContent.Names();
         string Items(IEnumerable<GearStock> items) =>
             string.Join(", ", items.Select(item => $"{item.Count}x {name(item.Item)}"));
-        return $"fitted [{Items(change.Fitted)}], removed [{Items(change.Removed)}]";
+        var parts = new List<string>();
+        if (change.Fitted.Count > 0)
+            parts.Add($"fits {Items(change.Fitted)}");
+        if (change.Removed.Count > 0)
+            parts.Add($"removes {Items(change.Removed)}");
+        return parts.Count == 0 ? "no item changes" : string.Join("; ", parts);
     }
 
     private static Company RunningCompany()

@@ -55,6 +55,7 @@ internal static class SessionFlow
     public static Slot NewOutfit(string name, string? scenarioId = null)
     {
         RequireSessionStartable();
+        RequireFeatures();
         if (!OutfitName.TryParse(name, out var outfitName))
             throw new InvalidOperationException($"Enter an outfit name of 1 to {OutfitName.MaxLength} characters.");
 
@@ -73,10 +74,7 @@ internal static class SessionFlow
     public static void Continue(SlotId slotId)
     {
         RequireSessionStartable();
-        if (!MercMode.IsAvailable)
-            throw new InvalidOperationException("Merc mode is unavailable; see the log.");
-        if (!UnitBay.IsAvailable)
-            throw new InvalidOperationException("Unit instances are unavailable; see the log.");
+        RequireFeatures();
         var slot = FindSlot(slotId);
         var company = PlayableCompany(slot, "continued");
         var loader = TitleContinueLoader()
@@ -168,6 +166,15 @@ internal static class SessionFlow
             throw new InvalidOperationException("An outfit is already loading.");
         if (DataManagers.AnyActive)
             throw new InvalidOperationException("Game data is still loaded; return to the title screen first.");
+    }
+
+    // An outfit is founded or continued only while the features it can't be played without are enabled.
+    private static void RequireFeatures()
+    {
+        if (!MercMode.IsAvailable)
+            throw new InvalidOperationException("Merc mode is unavailable; see the log.");
+        if (!UnitBay.IsAvailable)
+            throw new InvalidOperationException("Unit instances are unavailable; see the log.");
     }
 
     private static Slot FindSlot(SlotId slotId) =>

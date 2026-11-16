@@ -141,7 +141,7 @@ public sealed class Market
 
     /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock.</summary>
     /// <exception cref="InvalidOperationException">
-    ///     The outfit has ended, has no such unit, the unit is the selected one, or the market doesn't trade its chassis.
+    ///     The outfit has ended, has no such unit, the unit is the selected one or in work, or the market doesn't trade its chassis.
     /// </exception>
     public LedgerEntry SellUnit(Company company, int unitId)
     {
@@ -149,6 +149,8 @@ public sealed class Market
         var unit = company.Units.FirstOrDefault(u => u.Id == unitId) ?? throw new InvalidOperationException($"The outfit has no unit #{unitId}.");
         if (unit == company.SelectedUnit)
             throw new InvalidOperationException($"{unit} is the selected unit; select another unit before selling it.");
+        if (company.Timeline.JobOf(unit.Id) is { } job)
+            throw new InvalidOperationException($"{unit} is in work until day {job.Completes.Day} and can't be sold.");
         var price = SellPrice(unit) ?? throw new InvalidOperationException($"The market doesn't trade {unit}'s chassis.");
 
         company.RemoveUnit(unit.Id);

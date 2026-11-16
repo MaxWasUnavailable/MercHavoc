@@ -11,7 +11,8 @@ namespace MercHavoc.Plugin.UI.Hub;
 /// <summary>
 ///     The main game menu's IMGUI overlay, drawn on a hidden persistent GameObject. In vanilla play it adds only a
 ///     "Title screen" button. In merc mode it adds a bar over the game's header with the outfit's name, date and funds,
-///     a "Hub" button and the "Title screen" button. The hub is a window with a tab per registered
+///     a "Hub" button and the "Title screen" button, and under it the next event on the outfit's timeline. Notices for
+///     the player (<see cref="Notify" />) show under the bar. The hub is a window with a tab per registered
 ///     <see cref="IHubTab" />; while it is open the vanilla menu behind it takes no input, and closing it hands the
 ///     strategic map back. An outfit that has ended keeps the hub open, showing how it ended and only the way back to
 ///     the title screen.
@@ -23,6 +24,7 @@ internal sealed class HubMenu : MonoBehaviour
     private static readonly Rect VanillaButtonArea = new(1140, 22, 250, 56);
     private const float BarWidth = 1000f;
     private const float BarMargin = 30f;
+    private const float BarMessageWidth = 800f;
 
     private readonly UguiInputBlock _inputBlock = new();
     private readonly HashSet<IHubTab> _failedTabs = [];
@@ -65,6 +67,9 @@ internal sealed class HubMenu : MonoBehaviour
         IsOpen = true;
         _inputBlock.Suspend();
     }
+
+    /// <summary>Shows <paramref name="message" /> to the player under the bar, or in the hub while it is open, until the next action.</summary>
+    public void Notify(string message) => _message = message;
 
     /// <summary>Closes the hub. An outfit that has ended reopens it on the next frame.</summary>
     public void Close()
@@ -151,14 +156,35 @@ internal sealed class HubMenu : MonoBehaviour
             Defer(SessionFlow.ReturnToTitle);
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
+
+        var below = area.yMax;
+        if (!company.HasEnded && NextEvent(company) is { } next)
+        {
+            var content = new GUIContent(next);
+            var width = Mathf.Min(style.BarNote.CalcSize(content).x, area.width);
+            GUI.Label(new Rect(area.xMax - width, below + 2, width, 32), content, style.BarNote);
+            below += 34;
+        }
+
         if (!IsOpen)
-            DrawBarMessage(style, area.x, area.yMax);
+            DrawBarMessage(style, area.xMax - BarMessageWidth, below);
+    }
+
+    // "Next: Refit of #1 Creaker done, Month 1, day 3 (day 3), in 2 days", or null without economy rates.
+    private static string? NextEvent(Company company)
+    {
+        if (EconomyRates.Upkeep is not { } upkeep)
+            return null;
+        var next = company.Upcoming(upkeep)[0];
+        return $"Next: {HubText.Event(company, next, false)}, {HubText.Date(next.Date)}, {HubText.DaysLeft(company.Date, next.Date)}";
     }
 
     private void DrawBarMessage(MenuStyle style, float x, float y)
     {
-        if (_message != null)
-            GUI.Label(new Rect(x, y + 4, 800, 60), _message, style.Error);
+        if (_message == null)
+            return;
+        var content = new GUIContent(_message);
+        GUI.Label(new Rect(x, y + 4, BarMessageWidth, style.BarNotice.CalcHeight(content, BarMessageWidth)), content, style.BarNotice);
     }
 
     private void DrawWindow(MenuStyle style, Company company)

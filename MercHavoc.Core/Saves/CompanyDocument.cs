@@ -37,12 +37,12 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 4 holds the
-///     calendar day, the units with their ids and loadouts, the selected unit, the stock, the ledger (entries may
-///     reference what they settle, such as a contract) and how the outfit ended. Older versions are migrated on read:
-///     version 3 has no ledger references and is otherwise read as is; version 2 (units without ids, gear) numbers the
-///     units from 1 in roster order and stocks the gear; version 1 (funds without a ledger) is read as founded on day 1
-///     with its funds as starting funds.
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 5 holds the
+///     calendar day, the units with their ids and loadouts, the next unit id, the selected unit, the stock, the ledger
+///     (entries may reference what they settle, such as a contract), the jobs in work and how the outfit ended. Older
+///     versions are migrated on read: version 4 has no jobs and numbers the next unit after its highest id; version 3
+///     also has no ledger references; version 2 (units without ids, gear) numbers the units from 1 in roster order and
+///     stocks the gear; version 1 (funds without a ledger) is read as founded on day 1 with its funds as starting funds.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -50,7 +50,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -64,6 +64,9 @@ public sealed class CompanyDocument
     /// <summary>The outfit's units, in the order they joined.</summary>
     public List<UnitDocument> Units { get; set; } = [];
 
+    /// <summary>The id the next unit gets; null numbers it after the highest unit id.</summary>
+    public int? NextUnitId { get; set; }
+
     /// <summary>Id of the unit the outfit fields and refits next; null selects the first.</summary>
     public int? SelectedUnit { get; set; }
 
@@ -72,6 +75,9 @@ public sealed class CompanyDocument
 
     /// <summary>The ledger entries, oldest first.</summary>
     public List<LedgerEntryDocument> Ledger { get; set; } = [];
+
+    /// <summary>The jobs in work, in completion order.</summary>
+    public List<JobDocument> Jobs { get; set; } = [];
 
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
@@ -82,11 +88,13 @@ public sealed class CompanyDocument
         ScenarioId = company.ScenarioId,
         Day = company.Date.Day,
         Units = company.Units.Select(UnitDocument.From).ToList(),
+        NextUnitId = company.NextUnitId,
         SelectedUnit = company.SelectedUnit?.Id,
         Stock = company.Stock.Items.ToList(),
         Ledger = company.Ledger.Entries
             .Select(entry => new LedgerEntryDocument { Day = entry.Date.Day, Kind = entry.Kind, Amount = entry.Amount, Description = entry.Description, Reference = entry.Reference })
             .ToList(),
+        Jobs = company.Timeline.Jobs.Select(JobDocument.From).ToList(),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
@@ -106,7 +114,8 @@ public sealed class CompanyDocument
             {
                 1 => new CompanyRead(document.ToObject<Version1>()!.Migrate(), CompanyReadFailure.None, ""),
                 2 => new CompanyRead(document.ToObject<Version2>()!.Migrate(), CompanyReadFailure.None, ""),
-                3 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
+                // Versions 3 and 4 are version 5 without jobs and the next unit id.
+                3 or 4 or CurrentSchemaVersion => new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, ""),
                 _ => CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}")
             };
@@ -122,8 +131,10 @@ public sealed class CompanyDocument
         new CalendarDate(Day),
         Units.Select(unit => unit.ToUnit()),
         SelectedUnit,
+        NextUnitId,
         new Stock(Stock),
         ToLedger(Ledger),
+        new Timeline(Jobs.Select(job => job.ToJob())),
         ToEnd(End));
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
@@ -157,8 +168,10 @@ public sealed class CompanyDocument
             new CalendarDate(Day),
             Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)),
             null,
+            null,
             new Stock(Gear),
             ToLedger(Ledger),
+            new Timeline([]),
             ToEnd(End));
     }
 }
@@ -225,6 +238,57 @@ public sealed class LedgerEntryDocument
     /// <summary>Id of what the entry settles, or null; left out of the JSON when null.</summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public string? Reference { get; set; }
+}
+
+/// <summary>What a scheduled job is.</summary>
+public enum JobKind
+{
+    /// <summary>A <see cref="RefitJob" />.</summary>
+    Refit
+}
+
+/// <summary>A stored <see cref="ScheduledJob" />.</summary>
+public sealed class JobDocument
+{
+    /// <summary>What the job is.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public JobKind Kind { get; set; }
+
+    /// <summary>Id of the unit the job holds.</summary>
+    public int Unit { get; set; }
+
+    /// <summary>The day the job started.</summary>
+    public int StartDay { get; set; }
+
+    /// <summary>The day the job completes.</summary>
+    public int CompletesDay { get; set; }
+
+    /// <summary>For a refit, the items fitted.</summary>
+    public List<GearStock> Fitted { get; set; } = [];
+
+    /// <summary>For a refit, the items removed.</summary>
+    public List<GearStock> Removed { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="job" />.</summary>
+    public static JobDocument From(ScheduledJob job) => job switch
+    {
+        RefitJob refit => new JobDocument
+        {
+            Kind = JobKind.Refit,
+            Unit = refit.UnitId,
+            StartDay = refit.Start.Day,
+            CompletesDay = refit.Completes.Day,
+            Fitted = refit.Change.Fitted.ToList(),
+            Removed = refit.Change.Removed.ToList()
+        },
+        _ => throw new ArgumentException($"Jobs of type {job.GetType().Name} can't be stored", nameof(job))
+    };
+
+    internal ScheduledJob ToJob() => Kind switch
+    {
+        JobKind.Refit => new RefitJob(Unit, new CalendarDate(StartDay), new CalendarDate(CompletesDay), new LoadoutChange(Fitted, Removed)),
+        _ => throw new FormatException($"Unknown job kind {Kind}")
+    };
 }
 
 /// <summary>A stored <see cref="OutfitEnd" />.</summary>
