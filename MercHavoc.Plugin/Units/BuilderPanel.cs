@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native;
 using UI.VehicleBuilder;
 using UnityEngine;
 using UnityEngine.UI;
@@ -84,13 +85,16 @@ internal static class BuilderPanel
 
     /// <summary>
     ///     What happens when the builder closes, by its Close button or by Escape/Back: shows the launch buttons
-    ///     <see cref="Open" /> hid and refits the selected unit with what was fitted.
+    ///     <see cref="Open" /> hid, refits the selected unit with what was fitted and rebuilds the menu tab shown.
     /// </summary>
     public static void OnClosed()
     {
         ShowLaunchButtons();
-        if (MercMode.State.IsActive && ActiveOutfit.Company != null)
-            UnitBay.CommitSafely();
+        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
+            return;
+
+        UnitBay.CommitSafely();
+        MenuTabs.Refresh();
     }
 
     /// <summary>
