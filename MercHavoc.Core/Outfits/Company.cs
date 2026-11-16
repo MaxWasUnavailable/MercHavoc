@@ -114,6 +114,17 @@ public sealed class Company
         return unit;
     }
 
+    /// <summary>Takes the unit with id <paramref name="unitId" /> off the roster; its fitted items go with it.</summary>
+    /// <exception cref="ArgumentException">The outfit has no such unit, or it is the selected unit.</exception>
+    internal UnitInstance RemoveUnit(int unitId)
+    {
+        var unit = Unit(unitId);
+        if (unit == SelectedUnit)
+            throw new ArgumentException($"Unit {unit} is the selected unit", nameof(unitId));
+        _units.Remove(unit);
+        return unit;
+    }
+
     /// <summary>Puts <paramref name="count" /> of <paramref name="item" /> in stock.</summary>
     public void AddStock(string item, int count)
     {
@@ -213,7 +224,8 @@ public sealed class Company
         End = new OutfitEnd(OutfitEndReason.Retired, Date);
     }
 
-    private void RequireRunning()
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    internal void RequireRunning()
     {
         if (End != null)
             throw new InvalidOperationException($"The outfit has ended ({End.Reason} on {End.Date})");

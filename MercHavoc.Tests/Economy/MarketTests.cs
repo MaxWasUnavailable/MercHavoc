@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using FluentAssertions;
+using MercHavoc.Core.Economy;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
+
+namespace MercHavoc.Tests.Economy;
+
+public class MarketTests
+{
+    private const string Mech = "mech-guid";
+    private const string Gun = "gun-guid";
+    private const string Plate = "plate-guid";
+    private const string Prototype = "prototype-guid";
+
+    // Salvage is worth 10 Scrip and plasteel 50; vehicles at 8 times their research value, gear at 1.5 times.
+    private static readonly PricingRules Rules = new(
+        new Dictionary<string, int> { ["Salvage"] = 10, ["Plasteel"] = 50 },
+        new Dictionary<ContentKind, double> { [ContentKind.Vehicle] = 8, [ContentKind.Equipment] = 1.5, [ContentKind.Module] = 1.5 },
+        50, 0.5, new Dictionary<string, int>());
+
+    private static readonly PriceBasis[] Items =
+    [
+        Basis(Mech, "Badger", ContentKind.Vehicle, [Cost("Salvage", 300)]),
+        Basis(Gun, "MG7", ContentKind.Equipment, [Cost("Salvage", 100)]),
+        Basis(Plate, "Plating", ContentKind.Module, [new ResourceAmount("Salvage", 500), new ResourceAmount("Plasteel", 25)]),
+        Basis(Prototype, "Prototype", ContentKind.Equipment)
+    ];
+
+    private static readonly StartingScenario Scenario = new("broke", "Broke", "", 30000,
+        [
+            new UnitSpec("Creaker", Mech, 1, [new WeaponFit(0, Gun)], []),
+            new UnitSpec("Rattler", Mech, 0.5, [new WeaponFit(0, Gun), new WeaponFit(1, Gun)], [new ModuleFit(0, 0, Plate)])
+        ],
+        [new GearStock(Gun, 2), new GearStock(Prototype, 1)]);
+
+    private static ResourceAmount[] Cost(string resource, int amount) => [new(resource, amount)];
+
+    private static PriceBasis Basis(string item, string name, ContentKind kind, params ResourceAmount[][] notes) =>
+        new(item, name, kind, notes);
+
+    private static Market Market(PricingRules? rules = null) => new(Items, rules ?? Rules);
+
+    [Test]
+    public void Prices_DeriveFromTheResearchValueTimesTheKindFactorRoundedToTheStep()
+    {
+        var market = Market();
+
+        market.Find(Mech)!.Price.Should().Be(24000);
+        market.Find(Gun)!.Price.Should().Be(1500);
+        // 500 x 10 + 25 x 50 = 6250, x 1.5 = 9375, rounded to 9400.
+        market.Find(Plate)!.Price.Should().Be(9400);
+        market.SellPrice(market.Find(Gun)!).Should().Be(750);
+    }
+
+    [Test]
+    public void Prices_UseTheMostExpensiveResearchNote()
+    {
+        var market = new Market([Basis(Gun, "MG7", ContentKind.Equipment, Cost("Salvage", 100), Cost("Salvage", 40))], Rules);
+
+        market.Find(Gun)!.Price.Should().Be(1500);
+    }
+
+    [Test]
+    public void Overrides_ReplaceTheDerivedPriceOrTakeTheItemOffTheMarket()
+    {
+        var market = Market(Rules with { Overrides = new Dictionary<string, int> { ["MECH-GUID"] = 18000, [Gun] = 0, [Prototype] = 5000 } });
+
+        market.Find(Mech)!.Price.Should().Be(18000);
+        market.Find(Gun).Should().BeNull();
+        market.Find(Prototype)!.Price.Should().Be(5000);
+    }
+
+    [Test]
+    public void SellPrice_NeverExceedsThePrice()
+    {
+        var market = Market(Rules with { Overrides = new Dictionary<string, int> { [Gun] = 10 } });
+
+        market.SellPrice(market.Find(Gun)!).Should().Be(10);
+    }
+
+    [Test]
+    public void ItemsWithoutResearchCostOrOverride_AreNotTraded()
+    {
+        var market = Market();
+
+        market.Find(Prototype).Should().BeNull();
+        market.Items.Should().HaveCount(3);
+    }
+
+    [Test]
+    public void Buy_PaysScripAndPutsTheItemsInStock()
+    {
+        var company = Company.Found(Scenario);
+
+        var entry = Market().Buy(company, Gun, 2);
+
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -3000, Description = "Bought 2x MG7" });
+        company.Funds.Should().Be(27000);
+        company.Stock.Count(Gun).Should().Be(4);
+    }
+
+    [Test]
+    public void Buy_IsRefusedWhenTheFundsDontCoverIt()
+    {
+        var company = Company.Found(Scenario);
+
+        var buy = () => Market().Buy(company, Plate, 4);
+
+        buy.Should().Throw<InvalidOperationException>().WithMessage("*37,600 Scrip*30,000*");
+        company.Funds.Should().Be(30000);
+        company.Stock.Count(Plate).Should().Be(0);
+    }
+
+    [Test]
+    public void Trades_AreRefusedWhenAnAmountWouldExceedTheLargestCount()
+    {
+        var company = Company.Found(Scenario);
+        var cheap = Market(Rules with { Overrides = new Dictionary<string, int> { [Gun] = 1 } });
+
+        FluentActions.Invoking(() => Market().Buy(company, Gun, int.MaxValue)).Should().Throw<InvalidOperationException>().WithMessage("*too many*");
+        FluentActions.Invoking(() => cheap.Buy(company, Gun, int.MaxValue - 1)).Should().Throw<InvalidOperationException>().WithMessage("*too many*");
+        company.Funds.Should().Be(30000);
+        company.Stock.Count(Gun).Should().Be(2);
+    }
+
+    [Test]
+    public void Buy_IsRefusedForChassisAndUntradedItems()
+    {
+        var company = Company.Found(Scenario);
+
+        FluentActions.Invoking(() => Market().Buy(company, Mech, 1)).Should().Throw<InvalidOperationException>().WithMessage("*chassis*");
+        FluentActions.Invoking(() => Market().Buy(company, Prototype, 1)).Should().Throw<InvalidOperationException>().WithMessage("*doesn't trade*");
+    }
+
+    [Test]
+    public void Sell_TakesTheItemsFromStockForTheSellPrice()
+    {
+        var company = Company.Found(Scenario);
+
+        var entry = Market().Sell(company, Gun, 2);
+
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 1500, Description = "Sold 2x MG7" });
+        company.Funds.Should().Be(31500);
+        company.Stock.Count(Gun).Should().Be(0);
+    }
+
+    [Test]
+    public void Sell_IsRefusedForMoreThanTheStockHolds()
+    {
+        var company = Company.Found(Scenario);
+
+        var sell = () => Market().Sell(company, Gun, 3);
+
+        sell.Should().Throw<InvalidOperationException>().WithMessage("*2x MG7*");
+        company.Stock.Count(Gun).Should().Be(2);
+        company.Funds.Should().Be(30000);
+    }
+
+    [Test]
+    public void BuyUnit_PaysForTheChassisAndAddsABareUnitNamedAfterIt()
+    {
+        var company = Company.Found(Scenario);
+
+        var unit = Market().BuyUnit(company, Mech);
+
+        unit.Should().BeEquivalentTo(new { Id = 3, Name = "Badger", Chassis = Mech, Condition = 1.0 });
+        unit.Loadout.Items.Should().BeEmpty();
+        company.Units.Should().Contain(unit);
+        company.Funds.Should().Be(6000);
+        company.Ledger.Entries[^1].Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -24000, Description = "Bought unit #3 Badger" });
+    }
+
+    [Test]
+    public void SellUnit_PaysForTheChassisByConditionAndReturnsItsFittedItemsToStock()
+    {
+        var company = Company.Found(Scenario);
+
+        var entry = Market().SellUnit(company, 2);
+
+        // 24000 x 0.5 x 0.5 condition.
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 6000 });
+        entry.Description.Should().Be("Sold unit #2 Rattler (Badger, 50% condition); 3 fitted items returned to stock");
+        company.Units.Should().ContainSingle().Which.Id.Should().Be(1);
+        company.Stock.Count(Gun).Should().Be(4);
+        company.Stock.Count(Plate).Should().Be(1);
+        company.Funds.Should().Be(36000);
+    }
+
+    [Test]
+    public void SellUnit_IsRefusedForTheSelectedUnit()
+    {
+        var company = Company.Found(Scenario);
+
+        var sell = () => Market().SellUnit(company, 1);
+
+        sell.Should().Throw<InvalidOperationException>().WithMessage("*selected*");
+        company.Units.Should().HaveCount(2);
+        company.Funds.Should().Be(30000);
+    }
+
+    [Test]
+    public void Trading_IsRefusedOnceTheOutfitHasEnded()
+    {
+        var company = Company.Found(Scenario);
+        company.Retire();
+
+        var buy = () => Market().Buy(company, Gun, 1);
+
+        buy.Should().Throw<InvalidOperationException>().WithMessage("*ended*");
+    }
+}

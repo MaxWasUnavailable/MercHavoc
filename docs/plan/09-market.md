@@ -3,14 +3,23 @@
 **Size:** S logic, M UI · **Phase:** P1 (one market) → P2 (regional markets)
 
 ## Game facts
-- Items have no price. Usable signals: vanilla `ResearchNoteData.ResourceCost` (the research cost of the note that unlocks an item), `VehicleDto` cost fields for JSON vehicles, and stats (size, weight, slot cost, HP/armor/shield, mounts).
-- Research and resources are disabled in merc mode (D4), but their *data* is still a useful one-off input for generating a price table.
+- Items have no price. Usable signals: vanilla `ResearchNoteData.ResourceCost` (a list of `PlayerResource { ResourceData, Amount }`, the research cost of a note) and `ResearchNoteData.Unlocks` (the items the note unlocks), `VehicleDto` cost fields for JSON vehicles, and stats (size, weight, slot cost, HP/armor/shield, mounts).
+- The four resources are `ResourceData` assets named Salvage, Plasteel, Red Mercury and Computronium. Most items are unlocked by one note; a few by two (e.g. a workshop variant). A handful of items (debug and enemy-only weapons, the empty placeholders) have no note.
+- The research notes are not loaded on the title screen; they are once the main game menu has loaded (`ResearchDataManager`, `DontDestroyOnLoad`). The game's item list is `ItemsData.Items`; other `ItemData` assets are enemy-only or placeholders.
+- Research and resources are disabled in merc mode (D4), but their *data* is still a useful input for prices.
 
 ## Design
-- **Price table** generated once from research costs plus stats, then hand-tuned; shipped as data with overrides.
-- **Regional markets** (strategic-map regions) with different stock profiles; refresh weekly on the calendar.
-- Units (chassis, possibly stripped), weapons, modules, support strikes and salvage pieces are all tradeable.
-- Sell price is a fraction of base, adjusted for condition. Reputation gives discounts and access to restricted stock.
+- **Prices** (Core `Economy/Market`, rules from `market.json`): an item's price is its research value, the resource cost of the most expensive note that unlocks it with each resource worth `resourceValues` Scrip per unit, times its kind's factor (`kindFactors`: vehicle, equipment, module), rounded to a multiple of `roundTo`. `prices` fixes an item's price by its identifier; 0 takes it off the market. An item with neither a research cost nor a fixed price isn't traded. Only items in the game's item list are offered. Prices are derived when the market first opens, so no market state is saved.
+- **Buying** gear puts it in stock; buying a chassis adds a bare, undamaged unit named after the chassis (`Company.AddUnit`), to be fitted from stock in the vehicle builder. A purchase the funds don't cover is refused. The market's stock is unlimited.
+- **Selling** gear takes it from stock for `sellFraction` of its price. Selling a unit pays `sellFraction` of its chassis's price times the unit's condition; its fitted items go back to stock, to be sold separately (at the same price as with the unit) or fitted elsewhere, so a sale never disposes of gear the player didn't pick. The selected unit can't be sold.
+- Trades are instant and record `Purchase` and `Sale` ledger entries.
+- **Later:** regional markets (strategic-map regions) with different stock profiles that refresh on the calendar; limited stock; reputation discounts and restricted stock ([07](07-reputation.md)); salvage pieces as trade goods; units in work can't be sold once jobs exist.
 
 ## Implementation
-Core: `Market`, `PriceTable`, `Quote`. UI: reuse the vanilla item card and stat panel (seen in the Engineering tab: name, description, type/size, properties, damage table) for item details.
+- Core: `Economy/Market` (prices and trades; refusals throw `InvalidOperationException` with a player-facing message and change nothing), `Economy/MarketFile` (parses `market.json`).
+- Plugin: `GameMode/OutfitMarket` (self-check feature "Market"; loads the rules, builds the market from `ItemsData.Items` and the loaded `ResearchNoteData` once they are loaded, runs trades for the active outfit), `UI/Hub/MarketTab` (order 30: units and stock with their sale prices, items for sale by kind).
+- Debug: `merc market [list [chassis|equipment|modules] | buy <item-guid> [count] | sell <item-guid> [count] | sell unit <id>]`.
+- Later UI: reuse the vanilla item card and stat panel (seen in the Engineering tab: name, description, type/size, properties, damage table) for item details.
+
+## Verification
+Core: derived, rounded and overridden prices, the most expensive note, untraded items; buying and selling gear and units move Scrip, stock and units together; refusals (funds, stock, selected unit, chassis bought as gear, ended outfit) change nothing; `market.json` parsing and the shipped file. In-game: `merc market list` from the main game menu; buy and sell gear and a unit with `merc market`; the Market tab shows the units, stock and items for sale, and its buttons trade.

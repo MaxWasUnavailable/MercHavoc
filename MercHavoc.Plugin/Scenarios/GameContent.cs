@@ -28,6 +28,15 @@ internal static class GameContent
         return guid => names.TryGetValue(guid, out var name) ? name : guid;
     }
 
+    /// <summary>What <paramref name="item" /> is, or null for an item content files can't reference.</summary>
+    public static ContentKind? KindOf(ItemData item) => item switch
+    {
+        VehicleItemData => ContentKind.Vehicle,
+        EquipmentItemData => ContentKind.Equipment,
+        ModuleItemData => ContentKind.Module,
+        _ => null
+    };
+
     private static IEnumerable<ItemData> Items() =>
         Resources.FindObjectsOfTypeAll<ItemData>().Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid));
 
@@ -36,8 +45,6 @@ internal static class GameContent
         VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle,
             vehicle.WeaponMounts == null ? 0 : vehicle.WeaponMounts.Count,
             vehicle.ModulesMounts == null ? 0 : vehicle.ModulesMounts.Count),
-        EquipmentItemData => new ContentItem(item.UnlockGuid, ContentKind.Equipment),
-        ModuleItemData => new ContentItem(item.UnlockGuid, ContentKind.Module),
-        _ => null
+        _ => KindOf(item) is { } kind ? new ContentItem(item.UnlockGuid, kind) : null
     };
 }

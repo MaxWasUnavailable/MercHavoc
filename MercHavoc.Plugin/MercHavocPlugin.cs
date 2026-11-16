@@ -46,6 +46,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
+        OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
         var slots = new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log);
         ActiveOutfit.Initialize(Log, slots);
         // Before the autosave, so a refit committed as a mission loads is saved with it.

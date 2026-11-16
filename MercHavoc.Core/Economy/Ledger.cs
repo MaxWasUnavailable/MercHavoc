@@ -17,7 +17,13 @@ public enum LedgerEntryKind
     Refit,
 
     /// <summary>A settled contract: its pay and bonuses, or 0 if it failed.</summary>
-    Contract
+    Contract,
+
+    /// <summary>Buying units or items at the market.</summary>
+    Purchase,
+
+    /// <summary>Selling units or items at the market.</summary>
+    Sale
 }
 
 /// <summary>A dated change to an outfit's funds.</summary>

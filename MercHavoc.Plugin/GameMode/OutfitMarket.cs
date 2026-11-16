@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ManagerData;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Economy;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Scenarios;
+using UnityEngine;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+
+namespace MercHavoc.Plugin.GameMode;
+
+/// <summary>
+///     The market the outfit being played trades at. Prices follow the pricing rules in <see cref="FileName" /> (next
+///     to the plugin, read once at startup) applied to the items in the game's item list and the research notes that
+///     unlock them. The research notes are loaded from the main game menu on, so the market opens there.
+/// </summary>
+/// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
+[Feature(FeatureName)]
+[RequiresMember(typeof(ItemsData), nameof(ItemsData.Items))]
+[RequiresMember(typeof(ResearchNoteData), nameof(ResearchNoteData.Unlocks))]
+[RequiresMember(typeof(ResearchNoteData), nameof(ResearchNoteData.ResourceCost))]
+[RequiresMember(typeof(PlayerResource), nameof(PlayerResource.ResourceData))]
+[RequiresMember(typeof(ResourceData), nameof(ResourceData.Name))]
+internal static class OutfitMarket
+{
+    /// <summary>The self-check feature of the market.</summary>
+    public const string FeatureName = "Market";
+
+    /// <summary>The market content file's name.</summary>
+    public const string FileName = "market.json";
+
+    private static ILogger _logger = null!;
+    private static PricingRules? _rules;
+    private static Market? _market;
+
+    internal static void Initialize(ILogger logger, string path)
+    {
+        _logger = logger;
+        if (!Features.IsEnabled(typeof(OutfitMarket)))
+        {
+            logger.Warn($"Feature '{FeatureName}' is disabled; outfits can't trade");
+            return;
+        }
+
+        MarketFile file;
+        try
+        {
+            file = MarketFile.Parse(File.ReadAllText(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.Error($"Could not read the market prices from {path}: {e.Message}; outfits can't trade");
+            return;
+        }
+
+        foreach (var error in file.Errors)
+            logger.Error($"{FileName}: {error}");
+        _rules = file.Rules;
+        if (_rules == null)
+            logger.Error($"{FileName} has problems; outfits can't trade");
+    }
+
+    /// <summary>
+    ///     The market, or null with the reason in <paramref name="unavailable" /> when it can't open: the feature is
+    ///     disabled, the pricing rules didn't load, or the game's research notes aren't loaded yet.
+    /// </summary>
+    public static Market? Current(out string unavailable)
+    {
+        unavailable = "";
+        if (_market != null)
+            return _market;
+
+        if (_rules == null)
+        {
+            unavailable = Features.IsEnabled(typeof(OutfitMarket))
+                ? "The market's prices are unavailable; see the log."
+                : "The market is unavailable for this game version; see the log.";
+            return null;
+        }
+
+        var notes = Resources.FindObjectsOfTypeAll<ResearchNoteData>();
+        if (notes.Length == 0)
+        {
+            unavailable = "The market opens from the main game menu.";
+            return null;
+        }
+
+        _market = new Market(Bases(notes), _rules);
+        _logger.Info($"Opened the market with {_market.Items.Count} items for sale");
+        return _market;
+    }
+
+    /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into the outfit's stock.</summary>
+    public static LedgerEntry Buy(string item, int count) => Trade(market => market.Buy(Running(), item, count));
+
+    /// <summary>Sells <paramref name="count" /> of the item <paramref name="item" /> from the outfit's stock.</summary>
+    public static LedgerEntry Sell(string item, int count) => Trade(market => market.Sell(Running(), item, count));
+
+    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />.</summary>
+    public static UnitInstance BuyUnit(string chassis)
+    {
+        var unit = Required().BuyUnit(Running(), chassis);
+        _logger.Info($"Outfit '{ActiveOutfit.Name}': bought unit {unit}");
+        return unit;
+    }
+
+    /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock.</summary>
+    public static LedgerEntry SellUnit(int unitId) => Trade(market => market.SellUnit(Running(), unitId));
+
+    private static LedgerEntry Trade(Func<Market, LedgerEntry> trade)
+    {
+        var entry = trade(Required());
+        _logger.Info($"Outfit '{ActiveOutfit.Name}': {entry.Description} ({entry.Amount} Scrip)");
+        return entry;
+    }
+
+    private static Market Required() => Current(out var unavailable) ?? throw new InvalidOperationException(unavailable);
+
+    private static Company Running()
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        if (company.End != null)
+            throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
+        return company;
+    }
+
+    // The items in the game's item list with the resource cost of each research note that unlocks them.
+    private static IEnumerable<PriceBasis> Bases(IEnumerable<ResearchNoteData> notes)
+    {
+        var costs = notes
+            .Where(note => note != null && note.Unlocks != null)
+            .SelectMany(note => note.Unlocks.Where(item => item != null).Select(item => (item.UnlockGuid, Cost: Cost(note))))
+            .ToLookup(pair => pair.UnlockGuid, pair => pair.Cost, StringComparer.OrdinalIgnoreCase);
+        return Resources.FindObjectsOfTypeAll<ItemsData>()
+            .Where(list => list != null && list.Items != null)
+            .SelectMany(list => list.Items)
+            .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid))
+            .Select(item => GameContent.KindOf(item) is { } kind
+                ? new PriceBasis(item.UnlockGuid, item.ItemName, kind, costs[item.UnlockGuid].ToList())
+                : null)
+            .Where(basis => basis != null)
+            .Select(basis => basis!);
+    }
+
+    private static IReadOnlyList<ResourceAmount> Cost(ResearchNoteData note) =>
+        (note.ResourceCost ?? [])
+        .Where(cost => cost != null && cost.ResourceData != null)
+        .Select(cost => new ResourceAmount(cost.ResourceData.Name, cost.Amount))
+        .ToList();
+}

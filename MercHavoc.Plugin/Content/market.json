@@ -1,0 +1,28 @@
+// Market prices, in Scrip. Placeholder values, to be tuned in playtesting.
+// An item's price is derived from its vanilla research cost: the resources of the most expensive research note that
+// unlocks it, each worth "resourceValues" Scrip per unit, times the "kindFactors" factor for its kind (vehicle,
+// equipment or module), rounded to a multiple of "roundTo". Items without a research cost aren't traded unless
+// "prices" gives them one. A vehicle is bought and sold as a unit of that chassis; a bought unit has nothing fitted.
+// The market pays "sellFraction" of an item's price; for a unit, that share of its chassis's price times the unit's
+// condition, and the unit's fitted items go back to stock, to be sold separately or fitted elsewhere.
+// "prices" fixes the price of an item, keyed by the game's identifier (the "guid" field in the dump-items output);
+// 0 takes an item off the market.
+{
+  "schemaVersion": 1,
+  "resourceValues": {
+    "Salvage": 10,
+    "Plasteel": 50,
+    "Red Mercury": 40,
+    "Computronium": 2000
+  },
+  "kindFactors": {
+    "vehicle": 8,
+    "equipment": 1.5,
+    "module": 1.5
+  },
+  "roundTo": 50,
+  "sellFraction": 0.5,
+  "prices": {
+    "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24": 16000 // Scout Car
+  }
+}

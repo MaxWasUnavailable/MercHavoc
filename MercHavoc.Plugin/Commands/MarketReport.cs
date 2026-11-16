@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using MercHavoc.Common.Commands;
+using MercHavoc.Core.Economy;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
+
+namespace MercHavoc.Plugin.Commands;
+
+/// <summary>The <c>merc market</c> subcommand: the market's prices and the active outfit's trades.</summary>
+internal static class MarketReport
+{
+    public const string Usage = "market [list [chassis|equipment|modules] | buy <item-guid> [count] | sell <item-guid> [count] | sell unit <id>]";
+
+    /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
+    public static string Run(IReadOnlyList<string> args)
+    {
+        var action = args.Count > 1 ? args[1].ToLowerInvariant() : "list";
+        switch (action)
+        {
+            case "list":
+                return List(args.Count > 2 ? args[2].ToLowerInvariant() : null);
+            case "buy" when args.Count is 3 or 4:
+                var item = Market().Find(args[2]);
+                var count = Count(args);
+                if (item?.Kind != ContentKind.Vehicle)
+                    return OutfitMarket.Buy(args[2], count).Description;
+                return string.Join("\n", Enumerable.Range(0, count).Select(_ => $"Bought unit {OutfitMarket.BuyUnit(item.Item)}"));
+            case "sell" when args.Count == 4 && args[2].ToLowerInvariant() == "unit":
+                return int.TryParse(args[3], out var unitId) ? OutfitMarket.SellUnit(unitId).Description : throw UsageError();
+            case "sell" when args.Count is 3 or 4:
+                return OutfitMarket.Sell(args[2], Count(args)).Description;
+            default:
+                throw UsageError();
+        }
+    }
+
+    private static string List(string? kind)
+    {
+        var market = Market();
+        var filter = kind switch
+        {
+            null => (ContentKind?)null,
+            "chassis" => ContentKind.Vehicle,
+            "equipment" => ContentKind.Equipment,
+            "modules" => ContentKind.Module,
+            _ => throw UsageError()
+        };
+        var lines = market.Items
+            .Where(item => filter == null || item.Kind == filter)
+            .Select(item => $"{item.Kind} | {item.Name} | buy {item.Price} | sell {market.SellPrice(item)} | {item.Item}")
+            .ToList();
+        if (ActiveOutfit.Company is { } company)
+        {
+            var name = GameContent.Names();
+            lines.Add("Units:");
+            lines.AddRange(company.Units.Select(unit =>
+                $"  {(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition.ToString("0.##", CultureInfo.InvariantCulture)} | " +
+                $"sell {market.SellPrice(unit)?.ToString() ?? "not traded"}"));
+            lines.Add("Stock:");
+            lines.AddRange(company.Stock.Items.Select(item =>
+                $"  {item.Count}x {name(item.Item)} | sell {(market.Find(item.Item) is { } traded ? market.SellPrice(traded).ToString() : "not traded")} each"));
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    private static Market Market() => OutfitMarket.Current(out var unavailable) ?? throw new CommandException(unavailable);
+
+    private static int Count(IReadOnlyList<string> args)
+    {
+        if (args.Count < 4)
+            return 1;
+        return int.TryParse(args[3], out var count) && count >= 1 ? count : throw new CommandException("The count must be a whole number of at least 1");
+    }
+
+    private static CommandException UsageError() => new($"Usage: merc {Usage}");
+}
