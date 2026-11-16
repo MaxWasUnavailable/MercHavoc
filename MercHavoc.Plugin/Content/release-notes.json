@@ -1,0 +1,25 @@
+{
+  // Release notes shown in game when the MercHavoc version in the menus is clicked. Newest version first;
+  // "date" is yyyy-MM-dd or "unreleased". Highlights are written for players; "general" holds the generic lines.
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "unreleased",
+      "highlights": [
+        "A new mercenary mode: found your own outfit from the title screen and run it on its own saves. Your regular game is left untouched.",
+        "Start out scraping by with a worn mech, a scout car and little Scrip, and work your way up.",
+        "Take contracts from several employers, with bonus objectives, time limits and a standing that rises or falls with your results.",
+        "Every unit you own keeps its own loadout, and damage to its weapons and hull carries over from mission to mission.",
+        "Units destroyed in battle are gone for good, unless you manage to recover the wreck. Repairs and refits cost Scrip and take days.",
+        "Bring up to three squadmates into battle and order them to follow you, engage or hold their ground.",
+        "Pick your share of the salvage after a contract, and build new units from salvaged parts.",
+        "Buy and sell units and gear on the market, and pay your monthly upkeep or go bankrupt.",
+        "Click the MercHavoc version in the menus to read these notes."
+      ],
+      "general": [
+        "Bug fixes"
+      ]
+    }
+  ]
+}

@@ -74,7 +74,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         HubTabs.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         HubMenu.Create(Log);
         SquadPanel.Create(Log, Config);
-        MenuBranding.Create(Log);
+        MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);
 
         if (failures == 0)

@@ -11,7 +11,8 @@ namespace MercHavoc.Plugin.UI.Branding;
 /// <summary>
 ///     Marks the menus of the modded game, in vanilla play and merc mode alike: the menu window title reads
 ///     "MercHavoc.exe" with a red "Merc", a burning "Merc" is stamped over the title logo's "MECH", and the mod's version
-///     is shown under the game's wherever the game shows its own. Purely cosmetic: each element is applied on its own,
+///     is shown under the game's wherever the game shows its own; clicking it opens the release notes
+///     (<see cref="ReleaseNotesWindow" />). Purely cosmetic: each element is applied on its own,
 ///     and one that can't be found or applied is logged and skipped, leaving the vanilla menu as it is. Runs on a hidden
 ///     persistent GameObject and brands each scene as it loads.
 /// </summary>
@@ -32,8 +33,10 @@ internal sealed class MenuBranding : MonoBehaviour
     private static readonly BrandingElement[] Anywhere = [BrandingElement.Version];
 
     private ILogger _logger = null!;
+    private ReleaseNotesWindow? _releaseNotes;
 
-    public static void Create(ILogger logger)
+    /// <summary>Starts branding the menus, with the release notes read from <paramref name="releaseNotesPath" />.</summary>
+    public static void Create(ILogger logger, string releaseNotesPath)
     {
         if (!Features.IsEnabled(typeof(MenuBranding)))
         {
@@ -43,7 +46,9 @@ internal sealed class MenuBranding : MonoBehaviour
 
         var host = new GameObject("MercHavoc.MenuBranding") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
-        host.AddComponent<MenuBranding>()._logger = logger;
+        var branding = host.AddComponent<MenuBranding>();
+        branding._logger = logger;
+        branding._releaseNotes = ReleaseNotesWindow.TryCreate(host, logger, releaseNotesPath);
     }
 
     private void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
@@ -82,7 +87,7 @@ internal sealed class MenuBranding : MonoBehaviour
     {
         BrandingElement.WindowTitle => WindowTitle.TryBrand(scene),
         BrandingElement.Logo => LogoStamp.TryAdd(scene, _logger),
-        BrandingElement.Version => VersionLine.TryAdd(scene),
+        BrandingElement.Version => VersionLine.TryAdd(scene, _releaseNotes != null ? _releaseNotes.Open : null),
         _ => throw new ArgumentOutOfRangeException(nameof(element), element, null)
     };
 
