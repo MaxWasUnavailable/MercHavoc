@@ -100,11 +100,20 @@ public sealed record Faction(
     IReadOnlyList<CatalogueUnit> Units,
     IReadOnlyList<CatalogueSquad> Squads)
 {
+    /// <summary>The factor on the damage of a faction's enemy-side vehicles when its file sets none.</summary>
+    public const double DefaultVehicleDamage = 0.14;
+
     /// <summary>
     ///     True when its catalogue also draws the units derived for installed modded chassis, while they are in use
     ///     (<see cref="Fielding" />).
     /// </summary>
     public bool DrawsModdedUnits { get; init; }
+
+    /// <summary>
+    ///     The factor on the damage its variant units deal: the weapons of the player-catalogue vehicles it fields on the
+    ///     enemy side, which hit as hard as the player's own.
+    /// </summary>
+    public double VehicleDamage { get; init; } = DefaultVehicleDamage;
 
     /// <summary>True when it hires the outfit.</summary>
     public bool IsEmployer => Employment != null;

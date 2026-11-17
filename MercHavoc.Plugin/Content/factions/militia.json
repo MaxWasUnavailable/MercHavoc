@@ -1,7 +1,7 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "militia", "name": "Planetary Militia", "kind": "military", "drawsModdedUnits": true,
+  "id": "militia", "name": "Planetary Militia", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.14,
   "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "units": [

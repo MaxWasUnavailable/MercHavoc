@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Combat;
@@ -110,6 +111,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The hits the vehicle has taken.</summary>
     public int HitsTaken { get; private set; }
 
+    /// <summary>The factor on the damage the vehicle deals (<see cref="ScaleDamage" />); 1 as spawned.</summary>
+    public double DamageFactor { get; private set; } = 1;
+
     /// <summary>"destroyed", or the order and the one acted on if the behaviour changed it.</summary>
     public string State => IsDestroyed ? "destroyed" : IsStoodDown ? "stood down" : ActingOn == Order ? Order.ToString() : $"{Order} (acting on {ActingOn})";
 
@@ -166,6 +170,28 @@ public sealed class AiVehicle : MonoBehaviour
         IsStoodDown = true;
         _health.ToggleInvulnerable(true);
         Disarm();
+    }
+
+    /// <summary>
+    ///     Multiplies the damage the vehicle deals by <paramref name="factor" />: its weapons' and that of its flipped
+    ///     projectile templates, which are its own (<see cref="DamageScale" />). Enemy-side vehicles only, since a
+    ///     player-side vehicle fires the game's shared projectile prefabs. Returns what was scaled, for the log.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The vehicle is on the player's side, the factor isn't positive, or damage scaling is disabled.
+    /// </exception>
+    public string ScaleDamage(double factor)
+    {
+        if (_templates == null)
+            throw new InvalidOperationException($"{name} is on the player's side, whose projectiles are the game's shared prefabs");
+        if (factor <= 0)
+            throw new InvalidOperationException($"Damage factor {factor} isn't positive");
+        if (!DamageScale.IsAvailable)
+            throw new InvalidOperationException($"Feature '{DamageScale.FeatureName}' is disabled");
+
+        var scaled = DamageScale.Apply([gameObject, _templates.gameObject], factor);
+        DamageFactor *= factor;
+        return scaled;
     }
 
     /// <summary>Moves the vehicle to <paramref name="position" />, where a holding vehicle then holds.</summary>
@@ -449,7 +475,7 @@ public sealed class AiVehicle : MonoBehaviour
         return $"[{Index}] {name} ({Side} side): {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
-               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, target {target}, hits taken {HitsTaken}, " +
+               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, hits taken {HitsTaken}, " +
                $"waypoints {_waypoint}/{_waypoints.Count}, shots {shots}";
     }
 }

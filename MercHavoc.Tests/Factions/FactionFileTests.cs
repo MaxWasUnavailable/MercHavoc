@@ -74,6 +74,23 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheVehicleDamageFactorWithTheDefaultForFactionsWithoutOne()
+    {
+        var factions = FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!;
+
+        factions.Single(f => f.Id == "raiders").VehicleDamage.Should().Be(0.4);
+        factions.Single(f => f.Id == "militia").VehicleDamage.Should().Be(Faction.DefaultVehicleDamage);
+    }
+
+    [Test]
+    public void Parse_ReportsAVehicleDamageFactorThatIsntPositive()
+    {
+        var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json.Replace("\"vehicleDamage\": 0.4", "\"vehicleDamage\": 0")), FactionFixtures.Variants);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'raiders'").And.Contain("vehicleDamage");
+    }
+
+    [Test]
     public void Parse_ReportsBadVariantUnits()
     {
         var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
@@ -145,6 +162,7 @@ public class FactionFileTests
         factions.Where(f => f.Units.Count > 0 && !f.FieldsVariants).Select(f => f.Id).Should().BeEquivalentTo("hive-industrial", "hive-haven");
         factions.Where(f => f.FieldsVariants).Should().OnlyContain(f => f.Units.All(u => u.Variant != null) && f.DrawsModdedUnits)
             .And.Subject.Select(f => f.Id).Should().BeEquivalentTo("militia", "uee", "coalition", "raiders");
+        factions.Where(f => f.FieldsVariants).Should().OnlyContain(f => f.VehicleDamage > 0 && f.VehicleDamage < 1);
         factions.Where(f => f.IsEmployer).Should().HaveCount(6)
             .And.OnlyContain(f => f.IsHostileTo("hive-industrial") && f.IsHostileTo("hive-haven"));
         factions.Where(f => f.IsEmployer && f.Id != "hive-broker").Should().OnlyContain(f => f.IsHostileTo("raiders"));

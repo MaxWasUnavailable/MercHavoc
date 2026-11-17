@@ -7,6 +7,7 @@ using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
+using MercHavoc.Core.Factions;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -33,7 +34,9 @@ internal sealed class MissionCommand : ICommand
 {
     public string Name => "merc-mission";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | foe <variant> [<dx> <dy>]";
+    private const string FoeUsage = "merc-mission foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
+
+    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
@@ -43,7 +46,8 @@ internal sealed class MissionCommand : ICommand
         "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
         "enemy units alive as force, objective target, left or from a map spawner, with remove taking the nearest ones (one " +
         "by default) off the map without their death, or spawns an enemy-side vehicle of a variant 60 units ahead of the " +
-        "player's unit unless an offset is given (merc mode only).";
+        "player's unit unless an offset is given, dealing the default damage factor of enemy-side vehicles, a faction's or one given as x<factor> " +
+        "(merc mode only).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -143,20 +147,27 @@ internal sealed class MissionCommand : ICommand
         return $"Destroyed {string.Join(", ", names)}";
     }
 
-    // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit.
+    // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit, dealing the
+    // default damage factor, a faction's, or one given as x<factor>.
     private static string Foe(IReadOnlyList<string> args)
     {
         if (args.Count < 2)
-            throw new CommandException("Usage: merc-mission foe <variant> [<dx> <dy>]");
+            throw new CommandException($"Usage: {FoeUsage}");
         var variant = UnitVariants.Current.Find(args[1]) ?? throw new CommandException($"No variant '{args[1]}'");
         var player = PlayerUnit.Position() ?? throw new CommandException("No player unit in the scene");
-        var offset = args.Count > 3 && float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var dx) &&
-                     float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var dy)
-            ? new Vector2(dx, dy)
-            : new Vector2(0f, 60f);
+        var rest = args.Skip(2).ToList();
+        var offset = new Vector2(0f, 60f);
+        if (rest.Count >= 2 && float.TryParse(rest[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var dx) &&
+            float.TryParse(rest[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var dy))
+        {
+            offset = new Vector2(dx, dy);
+            rest = rest.Skip(2).ToList();
+        }
+
+        var damage = rest.Count == 0 ? Faction.DefaultVehicleDamage : FoeDamage(rest[0]);
         try
         {
-            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset));
+            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset), damage);
             vehicle.Command(AiOrder.Engage);
             return $"{vehicle.Describe()}\nkill name '{EnemyVehicles.NameOf(vehicle)}'";
         }
@@ -164,6 +175,16 @@ internal sealed class MissionCommand : ICommand
         {
             throw new CommandException(e.Message);
         }
+    }
+
+    // The damage factor a foe deals: x<factor>, or the faction's.
+    private static double FoeDamage(string arg)
+    {
+        if (arg.StartsWith("x", StringComparison.OrdinalIgnoreCase))
+            return double.TryParse(arg.Substring(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var factor) && factor > 0
+                ? factor
+                : throw new CommandException($"'{arg}' isn't a positive factor such as x0.5");
+        return ContractRules.Content?.Faction(arg)?.VehicleDamage ?? throw new CommandException($"No faction '{arg}'; usage: {FoeUsage}");
     }
 
     private static string Enemies(IReadOnlyList<string> args)

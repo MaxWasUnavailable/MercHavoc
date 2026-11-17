@@ -1,7 +1,7 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent", "drawsModdedUnits": true,
+  "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent", "drawsModdedUnits": true, "vehicleDamage": 0.14,
   "employment": { "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "militia": "hostile", "uee": "hostile", "raiders": "hostile" },
   "units": [

@@ -21,7 +21,8 @@ internal abstract class SideCommand : ICommand
 {
     /// <summary>The verbs every side command takes.</summary>
     protected const string SharedUsage =
-        "spawn [<dx> <dy>] [vehicle | copy <index>] | status | order <follow|engage|hold> [index] | damage <amount> [index] | despawn";
+        "spawn [<dx> <dy>] [vehicle | copy <index>] | status | order <follow|engage|hold> [index] | damage <amount> [index] | " +
+        "explode <damage> [radius] [index] | despawn";
 
     protected SideCommand(UnitSide side)
     {
@@ -67,6 +68,14 @@ internal abstract class SideCommand : ICommand
                     vehicle.Health.HandleDamage(amount, DamageType.Kinetic);
                 return Status();
             }
+            case "explode":
+            {
+                if (args.Count < 2)
+                    throw new CommandException($"Usage: {Name} explode <damage> [radius] [index]");
+                var damage = Int(args[1]);
+                var radius = args.Count > 2 ? Float(args[2]) : 3f;
+                return string.Join("\n", Select(args, 3).Select(vehicle => Explode(vehicle, damage, radius)));
+            }
             case "despawn":
                 foreach (var vehicle in Vehicles(Side))
                     Object.Destroy(vehicle.gameObject);
@@ -106,6 +115,42 @@ internal abstract class SideCommand : ICommand
 
     protected static float Float(string value) =>
         float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
+
+    // Sets off an explosion without falloff, line-of-sight check or hit force on the vehicle's body, hitting its side's
+    // unit layer, and reports the health it took and the vehicle's hit handlers on its pooled health that it overlapped.
+    private static string Explode(AiVehicle vehicle, int damage, float radius)
+    {
+        var centre = vehicle.Position;
+        var pooled = vehicle.GetComponentsInChildren<HitHandler>().Where(h => h._healthHandler == vehicle.Health).ToList();
+        var overlapped = Physics2D.OverlapCircleAll(centre, radius, 1 << vehicle.Side.Layer())
+            .Select(c => c.GetComponentInParent<HitHandler>())
+            .Where(h => h != null && pooled.Contains(h))
+            .Distinct()
+            .Count();
+        var before = vehicle.Status;
+        var host = new GameObject("MercHavoc explosion");
+        try
+        {
+            host.transform.position = centre;
+            var explosion = host.AddComponent<ExplosionHandler>();
+            explosion._explosionRadius = radius;
+            explosion._explosionDamage = damage;
+            explosion._damageLayerMask = 1 << vehicle.Side.Layer();
+            explosion._enableDamageFallof = false;
+            explosion._enableHitForce = false;
+            explosion._checkLOS = false;
+            explosion.Explode();
+        }
+        finally
+        {
+            Object.Destroy(host);
+        }
+
+        var after = vehicle.Status;
+        var taken = before.Health + before.Armor + before.Shield - after.Health - after.Armor - after.Shield;
+        return $"[{vehicle.Index}] {vehicle.name}: explosion of {damage} (radius {radius:0.#}) took {taken:0.#} health, armor and shield; " +
+               $"it overlapped {overlapped} of the {pooled.Count} hit handler(s) on its pooled health";
+    }
 
     private static bool TryFloat(string value, out float result) => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result);
 

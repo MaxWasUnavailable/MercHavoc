@@ -12,7 +12,8 @@ namespace MercHavoc.Core.Factions;
 ///     <c>name</c>, <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
-///     takes from its price when left out), named <c>squads</c> with tags, and <c>drawsModdedUnits</c>. Comments are
+///     takes from its price when left out), named <c>squads</c> with tags, <c>drawsModdedUnits</c>, and <c>vehicleDamage</c>, the
+///     factor on the damage its variant units deal (<see cref="Faction.DefaultVehicleDamage" /> when left out). Comments are
 ///     allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
 ///     variant ids are checked against the variants given, unit group names by the game mode in a mission.
 /// </summary>
@@ -90,6 +91,8 @@ public sealed class FactionFile
             problems.Add(ContentId.Rule);
         if (string.IsNullOrWhiteSpace(file.Name))
             problems.Add("the name is missing");
+        if (file.VehicleDamage is <= 0)
+            problems.Add("vehicleDamage must be positive");
 
         FactionEmployment? employment = null;
         if (file.Employment is { } terms)
@@ -122,7 +125,11 @@ public sealed class FactionFile
         }
 
         errors.AddRange(problems.Select(p => $"{source}: faction '{file.Id}': {p}"));
-        return new Faction(file.Id, file.Name, file.Kind, file.EnemyType, employment, relations, units, squads) { DrawsModdedUnits = file.DrawsModdedUnits };
+        return new Faction(file.Id, file.Name, file.Kind, file.EnemyType, employment, relations, units, squads)
+        {
+            DrawsModdedUnits = file.DrawsModdedUnits,
+            VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage
+        };
     }
 
     private static CatalogueUnit ToUnit(UnitDto dto, HashSet<string>? variants, List<string> problems)
@@ -176,6 +183,7 @@ public sealed class FactionFile
         public string Kind { get; set; } = "";
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
+        public double? VehicleDamage { get; set; }
         public EmploymentDto? Employment { get; set; }
         public Dictionary<string, string>? Relations { get; set; }
         public List<UnitDto>? Units { get; set; }

@@ -19,7 +19,8 @@
 // needs one. A faction of variants needs no
 // "enemyType": its forces replace the map's own spawning, so it isn't fought with ambient recipes or without a force.
 // "drawsModdedUnits": true also fields the units derived for installed modded chassis while the [Content]
-// UseModdedUnits setting is on.
+// UseModdedUnits setting is on. "vehicleDamage" is the factor on the damage its variant units deal (default 0.14):
+// they fire the player's own weapons, which would otherwise kill a unit in seconds. HIVE units keep the game's damage.
 // Left out: Industrial_Defense_Scavenger-RK, whose prefab has no UnitGroup root, so it can't be given orders.
 {
   "schemaVersion": 1,
