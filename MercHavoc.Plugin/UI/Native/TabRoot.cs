@@ -14,7 +14,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     (<see cref="Notices" />) and the page area its <see cref="ITabPage" /> builds into. Shown and hidden with the panel
 ///     by the tab's toggle; it rebuilds the page at the end of a frame in which it was shown or asked to, laid out first so
 ///     the page can read its rect, and scrolls the page's scroll lists back to where they were unless the tab was just
-///     shown or the page asked for the top. Its buttons take no input while the vehicle builder covers it.
+///     shown or the page asked for the top. While the vehicle builder covers it, the page and its refusal line are hidden
+///     and take no input, so only the window backdrop shows behind the builder.
 /// </summary>
 internal sealed class TabRoot : MonoBehaviour
 {
@@ -28,7 +29,7 @@ internal sealed class TabRoot : MonoBehaviour
     private RectTransform _frame = null!;
     private RectTransform _page = null!;
     private TMP_Text _notice = null!;
-    private CanvasGroup _group = null!;
+    private CanvasGroup _content = null!;
     private string? _refusal;
     private bool _dirty;
     private bool _entered;
@@ -60,7 +61,7 @@ internal sealed class TabRoot : MonoBehaviour
         root._frame = frame;
         root._notice = notice;
         root._page = page;
-        root._group = backdrop.gameObject.AddComponent<CanvasGroup>();
+        root._content = frame.gameObject.AddComponent<CanvasGroup>();
         return root;
     }
 
@@ -89,9 +90,13 @@ internal sealed class TabRoot : MonoBehaviour
 
     private void LateUpdate()
     {
-        var takesInput = !(Bay.IsAvailable && BuilderPanel.IsOpen());
-        if (_group.interactable != takesInput)
-            _group.interactable = _group.blocksRaycasts = takesInput;
+        var shown = !(Bay.IsAvailable && BuilderPanel.IsOpen());
+        if (_content.interactable != shown)
+        {
+            _content.interactable = _content.blocksRaycasts = shown;
+            _content.alpha = shown ? 1f : 0f;
+        }
+
         if (!_dirty)
             return;
 
