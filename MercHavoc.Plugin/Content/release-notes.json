@@ -10,6 +10,7 @@
         "The units that fight beside you are your squadmates, and together with your main unit they make up your squad, in the menus, on the HUD and in the reports. Squads and contract boards saved by 0.3.0 can't be loaded; found a new outfit.",
         "Vehicles added by mods no longer turn up on the market, in salvage or in enemy forces by themselves. Content packs can offer them on purpose, and starting scenarios that need a vehicle you don't have stay hidden.",
         "The setting UseModdedUnits in the Content section of the config turns on best-effort content for mod vehicles: they get a tier, roles and a stock build, and the market sells them.",
+        "Endless enemy waves no longer pile up: a contract's enemy force keeps at most 30 units alive at once, and the next wave comes once enough of them are down.",
         "Support items are gone for now: no artillery, rocket barrages, drop-pod turrets or drones on your units, in the vehicle builder, on the market or in salvage. They may come back with mobile base upgrades. Outfits saved by 0.3.0 can't be loaded; found a new outfit."
       ],
       "general": []

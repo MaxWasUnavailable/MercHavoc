@@ -52,6 +52,9 @@ public sealed record MissionSnapshot
     /// <summary>The units the force has fielded so far: its start, respawns and reinforcements.</summary>
     public int ForceFielded { get; init; }
 
+    /// <summary>The force's units alive now, with those in drop pods still coming down.</summary>
+    public int ForceLiving { get; init; }
+
     /// <summary>The units of <see cref="ForceFielded" /> destroyed.</summary>
     public int ForceDestroyed { get; init; }
 

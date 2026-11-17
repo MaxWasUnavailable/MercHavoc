@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -16,7 +17,8 @@ public sealed record ForceCopy(int Id, ForceSpawn Spawn, int Life)
 /// <summary>A destroyed copy waiting to spawn again.</summary>
 /// <param name="Copy">The copy as it spawns again.</param>
 /// <param name="At">Mission time in seconds when it spawns.</param>
-public sealed record PendingRespawn(ForceCopy Copy, double At);
+/// <param name="Held">True once its time has come but the living-unit cap leaves no room for it.</param>
+public sealed record PendingRespawn(ForceCopy Copy, double At, bool Held = false);
 
 /// <summary>
 ///     The copies of a contract's force in the field and their respawns. Each copy of a spawn respawns on its own once all
@@ -63,16 +65,47 @@ public sealed class ForceRoster(ContractForce force)
     /// <summary>Takes the copy <paramref name="id" /> out of the field for good, such as when it couldn't spawn.</summary>
     public void Withdraw(int id) => _alive.RemoveAll(c => c.Id == id);
 
-    /// <summary>Puts the respawns due at mission time <paramref name="time" /> back in the field; returns them to spawn.</summary>
-    public IReadOnlyList<ForceCopy> Due(double time)
+    /// <summary>The pending respawns that are due but have no room under the cap.</summary>
+    public IReadOnlyList<PendingRespawn> Held => _pending.Where(p => p.Held).ToList();
+
+    /// <summary>
+    ///     Puts the respawns due at mission time <paramref name="time" /> that fit under <paramref name="cap" /> back in the
+    ///     field, in the order they were due; returns them to spawn. The first that doesn't fit is held, and so are the
+    ///     ones after it; they stay pending and the ones that become held now are returned in <paramref name="newlyHeld" />.
+    /// </summary>
+    /// <param name="time">Mission time in seconds.</param>
+    /// <param name="living">The force's units alive now.</param>
+    /// <param name="cap">The most force units alive at once.</param>
+    /// <param name="sizeOf">The units of a copy.</param>
+    /// <param name="newlyHeld">The copies that became held on this call.</param>
+    public IReadOnlyList<ForceCopy> Due(double time, int living, LivingCap cap, Func<ForceCopy, int> sizeOf, out IReadOnlyList<ForceCopy> newlyHeld)
     {
-        var due = _pending.Where(p => p.At <= time).ToList();
-        foreach (var respawn in due)
+        var due = new List<ForceCopy>();
+        var held = new List<ForceCopy>();
+        var blocked = false;
+        foreach (var respawn in _pending.Where(p => p.At <= time).OrderBy(p => p.At).ToList())
         {
-            _pending.Remove(respawn);
-            _alive.Add(respawn.Copy);
+            var size = sizeOf(respawn.Copy);
+            if (!blocked && cap.Admits(living, size))
+            {
+                living += size;
+                _pending.Remove(respawn);
+                _alive.Add(respawn.Copy);
+                due.Add(respawn.Copy);
+                continue;
+            }
+
+            blocked = true;
+            if (respawn.Held)
+                continue;
+            _pending[_pending.IndexOf(respawn)] = respawn with { Held = true };
+            held.Add(respawn.Copy);
         }
 
-        return due.Select(p => p.Copy).ToList();
+        newlyHeld = held;
+        return due;
     }
+
+    /// <summary>Puts the respawns due at mission time <paramref name="time" /> back in the field, without a cap; returns them to spawn.</summary>
+    public IReadOnlyList<ForceCopy> Due(double time) => Due(time, 0, new LivingCap(int.MaxValue), _ => 0, out _);
 }

@@ -73,7 +73,7 @@ internal sealed partial class ForceDirector
             var clearance = pods.Clearance(DropPlan.PodScale(size, pods.PodSize()), size);
             var spot = LandingSpot(copy.Spawn.At, site, pods, clearance);
             var plan = pods.Plan;
-            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance);
+            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance, CopyUnits(copy));
             try
             {
                 PodDrop.Begin(SceneManager.GetSceneByName(scene), spot, size, pods, 0f, plan.InPodSeconds, () => Landed(copy, site, spot), _logger);
@@ -126,11 +126,12 @@ internal sealed partial class ForceDirector
         }
     }
 
-    // A pod coming down: the squad it carries, where it lands and the radius it needs clear.
-    private sealed class PodLandingSite(string squad, Vector2 spot, float clearance)
+    // A pod coming down: the squad it carries and its units, where it lands and the radius it needs clear.
+    private sealed class PodLandingSite(string squad, Vector2 spot, float clearance, int units)
     {
         public string Squad { get; } = squad;
         public Vector2 Spot { get; } = spot;
         public float Clearance { get; } = clearance;
+        public int Units { get; } = units;
     }
 }

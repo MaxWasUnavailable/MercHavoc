@@ -116,4 +116,22 @@ public class ForceRosterTests
 
         roster.Pending.Should().ContainSingle().Which.At.Should().Be(30);
     }
+
+    [Test]
+    public void Due_HoldsARespawnWithoutRoom_AndSpawnsItOnceRoomFrees()
+    {
+        var roster = new ForceRoster(ForceFixtures.Force(respawn: new ForceRespawn(null, 5)) with { Reinforcements = [] });
+        var copy = roster.Start()[0];
+        roster.Destroyed(copy.Id, 10);
+
+        roster.Due(15, 9, new LivingCap(10), _ => 2, out var held).Should().BeEmpty();
+        held.Should().ContainSingle();
+        roster.Held.Should().ContainSingle();
+        roster.Armed.Should().BeTrue();
+
+        roster.Due(16, 9, new LivingCap(10), _ => 2, out held).Should().BeEmpty();
+        held.Should().BeEmpty("it was held already");
+        roster.Due(17, 8, new LivingCap(10), _ => 2, out _).Should().ContainSingle();
+        roster.Held.Should().BeEmpty();
+    }
 }

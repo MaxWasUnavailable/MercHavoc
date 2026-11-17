@@ -7,12 +7,17 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>A reinforcement that fired and spawns once its delay is over.</summary>
 /// <param name="Reinforcement">What spawns.</param>
 /// <param name="At">Mission time in seconds when it spawns.</param>
-public sealed record PendingReinforcement(ForceReinforcement Reinforcement, double At);
+/// <param name="Held">True once its time has come but the living-unit cap leaves no room for it.</param>
+public sealed record PendingReinforcement(ForceReinforcement Reinforcement, double At, bool Held = false);
 
 /// <summary>What one <see cref="ForceSchedule.Tick" /> brought.</summary>
 /// <param name="Fired">The reinforcements whose trigger fired, once per firing.</param>
-/// <param name="Due">The reinforcements to spawn now, once per firing whose delay is over.</param>
-public sealed record ScheduleTick(IReadOnlyList<ForceReinforcement> Fired, IReadOnlyList<ForceReinforcement> Due);
+/// <param name="Due">The reinforcements to spawn now, once per firing whose delay is over and that fits under the living-unit cap.</param>
+/// <param name="NewlyHeld">The reinforcements that became <see cref="ForceSchedule.Held" /> on this tick.</param>
+public sealed record ScheduleTick(
+    IReadOnlyList<ForceReinforcement> Fired,
+    IReadOnlyList<ForceReinforcement> Due,
+    IReadOnlyList<ForceReinforcement> NewlyHeld);
 
 /// <summary>
 ///     When a contract force's reinforcements spawn, fed with the mission as it goes (<see cref="Tick" />).
@@ -33,6 +38,11 @@ public sealed record ScheduleTick(IReadOnlyList<ForceReinforcement> Fired, IRead
 ///         again only after being false in between.
 ///     </para>
 ///     <para>
+///         A spawn whose delay is over is held while the force's living units (<see cref="MissionSnapshot.ForceLiving" />)
+///         plus its size would pass the <see cref="LivingCap" />. It stays pending, so the schedule stays <see cref="Armed" />,
+///         and spawns on the first tick with room for it; held spawns go in the order they were due.
+///     </para>
+///     <para>
 ///         <see cref="ForceTriggerKind.ObjectiveGroup" /> triggers above the contract's group count can never fire; they
 ///         are <see cref="Dropped" />.
 ///     </para>
@@ -41,12 +51,18 @@ public sealed class ForceSchedule
 {
     private readonly List<Entry> _entries;
     private readonly List<PendingReinforcement> _pending = [];
+    private readonly LivingCap _cap;
+    private readonly Func<ForceSpawn, int> _sizeOf;
     private MissionSnapshot? _last;
 
     /// <param name="reinforcements">The force's reinforcements.</param>
     /// <param name="objectiveGroups">The number of the contract's objective groups in the mission.</param>
-    public ForceSchedule(IReadOnlyList<ForceReinforcement> reinforcements, int objectiveGroups)
+    /// <param name="cap">The most force units alive at once; <see cref="LivingCap.Default" /> when null.</param>
+    /// <param name="sizeOf">The units a spawn fields, all its copies together; its groups times its copies when null.</param>
+    public ForceSchedule(IReadOnlyList<ForceReinforcement> reinforcements, int objectiveGroups, LivingCap? cap = null, Func<ForceSpawn, int>? sizeOf = null)
     {
+        _cap = cap ?? LivingCap.Default;
+        _sizeOf = sizeOf ?? (spawn => spawn.Groups.Count * spawn.Count);
         bool Impossible(ForceReinforcement r) => r.When.Kind == ForceTriggerKind.ObjectiveGroup && r.When.Value > objectiveGroups;
         Dropped = reinforcements.Where(Impossible).ToList();
         _entries = reinforcements.Where(r => !Impossible(r)).Select(r => new Entry(r)).ToList();
@@ -55,8 +71,11 @@ public sealed class ForceSchedule
     /// <summary>The reinforcements left out because their trigger can never fire.</summary>
     public IReadOnlyList<ForceReinforcement> Dropped { get; }
 
-    /// <summary>The fired reinforcements waiting for their delay.</summary>
+    /// <summary>The fired reinforcements waiting for their delay or, when <see cref="PendingReinforcement.Held" />, for room under the cap.</summary>
     public IReadOnlyList<PendingReinforcement> Pending => _pending;
+
+    /// <summary>The pending reinforcements that are due but have no room under the cap.</summary>
+    public IReadOnlyList<PendingReinforcement> Held => _pending.Where(p => p.Held).ToList();
 
     /// <summary>
     ///     The reinforcements that can still fire as of the last tick: not fired their <see cref="ForceReinforcement.Times" />,
@@ -84,9 +103,37 @@ public sealed class ForceSchedule
             }
 
         _last = mission;
-        var due = _pending.Where(p => p.At <= mission.Time).ToList();
-        _pending.RemoveAll(due.Contains);
-        return new ScheduleTick(fired, due.Select(p => p.Reinforcement).ToList());
+        var (due, newlyHeld) = Release(mission);
+        return new ScheduleTick(fired, due, newlyHeld);
+    }
+
+    // Takes the pending spawns that are due and fit under the cap out of the list, in the order they were due; the first
+    // that doesn't fit is held, and so are the ones after it.
+    private (List<ForceReinforcement> Due, List<ForceReinforcement> NewlyHeld) Release(MissionSnapshot mission)
+    {
+        var due = new List<ForceReinforcement>();
+        var newlyHeld = new List<ForceReinforcement>();
+        var living = mission.ForceLiving;
+        var blocked = false;
+        foreach (var pending in _pending.Where(p => p.At <= mission.Time).OrderBy(p => p.At).ToList())
+        {
+            var size = _sizeOf(pending.Reinforcement.Spawn);
+            if (!blocked && _cap.Admits(living, size))
+            {
+                living += size;
+                _pending.Remove(pending);
+                due.Add(pending.Reinforcement);
+                continue;
+            }
+
+            blocked = true;
+            if (pending.Held)
+                continue;
+            _pending[_pending.IndexOf(pending)] = pending with { Held = true };
+            newlyHeld.Add(pending.Reinforcement);
+        }
+
+        return (due, newlyHeld);
     }
 
     private sealed class Entry(ForceReinforcement reinforcement)

@@ -82,7 +82,7 @@ internal sealed partial class ForceDirector
             _objectives = contract.Objectives;
             var handler = ContractRun.Handler();
             var groups = handler == null || handler._missionData == null ? 0 : handler._missionData.ObjectiveGroups?.Count ?? 0;
-            _schedule = new ForceSchedule(Force.Reinforcements, groups);
+            _schedule = new ForceSchedule(Force.Reinforcements, groups, Cap, SpawnUnits);
             foreach (var dropped in _schedule.Dropped)
                 _logger.Warn($"Force '{Force.Id}': reinforcement '{dropped.Spawn.Squad}' waits for {Describe(dropped.When)}, " +
                              $"but the contract has {groups} objective group(s); it never spawns");
@@ -113,6 +113,8 @@ internal sealed partial class ForceDirector
             if (_schedule == null)
                 return;
             var tick = _schedule.Tick(Snapshot());
+            foreach (var held in tick.NewlyHeld)
+                LogHeld($"reinforcement '{held.Spawn.Squad}'", SpawnUnits(held.Spawn));
             foreach (var fired in tick.Fired)
                 _logger.Info($"Force '{Force.Id}': reinforcement '{fired.Spawn.Squad}' fired on {Describe(fired.When)}" +
                              (fired.DelaySeconds > 0 ? $", spawning in {fired.DelaySeconds:0.#}s" : ""));
@@ -142,6 +144,7 @@ internal sealed partial class ForceDirector
                 ExtractionAvailable = open,
                 ExtractionDistance = open && player is { } position ? Vector2.Distance(position, exit!.transform.position) : null,
                 Enemies = EnemyUnits.Living().Count(),
+                ForceLiving = Living(),
                 ForceFielded = _fieldedUnits,
                 ForceDestroyed = _fieldedUnits - Units().Count - _escaped,
                 HealthPercent = health == null || health._maxHealth <= 0 ? null : health._currentHealth * 100.0 / health._maxHealth,
@@ -211,6 +214,13 @@ internal sealed partial class ForceDirector
                 unit.SetTargetPosition(target + Random.insideUnitCircle * HuntSpread);
         }
 
+        // The spawns held for room under the cap, and the living units against it.
+        private string HeldStatus()
+        {
+            var held = Roster.Held.Count + (_schedule?.Held.Count ?? 0);
+            return $"Living cap: {(held > 0 ? $"held: {held} spawn(s), " : "")}living {Living()}/{Cap.Max}";
+        }
+
         private IEnumerable<string> ScheduleStatus()
         {
             if (_schedule == null)
@@ -221,7 +231,9 @@ internal sealed partial class ForceDirector
                 : player is not { } position ? "open"
                 : $"open at {(Vector2)exit.transform.position - position:0} from the player's unit";
             var lines = new List<string> { $"Reinforcements: armed {_schedule.Armed}, force units fielded {_fieldedUnits}, extraction {extraction}" };
-            lines.AddRange(_schedule.Pending.Select(p => $"  reinforcement '{p.Reinforcement.Spawn.Squad}' spawns at {p.At:0}s"));
+            lines.AddRange(_schedule.Pending.Select(p => p.Held
+                ? $"  reinforcement '{p.Reinforcement.Spawn.Squad}' is held for room"
+                : $"  reinforcement '{p.Reinforcement.Spawn.Squad}' spawns at {p.At:0}s"));
             lines.AddRange(_schedule.Waiting.Select(r => $"  reinforcement '{r.Spawn.Squad}' waits for {Describe(r.When)}"));
             if (player is { } unit)
                 lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>

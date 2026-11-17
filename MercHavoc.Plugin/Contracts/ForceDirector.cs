@@ -337,9 +337,30 @@ internal sealed partial class ForceDirector : MonoBehaviour
                              (copy.CanRespawn ? $", respawning in {copy.Spawn.Respawn!.DelaySeconds:0.#}s" : ""));
             }
 
-            foreach (var copy in Roster.Due(time))
+            var due = Roster.Due(time, Living(), Cap, CopyUnits, out var held);
+            foreach (var copy in due)
                 SpawnCopy(copy);
+            foreach (var copy in held)
+                LogHeld($"respawn of squad '{copy.Spawn.Squad}' #{copy.Id}", CopyUnits(copy));
         }
+
+        // The most force units alive at once: the recipes' maxLiving.
+        private static LivingCap Cap => ContractRules.Recipes is { } recipes ? new LivingCap(recipes.Guardrails.MaxLiving) : LivingCap.Default;
+
+        // The force's units alive and those in drop pods still coming down.
+        private int Living() => Units().Count + _landing.Values.Sum(l => l.Units);
+
+        private int SpawnUnits(ForceSpawn spawn) => spawn.Count * spawn.Groups.Sum(GroupUnits);
+
+        private int CopyUnits(ForceCopy copy) => copy.Spawn.Groups.Sum(GroupUnits);
+
+        // The units a unit group spawns: its catalogue entry's count, else one.
+        private static int GroupUnits(string group) =>
+            ContractRules.Content?.Factions.SelectMany(f => f.Units).FirstOrDefault(u => u.Group == group)?.Units ?? 1;
+
+        // Logs the first time a spawn waits for room under the cap.
+        private void LogHeld(string what, int size) =>
+            _logger.Info($"Force '{Force.Id}': {what} ({size} unit(s)) is held, living {Living()}/{Cap.Max}");
 
         // Spawns one copy's groups at one site, or drops them in a pod near it; returns the number of groups spawned or
         // coming down.
@@ -418,6 +439,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 $"  #{c.Id} '{c.Spawn.Squad}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Squad}' respawns at {p.At:0}s"));
             lines.AddRange(Landings().Select(l => $"  {l}"));
+            lines.Add(HeldStatus());
             lines.AddRange(ConvoyStatus());
             lines.AddRange(ScheduleStatus());
             return string.Join("\n", lines);

@@ -268,10 +268,74 @@ public class ForceScheduleTests
         new ForceSchedule([], 1).Armed.Should().BeFalse();
     }
 
+    [Test]
+    public void LivingCap_HoldsADueSpawnWithoutRoom_AndFiresItOnceRoomFrees()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.AfterSeconds, 10), cap: 10);
+
+        var held = schedule.Tick(At(10) with { ForceLiving = 9 });
+        held.Fired.Should().ContainSingle();
+        held.Due.Should().BeEmpty("9 alive plus the spawn's 2 pass the cap of 10");
+        held.NewlyHeld.Should().ContainSingle();
+        schedule.Held.Should().ContainSingle();
+
+        schedule.Tick(At(11) with { ForceLiving = 9 }).NewlyHeld.Should().BeEmpty("it was held already");
+        schedule.Tick(At(12) with { ForceLiving = 8 }).Due.Should().ContainSingle();
+        schedule.Held.Should().BeEmpty();
+        schedule.Pending.Should().BeEmpty();
+    }
+
+    [Test]
+    public void LivingCap_KeepsTheScheduleArmedWhileASpawnIsHeld()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.AfterSeconds, 10), cap: 10);
+
+        schedule.Tick(At(10) with { ForceLiving = 10 });
+
+        schedule.Armed.Should().BeTrue("the held spawn is still to come");
+        schedule.Tick(At(500) with { ForceLiving = 10 });
+        schedule.Armed.Should().BeTrue();
+        schedule.Tick(At(501) with { ForceLiving = 0 });
+        schedule.Armed.Should().BeFalse();
+    }
+
+    [Test]
+    public void LivingCap_DoesNotHoldASpawnThatFits()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.AfterSeconds, 10), cap: 10);
+
+        var tick = schedule.Tick(At(10) with { ForceLiving = 8 });
+
+        tick.Due.Should().ContainSingle("8 alive plus the spawn's 2 reach the cap exactly");
+        tick.NewlyHeld.Should().BeEmpty();
+        schedule.Held.Should().BeEmpty();
+    }
+
+    [Test]
+    public void LivingCap_CountsTheSpawnsReleasedInTheSameTick_AndKeepsTheirOrder()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.EverySeconds, 10), times: null, cap: 5);
+        schedule.Tick(At(0));
+
+        var tick = schedule.Tick(At(30) with { ForceLiving = 0 });
+
+        tick.Due.Should().HaveCount(2, "two spawns of 2 fit under 5, the third doesn't");
+        tick.NewlyHeld.Should().ContainSingle();
+    }
+
+    [Test]
+    public void LivingCap_LetsASpawnLargerThanTheCapFireOnceNoneIsAlive()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.AfterSeconds, 10), cap: 1);
+
+        schedule.Tick(At(10) with { ForceLiving = 1 }).Due.Should().BeEmpty();
+        schedule.Tick(At(11) with { ForceLiving = 0 }).Due.Should().ContainSingle();
+    }
+
     private static ForceTrigger When(ForceTriggerKind kind, double value = 0, string? objective = null) => new(kind, value, objective);
 
-    private static ForceSchedule Schedule(ForceTrigger when, int? times = 1, double delay = 0, int groups = 1) =>
-        new([new ForceReinforcement(ForceFixtures.Spawn(), when, times, delay)], groups);
+    private static ForceSchedule Schedule(ForceTrigger when, int? times = 1, double delay = 0, int groups = 1, int? cap = null) =>
+        new([new ForceReinforcement(ForceFixtures.Spawn(), when, times, delay)], groups, cap == null ? null : new LivingCap(cap.Value));
 
     private static MissionSnapshot At(double time, params ObjectiveStatus[] objectives) =>
         new() { Time = time, Objectives = objectives };
