@@ -56,7 +56,22 @@ internal static class NativeWidgets
     /// </summary>
     public static RectTransform ScrollList(Transform parent, float spacing = DefaultSpacing)
     {
-        var copy = NativeClone.Stage(Templates.ScrollList, "MercHavoc.ScrollList");
+        var (prepared, _) = NativeClone.Prepare<object?>(Templates.ScrollList, "scroll list", PrepareScrollList);
+        var copy = NativeClone.Stage(prepared, "MercHavoc.ScrollList");
+        var content = copy.GetComponent<ScrollRect>().content;
+        Configure(content.GetComponent<VerticalLayoutGroup>(), spacing, true);
+
+        NativeClone.Place(copy, parent);
+        Stretch((RectTransform)copy.transform);
+        var layout = Layout(copy);
+        layout.flexibleWidth = layout.flexibleHeight = 1f;
+        layout.minHeight = 120f;
+        return content;
+    }
+
+    // The scroll view without game behaviour, a transparent background and a content stacking its widgets.
+    private static object? PrepareScrollList(GameObject copy)
+    {
         NativeClone.Strip(copy);
         var scroll = copy.GetComponent<ScrollRect>();
         // The list's grey background is made transparent; it still catches the scroll wheel between widgets.
@@ -64,9 +79,6 @@ internal static class NativeWidgets
         if (background != null)
             background.color = Color.clear;
         var viewport = scroll.viewport;
-        for (var i = viewport.childCount - 1; i >= 0; i--)
-            Object.DestroyImmediate(viewport.GetChild(i).gameObject);
-
         scroll.horizontal = false;
         if (scroll.horizontalScrollbar != null)
             scroll.horizontalScrollbar.gameObject.SetActive(false);
@@ -79,15 +91,9 @@ internal static class NativeWidgets
         content.anchorMax = Vector2.one;
         content.pivot = new Vector2(0.5f, 1f);
         content.offsetMin = content.offsetMax = Vector2.zero;
-        Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), spacing, true);
+        Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), DefaultSpacing, true);
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        NativeClone.Place(copy, parent);
-        Stretch((RectTransform)copy.transform);
-        var layout = Layout(copy);
-        layout.flexibleWidth = layout.flexibleHeight = 1f;
-        layout.minHeight = 120f;
-        return content;
+        return null;
     }
 
     /// <summary>A grid of <see cref="Tile" />s, <paramref name="columns" /> wide, in the Engineering tab's cell size and spacing.</summary>
@@ -138,7 +144,7 @@ internal static class NativeWidgets
     public static TMP_Text Header(Transform parent, string title)
     {
         var template = Templates.Header;
-        var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Header {title}");
+        var copy = NativeClone.InstantiateCached(template, parent, $"MercHavoc.Header {title}");
         FixHeight(copy, template);
         var text = copy.GetComponentInChildren<TMP_Text>(true);
         text.gameObject.SetActive(true);
@@ -174,13 +180,17 @@ internal static class NativeWidgets
         var column = Column(parent, 0f);
         column.name = "MercHavoc.ItemProperties";
 
-        var stats = NativeClone.Stage(Templates.ItemInformation, "MercHavoc.ItemStats");
-        NativeClone.Strip(stats, typeof(ItemInformationPanel), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+        var (statsPrepared, _) = NativeClone.Prepare<object?>(Templates.ItemInformation, "item stats", copy =>
+        {
+            NativeClone.Strip(copy, typeof(ItemInformationPanel), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+            // Enabled, the panel would follow the vehicle builder's hovered cards; disabled, it shows only this item. Its
+            // references to the card's name, description and extra property list are outside the copy and cleared, so the
+            // extra properties come from the list copied below.
+            copy.GetComponent<ItemInformationPanel>().enabled = false;
+            return null;
+        });
+        var stats = NativeClone.Stage(statsPrepared, "MercHavoc.ItemStats");
         var panel = stats.GetComponent<ItemInformationPanel>();
-        // Enabled, the panel would follow the vehicle builder's hovered cards; disabled, it shows only this item. Its
-        // references to the card's name, description and extra property list are outside the copy and cleared, so the
-        // extra properties come from the list copied below.
-        panel.enabled = false;
         NativeClone.Place(stats, column);
         panel.SetItemData(item);
         var rows = stats.GetComponentInChildren<ContentSizeFitter>();
@@ -190,10 +200,14 @@ internal static class NativeWidgets
             Layout(stats).preferredHeight = ((RectTransform)rows.transform).rect.height;
         }
 
-        var extras = NativeClone.Stage(Templates.PropertiesList, "MercHavoc.ItemExtras");
-        NativeClone.Strip(extras, typeof(ItemPropertiesList), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
-        for (var i = extras.transform.childCount - 1; i >= 0; i--)
-            Object.DestroyImmediate(extras.transform.GetChild(i).gameObject);
+        var (extrasPrepared, _) = NativeClone.Prepare<object?>(Templates.PropertiesList, "item extras", copy =>
+        {
+            NativeClone.Strip(copy, typeof(ItemPropertiesList), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+            for (var i = copy.transform.childCount - 1; i >= 0; i--)
+                Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
+            return null;
+        });
+        var extras = NativeClone.Stage(extrasPrepared, "MercHavoc.ItemExtras");
         var list = extras.GetComponent<ItemPropertiesList>();
         list.ContentList = extras.transform;
         NativeClone.Place(extras, column);
@@ -259,7 +273,7 @@ internal static class NativeWidgets
     /// <summary>A copy of the template text with <paramref name="text" />, optionally resized and realigned.</summary>
     internal static TMP_Text Text(NativeTemplates templates, Transform parent, string text, float? size, TextAlignmentOptions alignment)
     {
-        var copy = NativeClone.Instantiate(templates.Text, parent, "MercHavoc.Text");
+        var copy = NativeClone.InstantiateCached(templates.Text, parent, "MercHavoc.Text");
         var label = copy.GetComponent<TMP_Text>();
         label.text = text;
         if (size is { } s)
@@ -274,7 +288,7 @@ internal static class NativeWidgets
 
     private static Button MakeButton(GameObject template, Transform parent, string label, Action onClick, bool interactable)
     {
-        var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Button {label}");
+        var copy = NativeClone.InstantiateCached(template, parent, $"MercHavoc.Button {label}");
         FixHeight(copy, template);
         var text = copy.GetComponentInChildren<TMP_Text>(true);
         text.gameObject.SetActive(true);
@@ -287,7 +301,7 @@ internal static class NativeWidgets
 
     private static ItemPropertyCardHandler PropertyCard(GameObject template, Transform parent, string name, string value)
     {
-        var copy = NativeClone.Instantiate(template, parent, $"MercHavoc.Property {name}", typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+        var copy = NativeClone.InstantiateCached(template, parent, $"MercHavoc.Property {name}", typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
         FixHeight(copy, template);
         var card = copy.GetComponentInChildren<ItemPropertyCardHandler>(true);
         // The card grows its layout element by whole rows while its name or value wraps; it finds its element on Awake,

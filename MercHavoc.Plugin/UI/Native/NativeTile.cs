@@ -83,15 +83,72 @@ internal sealed class NativeTile
 
     internal static NativeTile Create(NativeTemplates templates, Transform parent, ItemData? item, string caption, Action onClick)
     {
-        var copy = NativeClone.Stage(templates.Tile, $"MercHavoc.Tile {caption}");
+        var (prepared, parts) = NativeClone.Prepare(templates.Tile, "tile", Prepare);
+        var copy = NativeClone.Stage(prepared, $"MercHavoc.Tile {caption}");
+        var root = copy.transform;
+        var preview = NativeClone.Follow<Image>(root, parts.Preview);
+        var typeColour = NativeClone.Follow<Image>(root, parts.TypeColour);
+        var typeIcon = NativeClone.Follow<TypeIconHandler>(root, parts.TypeIcon);
+        var selection = NativeClone.Follow<Image>(root, parts.Selection);
+        var button = NativeClone.Follow<Button>(root, parts.Button)!;
+        var isWeapon = item is EquipmentItemData && parts.WeaponTypes != null && parts.WeaponTypes.ItemTypeList.Contains(item.ItemType);
+
+        if (item != null)
+        {
+            if (preview != null)
+            {
+                preview.sprite = item.Preview32;
+                preview.preserveAspect = true;
+            }
+
+            if (item.ItemType != null)
+            {
+                if (typeIcon != null)
+                    typeIcon.ItemType = item.ItemType;
+                if (typeColour != null)
+                    typeColour.color = new Color(item.ItemType.TypeColor.r, item.ItemType.TypeColor.g, item.ItemType.TypeColor.b, typeColour.color.a);
+            }
+        }
+
+        var size = isWeapon ? (int)((EquipmentItemData)item!).Size : -1;
+        for (var i = 0; i < parts.Sizes.Length; i++)
+            if (NativeClone.Follow<Transform>(root, parts.Sizes[i]) is { } icon)
+                icon.gameObject.SetActive(i == size);
+
+        button.onClick.AddListener(() => onClick());
+        NativeClone.Place(copy, parent);
+
+        var card = preview != null ? preview.transform.parent : null;
+        var face = card != null ? card : button.transform;
+        var captionText = NativeWidgets.Text(templates, face, caption, CaptionSize, TextAlignmentOptions.Bottom);
+        captionText.overflowMode = TextOverflowModes.Ellipsis;
+        captionText.textWrappingMode = TextWrappingModes.NoWrap;
+        Inset(captionText.rectTransform, CaptionHeight, false);
+        // The badge covers the type colour strip, right of the type icon and clear of the preview, which can be as wide as
+        // the tile. It is the button's last child, so it draws on top and the caption stays the button's first text.
+        var strip = typeColour != null ? ChildOf(button.transform, typeColour.transform) : null;
+        var badge = NativeWidgets.Text(templates, strip != null ? button.transform : face, "", BadgeSize, TextAlignmentOptions.Right);
+        badge.overflowMode = TextOverflowModes.Overflow;
+        if (strip != null)
+            Cover(badge.rectTransform, strip);
+        else
+            Inset(badge.rectTransform, CaptionHeight, true);
+        var tile = new NativeTile(copy, button, captionText, badge, preview, selection, parts.Highlight);
+        return tile.Badge(null).Selected(false);
+    }
+
+    // The tile prefab without game behaviour and what depends on the item: the parts are found through the references
+    // of the original's UiResearchNoteHandler before it is stripped.
+    private static Parts Prepare(GameObject copy)
+    {
         var note = copy.GetComponent<UiResearchNoteHandler>();
         var preview = note._itemPreviewImage;
         var typeColour = note._itemTypeColourImage;
         var typeIcon = note._typeIconHandler;
         var selection = note._noteAvailableColourImage;
         var highlight = note._availableColor;
+        var weaponTypes = note._weaponTypeListData;
         var sizes = new[] { note._itemSizeIconPortable, note._itemSizeIconSmall, note._itemSizeIconMedium, note._itemSizeIconLarge, note._itemSizeIconTitan };
-        var isWeapon = item is EquipmentItemData && note._weaponTypeListData != null && note._weaponTypeListData.ItemTypeList.Contains(item.ItemType);
         foreach (var indicator in new[] { note._unlockedIndicator, note._canUnlockIndicator })
             if (indicator != null)
                 indicator.SetActive(false);
@@ -113,23 +170,6 @@ internal sealed class NativeTile
         foreach (var text in (card != null ? card : copy.transform).GetComponentsInChildren<TMP_Text>(true))
             text.gameObject.SetActive(false);
 
-        if (item != null)
-        {
-            if (preview != null)
-            {
-                preview.sprite = item.Preview32;
-                preview.preserveAspect = true;
-            }
-
-            if (item.ItemType != null)
-            {
-                if (typeIcon != null)
-                    typeIcon.ItemType = item.ItemType;
-                if (typeColour != null)
-                    typeColour.color = new Color(item.ItemType.TypeColor.r, item.ItemType.TypeColor.g, item.ItemType.TypeColor.b, typeColour.color.a);
-            }
-        }
-
         // The preview keeps the card above the caption's strip.
         if (preview != null)
         {
@@ -140,31 +180,24 @@ internal sealed class NativeTile
             rect.offsetMax = new Vector2(-PreviewInset, -PreviewInset);
         }
 
-        var size = isWeapon ? (int)((EquipmentItemData)item!).Size : -1;
-        for (var i = 0; i < sizes.Length; i++)
-            if (sizes[i] != null)
-                sizes[i].gameObject.SetActive(i == size);
-
         button.interactable = true;
-        button.onClick.AddListener(() => onClick());
-        NativeClone.Place(copy, parent);
+        var root = copy.transform;
+        return new Parts(NativeClone.PathTo(root, button)!, NativeClone.PathTo(root, preview), NativeClone.PathTo(root, typeColour),
+            NativeClone.PathTo(root, typeIcon), NativeClone.PathTo(root, selection), sizes.Select(s => NativeClone.PathTo(root, s == null ? null : s.transform)).ToArray(),
+            highlight, weaponTypes);
+    }
 
-        var face = card != null ? card : button.transform;
-        var captionText = NativeWidgets.Text(templates, face, caption, CaptionSize, TextAlignmentOptions.Bottom);
-        captionText.overflowMode = TextOverflowModes.Ellipsis;
-        captionText.textWrappingMode = TextWrappingModes.NoWrap;
-        Inset(captionText.rectTransform, CaptionHeight, false);
-        // The badge covers the type colour strip, right of the type icon and clear of the preview, which can be as wide as
-        // the tile. It is the button's last child, so it draws on top and the caption stays the button's first text.
-        var strip = typeColour != null ? ChildOf(button.transform, typeColour.transform) : null;
-        var badge = NativeWidgets.Text(templates, strip != null ? button.transform : face, "", BadgeSize, TextAlignmentOptions.Right);
-        badge.overflowMode = TextOverflowModes.Overflow;
-        if (strip != null)
-            Cover(badge.rectTransform, strip);
-        else
-            Inset(badge.rectTransform, CaptionHeight, true);
-        var tile = new NativeTile(copy, button, captionText, badge, preview, selection, highlight);
-        return tile.Badge(null).Selected(false);
+    // Where the tile's parts are in a copy of the prepared prefab, as child indices from its root.
+    private sealed class Parts(int[] button, int[]? preview, int[]? typeColour, int[]? typeIcon, int[]? selection, int[]?[] sizes, Color highlight, ItemTypeListData? weaponTypes)
+    {
+        public int[] Button { get; } = button;
+        public int[]? Preview { get; } = preview;
+        public int[]? TypeColour { get; } = typeColour;
+        public int[]? TypeIcon { get; } = typeIcon;
+        public int[]? Selection { get; } = selection;
+        public int[]?[] Sizes { get; } = sizes;
+        public Color Highlight { get; } = highlight;
+        public ItemTypeListData? WeaponTypes { get; } = weaponTypes;
     }
 
     // The child of root that holds descendant, or null.

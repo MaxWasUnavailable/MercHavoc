@@ -10,6 +10,8 @@ namespace MercHavoc.Plugin.Scenarios;
 /// <summary>The game items currently loaded, as a content catalog keyed by <see cref="UnlockableData.UnlockGuid" />.</summary>
 internal static class GameContent
 {
+    private static SupportCache? _support;
+
     /// <summary>
     ///     Builds the catalog from every loaded <see cref="ItemData" /> asset. The items are loaded from the title screen
     ///     on, before any data manager exists. With <paramref name="vanillaOnly" />, the catalog leaves out JSON-modded items
@@ -50,7 +52,17 @@ internal static class GameContent
     /// </summary>
     public static Func<ItemData, bool> IsSupport()
     {
-        var items = GameItems.Load().All.ToList();
+        var loaded = GameItems.Load();
+        if (_support?.Items == loaded)
+            return _support.Test;
+        var test = SupportTest(loaded);
+        _support = new SupportCache(loaded, test);
+        return test;
+    }
+
+    private static Func<ItemData, bool> SupportTest(GameItems loaded)
+    {
+        var items = loaded.All.ToList();
         var weaponTypes = items.OfType<VehicleItemData>()
             .SelectMany(vehicle => vehicle.WeaponMounts ?? [])
             .SelectMany(mount => mount == null ? [] : TypeNames(mount.AllowedTypes))
@@ -68,6 +80,12 @@ internal static class GameContent
         var items = GameItems.Load();
         var isSupport = IsSupport();
         return guid => items.Find(guid) is { } item && isSupport(item);
+    }
+
+    private sealed class SupportCache(GameItems items, Func<ItemData, bool> test)
+    {
+        public GameItems Items { get; } = items;
+        public Func<ItemData, bool> Test { get; } = test;
     }
 
     private static ContentItem? ToContent(ItemData item) => item switch

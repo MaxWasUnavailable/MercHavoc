@@ -64,7 +64,7 @@ internal sealed class NativeTemplates
     /// <summary>The stat card's rows (<see cref="ItemInformationPanel" />): type, size and the stats of each kind of item.</summary>
     public GameObject ItemInformation { get; }
 
-    /// <summary>The item list's scroll view: a masked viewport with a vertical scrollbar.</summary>
+    /// <summary>The item list's scroll view: an empty masked viewport with a vertical scrollbar.</summary>
     public GameObject ScrollList { get; }
 
     /// <summary>The item list's tile prefab (<c>ResearchNoteCard</c>, with <see cref="UiResearchNoteHandler" />).</summary>
@@ -80,6 +80,7 @@ internal sealed class NativeTemplates
     public static void Clear()
     {
         Current = null;
+        NativeClone.Forget();
         foreach (var kept in Kept.Where(k => k != null))
             Object.Destroy(kept);
         Kept.Clear();
@@ -142,7 +143,17 @@ internal sealed class NativeTemplates
         Kept.Add(holder.gameObject);
         var copy = Object.Instantiate(part, holder, false);
         copy.name = part.name;
+        if (name == nameof(ScrollList))
+            EmptyViewport(copy);
         return copy;
+    }
+
+    // The scroll view without the list it showed: a copy of an item list with hundreds of entries takes seconds to make.
+    private static void EmptyViewport(GameObject scrollView)
+    {
+        var viewport = scrollView.GetComponent<ScrollRect>().viewport;
+        for (var i = viewport.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(viewport.GetChild(i).gameObject);
     }
 
     // The tile grid's cell size and spacing, on a grid of its own that outlasts the scene.

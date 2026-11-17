@@ -25,6 +25,7 @@ internal static class NativeClone
     private const int MaxSeverDepth = 4;
 
     private static readonly HashSet<Type> KeptGameTypes = [typeof(ButtonDataSetter), typeof(LocalizedFontLoader)];
+    private static readonly Dictionary<(GameObject Template, string Key), (GameObject Copy, object? State)> Prepared = new();
     private static Transform? _staging;
 
     /// <summary>A stripped, active copy of <paramref name="template" /> under <paramref name="parent" />.</summary>
@@ -34,6 +35,69 @@ internal static class NativeClone
         Strip(copy, keep);
         Place(copy, parent);
         return copy;
+    }
+
+    /// <summary>
+    ///     Like <see cref="Instantiate" /> for a template that stays as it is (<see cref="NativeTemplates" />): the stripped
+    ///     copy is made once and each call copies that.
+    /// </summary>
+    public static GameObject InstantiateCached(GameObject template, Transform parent, string name, params Type[] keep)
+    {
+        var (prepared, _) = Prepare<object?>(template, "stripped:" + string.Join(",", keep.Select(t => t.FullName)), copy =>
+        {
+            Strip(copy, keep);
+            return null;
+        });
+        var copy = Stage(prepared, name);
+        Place(copy, parent);
+        return copy;
+    }
+
+    /// <summary>
+    ///     A staged copy of the template part <paramref name="template" /> that <paramref name="prepare" /> has worked on,
+    ///     and what it returned for the copies to use; <paramref name="prepare" /> runs once for each template and
+    ///     <paramref name="key" />, later calls copy its result. The result is an inactive original: make copies of it with
+    ///     <see cref="Stage" />. <see cref="Forget" /> drops them.
+    /// </summary>
+    public static (GameObject Prepared, T State) Prepare<T>(GameObject template, string key, Func<GameObject, T> prepare)
+    {
+        if (Prepared.TryGetValue((template, key), out var found) && found.Copy != null)
+            return (found.Copy, (T)found.State!);
+
+        var copy = Stage(template, template.name);
+        var state = prepare(copy);
+        Prepared[(template, key)] = (copy, state);
+        return (copy, state);
+    }
+
+    /// <summary>Destroys the prepared copies, which the templates they were made from no longer back.</summary>
+    public static void Forget()
+    {
+        foreach (var (copy, _) in Prepared.Values.Where(p => p.Copy != null))
+            Object.Destroy(copy);
+        Prepared.Clear();
+    }
+
+    /// <summary>The child indices from <paramref name="root" /> to <paramref name="part" />, to find the same part in a copy; null for null.</summary>
+    public static int[]? PathTo(Transform root, Component? part)
+    {
+        if (part == null)
+            return null;
+        var path = new List<int>();
+        for (var t = part.transform; t != root; t = t.parent)
+            path.Insert(0, t.GetSiblingIndex());
+        return path.ToArray();
+    }
+
+    /// <summary>The component of type <typeparamref name="T" /> on the part of <paramref name="root" /> that <paramref name="path" /> leads to (see <see cref="PathTo" />); null for no path.</summary>
+    public static T? Follow<T>(Transform root, int[]? path) where T : Component
+    {
+        if (path == null)
+            return null;
+        var part = root;
+        foreach (var index in path)
+            part = part.GetChild(index);
+        return part.GetComponent<T>();
     }
 
     /// <summary>

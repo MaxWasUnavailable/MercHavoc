@@ -4,17 +4,28 @@ using System.Linq;
 using ManagerData;
 using MercHavoc.Common.Items;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>
-///     The game's loaded items by <see cref="UnlockableData.UnlockGuid" />, as loaded when the lookup was made, without
-///     runtime copies (<see cref="ItemCopies" />) and the Mods panel's preview copies of modded vehicles (modded items that
-///     aren't in <see cref="ItemsData.Items" />). The items are loaded from the title screen on.
+///     The game's loaded items by <see cref="UnlockableData.UnlockGuid" />, without runtime copies (<see cref="ItemCopies" />)
+///     and the Mods panel's preview copies of modded vehicles (modded items that aren't in <see cref="ItemsData.Items" />).
+///     The items are loaded from the title screen on. <see cref="Load" /> keeps the lookup until a scene loads or unloads,
+///     the installed mods change (<see cref="ModRefresh" />) or one of its items is destroyed.
 /// </summary>
 internal sealed class GameItems
 {
+    private static GameItems? _current;
+
     private readonly Dictionary<string, ItemData> _items = new(StringComparer.OrdinalIgnoreCase);
+
+    static GameItems()
+    {
+        SceneManager.sceneLoaded += (_, _) => _current = null;
+        SceneManager.sceneUnloaded += _ => _current = null;
+        ModRefresh.Refreshed += () => _current = null;
+    }
 
     private GameItems()
     {
@@ -32,7 +43,13 @@ internal sealed class GameItems
     public IEnumerable<ItemData> All => _items.Values.Where(item => item != null);
 
     /// <summary>Looks up every loaded item.</summary>
-    public static GameItems Load() => new();
+    public static GameItems Load()
+    {
+        ModRefresh.Poll();
+        if (_current == null || _current._items.Values.Any(item => item == null))
+            _current = new GameItems();
+        return _current;
+    }
 
     /// <summary>The item <paramref name="guid" />, or null when it isn't loaded.</summary>
     public ItemData? Find(string guid) => _items.TryGetValue(guid, out var item) && item != null ? item : null;

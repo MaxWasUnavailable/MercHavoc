@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The Unit Bay opens in well under a tenth of a second instead of a couple of seconds. The native tab widgets are copied from prepared, already stripped copies of the game's templates instead of being stripped again for every widget, the loaded-item lookup and the support-item test are kept until a scene change, the installed mods change or an item is destroyed, and the mod check no longer searches every loaded object once a second.
+
 ## [0.4.1] - 2026-11-17
 
 ### Changed
