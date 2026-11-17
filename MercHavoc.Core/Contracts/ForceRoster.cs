@@ -105,7 +105,4 @@ public sealed class ForceRoster(ContractForce force)
         newlyHeld = held;
         return due;
     }
-
-    /// <summary>Puts the respawns due at mission time <paramref name="time" /> back in the field, without a cap; returns them to spawn.</summary>
-    public IReadOnlyList<ForceCopy> Due(double time) => Due(time, 0, new LivingCap(int.MaxValue), _ => 0, out _);
 }

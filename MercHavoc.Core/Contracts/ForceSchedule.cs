@@ -40,7 +40,10 @@ public sealed record ScheduleTick(
 ///     <para>
 ///         A spawn whose delay is over is held while the force's living units (<see cref="MissionSnapshot.ForceLiving" />)
 ///         plus its size would pass the <see cref="LivingCap" />. It stays pending, so the schedule stays <see cref="Armed" />,
-///         and spawns on the first tick with room for it; held spawns go in the order they were due.
+///         and spawns on the first tick with room for it; held spawns go in the order they were due. A reinforcement has at
+///         most one held spawn: while it has one, its further occurrences are skipped and don't count against its
+///         <see cref="ForceReinforcement.Times" />, and an <see cref="ForceTriggerKind.EverySeconds" /> interval counts again
+///         from when the held spawn goes.
 ///     </para>
 ///     <para>
 ///         <see cref="ForceTriggerKind.ObjectiveGroup" /> triggers above the contract's group count can never fire; they
@@ -95,7 +98,7 @@ public sealed class ForceSchedule
     {
         var fired = new List<ForceReinforcement>();
         foreach (var entry in _entries)
-            for (var n = entry.Firings(_last, mission); n > 0 && entry.Remaining; n--)
+            for (var n = entry.Firings(_last, mission); n > 0 && entry.Remaining && !IsHeld(entry); n--)
             {
                 entry.Fired++;
                 fired.Add(entry.Reinforcement);
@@ -106,6 +109,11 @@ public sealed class ForceSchedule
         var (due, newlyHeld) = Release(mission);
         return new ScheduleTick(fired, due, newlyHeld);
     }
+
+    private Entry EntryOf(ForceReinforcement reinforcement) => _entries.First(e => ReferenceEquals(e.Reinforcement, reinforcement));
+
+    // True while a spawn of the entry is held: its further occurrences don't queue and don't use up its times.
+    private bool IsHeld(Entry entry) => _pending.Any(p => p.Held && ReferenceEquals(p.Reinforcement, entry.Reinforcement));
 
     // Takes the pending spawns that are due and fit under the cap out of the list, in the order they were due; the first
     // that doesn't fit is held, and so are the ones after it.
@@ -123,12 +131,20 @@ public sealed class ForceSchedule
                 living += size;
                 _pending.Remove(pending);
                 due.Add(pending.Reinforcement);
+                EntryOf(pending.Reinforcement).Restart(mission.Time);
                 continue;
             }
 
             blocked = true;
             if (pending.Held)
                 continue;
+            if (_pending.Any(p => p.Held && ReferenceEquals(p.Reinforcement, pending.Reinforcement)))
+            {
+                _pending.Remove(pending);
+                EntryOf(pending.Reinforcement).Fired--;
+                continue;
+            }
+
             _pending[_pending.IndexOf(pending)] = pending with { Held = true };
             newlyHeld.Add(pending.Reinforcement);
         }
@@ -145,6 +161,13 @@ public sealed class ForceSchedule
         public int Fired { get; set; }
         public bool Remaining => Reinforcement.Times == null || Fired < Reinforcement.Times;
         private ForceTrigger When => Reinforcement.When;
+
+        // Counts an interval trigger from <now> on, as when it fired for the first time.
+        public void Restart(double now)
+        {
+            if (When.Kind == ForceTriggerKind.EverySeconds && When.Value > 0)
+                _nextInterval = now + When.Value;
+        }
 
         // How often the trigger happened between the last tick and this one.
         public int Firings(MissionSnapshot? last, MissionSnapshot now)

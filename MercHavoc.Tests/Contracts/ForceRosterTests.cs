@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
@@ -42,7 +43,7 @@ public class ForceRosterTests
         roster.Destroyed(copy.Id, 10);
 
         roster.Alive.Should().NotContain(copy);
-        roster.Due(1000).Should().BeEmpty();
+        Due(roster, 1000).Should().BeEmpty();
         roster.Armed.Should().BeFalse();
     }
 
@@ -54,18 +55,18 @@ public class ForceRosterTests
 
         roster.Destroyed(copy.Id, 10);
         roster.Pending.Should().ContainSingle().Which.At.Should().Be(40);
-        roster.Due(39).Should().BeEmpty();
-        roster.Due(40).Should().ContainSingle().Which.Should().Be(copy with { Life = 1 });
-        roster.Due(41).Should().BeEmpty();
+        Due(roster, 39).Should().BeEmpty();
+        Due(roster, 40).Should().ContainSingle().Which.Should().Be(copy with { Life = 1 });
+        Due(roster, 41).Should().BeEmpty();
 
         roster.Destroyed(copy.Id, 50);
-        roster.Due(80).Single().Life.Should().Be(2);
+        Due(roster, 80).Single().Life.Should().Be(2);
         roster.Armed.Should().BeTrue("the other copy can still respawn");
 
         roster.Destroyed(copy.Id, 90);
-        roster.Due(1000).Should().BeEmpty();
+        Due(roster, 1000).Should().BeEmpty();
         roster.Destroyed(roster.Alive.Single().Id, 100);
-        roster.Due(1000).Should().ContainSingle();
+        Due(roster, 1000).Should().ContainSingle();
     }
 
     [Test]
@@ -76,7 +77,7 @@ public class ForceRosterTests
         bounded.Armed.Should().BeTrue();
         bounded.Destroyed(copy.Id, 0);
         bounded.Armed.Should().BeTrue("its respawn is pending");
-        bounded.Due(0);
+        Due(bounded, 0);
         bounded.Armed.Should().BeFalse("its last life is in the field");
 
         var endless = new ForceRoster(ForceFixtures.Force(respawn: new ForceRespawn(null, 5)));
@@ -84,7 +85,7 @@ public class ForceRosterTests
         for (var i = 0; i < 10; i++)
         {
             endless.Destroyed(first.Id, i * 10);
-            endless.Due(i * 10 + 5).Should().ContainSingle();
+            Due(endless, i * 10 + 5).Should().ContainSingle();
         }
 
         endless.Armed.Should().BeTrue();
@@ -101,7 +102,7 @@ public class ForceRosterTests
 
         roster.Alive.Should().NotContain(c => c.Id == copy.Id);
         roster.Pending.Should().BeEmpty();
-        roster.Due(1000).Should().BeEmpty();
+        Due(roster, 1000).Should().BeEmpty();
     }
 
     [Test]
@@ -134,4 +135,7 @@ public class ForceRosterTests
         roster.Due(17, 8, new LivingCap(10), _ => 2, out _).Should().ContainSingle();
         roster.Held.Should().BeEmpty();
     }
+
+    // The respawns due at the time with no cap in the way.
+    private static IReadOnlyList<ForceCopy> Due(ForceRoster roster, double time) => roster.Due(time, 0, new LivingCap(int.MaxValue), _ => 0, out _);
 }

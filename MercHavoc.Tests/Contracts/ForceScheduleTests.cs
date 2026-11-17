@@ -324,6 +324,48 @@ public class ForceScheduleTests
     }
 
     [Test]
+    public void LivingCap_KeepsOneHeldSpawnPerReinforcement_HoweverLongItIsHeld()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.EverySeconds, 30), times: null, cap: 10);
+        schedule.Tick(At(0));
+
+        for (var time = 30; time <= 600; time += 30)
+            schedule.Tick(At(time) with { ForceLiving = 9 });
+
+        schedule.Held.Should().ContainSingle();
+        schedule.Pending.Should().ContainSingle();
+    }
+
+    [Test]
+    public void LivingCap_CountsTheIntervalAgainFromTheHeldSpawnGoing()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.EverySeconds, 30), times: null, cap: 10);
+        schedule.Tick(At(0));
+        for (var time = 30; time <= 300; time += 30)
+            schedule.Tick(At(time) with { ForceLiving = 9 });
+
+        schedule.Tick(At(301)).Due.Should().ContainSingle();
+        schedule.Tick(At(330)).Due.Should().BeEmpty("the next one is due 30s after the held spawn went");
+        schedule.Tick(At(331)).Due.Should().ContainSingle();
+        schedule.Held.Should().BeEmpty();
+    }
+
+    [Test]
+    public void LivingCap_DoesNotUseUpTheTimesOfSkippedOccurrences()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.EverySeconds, 30), times: 2, cap: 10);
+        schedule.Tick(At(0));
+        for (var time = 30; time <= 300; time += 30)
+            schedule.Tick(At(time) with { ForceLiving = 9 });
+
+        var spawned = schedule.Tick(At(301)).Due.Count;
+        spawned += Enumerable.Range(302, 200).Sum(time => schedule.Tick(At(time)).Due.Count);
+
+        spawned.Should().Be(2, "it fires its full count over time");
+        schedule.Armed.Should().BeFalse();
+    }
+
+    [Test]
     public void LivingCap_LetsASpawnLargerThanTheCapFireOnceNoneIsAlive()
     {
         var schedule = Schedule(When(ForceTriggerKind.AfterSeconds, 10), cap: 1);
