@@ -15,7 +15,7 @@
 
   <PropertyGroup>
     <!-- The one MercHavoc version: plugin infos, assemblies and the in-game version line. Set by tools/release.ps1. -->
-    <Version>0.5.1</Version>
+    <Version>0.5.2</Version>
     <Authors>MaxWasUnavailable</Authors>
     <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/MaxWasUnavailable/MercHavoc</PackageProjectUrl>

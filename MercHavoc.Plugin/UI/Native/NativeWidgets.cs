@@ -21,11 +21,13 @@ namespace MercHavoc.Plugin.UI.Native;
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._layoutElement))]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._startHeight))]
 internal static class NativeWidgets
 {
     private const float DefaultSpacing = 6f;
+
+    // The space between a scroll list's content and its vertical scroll bar.
+    private const float ScrollbarGap = 6f;
 
     /// <summary>The colour of a refused action's message.</summary>
     public static readonly Color RefusalColor = new(1f, 0.45f, 0.4f);
@@ -94,6 +96,10 @@ internal static class NativeWidgets
         scroll.horizontalScrollbar = null;
         scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
         Stretch(viewport);
+        // While the bar shows, the scroll view narrows the viewport by the bar's width and spacing about its pivot;
+        // pivoted at its top left, the viewport gives up that width on the bar's side only.
+        viewport.pivot = new Vector2(0f, 1f);
+        scroll.verticalScrollbarSpacing = ScrollbarGap;
         var content = NewRect(viewport, "MercHavoc.ScrollContent");
         scroll.content = content;
         content.anchorMin = new Vector2(0f, 1f);
@@ -328,12 +334,10 @@ internal static class NativeWidgets
         var copy = NativeClone.InstantiateCached(template, parent, $"MercHavoc.Property {name}", typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
         FixHeight(copy, template);
         var card = copy.GetComponentInChildren<ItemPropertyCardHandler>(true);
-        // The card grows its layout element by whole rows while its name or value wraps; it finds its element on Awake,
-        // which ran before the copy had one.
-        var layout = Layout(copy);
-        card._layoutElement = layout;
-        card._startHeight = layout.preferredHeight;
+        // The single-line height the row grows from while its name or value wraps.
+        card._startHeight = Layout(copy).preferredHeight;
         card.SetItemProperty(name, value);
+        PropertyRowFit.Attach((RectTransform)copy.transform, card);
         return card;
     }
 

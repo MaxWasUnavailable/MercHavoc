@@ -148,16 +148,22 @@ internal static class ContractDetails
     {
         if (list._headerObject == null)
             return;
-        var card = list.LoadItem(list._headerObject).GetComponentInChildren<ItemPropertyCardHandler>();
-        if (card != null)
-            card.SetItemProperty(title, "", Look(look));
+        var item = list.LoadItem(list._headerObject);
+        var card = item.GetComponentInChildren<ItemPropertyCardHandler>();
+        if (card == null)
+            return;
+        card.SetItemProperty(title, "", Look(look));
+        PropertyRowFit.Attach((RectTransform)item.transform, card);
     }
 
     private static void Row(MissionInformationListHandler list, string name, string value, ItemPropertyTypeData? look = null)
     {
-        var card = list.LoadListItem().GetComponentInChildren<ItemPropertyCardHandler>();
-        if (card != null)
-            card.SetItemProperty(name, value, Look(look ?? list._genericPropertyType));
+        var item = list.LoadListItem();
+        var card = item.GetComponentInChildren<ItemPropertyCardHandler>();
+        if (card == null)
+            return;
+        card.SetItemProperty(name, value, Look(look ?? list._genericPropertyType));
+        PropertyRowFit.Attach((RectTransform)item.transform, card);
     }
 
     private static void Spacer(MissionInformationListHandler list)

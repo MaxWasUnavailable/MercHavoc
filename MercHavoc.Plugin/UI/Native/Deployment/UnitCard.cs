@@ -87,8 +87,8 @@ internal static class UnitCard
 
     /// <summary>
     ///     Places <paramref name="card" /> right of <paramref name="anchor" /> if it fits, else left of it, its top level
-    ///     with the anchor's top, kept inside <paramref name="screen" />. Called again while it shows, as its rows grow
-    ///     to fit wrapped text after the first layout.
+    ///     with the anchor's top, kept inside <paramref name="screen" />. Called again while it shows, as its size is
+    ///     known only once it has been laid out.
     /// </summary>
     public static void Place(RectTransform card, RectTransform screen, RectTransform anchor)
     {

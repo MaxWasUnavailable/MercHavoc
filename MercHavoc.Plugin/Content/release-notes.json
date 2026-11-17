@@ -4,6 +4,15 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.5.2",
+      "date": "unreleased",
+      "highlights": [
+        "Long entries in the contract details, the Unit Bay, the Hub and the squad selection's unit card wrap onto as many lines as they need: an employer such as the United Earth Empire, the standing at stake or a long loadout is shown in full instead of being cut off or running into the next line.",
+        "Scrolling lists such as the Unit Bay's detail column no longer run under their scroll bar: rows and descriptions stop short of it."
+      ],
+      "general": []
+    },
+    {
       "version": "0.5.1",
       "date": "2026-11-17",
       "highlights": [

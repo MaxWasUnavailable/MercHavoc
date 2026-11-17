@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A stat card row whose name or value wraps grows to fit it, with the name level with the value's first line: in the contract details (Employer, At stake, objectives), the Unit Bay, the Hub pages and the squad selection's unit card. The contract details' rows ran their wrapped line under the next row, and the game's whole-row growth left the name centred below the value's first line. Single-line rows are unchanged.
+- A scroll list keeps its content clear of its vertical scroll bar: while the bar shows, rows, headers and text stop a gap short of it instead of running under it. This covers the Unit Bay's detail column and the scroll lists of the Hub, the squad selection, the after-action report and the mission end screen.
+
 ## [0.5.1] - 2026-11-17
 
 ### Added
