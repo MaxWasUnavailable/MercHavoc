@@ -47,6 +47,16 @@ public class ContractFileTests
     }
 
     [Test]
+    public void Parse_RequiresAMissionType()
+    {
+        var json = ContractFixtures.Json.Replace("\"map\": \"Small Town\", \"type\": \"strike\",", "\"map\": \"Small Town\",");
+
+        var file = ContractFixtures.Parse(json);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("town-sweep").And.Contain("needs a type");
+    }
+
+    [Test]
     public void Parse_RequiresAnEmployerHostileToATarget()
     {
         var json = ContractFixtures.Json.Replace("\"employers\": [\"militia\"]", "\"employers\": [\"broker\"]");

@@ -15,7 +15,7 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
     public const string DifficultyKey = "difficulty";
 
     /// <summary>The condition keys matched against a contract's facts (<see cref="Facts" />).</summary>
-    public static readonly IReadOnlyList<string> Keys = ["template", "employer", "employerKind", "target", "targetKind", "region", "map", "objective"];
+    public static readonly IReadOnlyList<string> Keys = ["template", "type", "employer", "employerKind", "target", "targetKind", "region", "map", "objective"];
 
     /// <summary>How specific the condition is: the number of conditions.</summary>
     public int Count => Values.Count + (Difficulty == null ? 0 : 1);
@@ -26,13 +26,14 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
         (Difficulty == null || (difficulty >= Difficulty.Min && difficulty <= Difficulty.Max));
 
     /// <summary>
-    ///     A contract's values per condition key: its template, employer and target ids and their kinds, its region and
-    ///     map, and the labels of its main objectives. Kinds come from <paramref name="content" />.
+    ///     A contract's values per condition key: its template and mission type, employer and target ids and their kinds,
+    ///     its region and map, and the labels of its main objectives. Kinds come from <paramref name="content" />.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> Facts(Contract contract, ContractContent content) =>
         new Dictionary<string, IReadOnlyList<string>>
         {
             ["template"] = [contract.TemplateId],
+            ["type"] = Set(contract.Type),
             ["employer"] = [contract.EmployerId],
             ["employerKind"] = Set(content.Employer(contract.EmployerId)?.Kind),
             ["target"] = [contract.TargetId],
@@ -46,6 +47,7 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
     public static IReadOnlyDictionary<string, HashSet<string>> Known(ContractContent content) => new Dictionary<string, HashSet<string>>
     {
         ["template"] = content.Templates.Select(t => t.Id).ToHashSet(),
+        ["type"] = content.Templates.Select(t => t.Type).ToHashSet(),
         ["employer"] = content.Employers.Select(e => e.Id).ToHashSet(),
         ["employerKind"] = content.Employers.Select(e => e.Kind).Where(k => k != "").ToHashSet(),
         ["target"] = content.Factions.Select(f => f.Id).ToHashSet(),

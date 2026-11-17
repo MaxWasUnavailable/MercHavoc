@@ -60,11 +60,14 @@ public class ForceRecipeFileTests
     }
 
     [Test]
-    public void Parse_LeavesTheColumnAndAssaultOrdersToTheirRecipes()
+    public void Parse_LeavesTheColumnOrdersToHandWrittenForcesAndTakesAssault()
     {
-        var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"order\": \"hunt\" }", "\"order\": \"convoy\" }"));
+        var convoy = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"order\": \"hunt\" }", "\"order\": \"convoy\" }"));
+        var assault = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"order\": \"hunt\" }", "\"order\": \"assault\" }"));
 
-        file.Errors.Should().ContainSingle().Which.Should().Contain("'duel'").And.Contain("convoy");
+        convoy.Errors.Should().ContainSingle().Which.Should().Contain("'duel'").And.Contain("convoy");
+        assault.Errors.Should().BeEmpty();
+        assault.Content!.Recipe("duel")!.Start[0].Order.Should().Be(ForceOrder.Assault);
     }
 
     [Test]
@@ -76,8 +79,19 @@ public class ForceRecipeFileTests
         file.Content!.Recipes.Select(r => r.Id).Should().Contain(["garrison", "waves", "endless-waves", "ambush"]);
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
-        var waves = file.Content.Recipe("waves")!;
         foreach (var faction in FactionFile.Parse(FactionFixtures.ShippedFiles()).Factions!.Where(f => f.Units.Count > 0))
-            Enumerable.Range(1, 10).Should().OnlyContain(d => generator.CanField(waves, faction, d), $"{faction.Id} fields waves");
+        foreach (var recipe in new[] { "garrison", "waves" }.Select(file.Content.Recipe))
+            Enumerable.Range(1, 10).Should().OnlyContain(d => generator.CanField(recipe!, faction, d), $"{faction.Id} fields {recipe!.Id}");
+    }
+
+    [Test]
+    public void Parse_NeedsForcesOrARecipeForATypeWithoutADefaultRecipe()
+    {
+        var contracts = ContractFixtures.Json.Replace("\"map\": \"Small Town\", \"type\": \"strike\",", "\"map\": \"Small Town\", \"type\": \"convoy\",");
+
+        var file = ForceRecipeFixtures.Parse(contracts: contracts);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("town-sweep").And.Contain("'convoy'");
+        ForceRecipeFixtures.Parse(contracts: contracts.Replace("\"type\": \"convoy\",", "\"type\": \"convoy\", \"recipe\": \"none\",")).Errors.Should().BeEmpty();
     }
 }

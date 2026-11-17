@@ -112,7 +112,9 @@ public sealed class ContractFile
 
         if (!factions.Any(f => f.IsEmployer && template.Employers.Contains(f.Id) && template.Targets.Any(f.IsHostileTo)))
             yield return "none of its employers is hostile to one of its targets";
-        if (template.Type != null && !ContractTemplate.MissionTypes.Contains(template.Type))
+        if (template.Type == "")
+            yield return $"needs a type: {string.Join(", ", ContractTemplate.MissionTypes)}";
+        else if (!ContractTemplate.MissionTypes.Contains(template.Type))
             yield return $"unknown type '{template.Type}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}";
         if (template.Recipe == "")
             yield return "recipe can't be empty; leave it out for the type's";
@@ -168,7 +170,7 @@ public sealed class ContractFile
         {
             Forces = t.Forces ?? [],
             MaxSquadmates = t.MaxSquadmates,
-            Type = t.Type,
+            Type = t.Type ?? "",
             Recipe = t.Recipe
         };
     }

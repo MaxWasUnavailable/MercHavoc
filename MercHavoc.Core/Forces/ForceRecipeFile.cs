@@ -16,7 +16,8 @@ namespace MercHavoc.Core.Forces;
 ///     A recipe spawn uses the force spawn grammar of <see cref="ForceFile" /> with a <c>pattern</c> (one or a list to
 ///     pick from) or a faction <c>squadTag</c> and a budget <c>share</c> instead of a squad and a count; recipes are
 ///     faction- and map-neutral, so they name no objective of their own. Comments are allowed and unknown fields are
-///     errors. Templates' <c>recipe</c> names are checked against the contract content.
+///     errors. Templates' <c>recipe</c> names are checked against the contract content, and a template whose type no
+///     recipe is a default of needs a recipe or hand-written forces.
 /// </summary>
 public sealed class ForceRecipeFile
 {
@@ -73,6 +74,8 @@ public sealed class ForceRecipeFile
 
         foreach (var template in contracts.Templates.Where(t => t.Recipe != null && t.Recipe != ContractTemplate.NoRecipe && recipes.All(r => r.Id != t.Recipe)))
             errors.Add($"template '{template.Id}': unknown recipe '{template.Recipe}'");
+        foreach (var template in contracts.Templates.Where(t => t.Recipe == null && t.Forces.Count == 0 && recipes.All(r => !r.MissionTypes.Contains(t.Type))))
+            errors.Add($"template '{template.Id}': no recipe is a default of type '{template.Type}'; it needs forces, a recipe or \"recipe\": \"none\"");
 
         return errors.Count > 0 ? new ForceRecipeFile(null, errors) : new ForceRecipeFile(new ForceRecipes(budget, bands, guardrails, patterns, recipes), []);
     }
@@ -196,8 +199,8 @@ public sealed class ForceRecipeFile
         if (at.Kind == ForcePlacementKind.NearObjective)
             problems.Add($"{entry}: a recipe can't spawn near a named objective");
         var order = ForceFile.Order(dto.Order, entry, problems);
-        if (order is not (ForceOrder.Defend or ForceOrder.Reinforce or ForceOrder.Hunt))
-            problems.Add($"{entry}: a recipe's order is defend, reinforce or hunt, not '{dto.Order}'");
+        if (order is not (ForceOrder.Defend or ForceOrder.Reinforce or ForceOrder.Hunt or ForceOrder.Assault))
+            problems.Add($"{entry}: a recipe's order is defend, reinforce, hunt or assault, not '{dto.Order}'");
         var entryKind = ForceFile.Entry(dto.Entry, entry, problems);
         ForceRespawn? respawn = null;
         if (dto.Respawn != null)

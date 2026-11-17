@@ -63,6 +63,22 @@ public class BriefingContentTests
     }
 
     [Test]
+    public void Write_MatchesTheMissionType()
+    {
+        var briefings = Briefings("""
+            { "text": "Generic." },
+            { "when": { "type": "strike" }, "text": "Strike." },
+            { "when": { "type": "strike", "difficulty": { "min": 3 } }, "text": "Hard strike." }
+            """);
+        var contract = ContractFixtures.Contract() with { Type = "strike" };
+
+        briefings.Write(contract, Content).Should().Be("Hard strike.");
+        briefings.Write(contract with { Difficulty = 2 }, Content).Should().Be("Strike.");
+        briefings.Write(contract with { Type = "convoy" }, Content).Should().Be("Generic.");
+        briefings.Write(contract with { Type = null }, Content).Should().Be("Generic.");
+    }
+
+    [Test]
     public void Write_PicksAmongEqualLinesByTheContractId()
     {
         var briefings = Briefings("""{ "text": "A." }, { "text": "B." }, { "text": "C." }""");

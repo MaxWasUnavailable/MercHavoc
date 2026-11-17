@@ -4,7 +4,7 @@
 // the ones with the most conditions are used, one picked per contract. Every part needs a fallback line without
 // conditions and without the optional placeholders {timeLimit} and {bonus}; an empty text says nothing.
 // Placeholders: {contract} {employer} {target} {map} {region} {objective} {difficulty} {days} {pay} {bonus} {salvage}
-// {timeLimit}. Conditions: template, employer, employerKind, target, targetKind, region, map, objective, difficulty.
+// {timeLimit}. Conditions: template, type (the mission type), employer, employerKind, target, targetKind, region, map, objective, difficulty.
 // Map names read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
 // {objective} is a list of the game's objective labels ("Destroy Radar, Destroy SAM"): use it after "Objectives:".
 // Keep a whole briefing under about 60 words, or it runs off the details panel.
@@ -69,7 +69,11 @@
         { "when": { "template": "foreman-hit" }, "text": "A {target} foreman runs the works at {map}. Take it out; the client wants it quiet, so bring one squadmate at most." },
         { "when": { "template": "foreman-hit" }, "text": "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad." },
         { "when": { "template": "convoy-intercept" }, "text": "A {target} crawler convoy is hauling cargo through {map} under heavy guard. Stop it before it gets clear." },
-        { "when": { "template": "convoy-intercept" }, "text": "{target} crawlers are moving cargo across {map}. If one reaches the far side, the job's blown." }
+        { "when": { "template": "convoy-intercept" }, "text": "{target} crawlers are moving cargo across {map}. If one reaches the far side, the job's blown." },
+        { "when": { "template": "road-depot-defence" }, "text": "Supply depots along the road at {map} are the last stop before the dunes. {target} wants them gone." },
+        { "when": { "template": "road-depot-defence" }, "text": "{target} is massing near the depots at {map}. Hold them until the convoy schedule is clear." },
+        { "when": { "template": "flight-recorder" }, "text": "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out." },
+        { "when": { "template": "flight-recorder" }, "text": "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field." }
       ]
     },
     {
@@ -78,7 +82,14 @@
         { "text": "" },
 
         { "when": { "target": "hive-haven", "region": ["Outskirts", "Open Dunes", "Frozen Wastes"] }, "text": "Haven this far out means reverse-engineered police hardware." },
-        { "when": { "objective": "Escort Tortoise" }, "text": "The Tortoise only moves while your unit stays close." }
+        { "when": { "objective": "Escort Tortoise" }, "text": "The Tortoise only moves while your unit stays close." },
+        { "when": { "type": "strike" }, "text": "A straight fight: hit hard and keep moving." },
+        { "when": { "type": "installations" }, "text": "The structures are the job. Anything else that burns is a bonus." },
+        { "when": { "type": "assassination" }, "text": "The mark is the job. Confirm the kill and get out." },
+        { "when": { "type": "convoy" }, "text": "Once a vehicle leaves the map, it can't be caught." },
+        { "when": { "type": "recovery" }, "text": "Recover what the client is paying for; the rest is noise." },
+        { "when": { "type": "defence" }, "text": "The sites have to be standing when the clock runs out." },
+        { "when": { "type": "escort" }, "text": "The transport is the job. Keep it whole." }
       ]
     },
     {

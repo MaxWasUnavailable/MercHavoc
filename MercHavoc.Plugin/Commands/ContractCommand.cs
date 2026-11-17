@@ -201,7 +201,7 @@ internal static class ContractCommand
         var limit = c.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "none";
         var enemies = c.Enemies.EnemyType == null ? "map's own" : c.Enemies.EnemyType;
         var failures = string.Join(", ", c.FailureConditions());
-        return $"{c.Name} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map} ({c.Mission}) | difficulty {c.Difficulty} | " +
+        return $"{c.Name} | {c.Type ?? "no type"} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map} ({c.Mission}) | difficulty {c.Difficulty} | " +
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
                $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +

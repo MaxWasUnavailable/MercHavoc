@@ -108,6 +108,8 @@ internal static class ContractDetails
     {
         Clear(list);
         Header(list, "Contract", list._missionIntelHeaderType);
+        if (contract.Type != null)
+            Row(list, "Type", ContractTemplate.TypeName(contract.Type));
         Row(list, "Employer", contract.EmployerName);
         Row(list, "Target", contract.TargetName);
         Row(list, "Location", contract.Map, list._missionLocationType);

@@ -20,7 +20,8 @@
         "Every chassis in the game now comes as a ready-fitted stock variant on the market, from the Technical to the Conqueror HBT.",
         "The vehicle builder shows which of your units you are fitting, by name, with its variant's designation and nickname.",
         "Most contracts now come with an enemy force of their own, drawn from the target faction's units and scaled to the difficulty: a dug-in garrison that calls for help, an ambush waiting at the extraction, or, now and then for better pay, waves that never stop. The board won't tell you which.",
-        "Variants have traits, good and bad: reinforced plating, a tuned drive, quick loaders, a patchwork frame or parts that cost little to repair. The Unit Bay and the market list each unit's traits and what they do."
+        "Variants have traits, good and bad: reinforced plating, a tuned drive, quick loaders, a patchwork frame or parts that cost little to repair. The Unit Bay and the market list each unit's traits and what they do.",
+        "Every contract on the board says what kind of job it is: strike, installations, assassination, convoy, recovery, defence or escort. New jobs include holding a row of road depots against waves and recovering a downed courier's flight recorder."
       ],
       "general": []
     },

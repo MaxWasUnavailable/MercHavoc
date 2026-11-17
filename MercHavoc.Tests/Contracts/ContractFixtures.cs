@@ -47,7 +47,7 @@ internal static class ContractFixtures
     public static readonly string WithObjectiveKinds = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "hold-the-town", "name": "Hold the town", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town",
+              "id": "hold-the-town", "name": "Hold the town", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [
                 { "id": "Obj_Elimination", "label": "Elimination", "required": false },
@@ -65,7 +65,7 @@ internal static class ContractFixtures
     public static readonly string WithDestroy = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "foreman-hit", "name": "Foreman hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town",
+              "id": "foreman-hit", "name": "Foreman hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "assassination",
               "native": "industrial", "employers": ["broker"], "targets": ["haven"],
               "objectives": [
                 { "id": "Obj_Radar", "label": "Destroy Radar", "required": false },

@@ -189,7 +189,8 @@ internal static class ContractPopup
             }
     }
 
-    // A copy of the list's mission button: the contract's name over its employer and pay, in the available colour.
+    // A copy of the list's mission button: the contract's name over its mission type, employer and pay, in the available
+    // colour.
     private static Row AddRow(PrefabList builder, Contract contract)
     {
         var copy = NativeClone.Stage(builder.ListItemPrefab, $"{ModPrefix}Contract {contract.Name}");
@@ -203,7 +204,8 @@ internal static class ContractPopup
         NativeClone.Place(copy, builder.ContentList);
 
         TMP_Text text = label != null ? label : copy.GetComponentInChildren<TMP_Text>(true);
-        text.text = $"{contract.Name}\n<size=75%>{contract.EmployerName}, {MercText.Scrip(contract.Pay)}</size>";
+        var type = contract.Type == null ? "" : $"{ContractTemplate.TypeName(contract.Type)}, ";
+        text.text = $"{contract.Name}\n<size=75%>{type}{contract.EmployerName}, {MercText.Scrip(contract.Pay)}</size>";
         if (background != null)
             background.color = color;
 

@@ -45,8 +45,12 @@ public sealed record ContractTemplate(
     IntRange? TimeLimitMinutes,
     int BasePay)
 {
-    /// <summary>The mission types a template can have, which select a default force recipe.</summary>
-    public static readonly IReadOnlyList<string> MissionTypes = ["strike", "recovery", "escort", "assassination", "survive", "protect", "convoy", "duel"];
+    /// <summary>
+    ///     The mission types a template can have: what the contract asks, shown on the board, matched by briefings and
+    ///     selecting a default force recipe.
+    /// </summary>
+    public static readonly IReadOnlyList<string> MissionTypes =
+        ["strike", "installations", "assassination", "convoy", "recovery", "defence", "escort", "duel"];
 
     /// <summary>The <see cref="Recipe" /> that keeps the map's own spawning.</summary>
     public const string NoRecipe = "none";
@@ -60,8 +64,8 @@ public sealed record ContractTemplate(
     /// <summary>The most squadmates its contracts field beside the main unit, or null for the squad's own size.</summary>
     public int? MaxSquadmates { get; init; }
 
-    /// <summary>Its mission type (<see cref="MissionTypes" />), which selects a default recipe; null for none.</summary>
-    public string? Type { get; init; }
+    /// <summary>Its mission type (<see cref="MissionTypes" />).</summary>
+    public string Type { get; init; } = "";
 
     /// <summary>
     ///     The force recipe its contracts generate their force from, ahead of the type's; <see cref="NoRecipe" /> keeps the
@@ -80,6 +84,9 @@ public sealed record ContractTemplate(
     ///     the mission's own.
     /// </summary>
     public string KindName(string id) => Objectives.FirstOrDefault(o => o.Id == id)?.Spec?.Kind.ToString().ToLowerInvariant() ?? "";
+
+    /// <summary>The player's name of the mission type <paramref name="type" />, such as <c>Convoy</c>.</summary>
+    public static string TypeName(string type) => type == "" ? "" : char.ToUpperInvariant(type[0]) + type.Substring(1);
 }
 
 /// <summary>How pay scales.</summary>

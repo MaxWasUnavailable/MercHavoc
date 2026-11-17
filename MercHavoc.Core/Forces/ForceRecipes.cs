@@ -167,6 +167,6 @@ public sealed class ForceRecipes(
         {
             ContractTemplate.NoRecipe => [],
             { } id => Recipe(id) is { } recipe ? [recipe] : [],
-            null => template.Type == null ? [] : Recipes.Where(r => r.MissionTypes.Contains(template.Type)).ToList()
+            null => Recipes.Where(r => r.MissionTypes.Contains(template.Type)).ToList()
         };
 }

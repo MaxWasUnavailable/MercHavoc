@@ -44,39 +44,42 @@
     { "id": "escort", "slots": [ { "role": "scout" }, { "role": "line" } ] },
     { "id": "wave", "slots": [ { "role": ["swarm", "line"] }, { "role": ["swarm", "line"] }, { "role": "fire-support", "optional": true } ] }
   ],
-  // "waves" is the default of survive templates, of which none ships yet.
+  // Default recipes per mission type: garrison, ambush and endless waves for strikes and installations, garrison for
+  // recoveries and assassinations, ambush for escorts and waves of assaulting squads for defences. Convoys field their
+  // templates' hand-written forces.
   "recipes": [
     {
-      "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike", "recovery", "assassination"], "weight": 6,
+      "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike", "installations", "recovery", "assassination"], "weight": 6,
       "start": [
         { "pattern": ["patrol", "picket"], "share": 0.6 },
         { "pattern": ["firebase", "strike", "patrol"], "share": 0.4 }
       ],
       "reinforcements": [
-        { "pattern": "patrol", "share": 0.25, "when": { "extractionAvailable": true }, "at": "nearExtraction", "delaySeconds": 10 },
+        { "pattern": "patrol", "share": 0.26, "when": { "extractionAvailable": true }, "at": "nearExtraction", "delaySeconds": 10 },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "chance": 0.5, "when": { "objectiveCompleted": "required" },
           "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." }
       ]
     },
     {
-      "id": "ambush", "label": "Ambush", "missionTypes": ["strike", "escort"], "weight": 2, "ambient": true,
+      "id": "ambush", "label": "Ambush", "missionTypes": ["strike", "installations", "escort"], "weight": 2, "ambient": true,
       "reinforcements": [
         { "pattern": "heavy", "share": 0.5, "maxCopies": 2, "when": { "nearExtraction": 150 }, "at": "nearExtraction", "order": "hunt", "notice": "Contact at the extraction." }
       ]
     },
     {
-      "id": "endless-waves", "label": "Endless waves", "missionTypes": ["strike"], "weight": 1, "payMultiplier": 1.3,
+      "id": "endless-waves", "label": "Endless waves", "missionTypes": ["strike", "installations"], "weight": 1, "payMultiplier": 1.3,
       "start": [ { "pattern": "patrol", "share": 0.5 } ],
       "reinforcements": [
         { "pattern": "wave", "share": 0.25, "when": { "everySeconds": 120 }, "times": "forever", "at": "waveArea", "order": "reinforce" }
       ]
     },
     {
-      "id": "waves", "label": "Waves", "missionTypes": ["survive"],
+      "id": "waves", "label": "Waves", "missionTypes": ["defence"],
       "start": [ { "pattern": ["picket", "patrol"], "share": 0.55 } ],
       "reinforcements": [
-        { "pattern": "wave", "share": 0.3, "when": { "everySeconds": 90 }, "times": { "min": 3, "max": 6 }, "at": "waveArea", "order": "reinforce" },
-        { "pattern": "heavy", "share": 0.4, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 420 }, "at": "waveArea", "order": "hunt", "notice": "Heavy unit inbound." }
+        { "pattern": "wave", "share": 0.3, "when": { "everySeconds": 75 }, "times": { "min": 3, "max": 6 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
+          "notice": "Heavy unit inbound." }
       ]
     }
   ]

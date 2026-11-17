@@ -70,11 +70,13 @@ public class BriefingFileTests
             { "when": { "objective": "Destroy Moon" }, "text": "d" },
             { "when": { "weather": "rain" }, "text": "e" },
             { "when": { "difficulty": { "min": 6, "max": 4 } }, "text": "f" },
-            { "when": { "difficulty": { "max": 11 } }, "text": "g" }
+            { "when": { "difficulty": { "max": 11 } }, "text": "g" },
+            { "when": { "type": "duel" }, "text": "h" }
             """), Content);
 
         file.Content.Should().BeNull();
-        file.Errors.Should().HaveCount(7)
+        file.Errors.Should().HaveCount(8)
+            .And.Contain(e => e.Contains("line 9") && e.Contains("'duel'"))
             .And.Contain(e => e.Contains("line 8") && e.Contains("difficulty"))
             .And.Contain(e => e.Contains("'guild'"))
             .And.Contain(e => e.Contains("'Moon'"))
@@ -121,6 +123,8 @@ public class BriefingFileTests
         contracts.Errors.Should().BeEmpty();
         var file = BriefingFile.Parse(System.IO.File.ReadAllText(Path.Combine(folder, "briefings.json")), contracts.Content!);
         file.Errors.Should().BeEmpty();
+        file.Content!.Parts.SelectMany(p => p.Lines).SelectMany(l => l.When.Values.TryGetValue("type", out var types) ? types : []).Distinct()
+            .Should().BeEquivalentTo(contracts.Content!.Templates.Select(t => t.Type).Distinct(), "every mission type has its own lines");
 
         var generator = new ContractGenerator(contracts.Content!, contracts.Content!.Templates);
         foreach (var contract in Enumerable.Range(0, 3000).SelectMany(seed => generator.Generate(seed, 5)))

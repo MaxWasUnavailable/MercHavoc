@@ -124,7 +124,7 @@ public class ContractGeneratorTests
     }
 
     [Test]
-    public void Generate_CarriesTheTemplatesSquadCap()
+    public void Generate_CarriesTheTemplatesSquadCapAndType()
     {
         var content = ContractFixtures.Parse(ContractFixtures.WithDestroy).Content!;
 
@@ -132,6 +132,8 @@ public class ContractGeneratorTests
 
         contracts.Should().OnlyContain(c => c.MaxSquadmates == content.Template(c.TemplateId)!.MaxSquadmates)
             .And.Contain(c => c.MaxSquadmates == 1);
+        contracts.Should().OnlyContain(c => c.Type == content.Template(c.TemplateId)!.Type)
+            .And.Contain(c => c.Type == "assassination").And.Contain(c => c.Type == "strike");
     }
 
     [Test]
@@ -181,10 +183,7 @@ public class ContractGeneratorTests
     [Test]
     public void ShippedContent_FieldsForcesOnMostBoardsFromEachTargetsOwnCatalogue()
     {
-        var contracts = ContractFixtures.Shipped().Content!;
-        var forces = ForceFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "forces.json")), contracts).Content!;
-        var recipes = ForceRecipeFixtures.Shipped(contracts).Content!;
-        var generator = new ContractGenerator(contracts, contracts.Templates, forces, recipes);
+        var (contracts, forces, recipes, generator) = Shipped();
 
         var boards = Enumerable.Range(0, 400).Select(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
 
@@ -194,7 +193,7 @@ public class ContractGeneratorTests
             .Should().NotBeEmpty().And.OnlyContain(c => c.Force != null && c.Force.Origin == null);
         var generated = boards.SelectMany(b => b).Where(c => c.Force?.Origin != null).ToList();
         generated.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("hive-industrial", "hive-haven");
-        generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "ambush", "endless-waves");
+        generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "ambush", "endless-waves", "waves");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -208,11 +207,25 @@ public class ContractGeneratorTests
     }
 
     [Test]
-    public void ShippedContent_GeneratesEveryOfferedRecipeAndAForceForEveryTypedContract()
+    public void ShippedContent_PostsEveryMissionTypeWithAFittingForce()
     {
-        var contracts = ContractFixtures.Shipped().Content!;
-        var recipes = ForceRecipeFixtures.Shipped(contracts).Content!;
-        var generator = new ContractGenerator(contracts, contracts.Templates, recipes: recipes);
+        var (contracts, _, _, generator) = Shipped();
+
+        var board = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
+
+        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes.Where(t => t != "duel"));
+        board.Should().OnlyContain(c => c.Type == contracts.Template(c.TemplateId)!.Type);
+        board.Where(c => c.Type == "convoy").Should().OnlyContain(c => c.Force!.Start.Any(s => s.Order == ForceOrder.Convoy));
+        board.Where(c => c.Type == "defence").Should().OnlyContain(c => c.Force!.Reinforcements.Any(r => r.Spawn.Order == ForceOrder.Assault)
+                                                                     && c.Objectives.Any(o => o.Required && o.Spec!.Kind == ObjectiveKind.Protect));
+        board.Where(c => c.Type == "recovery").Should().Contain(c => c.Objectives.Any(o => o.Spec != null && o.Spec.Kind == ObjectiveKind.Recover));
+        board.Where(c => c.TemplateId == "foreman-hit").Should().OnlyContain(c => c.Force!.Id == "industrial-foreman");
+    }
+
+    [Test]
+    public void ShippedContent_GeneratesEveryOfferedRecipeAndAForceForEveryContract()
+    {
+        var (contracts, _, recipes, generator) = Shipped();
         var forces = new ForceGenerator(recipes);
 
         var offered = (from template in contracts.Templates
@@ -228,7 +241,15 @@ public class ContractGeneratorTests
                 $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");
 
         var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
-        board.Where(c => contracts.Template(c.TemplateId)!.Type != null).Should().OnlyContain(c => c.Force != null);
+        board.Should().OnlyContain(c => c.Force != null);
         board.Where(c => c.Force?.Origin?.Recipe == "endless-waves").Should().NotBeEmpty().And.OnlyContain(c => !c.Force!.IsFinite);
+    }
+
+    private static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, ContractGenerator Generator) Shipped()
+    {
+        var contracts = ContractFixtures.Shipped().Content!;
+        var forces = ForceFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "forces.json")), contracts).Content!;
+        var recipes = ForceRecipeFixtures.Shipped(contracts).Content!;
+        return (contracts, forces, recipes, new ContractGenerator(contracts, contracts.Templates, forces, recipes));
     }
 }

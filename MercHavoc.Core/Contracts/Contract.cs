@@ -60,6 +60,7 @@ public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double Po
 /// <param name="Briefing">The briefing for the player (<see cref="BriefingContent" />), or null if none is written yet.</param>
 /// <param name="Force">The enemy force the contract fields, or null for the map's own spawning.</param>
 /// <param name="MaxSquadmates">The most squadmates that deploy beside the main unit, or null for the squad's own size.</param>
+/// <param name="Type">Its template's mission type (<see cref="ContractTemplate.MissionTypes" />), or null for none.</param>
 public sealed record Contract(
     string Id,
     string TemplateId,
@@ -83,7 +84,8 @@ public sealed record Contract(
     int StandingLoss,
     string? Briefing = null,
     ContractForce? Force = null,
-    int? MaxSquadmates = null)
+    int? MaxSquadmates = null,
+    string? Type = null)
 {
     /// <summary>True when the contract fields a force and that force is finite (<see cref="ContractForce.IsFinite" />).</summary>
     [JsonIgnore]
