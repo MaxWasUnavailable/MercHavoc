@@ -76,7 +76,7 @@ internal sealed class SectionMasksCommand : ICommand
         }
 
         var missing = SectionPictures.Map.Chassis.Where(c => vehicles.All(v => v.UnlockGuid != c)).ToList();
-        lines.Add($"{tinted} tinted, {dolls} doll, 0 empty; {missing.Count} chassis in the mask file not loaded{(missing.Count == 0 ? "" : $": {string.Join(", ", missing)}")}");
+        lines.Add($"{tinted} tinted, {dolls} doll; {missing.Count} chassis in the mask file not loaded{(missing.Count == 0 ? "" : $": {string.Join(", ", missing)}")}");
         return string.Join("\n", lines);
     }
 
