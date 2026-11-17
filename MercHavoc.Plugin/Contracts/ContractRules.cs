@@ -124,7 +124,7 @@ internal static class ContractRules
         if (Forces == null)
             logger.Error($"{ForcesFileName} has problems; contracts field no forces");
         else
-            logger.Info($"Loaded force content: {Forces.Forces.Count} force(s), {Forces.Lances.Count} lance(s)");
+            logger.Info($"Loaded force content: {Forces.Forces.Count} force(s), {Forces.Squads.Count} squad(s)");
     }
 
     private static void LoadBriefings(ILogger logger, string path, ContractContent content)

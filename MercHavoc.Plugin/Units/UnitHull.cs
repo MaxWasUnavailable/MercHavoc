@@ -13,9 +13,9 @@ namespace MercHavoc.Plugin.Units;
 /// <summary>
 ///     The hull of the outfit's units in a mission: the pooled health of a deployed unit starts at its condition times
 ///     full, through the vehicle's own <see cref="HealthHandler" />, once the game has sized the pool (the player's unit
-///     when <c>PlayerHealthHandler</c> sets it up, see <see cref="PlayerHealthHandlerPatch" />; a lancemate when it is
+///     when <c>PlayerHealthHandler</c> sets it up, see <see cref="PlayerHealthHandlerPatch" />; a squadmate when it is
 ///     deployed). The player's unit's hull left is tracked for the contract's outcome (<see cref="MainUnitHull" />);
-///     a lancemate's comes with the squad report. Armor and shield start full, and the game's own regeneration applies.
+///     a squadmate's comes with the squad report. Armor and shield start full, and the game's own regeneration applies.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]

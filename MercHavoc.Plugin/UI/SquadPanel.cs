@@ -23,11 +23,11 @@ namespace MercHavoc.Plugin.UI;
 ///     The squad strip of the mission HUD in merc mode, docked to the bottom left without a panel
 ///     (<see cref="SquadStripLayout" />): the player's unit with its live chassis picture and the readout of its hull
 ///     and sections (<see cref="SectionHud" />, which leaves the Damage plugin's own corner panel out while merc mode is
-///     active), then, while lancemates are deployed, the game isn't paused and the mission hasn't ended for the player
-///     (the lancemates stand down then), the "Squad" header with the "All" toggle, a card per lancemate with its
+///     active), then, while squadmates are deployed, the game isn't paused and the mission hasn't ended for the player
+///     (the squadmates stand down then), the "Squad" header with the "All" toggle, a card per squadmate with its
 ///     picture, order and condition, or that it was destroyed, and the follow / engage / hold buttons. Pressing a
-///     lancemate's card addresses orders to it alone, pressing it again or "All" to all of them. Keys (config
-///     <c>[Squad]</c>, defaults Z, X, C and V to address the next lancemate) give the same orders; the game binds none
+///     squadmate's card addresses orders to it alone, pressing it again or "All" to all of them. Keys (config
+///     <c>[Squad]</c>, defaults Z, X, C and V to address the next squadmate) give the same orders; the game binds none
 ///     of them. The player's weapons don't fire while the mouse pointer is over the squad part, or while a press that
 ///     began there is held; the squad part is shown only while that guard is applied.
 /// </summary>
@@ -68,14 +68,14 @@ internal sealed class SquadPanel : MonoBehaviour
         panel._logger = logger;
         panel._guard = new GuiGuard(logger, "the squad strip", panel.Draw);
         panel._shown = config.Bind("Squad", "OrderPanel", true,
-            "Show the lancemates and their order buttons in the mission HUD's squad strip. The order keys work either way.");
-        panel._follow = config.Bind("Squad", "FollowKey", new KeyboardShortcut(KeyCode.Z), "Orders the addressed lancemates to follow.");
-        panel._engage = config.Bind("Squad", "EngageKey", new KeyboardShortcut(KeyCode.X), "Orders the addressed lancemates to engage.");
-        panel._hold = config.Bind("Squad", "HoldKey", new KeyboardShortcut(KeyCode.C), "Orders the addressed lancemates to hold.");
-        panel._next = config.Bind("Squad", "AddressNextKey", new KeyboardShortcut(KeyCode.V), "Addresses orders to the next lancemate, after the last one to all.");
+            "Show the squadmates and their order buttons in the mission HUD's squad strip. The order keys work either way.");
+        panel._follow = config.Bind("Squad", "FollowKey", new KeyboardShortcut(KeyCode.Z), "Orders the addressed squadmates to follow.");
+        panel._engage = config.Bind("Squad", "EngageKey", new KeyboardShortcut(KeyCode.X), "Orders the addressed squadmates to engage.");
+        panel._hold = config.Bind("Squad", "HoldKey", new KeyboardShortcut(KeyCode.C), "Orders the addressed squadmates to hold.");
+        panel._next = config.Bind("Squad", "AddressNextKey", new KeyboardShortcut(KeyCode.V), "Addresses orders to the next squadmate, after the last one to all.");
     }
 
-    // Lancemates take orders while deployed in merc mode, the game runs (a paused game is in a menu) and they haven't stood down.
+    // Squadmates take orders while deployed in merc mode, the game runs (a paused game is in a menu) and they haven't stood down.
     private static bool Active => MercMode.State.IsActive && Time.timeScale > 0f && SquadDeployment.Deployed.Any(d => !d.Ally.IsStoodDown);
 
     /// <summary>
@@ -210,7 +210,7 @@ internal sealed class SquadPanel : MonoBehaviour
         DrawOrder(style, strip.Orders[2], AiOrder.Hold, _hold.Value);
     }
 
-    // A lancemate's card: an accent bar on the left while orders go to it alone, a light wash under the pointer.
+    // A squadmate's card: an accent bar on the left while orders go to it alone, a light wash under the pointer.
     private static void DrawSquadmate(MenuStyle style, StripCard card, AiVehicle ally, string name, bool addressed, bool destroyed)
     {
         var rect = ToRect(card.Card);

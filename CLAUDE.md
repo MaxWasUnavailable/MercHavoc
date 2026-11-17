@@ -1,6 +1,6 @@
 # MercHavoc
 
-BepInEx 5 mod for **MechHavoc** (Unity 6000.0.59, Mono) that turns it into a mercenary-company game (a total conversion): contracts, owned unit instances with per-section damage, permadeath and salvage-built chassis, markets, reputation, AI lancemates and pilots. The title screen's Continue, New Game and Load Game are the mod's, the vanilla campaign, research and resources are unreachable, and the vanilla save is never touched: without a loaded outfit the game has no save folder.
+BepInEx 5 mod for **MechHavoc** (Unity 6000.0.59, Mono) that turns it into a mercenary-company game (a total conversion): contracts, owned unit instances with per-section damage, permadeath and salvage-built chassis, markets, reputation, AI squadmates and pilots. The title screen's Continue, New Game and Load Game are the mod's, the vanilla campaign, research and resources are unreachable, and the vanilla save is never touched: without a loaded outfit the game has no save folder.
 
 This file covers how to work in the repo and gives a high-level overview. It holds no status, progress or next steps; those live in `docs/plan/` and `CHANGELOG.md`.
 

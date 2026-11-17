@@ -17,11 +17,11 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
-///     Brings the squad into a contract's mission by drop pod. The game spawns the main unit and the lancemates where it
+///     Brings the squad into a contract's mission by drop pod. The game spawns the main unit and the squadmates where it
 ///     always does; each is hidden there (<see cref="PodCargo" />) while one of the game's support pod strikes comes
 ///     down on its spot (<see cref="PodDrop" />), and is out once its pod has opened, in the order and at the times of
 ///     the <see cref="DropPlan" />. Until then the player's move, fire and support input is held
-///     (<see cref="PlayerInputControllerDropPatch" />) and a lancemate's driver is off. In merc mode only, while a
+///     (<see cref="PlayerInputControllerDropPatch" />) and a squadmate's driver is off. In merc mode only, while a
 ///     contract runs.
 /// </summary>
 [Feature(FeatureName)]
@@ -36,7 +36,7 @@ internal static class SquadDrop
     private const string LoadingScene = "LoadingScene";
 
     private static ILogger _logger = null!;
-    private static int _lancemates;
+    private static int _squadmates;
     private static readonly List<string> Drops = [];
 
     /// <summary>True while the main unit is in its pod: the player's move, fire and support input is held.</summary>
@@ -52,7 +52,7 @@ internal static class SquadDrop
         }
 
         P_VehicleSpawner.OnPlayerSpawned += OnPlayerSpawned;
-        SquadDeployment.LancemateDeployed += OnLancemateDeployed;
+        SquadDeployment.SquadmateDeployed += OnSquadmateDeployed;
         SceneManager.sceneLoaded += OnSceneLoaded;
         DebugState.Register("drop", () => $"input held {HoldsInput}; drops [{string.Join("; ", Drops)}]");
     }
@@ -79,19 +79,19 @@ internal static class SquadDrop
         }
     }
 
-    private static void OnLancemateDeployed(UnitInstance unit, AiVehicle ally)
+    private static void OnSquadmateDeployed(UnitInstance unit, AiVehicle ally)
     {
         if (!DropsNow)
             return;
         try
         {
             ally.enabled = false;
-            Drop(ally.gameObject, ++_lancemates, [], $"lancemate {unit}", () => ally.enabled = true);
+            Drop(ally.gameObject, ++_squadmates, [], $"squadmate {unit}", () => ally.enabled = true);
         }
         catch (Exception e)
         {
             ally.enabled = true;
-            _logger.Error($"Could not drop lancemate {unit} by pod", e);
+            _logger.Error($"Could not drop squadmate {unit} by pod", e);
         }
     }
 
@@ -143,7 +143,7 @@ internal static class SquadDrop
         if (mode != LoadSceneMode.Single || scene.name == LoadingScene)
             return;
         HoldsInput = false;
-        _lancemates = 0;
+        _squadmates = 0;
         Drops.Clear();
     }
 }

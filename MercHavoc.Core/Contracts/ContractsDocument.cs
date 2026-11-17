@@ -36,13 +36,8 @@ public sealed class ContractsDocument
     /// <summary>The document's file name in a slot.</summary>
     public const string FileName = "Contracts.json";
 
-    /// <summary>
-    ///     The current <see cref="SchemaVersion" />. Version 2 adds <see cref="Contract.Force" />; a version 1 document reads
-    ///     as contracts without a force. Version 3 adds <see cref="ContractObjective.Spec" />; an earlier document reads as
-    ///     contracts with the mission's own objectives only. Version 4 adds <see cref="ContractForce.Origin" />; an earlier
-    ///     document reads as contracts with hand-written forces.
-    /// </summary>
-    public const int CurrentSchemaVersion = 4;
+    /// <summary>The current <see cref="SchemaVersion" />.</summary>
+    public const int CurrentSchemaVersion = 5;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -88,9 +83,9 @@ public sealed class ContractsDocument
                 return new ContractsRead(null, ContractsReadFailure.Malformed, "The document isn't a JSON object");
 
             var version = document.Value<int?>(nameof(SchemaVersion)) ?? 0;
-            if (version is < 1 or > CurrentSchemaVersion)
+            if (version != CurrentSchemaVersion)
                 return new ContractsRead(null, ContractsReadFailure.UnsupportedVersion,
-                    $"The document has schema version {version}; this build reads versions 1 to {CurrentSchemaVersion}");
+                    $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
 
             var stored = document.ToObject<ContractsDocument>()!;
             var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, stored.Standing,

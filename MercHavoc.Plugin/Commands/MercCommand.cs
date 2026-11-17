@@ -25,7 +25,7 @@ internal sealed class MercCommand : ICommand
         "Lists, founds (with the default starting scenario), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
-        "lists, adds or removes the lancemates its squad fields beside the selected unit, " +
+        "lists, adds or removes the squadmates its squad fields beside the selected unit, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +

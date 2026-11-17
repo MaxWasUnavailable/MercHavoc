@@ -25,17 +25,17 @@ The vanilla campaign can't be reached with the mod installed, the research tree 
 
 ### Core loop
 1. **Contract board.** Contracts are posted per region of the strategic map. Each has an employer, a target faction, a map, objectives, optional time limits, failure conditions, difficulty, pay and a salvage share.
-2. **Preparation.** The player picks a main unit to pilot directly and, once available, AI lancemates. Every unit is an owned instance with its own loadout and damage state. Refitting in the vehicle builder draws from counted stock and takes time.
+2. **Preparation.** The player picks a main unit to pilot directly and, once available, AI squadmates. Every unit is an owned instance with its own loadout and damage state. Refitting in the vehicle builder draws from counted stock and takes time.
 3. **Deployment.** Units launch from the base walker into the mission: a vanilla map with a contract-tuned enemy mix and objectives.
-4. **Mission.** Damage is tracked per section: losing an arm or hardpoint loses its weapons. The unit is totaled through the game's own health and death flow (D28); locomotion damage and core destruction as a difficulty setting come later. Lancemates follow simple orders (follow, engage, hold).
+4. **Mission.** Damage is tracked per section: losing an arm or hardpoint loses its weapons. The unit is totaled through the game's own health and death flow (D28); locomotion damage and core destruction as a difficulty setting come later. Squadmates follow simple orders (follow, engage, hold).
 5. **Debrief.** Pay and objective bonuses, salvage picks according to the salvage share, persistent damage, and losses. A totaled unit is gone, with a small chance of recovery as a heavy wreck; its mounted items roll for survival individually. Weapons on a destroyed section roll for survival too, even when the unit came back.
 6. **Between contracts.** Repairs and refits cost funds and run as scheduled jobs; a unit in work can't deploy. Time passes through contracts and waiting, which stops at the next event on the hub's timeline (job done, upkeep due). Salvaged chassis pieces assemble into stripped units that need repair and fitting before deployment. The market buys and sells units and gear. The calendar advances; monthly upkeep is due; running out of money ends the company.
 
 ### Progression
 Progression comes from growth, not research: a company starts from one of several starting scenarios with weak units and equipment and works up to better units, harder contracts and higher standing. Over time, world events and news change mission conditions, map conditions and the market. Later, mini-campaigns offer multi-contract story arcs.
 
-### Lancemates and pilots
-Lancemates are the player's own units fighting under AI control alongside the main unit. They start with simple orders; later, behaviour is partly driven by the assigned pilot's personality. Pilots (skills, injuries, experience, wages, personality) build on working lancemates.
+### Squadmates and pilots
+Squadmates are the player's own units fighting under AI control alongside the main unit. They start with simple orders; later, behaviour is partly driven by the assigned pilot's personality. Pilots (skills, injuries, experience, wages, personality) build on working squadmates.
 
 ### Enemies
 All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts against the Militia, the UEE or the Coalition need enemy-side player-type units (MercHavoc.Allies) or reskinned HIVE units.
@@ -56,12 +56,12 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 | UI | IMGUI hub: contracts, unit bay, market, ledger. |
 
 ### Unit control alongside the MVP (not blocking it)
-- **Lancemates.** The player's units under AI control: a player vehicle prefab with an AI driver and isolated player events, which keeps the player's chassis, loadout and section damage ([10](../plan/10-lance-ai-and-pilots.md)). The game's escort vehicle shows an enemy-style AI unit can fight on the player's side, but it would lose the player's chassis.
+- **Squadmates.** The player's units under AI control: a player vehicle prefab with an AI driver and isolated player events, which keeps the player's chassis, loadout and section damage ([10](../plan/10-squad-ai-and-pilots.md)). The game's escort vehicle shows an enemy-style AI unit can fight on the player's side, but it would lose the player's chassis.
 - **Pilotable enemy prefabs.** An enemy-type unit driven from player input (movement, weapons, camera, death flow, HUD). Enemy prefabs already use per-section damage. It lets salvaged enemy chassis become player units ([13](../plan/13-pilotable-enemy-chassis.md)).
 - **Lore** (D22–D23). In-game factions, regions and vocabulary feed employers, minor factions and terminology.
 
 ### After the MVP
-Base walker upgrades (storage, catapults, engineering bays, intel), locomotion section damage, core destruction as a difficulty setting, reputation tiers and their effects, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
+Base walker upgrades (storage, catapults, engineering bays, intel), locomotion section damage, core destruction as a difficulty setting, reputation tiers and their effects, regional markets, world events and news, minor factions, squadmates with orders, player-type enemies, pilots and personalities, mini-campaigns, procedural or randomised maps, native (cloned vanilla) UI.
 
 ## 4. Architecture
 
@@ -99,7 +99,7 @@ Libraries don't depend on each other except through Common; e.g. Damage and Alli
 | Unit instances | Swap an instance's loadout in and out of the single global `PlayerLoadoutData`; diff stock around builder sessions | [02](../plan/02-ownership-and-inventory.md) |
 | Section damage | Attach the game's own `UnitComponent`/`CoreComponent` system to player vehicles at spawn | [03](../plan/03-component-damage.md) |
 | Contracts | Mutate a template `MissionData` before load and restore it after, so the map's `MissionHandler` activates unchanged | [05](../plan/05-contracts.md) |
-| Lancemates | AI driver on the player's own vehicle prefab, player events isolated | [10](../plan/10-lance-ai-and-pilots.md) |
+| Squadmates | AI driver on the player's own vehicle prefab, player events isolated | [10](../plan/10-squad-ai-and-pilots.md) |
 | UI | IMGUI first; cloned vanilla UGUI later | [11](../plan/11-ui.md) |
 
 ### Data and persistence
@@ -116,8 +116,8 @@ Domain logic: lean unit tests on primary success and failure paths. In-game: che
 | Phase | Contents | Exit |
 |---|---|---|
 | P0 Foundation | Plugin split (Common, DevTools), debug channel and dumps, self-check, save root redirect, merc-mode entry with vanilla progression off | The game can be driven unattended; a merc-mode session leaves the vanilla save untouched. |
-| P1 MVP | Company and calendar; unit instances, stock and refit; Damage; contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Alongside: lancemates, pilotable enemy prefabs, lore. | A multi-month company run where damage, money and losses matter. |
-| P2 Depth | Base walker upgrades, reputation tiers, regional markets, world events and news, minor factions, lancemates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
+| P1 MVP | Company and calendar; unit instances, stock and refit; Damage; contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Alongside: squadmates, pilotable enemy prefabs, lore. | A multi-month company run where damage, money and losses matter. |
+| P2 Depth | Base walker upgrades, reputation tiers, regional markets, world events and news, minor factions, squadmates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
 | P3 Crew and campaigns | Pilots with skills, injuries, experience and personality-driven behaviour; mini-campaigns | A company's story carries across multi-contract arcs. |
 | P4 Native UI | Cloned vanilla panels: tab header, top bar, strategic map, item cards; gamepad navigation | Looks like part of the game. |
 

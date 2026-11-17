@@ -44,8 +44,8 @@ public enum ForceTriggerKind
     /// <summary>The player's unit drops below <see cref="ForceTrigger.Value" /> percent health.</summary>
     UnitHealthBelowPercent,
 
-    /// <summary>A lancemate is lost.</summary>
-    LancemateLost
+    /// <summary>A squadmate is lost.</summary>
+    SquadmateLost
 }
 
 /// <summary>

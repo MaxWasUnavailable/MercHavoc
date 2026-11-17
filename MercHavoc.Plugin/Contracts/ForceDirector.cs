@@ -26,7 +26,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     <para>
 ///         Once the player's unit is in the scene, the force's start spawns are fielded (<see cref="ForceRoster" />): each
-///         copy of a lance spawns its groups at one <see cref="SectorSpawnPoint" /> (<see cref="SectorSpawnPoint.Spawn" />
+///         copy of a squad spawns its groups at one <see cref="SectorSpawnPoint" /> (<see cref="SectorSpawnPoint.Spawn" />
 ///         past its player-distance switch, the site picked by <see cref="SpawnSites" />) and is handed to a sector
 ///         (<see cref="AICommandSector.AssignUnitGroup" />), which sends it to a defend point, as the game does with its
 ///         own groups. <see cref="ForceOrder.Defend" /> groups are <see cref="UnitGroupType.Defense" />, which sectors
@@ -195,7 +195,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return [$"force '{_field.Force.Id}' start"];
         return _field.Landings()
             .Concat(_field.Roster.Alive.Where(c => c.CanRespawn).Concat(_field.Roster.Pending.Select(p => p.Copy))
-                .Select(c => $"force respawn '{c.Spawn.Lance}' #{c.Id}"))
+                .Select(c => $"force respawn '{c.Spawn.Squad}' #{c.Id}"))
             .Concat(_field.ArmedReinforcements()).ToList();
     }
 
@@ -314,7 +314,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             Started = true;
             var copies = Roster.Start();
             var groups = copies.Sum(SpawnCopy);
-            _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} lance(s), {groups} group(s); {TargetStatus()}");
+            _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} squad(s), {groups} group(s); {TargetStatus()}");
             CheckStartTargetsOnceLanded();
             StartSchedule(contract);
         }
@@ -328,12 +328,12 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 if (EscapedOf(copy.Id) is var escaped and > 0)
                 {
                     Roster.Withdraw(copy.Id);
-                    _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} left the field, {escaped} unit(s) escaped");
+                    _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} left the field, {escaped} unit(s) escaped");
                     continue;
                 }
 
                 Roster.Destroyed(copy.Id, time);
-                _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} destroyed" +
+                _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} destroyed" +
                              (copy.CanRespawn ? $", respawning in {copy.Spawn.Respawn!.DelaySeconds:0.#}s" : ""));
             }
 
@@ -360,7 +360,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             {
                 Roster.Withdraw(copy.Id);
                 _groups.Remove(copy.Id);
-                Warn($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' could not be spawned ({(site == null ? "no spawn point" : "no group spawned")}); " +
+                Warn($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' could not be spawned ({(site == null ? "no spawn point" : "no group spawned")}); " +
                      "its copies are given up");
                 return 0;
             }
@@ -371,7 +371,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             CopySpawned(spawned, site!);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
-            _logger.Info($"Force '{Force.Id}': spawned lance '{copy.Spawn.Lance}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
+            _logger.Info($"Force '{Force.Id}': spawned squad '{copy.Spawn.Squad}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
                          $"at {site.Name} ({copy.Spawn.Order}): {string.Join(", ", spawned.Select(g => g.name))}");
             return spawned.Count;
         }
@@ -399,7 +399,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         }
 
         public string Summary() =>
-            $"{_plan?.Mode.ToString() ?? "unplanned"}, {(Started ? "started" : "not started")}, {Roster.Alive.Count} lance(s) alive, " +
+            $"{_plan?.Mode.ToString() ?? "unplanned"}, {(Started ? "started" : "not started")}, {Roster.Alive.Count} squad(s) alive, " +
             $"{Roster.Pending.Count} respawn(s) pending, {SpawnedGroups} group(s) spawned, refused {RefusedSpawns} map spawn(s) and {RefusedWaves} wave(s)";
 
         public string Status()
@@ -415,8 +415,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
             };
             lines.Add(TargetStatus());
             lines.AddRange(Roster.Alive.Select(c =>
-                $"  #{c.Id} '{c.Spawn.Lance}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
-            lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Lance}' respawns at {p.At:0}s"));
+                $"  #{c.Id} '{c.Spawn.Squad}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
+            lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Squad}' respawns at {p.At:0}s"));
             lines.AddRange(Landings().Select(l => $"  {l}"));
             lines.AddRange(ConvoyStatus());
             lines.AddRange(ScheduleStatus());

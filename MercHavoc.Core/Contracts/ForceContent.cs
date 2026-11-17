@@ -8,12 +8,12 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="Id">Content id.</param>
 /// <param name="Faction">The faction's content id.</param>
 /// <param name="Groups">The game's unit group asset names.</param>
-public sealed record Lance(string Id, string Faction, IReadOnlyList<string> Groups);
+public sealed record ForceSquad(string Id, string Faction, IReadOnlyList<string> Groups);
 
 /// <summary>A spawn of a force definition.</summary>
-/// <param name="Lance">The lance's id.</param>
+/// <param name="Squad">The squad's id.</param>
 /// <param name="Count">
-///     How many copies of the lance: <see cref="IntRange.Min" /> at difficulty 1 up to <see cref="IntRange.Max" /> at 10.
+///     How many copies of the squad: <see cref="IntRange.Min" /> at difficulty 1 up to <see cref="IntRange.Max" /> at 10.
 /// </param>
 /// <param name="At">Where they enter the map.</param>
 /// <param name="Order">What they do.</param>
@@ -23,7 +23,7 @@ public sealed record Lance(string Id, string Faction, IReadOnlyList<string> Grou
 /// <param name="Tag">The name destroy objectives count its units by (<see cref="ForceSpawn.Tag" />), or null.</param>
 /// <param name="Speed">The factor on its units' speed (<see cref="ForceSpawn.Speed" />).</param>
 public sealed record SpawnDefinition(
-    string Lance,
+    string Squad,
     IntRange Count,
     ForcePlacement At,
     ForceOrder Order,
@@ -43,7 +43,7 @@ public sealed record ReinforcementDefinition(SpawnDefinition Spawn, ForceTrigger
 
 /// <summary>An enemy force contracts can field.</summary>
 /// <param name="Id">Content id.</param>
-/// <param name="Faction">The faction its lances belong to.</param>
+/// <param name="Faction">The faction its squads belong to.</param>
 /// <param name="Ambient">True when the mission's own spawning keeps running alongside the force.</param>
 /// <param name="Start">What spawns when the mission starts.</param>
 /// <param name="Reinforcements">What spawns on mission events.</param>
@@ -72,17 +72,17 @@ public sealed record ForceDefinition(
     internal static string? ObjectiveOf(ForcePlacement at) => at.Kind == ForcePlacementKind.NearObjective ? at.Target : null;
 }
 
-/// <summary>The force content: lances and the forces built from them (<see cref="ForceFile" />).</summary>
-public sealed class ForceContent(IReadOnlyList<Lance> lances, IReadOnlyList<ForceDefinition> forces)
+/// <summary>The force content: squads and the forces built from them (<see cref="ForceFile" />).</summary>
+public sealed class ForceContent(IReadOnlyList<ForceSquad> squads, IReadOnlyList<ForceDefinition> forces)
 {
-    /// <summary>All lances.</summary>
-    public IReadOnlyList<Lance> Lances { get; } = lances;
+    /// <summary>All squads.</summary>
+    public IReadOnlyList<ForceSquad> Squads { get; } = squads;
 
     /// <summary>All forces.</summary>
     public IReadOnlyList<ForceDefinition> Forces { get; } = forces;
 
-    /// <summary>The lance with <paramref name="id" />, or null.</summary>
-    public Lance? Lance(string id) => Lances.FirstOrDefault(l => l.Id == id);
+    /// <summary>The squad with <paramref name="id" />, or null.</summary>
+    public ForceSquad? Squad(string id) => Squads.FirstOrDefault(l => l.Id == id);
 
     /// <summary>The force with <paramref name="id" />, or null.</summary>
     public ForceDefinition? Force(string id) => Forces.FirstOrDefault(f => f.Id == id);
@@ -119,7 +119,7 @@ public sealed class ForceContent(IReadOnlyList<Lance> lances, IReadOnlyList<Forc
         var scaled = spawn.Count.Min + (spawn.Count.Max - spawn.Count.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
         var whole = (int)Math.Floor(scaled);
         var count = whole + (random.Chance(scaled - whole) ? 1 : 0);
-        return new ForceSpawn(spawn.Lance, Lance(spawn.Lance)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag,
+        return new ForceSpawn(spawn.Squad, Squad(spawn.Squad)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag,
             spawn.Speed);
     }
 }

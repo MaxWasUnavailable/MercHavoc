@@ -19,7 +19,7 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     Per-section damage on the outfit's units. In merc mode the player's spawned vehicle and each deployed lancemate
+///     Per-section damage on the outfit's units. In merc mode the player's spawned vehicle and each deployed squadmate
 ///     get weapon sections in the condition their unit came back in from its last mission, and every hit on a section
 ///     records the sections' condition on the unit, so the company saved when the mission is left holds it. Only damaged sections are kept;
 ///     a destroyed section keeps the items it carried for the debrief's loss rolls. The unit's section pass-through traits
@@ -48,7 +48,7 @@ internal static class UnitSections
 
         P_VehicleSpawner.OnPlayerLoadoutSpawned += loadout => _loadout = loadout;
         P_VehicleSpawner.OnPlayerSpawned += OnPlayerSpawned;
-        SquadDeployment.LancemateDeployed += OnLancemateDeployed;
+        SquadDeployment.SquadmateDeployed += OnSquadmateDeployed;
         SectionDamage.SectionDamaged += Record;
     }
 
@@ -88,7 +88,7 @@ internal static class UnitSections
         }
     }
 
-    private static void OnLancemateDeployed(UnitInstance unit, AiVehicle ally)
+    private static void OnSquadmateDeployed(UnitInstance unit, AiVehicle ally)
     {
         try
         {
@@ -97,7 +97,7 @@ internal static class UnitSections
         }
         catch (Exception e)
         {
-            _logger.Error($"Could not attach weapon sections to lancemate {unit}; it takes the game's pooled damage only", e);
+            _logger.Error($"Could not attach weapon sections to squadmate {unit}; it takes the game's pooled damage only", e);
         }
     }
 
@@ -108,7 +108,7 @@ internal static class UnitSections
         if (sectioned == null)
             return;
         Fielded[sectioned] = (company, unit.Id);
-        _logger.Info($"Unit {unit} deployed{(role == VehicleRole.Ally ? " as a lancemate" : "")} with weapon sections: {sectioned.Describe()}");
+        _logger.Info($"Unit {unit} deployed{(role == VehicleRole.Ally ? " as a squadmate" : "")} with weapon sections: {sectioned.Describe()}");
     }
 
     private static void Record(SectionedVehicle vehicle, WeaponSection section)

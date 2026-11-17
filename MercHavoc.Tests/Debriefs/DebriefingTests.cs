@@ -23,7 +23,7 @@ public class DebriefingTests
 
     private static readonly Func<string, string> Names = id => id == Mech ? "Badger" : id;
 
-    // Unit 1 deploys as the main unit, unit 2 as a lancemate; unit 3 stays home.
+    // Unit 1 deploys as the main unit, unit 2 as a squadmate; unit 3 stays home.
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 5000,
         [
             new UnitSpec("Creaker", Mech, 1, [new WeaponFit(0, Gun)], [new ModuleFit(0, 0, Plate)]),
@@ -43,13 +43,13 @@ public class DebriefingTests
         new("c1", "Raid", "militia", "Militia", ending, ending == ContractEnding.Completed ? 9000 : 0, 1, 2, CalendarDate.First,
             ending == ContractEnding.Completed ? 1000 : 0);
 
-    private static MissionOutcome Outcome(bool lancemateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false,
-        double? mainHull = null, double lancemateHealth = 1) =>
-        Outcome([..Enumerable.Repeat<Kill>(new CoreKill(Hound), kills)], share, lancemateDestroyed, mainDestroyed, mainHull, lancemateHealth);
+    private static MissionOutcome Outcome(bool squadmateDestroyed = false, int kills = 0, int share = 50, bool mainDestroyed = false,
+        double? mainHull = null, double squadmateHealth = 1) =>
+        Outcome([..Enumerable.Repeat<Kill>(new CoreKill(Hound), kills)], share, squadmateDestroyed, mainDestroyed, mainHull, squadmateHealth);
 
-    private static MissionOutcome Outcome(IReadOnlyList<Kill> kills, int share = 100, bool lancemateDestroyed = false, bool mainDestroyed = false,
-        double? mainHull = null, double lancemateHealth = 1) =>
-        new(1, mainDestroyed, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : lancemateHealth, 1)], kills, share, mainHull);
+    private static MissionOutcome Outcome(IReadOnlyList<Kill> kills, int share = 100, bool squadmateDestroyed = false, bool mainDestroyed = false,
+        double? mainHull = null, double squadmateHealth = 1) =>
+        new(1, mainDestroyed, [new SquadmateOutcome(2, squadmateDestroyed, squadmateDestroyed ? 0 : squadmateHealth, 1)], kills, share, mainHull);
 
     // An enemy Badger G-2 with a gun on each arm and an armour plate, destroyed with the given sections.
     private static VehicleKill Foe(string name = "Badger G-2", params SectionCondition[] sections) =>
@@ -87,11 +87,11 @@ public class DebriefingTests
     }
 
     [Test]
-    public void Resolve_RecoversATotaledLancemateAsAWreckThatLostItsItems()
+    public void Resolve_RecoversATotaledSquadmateAsAWreckThatLostItsItems()
     {
         var company = Company.Found(Scenario);
 
-        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(lancemateDestroyed: true), Rules(recovery: 1, itemSurvival: 0),
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(squadmateDestroyed: true), Rules(recovery: 1, itemSurvival: 0),
             Names);
 
         company.Unit(2).Should().BeEquivalentTo(new { Wrecked = true, Condition = 0.1, Loadout = UnitLoadout.Empty });
@@ -104,7 +104,7 @@ public class DebriefingTests
     {
         var company = Company.Found(Scenario);
 
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: 0.42f, lancemateHealth: 0.7), Rules(), Names);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: 0.42f, squadmateHealth: 0.7), Rules(), Names);
 
         company.Units.Select(unit => unit.Condition).Should().Equal(0.42, 0.7, 1);
     }
@@ -282,12 +282,12 @@ public class DebriefingTests
 
     [TestCase(ContractEnding.Completed, false)]
     [TestCase(ContractEnding.UnitLost, true)]
-    public void Preview_GivesTheUnitFatesTheResolveThenApplies_WithoutChangingTheCompany(ContractEnding ending, bool lancemateDestroyed)
+    public void Preview_GivesTheUnitFatesTheResolveThenApplies_WithoutChangingTheCompany(ContractEnding ending, bool squadmateDestroyed)
     {
         var company = Company.Found(Scenario);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun], [0])]);
         var rules = Rules(recovery: 0.5, itemSurvival: 0.5, sectionItemSurvival: 0.5);
-        var outcome = Outcome(lancemateDestroyed, kills: 2, mainHull: 0.4);
+        var outcome = Outcome(squadmateDestroyed, kills: 2, mainHull: 0.4);
         var before = JsonConvert.SerializeObject(CompanyDocument.From(company));
 
         var fates = Debriefing.Preview(company, Record(ending), outcome, rules.Losses);

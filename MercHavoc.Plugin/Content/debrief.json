@@ -1,5 +1,5 @@
 // Debrief rules: losses, salvage and loot tables. Placeholder values, to be tuned in playtesting.
-// losses: a unit totaled in a mission (the main unit when the mission ended with it lost, a destroyed lancemate) is
+// losses: a unit totaled in a mission (the main unit when the mission ended with it lost, a destroyed squadmate) is
 // recovered as a wreck with "recoveryChance" ("completed" or "failed" contract), left at "wreckCondition", else lost.
 // Each item fitted to a totaled unit survives with "itemSurvival": a wreck keeps it fitted, a lost unit's goes to stock.
 // Each item on a weapon section destroyed in the mission survives with "sectionItemSurvival", even on a unit that came

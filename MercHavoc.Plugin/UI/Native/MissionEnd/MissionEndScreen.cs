@@ -24,7 +24,7 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 ///     the book would settle (<see cref="ContractBook.Preview" />) and the units' fates the debrief would resolve
 ///     (<see cref="Debriefing.Preview" />), by the same rules. The banner names the contract's outcome, the replay button
 ///     is hidden so "Return to Base" is the one way out, and the HUD over the screen (the game's mission HUD, the paper
-///     doll, and the squad panel, which hides once the lancemates stand down) is hidden. Without a contract running the
+///     doll, and the squad panel, which hides once the squadmates stand down) is hidden. Without a contract running the
 ///     screen stays the game's.
 /// </summary>
 /// <remarks>
@@ -105,7 +105,7 @@ internal static class MissionEndScreen
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         if (OutfitDebrief.Rules is not { } rules)
             return [];
-        var deployed = run.Outcome.Lancemates.Select(l => l.UnitId).Append(run.Outcome.MainUnitId ?? -1).ToHashSet();
+        var deployed = run.Outcome.Squadmates.Select(l => l.UnitId).Append(run.Outcome.MainUnitId ?? -1).ToHashSet();
         return Debriefing.Preview(company, record, run.Outcome, rules.Losses).Where(f => deployed.Contains(f.UnitId)).ToList();
     }
 

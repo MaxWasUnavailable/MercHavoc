@@ -31,18 +31,18 @@ public class SquadTests
         var company = Outfit();
         var squad = new Squad();
 
-        squad.Add(company, 3).Should().Be(LancemateRefusal.None);
-        squad.Add(company, 2).Should().Be(LancemateRefusal.None);
+        squad.Add(company, 3).Should().Be(SquadmateRefusal.None);
+        squad.Add(company, 2).Should().Be(SquadmateRefusal.None);
 
-        squad.Lancemates.Should().Equal(3, 2);
+        squad.Squadmates.Should().Equal(3, 2);
         squad.Deployable(company).Select(unit => unit.Id).Should().Equal(3, 2);
     }
 
-    [TestCase(1, LancemateRefusal.SelectedUnit)]
-    [TestCase(9, LancemateRefusal.NoSuchUnit)]
-    [TestCase(4, LancemateRefusal.InWork)]
-    [TestCase(5, LancemateRefusal.Wrecked)]
-    public void Add_AUnitThatCantDeploy_IsRefused(int unitId, LancemateRefusal refusal)
+    [TestCase(1, SquadmateRefusal.SelectedUnit)]
+    [TestCase(9, SquadmateRefusal.NoSuchUnit)]
+    [TestCase(4, SquadmateRefusal.InWork)]
+    [TestCase(5, SquadmateRefusal.Wrecked)]
+    public void Add_AUnitThatCantDeploy_IsRefused(int unitId, SquadmateRefusal refusal)
     {
         var company = Outfit();
         PutInWork(company, 4);
@@ -51,7 +51,7 @@ public class SquadTests
 
         squad.Add(company, unitId).Should().Be(refusal);
 
-        squad.Lancemates.Should().BeEmpty();
+        squad.Squadmates.Should().BeEmpty();
     }
 
     [Test]
@@ -62,10 +62,10 @@ public class SquadTests
         foreach (var unitId in new[] { 2, 3, 4 })
             squad.Add(company, unitId);
 
-        squad.Add(company, 5).Should().Be(LancemateRefusal.SquadFull);
-        squad.Add(company, 2).Should().Be(LancemateRefusal.AlreadyInSquad);
+        squad.Add(company, 5).Should().Be(SquadmateRefusal.SquadFull);
+        squad.Add(company, 2).Should().Be(SquadmateRefusal.AlreadyInSquad);
 
-        squad.Lancemates.Should().Equal(2, 3, 4);
+        squad.Squadmates.Should().Equal(2, 3, 4);
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class SquadTests
         company.SelectUnit(4);
 
         squad.Deployable(company).Select(unit => unit.Id).Should().Equal(2);
-        squad.Lancemates.Should().Equal(2, 3, 4);
+        squad.Squadmates.Should().Equal(2, 3, 4);
     }
 
     [Test]
@@ -91,31 +91,32 @@ public class SquadTests
 
         squad.Prune(company).Should().Equal(9);
 
-        squad.Lancemates.Should().Equal(2, 3);
+        squad.Squadmates.Should().Equal(2, 3);
     }
 
     [Test]
-    public void Document_RoundTripsTheLancemates()
+    public void Document_RoundTripsTheSquadmates()
     {
         var json = JsonConvert.SerializeObject(SquadDocument.From(new Squad([3, 2])));
         var read = SquadDocument.Read(json);
 
         read.Failure.Should().Be(SquadReadFailure.None);
-        read.Squad!.Lancemates.Should().Equal(3, 2);
+        read.Squad!.Squadmates.Should().Equal(3, 2);
     }
 
     [Test]
     public void Document_ReportsMissingUnsupportedAndMalformedDocuments()
     {
         SquadDocument.Read(null).Failure.Should().Be(SquadReadFailure.Missing);
-        SquadDocument.Read("""{ "SchemaVersion": 99, "Lancemates": [] }""").Failure.Should().Be(SquadReadFailure.UnsupportedVersion);
+        SquadDocument.Read("""{ "SchemaVersion": 99, "Squadmates": [] }""").Failure.Should().Be(SquadReadFailure.UnsupportedVersion);
+        SquadDocument.Read("""{ "SchemaVersion": 1, "Squadmates": [] }""").Failure.Should().Be(SquadReadFailure.UnsupportedVersion);
         SquadDocument.Read("[]").Failure.Should().Be(SquadReadFailure.Malformed);
     }
 
     [Test]
     public void Report_ListsTheLosses()
     {
-        var report = new SquadReport([new LancemateOutcome(2, false, 0.5, 1), new LancemateOutcome(3, true, 0, 0)]);
+        var report = new SquadReport([new SquadmateOutcome(2, false, 0.5, 1), new SquadmateOutcome(3, true, 0, 0)]);
 
         report.Losses.Should().Equal(3);
     }

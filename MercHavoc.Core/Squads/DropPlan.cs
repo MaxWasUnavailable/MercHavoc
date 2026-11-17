@@ -4,7 +4,7 @@ namespace MercHavoc.Core.Squads;
 
 /// <summary>
 ///     When each unit of a squad entering a mission by drop pod is called down and out of its pod. Units are placed in
-///     order: the main unit first (place 0), then the lancemates, each one <see cref="Stagger" /> after the one before.
+///     order: the main unit first (place 0), then the squadmates, each one <see cref="Stagger" /> after the one before.
 ///     A unit is out once its pod has fallen and opened.
 /// </summary>
 /// <param name="FallSeconds">From the call until the pod lands.</param>

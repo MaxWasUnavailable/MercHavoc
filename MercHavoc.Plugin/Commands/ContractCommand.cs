@@ -213,7 +213,7 @@ internal static class ContractCommand
     {
         if (force == null)
             return "none (map's own spawning)";
-        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x {s.Lance} [{string.Join(", ", s.Groups)}]"));
+        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x {s.Squad} [{string.Join(", ", s.Groups)}]"));
         var kind = force.Origin is { } o
             ? $"'{o.Kind}' ({o.Recipe}): {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}"
             : $"'{force.Id}' (hand-written)";

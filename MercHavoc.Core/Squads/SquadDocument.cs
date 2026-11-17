@@ -35,16 +35,16 @@ public sealed class SquadDocument
     public const string FileName = "Squad.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-    /// <summary>The ids of the units chosen as lancemates, in the order they joined.</summary>
-    public List<int> Lancemates { get; set; } = [];
+    /// <summary>The ids of the units chosen as squadmates, in the order they joined.</summary>
+    public List<int> Squadmates { get; set; } = [];
 
     /// <summary>The document that stores <paramref name="squad" />.</summary>
-    public static SquadDocument From(Squad squad) => new() { Lancemates = squad.Lancemates.ToList() };
+    public static SquadDocument From(Squad squad) => new() { Squadmates = squad.Squadmates.ToList() };
 
     /// <summary>Reads a squad from the JSON of a squad document; null JSON means missing.</summary>
     public static SquadRead Read(string? json)
@@ -62,7 +62,7 @@ public sealed class SquadDocument
                 return new SquadRead(null, SquadReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
 
-            return new SquadRead(new Squad(document.ToObject<SquadDocument>()!.Lancemates), SquadReadFailure.None, "");
+            return new SquadRead(new Squad(document.ToObject<SquadDocument>()!.Squadmates), SquadReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)
         {

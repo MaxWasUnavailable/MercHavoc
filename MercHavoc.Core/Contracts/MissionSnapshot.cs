@@ -58,9 +58,9 @@ public sealed record MissionSnapshot
     /// <summary>The player's unit's health in percent of full; null without the unit.</summary>
     public double? HealthPercent { get; init; }
 
-    /// <summary>The lancemates lost so far.</summary>
-    public int LancematesLost { get; init; }
+    /// <summary>The squadmates lost so far.</summary>
+    public int SquadmatesLost { get; init; }
 
-    /// <summary>The lancemates still in the fight.</summary>
-    public int LancematesAlive { get; init; }
+    /// <summary>The squadmates still in the fight.</summary>
+    public int SquadmatesAlive { get; init; }
 }

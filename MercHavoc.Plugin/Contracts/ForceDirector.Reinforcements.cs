@@ -25,7 +25,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         <see cref="MissionHandler._exitObject" /> is active (also while a group's temporary extraction runs), the
 ///         player's unit (<see cref="PlayerUnit" />) and its <see cref="HealthHandler" />, every living enemy
 ///         unit (<see cref="EnemyUnits" />), the force's units (escaped convoy units not counted as destroyed) and the
-///         deployed lancemates. Triggers on
+///         deployed squadmates. Triggers on
 ///         an objective group the contract doesn't have are dropped with a warning. Each reinforcement due fields its
 ///         copies like <see cref="Spawn" /> and shows its notice (<see cref="HudNotices" />).
 ///     </para>
@@ -75,7 +75,7 @@ internal sealed partial class ForceDirector
             _schedule == null
                 ? []
                 : _schedule.Pending.Select(p => p.Reinforcement).Concat(_schedule.Waiting)
-                    .Select(r => $"force reinforcement '{r.Spawn.Lance}' ({Describe(r.When)})");
+                    .Select(r => $"force reinforcement '{r.Spawn.Squad}' ({Describe(r.When)})");
 
         private void StartSchedule(Contract contract)
         {
@@ -84,7 +84,7 @@ internal sealed partial class ForceDirector
             var groups = handler == null || handler._missionData == null ? 0 : handler._missionData.ObjectiveGroups?.Count ?? 0;
             _schedule = new ForceSchedule(Force.Reinforcements, groups);
             foreach (var dropped in _schedule.Dropped)
-                _logger.Warn($"Force '{Force.Id}': reinforcement '{dropped.Spawn.Lance}' waits for {Describe(dropped.When)}, " +
+                _logger.Warn($"Force '{Force.Id}': reinforcement '{dropped.Spawn.Squad}' waits for {Describe(dropped.When)}, " +
                              $"but the contract has {groups} objective group(s); it never spawns");
         }
 
@@ -114,12 +114,12 @@ internal sealed partial class ForceDirector
                 return;
             var tick = _schedule.Tick(Snapshot());
             foreach (var fired in tick.Fired)
-                _logger.Info($"Force '{Force.Id}': reinforcement '{fired.Spawn.Lance}' fired on {Describe(fired.When)}" +
+                _logger.Info($"Force '{Force.Id}': reinforcement '{fired.Spawn.Squad}' fired on {Describe(fired.When)}" +
                              (fired.DelaySeconds > 0 ? $", spawning in {fired.DelaySeconds:0.#}s" : ""));
             foreach (var due in tick.Due)
             {
                 var groups = Roster.Field(due.Spawn).Sum(SpawnCopy);
-                _logger.Info($"Force '{Force.Id}': reinforcement '{due.Spawn.Lance}' fielded {groups} group(s)");
+                _logger.Info($"Force '{Force.Id}': reinforcement '{due.Spawn.Squad}' fielded {groups} group(s)");
                 if (groups > 0 && due.Notice != null)
                     HudNotices.Show(due.Notice);
             }
@@ -133,7 +133,7 @@ internal sealed partial class ForceDirector
             var open = exit != null && exit.activeInHierarchy;
             var bridge = Object.FindAnyObjectByType<PlayerHealthHandler>();
             var health = bridge == null ? null : bridge.GetComponent<HealthHandler>();
-            var lancemates = SquadDeployment.Deployed.Select(d => d.Ally).ToList();
+            var squadmates = SquadDeployment.Deployed.Select(d => d.Ally).ToList();
             return new MissionSnapshot
             {
                 Time = Time.timeSinceLevelLoad,
@@ -145,8 +145,8 @@ internal sealed partial class ForceDirector
                 ForceFielded = _fieldedUnits,
                 ForceDestroyed = _fieldedUnits - Units().Count - _escaped,
                 HealthPercent = health == null || health._maxHealth <= 0 ? null : health._currentHealth * 100.0 / health._maxHealth,
-                LancematesLost = lancemates.Count(a => a.IsDestroyed),
-                LancematesAlive = lancemates.Count(a => !a.IsDestroyed && !a.IsStoodDown)
+                SquadmatesLost = squadmates.Count(a => a.IsDestroyed),
+                SquadmatesAlive = squadmates.Count(a => !a.IsDestroyed && !a.IsStoodDown)
             };
         }
 
@@ -221,16 +221,16 @@ internal sealed partial class ForceDirector
                 : player is not { } position ? "open"
                 : $"open at {(Vector2)exit.transform.position - position:0} from the player's unit";
             var lines = new List<string> { $"Reinforcements: armed {_schedule.Armed}, force units fielded {_fieldedUnits}, extraction {extraction}" };
-            lines.AddRange(_schedule.Pending.Select(p => $"  reinforcement '{p.Reinforcement.Spawn.Lance}' spawns at {p.At:0}s"));
-            lines.AddRange(_schedule.Waiting.Select(r => $"  reinforcement '{r.Spawn.Lance}' waits for {Describe(r.When)}"));
+            lines.AddRange(_schedule.Pending.Select(p => $"  reinforcement '{p.Reinforcement.Spawn.Squad}' spawns at {p.At:0}s"));
+            lines.AddRange(_schedule.Waiting.Select(r => $"  reinforcement '{r.Spawn.Squad}' waits for {Describe(r.When)}"));
             if (player is { } unit)
                 lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>
-                    $"  #{c.Id} '{c.Spawn.Lance}' hunting: {Distance(c.Id, unit):0} from the player's unit"));
+                    $"  #{c.Id} '{c.Spawn.Squad}' hunting: {Distance(c.Id, unit):0} from the player's unit"));
             var sites = ProtectTarget.StandingSites().ToList();
             lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault && _groups.ContainsKey(c.Id)).Select(c =>
                 sites.Count > 0
-                    ? $"  #{c.Id} '{c.Spawn.Lance}' assaulting: {sites.Min(s => Distance(c.Id, s)):0} from the nearest protect site"
-                    : $"  #{c.Id} '{c.Spawn.Lance}' assaulting: no protect site standing; hunting"));
+                    ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: {sites.Min(s => Distance(c.Id, s)):0} from the nearest protect site"
+                    : $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; hunting"));
             return lines;
         }
 
@@ -244,7 +244,7 @@ internal sealed partial class ForceDirector
         private static string Describe(ForceTrigger when) =>
             when.Kind switch
             {
-                ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.LancemateLost => when.Kind.ToString(),
+                ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost => when.Kind.ToString(),
                 ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed => $"{when.Kind} {when.Objective}",
                 _ => $"{when.Kind} {when.Value:0.#}"
             };

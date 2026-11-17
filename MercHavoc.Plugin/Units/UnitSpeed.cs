@@ -21,7 +21,7 @@ namespace MercHavoc.Plugin.Units;
 ///     times its linear damping (<c>CalculateMaxSpeed</c> of <c>P_WalkerMoveController</c>, <c>P_TankMoveController</c>
 ///     and <c>P_WheeledMoveController</c>, which derive <c>_maxSpeed</c> from it for steering, limbs and sound), so a
 ///     speed trait scales the engine force (<c>_engineForce</c>, <c>_acceleration</c>) of the spawned player's unit and of
-///     each deployed lancemate. Both are scaled as they spawn, before the controller's <c>Start</c> derives its
+///     each deployed squadmate. Both are scaled as they spawn, before the controller's <c>Start</c> derives its
 ///     <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit as spawned: its traits, pooled health,
 ///     engine force, vehicle and mount modifiers and each weapon mount's reload speed.
 /// </summary>
@@ -54,7 +54,7 @@ internal static class UnitSpeed
 
         P_VehicleSpawner.OnPlayerLoadoutSpawned += loadout => _loadout = loadout;
         P_VehicleSpawner.OnPlayerSpawned += OnPlayerSpawned;
-        SquadDeployment.LancemateDeployed += OnLancemateDeployed;
+        SquadDeployment.SquadmateDeployed += OnSquadmateDeployed;
         DebugState.Register("traits", Describe);
     }
 
@@ -80,7 +80,7 @@ internal static class UnitSpeed
         }
     }
 
-    private static void OnLancemateDeployed(UnitInstance unit, AiVehicle ally)
+    private static void OnSquadmateDeployed(UnitInstance unit, AiVehicle ally)
     {
         try
         {
@@ -88,7 +88,7 @@ internal static class UnitSpeed
         }
         catch (Exception e)
         {
-            _logger.Error($"Could not apply the speed traits of lancemate {unit}; it moves at its chassis's speed", e);
+            _logger.Error($"Could not apply the speed traits of squadmate {unit}; it moves at its chassis's speed", e);
         }
     }
 

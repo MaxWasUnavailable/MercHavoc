@@ -53,13 +53,13 @@ public class ForceGeneratorTests
     {
         var forces = Garrisons("industrial").ToList();
 
-        System.Func<ContractForce, bool> Heavy = force => force.Reinforcements.Any(r => r.Spawn.Lance == "heavy");
-        System.Func<ContractForce, bool> Boss = force => force.Reinforcements.Any(r => r.Spawn.Lance == "boss");
+        System.Func<ContractForce, bool> Heavy = force => force.Reinforcements.Any(r => r.Spawn.Squad == "heavy");
+        System.Func<ContractForce, bool> Boss = force => force.Reinforcements.Any(r => r.Spawn.Squad == "boss");
         forces.Where(f => f.Difficulty < 4).Should().NotContain(f => Heavy(f.Force!));
         forces.Where(f => f.Difficulty >= 4).Select(f => Heavy(f.Force!)).Distinct().Should().BeEquivalentTo([true, false]);
-        forces.SelectMany(f => f.Force!.Reinforcements).Where(r => r.Spawn.Lance == "heavy").Should().OnlyContain(r => r.Spawn.Count == 1);
-        forces.Where(f => f.Force!.Reinforcements.Any(r => r.Spawn.Lance == "boss")).Select(f => f.Difficulty).Distinct().Should().BeEquivalentTo([8, 9, 10]);
-        forces.Where(f => Boss(f.Force!)).Should().OnlyContain(f => f.Force!.Reinforcements.Single(r => r.Spawn.Lance == "boss").Spawn.Count == 1);
+        forces.SelectMany(f => f.Force!.Reinforcements).Where(r => r.Spawn.Squad == "heavy").Should().OnlyContain(r => r.Spawn.Count == 1);
+        forces.Where(f => f.Force!.Reinforcements.Any(r => r.Spawn.Squad == "boss")).Select(f => f.Difficulty).Distinct().Should().BeEquivalentTo([8, 9, 10]);
+        forces.Where(f => Boss(f.Force!)).Should().OnlyContain(f => f.Force!.Reinforcements.Single(r => r.Spawn.Squad == "boss").Spawn.Count == 1);
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class ForceGeneratorTests
 
         force.Start.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Lance = "duel-pair", Groups = new[] { "Industrial_Attack_Slagger", "Industrial_Defense_Bastion", "Industrial_Defense_Lifter" }, Count = 1,
+            Squad = "duel-pair", Groups = new[] { "Industrial_Attack_Slagger", "Industrial_Defense_Bastion", "Industrial_Defense_Lifter" }, Count = 1,
             Order = ForceOrder.Hunt
         });
         Generator.Generate(duel, Faction("industrial"), 4, new SeededRandom(1)).Should().BeNull();

@@ -107,9 +107,9 @@ internal static class MissionDebrief
         _ => "Not done"
     };
 
-    // The hull left of the main unit or a lancemate, as a fraction of full, if known.
+    // The hull left of the main unit or a squadmate, as a fraction of full, if known.
     private static double? Hull(MissionOutcome outcome, int unitId) =>
-        unitId == outcome.MainUnitId ? outcome.MainUnitHull : outcome.Lancemates.FirstOrDefault(l => l.UnitId == unitId)?.Health;
+        unitId == outcome.MainUnitId ? outcome.MainUnitHull : outcome.Squadmates.FirstOrDefault(l => l.UnitId == unitId)?.Health;
 
     private static string Section(SectionCondition section) =>
         $"{SectionNames.Display(section.Section)} {(section.Destroyed ? "destroyed" : Percentages.Whole(section.Structure))}";

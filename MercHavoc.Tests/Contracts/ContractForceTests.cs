@@ -25,7 +25,7 @@ public class ContractForceTests
     {
         var force = ForceFixtures.Force() with
         {
-            Reinforcements = [new ForceReinforcement(ForceFixtures.Spawn(new ForceRespawn(null, 0)), new ForceTrigger(ForceTriggerKind.LancemateLost), 2, 0)]
+            Reinforcements = [new ForceReinforcement(ForceFixtures.Spawn(new ForceRespawn(null, 0)), new ForceTrigger(ForceTriggerKind.SquadmateLost), 2, 0)]
         };
 
         force.IsFinite.Should().BeFalse();

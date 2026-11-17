@@ -239,26 +239,26 @@ public class ForceScheduleTests
     }
 
     [Test]
-    public void LancemateLost_FiresPerLoss_AndIsNotArmedWithoutLancematesLeft()
+    public void SquadmateLost_FiresPerLoss_AndIsNotArmedWithoutSquadmatesLeft()
     {
-        var schedule = Schedule(When(ForceTriggerKind.LancemateLost), times: null);
+        var schedule = Schedule(When(ForceTriggerKind.SquadmateLost), times: null);
 
-        schedule.Tick(At(1) with { LancematesAlive = 2, Enemies = 3 }).Due.Should().BeEmpty();
-        schedule.Tick(At(2) with { LancematesAlive = 1, LancematesLost = 1, Enemies = 3 }).Due.Should().ContainSingle();
+        schedule.Tick(At(1) with { SquadmatesAlive = 2, Enemies = 3 }).Due.Should().BeEmpty();
+        schedule.Tick(At(2) with { SquadmatesAlive = 1, SquadmatesLost = 1, Enemies = 3 }).Due.Should().ContainSingle();
         schedule.Armed.Should().BeTrue();
-        schedule.Tick(At(3) with { LancematesLost = 2, Enemies = 3 }).Due.Should().ContainSingle();
+        schedule.Tick(At(3) with { SquadmatesLost = 2, Enemies = 3 }).Due.Should().ContainSingle();
         schedule.Armed.Should().BeFalse();
     }
 
     [Test]
-    public void LancemateLost_FiresForEachLossInATick_AndIsNotArmedWithoutEnemies()
+    public void SquadmateLost_FiresForEachLossInATick_AndIsNotArmedWithoutEnemies()
     {
-        var schedule = Schedule(When(ForceTriggerKind.LancemateLost), times: null);
+        var schedule = Schedule(When(ForceTriggerKind.SquadmateLost), times: null);
 
-        schedule.Tick(At(1) with { LancematesAlive = 3, Enemies = 2 });
-        schedule.Tick(At(2) with { LancematesAlive = 1, LancematesLost = 2, Enemies = 2 }).Due.Should().HaveCount(2);
-        schedule.Tick(At(3) with { LancematesAlive = 1, LancematesLost = 2 });
-        schedule.Armed.Should().BeFalse("no enemy is left to destroy the last lancemate");
+        schedule.Tick(At(1) with { SquadmatesAlive = 3, Enemies = 2 });
+        schedule.Tick(At(2) with { SquadmatesAlive = 1, SquadmatesLost = 2, Enemies = 2 }).Due.Should().HaveCount(2);
+        schedule.Tick(At(3) with { SquadmatesAlive = 1, SquadmatesLost = 2 });
+        schedule.Armed.Should().BeFalse("no enemy is left to destroy the last squadmate");
     }
 
     [Test]

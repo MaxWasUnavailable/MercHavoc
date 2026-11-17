@@ -13,7 +13,7 @@ namespace MercHavoc.Core.Debriefs;
 /// </summary>
 /// <remarks>
 ///     A totaled unit (the main unit when it was destroyed in the mission, whatever the ending, or when the mission
-///     ended with it lost; a destroyed lancemate) is recovered as a wreck by the loss rules' chance, else lost; either
+///     ended with it lost; a destroyed squadmate) is recovered as a wreck by the loss rules' chance, else lost; either
 ///     way each of its fitted items rolls for survival. A recovered wreck keeps the surviving items fitted; a lost unit's
 ///     surviving items go to stock. Every other unit rolls each item recorded on its destroyed sections and drops the
 ///     ones that fail from their mounts; the sections stay destroyed until repaired. A unit's locked items never roll: a
@@ -116,7 +116,7 @@ public static class Debriefing
         var deployed = new List<(int UnitId, bool Totaled, double? Hull)>();
         if (outcome.MainUnitId is { } main)
             deployed.Add((main, outcome.MainUnitDestroyed || record.Ending == ContractEnding.UnitLost, outcome.MainUnitHull));
-        deployed.AddRange(outcome.Lancemates.Select(l => (l.UnitId, l.Destroyed, (double?)l.Health)));
+        deployed.AddRange(outcome.Squadmates.Select(l => (l.UnitId, l.Destroyed, (double?)l.Health)));
 
         var rolls = new List<UnitRoll>();
         foreach (var (unitId, totaled, hull) in deployed)

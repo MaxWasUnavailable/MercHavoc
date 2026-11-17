@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.3.1",
+      "date": "unreleased",
+      "highlights": [
+        "The units that fight beside you are your squadmates, and together with your main unit they make up your squad, in the menus, on the HUD and in the reports. Squads and contract boards saved by 0.3.0 can't be loaded; found a new outfit."
+      ],
+      "general": []
+    },
+    {
       "version": "0.3.0",
       "date": "2026-11-17",
       "highlights": [

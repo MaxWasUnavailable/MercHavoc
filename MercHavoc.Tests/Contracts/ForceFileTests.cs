@@ -7,13 +7,13 @@ namespace MercHavoc.Tests.Contracts;
 public class ForceFileTests
 {
     [Test]
-    public void Parse_ReadsLancesAndForces()
+    public void Parse_ReadsSquadsAndForces()
     {
         var file = ForceFixtures.Parse();
 
         file.Errors.Should().BeEmpty();
         var content = file.Content!;
-        content.Lance("industrial-crew")!.Groups.Should().Equal("Industrial_Defense_Lifter", "Industrial_Defense_Rivet");
+        content.Squad("industrial-crew")!.Groups.Should().Equal("Industrial_Defense_Lifter", "Industrial_Defense_Rivet");
         var garrison = content.Force("haven-garrison")!;
         garrison.Should().BeEquivalentTo(new { Faction = "haven", Ambient = false });
         garrison.Start.Should().ContainSingle().Which.Should().BeEquivalentTo(new SpawnDefinition(
@@ -28,12 +28,12 @@ public class ForceFileTests
         content.Force("industrial-patrol")!.Ambient.Should().BeTrue();
     }
 
-    [TestCase("\"lance\": \"haven-heavy\"", "\"lance\": \"haven-boss\"", "force 'haven-garrison': unknown lance 'haven-boss'")]
+    [TestCase("\"squad\": \"haven-heavy\"", "\"squad\": \"haven-boss\"", "force 'haven-garrison': unknown squad 'haven-boss'")]
     [TestCase("\"faction\": \"haven\", \"groups\": [\"Haven_Defense_Constable\"]", "\"faction\": \"pirates\", \"groups\": [\"Haven_Defense_Constable\"]",
-        "lance 'haven-patrol': unknown faction 'pirates'")]
-    [TestCase("\"lance\": \"haven-heavy\"", "\"lance\": \"industrial-crew\"", "force 'haven-garrison': mixes the factions")]
-    [TestCase("\"groups\": [\"Haven_Reinforcement_Peacekeeper\"]", "\"groups\": []", "lance 'haven-heavy': needs unit group names")]
-    [TestCase("{ \"id\": \"haven-heavy\"", "{ \"id\": \"haven-patrol\"", "lance id 'haven-patrol' is used twice")]
+        "squad 'haven-patrol': unknown faction 'pirates'")]
+    [TestCase("\"squad\": \"haven-heavy\"", "\"squad\": \"industrial-crew\"", "force 'haven-garrison': mixes the factions")]
+    [TestCase("\"groups\": [\"Haven_Reinforcement_Peacekeeper\"]", "\"groups\": []", "squad 'haven-heavy': needs unit group names")]
+    [TestCase("{ \"id\": \"haven-heavy\"", "{ \"id\": \"haven-patrol\"", "squad id 'haven-patrol' is used twice")]
     [TestCase("\"id\": \"industrial-patrol\"", "\"id\": \"industrial-waves\"", "force id 'industrial-waves' is used twice")]
     public void Parse_ReportsBrokenReferencesInTheFile(string from, string to, string error)
     {

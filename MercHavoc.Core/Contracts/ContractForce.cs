@@ -108,9 +108,9 @@ public enum ForceEntry
 public sealed record ForceRespawn(int? Times, double DelaySeconds);
 
 /// <summary>Groups a contract's force spawns together.</summary>
-/// <param name="Lance">The lance's content id.</param>
-/// <param name="Groups">The game's unit group asset names of one copy of the lance.</param>
-/// <param name="Count">How many copies of the lance to spawn.</param>
+/// <param name="Squad">The squad's content id.</param>
+/// <param name="Groups">The game's unit group asset names of one copy of the squad.</param>
+/// <param name="Count">How many copies of the squad to spawn.</param>
 /// <param name="At">Where they enter the map.</param>
 /// <param name="Order">What they do.</param>
 /// <param name="Respawn">Spawning them again once destroyed, or null for never.</param>
@@ -125,7 +125,7 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 /// </param>
 /// <param name="Speed">The factor on its units' speed, for <see cref="ForceOrder.Convoy" /> and <see cref="ForceOrder.Escort" />.</param>
 public sealed record ForceSpawn(
-    string Lance,
+    string Squad,
     IReadOnlyList<string> Groups,
     int Count,
     ForcePlacement At,
@@ -173,12 +173,12 @@ public sealed record ForceOrigin(string Recipe, string Kind, int StartSquads, in
 
 /// <summary>
 ///     The enemy force of a contract, resolved when the contract was generated: from a hand-written force in the force
-///     content (<see cref="ForceContent" />), lances by group names and counts by difficulty, or generated from a force
+///     content (<see cref="ForceContent" />), squads by group names and counts by difficulty, or generated from a force
 ///     recipe and the target's catalogue (<see cref="Forces.ForceGenerator" />). It is kept with the contract, so content
 ///     edits don't change it.
 /// </summary>
 /// <param name="Id">The hand-written force's or the recipe's content id.</param>
-/// <param name="Faction">The faction its lances belong to.</param>
+/// <param name="Faction">The faction its squads belong to.</param>
 /// <param name="Ambient">True when the mission's own spawning keeps running alongside the force.</param>
 /// <param name="Start">What spawns when the mission starts.</param>
 /// <param name="Reinforcements">What spawns on mission events.</param>
@@ -195,7 +195,7 @@ public sealed record ContractForce(
     ///     True when the force fields a finite number of enemies: it isn't ambient, nothing respawns without end and every
     ///     reinforcement fires a bounded number of times. It is conservative: a <c>"forever"</c> trigger counts as endless
     ///     even where the mission bounds it, as with <see cref="ForceTriggerKind.ObjectiveCompleted" /> on any or required
-    ///     objectives, or <see cref="ForceTriggerKind.LancemateLost" />; such content states a <c>times</c> to stay finite.
+    ///     objectives, or <see cref="ForceTriggerKind.SquadmateLost" />; such content states a <c>times</c> to stay finite.
     /// </summary>
     [JsonIgnore]
     public bool IsFinite => !Ambient && !Start.Any(s => s.RespawnsEndlessly) && !Reinforcements.Any(r => r.IsEndless);

@@ -3,7 +3,7 @@
 **Size:** L · **Phase:** P2 · **Plugin:** MercHavoc (game mode)
 
 ## Goal
-Contract enemies are generated per contract from faction catalogues instead of written per template (D40). Factions are data, one file per faction, employers and targets alike: a faction's relations decide whom it hires the outfit against, and its catalogue lists its units with a tier, roles and a threat cost; faction-neutral squad patterns are filled from it; a force recipe per mission type says which patterns spawn, where, when and with which orders; the contract's difficulty sets the threat budget, the tier ceiling and the tier mix. Hand-written forces ([05](05-contracts.md), `forces.json`) still win where a template names one. Factions beyond HIVE field player-catalogue units as variants ([13](13-pilotable-enemy-chassis.md), [10](10-lance-ai-and-pilots.md)). Modded units are used only where content opts in.
+Contract enemies are generated per contract from faction catalogues instead of written per template (D40). Factions are data, one file per faction, employers and targets alike: a faction's relations decide whom it hires the outfit against, and its catalogue lists its units with a tier, roles and a threat cost; faction-neutral squad patterns are filled from it; a force recipe per mission type says which patterns spawn, where, when and with which orders; the contract's difficulty sets the threat budget, the tier ceiling and the tier mix. Hand-written forces ([05](05-contracts.md), `forces.json`) still win where a template names one. Factions beyond HIVE field player-catalogue units as variants ([13](13-pilotable-enemy-chassis.md), [10](10-squad-ai-and-pilots.md)). Modded units are used only where content opts in.
 
 ## Game facts
 
@@ -209,7 +209,7 @@ Human factions field variants: a catalogue entry names a variant, whose availabi
 
 ## Hooks
 - Generation: `ForceGenerator` and `ContractGenerator` (Core), with the factions (`FactionFile`) and recipes (`ForceRecipeFile`) parsed and checked like `ForceFile`; the faction-offer rule (`ContractGenerator.Withheld`) where the generator picks a template's targets. The game mode loads them in `ContractRules`.
-- Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap (planned) holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-lance-ai-and-pilots.md)).
+- Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap (planned) holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-squad-ai-and-pilots.md)).
 - Catalogue group names are checked in a mission scene, where all groups are loaded (`force check` lists each faction catalogue's missing groups).
 - Modded items: `OutfitMarket.Bases`, `GameContent.Catalog` / `GameItems` (`IsModded`, membership of `ItemsData.Items`), `VariantBook.Checked`, `StartingScenario` checks, `debrief.json` loot entries.
 

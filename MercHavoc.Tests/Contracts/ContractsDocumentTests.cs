@@ -71,39 +71,16 @@ public class ContractsDocumentTests
         read.Book!.Board.Single().Should().BeEquivalentTo(contract with { Type = null });
     }
 
-    [Test]
-    public void Read_LoadsAVersion1DocumentAsContractsWithoutAForce()
-    {
-        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()],
-            ContractFixtures.Contract() with { Id = "c-2" }, new Dictionary<string, int>(), [])));
-        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
-        old["SchemaVersion"] = 1;
-        ((Newtonsoft.Json.Linq.JObject)old["Board"]![0]!).Remove("Force");
-        ((Newtonsoft.Json.Linq.JObject)old["Accepted"]!).Remove("Force");
-
-        var read = ContractsDocument.Read(old.ToString());
-
-        read.Failure.Should().Be(ContractsReadFailure.None);
-        read.Book!.Board.Single().Force.Should().BeNull();
-        read.Book.Accepted!.Force.Should().BeNull();
-        JsonConvert.SerializeObject(ContractsDocument.From(read.Book)).Should().Contain($"\"SchemaVersion\":{ContractsDocument.CurrentSchemaVersion}");
-    }
-
-    [Test]
-    public void Read_LoadsAVersion2DocumentAsContractsWithTheGamesObjectivesOnly()
+    [TestCase(1)]
+    [TestCase(4)]
+    public void Read_RefusesAnOlderDocument(int version)
     {
         var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()], null,
             new Dictionary<string, int>(), [])));
         var old = Newtonsoft.Json.Linq.JObject.Parse(json);
-        old["SchemaVersion"] = 2;
-        foreach (var objective in old["Board"]![0]!["Objectives"]!.Children<Newtonsoft.Json.Linq.JObject>())
-            objective.Remove("Spec");
+        old["SchemaVersion"] = version;
 
-        var read = ContractsDocument.Read(old.ToString());
-
-        read.Failure.Should().Be(ContractsReadFailure.None);
-        read.Book!.Board.Single().Objectives.Should().BeEquivalentTo(ContractFixtures.Contract().Objectives)
-            .And.OnlyContain(o => o.Spec == null);
+        ContractsDocument.Read(old.ToString()).Failure.Should().Be(ContractsReadFailure.UnsupportedVersion);
     }
 
     [Test]

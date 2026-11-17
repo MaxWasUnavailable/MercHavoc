@@ -19,12 +19,12 @@ namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
 ///     Fields the active outfit's squad: once the player's vehicle has spawned in a mission scene (the game raises the
-///     spawn and the mission scene's load in either order), each lancemate that can deploy
+///     spawn and the mission scene's load in either order), each squadmate that can deploy
 ///     (<see cref="Squad.Deployable" />), up to the running contract's <see cref="Core.Contracts.Contract.MaxSquadmates" />,
 ///     spawns beside it as a player-side AI vehicle with its own loadout and its condition of health
 ///     (<see cref="UnitHull" />), following the player.
 ///     Once the mission has ended for the player (the main unit destroyed, the mission failed, extracted, or the contract
-///     concluded on the end screen, as when the escape menu's Exit abandons it), the lancemates stand down
+///     concluded on the end screen, as when the escape menu's Exit abandons it), the squadmates stand down
 ///     (<see cref="AiVehicle.StandDown" />) and their outcome is final, however long the result screen stays up. How
 ///     they came out of the mission is reported (<see cref="Reported" />, <see cref="LastReport" />) when the mission is
 ///     left, before the contract settles, or when another scene replaces it. The squad itself is the outfit's
@@ -39,51 +39,51 @@ namespace MercHavoc.Plugin.Squads;
 [RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFinish))]
 internal static class SquadDeployment
 {
-    /// <summary>The self-check feature of lancemates.</summary>
-    public const string FeatureName = "Lancemates";
+    /// <summary>The self-check feature of squadmates.</summary>
+    public const string FeatureName = "Squadmates";
 
     // The game's loading scene, shown between leaving one scene and loading the next.
     private const string LoadingScene = "LoadingScene";
 
-    private static readonly List<Lancemate> Lancemates = [];
+    private static readonly List<Squadmate> Squadmates = [];
     private static ILogger _logger = null!;
     private static bool _inMission;
     private static GameObject? _player;
     private static bool _deployed;
 
-    /// <summary>True if lancemates can deploy: this feature and AI vehicles are available.</summary>
+    /// <summary>True if squadmates can deploy: this feature and AI vehicles are available.</summary>
     public static bool IsAvailable => Features.IsEnabled(typeof(SquadDeployment)) && AiVehicles.IsAvailable;
 
-    /// <summary>The lancemates deployed in the current mission: the unit and its AI vehicle.</summary>
+    /// <summary>The squadmates deployed in the current mission: the unit and its AI vehicle.</summary>
     public static IEnumerable<(int UnitId, AiVehicle Ally)> Deployed =>
-        Lancemates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
+        Squadmates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
 
     /// <summary>
-    ///     Ends the lancemates' part in the current mission as its contract concludes, standing down those still in the
+    ///     Ends the squadmates' part in the current mission as its contract concludes, standing down those still in the
     ///     fight, and returns how they came out of it, as the report gives it when the mission is left; null without
-    ///     lancemates deployed.
+    ///     squadmates deployed.
     /// </summary>
     public static SquadReport? Conclude()
     {
-        if (Lancemates.Count == 0)
+        if (Squadmates.Count == 0)
             return null;
         StandDown("the contract concluded");
-        return new SquadReport(Lancemates.Select(l => l.Outcome).ToList());
+        return new SquadReport(Squadmates.Select(l => l.Outcome).ToList());
     }
 
-    /// <summary>The report of the last mission with lancemates, or null.</summary>
+    /// <summary>The report of the last mission with squadmates, or null.</summary>
     public static SquadReport? LastReport { get; private set; }
 
     /// <summary>Forgets the last report, as it belongs to the mission of the outfit that played it.</summary>
     public static void ClearReport() => LastReport = null;
 
     /// <summary>
-    ///     Raised when a lancemate has spawned: the place to attach the unit's own state, such as its section damage, to
+    ///     Raised when a squadmate has spawned: the place to attach the unit's own state, such as its section damage, to
     ///     the AI vehicle.
     /// </summary>
-    public static event Action<UnitInstance, AiVehicle>? LancemateDeployed;
+    public static event Action<UnitInstance, AiVehicle>? SquadmateDeployed;
 
-    /// <summary>Raised with how the lancemates came out of a mission, once it is left or replaced.</summary>
+    /// <summary>Raised with how the squadmates came out of a mission, once it is left or replaced.</summary>
     public static event Action<SquadReport>? Reported;
 
     internal static void Initialize(ILogger logger)
@@ -91,7 +91,7 @@ internal static class SquadDeployment
         _logger = logger;
         if (!IsAvailable)
         {
-            logger.Warn($"Feature '{FeatureName}' is disabled; no lancemates deploy");
+            logger.Warn($"Feature '{FeatureName}' is disabled; no squadmates deploy");
             return;
         }
 
@@ -126,7 +126,7 @@ internal static class SquadDeployment
         }
         catch (Exception e)
         {
-            _logger.Error("Could not deploy the squad's lancemates", e);
+            _logger.Error("Could not deploy the squad's squadmates", e);
         }
     }
 
@@ -135,7 +135,7 @@ internal static class SquadDeployment
         var company = ActiveOutfit.Company;
         if (!MercMode.State.IsActive || company == null || company.HasEnded)
             return;
-        var cap = ContractRun.Contract?.MaxSquadmates ?? Squad.MaxLancemates;
+        var cap = ContractRun.Contract?.MaxSquadmates ?? Squad.MaxSquadmates;
         var units = OutfitSquad.Squad.Deployable(company, cap);
         SquadOrders.Address(null);
         var behind = OutfitSquad.Squad.Deployable(company).Skip(units.Count).ToList();
@@ -150,24 +150,24 @@ internal static class SquadDeployment
             var vehicle = items.Find(unit.Chassis) as VehicleItemData;
             if (vehicle == null || vehicle.ItemPrefab == null)
             {
-                _logger.Warn($"Lancemate {unit} has chassis '{unit.Chassis}', which the game doesn't have; it stays behind");
+                _logger.Warn($"Squadmate {unit} has chassis '{unit.Chassis}', which the game doesn't have; it stays behind");
                 continue;
             }
 
             try
             {
                 var loadout = UnitLoadouts.Build(UnitVehicles.For(unit, vehicle), unit.Loadout, items.All);
-                loadout.name = $"MercHavoc lancemate {unit}";
+                loadout.name = $"MercHavoc squadmate {unit}";
                 var ally = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(player.transform.position), UnitSide.Player, player.transform,
-                    $"MercHavoc lancemate {unit} ({vehicle.ItemName})");
+                    $"MercHavoc squadmate {unit} ({vehicle.ItemName})");
                 UnitHull.Apply(ally.Health, unit);
-                Lancemates.Add(new Lancemate(unit.Id, ally));
-                _logger.Info($"Deployed lancemate {unit}");
-                Raise(() => LancemateDeployed?.Invoke(unit, ally), "lancemate deployed");
+                Squadmates.Add(new Squadmate(unit.Id, ally));
+                _logger.Info($"Deployed squadmate {unit}");
+                Raise(() => SquadmateDeployed?.Invoke(unit, ally), "squadmate deployed");
             }
             catch (Exception e)
             {
-                _logger.Error($"Could not deploy lancemate {unit}", e);
+                _logger.Error($"Could not deploy squadmate {unit}", e);
             }
         }
     }
@@ -175,34 +175,34 @@ internal static class SquadDeployment
     private static void OnDestroyed(AiVehicle ally)
     {
         Record(ally);
-        if (Lancemates.FirstOrDefault(l => l.Ally == ally) is { } lancemate)
-            _logger.Info($"Lancemate #{lancemate.UnitId} was destroyed");
+        if (Squadmates.FirstOrDefault(l => l.Ally == ally) is { } squadmate)
+            _logger.Info($"Squadmate #{squadmate.UnitId} was destroyed");
     }
 
-    private static void Record(AiVehicle ally) => Lancemates.FirstOrDefault(l => l.Ally == ally)?.Record();
+    private static void Record(AiVehicle ally) => Squadmates.FirstOrDefault(l => l.Ally == ally)?.Record();
 
-    // Ends the lancemates' part in the mission: each outcome is recorded one last time and the units leave the fight.
+    // Ends the squadmates' part in the mission: each outcome is recorded one last time and the units leave the fight.
     private static void StandDown(string why)
     {
-        var standing = Lancemates.Where(l => !l.Final).ToList();
+        var standing = Squadmates.Where(l => !l.Final).ToList();
         if (standing.Count == 0)
             return;
 
-        foreach (var lancemate in standing)
+        foreach (var squadmate in standing)
         {
             try
             {
-                lancemate.Finish();
-                if (lancemate.Ally != null)
-                    lancemate.Ally.StandDown();
+                squadmate.Finish();
+                if (squadmate.Ally != null)
+                    squadmate.Ally.StandDown();
             }
             catch (Exception e)
             {
-                _logger.Error($"Could not stand down lancemate #{lancemate.UnitId}", e);
+                _logger.Error($"Could not stand down squadmate #{squadmate.UnitId}", e);
             }
         }
 
-        _logger.Info($"Lancemates stood down ({why}): {Describe(new SquadReport(standing.Select(l => l.Outcome).ToList()))}");
+        _logger.Info($"Squadmates stood down ({why}): {Describe(new SquadReport(standing.Select(l => l.Outcome).ToList()))}");
     }
 
     // A single-mode scene load other than the loading scene ends the mission scene, with or without the mission exit.
@@ -218,13 +218,13 @@ internal static class SquadDeployment
 
     private static void Report(string why)
     {
-        if (Lancemates.Count == 0)
+        if (Squadmates.Count == 0)
             return;
 
-        foreach (var lancemate in Lancemates)
-            lancemate.Record();
-        var report = new SquadReport(Lancemates.Select(l => l.Outcome).ToList());
-        Lancemates.Clear();
+        foreach (var squadmate in Squadmates)
+            squadmate.Record();
+        var report = new SquadReport(Squadmates.Select(l => l.Outcome).ToList());
+        Squadmates.Clear();
         LastReport = report;
         _logger.Info($"Squad report ({why}): {Describe(report)}");
         Raise(() => Reported?.Invoke(report), "squad report");
@@ -242,9 +242,9 @@ internal static class SquadDeployment
         }
     }
 
-    /// <summary>A report as a line: each lancemate destroyed, or its health and armor left.</summary>
+    /// <summary>A report as a line: each squadmate destroyed, or its health and armor left.</summary>
     internal static string Describe(SquadReport report) =>
-        string.Join("; ", report.Lancemates.Select(o =>
+        string.Join("; ", report.Squadmates.Select(o =>
             $"#{o.UnitId} {(o.Destroyed ? "destroyed" : $"health {o.Health:0%}, armor {o.Armor:0%}")}"));
 
     private static string Describe()
@@ -253,15 +253,15 @@ internal static class SquadDeployment
         return $"deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
     }
 
-    // A deployed lancemate and how it stands, kept for the report once its AI vehicle is gone with the scene; the
+    // A deployed squadmate and how it stands, kept for the report once its AI vehicle is gone with the scene; the
     // outcome no longer changes once final.
-    private sealed class Lancemate
+    private sealed class Squadmate
     {
-        public Lancemate(int unitId, AiVehicle ally)
+        public Squadmate(int unitId, AiVehicle ally)
         {
             UnitId = unitId;
             Ally = ally;
-            Outcome = new LancemateOutcome(unitId, false, 1, 1);
+            Outcome = new SquadmateOutcome(unitId, false, 1, 1);
             Record();
         }
 
@@ -269,7 +269,7 @@ internal static class SquadDeployment
 
         public AiVehicle Ally { get; }
 
-        public LancemateOutcome Outcome { get; private set; }
+        public SquadmateOutcome Outcome { get; private set; }
 
         public bool Final { get; private set; }
 
@@ -278,7 +278,7 @@ internal static class SquadDeployment
             if (Final || Ally == null)
                 return;
             var status = Ally.Status;
-            Outcome = new LancemateOutcome(UnitId, status.Destroyed, status.HealthFraction, status.ArmorFraction);
+            Outcome = new SquadmateOutcome(UnitId, status.Destroyed, status.HealthFraction, status.ArmorFraction);
         }
 
         public void Finish()

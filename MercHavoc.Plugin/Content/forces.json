@@ -1,12 +1,12 @@
 // Enemy forces contracts can field instead of the map's own spawning, with examples of each kind: a finite garrison
 // with reinforcements on mission events, endless waves, a respawning and refilling holdout, a target squad, a convoy with
 // escorts, and an ambient ambush.
-// A lance is unit groups of one faction ("groups" are the game's UnitGroupData asset names, as `dump-enemies` lists
+// A squad is unit groups of one faction ("groups" are the game's UnitGroupData asset names, as `dump-enemies` lists
 // them; a force with a group the mission scene doesn't load falls back to the map's own spawning). A force spawns
-// copies of its lances at the start and as reinforcements. A template lists the forces its contracts can field
+// copies of its squads at the start and as reinforcements. A template lists the forces its contracts can field
 // ("forces" in contracts.json); a contract fields one of those of its target's faction, ahead of a generated force
 // (force-recipes.json).
-// Spawn fields: "lance", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
+// Spawn fields: "squad", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>; default sectors), "order"
 // (defend, reinforce, hunt, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
 // convoy's lead and hunt once the convoy is gone; default defend; convoy and escort spawns enter at the route's start, so
@@ -19,12 +19,12 @@
 // Reinforcements add "when" (one of afterSeconds, everySeconds, objectiveCompleted (an objective id, "required" or
 // "any"), objectiveFailed, objectiveGroup (the contract's objective groups, from 1, in the mission's order),
 // extractionAvailable, nearExtraction (a distance), enemiesAtMost (every active enemy unit on the map),
-// forceDestroyedPercent, unitHealthBelowPercent, lancemateLost), "times" (default 1, or "forever"), "delaySeconds" and
+// forceDestroyedPercent, unitHealthBelowPercent, squadmateLost), "times" (default 1, or "forever"), "delaySeconds" and
 // "notice" (shown to the player).
 // A force is finite unless it is "ambient" (the map's own spawning keeps running) or anything in it repeats "forever".
 {
   "schemaVersion": 1,
-  "lances": [
+  "squads": [
     { "id": "haven-patrol", "faction": "hive-haven", "groups": ["Haven_Defense_Constable_Group_Small", "Haven_Defense_Enforcer"] },
     { "id": "haven-response", "faction": "hive-haven", "groups": ["Haven_Reinforcement_Hound_Group_Small"] },
     { "id": "haven-heavy", "faction": "hive-haven", "groups": ["Haven_Reinforcement_Peacekeeper"] },
@@ -39,56 +39,56 @@
     {
       "id": "haven-garrison",
       "start": [
-        { "lance": "haven-patrol", "count": { "min": 1, "max": 3 } }
+        { "squad": "haven-patrol", "count": { "min": 1, "max": 3 } }
       ],
       "reinforcements": [
-        { "lance": "haven-heavy", "when": { "objectiveCompleted": "required" }, "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." },
-        { "lance": "haven-response", "when": { "extractionAvailable": true }, "at": "nearExtraction", "delaySeconds": 10 }
+        { "squad": "haven-heavy", "when": { "objectiveCompleted": "required" }, "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." },
+        { "squad": "haven-response", "when": { "extractionAvailable": true }, "at": "nearExtraction", "delaySeconds": 10 }
       ]
     },
     {
       "id": "haven-endless-waves",
       "start": [
-        { "lance": "haven-patrol", "count": 1 }
+        { "squad": "haven-patrol", "count": 1 }
       ],
       "reinforcements": [
-        { "lance": "haven-response", "when": { "everySeconds": 120 }, "times": "forever", "at": "waveArea", "order": "reinforce" }
+        { "squad": "haven-response", "when": { "everySeconds": 120 }, "times": "forever", "at": "waveArea", "order": "reinforce" }
       ]
     },
     {
       "id": "industrial-holdout",
       "start": [
-        { "lance": "industrial-workcrew", "count": { "min": 2, "max": 4 }, "respawn": { "times": "forever", "delaySeconds": 60 } }
+        { "squad": "industrial-workcrew", "count": { "min": 2, "max": 4 }, "respawn": { "times": "forever", "delaySeconds": 60 } }
       ],
       "reinforcements": [
-        { "lance": "industrial-raiders", "when": { "enemiesAtMost": 2 }, "times": "forever", "delaySeconds": 15, "order": "hunt" }
+        { "squad": "industrial-raiders", "when": { "enemiesAtMost": 2 }, "times": "forever", "delaySeconds": 15, "order": "hunt" }
       ]
     },
     {
       "id": "industrial-foreman",
       "start": [
-        { "lance": "industrial-foreman-squad", "tag": "foreman-squad" },
-        { "lance": "industrial-workcrew", "count": { "min": 1, "max": 3 } }
+        { "squad": "industrial-foreman-squad", "tag": "foreman-squad" },
+        { "squad": "industrial-workcrew", "count": { "min": 1, "max": 3 } }
       ],
       "reinforcements": [
-        { "lance": "industrial-raiders", "when": { "objectiveCompleted": "foreman" }, "order": "hunt", "delaySeconds": 10, "notice": "The foreman's crew wants payback." }
+        { "squad": "industrial-raiders", "when": { "objectiveCompleted": "foreman" }, "order": "hunt", "delaySeconds": 10, "notice": "The foreman's crew wants payback." }
       ]
     },
     {
       "id": "industrial-convoy",
       "start": [
-        { "lance": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy" },
-        { "lance": "industrial-convoy-guard", "count": { "min": 1, "max": 3 }, "order": "escort", "tag": "convoy-guard" }
+        { "squad": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy" },
+        { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 3 }, "order": "escort", "tag": "convoy-guard" }
       ],
       "reinforcements": [
-        { "lance": "industrial-raiders", "when": { "forceDestroyedPercent": 25 }, "at": "waveArea", "order": "hunt", "notice": "The convoy calls for help." }
+        { "squad": "industrial-raiders", "when": { "forceDestroyedPercent": 25 }, "at": "waveArea", "order": "hunt", "notice": "The convoy calls for help." }
       ]
     },
     {
       "id": "industrial-ambush",
       "ambient": true,
       "reinforcements": [
-        { "lance": "industrial-heavy", "when": { "nearExtraction": 150 }, "at": "nearExtraction", "notice": "Contact at the extraction." }
+        { "squad": "industrial-heavy", "when": { "nearExtraction": 150 }, "at": "nearExtraction", "notice": "Contact at the extraction." }
       ]
     }
   ]

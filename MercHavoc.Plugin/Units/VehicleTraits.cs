@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.Units;
 ///         <item>
 ///             chassis stats scale or add to <see cref="VehicleItemData.MaxHealth" />, <see cref="VehicleItemData.MaxArmor" />,
 ///             <see cref="VehicleItemData.MaxShield" /> and their regeneration, from which <c>ModifierHelperClass</c>
-///             sizes the vehicle's health (<c>PlayerHealthHandler</c> for the player, <c>AiVehicle</c> for a lancemate);
+///             sizes the vehicle's health (<c>PlayerHealthHandler</c> for the player, <c>AiVehicle</c> for a squadmate);
 ///         </item>
 ///         <item>
 ///             vehicle modifiers are added to <see cref="VehicleItemData.VehicleModifiers" />, which

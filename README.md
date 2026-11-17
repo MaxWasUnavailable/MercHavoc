@@ -12,7 +12,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 - Owned units with per-section damage, repair time and costs.
 - Permadeath for totaled units, recovery from salvage pieces.
 - Regional markets, employers and reputation.
-- AI lancemates and pilots.
+- AI squadmates and pilots.
 
 ## Compatibility
 MechHavoc build `3750163f58d0481eb12aa4bc14787a7f` (Unity 6000.0.59), BepInEx 5.4.23.6.

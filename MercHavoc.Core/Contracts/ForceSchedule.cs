@@ -21,11 +21,11 @@ public sealed record ScheduleTick(IReadOnlyList<ForceReinforcement> Fired, IRead
 ///     <para>
 ///         A reinforcement fires up to <see cref="ForceReinforcement.Times" /> times in all (without end when null) and
 ///         spawns <see cref="ForceReinforcement.DelaySeconds" /> after each firing; each spawn fields every copy of its
-///         lance (<see cref="ForceSpawn.Count" />).
+///         squad (<see cref="ForceSpawn.Count" />).
 ///     </para>
 ///     <para>
 ///         Events fire once per occurrence: an objective completing or failing (by id once; <see cref="ForceTrigger.Required" />
-///         and <see cref="ForceTrigger.Any" /> for each matching objective, several in one tick included), a lancemate lost,
+///         and <see cref="ForceTrigger.Any" /> for each matching objective, several in one tick included), a squadmate lost,
 ///         an interval of <see cref="ForceTriggerKind.EverySeconds" /> (counted from the first tick), and the one-off moments (a time reached, an objective
 ///         group started, the extraction opened). Conditions (<see cref="ForceTriggerKind.NearExtraction" />,
 ///         <see cref="ForceTriggerKind.EnemiesAtMost" />, <see cref="ForceTriggerKind.ForceDestroyedPercent" />,
@@ -61,8 +61,8 @@ public sealed class ForceSchedule
     /// <summary>
     ///     The reinforcements that can still fire as of the last tick: not fired their <see cref="ForceReinforcement.Times" />,
     ///     and with a trigger that can still happen. An objective trigger waits while a matching objective is unresolved.
-    ///     <see cref="ForceTriggerKind.LancemateLost" /> and <see cref="ForceTriggerKind.UnitHealthBelowPercent" /> wait only while
-    ///     enemies are left to cause them, the first also only while a lancemate is left. <see cref="ForceTriggerKind.EnemiesAtMost" />
+    ///     <see cref="ForceTriggerKind.SquadmateLost" /> and <see cref="ForceTriggerKind.UnitHealthBelowPercent" /> wait only while
+    ///     enemies are left to cause them, the first also only while a squadmate is left. <see cref="ForceTriggerKind.EnemiesAtMost" />
     ///     and <see cref="ForceTriggerKind.ForceDestroyedPercent" /> that fired and are still true wait for other enemies to come
     ///     in, which is armed elsewhere if at all, so they don't count until their condition is false again.
     /// </summary>
@@ -122,8 +122,8 @@ public sealed class ForceSchedule
                     return now.Group >= When.Value ? 1 : 0;
                 case ForceTriggerKind.ExtractionAvailable:
                     return now.ExtractionAvailable ? 1 : 0;
-                case ForceTriggerKind.LancemateLost:
-                    return Math.Max(0, now.LancematesLost - (last?.LancematesLost ?? 0));
+                case ForceTriggerKind.SquadmateLost:
+                    return Math.Max(0, now.SquadmatesLost - (last?.SquadmatesLost ?? 0));
                 default:
                     var isTrue = Condition(now);
                     var rising = isTrue && !_wasTrue;
@@ -141,7 +141,7 @@ public sealed class ForceSchedule
             return When.Kind switch
             {
                 ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed => last.Objectives.Any(o => Matches(o) && !o.Resolved),
-                ForceTriggerKind.LancemateLost => last.LancematesAlive > 0 && last.Enemies > 0,
+                ForceTriggerKind.SquadmateLost => last.SquadmatesAlive > 0 && last.Enemies > 0,
                 ForceTriggerKind.UnitHealthBelowPercent => last.Enemies > 0,
                 ForceTriggerKind.EnemiesAtMost or ForceTriggerKind.ForceDestroyedPercent => !_wasTrue,
                 _ => true

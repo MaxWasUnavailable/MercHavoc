@@ -392,7 +392,7 @@ internal sealed class ContractRun : MonoBehaviour
     }
 
     private static MissionOutcome Outcome(Run run, SquadReport? squad) =>
-        new(run.MainUnitId, run.MainUnitDestroyed, squad?.Lancemates ?? [], run.Kills.ToList(), run.Contract.SalvageSharePercent,
+        new(run.MainUnitId, run.MainUnitDestroyed, squad?.Squadmates ?? [], run.Kills.ToList(), run.Contract.SalvageSharePercent,
             UnitHull.MainUnitHull(run.MainUnitId));
 
     private void Update()

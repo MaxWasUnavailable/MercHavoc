@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.Squads;
 /// <summary>
 ///     The squad of the outfit being played, kept in the slot's <see cref="SquadDocument.FileName" /> and saved on every
 ///     change. Units that left the roster (sold or lost) leave the squad when it is next read. A squad document that
-///     can't be read leaves the outfit without lancemates and is never overwritten.
+///     can't be read leaves the outfit without squadmates and is never overwritten.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class OutfitSquad
@@ -47,11 +47,11 @@ internal static class OutfitSquad
         }
     }
 
-    /// <summary>Adds the unit <paramref name="unitId" /> to the squad as a lancemate.</summary>
+    /// <summary>Adds the unit <paramref name="unitId" /> to the squad as a squadmate.</summary>
     public static void Add(int unitId)
     {
         var squad = WritableSquad();
-        if (squad.Add(ActiveOutfit.Company!, unitId) is var refusal and not LancemateRefusal.None)
+        if (squad.Add(ActiveOutfit.Company!, unitId) is var refusal and not SquadmateRefusal.None)
             throw new InvalidOperationException($"Unit #{unitId} can't join the squad: {Describe(refusal)}.");
         Save();
     }
@@ -66,14 +66,14 @@ internal static class OutfitSquad
     }
 
     /// <summary>Why a unit can't join or deploy with the squad, for the player.</summary>
-    public static string Describe(LancemateRefusal refusal) => refusal switch
+    public static string Describe(SquadmateRefusal refusal) => refusal switch
     {
-        LancemateRefusal.NoSuchUnit => "the outfit has no such unit",
-        LancemateRefusal.SelectedUnit => "it is the main unit",
-        LancemateRefusal.InWork => "it is in work",
-        LancemateRefusal.Wrecked => "it is a wreck waiting for repair",
-        LancemateRefusal.AlreadyInSquad => "it is already in the squad",
-        LancemateRefusal.SquadFull => $"the squad has {Squad.MaxLancemates} lancemates",
+        SquadmateRefusal.NoSuchUnit => "the outfit has no such unit",
+        SquadmateRefusal.SelectedUnit => "it is the main unit",
+        SquadmateRefusal.InWork => "it is in work",
+        SquadmateRefusal.Wrecked => "it is a wreck waiting for repair",
+        SquadmateRefusal.AlreadyInSquad => "it is already in the squad",
+        SquadmateRefusal.SquadFull => $"the squad has {Squad.MaxSquadmates} squadmates",
         _ => refusal.ToString()
     };
 
@@ -94,7 +94,7 @@ internal static class OutfitSquad
         if (read.Failure is SquadReadFailure.None or SquadReadFailure.Missing)
             return;
 
-        _logger.Error($"{SquadDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}; no lancemates deploy");
+        _logger.Error($"{SquadDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}; no squadmates deploy");
         _unreadable = read.Failure == SquadReadFailure.UnsupportedVersion
             ? "The outfit's squad was saved by a newer version of MercHavoc."
             : "The outfit's squad record is damaged; see the log.";
@@ -106,7 +106,7 @@ internal static class OutfitSquad
     {
         if (ActiveOutfit.Company == null)
             return "none";
-        var lancemates = $"[{string.Join(", ", Squad.Lancemates.Select(id => $"#{id}"))}]";
-        return _unreadable == null ? lancemates : $"{lancemates} (unreadable: {_unreadable})";
+        var squadmates = $"[{string.Join(", ", Squad.Squadmates.Select(id => $"#{id}"))}]";
+        return _unreadable == null ? squadmates : $"{squadmates} (unreadable: {_unreadable})";
     }
 }

@@ -80,7 +80,7 @@ internal sealed class MenuStyle
     /// <summary>A right-aligned amount paid.</summary>
     public GUIStyle Expense { get; }
 
-    /// <summary>A selected button among others, such as the lancemate orders go to.</summary>
+    /// <summary>A selected button among others, such as the squadmate orders go to.</summary>
     public GUIStyle SelectedTab { get; }
 
     /// <summary>The background of a menu panel.</summary>

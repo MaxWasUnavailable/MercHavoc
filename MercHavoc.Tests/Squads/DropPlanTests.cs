@@ -15,7 +15,7 @@ public class DropPlanTests
     }
 
     [Test]
-    public void Lancemates_AreCalledOneStaggerApart_AfterTheMainUnit()
+    public void Squadmates_AreCalledOneStaggerApart_AfterTheMainUnit()
     {
         Plan.CallAt(1).Should().Be(DropPlan.Stagger);
         Plan.CallAt(3).Should().Be(3 * DropPlan.Stagger);

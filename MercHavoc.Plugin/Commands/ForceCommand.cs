@@ -13,23 +13,23 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The running contract's force (<see cref="ForceDirector" />): its status, which of the force content's unit groups the
-///     loaded scene has, and fielding a lance. <c>attach</c> gives a board contract a force, from the force content or of a
-///     single lance, for testing forces on any contract.
+///     loaded scene has, and fielding a squad. <c>attach</c> gives a board contract a force, from the force content or of a
+///     single squad, for testing forces on any contract.
 /// </summary>
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._essentialComponents))]
 internal sealed class ForceCommand : ICommand
 {
-    private const string AttachUsage = "attach <n> <force> | attach <n> lance|group <lance or unit group> [count] [pod <at>] [respawn <times|forever> [delay]]";
+    private const string AttachUsage = "attach <n> <force> | attach <n> squad|group <squad or unit group> [count] [pod <at>] [respawn <times|forever> [delay]]";
 
-    private const string ReinforceUsage = "reinforce <n> <lance> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]";
+    private const string ReinforceUsage = "reinforce <n> <squad> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]";
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | spawn <lance> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, fields copies " +
-        "of a lance through the force director, destroys the force's units (all, or a number) through their essential " +
+        "of a squad through the force director, destroys the force's units (all, or a number) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
         "reinforcement to it (merc mode only).";
 
@@ -73,9 +73,9 @@ internal sealed class ForceCommand : ICommand
     {
         var content = Content();
         var loaded = ForceDirector.LoadedGroups();
-        var lines = content.Lances.Select(l => l.Groups.Where(g => !loaded.ContainsKey(g)).ToList() is { Count: > 0 } missing
-            ? $"lance '{l.Id}': missing {string.Join(", ", missing)}"
-            : $"lance '{l.Id}': loaded").ToList();
+        var lines = content.Squads.Select(l => l.Groups.Where(g => !loaded.ContainsKey(g)).ToList() is { Count: > 0 } missing
+            ? $"squad '{l.Id}': missing {string.Join(", ", missing)}"
+            : $"squad '{l.Id}': loaded").ToList();
         lines.AddRange((ContractRules.Content?.Factions ?? []).Where(f => f.Units.Count > 0).Select(f =>
             f.Units.Where(u => !loaded.ContainsKey(u.Group)).Select(u => $"{u.Id} ({u.Group})").ToList() is { Count: > 0 } missing
                 ? $"faction '{f.Id}' catalogue: missing {string.Join(", ", missing)}"
@@ -88,8 +88,8 @@ internal sealed class ForceCommand : ICommand
     private static string Spawn(IReadOnlyList<string> args)
     {
         if (args.Count < 2)
-            throw new CommandException("Usage: force spawn <lance> [count] [at] [order] [ground|pod]");
-        var lance = Lance(args[1]);
+            throw new CommandException("Usage: force spawn <squad> [count] [at] [order] [ground|pod]");
+        var squad = Squad(args[1]);
         var count = args.Count > 2 ? Number(args[2]) : 1;
         var at = args.Count > 3 ? ForcePlacement.Parse(args[3]) ?? throw new CommandException($"Unknown at '{args[3]}'") : ForcePlacement.Sectors;
         var order = args.Count > 4
@@ -99,8 +99,8 @@ internal sealed class ForceCommand : ICommand
             ? Enum.TryParse<ForceEntry>(args[5], true, out var parsedEntry) ? parsedEntry : throw new CommandException($"Unknown entry '{args[5]}'")
             : ForceEntry.Ground;
 
-        var groups = ForceDirector.Spawn(new ForceSpawn(lance.Id, lance.Groups, count, at, order, Entry: entry));
-        return $"Fielded {count} cop{(count == 1 ? "y" : "ies")} of lance '{lance.Id}': {groups} group(s)";
+        var groups = ForceDirector.Spawn(new ForceSpawn(squad.Id, squad.Groups, count, at, order, Entry: entry));
+        return $"Fielded {count} cop{(count == 1 ? "y" : "ies")} of squad '{squad.Id}': {groups} group(s)";
     }
 
     // Destroys up to count of the force's units through their own death flow (EnemyUnit.Kill).
@@ -118,15 +118,15 @@ internal sealed class ForceCommand : ICommand
             throw new CommandException($"Usage: force {AttachUsage}");
         var index = Index(args);
         var contract = OutfitContracts.Board().ElementAtOrDefault(index) ?? throw new CommandException("No such contract on the board");
-        var force = args[2].ToLowerInvariant() is "lance" or "group" ? LanceForce(args) : ContentForce(args[2], contract);
+        var force = args[2].ToLowerInvariant() is "squad" or "group" ? SquadForce(args) : ContentForce(args[2], contract);
 
         var attached = OutfitContracts.AttachForce(index, force);
-        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x '{s.Lance}'{(s.Target ? " (target)" : "")}{(s.Respawn is { } r ? $" respawn {r.Times?.ToString() ?? "forever"} after {r.DelaySeconds:0.#}s" : "")}"));
+        var start = string.Join(", ", force.Start.Select(s => $"{s.Count}x '{s.Squad}'{(s.Target ? " (target)" : "")}{(s.Respawn is { } r ? $" respawn {r.Times?.ToString() ?? "forever"} after {r.DelaySeconds:0.#}s" : "")}"));
         return $"Contract '{attached.Name}' ({attached.Map}) fields force '{force.Id}': start {(start == "" ? "none" : start)}, " +
                $"{force.Reinforcements.Count} reinforcement(s), finite {force.IsFinite}";
     }
 
-    // force reinforce <n> <lance> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]: adds a reinforcement to
+    // force reinforce <n> <squad> <when>[:<value>] [times|forever] [delay] [at] [order] [notice...]: adds a reinforcement to
     // the board contract's force, or gives it a force of just that reinforcement.
     private static string Reinforce(IReadOnlyList<string> args)
     {
@@ -134,7 +134,7 @@ internal sealed class ForceCommand : ICommand
             throw new CommandException($"Usage: force {ReinforceUsage}");
         var index = Index(args);
         var contract = OutfitContracts.Board().ElementAtOrDefault(index) ?? throw new CommandException("No such contract on the board");
-        var lance = Lance(args[2]);
+        var squad = Squad(args[2]);
         var when = Trigger(args[3]);
         int? times = args.Count > 4 ? args[4].ToLowerInvariant() == "forever" ? null : Number(args[4]) : 1;
         if (times != 1 && !when.Repeats)
@@ -146,13 +146,13 @@ internal sealed class ForceCommand : ICommand
             : ForceOrder.Defend;
         var notice = args.Count > 8 ? string.Join(" ", args.Skip(8)) : null;
 
-        var reinforcement = new ForceReinforcement(new ForceSpawn(lance.Id, lance.Groups, 1, at, order), when, times, delay, notice);
+        var reinforcement = new ForceReinforcement(new ForceSpawn(squad.Id, squad.Groups, 1, at, order), when, times, delay, notice);
         var force = contract.Force is { } existing
             ? existing with { Reinforcements = existing.Reinforcements.Append(reinforcement).ToList() }
-            : new ContractForce($"lance-{lance.Id}", lance.Faction, false, [], [reinforcement]);
+            : new ContractForce($"squad-{squad.Id}", squad.Faction, false, [], [reinforcement]);
         var attached = OutfitContracts.AttachForce(index, force);
         return $"Contract '{attached.Name}' ({attached.Map}) fields force '{force.Id}' with {force.Reinforcements.Count} reinforcement(s): " +
-               string.Join("; ", force.Reinforcements.Select(r => $"'{r.Spawn.Lance}' on {r.When.Kind} {r.When.Objective ?? r.When.Value.ToString(CultureInfo.InvariantCulture)} " +
+               string.Join("; ", force.Reinforcements.Select(r => $"'{r.Spawn.Squad}' on {r.When.Kind} {r.When.Objective ?? r.When.Value.ToString(CultureInfo.InvariantCulture)} " +
                                                               $"x{r.Times?.ToString() ?? "forever"} at {r.Spawn.At.Kind} ({r.Spawn.Order})"));
     }
 
@@ -165,7 +165,7 @@ internal sealed class ForceCommand : ICommand
         var value = parts.Length > 1 ? parts[1] : "";
         if (kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed)
             return value == "" ? throw new CommandException($"{kind} needs an objective id, required or any") : new ForceTrigger(kind, Objective: value);
-        if (kind is ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.LancemateLost)
+        if (kind is ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost)
             return new ForceTrigger(kind);
         var minimum = kind == ForceTriggerKind.EnemiesAtMost ? 0 : double.Epsilon;
         return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number >= minimum
@@ -181,13 +181,13 @@ internal sealed class ForceCommand : ICommand
                ?? throw new CommandException($"Force '{id}' has nothing to spawn on contract '{contract.Name}'");
     }
 
-    // force attach <n> lance|group <lance or unit group> [count] [pod <at>] [respawn <times|forever> [delay]]; a unit group by
-    // asset name forms a lance of its own, also when no scene loads it.
-    private static ContractForce LanceForce(IReadOnlyList<string> args)
+    // force attach <n> squad|group <squad or unit group> [count] [pod <at>] [respawn <times|forever> [delay]]; a unit group by
+    // asset name forms a squad of its own, also when no scene loads it.
+    private static ContractForce SquadForce(IReadOnlyList<string> args)
     {
         if (args.Count < 4)
             throw new CommandException($"Usage: force {AttachUsage}");
-        var lance = args[2].ToLowerInvariant() == "group" ? new Lance(args[3], "", [args[3]]) : Lance(args[3]);
+        var squad = args[2].ToLowerInvariant() == "group" ? new ForceSquad(args[3], "", [args[3]]) : Squad(args[3]);
         var count = args.Count > 4 ? Number(args[4]) : 1;
         var next = 5;
         var entry = ForceEntry.Ground;
@@ -209,15 +209,15 @@ internal sealed class ForceCommand : ICommand
             respawn = new ForceRespawn(times, delay);
         }
 
-        return new ContractForce($"lance-{lance.Id}", lance.Faction, false,
-            [new ForceSpawn(lance.Id, lance.Groups, count, at, ForceOrder.Defend, respawn, respawn == null, entry)], []);
+        return new ContractForce($"squad-{squad.Id}", squad.Faction, false,
+            [new ForceSpawn(squad.Id, squad.Groups, count, at, ForceOrder.Defend, respawn, respawn == null, entry)], []);
     }
 
     private static ForceContent Content() =>
         ContractRules.Forces ?? throw new CommandException($"The force content is unavailable; see the log for {ContractRules.ForcesFileName}");
 
-    private static Lance Lance(string id) =>
-        Content().Lance(id) ?? throw new CommandException($"No lance '{id}' in {ContractRules.ForcesFileName}");
+    private static ForceSquad Squad(string id) =>
+        Content().Squad(id) ?? throw new CommandException($"No squad '{id}' in {ContractRules.ForcesFileName}");
 
     private static int Index(IReadOnlyList<string> args) =>
         args.Count > 1 && int.TryParse(args[1], out var index) ? index : throw new CommandException("Name the board's contract by its number");

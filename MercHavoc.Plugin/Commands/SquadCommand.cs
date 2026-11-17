@@ -9,7 +9,7 @@ using MercHavoc.Plugin.Squads;
 
 namespace MercHavoc.Plugin.Commands;
 
-/// <summary>The <c>merc squad</c> subcommand: the active outfit's lancemates, after adding or removing one if asked.</summary>
+/// <summary>The <c>merc squad</c> subcommand: the active outfit's squadmates, after adding or removing one if asked.</summary>
 internal static class SquadCommand
 {
     public const string Usage = "squad [add <unit-id> | remove <unit-id> | clear | order <follow|engage|hold|next> [unit-id]]";
@@ -30,7 +30,7 @@ internal static class SquadCommand
         }
         else if (action == "clear")
         {
-            foreach (var unitId in OutfitSquad.Squad.Lancemates.ToList())
+            foreach (var unitId in OutfitSquad.Squad.Squadmates.ToList())
                 OutfitSquad.Remove(unitId);
         }
         else if (action == "order" && args.Count >= 3)
@@ -45,15 +45,15 @@ internal static class SquadCommand
     {
         var name = GameContent.Names();
         var lines = new List<string> { $"Main unit: {company.SelectedUnit?.ToString() ?? "none"}" };
-        lines.AddRange(squad.Lancemates.Select(unitId =>
+        lines.AddRange(squad.Squadmates.Select(unitId =>
         {
             var refusal = Squad.Refusal(company, unitId);
             var unit = company.Units.FirstOrDefault(u => u.Id == unitId);
             var chassis = unit == null ? "" : $" {unit.Name} | {name(unit.Chassis)} |";
-            return $"Lancemate #{unitId}:{chassis} {(refusal == LancemateRefusal.None ? "deploys" : $"stays behind: {OutfitSquad.Describe(refusal)}")}";
+            return $"Squadmate #{unitId}:{chassis} {(refusal == SquadmateRefusal.None ? "deploys" : $"stays behind: {OutfitSquad.Describe(refusal)}")}";
         }));
-        if (squad.Lancemates.Count == 0)
-            lines.Add("No lancemates");
+        if (squad.Squadmates.Count == 0)
+            lines.Add("No squadmates");
         lines.AddRange(SquadDeployment.Deployed.Select(d => $"Deployed: #{d.UnitId} {d.Ally.Describe()}"));
         if (SquadDeployment.LastReport is { } report)
             lines.Add($"Last report: {SquadDeployment.Describe(report)}");

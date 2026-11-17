@@ -3,7 +3,7 @@
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
 | 1 | Game updates break patches (actively developed game) | High | Medium | Events over patches, per-class patching, startup self-check, decompile diff (`tools/decompile.ps1`). |
-| 2 | Lance AI: player-specific static state too invasive to isolate | Medium | High | Isolated in MercHavoc.Allies; fallback: enemy-prefab allies ([10](10-lance-ai-and-pilots.md)). |
+| 2 | Squad AI: player-specific static state too invasive to isolate | Medium | High | Isolated in MercHavoc.Allies; fallback: enemy-prefab allies ([10](10-squad-ai-and-pilots.md)). |
 | 3 | Component damage balance vs enemy weapons tuned for pooled HP | High | Medium | Data-driven section tables; maintainer playtests. |
 | 4 | Section maps per chassis are content work | Certain | Medium | Maps derived from `dump-vehicles`; auto-derive for JSON vehicles. |
 | 5 | Vanilla save touched by accident | Low | High | Redirected save root, check `Save1` timestamps in a smoke test, atomic writes. |

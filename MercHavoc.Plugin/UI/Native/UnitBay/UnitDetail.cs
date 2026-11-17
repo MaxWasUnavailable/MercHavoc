@@ -95,30 +95,30 @@ internal static class UnitDetail
     private static void BuildSquad(PageContext context, Transform parent, Squad squad, UnitInstance unit, bool selected)
     {
         var company = context.Company;
-        NativeWidgets.SubHeader(parent, $"Squad ({squad.Lancemates.Count}/{Squad.MaxLancemates})");
-        if (squad.Lancemates.Count == 0)
-            NativeWidgets.Label(parent, "No lancemates.");
-        foreach (var id in squad.Lancemates)
+        NativeWidgets.SubHeader(parent, $"Squad ({squad.Squadmates.Count}/{Squad.MaxSquadmates})");
+        if (squad.Squadmates.Count == 0)
+            NativeWidgets.Label(parent, "No squadmates.");
+        foreach (var id in squad.Squadmates)
             NativeWidgets.PropertyRow(parent, company.Units.FirstOrDefault(u => u.Id == id)?.ToString() ?? $"#{id}",
-                Squad.Refusal(company, id) is var refusal and not LancemateRefusal.None ? $"Stays behind: {OutfitSquad.Describe(refusal)}" : "Deploys");
-        NativeWidgets.Label(parent, "Lancemates deploy beside the selected unit, unless they are in work.", NativeWidgets.MutedColor);
+                Squad.Refusal(company, id) is var refusal and not SquadmateRefusal.None ? $"Stays behind: {OutfitSquad.Describe(refusal)}" : "Deploys");
+        NativeWidgets.Label(parent, "Squadmates deploy beside the selected unit, unless they are in work.", NativeWidgets.MutedColor);
 
-        if (squad.Lancemates.Contains(unit.Id))
+        if (squad.Squadmates.Contains(unit.Id))
             NativeWidgets.Button(parent, "Remove from squad", () => context.Run(() => OutfitSquad.Remove(unit.Id)));
         else if (!selected)
             NativeWidgets.Button(parent, "Add to squad", () => context.Run(() => OutfitSquad.Add(unit.Id)),
-                squad.Lancemates.Count < Squad.MaxLancemates && Squad.Refusal(company, unit.Id) == LancemateRefusal.None);
+                squad.Squadmates.Count < Squad.MaxSquadmates && Squad.Refusal(company, unit.Id) == SquadmateRefusal.None);
     }
 
     private static string Membership(Company company, Squad squad, UnitInstance unit)
     {
         if (unit == company.SelectedUnit)
             return "Selected unit";
-        if (!squad.Lancemates.Contains(unit.Id))
+        if (!squad.Squadmates.Contains(unit.Id))
             return "Not in squad";
-        return Squad.Refusal(company, unit.Id) is var refusal and not LancemateRefusal.None
-            ? $"Lancemate, stays behind: {OutfitSquad.Describe(refusal)}"
-            : "Lancemate";
+        return Squad.Refusal(company, unit.Id) is var refusal and not SquadmateRefusal.None
+            ? $"Squadmate, stays behind: {OutfitSquad.Describe(refusal)}"
+            : "Squadmate";
     }
 
     /// <summary>A "Traits" sub-header with each of <paramref name="traits" />: its name, its effects and its description; nothing without traits.</summary>

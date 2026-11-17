@@ -119,8 +119,8 @@ internal sealed partial class ForceDirector
                 var mover = unit.Core == null ? null : unit.Core.GetComponent<Unit>();
                 if (behaviour == null)
                     Warn(mover == null
-                        ? $"Force '{Force.Id}': a unit of lance '{copy.Spawn.Lance}' can't be steered; it fights as its AI does"
-                        : $"Force '{Force.Id}': a unit of lance '{copy.Spawn.Lance}' has no state machine; it is steered by its target position");
+                        ? $"Force '{Force.Id}': a unit of squad '{copy.Spawn.Squad}' can't be steered; it fights as its AI does"
+                        : $"Force '{Force.Id}': a unit of squad '{copy.Spawn.Squad}' has no state machine; it is steered by its target position");
                 var column = new Column(unit, copy.Id, behaviour, mover);
                 if (copy.Spawn.Order == ForceOrder.Convoy)
                 {

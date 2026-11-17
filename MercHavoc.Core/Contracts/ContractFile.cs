@@ -133,8 +133,8 @@ public sealed class ContractFile
             yield return problem;
         if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0)
             yield return "a destroy objective needs forces that field what it counts";
-        if (template.MaxSquadmates is < 0 or > Squad.MaxLancemates)
-            yield return $"maxSquadmates must be from 0 to {Squad.MaxLancemates}";
+        if (template.MaxSquadmates is < 0 or > Squad.MaxSquadmates)
+            yield return $"maxSquadmates must be from 0 to {Squad.MaxSquadmates}";
         foreach (var objective in kinds.Where(o => o.Spec!.Protect is { UntilCleared: true } && template.Forces.Count == 0))
             yield return $"objective '{objective.Id}': until cleared needs forces, since only a finite force can be cleared";
         if (template.Difficulty.Min < 1 || template.Difficulty.Max > 10 || template.Difficulty.Min > template.Difficulty.Max)

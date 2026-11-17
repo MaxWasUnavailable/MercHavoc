@@ -26,9 +26,9 @@ public class ForceRosterTests
         var roster = new ForceRoster(ForceFixtures.Force());
         var start = roster.Start();
 
-        var fielded = roster.Field(ForceFixtures.Spawn() with { Lance = "haven-heavy", Count = 1 });
+        var fielded = roster.Field(ForceFixtures.Spawn() with { Squad = "haven-heavy", Count = 1 });
 
-        fielded.Should().ContainSingle().Which.Spawn.Lance.Should().Be("haven-heavy");
+        fielded.Should().ContainSingle().Which.Spawn.Squad.Should().Be("haven-heavy");
         start.Select(c => c.Id).Should().NotContain(fielded.Single().Id);
         roster.Alive.Should().HaveCount(3);
     }

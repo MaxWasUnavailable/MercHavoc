@@ -7,9 +7,9 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     A parsed force content file: JSON with a <c>schemaVersion</c>, <c>lances</c> (unit groups of a faction) and
-///     <c>forces</c> (start spawns and reinforcements of lances). Comments are allowed and unknown fields are errors.
-///     References are checked against each other and against the contract content: lance factions, and the forces, their
+///     A parsed force content file: JSON with a <c>schemaVersion</c>, <c>squads</c> (unit groups of a faction) and
+///     <c>forces</c> (start spawns and reinforcements of squads). Comments are allowed and unknown fields are errors.
+///     References are checked against each other and against the contract content: squad factions, and the forces, their
 ///     factions and the objectives they name for every template that lists them. Unit group names are checked by the game
 ///     mode in a mission.
 /// </summary>
@@ -58,25 +58,25 @@ public sealed class ForceFile
             return Failed($"Unsupported force file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
 
         var errors = new List<string>();
-        var lances = (file.Lances ?? []).Select(l => new Lance(l.Id, l.Faction, l.Groups ?? [])).ToList();
-        CheckIds("lance", lances.Select(l => l.Id), errors);
-        foreach (var lance in lances)
+        var squads = (file.Squads ?? []).Select(l => new ForceSquad(l.Id, l.Faction, l.Groups ?? [])).ToList();
+        CheckIds("squad", squads.Select(l => l.Id), errors);
+        foreach (var squad in squads)
         {
-            if (contracts.Faction(lance.Faction) == null)
-                errors.Add($"lance '{lance.Id}': unknown faction '{lance.Faction}'");
-            if (lance.Groups.Count == 0 || lance.Groups.Any(string.IsNullOrWhiteSpace))
-                errors.Add($"lance '{lance.Id}': needs unit group names");
+            if (contracts.Faction(squad.Faction) == null)
+                errors.Add($"squad '{squad.Id}': unknown faction '{squad.Faction}'");
+            if (squad.Groups.Count == 0 || squad.Groups.Any(string.IsNullOrWhiteSpace))
+                errors.Add($"squad '{squad.Id}': needs unit group names");
         }
 
-        var forces = (file.Forces ?? []).Select(f => ToForce(f, lances, errors)).ToList();
+        var forces = (file.Forces ?? []).Select(f => ToForce(f, squads, errors)).ToList();
         CheckIds("force", forces.Select(f => f.Id), errors);
         foreach (var template in contracts.Templates)
             errors.AddRange(Check(template, forces).Select(e => $"template '{template.Id}': {e}"));
 
-        return errors.Count > 0 ? new ForceFile(null, errors) : new ForceFile(new ForceContent(lances, forces), []);
+        return errors.Count > 0 ? new ForceFile(null, errors) : new ForceFile(new ForceContent(squads, forces), []);
     }
 
-    private static ForceDefinition ToForce(ForceDto dto, IReadOnlyList<Lance> lances, List<string> errors)
+    private static ForceDefinition ToForce(ForceDto dto, IReadOnlyList<ForceSquad> squads, List<string> errors)
     {
         var problems = new List<string>();
         var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", true, problems)).ToList();
@@ -89,8 +89,8 @@ public sealed class ForceFile
         if (spawns.All(s => s.Order != ForceOrder.Convoy))
             problems.AddRange(entries.Where(e => e.Spawn.Order == ForceOrder.Escort).Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn in its force"));
 
-        problems.AddRange(spawns.Select(s => s.Lance).Distinct().Where(id => lances.All(l => l.Id != id)).Select(id => $"unknown lance '{id}'"));
-        var factions = spawns.Select(s => lances.FirstOrDefault(l => l.Id == s.Lance)?.Faction).Where(f => f != null).Distinct().ToList();
+        problems.AddRange(spawns.Select(s => s.Squad).Distinct().Where(id => squads.All(l => l.Id != id)).Select(id => $"unknown squad '{id}'"));
+        var factions = spawns.Select(s => squads.FirstOrDefault(l => l.Id == s.Squad)?.Faction).Where(f => f != null).Distinct().ToList();
         if (factions.Count > 1)
             problems.Add($"mixes the factions {string.Join(", ", factions)}");
 
@@ -126,7 +126,7 @@ public sealed class ForceFile
             problems.Add($"{entry}: speed is only for convoy and escort spawns");
         else if (dto.Speed is <= 0 or > MaxSpeed)
             problems.Add($"{entry}: speed must be above 0 and at most {MaxSpeed}");
-        return new SpawnDefinition(dto.Lance, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1);
+        return new SpawnDefinition(dto.Squad, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1);
     }
 
     private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
@@ -245,8 +245,8 @@ public sealed class ForceFile
                 triggers.Add((new ForceTrigger(ForceTriggerKind.ForceDestroyedPercent, destroyed), destroyed is >= 1 and <= 100));
             if (when.UnitHealthBelowPercent is { } health)
                 triggers.Add((new ForceTrigger(ForceTriggerKind.UnitHealthBelowPercent, health), health is >= 1 and <= 100));
-            if (when.LancemateLost is { } lost)
-                triggers.Add((new ForceTrigger(ForceTriggerKind.LancemateLost), lost));
+            if (when.SquadmateLost is { } lost)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.SquadmateLost), lost));
         }
 
         if (triggers.Count != 1)
@@ -317,7 +317,7 @@ public sealed class ForceFile
             foreach (var (force, reinforcement) in listed.SelectMany(f => f.Reinforcements.Select(r => (f, r))))
             {
                 if (WaitsOn(reinforcement.When, objective))
-                    yield return $"protect objective '{objective.Id}': force '{force.Id}' reinforcement '{reinforcement.Spawn.Lance}' " +
+                    yield return $"protect objective '{objective.Id}': force '{force.Id}' reinforcement '{reinforcement.Spawn.Squad}' " +
                                  $"waits for {Key(reinforcement.When.Kind)}, which comes only after the objective, so the area is never cleared";
             }
         }
@@ -367,11 +367,11 @@ public sealed class ForceFile
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
-        public List<LanceDto>? Lances { get; set; }
+        public List<SquadDto>? Squads { get; set; }
         public List<ForceDto>? Forces { get; set; }
     }
 
-    private sealed class LanceDto
+    private sealed class SquadDto
     {
         public string Id { get; set; } = "";
         public string Faction { get; set; } = "";
@@ -388,7 +388,7 @@ public sealed class ForceFile
 
     private class SpawnDto
     {
-        public string Lance { get; set; } = "";
+        public string Squad { get; set; } = "";
         public JToken? Count { get; set; }
         public string? At { get; set; }
         public string? Order { get; set; }
@@ -431,6 +431,6 @@ public sealed class ForceFile
         public int? EnemiesAtMost { get; set; }
         public int? ForceDestroyedPercent { get; set; }
         public int? UnitHealthBelowPercent { get; set; }
-        public bool? LancemateLost { get; set; }
+        public bool? SquadmateLost { get; set; }
     }
 }

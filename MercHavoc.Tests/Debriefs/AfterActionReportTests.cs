@@ -20,7 +20,7 @@ public class AfterActionReportTests
     private static readonly Func<string, string> Names = id => id;
     private static readonly RepairRates Rates = new(1000, 200, 1, 3, 4000, 10);
 
-    // Unit 1 deploys as the main unit, unit 2 as a lancemate; unit 3 stays home.
+    // Unit 1 deploys as the main unit, unit 2 as a squadmate; unit 3 stays home.
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 5000,
         [new UnitSpec("Creaker", Mech, 1, [], []), new UnitSpec("Rattler", Mech, 1, [], []), new UnitSpec("Spare", Mech, 1, [], [])], []);
 
@@ -33,10 +33,10 @@ public class AfterActionReportTests
     private static Debrief Debrief(Company company, params Salvage[] pool) =>
         Debrief(company, pool.Length, pool);
 
-    private static Debrief Debrief(Company company, int picks, IReadOnlyList<Salvage> pool, double mainHull = 1, bool lancemateDestroyed = false)
+    private static Debrief Debrief(Company company, int picks, IReadOnlyList<Salvage> pool, double mainHull = 1, bool squadmateDestroyed = false)
     {
         var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.Completed, 9000, 1, 2, CalendarDate.First);
-        var outcome = new MissionOutcome(1, false, [new LancemateOutcome(2, lancemateDestroyed, lancemateDestroyed ? 0 : 1, 1)], [], 0, mainHull);
+        var outcome = new MissionOutcome(1, false, [new SquadmateOutcome(2, squadmateDestroyed, squadmateDestroyed ? 0 : 1, 1)], [], 0, mainHull);
         var debrief = Debriefing.Resolve(company, record, outcome, Rules(), Names) with { SalvagePool = pool, Picks = picks };
         company.Debrief = debrief;
         return debrief;

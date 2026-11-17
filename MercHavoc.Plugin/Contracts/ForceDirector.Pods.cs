@@ -36,7 +36,7 @@ internal sealed partial class ForceDirector
         private bool _startTargetsUnchecked;
 
         // The copies coming down in pods, for Ongoing and the status.
-        public IEnumerable<string> Landings() => _landing.Select(l => $"force drop pod '{l.Value.Lance}' #{l.Key}");
+        public IEnumerable<string> Landings() => _landing.Select(l => $"force drop pod '{l.Value.Squad}' #{l.Key}");
 
         private bool Landing(int copy) => _landing.ContainsKey(copy);
 
@@ -73,7 +73,7 @@ internal sealed partial class ForceDirector
             var clearance = pods.Clearance(DropPlan.PodScale(size, pods.PodSize()), size);
             var spot = LandingSpot(copy.Spawn.At, site, pods, clearance);
             var plan = pods.Plan;
-            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Lance, spot, clearance);
+            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance);
             try
             {
                 PodDrop.Begin(SceneManager.GetSceneByName(scene), spot, size, pods, 0f, plan.InPodSeconds, () => Landed(copy, site, spot), _logger);
@@ -85,7 +85,7 @@ internal sealed partial class ForceDirector
             }
 
             var player = PlayerUnit.Position();
-            _logger.Info($"Force '{Force.Id}': lance '{copy.Spawn.Lance}' #{copy.Id} drops by pod '{pods.Pod.name}' (size {size:0.#}) near {site.Name}" +
+            _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} drops by pod '{pods.Pod.name}' (size {size:0.#}) near {site.Name}" +
                          (player is { } position ? $", {Vector2.Distance(spot, position):0} units from the player's unit" : "") +
                          $"; out in {plan.InPodSeconds:0.0}s");
             return prefabs.Count;
@@ -126,10 +126,10 @@ internal sealed partial class ForceDirector
         }
     }
 
-    // A pod coming down: the lance it carries, where it lands and the radius it needs clear.
-    private sealed class PodLandingSite(string lance, Vector2 spot, float clearance)
+    // A pod coming down: the squad it carries, where it lands and the radius it needs clear.
+    private sealed class PodLandingSite(string squad, Vector2 spot, float clearance)
     {
-        public string Lance { get; } = lance;
+        public string Squad { get; } = squad;
         public Vector2 Spot { get; } = spot;
         public float Clearance { get; } = clearance;
     }

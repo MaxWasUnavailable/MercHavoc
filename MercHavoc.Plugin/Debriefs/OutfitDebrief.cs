@@ -73,7 +73,7 @@ internal static class OutfitDebrief
 
     /// <summary>
     ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" />, logs it, takes the lost
-    ///     lancemates out of the squad and swaps the selected unit into the active loadout. Does nothing without debrief
+    ///     squadmates out of the squad and swaps the selected unit into the active loadout. Does nothing without debrief
     ///     rules.
     /// </summary>
     public static void Resolve(Company company, ContractRecord record, MissionOutcome outcome)

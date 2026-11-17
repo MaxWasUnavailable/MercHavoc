@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The player-side AI units are called squadmates and their group the squad; enemy force content calls its groups of units squads (`squads`/`squad` in `forces.json`, `squadmateLost` trigger). The squad document and the contracts document have new schema versions; documents of earlier versions are refused.
+
 ## [0.3.0] - 2026-11-17
 
 ### Added
