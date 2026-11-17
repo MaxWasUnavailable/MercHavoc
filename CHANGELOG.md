@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-17
+
 ### Added
 - `pathing graphs | agents | vehicles | obstacles` shows the scene's A* graphs, the graph mask and radius of the units that path on them, the AI vehicles' hull sizes, and the colliders on the graphs' obstacle layers; `ally teleport <index> <dx> <dy> exact` moves a vehicle to the exact spot.
 
@@ -189,7 +191,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.1...v0.4.2
