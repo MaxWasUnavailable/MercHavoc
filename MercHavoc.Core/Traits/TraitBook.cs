@@ -147,6 +147,8 @@ public sealed class TraitBook
                            $"expected {string.Join(", ", allowed)}");
             if (dto.Amount is null or 0)
                 errors.Add($"{where}: the amount is missing or 0");
+            else if (modifier == "RecoilModifier" && dto.Amount < 0)
+                errors.Add($"{where}: a recoil amount multiplies the recoil and must be above 0");
             if (dto.Mounts is { Count: 0 } || (dto.Mounts ?? []).Any(mount => mount < 0) || (dto.Mounts ?? []).Distinct().Count() != (dto.Mounts?.Count ?? 0))
                 errors.Add($"{where}: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount");
         }

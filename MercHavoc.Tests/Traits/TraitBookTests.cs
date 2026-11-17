@@ -72,7 +72,8 @@ public class TraitBookTests
                 """),
             Trait("modifiers", """
                 { "kind": "vehicleModifier", "modifier": "AblativeArmor", "amount": 1 },
-                { "kind": "mountModifier", "modifier": "ReloadSpeed", "percent": 10, "mounts": [ 1, 1 ] }
+                { "kind": "mountModifier", "modifier": "ReloadSpeed", "percent": 10, "mounts": [ 1, 1 ] },
+                { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": -0.5 }
                 """),
             Trait("wrecked", """{ "kind": "upkeep", "percent": -100 }"""),
             Trait("fine", """{ "kind": "speed", "percent": 10 }"""))));
@@ -93,6 +94,7 @@ public class TraitBookTests
             "Trait 'modifiers', effect 2: a mountModifier effect doesn't take 'percent'",
             "Trait 'modifiers', effect 2: the amount is missing or 0",
             "Trait 'modifiers', effect 2: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount",
+            "Trait 'modifiers', effect 3: a recoil amount multiplies the recoil and must be above 0",
             "Trait 'wrecked', effect 1: the percent is missing or 0, or isn't above -100",
             "Trait 'fine': the id is used more than once");
     }
