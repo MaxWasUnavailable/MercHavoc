@@ -15,7 +15,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons and support, modules) and
+///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons, modules) and
 ///     for the outfit's units and stock, a tile per entry with its price, condition or count, and beside them the
 ///     selected entry with its prices, its buy or sell button and the game's stats of the item. The chassis view lists
 ///     each chassis followed by its variants; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a
@@ -30,7 +30,7 @@ internal sealed class MarketPage : IHubPage
     private const string VariantPrefix = "variant:";
 
     private static readonly (View View, string Label)[] Views =
-        [(View.Chassis, "Chassis"), (View.Equipment, "Weapons and support"), (View.Modules, "Modules"), (View.Units, "Your units"), (View.Stock, "Your stock")];
+        [(View.Chassis, "Chassis"), (View.Equipment, "Weapons"), (View.Modules, "Modules"), (View.Units, "Your units"), (View.Stock, "Your stock")];
 
     private View _view;
     private string? _selected;

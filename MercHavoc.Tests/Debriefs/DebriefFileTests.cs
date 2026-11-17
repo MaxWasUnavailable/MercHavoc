@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
@@ -58,6 +59,20 @@ public class DebriefFileTests
     [Test]
     public void Parse_RejectsMissingSections() =>
         DebriefFile.Parse("""{ "schemaVersion": 1 }""").Errors.Should().ContainSingle().Which.Should().Contain("losses is missing");
+
+    [Test]
+    public void WithoutItems_TakesTheEntriesThatDropAnExcludedItemOutOfTheTablesAndTheReward()
+    {
+        var rules = DebriefFile.Parse(File()).Rules!;
+        var reward = new LootEntry(new Salvage(SalvageKind.Item, "mortar-guid"), 1);
+        rules = rules with { Salvage = rules.Salvage with { ContractReward = [reward, new LootEntry(null, 1)] } };
+
+        var narrowed = rules.WithoutItems(item => item is "gun-guid" or "mortar-guid");
+
+        narrowed.Loot.Tables["Hound"].Select(entry => entry.Drop?.Id).Should().Equal("mech-guid", null);
+        narrowed.Salvage.ContractReward.Should().ContainSingle().Which.Drop.Should().BeNull();
+        narrowed.Salvage.PiecesFor("mech-guid").Should().Be(4);
+    }
 
     [Test]
     public void LootTables_RollByWeight()

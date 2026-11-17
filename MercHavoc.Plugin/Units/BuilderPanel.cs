@@ -54,6 +54,7 @@ internal static class BuilderPanel
             throw new InvalidOperationException("The vehicle builder isn't loaded.");
 
         panel.EnablePanel(true);
+        BuilderSupports.Hide();
         if (panel._content == null)
             return;
 

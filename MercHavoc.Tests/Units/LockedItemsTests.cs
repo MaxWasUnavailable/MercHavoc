@@ -66,8 +66,7 @@ public class LockedItemsTests
     {
         var stock = new ChassisMounts(
             [new EquipmentMountSpec(["Light"], ["Ballistic"]), new EquipmentMountSpec(["Light"], ["Ballistic"])],
-            [new ModuleMountSpec(2, ["Armor", "System"], "Body")],
-            []);
+            [new ModuleMountSpec(2, ["Armor", "System"], "Body")]);
 
         var mounts = Prototype.Apply(stock);
 

@@ -7,7 +7,8 @@
       "version": "0.3.1",
       "date": "unreleased",
       "highlights": [
-        "The units that fight beside you are your squadmates, and together with your main unit they make up your squad, in the menus, on the HUD and in the reports. Squads and contract boards saved by 0.3.0 can't be loaded; found a new outfit."
+        "The units that fight beside you are your squadmates, and together with your main unit they make up your squad, in the menus, on the HUD and in the reports. Squads and contract boards saved by 0.3.0 can't be loaded; found a new outfit.",
+        "Support items are gone for now: no artillery, rocket barrages, drop-pod turrets or drones on your units, in the vehicle builder, on the market or in salvage. They may come back with mobile base upgrades. Outfits saved by 0.3.0 can't be loaded; found a new outfit."
       ],
       "general": []
     },

@@ -53,7 +53,7 @@ public class DebriefingTests
 
     // An enemy Badger G-2 with a gun on each arm and an armour plate, destroyed with the given sections.
     private static VehicleKill Foe(string name = "Badger G-2", params SectionCondition[] sections) =>
-        new(name, new VehicleWreck(Mech, new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Gun)], [new ModuleFit(0, 0, Plate)], [], []), sections));
+        new(name, new VehicleWreck(Mech, new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Gun)], [new ModuleFit(0, 0, Plate)], []), sections));
 
     private static Salvage Item(string id) => new(SalvageKind.Item, id);
 
@@ -194,7 +194,7 @@ public class DebriefingTests
     [Test]
     public void Resolve_LeavesOutOnlyTheWeaponOnAnEnemyVehiclesDestroyedArm()
     {
-        var loadout = new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], [], []);
+        var loadout = new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], []);
         var foe = new VehicleKill("Badger G-2", new VehicleWreck(Mech, loadout,
             [new SectionCondition("arm-left", 0, 0, [Gun], [0]), new SectionCondition("arm-right", 0.5, 1, [Cannon], [1])]));
 

@@ -6,7 +6,7 @@ namespace MercHavoc.Tests.Units;
 public class UnitLoadoutTests
 {
     private static UnitLoadout Loadout(int mgMount = 0, bool salvo = false) =>
-        new([new WeaponFit(mgMount, "mg"), new WeaponFit(2, "rpg")], [new ModuleFit(0, 1, "armor")], [new SupportFit(0, "drone")],
+        new([new WeaponFit(mgMount, "mg"), new WeaponFit(2, "rpg")], [new ModuleFit(0, 1, "armor")],
             [new WeaponGroup(salvo, [mgMount, 2])]);
 
     [Test]

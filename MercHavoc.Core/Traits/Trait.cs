@@ -74,12 +74,12 @@ public sealed record TraitEffect(
     bool Added = false)
 {
     /// <summary>
-    ///     The vehicle modifiers a trait can add: those the game applies to a player vehicle (<c>RearmSpeed</c> in
-    ///     <c>P_SupportSpawner</c>, <c>ReloadSpeed</c> in <c>P_WeaponSpawner</c>, <c>RadarRange</c> in
+    ///     The vehicle modifiers a trait can add: those the game applies to a player vehicle (<c>ReloadSpeed</c> in
+    ///     <c>P_WeaponSpawner</c>, <c>RadarRange</c> in
     ///     <c>TacRadarHandler</c>, all through <c>ModifierHelperClass</c>). The other types are only shown in stats or
     ///     work through components of the vehicle's model.
     /// </summary>
-    public static readonly IReadOnlyList<string> VehicleModifiers = ["RearmSpeed", "ReloadSpeed", "RadarRange"];
+    public static readonly IReadOnlyList<string> VehicleModifiers = ["ReloadSpeed", "RadarRange"];
 
     /// <summary>The mount modifiers a trait can add, which <c>P_WeaponSpawner</c> applies to the weapon on the mount.</summary>
     public static readonly IReadOnlyList<string> MountModifiers = ["ReloadSpeed", "RecoilModifier"];
@@ -115,7 +115,6 @@ public sealed record TraitEffect(
 
     private static string ModifierName(string? modifier) => modifier switch
     {
-        "RearmSpeed" => "rearm speed",
         "ReloadSpeed" => "reload speed",
         _ => modifier ?? "modifier"
     };

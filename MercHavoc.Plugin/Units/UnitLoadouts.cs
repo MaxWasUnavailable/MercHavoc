@@ -37,16 +37,11 @@ internal static class UnitLoadouts
                 .Where(s => s.slot.Module != null && s.slot.AnchorIndex == s.index)
                 .Select(s => new ModuleFit(mount, s.index, s.slot.Module.UnlockGuid)))
             .ToList();
-        var supports = (data.SelectedSupportItems ?? [])
-            .Select((item, slot) => (item, slot))
-            .Where(s => s.item != null)
-            .Select(s => new SupportFit(s.slot, s.item.UnlockGuid))
-            .ToList();
         var groups = (data.WeaponGroups ?? [])
             .Where(group => group != null)
             .Select(group => new WeaponGroup(group.SalvoFire, (group.Weapons ?? []).ToList()))
             .ToList();
-        return new UnitLoadout(weapons, modules, supports, groups);
+        return new UnitLoadout(weapons, modules, groups);
     }
 
     /// <summary>Makes <paramref name="loadout" /> on <paramref name="vehicle" /> the active loadout.</summary>
@@ -57,8 +52,8 @@ internal static class UnitLoadouts
     }
 
     /// <summary>
-    ///     Writes <paramref name="loadout" /> into the manager's selection for <paramref name="vehicle" /> and sets the
-    ///     support items, so selecting the chassis next applies the loadout.
+    ///     Writes <paramref name="loadout" /> into the manager's selection for <paramref name="vehicle" /> and empties the
+    ///     support slots, so selecting the chassis next applies the loadout.
     /// </summary>
     public static void Stage(PlayerLoadoutManager manager, VehicleItemData vehicle, UnitLoadout loadout)
     {
@@ -97,10 +92,9 @@ internal static class UnitLoadouts
         var data = manager._playerLoadoutData;
         for (var slot = 0; slot < selections.SelectedSupportItems.Length; slot++)
         {
-            var support = loadout.Supports.FirstOrDefault(s => s.Slot == slot);
-            selections.SelectedSupportItems[slot] = support == null ? null : Find<EquipmentItemData>(items, support.Item);
+            selections.SelectedSupportItems[slot] = null;
             if (data != null && slot < data.SelectedSupportItems.Length)
-                data.SelectedSupportItems[slot] = selections.SelectedSupportItems[slot];
+                data.SelectedSupportItems[slot] = null;
         }
     }
 
@@ -116,8 +110,6 @@ internal static class UnitLoadouts
         data.SelectedVehicleItem = vehicle;
         foreach (var weapon in loadout.Weapons.Where(w => w.Mount < data.SelectedWeaponItems.Length))
             data.SelectedWeaponItems[weapon.Mount] = Find<EquipmentItemData>(byGuid, weapon.Item);
-        foreach (var support in loadout.Supports.Where(s => s.Slot < data.SelectedSupportItems.Length))
-            data.SelectedSupportItems[support.Slot] = Find<EquipmentItemData>(byGuid, support.Item);
         data.ClearAllModules();
         foreach (var module in loadout.Modules)
             data.TrySetModule(module.Mount, module.Slot, Find<ModuleItemData>(byGuid, module.Item), out _);

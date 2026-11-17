@@ -1,6 +1,6 @@
 // Starting scenarios for new outfits. Items are referenced by the game's identifiers (the "guid" field in the
 // dump-items output). A unit is either a "variant" (an id from the variants folder that lists "scenarios" in its
-// availability), which gives its chassis and loadout, or a "chassis" with its own "weapons", "modules" and "supports".
+// availability), which gives its chassis and loadout, or a "chassis" with its own "weapons" and "modules".
 // "condition" is a unit's structural integrity as a fraction of full: the unit deploys with that share of its health.
 // Funds are in Scrip.
 {

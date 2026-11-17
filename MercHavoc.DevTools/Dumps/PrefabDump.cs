@@ -177,7 +177,6 @@ internal sealed class PrefabDump
             sortingOrder = s._sortingOrder
         },
         P_ModuleMountSpawner s => new { groupId = s._groupId, slotId = s._slotId, sortingOrder = s._sortingOrder },
-        P_SupportSpawner s => new { supportMountId = s._supportMountId, flip = s._flipSupport, sortingOrder = s._sortingOrder },
         Rigidbody2D r => new { bodyType = r.bodyType.ToString(), mass = r.mass },
         Collider2D c => DescribeCollider(c),
         SpriteRenderer r => new { sprite = r.sprite == null ? null : r.sprite.name, sortingLayer = r.sortingLayerName, r.sortingOrder },

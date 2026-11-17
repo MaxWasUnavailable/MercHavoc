@@ -11,7 +11,7 @@ public enum ContentKind
     /// <summary>A fieldable chassis.</summary>
     Vehicle,
 
-    /// <summary>A weapon or support item.</summary>
+    /// <summary>A weapon.</summary>
     Equipment,
 
     /// <summary>A module that fills module slots.</summary>

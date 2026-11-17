@@ -11,7 +11,7 @@ namespace MercHavoc.Tests.Scenarios;
 public class ScenarioFileTests
 {
     private static readonly VariantBook Variants = new([
-        new Variant("mech-g2", "Mech G-2", null, Mech, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Rocket)], Supports = [new SupportFit(0, Mortar)] },
+        new Variant("mech-g2", "Mech G-2", null, Mech, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Rocket)] },
             [VariantAvailability.Scenarios]),
         new Variant("mech-shop", "Mech S-1", null, Mech, UnitLoadout.Empty, [VariantAvailability.Market])
     ]);
@@ -100,7 +100,7 @@ public class ScenarioFileTests
 
         scenario.Validate(Catalog, Variants).Should().BeEmpty();
         scenario.Resolve(Variants).Units[2].Should().BeEquivalentTo(new UnitSpec("Rattler", Mech, 0.8, [new WeaponFit(0, Rocket)], [],
-            [new SupportFit(0, Mortar)], "mech-g2", ChassisChanges.None));
+            "mech-g2", ChassisChanges.None));
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class ScenarioFileTests
 
         file.Scenarios.Should().BeEmpty();
         file.Errors.Should().Equal(
-            "Scenario 'broke', unit 'Rattler': a unit of a variant takes its loadout from the variant; leave out weapons, modules and supports");
+            "Scenario 'broke', unit 'Rattler': a unit of a variant takes its loadout from the variant; leave out weapons and modules");
     }
 
     [Test]

@@ -47,10 +47,6 @@ internal sealed class DumpVehiclesCommand : ICommand
                 .OrderBy(s => s._groupId).ThenBy(s => s._slotId)
                 .Select(s => new { groupId = s._groupId, slotId = s._slotId, path = prefab.PathOf(s) })
                 .ToArray(),
-            supportMounts = prefab.Components<P_SupportSpawner>()
-                .OrderBy(s => s._supportMountId)
-                .Select(s => new { mountId = s._supportMountId, path = prefab.PathOf(s) })
-                .ToArray(),
             colliders = prefab.Components<Collider2D>()
                 .Select(c => new
                 {

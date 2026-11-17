@@ -152,9 +152,10 @@ internal static class OutfitMarket
         return company;
     }
 
-    // The items in the game's item list with the resource cost of each research note that unlocks them.
+    // The items in the game's item list, but its support items, with the resource cost of each research note that unlocks them.
     private static IEnumerable<PriceBasis> Bases(IEnumerable<ResearchNoteData> notes)
     {
+        var isSupport = GameContent.IsSupport();
         var costs = notes
             .Where(note => note != null && note.Unlocks != null)
             .SelectMany(note => note.Unlocks.Where(item => item != null).Select(item => (item.UnlockGuid, Cost: Cost(note))))
@@ -162,7 +163,7 @@ internal static class OutfitMarket
         return Resources.FindObjectsOfTypeAll<ItemsData>()
             .Where(list => list != null && list.Items != null)
             .SelectMany(list => list.Items)
-            .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid))
+            .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid) && !isSupport(item))
             .Select(item => GameContent.KindOf(item) is { } kind
                 ? new PriceBasis(item.UnlockGuid, GameItems.DisplayName(item), kind, costs[item.UnlockGuid].ToList())
                 : null)

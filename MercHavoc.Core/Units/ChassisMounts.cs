@@ -7,7 +7,7 @@ namespace MercHavoc.Core.Units;
 /// <param name="Amount">The modifier's amount.</param>
 public sealed record MountModifierSpec(string Type, double Amount);
 
-/// <summary>A weapon mount or support slot: the item sizes and types it takes, and the modifiers it applies.</summary>
+/// <summary>A weapon mount: the item sizes and types it takes, and the modifiers it applies.</summary>
 /// <param name="Sizes">The item sizes it takes, by the game's size name.</param>
 /// <param name="Types">The item types it takes, by the game's type name.</param>
 /// <param name="Modifiers">The modifiers it applies to its weapon; null for none.</param>
@@ -23,15 +23,13 @@ public sealed record EquipmentMountSpec(IReadOnlyList<string> Sizes, IReadOnlyLi
 /// <param name="MountType">The game's name of the mount type, such as <c>Body</c>, which decides <paramref name="Types" />.</param>
 public sealed record ModuleMountSpec(int Slots, IReadOnlyList<string> Types, string MountType = "");
 
-/// <summary>What a chassis can fit: its weapon mounts, module mounts and support slots, each by index.</summary>
+/// <summary>What a chassis can fit: its weapon mounts and module mounts, each by index.</summary>
 /// <param name="Weapons">The weapon mounts.</param>
 /// <param name="Modules">The module mounts.</param>
-/// <param name="Supports">The support slots.</param>
 public sealed record ChassisMounts(
     IReadOnlyList<EquipmentMountSpec> Weapons,
-    IReadOnlyList<ModuleMountSpec> Modules,
-    IReadOnlyList<EquipmentMountSpec> Supports)
+    IReadOnlyList<ModuleMountSpec> Modules)
 {
     /// <summary>A chassis with nothing to fit anything to.</summary>
-    public static ChassisMounts None { get; } = new([], [], []);
+    public static ChassisMounts None { get; } = new([], []);
 }

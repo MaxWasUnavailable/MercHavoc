@@ -26,7 +26,6 @@ namespace MercHavoc.Allies;
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner.LoadWeapon))]
 [RequiresMember(typeof(P_ModuleMountSpawner), nameof(P_ModuleMountSpawner.LoadModule))]
-[RequiresMember(typeof(P_SupportSpawner), nameof(P_SupportSpawner.LoadSupport))]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerLoadoutSpawned))]
 [RequiresMember(typeof(SettingObjectEnabler), nameof(SettingObjectEnabler._prefKey))]

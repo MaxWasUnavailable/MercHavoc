@@ -108,7 +108,7 @@ internal sealed class LockedCard
         return label;
     }
 
-    // The item name a slot card shows: a weapon or support card's equipment card, or a module card's item card.
+    // The item name a slot card shows: a weapon card's equipment card, or a module card's item card.
     private static TMP_Text? NameText(Transform card)
     {
         foreach (var name in NameTexts(card))

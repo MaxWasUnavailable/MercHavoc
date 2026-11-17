@@ -7,7 +7,7 @@ using MercHavoc.Plugin.Units;
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
-///     Lists only the weapons, support items and modules the selected unit can still be fitted with, each card labelled
+///     Lists only the weapons and modules the selected unit can still be fitted with, each card labelled
 ///     with how many are left to fit, without the category headers left with no cards.
 /// </summary>
 [HarmonyPatch(typeof(EquipmentItemListBuilder))]

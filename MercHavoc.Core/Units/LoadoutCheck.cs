@@ -6,8 +6,8 @@ using MercHavoc.Core.Scenarios;
 namespace MercHavoc.Core.Units;
 
 /// <summary>
-///     Checks a loadout against the mounts it is fitted to, the way the game's vehicle builder places items: a weapon or
-///     support item must be of a size and type its mount or slot takes, and a module of a type its mount takes, within the
+///     Checks a loadout against the mounts it is fitted to, the way the game's vehicle builder places items: a weapon
+///     must be of a size and type its mount takes, and a module of a type its mount takes, within the
 ///     mount's slots and clear of the other modules there.
 /// </summary>
 public static class LoadoutCheck
@@ -23,10 +23,6 @@ public static class LoadoutCheck
         foreach (var weapon in loadout.Weapons)
             if (Item(weapon.Item, ContentKind.Equipment, "weapon", content, where, errors) is { } item)
                 CheckEquipment(item, weapon.Item, mounts?.Weapons, weapon.Mount, "weapon mount", where, errors);
-
-        foreach (var support in loadout.Supports)
-            if (Item(support.Item, ContentKind.Equipment, "support item", content, where, errors) is { } item)
-                CheckEquipment(item, support.Item, mounts?.Supports, support.Slot, "support slot", where, errors);
 
         foreach (var mount in loadout.Modules.GroupBy(module => module.Mount))
             CheckModules(mount.Key, mount.ToList(), mounts, content, where, errors);

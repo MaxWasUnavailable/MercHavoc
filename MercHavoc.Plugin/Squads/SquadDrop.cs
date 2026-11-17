@@ -20,7 +20,7 @@ namespace MercHavoc.Plugin.Squads;
 ///     Brings the squad into a contract's mission by drop pod. The game spawns the main unit and the squadmates where it
 ///     always does; each is hidden there (<see cref="PodCargo" />) while one of the game's support pod strikes comes
 ///     down on its spot (<see cref="PodDrop" />), and is out once its pod has opened, in the order and at the times of
-///     the <see cref="DropPlan" />. Until then the player's move, fire and support input is held
+///     the <see cref="DropPlan" />. Until then the player's move and fire input is held
 ///     (<see cref="PlayerInputControllerDropPatch" />) and a squadmate's driver is off. In merc mode only, while a
 ///     contract runs.
 /// </summary>
@@ -39,7 +39,7 @@ internal static class SquadDrop
     private static int _squadmates;
     private static readonly List<string> Drops = [];
 
-    /// <summary>True while the main unit is in its pod: the player's move, fire and support input is held.</summary>
+    /// <summary>True while the main unit is in its pod: the player's move and fire input is held.</summary>
     public static bool HoldsInput { get; private set; }
 
     internal static void Initialize(ILogger logger, Harmony harmony)

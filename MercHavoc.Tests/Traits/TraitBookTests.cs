@@ -90,7 +90,7 @@ public class TraitBookTests
             "Trait 'mixed', effect 3: a chassis stat effect takes either a percent or an amount other than 0",
             "Trait 'mixed', effect 4: a speed effect doesn't take 'amount'",
             "Trait 'mixed', effect 4: the percent is missing or 0, or isn't above -100",
-            "Trait 'modifiers', effect 1: 'AblativeArmor' isn't a modifier a trait can add; expected RearmSpeed, ReloadSpeed, RadarRange",
+            "Trait 'modifiers', effect 1: 'AblativeArmor' isn't a modifier a trait can add; expected ReloadSpeed, RadarRange",
             "Trait 'modifiers', effect 2: a mountModifier effect doesn't take 'percent'",
             "Trait 'modifiers', effect 2: the amount is missing or 0",
             "Trait 'modifiers', effect 2: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount",

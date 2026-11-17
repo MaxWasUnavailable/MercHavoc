@@ -11,7 +11,7 @@ namespace MercHavoc.Core.Variants;
 ///     A parsed variant content file: JSON with a <c>schemaVersion</c>, the <c>chassis</c> its variants are built on and
 ///     a list of <c>variants</c>, each with an <c>id</c>, a <c>designation</c>, an optional <c>nickname</c>, its
 ///     <c>availability</c> (<c>market</c>, <c>scenarios</c>), an optional fixed <c>price</c>, its loadout
-///     (<c>weapons</c>, <c>modules</c>, <c>supports</c>, each entry optionally <c>locked</c>) and optional
+///     (<c>weapons</c>, <c>modules</c>, each entry optionally <c>locked</c>) and optional
 ///     <c>mounts</c> changes (<c>weapons</c> with <c>mount</c>, <c>sizes</c>, <c>types</c>, <c>modifiers</c>;
 ///     <c>modules</c> with <c>mount</c>, <c>type</c>, <c>slots</c>) and <c>traits</c> (trait ids). Comments are allowed
 ///     and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
@@ -107,7 +107,7 @@ public sealed class VariantFile
         foreach (var trait in traits.Where(trait => !string.IsNullOrWhiteSpace(trait)).GroupBy(trait => trait!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             errors.Add($"{where}: trait '{trait.Key}' is listed more than once");
 
-        var (loadout, locked) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors, lockable: true);
+        var (loadout, locked) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, where, errors, lockable: true);
         return new Variant(id, dto.Designation ?? "", dto.Nickname, chassis, loadout, availability.Distinct().ToList(), dto.Price, locked,
             ToMounts(dto.Mounts, where, errors), traits.Select(trait => trait ?? "").ToList());
     }
@@ -166,7 +166,6 @@ public sealed class VariantFile
         public int? Price { get; set; }
         public List<LoadoutJson.WeaponDto?>? Weapons { get; set; }
         public List<LoadoutJson.ModuleDto?>? Modules { get; set; }
-        public List<LoadoutJson.SupportDto?>? Supports { get; set; }
         public MountsDto? Mounts { get; set; }
         public List<string?>? Traits { get; set; }
     }

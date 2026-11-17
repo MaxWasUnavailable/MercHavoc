@@ -54,8 +54,7 @@ internal static class UnitBayReport
     {
         var name = GameContent.Names();
         var locked = changes.Locked.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}")
-            .Concat(changes.Locked.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))
-            .Concat(changes.Locked.Supports.Select(s => $"support {s.Slot}:{name(s.Item)}"));
+            .Concat(changes.Locked.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"));
         var mounts = changes.WeaponMounts.Select(m => $"weapon {m.Mount}: {string.Join("/", m.Spec.Sizes)} {string.Join("/", m.Spec.Types)}" +
                                                        string.Concat(m.Spec.Modifiers.Select(x => $" {x.Type} {x.Amount:0.##}")))
             .Concat(changes.ModuleMounts.Select(m => $"module {m.Mount}: {m.Spec.MountType} x{m.Spec.Slots}"));
@@ -92,9 +91,9 @@ internal static class UnitBayReport
         return $"Pending refit of unit {unit}: {UnitBay.Describe(change)}{takes}";
     }
 
-    // The game's identifier of the loaded item with identifier guid, which must be of one of the kinds.
+    // The game's identifier of the loaded item with identifier guid, which must be of one of the kinds and not a support item.
     private static string Item(string guid, params ContentKind[] kinds) =>
-        GameContent.Catalog().TryGet(guid, out var item) && kinds.Contains(item.Kind)
+        GameContent.Catalog().TryGet(guid, out var item) && kinds.Contains(item.Kind) && !GameContent.IsSupportGuid()(item.Guid)
             ? item.Guid
             : throw new CommandException($"'{guid}' is not a loaded {string.Join(" or ", kinds).ToLowerInvariant()} item");
 
@@ -108,7 +107,6 @@ internal static class UnitBayReport
     {
         var name = GameContent.Names();
         return $"weapons [{string.Join(", ", loadout.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}] | " +
-               $"modules [{string.Join(", ", loadout.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}] | " +
-               $"supports [{string.Join(", ", loadout.Supports.Select(s => $"{s.Slot}:{name(s.Item)}"))}]";
+               $"modules [{string.Join(", ", loadout.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}]";
     }
 }

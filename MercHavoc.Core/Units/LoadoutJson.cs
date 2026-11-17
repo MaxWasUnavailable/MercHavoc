@@ -5,7 +5,7 @@ namespace MercHavoc.Core.Units;
 
 /// <summary>
 ///     The JSON shape of a loadout in content files: <c>weapons</c> (<c>mount</c>, <c>item</c>), <c>modules</c>
-///     (<c>mount</c>, <c>slot</c>, <c>item</c>) and <c>supports</c> (<c>slot</c>, <c>item</c>), each entry optionally
+///     (<c>mount</c>, <c>slot</c>, <c>item</c>), each entry optionally
 ///     <c>locked</c> where the file allows it. Field names match case-insensitively and an omitted list is empty.
 /// </summary>
 internal static class LoadoutJson
@@ -14,8 +14,8 @@ internal static class LoadoutJson
     public const int MaxWeaponMounts = 16;
 
     /// <summary>True if any of the lists has an entry.</summary>
-    public static bool Any(List<WeaponDto?>? weapons, List<ModuleDto?>? modules, List<SupportDto?>? supports) =>
-        weapons is { Count: > 0 } || modules is { Count: > 0 } || supports is { Count: > 0 };
+    public static bool Any(List<WeaponDto?>? weapons, List<ModuleDto?>? modules) =>
+        weapons is { Count: > 0 } || modules is { Count: > 0 };
 
     /// <summary>
     ///     The loadout the lists describe, and the part of it that is locked; malformed entries are reported in
@@ -23,7 +23,7 @@ internal static class LoadoutJson
     ///     <paramref name="lockable" />.
     /// </summary>
     public static (UnitLoadout Loadout, UnitLoadout Locked) ToLoadout(List<WeaponDto?>? weaponDtos, List<ModuleDto?>? moduleDtos,
-        List<SupportDto?>? supportDtos, string where, List<string> errors, bool lockable = false)
+        string where, List<string> errors, bool lockable = false)
     {
         var weapons = (weaponDtos ?? []).Select(w => w ?? new WeaponDto()).ToList();
         foreach (var weapon in weapons)
@@ -37,20 +37,12 @@ internal static class LoadoutJson
             if (module.Mount < 0 || module.Slot < 0 || string.IsNullOrWhiteSpace(module.Item))
                 errors.Add($"{where}: each module needs an item, a mount and a slot");
 
-        var supports = (supportDtos ?? []).Select(s => s ?? new SupportDto()).ToList();
-        foreach (var support in supports)
-            if (support.Slot < 0 || string.IsNullOrWhiteSpace(support.Item))
-                errors.Add($"{where}: each support item needs an item and a slot");
-        foreach (var slot in supports.GroupBy(s => s.Slot).Where(g => g.Count() > 1))
-            errors.Add($"{where}: support slot {slot.Key} is used more than once");
-
-        if (!lockable && (weapons.Any(w => w.Locked) || modules.Any(m => m.Locked) || supports.Any(s => s.Locked)))
+        if (!lockable && (weapons.Any(w => w.Locked) || modules.Any(m => m.Locked)))
             errors.Add($"{where}: only variants can lock items");
 
         UnitLoadout Loadout(bool lockedOnly) => new(
             weapons.Where(w => !lockedOnly || w.Locked).Select(w => new WeaponFit(w.Mount, w.Item ?? "")).ToList(),
             modules.Where(m => !lockedOnly || m.Locked).Select(m => new ModuleFit(m.Mount, m.Slot, m.Item ?? "")).ToList(),
-            supports.Where(s => !lockedOnly || s.Locked).Select(s => new SupportFit(s.Slot, s.Item ?? "")).ToList(),
             []);
         return (Loadout(false), Loadout(true));
     }
@@ -65,13 +57,6 @@ internal static class LoadoutJson
     internal sealed class ModuleDto
     {
         public int Mount { get; set; } = -1;
-        public int Slot { get; set; } = -1;
-        public string? Item { get; set; }
-        public bool Locked { get; set; }
-    }
-
-    internal sealed class SupportDto
-    {
         public int Slot { get; set; } = -1;
         public string? Item { get; set; }
         public bool Locked { get; set; }

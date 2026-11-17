@@ -15,9 +15,6 @@
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
-      ],
-      "supports": [
-        { "slot": 0, "item": "5a8e53eb-d654-4cef-abb9-85894d510d9c" } // Rocket Barrage
       ]
     }
   ]

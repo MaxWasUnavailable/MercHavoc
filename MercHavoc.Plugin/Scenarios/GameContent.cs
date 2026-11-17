@@ -9,23 +9,17 @@ namespace MercHavoc.Plugin.Scenarios;
 /// <summary>The game items currently loaded, as a content catalog keyed by <see cref="UnlockableData.UnlockGuid" />.</summary>
 internal static class GameContent
 {
-    // The length of PlayerLoadoutData.SelectedSupportItems: every chassis has the same support slots.
-    private const int SupportSlots = 4;
-
     /// <summary>
     ///     Builds the catalog from every loaded <see cref="ItemData" /> asset. The items are loaded from the title screen
-    ///     on, before any data manager exists. The vehicle builder's support slots aren't chassis data (its
-    ///     <c>SupportSlotListHandler</c> holds one mount for all of them), so they take every size and the equipment types
-    ///     no chassis's weapon mount takes. With <paramref name="vanillaOnly" />, the catalog leaves out JSON-modded items
+    ///     on, before any data manager exists. With <paramref name="vanillaOnly" />, the catalog leaves out JSON-modded items
     ///     (<see cref="IsVanilla" />).
     /// </summary>
     public static ContentCatalog Catalog(bool vanillaOnly = false)
     {
         var items = GameItems.Load().All.Where(item => !vanillaOnly || IsVanilla(item)).ToList();
-        var supports = Enumerable.Repeat(SupportMount(items), SupportSlots).ToList();
         var modifierTypes = Enum.GetNames(typeof(MountModifier.MountModifierType)).Where(type => type != nameof(MountModifier.MountModifierType.None));
         return new ContentCatalog(items
-            .Select(item => ToContent(item, supports))
+            .Select(ToContent)
             .Where(content => content != null)
             .Select(content => content!), modifierTypes);
     }
@@ -49,12 +43,37 @@ internal static class GameContent
         _ => null
     };
 
-    private static ContentItem? ToContent(ItemData item, IReadOnlyList<EquipmentMountSpec> supports) => item switch
+    /// <summary>
+    ///     The test for the game's support items, which merc mode keeps out of the market, salvage and the vehicle
+    ///     builder: equipment of a type no chassis's weapon mount takes.
+    /// </summary>
+    public static Func<ItemData, bool> IsSupport()
+    {
+        var items = GameItems.Load().All.ToList();
+        var weaponTypes = items.OfType<VehicleItemData>()
+            .SelectMany(vehicle => vehicle.WeaponMounts ?? [])
+            .SelectMany(mount => mount == null ? [] : TypeNames(mount.AllowedTypes))
+            .ToHashSet();
+        var supportTypes = items.OfType<EquipmentItemData>()
+            .Select(item => TypeName(item.ItemType))
+            .Where(type => type != "" && !weaponTypes.Contains(type))
+            .ToHashSet();
+        return item => item is EquipmentItemData && supportTypes.Contains(TypeName(item.ItemType));
+    }
+
+    /// <summary>The test for the identifier of a support item (<see cref="IsSupport()" />); an unknown identifier isn't one.</summary>
+    public static Func<string, bool> IsSupportGuid()
+    {
+        var items = GameItems.Load();
+        var isSupport = IsSupport();
+        return guid => items.Find(guid) is { } item && isSupport(item);
+    }
+
+    private static ContentItem? ToContent(ItemData item) => item switch
     {
         VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: new ChassisMounts(
             (vehicle.WeaponMounts ?? []).Select(mount => mount == null ? new EquipmentMountSpec([], []) : Mount(mount)).ToList(),
-            (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList(),
-            supports)),
+            (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList())),
         EquipmentItemData equipment => new ContentItem(item.UnlockGuid, ContentKind.Equipment, TypeName(item.ItemType), equipment.Size.ToString()),
         ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost),
         _ => null
@@ -70,16 +89,6 @@ internal static class GameContent
         var type = mount?.ModuleMountType;
         return new ModuleMountSpec(mount == null ? 0 : Math.Max(0, mount.ModuleSlots), type == null ? [] : TypeNames(type.AllowedModuleTypes),
             type == null ? "" : type.TypeName ?? "");
-    }
-
-    private static EquipmentMountSpec SupportMount(IReadOnlyList<ItemData> items)
-    {
-        var weaponTypes = items.OfType<VehicleItemData>()
-            .SelectMany(vehicle => vehicle.WeaponMounts ?? [])
-            .SelectMany(mount => mount == null ? [] : TypeNames(mount.AllowedTypes))
-            .ToHashSet();
-        var supportTypes = items.OfType<EquipmentItemData>().Select(item => TypeName(item.ItemType)).Where(type => type != "" && !weaponTypes.Contains(type));
-        return new EquipmentMountSpec(Enum.GetNames(typeof(P_EquipmentClassifications.Size)), supportTypes.Distinct().ToList());
     }
 
     private static IReadOnlyList<string> TypeNames(IEnumerable<ItemTypeData>? types) =>

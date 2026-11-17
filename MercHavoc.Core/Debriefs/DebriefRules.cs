@@ -40,4 +40,9 @@ public sealed record SalvageRules(
 /// <param name="Losses">The chances of losing units and items.</param>
 /// <param name="Salvage">How salvage turns into units.</param>
 /// <param name="Loot">What destroyed HIVE units drop.</param>
-public sealed record DebriefRules(LossRules Losses, SalvageRules Salvage, LootTables Loot);
+public sealed record DebriefRules(LossRules Losses, SalvageRules Salvage, LootTables Loot)
+{
+    /// <summary>These rules with every loot entry, in the tables and in the contract reward, that drops an item <paramref name="excluded" /> names taken out.</summary>
+    public DebriefRules WithoutItems(Func<string, bool> excluded) =>
+        this with { Salvage = Salvage with { ContractReward = LootTables.Without(Salvage.ContractReward, excluded) }, Loot = Loot.Without(excluded) };
+}

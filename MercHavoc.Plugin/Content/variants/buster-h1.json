@@ -23,7 +23,7 @@
       ]
     },
     {
-      "id": "buster-h1-support",
+      "id": "buster-h1-overwatch",
       "designation": "Buster H-1S",
       "nickname": "Overwatch",
       "availability": [ "market" ],
@@ -36,9 +36,6 @@
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
-      ],
-      "supports": [
-        { "slot": 0, "item": "e7c9d53f-e1e5-4a3d-9cba-d8175ec12a9c" } // Howitzer
       ]
     },
     {

@@ -87,7 +87,7 @@ public sealed record Variant(
     ///     must exist and be a chassis; each changed mount must be one the chassis has, with sizes, types, modifiers and
     ///     mount types the game knows; and the loadout must fit the changed mounts (<see cref="LoadoutCheck" />). A
     ///     locked weapon makes its mount take only weapons of its size and type, so it may differ from what the chassis's
-    ///     mount takes; locked modules and support items fit their mounts like any other. Each trait must be in
+    ///     mount takes; locked modules fit their mounts like any other. Each trait must be in
     ///     <paramref name="traits" />, and a trait's mount modifiers must name weapon mounts the chassis has. Returns the
     ///     variant with its changes, its traits included, and its identifiers spelt as the game spells them (they match
     ///     case-insensitively), or null with the problems found.
@@ -137,8 +137,7 @@ public sealed record Variant(
         return loadout with
         {
             Weapons = loadout.Weapons.Select(w => w with { Item = Guid(w.Item) }).ToList(),
-            Modules = loadout.Modules.Select(m => m with { Item = Guid(m.Item) }).ToList(),
-            Supports = loadout.Supports.Select(s => s with { Item = Guid(s.Item) }).ToList()
+            Modules = loadout.Modules.Select(m => m with { Item = Guid(m.Item) }).ToList()
         };
     }
 

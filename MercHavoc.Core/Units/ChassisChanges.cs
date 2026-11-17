@@ -59,9 +59,6 @@ public sealed record ChassisChanges(
     /// <summary>True if a weapon is locked on the weapon mount <paramref name="mount" />.</summary>
     public bool LocksWeaponMount(int mount) => Locked.Weapons.Any(weapon => weapon.Mount == mount);
 
-    /// <summary>True if a support item is locked in the support slot <paramref name="slot" />.</summary>
-    public bool LocksSupportSlot(int slot) => Locked.Supports.Any(support => support.Slot == slot);
-
     /// <summary>True if a module is locked at <paramref name="anchor" /> of the module mount <paramref name="mount" />.</summary>
     public bool LocksModule(int mount, int anchor) => Locked.Modules.Any(module => module.Mount == mount && module.Slot == anchor);
 
@@ -74,11 +71,10 @@ public sealed record ChassisChanges(
 
     /// <summary>True if <paramref name="loadout" /> holds every locked item on its own mount or slot.</summary>
     public bool Keeps(UnitLoadout loadout) =>
-        Locked.Weapons.All(loadout.Weapons.Contains) && Locked.Modules.All(loadout.Modules.Contains) && Locked.Supports.All(loadout.Supports.Contains);
+        Locked.Weapons.All(loadout.Weapons.Contains) && Locked.Modules.All(loadout.Modules.Contains);
 
     /// <summary>The items of <paramref name="loadout" /> that aren't locked, once per item fitted.</summary>
     public IEnumerable<string> Unlocked(UnitLoadout loadout) =>
         loadout.Weapons.Where(weapon => !Locked.Weapons.Contains(weapon)).Select(weapon => weapon.Item)
-            .Concat(loadout.Modules.Where(module => !Locked.Modules.Contains(module)).Select(module => module.Item))
-            .Concat(loadout.Supports.Where(support => !Locked.Supports.Contains(support)).Select(support => support.Item));
+            .Concat(loadout.Modules.Where(module => !Locked.Modules.Contains(module)).Select(module => module.Item));
 }

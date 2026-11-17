@@ -3,7 +3,7 @@
 // Items are referenced by the game's identifiers (the "guid" field in the dump-items output).
 //
 // A variant has an "id", a "designation" and an optional "nickname" (shown in quotes after the designation), and its
-// loadout: "weapons" by weapon mount, "modules" by module mount and anchor slot, and "supports" by support slot. The
+// loadout: "weapons" by weapon mount, "modules" by module mount and anchor slot. The
 // loadout must fit the chassis's mounts as the vehicle builder would place it. "availability" (required) lists where
 // the variant appears: "market" sells it as a unit with its loadout fitted, and "scenarios" lets starting scenarios
 // name it for a unit ("variant": "<id>"). Its market price is the chassis's price plus that of each item it carries,
@@ -13,13 +13,12 @@
 // A loadout entry with "locked": true is a permanent part of the unit: the vehicle builder can't remove, replace or move
 // it, it never risks loss with a destroyed section (repairs restore it, see economy.json), and selling the unit sells
 // it too. A locked weapon makes its mount take weapons of its own size and type only, so it may be an item the chassis's
-// mount doesn't take. Locked modules and support items must fit their mounts like any other.
+// mount doesn't take. Locked modules must fit their mounts like any other.
 // "mounts" changes the chassis's mounts for the variant: "weapons" entries name a "mount" and replace any of its
 // "sizes", "types" (item type names, such as Ballistic, Rocket or Experimental) and "modifiers" ({ "type": "ReloadSpeed"
 // or "RecoilModifier", "amount": <number> }); "modules" entries name a "mount" and replace its "type" (a module mount
 // type, such as Body, Chassis, Systems, Weapon Systems, Armor or Mount, which decides the module types it takes) or its
-// number of "slots". A variant can't add weapon mounts (the chassis's model has a fixed number), and the support slots
-// are shared by every chassis, so they can't be changed. "traits" lists the ids of the variant's traits, defined in
+// number of "slots". A variant can't add weapon mounts (the chassis's model has a fixed number). "traits" lists the ids of the variant's traits, defined in
 // traits.json; a variant naming an unknown trait fails its check and isn't offered. A unit keeps the mounts, locked items
 // and traits it was built with, even if its variant or the traits change later.
 {
@@ -53,9 +52,6 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
-      ],
-      "supports": [
-        { "slot": 0, "item": "5c41f09c-1bd6-42bd-ba1e-f6c3497c0676" } // Mortar Strike
       ]
     },
     {

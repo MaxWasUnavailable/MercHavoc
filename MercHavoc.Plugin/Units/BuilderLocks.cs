@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The selected unit's locked items in the vehicle builder: their weapon mounts, support slots and module slots can't
+///     The selected unit's locked items in the vehicle builder: their weapon mounts and module slots can't
 ///     be picked, so no item list or clear row opens for them, and their slot cards are shown as locked. A module placed
 ///     on another slot may not cover a locked one. The refit's own check (<see cref="RefitRefusal.LockedItems" />) backs
 ///     this up for anything that moves a locked item another way.
@@ -28,13 +28,9 @@ internal static class BuilderLocks
     private static readonly Dictionary<Transform, LockedCard> Shown = new();
     private static readonly List<Transform> Destroyed = [];
 
-    /// <summary>True if the selected unit has a weapon or support item locked on the slot <paramref name="card" /> stands for.</summary>
-    public static bool Locks(EquipmentSlotCardHandler card) => Changes() is { } changes && card._mountType switch
-    {
-        LoadoutItemSelectionManager.MountType.Weapon => changes.LocksWeaponMount(card._mountId),
-        LoadoutItemSelectionManager.MountType.Support => changes.LocksSupportSlot(card._mountId),
-        _ => false
-    };
+    /// <summary>True if the selected unit has a weapon locked on the mount <paramref name="card" /> stands for.</summary>
+    public static bool Locks(EquipmentSlotCardHandler card) =>
+        card._mountType == LoadoutItemSelectionManager.MountType.Weapon && Changes() is { } changes && changes.LocksWeaponMount(card._mountId);
 
     /// <summary>True if a locked module of the selected unit covers the module slot <paramref name="card" /> stands for.</summary>
     public static bool Locks(ModuleSlotCardHandler card) => card._loadoutData != null && LocksModuleSlot(card._loadoutData, card._groupId, card._slotId);
@@ -49,34 +45,11 @@ internal static class BuilderLocks
         return Enumerable.Range(anchor, cost).Any(slot => LocksModuleSlot(data, group, slot));
     }
 
-    /// <summary>
-    ///     True if picking <paramref name="item" /> for the support slot <paramref name="slot" /> would take a locked
-    ///     support item off its slot: the game swaps a picked item out of the other slot holding it.
-    /// </summary>
-    public static bool BlocksSupportPick(PlayerLoadoutData data, int slot, EquipmentItemData? item)
-    {
-        if (Changes() is not { } changes || item == null || data.SelectedSupportItems == null)
-            return false;
-        return Enumerable.Range(0, data.SelectedSupportItems.Length)
-            .Any(other => other != slot && data.SelectedSupportItems[other] == item && changes.LocksSupportSlot(other));
-    }
-
-    /// <summary>Shows the weapon or support slot <paramref name="card" /> as locked or not, by the selected unit's locked items.</summary>
+    /// <summary>Shows the weapon mount <paramref name="card" /> as locked or not, by the selected unit's locked items.</summary>
     public static void Show(EquipmentSlotCardHandler card) => Show(card.transform, Locks(card));
 
     /// <summary>Shows the module slot <paramref name="card" /> as locked or not, by the selected unit's locked items.</summary>
     public static void Show(ModuleSlotCardHandler card) => Show(card.transform, Locks(card));
-
-    /// <summary>
-    ///     Shows the builder's support slot cards as locked or not. Unlike the weapon and module slot cards, they aren't
-    ///     rebuilt when another unit is shown.
-    /// </summary>
-    public static void ShowSupportSlots()
-    {
-        foreach (var card in Object.FindObjectsByType<EquipmentSlotCardHandler>(FindObjectsSortMode.None))
-            if (card._mountType == LoadoutItemSelectionManager.MountType.Support)
-                Show(card);
-    }
 
     // The selected unit's chassis changes while the active loadout is on its chassis; null otherwise or without locks.
     private static ChassisChanges? Changes()

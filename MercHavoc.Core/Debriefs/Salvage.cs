@@ -35,6 +35,14 @@ public sealed class LootTables
     /// <summary>The tables by core name.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<LootEntry>> Tables { get; }
 
+    /// <summary>These tables without the entries that drop an item <paramref name="excluded" /> names.</summary>
+    public LootTables Without(Func<string, bool> excluded) =>
+        new(Tables.ToDictionary(t => t.Key, t => Without(t.Value, excluded)));
+
+    /// <summary><paramref name="entries" /> without the ones that drop an item <paramref name="excluded" /> names.</summary>
+    public static IReadOnlyList<LootEntry> Without(IReadOnlyList<LootEntry> entries, Func<string, bool> excluded) =>
+        entries.Where(entry => entry.Drop is not { Kind: SalvageKind.Item } drop || !excluded(drop.Id)).ToList();
+
     /// <summary>True if <paramref name="enemy" /> has a table.</summary>
     public bool Has(string enemy) => Tables.ContainsKey(enemy);
 

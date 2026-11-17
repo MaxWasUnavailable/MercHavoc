@@ -22,8 +22,7 @@ public class VariantFileTests
               "availability": [ "market", "Scenarios" ],
               "price": 30000,
               "weapons": [ { "mount": 0, "item": "{{Rocket}}" }, { "mount": 1, "item": "{{Cannon}}" } ],
-              "modules": [ { "mount": 0, "slot": 0, "item": "{{Plate}}" } ],
-              "supports": [ { "slot": 1, "item": "{{Mortar}}" } ]
+              "modules": [ { "mount": 0, "slot": 0, "item": "{{Plate}}" } ]
             },
             { "id": "mech-bare", "designation": "Mech B-0", "availability": [ "scenarios" ] }{{variants}}
           ]
@@ -40,7 +39,7 @@ public class VariantFileTests
         file.Errors.Should().BeEmpty();
         file.Variants.Should().HaveCount(2);
         file.Variants[0].Should().BeEquivalentTo(new Variant("mech-g2", "Mech G-2", "Rattler", Mech,
-            new UnitLoadout([new WeaponFit(0, Rocket), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], [new SupportFit(1, Mortar)], []),
+            new UnitLoadout([new WeaponFit(0, Rocket), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], []),
             [VariantAvailability.Market, VariantAvailability.Scenarios], 30000));
         file.Variants[0].Name.Should().Be("Mech G-2 \"Rattler\"");
         file.Variants[1].Should().BeEquivalentTo(new { Name = "Mech B-0", Chassis = Mech, Loadout = UnitLoadout.Empty, Availability = new[] { VariantAvailability.Scenarios }, Price = (int?)null });

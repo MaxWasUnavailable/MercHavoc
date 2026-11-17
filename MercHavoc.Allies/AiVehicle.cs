@@ -186,8 +186,6 @@ public sealed class AiVehicle : MonoBehaviour
             spawner.LoadWeapon(Loadout);
         foreach (var spawner in GetComponentsInChildren<P_ModuleMountSpawner>().Where(s => s.isActiveAndEnabled))
             spawner.LoadModule(Loadout);
-        foreach (var spawner in GetComponentsInChildren<P_SupportSpawner>().Where(s => s.isActiveAndEnabled))
-            spawner.LoadSupport(Loadout);
     }
 
     // The player's pool is sized by PlayerHealthHandler from the active loadout; an AI vehicle sizes its own from its loadout.

@@ -134,13 +134,12 @@ internal static class UnitDetail
         }
     }
 
-    /// <summary>A "Loadout" sub-header with the weapons, modules and support items of <paramref name="loadout" />, counted by name.</summary>
+    /// <summary>A "Loadout" sub-header with the weapons and modules of <paramref name="loadout" />, counted by name.</summary>
     public static void Loadout(Transform parent, UnitLoadout loadout, GameItems items)
     {
         NativeWidgets.SubHeader(parent, "Loadout");
         NativeWidgets.PropertyRow(parent, "Weapons", Counted(loadout.Weapons.Select(w => w.Item), items));
         NativeWidgets.PropertyRow(parent, "Modules", Counted(loadout.Modules.Select(m => m.Item), items));
-        NativeWidgets.PropertyRow(parent, "Support", Counted(loadout.Supports.Select(s => s.Item), items));
     }
 
     // A destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired.

@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.Units;
 ///         </item>
 ///         <item>
 ///             vehicle modifiers are added to <see cref="VehicleItemData.VehicleModifiers" />, which
-///             <c>ModifierHelperClass</c> sums for the reload, rearm and radar range of the selected vehicle;
+///             <c>ModifierHelperClass</c> sums for the reload and radar range of the selected vehicle;
 ///         </item>
 ///         <item>
 ///             mount modifiers are added to the weapon mounts' <see cref="EquipmentMount.Modifiers" />, which

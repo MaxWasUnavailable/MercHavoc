@@ -14,7 +14,6 @@ public class LoadoutCheckTests
         var loadout = new UnitLoadout(
             [new WeaponFit(0, Rocket), new WeaponFit(1, Cannon)],
             [new ModuleFit(0, 0, Plate), new ModuleFit(0, 1, Plate), new ModuleFit(1, 0, Frame)],
-            [new SupportFit(1, Mortar)],
             []);
 
         Problems(loadout).Should().BeEmpty();
@@ -23,12 +22,11 @@ public class LoadoutCheckTests
     [Test]
     public void Problems_ReportsItemsOfASizeOrTypeTheirMountDoesntTake()
     {
-        var loadout = new UnitLoadout([new WeaponFit(0, Cannon), new WeaponFit(1, Rocket)], [new ModuleFit(1, 0, Plate)], [new SupportFit(0, Gun)], []);
+        var loadout = new UnitLoadout([new WeaponFit(0, Cannon), new WeaponFit(1, Rocket)], [new ModuleFit(1, 0, Plate)], []);
 
         Problems(loadout).Should().BeEquivalentTo(
             "Unit: weapon mount 0 takes Portable items, not 'cannon-guid' (Light)",
             "Unit: weapon mount 1 takes Ballistic items, not 'rocket-guid' (Rocket)",
-            "Unit: support slot 0 takes Artillery items, not 'gun-guid' (Ballistic)",
             "Unit: module mount 1 takes Structure modules, not 'plate-guid' (Armor)");
     }
 
@@ -38,7 +36,6 @@ public class LoadoutCheckTests
         var loadout = new UnitLoadout(
             [new WeaponFit(2, Gun)],
             [new ModuleFit(0, 1, Bulkhead), new ModuleFit(0, 0, Bulkhead), new ModuleFit(0, 1, Plate), new ModuleFit(5, 0, Plate)],
-            [],
             []);
 
         Problems(loadout).Should().BeEquivalentTo(

@@ -26,7 +26,7 @@ public sealed class Slot(SlotId id, SlotMetadata metadata, CompanyRead company)
         { Company: { End: { } end } } => Describe(end),
         { Company: { } company } => $"{Formats.Date(company.Date)} | {Formats.Scrip(company.Funds)}",
         { Failure: CompanyReadFailure.Missing } => "No company record",
-        { Failure: CompanyReadFailure.UnsupportedVersion } => "Saved by a newer version of MercHavoc",
+        { Failure: CompanyReadFailure.UnsupportedVersion } => "Saved by another version of MercHavoc",
         _ => "Damaged company record"
     };
 

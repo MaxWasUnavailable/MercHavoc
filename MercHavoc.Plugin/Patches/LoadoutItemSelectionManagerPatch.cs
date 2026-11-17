@@ -9,15 +9,13 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Turns picking a chassis in the vehicle builder into selecting the outfit's unit of that chassis, on the unit's
-///     own vehicle data, and keeps module and support picks from taking the selected unit's locked items off.
+///     own vehicle data, and keeps module picks from taking the selected unit's locked items off.
 /// </summary>
 [HarmonyPatch(typeof(LoadoutItemSelectionManager))]
 [Feature(UnitBay.FeatureName)]
 [RequiresMember(typeof(LoadoutItemSelectionManager), nameof(LoadoutItemSelectionManager._loadoutData))]
 [RequiresMember(typeof(LoadoutItemSelectionManager), nameof(LoadoutItemSelectionManager._selectedModuleGroupId))]
 [RequiresMember(typeof(LoadoutItemSelectionManager), nameof(LoadoutItemSelectionManager._selectedModuleSlotId))]
-[RequiresMember(typeof(LoadoutItemSelectionManager), nameof(LoadoutItemSelectionManager._selectedMountType))]
-[RequiresMember(typeof(LoadoutItemSelectionManager), nameof(LoadoutItemSelectionManager._selectedSlotId))]
 internal static class LoadoutItemSelectionManagerPatch
 {
     // Skips the switch to a chassis the outfit has no unit of: the game would carry the current weapons over to it.
@@ -53,11 +51,11 @@ internal static class LoadoutItemSelectionManagerPatch
 
         try
         {
-            BuilderLocks.ShowSupportSlots();
+            BuilderSupports.Hide();
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to show the locked support slots in the vehicle builder", e);
+            MercHavocPlugin.Log.Error("Failed to hide the support slots of the vehicle builder", e);
         }
     }
 
@@ -76,26 +74,6 @@ internal static class LoadoutItemSelectionManagerPatch
         catch (Exception e)
         {
             MercHavocPlugin.Log.Error("Failed to check a module placement against the locked modules; it is placed", e);
-            return true;
-        }
-    }
-
-    // Skips a support pick that would swap a locked support item into the picked slot.
-    [HarmonyPatch(nameof(LoadoutItemSelectionManager.HandleEquipmentSelection))]
-    [HarmonyPrefix]
-    private static bool HandleEquipmentSelectionPrefix(LoadoutItemSelectionManager __instance, EquipmentItemData equipmentData)
-    {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null || __instance._loadoutData == null ||
-            __instance._selectedMountType != LoadoutItemSelectionManager.MountType.Support)
-            return true;
-
-        try
-        {
-            return !BuilderLocks.BlocksSupportPick(__instance._loadoutData, __instance._selectedSlotId, equipmentData);
-        }
-        catch (Exception e)
-        {
-            MercHavocPlugin.Log.Error("Failed to check a support pick against the locked support items; it is made", e);
             return true;
         }
     }

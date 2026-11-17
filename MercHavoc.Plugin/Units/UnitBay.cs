@@ -298,7 +298,7 @@ internal static class UnitBay
 
     /// <summary>
     ///     The test for what the vehicle builder's lists offer while an outfit is played: chassis the outfit has a unit
-    ///     of, and equipment and modules the selected unit can still be fitted with. Null when not filtering.
+    ///     of, and equipment (but support items) and modules the selected unit can still be fitted with. Null when not filtering.
     /// </summary>
     public static Func<ItemData, bool>? Offers()
     {
@@ -309,10 +309,11 @@ internal static class UnitBay
 
         var unit = company.SelectedUnit;
         var inWork = unit != null && company.StateOf(unit).Readiness == UnitReadiness.InWork;
+        var isSupport = GameContent.IsSupport();
         return item => item.Category switch
         {
             ItemData.ItemCategory.Vehicle => company.Units.Any(u => u.Chassis == item.UnlockGuid),
-            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module => !inWork && available(item.UnlockGuid) > 0,
+            ItemData.ItemCategory.Equipment or ItemData.ItemCategory.Module => !inWork && available(item.UnlockGuid) > 0 && !isSupport(item),
             _ => true
         };
     }
@@ -404,7 +405,6 @@ internal static class UnitBay
         return $"{loadout.SelectedVehicleItem.ItemName} ({(unit == null ? "no unit" : $"unit {unit}")}); " +
                $"weapons [{string.Join(", ", read.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}]; " +
                $"modules [{string.Join(", ", read.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}]; " +
-               $"supports [{string.Join(", ", read.Supports.Select(s => $"{s.Slot}:{name(s.Item)}"))}]; " +
                $"{(ItemCopies.IsCopy(loadout.SelectedVehicleItem) ? "unit's own mounts" : "chassis mounts")} {DescribeMounts(loadout.SelectedVehicleItem)}";
     }
 

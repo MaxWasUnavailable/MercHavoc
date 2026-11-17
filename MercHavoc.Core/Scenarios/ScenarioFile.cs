@@ -103,13 +103,13 @@ public sealed class ScenarioFile
             errors.Add($"{where}: the variant is blank; leave it out instead");
         if (dto.Variant == null && string.IsNullOrWhiteSpace(dto.Chassis))
             errors.Add($"{where}: the chassis is missing");
-        if (dto.Variant != null && LoadoutJson.Any(dto.Weapons, dto.Modules, dto.Supports))
-            errors.Add($"{where}: a unit of a variant takes its loadout from the variant; leave out weapons, modules and supports");
+        if (dto.Variant != null && LoadoutJson.Any(dto.Weapons, dto.Modules))
+            errors.Add($"{where}: a unit of a variant takes its loadout from the variant; leave out weapons and modules");
         if (dto.Condition is not (> 0 and <= 1))
             errors.Add($"{where}: condition must be above 0 and at most 1");
 
-        var (loadout, _) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, dto.Supports, where, errors);
-        return new UnitSpec(dto.Name ?? "", dto.Chassis ?? "", dto.Condition, loadout.Weapons, loadout.Modules, loadout.Supports, dto.Variant);
+        var (loadout, _) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, where, errors);
+        return new UnitSpec(dto.Name ?? "", dto.Chassis ?? "", dto.Condition, loadout.Weapons, loadout.Modules, dto.Variant);
     }
 
     private static GearStock ToGear(GearDto? dto, string where, List<string> errors)
@@ -146,7 +146,6 @@ public sealed class ScenarioFile
         public double Condition { get; set; } = 1;
         public List<LoadoutJson.WeaponDto?>? Weapons { get; set; }
         public List<LoadoutJson.ModuleDto?>? Modules { get; set; }
-        public List<LoadoutJson.SupportDto?>? Supports { get; set; }
     }
 
     private sealed class GearDto
