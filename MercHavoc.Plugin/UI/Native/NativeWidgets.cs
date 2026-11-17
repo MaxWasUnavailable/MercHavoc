@@ -21,6 +21,7 @@ namespace MercHavoc.Plugin.UI.Native;
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
+[RequiresMember(typeof(ItemPropertiesList), nameof(ItemPropertiesList._verticalLayoutGroup))]
 // The handler members PropertyRowFit uses.
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._nameText))]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._valueText))]
@@ -231,6 +232,8 @@ internal static class NativeWidgets
         list.ContentList = extras.transform;
         NativeClone.Place(extras, column);
         list.BuildList(item);
+        // Without its layout group the list's OnGUI stops toggling it, which would lay the whole page out every frame.
+        list._verticalLayoutGroup = null;
         return column;
     }
 
