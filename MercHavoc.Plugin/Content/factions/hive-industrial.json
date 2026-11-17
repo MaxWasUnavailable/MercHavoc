@@ -14,7 +14,9 @@
 // fields at most). "squads" are named line-ups of its units with "tags" that recipes ask for by "squadTag".
 // A unit can be a "variant" (its id in variants/) instead of a group: it spawns as that player-catalogue vehicle under
 // enemy AI, one per entry, with the variant's traits, and its wreck is salvaged like a unit's. Human factions list
-// variants (militia.json); their threat is seeded at the variant's market price / 3000. A faction of variants needs no
+// variants (militia.json). A variant unit's threat is computed from the variant's market price (one point per 3000
+// Scrip, the same for derived modded units); a "threat" on it overrides that, and a variant the market doesn't sell
+// needs one. A faction of variants needs no
 // "enemyType": its forces replace the map's own spawning, so it isn't fought with ambient recipes or without a force.
 // "drawsModdedUnits": true also fields the units derived for installed modded chassis while the [Content]
 // UseModdedUnits setting is on.

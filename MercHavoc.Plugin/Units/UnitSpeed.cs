@@ -22,8 +22,9 @@ namespace MercHavoc.Plugin.Units;
 ///     its engine force over its mass times its linear damping (<c>CalculateMaxSpeed</c> of <c>P_WalkerMoveController</c>,
 ///     <c>P_TankMoveController</c> and <c>P_WheeledMoveController</c>, which derive <c>_maxSpeed</c> from it for steering,
 ///     limbs and sound), so a speed trait scales the engine force (<c>_engineForce</c>, <c>_acceleration</c>) of the
-///     spawned player's unit, of each deployed squadmate and of each enemy variant (<see cref="Apply(GameObject, IReadOnlyList{Trait}, string)" />).
-///     All are scaled as they spawn, before the controller's <c>Start</c> derives its <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit as spawned: its traits, pooled health,
+///     spawned player's unit, of each deployed squadmate and of each enemy variant
+///     (<see cref="Apply(GameObject, IReadOnlyList{Trait}, string)" />). All are scaled as they spawn, before the
+///     controller's <c>Start</c> derives its <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit as spawned: its traits, pooled health,
 ///     engine force, vehicle and mount modifiers and each weapon mount's reload speed.
 /// </summary>
 [Feature(FeatureName)]

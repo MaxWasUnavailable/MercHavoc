@@ -1,6 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
@@ -196,6 +197,20 @@ public class ContractGeneratorTests
         raids.SelectMany(c => c.Force!.Start.Concat(c.Force.Reinforcements.Select(r => r.Spawn))).SelectMany(s => s.Groups)
             .Should().OnlyContain(g => ForceUnit.Variant(g) != null);
         contracts.Where(c => c.TargetId == "industrial").Should().Contain(c => c.Force!.Ambient);
+    }
+
+    [Test]
+    public void Generate_WithholdsAHumanTargetWhoseSpawnableVariantsCantFillItsRecipes()
+    {
+        var parsed = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!).Content!;
+        var content = parsed.Fielding(id => id == "scout-car-h2", FactionFixtures.PriceOf(FactionFixtures.Prices), [], out var notes);
+
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: ForceRecipeFixtures.Content());
+
+        content.Faction("raiders")!.Units.Select(u => u.Id).Should().Equal("scout-car");
+        notes.Should().HaveCount(5);
+        generator.Withheld.Should().Equal(new WithheldTarget("raider-sweep", "raiders"));
+        Enumerable.Range(0, 20).SelectMany(seed => generator.Generate(seed, 4)).Should().OnlyContain(c => c.TargetId == "industrial");
     }
 
     [Test]

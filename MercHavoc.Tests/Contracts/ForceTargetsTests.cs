@@ -155,4 +155,21 @@ public class ForceTargetsTests
         targets.Tally(null).Unfieldable.Should().BeTrue();
         targets.GivenUp.Should().BeFalse();
     }
+
+    [Test]
+    public void Missed_UnitsThatFailedToSpawnCountButCanNeverBeDestroyed()
+    {
+        var targets = new ForceTargets();
+        targets.Fielded(Target, [10]);
+        targets.Missed(Target.Spawn, 1);
+        targets.Missed(Marked.Spawn with { Target = true }, 2);
+
+        targets.Destroy(10).Should().BeTrue();
+
+        targets.Total.Should().Be(4);
+        targets.Eliminated.Should().BeFalse();
+        targets.Tally("target-squad").Should().Be(new TargetTally(2, 0));
+        targets.StartFielded([Marked.Spawn with { Target = true }]).Should().BeFalse();
+        targets.GivenUp.Should().BeFalse();
+    }
 }

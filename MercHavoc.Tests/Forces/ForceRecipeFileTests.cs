@@ -79,7 +79,7 @@ public class ForceRecipeFileTests
         file.Content!.Recipes.Select(r => r.Id).Should().Contain(["garrison", "waves", "endless-waves", "ambush"]);
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
-        foreach (var faction in FactionFile.Parse(FactionFixtures.ShippedFiles()).Factions!.Where(f => f.Units.Count > 0))
+        foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))
         foreach (var recipe in new[] { "garrison", "waves" }.Select(file.Content.Recipe))
             Enumerable.Range(1, 10).Should().OnlyContain(d => generator.CanField(recipe!, faction, d), $"{faction.Id} fields {recipe!.Id}");
     }

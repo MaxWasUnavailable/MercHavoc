@@ -1,22 +1,21 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
-// Threats are the variants' market price / 3000.
 {
   "schemaVersion": 1,
   "id": "militia", "name": "Planetary Militia", "kind": "military", "drawsModdedUnits": true,
   "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "units": [
-    { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"], "threat": 7 },
-    { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"], "threat": 8 },
-    { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"], "threat": 11 },
-    { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"], "threat": 13 },
-    { "id": "cs-gunner", "variant": "cs-gunner-b1", "tier": 1, "roles": ["line"], "threat": 16 },
-    { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"], "threat": 19 },
-    { "id": "raider-lt", "variant": "raider-lt-b1", "tier": 2, "roles": ["line", "assault"], "threat": 23 },
-    { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"], "threat": 27 },
-    { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"], "threat": 31 },
-    { "id": "mathilde-h", "variant": "mathilde-h-t1", "tier": 3, "roles": ["fire-support"], "threat": 51, "minDifficulty": 4 },
-    { "id": "mathilde", "variant": "mathilde-t1", "tier": 3, "roles": ["line", "assault"], "threat": 52, "minDifficulty": 4 },
-    { "id": "l1a1", "variant": "l1a1-b1", "tier": 3, "roles": ["assault"], "threat": 58, "minDifficulty": 5 }
+    { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"] },
+    { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"] },
+    { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"] },
+    { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"] },
+    { "id": "cs-gunner", "variant": "cs-gunner-b1", "tier": 1, "roles": ["line"] },
+    { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"] },
+    { "id": "raider-lt", "variant": "raider-lt-b1", "tier": 2, "roles": ["line", "assault"] },
+    { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"] },
+    { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"] },
+    { "id": "mathilde-h", "variant": "mathilde-h-t1", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
+    { "id": "mathilde", "variant": "mathilde-t1", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
+    { "id": "l1a1", "variant": "l1a1-b1", "tier": 3, "roles": ["assault"], "minDifficulty": 5 }
   ]
 }

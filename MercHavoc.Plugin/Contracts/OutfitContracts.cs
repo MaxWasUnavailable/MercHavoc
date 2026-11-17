@@ -294,14 +294,17 @@ internal static class OutfitContracts
             _logger.Warn($"Outfit '{ActiveOutfit.Name}' went bankrupt on {days.To} with {ActiveOutfit.Company?.Funds} Scrip");
     }
 
-    // The content with the factions fielding only what is installed, the variants that can be spawned and the modded
-    // units their catalogues draw (ModdedUnits.Drawable); each entry left out is logged as info.
+    // The content with the factions fielding only what is installed: the variants that can be spawned, with threats from
+    // their market prices, and the modded units their catalogues draw (ModdedUnits.Drawable). A target that can no longer
+    // field a template's recipes isn't offered for it, so no contract posts a force that can't be spawned. Each entry left
+    // out is logged as info.
     private static ContractContent Installed(ContractContent content)
     {
         var variants = UnitVariants.Current;
+        var market = OutfitMarket.Current(out _);
         var modded = ModdedUnits.Drawable.Select(entry => entry.AsCatalogueUnit()).Where(unit => unit != null).Select(unit => unit!).ToList();
         var available = content.Available(GameContent.Catalog(), out var notes)
-            .Fielding(id => variants.Find(id) != null, modded, out var fielding);
+            .Fielding(id => variants.Find(id) is { } variant && EnemyVehicles.CanSpawn(variant), id => market?.FindVariant(id)?.Price, modded, out var fielding);
         foreach (var note in notes.Concat(fielding))
             _logger.Info(note);
         return available;

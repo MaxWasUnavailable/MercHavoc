@@ -136,11 +136,13 @@ public sealed class ContractContent(
         WithFactions(faction => (faction.Available(content, out var factionNotes), factionNotes), out notes);
 
     /// <summary>
-    ///     This content with every faction fielding the variants that can be spawned now and the modded units it draws
-    ///     (<see cref="Faction.Fielding" />). <paramref name="notes" /> has one info line per entry left out.
+    ///     This content with every faction fielding the variants that can be spawned now, with their threats from their
+    ///     market prices, and the modded units it draws (<see cref="Faction.Fielding" />), so templates aren't offered against
+    ///     a target that can no longer field their recipes. <paramref name="notes" /> has one info line per entry left out.
     /// </summary>
-    public ContractContent Fielding(Func<string, bool> available, IReadOnlyList<CatalogueUnit> modded, out IReadOnlyList<string> notes) =>
-        WithFactions(faction => (faction.Fielding(available, modded, out var factionNotes), factionNotes), out notes);
+    public ContractContent Fielding(Func<string, bool> spawnable, Func<string, int?> price, IReadOnlyList<CatalogueUnit> modded,
+        out IReadOnlyList<string> notes) =>
+        WithFactions(faction => (faction.Fielding(spawnable, price, modded, out var factionNotes), factionNotes), out notes);
 
     private ContractContent WithFactions(Func<Faction, (Faction Faction, IReadOnlyList<string> Notes)> change, out IReadOnlyList<string> notes)
     {

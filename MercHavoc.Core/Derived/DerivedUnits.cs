@@ -14,7 +14,7 @@ namespace MercHavoc.Core.Derived;
 /// <param name="Chassis">The chassis's stats.</param>
 /// <param name="Tier">Its tier (<see cref="DerivedRules.Tier" />).</param>
 /// <param name="Roles">Its roles (<see cref="DerivedRules.Roles" />).</param>
-/// <param name="Threat">Its threat: its stock variant's price, or the chassis's, over <see cref="DerivedRules.PricePerThreat" />.</param>
+/// <param name="Threat">Its threat: its stock variant's price, or the chassis's, over <see cref="PriceThreat.PricePerThreat" />.</param>
 /// <param name="ChassisPrice">The market price of the bare chassis; null if the market can't price it.</param>
 /// <param name="Stock">Its generated stock variant, checked; null if explicit variants cover the chassis or none could be built.</param>
 /// <param name="StockPrice">The price of the stock variant, the chassis and its items.</param>
@@ -94,7 +94,7 @@ public static class DerivedUnits
         else if (covering.Count == 0)
             problems.Add("the market doesn't trade the chassis");
 
-        return new DerivedEntry(profile, DerivedRules.Tier(profile.Pool), DerivedRules.Roles(profile), DerivedRules.Threat(stockPrice ?? chassisPrice ?? 0),
+        return new DerivedEntry(profile, DerivedRules.Tier(profile.Pool), DerivedRules.Roles(profile), PriceThreat.Of(stockPrice ?? chassisPrice ?? 0),
             chassisPrice, stockPrice, stock, covering, problems);
     }
 }

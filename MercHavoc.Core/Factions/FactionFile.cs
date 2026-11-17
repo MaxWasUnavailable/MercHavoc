@@ -11,10 +11,10 @@ namespace MercHavoc.Core.Factions;
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
 ///     <c>name</c>, <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
-///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost), named
-///     <c>squads</c> with tags, and <c>drawsModdedUnits</c>. Comments are allowed and unknown fields are errors. Faction
-///     ids are unique across the files and relations name known factions; variant ids are checked against the variants
-///     given, unit group names by the game mode in a mission.
+///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
+///     takes from its price when left out), named <c>squads</c> with tags, and <c>drawsModdedUnits</c>. Comments are
+///     allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
+///     variant ids are checked against the variants given, unit group names by the game mode in a mission.
 /// </summary>
 public sealed class FactionFile
 {
@@ -144,14 +144,14 @@ public sealed class FactionFile
         if (roles.Count == 0)
             problems.Add($"{where}: needs roles");
         problems.AddRange(roles.Where(r => !UnitRoles.All.Contains(r)).Select(r => $"{where}: unknown role '{r}'; expected {string.Join(", ", UnitRoles.All)}"));
-        if (dto.Threat < 1)
-            problems.Add($"{where}: threat must be at least 1");
+        if (hasVariant ? dto.Threat is < 1 : dto.Threat is null or < 1)
+            problems.Add(hasVariant ? $"{where}: threat must be at least 1, or left out to take the variant's price" : $"{where}: threat must be at least 1");
         if (dto.MinDifficulty is < 1 or > 10)
             problems.Add($"{where}: minDifficulty must be from 1 to 10");
         if (dto.MaxPerForce is < 1)
             problems.Add($"{where}: maxPerForce must be at least 1");
         problems.AddRange(ModRequirement.Problems(dto.Requires, where));
-        return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat, dto.MinDifficulty, dto.MaxPerForce,
+        return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat ?? 0, dto.MinDifficulty, dto.MaxPerForce,
             (dto.Requires ?? []).Select(r => r ?? "").ToList());
     }
 
@@ -197,7 +197,7 @@ public sealed class FactionFile
         public int Units { get; set; } = 1;
         public int Tier { get; set; }
         public List<string>? Roles { get; set; }
-        public int Threat { get; set; }
+        public int? Threat { get; set; }
         public int MinDifficulty { get; set; } = 1;
         public int? MaxPerForce { get; set; }
         public List<string?>? Requires { get; set; }

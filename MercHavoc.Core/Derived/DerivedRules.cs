@@ -26,17 +26,11 @@ public static class DerivedRules
     /// <summary>Weapon mounts a transport has at most; a chassis with more is armed first.</summary>
     public const int TransportMaxMounts = 2;
 
-    /// <summary>The price that one point of threat stands for.</summary>
-    public const int PricePerThreat = 2000;
-
     /// <summary>The item type of the rockets a rocket mount takes.</summary>
     public const string RocketType = "Rocket";
 
     /// <summary>The tier (1 to 4) of a chassis with <paramref name="pool" /> pooled health and armor.</summary>
     public static int Tier(int pool) => TierCeilings.Count(ceiling => pool > ceiling) + 1;
-
-    /// <summary>The threat of something priced <paramref name="price" />: its price over <see cref="PricePerThreat" />, at least 1.</summary>
-    public static int Threat(int price) => Math.Max(1, (int)Math.Round(price / (double)PricePerThreat, MidpointRounding.AwayFromZero));
 
     /// <summary>
     ///     The roles of <paramref name="chassis" /> (names as <c>UnitRoles</c>), at least one: a wheeled chassis of tier 1 or

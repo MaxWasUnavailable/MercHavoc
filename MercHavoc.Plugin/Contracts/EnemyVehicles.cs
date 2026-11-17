@@ -86,7 +86,8 @@ internal static class EnemyVehicles
     ///     Spawns <paramref name="variant" /> on the enemy side at <paramref name="position" />, under AI with
     ///     <paramref name="behaviour" />; its kill name is the variant's name. It is built as a unit of the variant is: on
     ///     the vehicle data with the variant's mounts and traits (<see cref="UnitVehicles" />), a copy apart from the shared
-    ///     chassis, with its speed traits applied (<see cref="UnitSpeed" />).
+    ///     chassis, with its speed traits applied (<see cref="UnitSpeed" />). A vehicle whose speed traits fail is removed
+    ///     before the exception propagates.
     /// </summary>
     /// <exception cref="InvalidOperationException">AI vehicles are unavailable, or the game lacks the variant's chassis.</exception>
     public static AiVehicle Spawn(Variant variant, Vector2 position, IAiBehaviour? behaviour = null)
@@ -99,7 +100,16 @@ internal static class EnemyVehicles
         try
         {
             var vehicle = AiVehicles.Spawn(loadout, position, UnitSide.Enemy, null, $"MercHavoc enemy {variant.Name} ({chassis.ItemName})", behaviour);
-            UnitSpeed.Apply(vehicle.gameObject, variant.Changes.Traits, $"Enemy {variant.Name}");
+            try
+            {
+                UnitSpeed.Apply(vehicle.gameObject, variant.Changes.Traits, $"Enemy {variant.Name}");
+            }
+            catch
+            {
+                Object.Destroy(vehicle.gameObject);
+                throw;
+            }
+
             return vehicle;
         }
         finally
@@ -111,9 +121,13 @@ internal static class EnemyVehicles
     /// <summary>The game's chassis of <paramref name="variant" />.</summary>
     /// <exception cref="InvalidOperationException">The game lacks the chassis or its prefab.</exception>
     public static VehicleItemData Chassis(Variant variant) =>
-        GameItems.Load().Find(variant.Chassis) is VehicleItemData chassis && chassis.ItemPrefab != null
-            ? chassis
-            : throw new InvalidOperationException($"Variant '{variant.Id}': the game has no chassis '{variant.Chassis}'");
+        FindChassis(variant) ?? throw new InvalidOperationException($"Variant '{variant.Id}': the game has no chassis '{variant.Chassis}'");
+
+    /// <summary>True when <see cref="Spawn" /> can spawn <paramref name="variant" />: AI vehicles are available and the game has its chassis with a prefab.</summary>
+    public static bool CanSpawn(Variant variant) => AiVehicles.IsAvailable && FindChassis(variant) != null;
+
+    private static VehicleItemData? FindChassis(Variant variant) =>
+        GameItems.Load().Find(variant.Chassis) is VehicleItemData chassis && chassis.ItemPrefab != null ? chassis : null;
 
     /// <summary>
     ///     The name <paramref name="vehicle" />'s kill is shown by: its variant's name when spawned from one, else its

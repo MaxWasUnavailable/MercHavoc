@@ -99,7 +99,7 @@ internal static class ContractFixtures
     /// <summary>The shipped contract file, read against the shipped factions.</summary>
     public static ContractFile Shipped() =>
         ContractFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "contracts.json")),
-            FactionFile.Parse(FactionFixtures.ShippedFiles()).Factions!);
+            FactionFixtures.ShippedFactions());
 
     public static Company Company(int funds = 10000) =>
         Core.Outfits.Company.Found(new StartingScenario("test", "Test", "", funds, [], []));

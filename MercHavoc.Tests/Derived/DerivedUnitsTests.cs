@@ -60,10 +60,10 @@ public class DerivedUnitsTests
     public void Tier_FollowsThePooledBands(int pool, int tier) => DerivedRules.Tier(pool).Should().Be(tier);
 
     [TestCase(0, 1)]
-    [TestCase(20000, 10)]
-    [TestCase(21500, 11)]
-    [TestCase(2999, 1)]
-    public void Threat_IsThePriceOverTwoThousandAtLeastOne(int price, int threat) => DerivedRules.Threat(price).Should().Be(threat);
+    [TestCase(30000, 10)]
+    [TestCase(31500, 11)]
+    [TestCase(4499, 1)]
+    public void Threat_IsThePriceOverThreeThousandAtLeastOne(int price, int threat) => PriceThreat.Of(price).Should().Be(threat);
 
     [Test]
     public void Roles_AWheeledLightChassisIsAScoutAndTechnical() =>
@@ -145,7 +145,7 @@ public class DerivedUnitsTests
         entry.Roles.Should().Equal("scout", "technical");
         entry.ChassisPrice.Should().Be(20000);
         entry.StockPrice.Should().Be(20000 + Prices[Pea] + Prices[Rocket]);
-        entry.Threat.Should().Be(DerivedRules.Threat(20600));
+        entry.Threat.Should().Be(PriceThreat.Of(20600));
     }
 
     [Test]

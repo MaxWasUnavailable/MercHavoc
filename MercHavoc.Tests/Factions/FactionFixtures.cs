@@ -65,11 +65,11 @@ internal static class FactionFixtures
           "schemaVersion": 1, "id": "raiders", "name": "Scrap raiders", "kind": "raiders", "drawsModdedUnits": true,
           "relations": { "militia": "hostile" },
           "units": [
-            { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["line", "technical"], "threat": 10 },
-            { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"], "threat": 8 },
-            { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"], "threat": 14 },
-            { "id": "jackrabbit", "variant": "jackrabbit-r1", "tier": 2, "roles": ["fire-support"], "threat": 20 },
-            { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["line", "assault"], "threat": 24 },
+            { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["line", "technical"] },
+            { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"] },
+            { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"] },
+            { "id": "jackrabbit", "variant": "jackrabbit-r1", "tier": 2, "roles": ["fire-support"] },
+            { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["line", "assault"] },
             { "id": "buster", "variant": "buster-h1-line", "tier": 3, "roles": ["assault", "line"], "threat": 60, "minDifficulty": 4 }
           ]
         }
@@ -77,6 +77,23 @@ internal static class FactionFixtures
 
     /// <summary>The ids of the variants the raiders field.</summary>
     public static readonly IReadOnlyCollection<string> Variants = ["technical-b1", "scout-car-h2", "badger-g2", "jackrabbit-r1", "uhlan-r1", "buster-h1-line"];
+
+    /// <summary>Market prices of the raiders' variants, which their threats come from; the Buster sets its own threat.</summary>
+    public static readonly IReadOnlyDictionary<string, int> Prices = new Dictionary<string, int>
+    {
+        ["technical-b1"] = 30000, ["scout-car-h2"] = 24000, ["badger-g2"] = 42000, ["jackrabbit-r1"] = 60000, ["uhlan-r1"] = 72000
+    };
+
+    /// <summary>The market prices of the variants the shipped factions field, as the game's market sells them.</summary>
+    public static readonly IReadOnlyDictionary<string, int> ShippedPrices = new Dictionary<string, int>
+    {
+        ["tt-boom-b1"] = 22350, ["tuv-r1"] = 24450, ["scout-car-h2"] = 31800, ["badger-g2"] = 39500, ["technical-b1"] = 39550,
+        ["badger-pm-r1"] = 47700, ["cs-gunner-b1"] = 49300, ["c-truck-g1"] = 52100, ["badger-r3"] = 56700, ["raider-lt-b1"] = 68200,
+        ["hev-e-s1"] = 82300, ["ht-e28-e1"] = 88800, ["uhlan-r1"] = 92900, ["uhlan-bl-b1"] = 104700, ["jackrabbit-r1"] = 109200,
+        ["mr-riggs-b1"] = 142400, ["lancer-b1"] = 145700, ["photon-e1"] = 147350, ["mathilde-h-t1"] = 151650, ["mathilde-t1"] = 156400,
+        ["arachne-e1"] = 161350, ["l1a1-b1"] = 172600, ["falcon-e1"] = 181100, ["buster-h1-overwatch"] = 197800, ["buster-h1-x"] = 240450,
+        ["fury-g1"] = 262500, ["valkyr-e1"] = 447450, ["marauder-h1"] = 492350
+    };
 
     public static IReadOnlyList<(string Source, string Json)> Files(Func<string, string>? edit = null) =>
         new[] { ("industrial.json", Industrial), ("haven.json", Haven), ("militia.json", Militia), ("broker.json", Broker) }
@@ -92,7 +109,18 @@ internal static class FactionFixtures
             .Append(("raiders.json", edit == null ? Raiders : edit(Raiders)))
             .ToList();
 
-    public static IReadOnlyList<Faction> HumanFactions(Func<string, string>? edit = null) => FactionFile.Parse(HumanFiles(edit), Variants).Factions!;
+    /// <summary>The factions of <see cref="HumanFiles" />, fielded with every variant spawnable at <see cref="Prices" />.</summary>
+    public static IReadOnlyList<Faction> HumanFactions(Func<string, string>? edit = null) =>
+        Fielded(FactionFile.Parse(HumanFiles(edit), Variants).Factions!, Prices);
+
+    /// <summary>The shipped factions, fielded with every variant spawnable at <see cref="ShippedPrices" />.</summary>
+    public static IReadOnlyList<Faction> ShippedFactions() => Fielded(FactionFile.Parse(ShippedFiles()).Factions!, ShippedPrices);
+
+    /// <summary>Price lookup of <paramref name="prices" />.</summary>
+    public static Func<string, int?> PriceOf(IReadOnlyDictionary<string, int> prices) => id => prices.TryGetValue(id, out var price) ? price : null;
+
+    private static IReadOnlyList<Faction> Fielded(IEnumerable<Faction> factions, IReadOnlyDictionary<string, int> prices) =>
+        factions.Select(f => f.Fielding(_ => true, PriceOf(prices), [], out _)).ToList();
 
     /// <summary>The shipped faction files.</summary>
     public static IReadOnlyList<(string Source, string Json)> ShippedFiles() =>

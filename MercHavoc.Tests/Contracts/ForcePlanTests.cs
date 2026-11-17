@@ -56,8 +56,21 @@ public class ForcePlanTests
         force.GroupNames.Should().Equal("Haven_Defense_Constable");
         force.Variants.Should().Equal("badger-g2");
         ForcePlan.For(force, Loaded, ["badger-g2"]).Mode.Should().Be(ForceMode.Fielded);
-        var missing = ForcePlan.For(force, Loaded, []);
-        missing.Mode.Should().Be(ForceMode.MapSpawning);
-        missing.Reason.Should().Contain("badger-g2");
+    }
+
+    [Test]
+    public void For_NeverHandsAForceOfVariantsToTheMapsSpawning()
+    {
+        var force = ForceFixtures.Force() with { Start = [ForceFixtures.Spawn() with { Groups = [ForceUnit.OfVariant("badger-g2")] }] };
+
+        var missingVariant = ForcePlan.For(force, Loaded, []);
+        var missingGroup = ForcePlan.For(force with { Start = [force.Start[0] with { Groups = [ForceUnit.OfVariant("badger-g2"), "Haven_Defense_Warden"] }] },
+            Loaded, ["badger-g2"]);
+
+        missingVariant.Should().BeEquivalentTo(new { Mode = ForceMode.Unfielded, ReplacesMapSpawning = true, FieldsForce = false });
+        missingVariant.Reason.Should().Contain("badger-g2");
+        missingGroup.Mode.Should().Be(ForceMode.Unfielded);
+        missingGroup.Reason.Should().Contain("Haven_Defense_Warden");
+        ForcePlan.For(ForceFixtures.Force(), []).Should().BeEquivalentTo(new { Mode = ForceMode.MapSpawning, ReplacesMapSpawning = false, FieldsForce = false });
     }
 }

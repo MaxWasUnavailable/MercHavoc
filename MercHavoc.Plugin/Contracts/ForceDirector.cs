@@ -100,8 +100,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
     /// <summary>
     ///     The units of the running contract's force that a destroy objective of <paramref name="tag" /> counts
     ///     (<see cref="ForceTargets.Tally" />): unfieldable when no force is being fielded (none, the feature off, or it
-    ///     stopped after an error), when it falls back to the map's own spawning or has no such spawn; null until the force
-    ///     is planned in the mission scene.
+    ///     stopped after an error), when it falls back to the map's own spawning, can't be fielded at all
+    ///     (<see cref="ForceMode.Unfielded" />) or has no such spawn; null until the force is planned in the mission scene.
     /// </summary>
     public static TargetTally? Tally(string? tag)
     {
@@ -110,7 +110,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         return _field.PlanInScene() switch
         {
             null => null,
-            { Mode: ForceMode.MapSpawning } => Unfieldable,
+            { FieldsForce: false } => Unfieldable,
             _ => _field.Force.Fields(tag) ? _field.Targets.Tally(tag) : Unfieldable
         };
     }
@@ -118,7 +118,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
     /// <summary>
     ///     All the units of the running contract's force, for a protect objective until cleared: the units fielded so far
     ///     and destroyed; unfieldable when no force is being fielded (none, or the feature is off), when it falls back to the
-    ///     map's own spawning, or when its start is in the field with no unit fielded and nothing can bring one in any more
+    ///     map's own spawning or can't be fielded at all, or when its start is in the field with no unit fielded and nothing can bring one in any more
     ///     (<see cref="Ongoing" />); null until the force is planned in the mission scene.
     /// </summary>
     public static TargetTally? Fielding()
@@ -128,7 +128,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         return _field.PlanInScene() switch
         {
             null => null,
-            { Mode: ForceMode.MapSpawning } => Unfieldable,
+            { FieldsForce: false } => Unfieldable,
             _ when !_field.Started => new TargetTally(0, 0),
             _ => new TargetTally(_field.FieldedUnits, _field.FieldedUnits - _field.Units().Count,
                 Unfieldable: _field.FieldedUnits == 0 && Ongoing().Count == 0)
@@ -154,6 +154,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
     /// <summary>Prepares to field <paramref name="contract" />'s force, if it has one, in the mission scene <paramref name="scene" />.</summary>
     public static void Begin(Contract contract, string scene)
     {
+        _field?.DropGoals();
         _field = null;
         if (contract.Force is not { } force)
             return;
@@ -170,7 +171,11 @@ internal sealed partial class ForceDirector : MonoBehaviour
     public static void End()
     {
         if (_field != null)
+        {
             _logger.Info($"Force '{_field.Force.Id}' done: {_field.Summary()}");
+            _field.DropGoals();
+        }
+
         _field = null;
     }
 
@@ -188,15 +193,19 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
     /// <summary>
     ///     What still brings in the force's enemies: its start while it isn't fielded yet, copies coming down in drop pods,
-    ///     copies that can still respawn and armed reinforcements.
+    ///     copies that can still respawn and armed reinforcements. A force that can't be fielded at all, or whose variants
+    ///     failed to spawn, lists that too, so the area is never safe.
     /// </summary>
     public static IReadOnlyList<string> Ongoing()
     {
-        if (_field?.PlanInScene() is not { Mode: not ForceMode.MapSpawning })
+        if (_field?.PlanInScene() is not { Mode: not ForceMode.MapSpawning } plan)
             return [];
+        if (plan.Mode == ForceMode.Unfielded)
+            return [$"force '{_field.Force.Id}' can't be fielded"];
         if (!_field.Started)
             return [$"force '{_field.Force.Id}' start"];
         return _field.Landings()
+            .Concat(_field.Missed)
             .Concat(_field.Roster.Alive.Where(c => c.CanRespawn).Concat(_field.Roster.Pending.Select(p => p.Copy))
                 .Select(c => $"force respawn '{c.Spawn.Squad}' #{c.Id}"))
             .Concat(_field.ArmedReinforcements()).ToList();
@@ -234,7 +243,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
         try
         {
-            if (_field.PlanInScene() is not { Mode: not ForceMode.MapSpawning })
+            if (_field.PlanInScene() is not { FieldsForce: true })
                 return;
             if (!_field.Started)
             {
@@ -252,6 +261,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         catch (Exception e)
         {
             _logger.Error($"Force '{_field.Force.Id}' failed; it fields nothing more", e);
+            _field.DropGoals();
             _field = null;
         }
     }
@@ -283,18 +293,23 @@ internal sealed partial class ForceDirector : MonoBehaviour
             try
             {
                 _data = LoadedGroups();
-                var variants = AiVehicles.IsAvailable
-                    ? UnitVariants.Current.All.Select(v => v.Id).ToHashSet(StringComparer.OrdinalIgnoreCase)
-                    : new HashSet<string>();
+                var variants = UnitVariants.Current.All.Where(EnemyVehicles.CanSpawn).Select(v => v.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 _plan = ForcePlan.For(Force, _data.Keys, variants);
             }
             catch (Exception e)
             {
                 _logger.Error($"Could not plan force '{Force.Id}'", e);
-                _plan = new ForcePlan(ForceMode.MapSpawning, "it could not be planned");
+                _plan = new ForcePlan(Force.Variants.Count > 0 ? ForceMode.Unfielded : ForceMode.MapSpawning, "it could not be planned");
             }
 
             var reason = _plan.Reason == null ? "" : $": {_plan.Reason}";
+            if (_plan.Mode == ForceMode.Unfielded)
+            {
+                _logger.Warn($"Contract '{contract.Name}': force '{Force.Id}' can't be fielded{reason}; the map's own spawning stays off and " +
+                             "the objectives counting the force can't be completed");
+                return _plan;
+            }
+
             _logger.Info(_plan.Mode switch
             {
                 ForceMode.Fielded => $"Contract '{contract.Name}' fields force '{Force.Id}' instead of the map's own spawning",
@@ -327,6 +342,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
         public void CheckCopies()
         {
+            CheckGoals();
             var time = Time.timeSinceLevelLoad;
             foreach (var copy in Roster.Alive.ToList().Where(c => !Landing(c.Id) && Destroyed(c.Id)))
             {
@@ -384,7 +400,10 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // destroyed nor respawns.
         private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn, Vector2 at)
         {
-            var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn, at);
+            var missed = copy.Spawn.Groups.Count(g => ForceUnit.Variant(g) != null);
+            var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn, at, out missed);
+            if (missed > 0)
+                Miss(copy, missed);
             if (spawned.Count == 0)
             {
                 Roster.Withdraw(copy.Id);
@@ -405,15 +424,19 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return spawned.Count;
         }
 
-        private List<GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn, Vector2 at)
+        // Spawns the copy's groups with spawn and its variants near at; missed is the number of variants that failed to spawn.
+        private List<GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn, Vector2 at, out int missed)
         {
             var spawned = new List<GameObject>();
+            missed = 0;
             foreach (var name in copy.Spawn.Groups)
             {
                 if (ForceUnit.Variant(name) is { } variant)
                 {
                     if (SpawnVariant(variant, at) is { } vehicle)
                         spawned.Add(vehicle);
+                    else
+                        missed++;
                     continue;
                 }
 

@@ -65,7 +65,8 @@ public class FactionFileTests
 
         file.Errors.Should().BeEmpty();
         var raiders = file.Factions!.Single(f => f.Id == "raiders");
-        raiders.Unit("badger").Should().BeEquivalentTo(new { Variant = "badger-g2", Group = ForceUnit.OfVariant("badger-g2"), Units = 1, Tier = 1, Threat = 14 });
+        raiders.Unit("badger").Should().BeEquivalentTo(new { Variant = "badger-g2", Group = ForceUnit.OfVariant("badger-g2"), Units = 1, Tier = 1, Threat = 0 });
+        raiders.Unit("buster")!.Threat.Should().Be(60);
         raiders.DrawsModdedUnits.Should().BeTrue();
         raiders.FieldsVariants.Should().BeTrue();
         file.Factions!.Single(f => f.Id == "industrial").Should().BeEquivalentTo(new { FieldsVariants = false, DrawsModdedUnits = false });
@@ -78,29 +79,53 @@ public class FactionFileTests
         var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
             .Replace("\"variant\": \"technical-b1\"", "\"variant\": \"no-such\"")
             .Replace("\"id\": \"badger\",", "\"id\": \"badger\", \"group\": \"Haven_Defense_Constable\",")
-            .Replace("\"id\": \"uhlan\",", "\"id\": \"uhlan\", \"units\": 2,")), FactionFixtures.Variants);
+            .Replace("\"id\": \"uhlan\",", "\"id\": \"uhlan\", \"units\": 2,")
+            .Replace("\"roles\": [\"scout\"] }", "\"roles\": [\"scout\"], \"threat\": 0 }")
+            .Replace("\"id\": \"constable\", \"group\": \"Haven_Defense_Constable\", \"tier\": 1, \"roles\": [\"line\"], \"threat\": 9 }",
+                "\"id\": \"constable\", \"group\": \"Haven_Defense_Constable\", \"tier\": 1, \"roles\": [\"line\"] }")), FactionFixtures.Variants);
 
         file.Factions.Should().BeNull();
-        file.Errors.Should().HaveCount(3)
+        file.Errors.Should().HaveCount(5)
+            .And.Contain(e => e.Contains("'scout-car'") && e.Contains("left out to take the variant's price"))
+            .And.Contain(e => e.Contains("'constable'") && e.Contains("threat must be at least 1"))
             .And.Contain(e => e.Contains("'technical'") && e.Contains("unknown variant 'no-such'"))
             .And.Contain(e => e.Contains("'badger'") && e.Contains("group or a variant"))
             .And.Contain(e => e.Contains("'uhlan'") && e.Contains("one vehicle"));
     }
 
     [Test]
-    public void Fielding_LeavesOutVariantsThatArentAvailableAndAddsTheDrawnModdedUnits()
+    public void Fielding_PricesTheVariantsLeavesOutTheUnspawnableAndAddsTheDrawnModdedUnits()
     {
-        var factions = FactionFixtures.HumanFactions();
+        var factions = FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!;
         var modded = new CatalogueUnit("stock-jackal", ForceUnit.OfVariant("stock-jackal"), 1, 2, ["scout"], 15);
+        var unspawnable = new CatalogueUnit("stock-gone", ForceUnit.OfVariant("stock-gone"), 1, 2, ["scout"], 15);
         var raiders = factions.Single(f => f.Id == "raiders");
         var industrial = factions.Single(f => f.Id == "industrial");
+        var prices = new Dictionary<string, int>(FactionFixtures.Prices.Where(p => p.Key != "uhlan-r1").ToDictionary(p => p.Key, p => p.Value));
 
-        var fielding = raiders.Fielding(id => id != "jackrabbit-r1", [modded], out var notes);
+        var fielding = raiders.Fielding(id => id is not ("jackrabbit-r1" or "stock-gone"), FactionFixtures.PriceOf(prices), [modded, unspawnable], out var notes);
 
-        fielding.Units.Select(u => u.Id).Should().Contain("stock-jackal").And.NotContain("jackrabbit").And.HaveCount(raiders.Units.Count);
-        notes.Should().ContainSingle().Which.Should().Contain("'jackrabbit'").And.Contain("jackrabbit-r1");
-        industrial.Fielding(_ => false, [modded], out var none).Should().BeSameAs(industrial);
+        fielding.Units.Select(u => u.Id).Should().BeEquivalentTo("technical", "scout-car", "badger", "buster", "stock-jackal");
+        fielding.Units.Select(u => u.Threat).Should().Equal(10, 8, 14, 60, 15);
+        notes.Should().HaveCount(2)
+            .And.Contain(n => n.Contains("'jackrabbit'") && n.Contains("can't be spawned"))
+            .And.Contain(n => n.Contains("'uhlan'") && n.Contains("doesn't price"));
+        industrial.Fielding(_ => false, _ => null, [modded], out var none).Should().BeSameAs(industrial);
         none.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ShippedFactions_TakeEveryVariantThreatFromThePrice()
+    {
+        var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
+
+        foreach (var faction in parsed.Where(f => f.FieldsVariants))
+        {
+            faction.Units.Should().OnlyContain(u => u.Threat == 0, $"{faction.Id} sets no threat by hand");
+            var fielded = faction.Fielding(_ => true, FactionFixtures.PriceOf(FactionFixtures.ShippedPrices), [], out var notes);
+            notes.Should().BeEmpty();
+            fielded.Units.Should().OnlyContain(u => u.Threat == PriceThreat.Of(FactionFixtures.ShippedPrices[u.Variant!]));
+        }
     }
 
     private static IReadOnlyCollection<string> ShippedVariants() =>

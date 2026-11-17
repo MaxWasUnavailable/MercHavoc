@@ -34,7 +34,10 @@ public sealed record FactionEmployment(double PayMultiplier, int StandingGain, i
 /// <param name="Units">How many units the group spawns; 1 for a variant.</param>
 /// <param name="Tier">1 light or support, 2 medium, 3 heavy, 4 elite or boss.</param>
 /// <param name="Roles">What it does in a squad (<see cref="UnitRoles" />).</param>
-/// <param name="Threat">Its threat cost against a force's budget.</param>
+/// <param name="Threat">
+///     Its threat cost against a force's budget; 0 for a variant unit whose threat comes from its variant's market price
+///     when the faction is fielded (<see cref="Faction.Fielding" />).
+/// </param>
 /// <param name="MinDifficulty">The lowest contract difficulty it is fielded at.</param>
 /// <param name="MaxPerForce">How many of it the start, or one firing of a reinforcement, fields at most; null for no limit.</param>
 /// <param name="Requires">The modded items it needs (<see cref="ModRequirement" />); it is left out while one isn't installed; null for none.</param>
@@ -130,21 +133,43 @@ public sealed record Faction(
     }
 
     /// <summary>
-    ///     This faction fielding the variants that can be spawned now: a variant unit whose variant isn't
-    ///     <paramref name="available" /> (skipped for a missing mod, or failing its check) is left out, and so are the squads
-    ///     that name it; a faction that <see cref="DrawsModdedUnits" /> adds <paramref name="modded" />, the catalogue units
-    ///     of the modded chassis in use, except those whose id its catalogue already has. <paramref name="notes" /> has one
-    ///     info line per entry left out.
+    ///     This faction fielding the variants that can be spawned now. A variant unit whose variant isn't
+    ///     <paramref name="spawnable" /> (skipped for a missing mod, failing its check, or without a chassis the game can
+    ///     spawn) is left out, and so are the squads that name it. A variant unit without a threat of its own takes the
+    ///     threat of its variant's market <paramref name="price" /> (<see cref="PriceThreat" />), and is left out when the
+    ///     market doesn't price it. A faction that <see cref="DrawsModdedUnits" /> adds the spawnable units of
+    ///     <paramref name="modded" />, the catalogue units of the modded chassis in use, except those whose id its catalogue
+    ///     already has. <paramref name="notes" /> has one info line per entry left out.
     /// </summary>
-    public Faction Fielding(Func<string, bool> available, IReadOnlyList<CatalogueUnit> modded, out IReadOnlyList<string> notes)
+    public Faction Fielding(Func<string, bool> spawnable, Func<string, int?> price, IReadOnlyList<CatalogueUnit> modded,
+        out IReadOnlyList<string> notes)
     {
         var lines = new List<string>();
         notes = lines;
-        var units = Units.Where(unit => unit.Variant is not { } variant || available(variant)).ToList();
-        lines.AddRange(Units.Except(units).Select(unit => $"Faction '{Id}', unit '{unit.Id}' is left out: its variant '{unit.Variant}' isn't available"));
-        var drawn = DrawsModdedUnits ? modded.Where(unit => Units.All(own => own.Id != unit.Id)).ToList() : [];
-        var kept = Keeping(units, lines);
-        return drawn.Count == 0 ? kept : kept with { Units = kept.Units.Concat(drawn).ToList() };
+        var units = new List<CatalogueUnit>();
+        foreach (var unit in Units)
+        {
+            if (unit.Variant is not { } variant)
+                units.Add(unit);
+            else if (!spawnable(variant))
+                lines.Add($"Faction '{Id}', unit '{unit.Id}' is left out: its variant '{variant}' can't be spawned");
+            else if (unit.Threat > 0)
+                units.Add(unit);
+            else if (price(variant) is { } priced)
+                units.Add(unit with { Threat = PriceThreat.Of(priced) });
+            else
+                lines.Add($"Faction '{Id}', unit '{unit.Id}' is left out: the market doesn't price its variant '{variant}', which its threat is computed from");
+        }
+
+        if (DrawsModdedUnits)
+        {
+            var drawn = modded.Where(unit => Units.All(own => own.Id != unit.Id) && unit.Variant is { } id && spawnable(id)).ToList();
+            units.AddRange(drawn);
+        }
+
+        var squads = Squads.Where(squad => squad.Units.All(id => units.Any(unit => unit.Id == id))).ToList();
+        lines.AddRange(Squads.Except(squads).Select(squad => $"Faction '{Id}', squad '{squad.Id}' is left out: it names a unit that is"));
+        return units.SequenceEqual(Units) ? this : this with { Units = units, Squads = squads };
     }
 
     // This faction with units, and the squads that name only those; lines gets one line per squad left out.

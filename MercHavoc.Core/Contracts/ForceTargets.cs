@@ -16,10 +16,12 @@ public sealed class ForceTargets
     private readonly HashSet<int> _destroyed = [];
     private readonly HashSet<int> _escaped = [];
     private readonly HashSet<string> _unfieldableTags = [];
+    private readonly Dictionary<string, int> _missedTagged = new();
+    private int _missedTargets;
     private bool _targetsUnfieldable;
 
-    /// <summary>The target units fielded so far.</summary>
-    public int Total => _units.Count;
+    /// <summary>The target units fielded so far, with those that failed to spawn (<see cref="Missed" />).</summary>
+    public int Total => _units.Count + _missedTargets;
 
     /// <summary>The target units destroyed so far.</summary>
     public int Destroyed => _units.Count(_destroyed.Contains);
@@ -52,7 +54,7 @@ public sealed class ForceTargets
         GivenUp = Total == 0 && spawns.Any(s => s.Target);
         _targetsUnfieldable = GivenUp && !later.Any(s => s.Target);
         _unfieldableTags.UnionWith(spawns.Where(s => s.Tag != null).Select(s => s.Tag!)
-            .Where(tag => !_tagged.ContainsKey(tag) && !later.Any(s => s.Counts(tag))));
+            .Where(tag => !_tagged.ContainsKey(tag) && !_missedTagged.ContainsKey(tag) && !later.Any(s => s.Counts(tag))));
         return GivenUp;
     }
 
@@ -83,6 +85,19 @@ public sealed class ForceTargets
         }
     }
 
+    /// <summary>
+    ///     Counts <paramref name="units" /> units of <paramref name="spawn" /> that failed to spawn as targets and by tag
+    ///     where its spawn is. They can never be destroyed, so the objectives counting them never complete, but nor are the
+    ///     targets given up or the tag unfieldable: the contract ends only through withdrawal or its time limit.
+    /// </summary>
+    public void Missed(ForceSpawn spawn, int units)
+    {
+        if (spawn.Target)
+            _missedTargets += units;
+        if (spawn.Tag is { } tag)
+            _missedTagged[tag] = (_missedTagged.TryGetValue(tag, out var missed) ? missed : 0) + units;
+    }
+
     /// <summary>Counts the unit <paramref name="unit" /> as destroyed; true when it is counted and wasn't destroyed or gone before.</summary>
     public bool Destroy(int unit) => Counted(unit) && !_escaped.Contains(unit) && _destroyed.Add(unit);
 
@@ -93,7 +108,8 @@ public sealed class ForceTargets
     public TargetTally Tally(string? tag)
     {
         IReadOnlyCollection<int> units = tag == null ? _units : _tagged.TryGetValue(tag, out var tagged) ? tagged : [];
-        return new TargetTally(units.Count, units.Count(_destroyed.Contains), units.Count(_escaped.Contains),
+        var missed = tag == null ? _missedTargets : _missedTagged.TryGetValue(tag, out var count) ? count : 0;
+        return new TargetTally(units.Count + missed, units.Count(_destroyed.Contains), units.Count(_escaped.Contains),
             tag == null ? _targetsUnfieldable : _unfieldableTags.Contains(tag));
     }
 
