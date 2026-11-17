@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-17
+
 ### Added
 
 - `just package [version]` (`tools/package.ps1`) builds Release from clean into `artifacts/MercHavoc-<version>.zip` on any checkout, with a root `README.txt` for the recipient (the text is `tools/package-readme.txt`, filled from the Compatibility paragraph of `README.md`) and a layout check; `just release` packages through it.
@@ -104,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/MaxWasUnavailable/MercHavoc/releases/tag/v0.1.0
