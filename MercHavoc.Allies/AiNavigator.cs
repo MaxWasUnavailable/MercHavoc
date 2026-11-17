@@ -19,6 +19,8 @@ internal sealed class AiNavigator
     private const float LookAhead = 25f;
     private const float PathInterval = 0.75f;
     private const float CastMargin = 0.25f;
+    private const float SnapInterval = 0.25f;
+    private const float SnapMoved = 1f;
 
     private readonly float _radius;
     private readonly float _castRadius;
@@ -35,6 +37,10 @@ internal sealed class AiNavigator
     private Vector2 _pathDestination;
     private float _nextPath;
 
+    private Vector2 _snapFrom;
+    private Vector2 _snapped;
+    private float _nextSnap;
+
     /// <summary>
     ///     A navigator for a vehicle that needs <paramref name="radius" /> of room to turn and is
     ///     <paramref name="halfWidth" /> wide on either side.
@@ -50,10 +56,16 @@ internal sealed class AiNavigator
     {
         if (!Ready())
             return point;
+        if ((point - _snapFrom).magnitude < SnapMoved && Time.time < _nextSnap)
+            return _snapped;
+
         var constraint = NearestNodeConstraint.Walkable;
         constraint.graphMask = _graphMask;
         var nearest = AstarPath.active.GetNearest(point, constraint);
-        return nearest.node == null ? point : nearest.position;
+        _snapFrom = point;
+        _snapped = nearest.node == null ? point : nearest.position;
+        _nextSnap = Time.time + SnapInterval;
+        return _snapped;
     }
 
     /// <summary>True if no obstacle stands on the line between the two points.</summary>
@@ -101,14 +113,15 @@ internal sealed class AiNavigator
         return true;
     }
 
+    // Picks once a grid with a clearance is there to pick; until then the vehicle paths on all graphs.
     private void ChooseGraph()
     {
-        _graphChosen = true;
         var graphs = AstarPath.active.graphs;
         var clearances = graphs.Select(Clearance).ToList();
         if (GraphFit.Pick(clearances, _radius) is not { } index)
             return;
 
+        _graphChosen = true;
         var grid = (GridGraph)graphs[index];
         _graphMask = GraphMask.FromGraph(grid);
         _obstacles = Filter(grid.collision.mask);
@@ -146,9 +159,9 @@ internal sealed class AiNavigator
 
     private void OnPathComplete(Path path)
     {
-        if (path != _path || path.error)
+        if (path != _path)
             return;
-        _waypoints = path.vectorPath.ToList();
+        _waypoints = path.error ? [] : path.vectorPath.ToList();
         _waypoint = 0;
     }
 }

@@ -43,6 +43,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const float StuckProgress = 1.5f;
     private const float BackOffTime = 0.8f;
     private const int StrikesBeforeLeader = 2;
+    private const int LoggedStrikes = 3;
     private const float PerceptionInterval = 0.25f;
     private const float TurretScanInterval = 1f;
 
@@ -158,7 +159,8 @@ public sealed class AiVehicle : MonoBehaviour
         Order = order;
         if (order == AiOrder.Hold)
             HoldPosition = _body.position;
-        ActingOn = Behaviour.Decide(Order, Situation());
+        _stuck.Reset();
+        Act(Behaviour.Decide(Order, Situation()));
     }
 
     /// <summary>
@@ -291,7 +293,7 @@ public sealed class AiVehicle : MonoBehaviour
         {
             _nextPerception = Time.time + PerceptionInterval;
             Perceive();
-            ActingOn = Behaviour.Decide(Order, Situation());
+            Act(Behaviour.Decide(Order, Situation()));
         }
 
         var engaging = _target != null && _targetVisible;
@@ -314,6 +316,14 @@ public sealed class AiVehicle : MonoBehaviour
 
         _mover.ControllerInput = true;
         _mover.MoveVector = Steer();
+    }
+
+    // Strikes count toward one destination, so a change of what the vehicle acts on clears them.
+    private void Act(AiOrder order)
+    {
+        if (order != ActingOn)
+            _stuck.Reset();
+        ActingOn = order;
     }
 
     private AiSituation Situation() =>
@@ -411,18 +421,20 @@ public sealed class AiVehicle : MonoBehaviour
         _backOff = _mover is P_WalkerMoveController ? -move.normalized : -(Vector2)_body.transform.right;
         _backOffUntil = Time.time + BackOffTime;
         _navigator.Drop();
-        AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
+        if (_stuck.Strikes <= LoggedStrikes || _stuck.Strikes % 10 == 0)
+            AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
     }
 
     // A point at the follow distance on the vehicle's side of the leader, or the leader itself when an obstacle stands
     // between the leader and that point or the vehicle got stuck twice on the way; none while the vehicle is within reach
-    // and in sight of the leader.
+    // and in sight of the leader, or within half the follow distance of it. Sight is blocked by props as well as walls (both
+    // on Default), so the half distance keeps a vehicle that has a prop between it and the leader from closing in on it.
     private Vector2? FollowPoint(Vector2 position)
     {
         var distance = Behaviour.Tuning.FollowDistance;
         var leader = (Vector2)Leader!.position;
         var away = position - leader;
-        if (away.magnitude <= distance * 1.3f && _navigator.InSight(position, leader))
+        if (away.magnitude <= distance * 0.5f || away.magnitude <= distance * 1.3f && _navigator.InSight(position, leader))
             return null;
         var point = leader + away.normalized * distance;
         return _stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using MercHavoc.Common.Commands;
 using Pathfinding;
 using UnityEngine;
@@ -15,11 +16,11 @@ internal sealed class PathingCommand : ICommand
 {
     public string Name => "pathing";
 
-    public string Usage => "graphs | agents | vehicles";
+    public string Usage => "graphs | agents | vehicles | obstacles";
 
     public string Description =>
         "Shows the scene's A* graphs (kind, size, node size, collision, erosion, tags), the graph mask, tags and radius of the units " +
-        "that path on them, and the AI vehicles' hull sizes and nearest nodes.";
+        "that path on them, the AI vehicles' hull sizes and nearest nodes, or the solid colliders on the grid's collision layers by layer and name.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -30,8 +31,34 @@ internal sealed class PathingCommand : ICommand
             "graphs" => Graphs(),
             "agents" => Agents(),
             "vehicles" => Vehicles(),
+            "obstacles" => Obstacles(),
             _ => throw new CommandException($"Usage: {Name} {Usage}")
         };
+    }
+
+    // The solid colliders on the first grid's collision layers, per layer: how many, how many of them small, and examples.
+    private static string Obstacles()
+    {
+        var grid = AstarPath.active.graphs.OfType<GridGraph>().FirstOrDefault() ?? throw new CommandException("No grid graph");
+        var mask = grid.collision.mask.value;
+        var colliders = Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None)
+            .Where(c => c.enabled && !c.isTrigger && (mask & (1 << c.gameObject.layer)) != 0)
+            .ToList();
+        return string.Join("\n", colliders.GroupBy(c => c.gameObject.layer).OrderBy(g => g.Key).Select(layer =>
+        {
+            var small = layer.Where(c => Mathf.Max(c.bounds.size.x, c.bounds.size.y) < 4f).ToList();
+            var examples = small.GroupBy(ObjectName).OrderByDescending(g => g.Count()).Take(10).Select(g => $"{g.Key} x{g.Count()}");
+            var large = layer.Except(small).GroupBy(ObjectName).OrderByDescending(g => g.Count()).Take(10).Select(g => $"{g.Key} x{g.Count()}");
+            return $"layer {layer.Key} ({LayerMask.LayerToName(layer.Key)}): {layer.Count()} colliders, {small.Count} under 4 across " +
+                   $"(e.g. {string.Join(", ", examples)}); larger e.g. {string.Join(", ", large)}";
+        }));
+    }
+
+    // An obstacle's object name under its parent's, without numbering.
+    private static string ObjectName(Component component)
+    {
+        var parent = component.transform.parent;
+        return Regex.Replace((parent == null ? "" : parent.name + "/") + component.name, @"[\s\d()]+(?=/|$)", "");
     }
 
     private static string Graphs()

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `pathing graphs | agents | vehicles` shows the scene's A* graphs, the graph mask and radius of the units that path on them, and the AI vehicles' hull sizes; `ally teleport <index> <dx> <dy> exact` moves a vehicle to the exact spot.
+- `pathing graphs | agents | vehicles | obstacles` shows the scene's A* graphs, the graph mask and radius of the units that path on them, the AI vehicles' hull sizes, and the colliders on the graphs' obstacle layers; `ally teleport <index> <dx> <dy> exact` moves a vehicle to the exact spot.
 
 ### Fixed
 - A stat card row whose name or value wraps grows to fit it, with the name level with the value's first line: in the contract details (Employer, At stake, objectives), the Unit Bay, the Hub pages and the squad selection's unit card. The contract details' rows ran their wrapped line under the next row, and the game's whole-row growth left the name centred below the value's first line. Single-line rows are unchanged.
