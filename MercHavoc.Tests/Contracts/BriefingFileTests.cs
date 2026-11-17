@@ -71,12 +71,12 @@ public class BriefingFileTests
             { "when": { "weather": "rain" }, "text": "e" },
             { "when": { "difficulty": { "min": 6, "max": 4 } }, "text": "f" },
             { "when": { "difficulty": { "max": 11 } }, "text": "g" },
-            { "when": { "type": "duel" }, "text": "h" }
+            { "when": { "type": "siege" }, "text": "h" }
             """), Content);
 
         file.Content.Should().BeNull();
         file.Errors.Should().HaveCount(8)
-            .And.Contain(e => e.Contains("line 9") && e.Contains("'duel'"))
+            .And.Contain(e => e.Contains("line 9") && e.Contains("'siege'"))
             .And.Contain(e => e.Contains("line 8") && e.Contains("difficulty"))
             .And.Contain(e => e.Contains("'guild'"))
             .And.Contain(e => e.Contains("'Moon'"))
@@ -84,6 +84,22 @@ public class BriefingFileTests
             .And.Contain(e => e.Contains("'Destroy Moon'"))
             .And.Contain(e => e.Contains("'weather'"))
             .And.Contain(e => e.Contains("difficulty"));
+    }
+
+    [Test]
+    public void Parse_MatchesDuelBriefingsToDuelContracts()
+    {
+        var content = ContractFixtures.Parse(ContractFixtures.WithDuels).Content!;
+        var json = File("""
+            { "text": "Hit {target} at {map}." },
+            { "when": { "type": "duel" }, "text": "Settle it with {target}'s squad." }
+            """);
+
+        BriefingFile.Parse(json, Content).Errors.Should().ContainSingle().Which.Should().Contain("'duel'");
+        var file = BriefingFile.Parse(json, content);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Parts[1].Lines[1].When.Values["type"].Should().Equal("duel");
     }
 
     [Test]

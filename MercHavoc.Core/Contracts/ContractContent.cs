@@ -52,7 +52,10 @@ public sealed record ContractTemplate(
     ///     selecting a default force recipe.
     /// </summary>
     public static readonly IReadOnlyList<string> MissionTypes =
-        ["strike", "installations", "assassination", "convoy", "recovery", "defence", "escort", "duel"];
+        ["strike", "installations", "assassination", "convoy", "recovery", "defence", "escort", DuelType];
+
+    /// <summary>The mission type of a fight against a squad matched to the player's own (<see cref="MissionTypes" />).</summary>
+    public const string DuelType = "duel";
 
     /// <summary>The <see cref="Recipe" /> that keeps the map's own spawning.</summary>
     public const string NoRecipe = "none";

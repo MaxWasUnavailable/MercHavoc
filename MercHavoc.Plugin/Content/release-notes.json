@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.4.1",
+      "date": "unreleased",
+      "highlights": [
+        "Duels: arena contracts at Militia HQ pit your unit against a single enemy squad of the same size, one against one, two against two or four against four. Your squad is capped to match, nothing else spawns, and the contract is won by wiping out the other side. HIVE and human factions both send duelists, so expect to meet your own kind of vehicle in the ring."
+      ],
+      "general": []
+    },
+    {
       "version": "0.4.0",
       "date": "2026-11-17",
       "highlights": [

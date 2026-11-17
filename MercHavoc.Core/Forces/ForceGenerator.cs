@@ -59,8 +59,8 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     {
         var budget = Recipes.Budget.At(context.Difficulty);
         var limits = Recipes.Guardrails;
-        var start = Start(spawns, budget, context);
-        if (start == null || (!recipe.Ambient && (start.Sum(s => s.Copies * s.Squad.UnitCount) < limits.MinStartUnits || !start.Any(s => s.Spawn.Target))))
+        var start = Start(spawns, budget, recipe.StartUnits ?? limits.MaxStartUnits, context);
+        if (start == null || (!recipe.Ambient && (!StartSizeFits(recipe, start.Sum(s => s.Copies * s.Squad.UnitCount)) || !start.Any(s => s.Spawn.Target))))
             return null;
 
         var fielded = new List<ForceReinforcement>();
@@ -83,16 +83,20 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             start.Sum(s => s.Copies * s.Squad.Threat));
         return new ContractForce(recipe.Id, context.Faction.Id, recipe.Ambient, start.Select(s => ToSpawn(s.Spawn, s.Squad, s.Copies)).ToList(), fielded, origin);
     }
-    // The start's squads and copies: each spawn's squad filled first, then copied as its share buys, keeping one copy of
-    // every later squad within the caps; null when a spawn that isn't optional can't be fielded.
-    private List<(RecipeSpawn Spawn, Squad Squad, int Copies)>? Start(IReadOnlyList<RecipeSpawn> spawns, int budget, Context context)
+
+    private bool StartSizeFits(ForceRecipe recipe, int units) =>
+        recipe.StartUnits is { } exact ? units == exact : units >= Recipes.Guardrails.MinStartUnits;
+
+    // The start's squads and copies within maxUnits: each spawn's squad filled first, then copied as its share buys, keeping
+    // one copy of every later squad within the caps; null when a spawn that isn't optional can't be fielded.
+    private List<(RecipeSpawn Spawn, Squad Squad, int Copies)>? Start(IReadOnlyList<RecipeSpawn> spawns, int budget, int maxUnits, Context context)
     {
         var limits = Recipes.Guardrails;
         var used = new Dictionary<string, int>();
         var filled = new List<(RecipeSpawn Spawn, Squad Squad)>();
         foreach (var spawn in spawns)
         {
-            if (Fill(spawn, budget * spawn.Share, limits.MaxStartUnits, used, context) is { } squad)
+            if (Fill(spawn, budget * spawn.Share, Math.Min(maxUnits, limits.MaxStartUnits), used, context) is { } squad)
             {
                 filled.Add((spawn, squad));
                 Count(used, squad, 1);
@@ -108,7 +112,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             var later = filled.Skip(index + 1).ToList();
             Count(used, squad, -1);
             var copies = Copies(squad, budget * spawn.Share, used, limits.MaxStartSquads - squads - later.Count,
-                limits.MaxStartUnits - units - later.Sum(l => l.Squad.UnitCount), spawn);
+                Math.Min(maxUnits, limits.MaxStartUnits) - units - later.Sum(l => l.Squad.UnitCount), spawn);
             if (copies == 0)
             {
                 if (spawn.Optional)

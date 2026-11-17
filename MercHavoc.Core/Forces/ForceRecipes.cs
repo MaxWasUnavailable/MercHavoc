@@ -94,6 +94,10 @@ public sealed record RecipeReinforcement(RecipeSpawn Spawn, ForceTrigger When, I
 /// <param name="Ambient">True when the mission's own spawning keeps running alongside the force.</param>
 /// <param name="Start">What spawns when the mission starts.</param>
 /// <param name="Reinforcements">What spawns on mission events.</param>
+/// <param name="StartUnits">
+///     The exact number of units the start fields, in place of the guardrails' minimum; a draw with any other number is
+///     drawn again. Null for the guardrails' minimum. A recipe with it isn't ambient and has no reinforcements.
+/// </param>
 public sealed record ForceRecipe(
     string Id,
     string Label,
@@ -102,7 +106,8 @@ public sealed record ForceRecipe(
     double PayMultiplier,
     bool Ambient,
     IReadOnlyList<RecipeSpawn> Start,
-    IReadOnlyList<RecipeReinforcement> Reinforcements);
+    IReadOnlyList<RecipeReinforcement> Reinforcements,
+    int? StartUnits = null);
 
 /// <summary>The tier ceiling and mix of the difficulties up to <paramref name="Max" />.</summary>
 /// <param name="Max">The highest difficulty it covers; it starts after the previous band's.</param>

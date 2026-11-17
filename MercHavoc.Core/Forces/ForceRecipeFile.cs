@@ -67,7 +67,7 @@ public sealed class ForceRecipeFile
 
         var patterns = (file.SquadPatterns ?? []).Select(p => ToPattern(p, errors)).ToList();
         CheckIds("squad pattern", patterns.Select(p => p.Id), errors);
-        var recipes = (file.Recipes ?? []).Select(r => ToRecipe(r, patterns, errors)).ToList();
+        var recipes = (file.Recipes ?? []).Select(r => ToRecipe(r, patterns, guardrails, errors)).ToList();
         CheckIds("recipe", recipes.Select(r => r.Id), errors);
         if (recipes.Any(r => r.Id == ContractTemplate.NoRecipe))
             errors.Add($"recipe id '{ContractTemplate.NoRecipe}' is reserved for keeping the map's own spawning");
@@ -76,6 +76,11 @@ public sealed class ForceRecipeFile
             errors.Add($"template '{template.Id}': unknown recipe '{template.Recipe}'");
         foreach (var template in contracts.Templates.Where(t => t.Recipe == null && t.Forces.Count == 0 && recipes.All(r => !r.MissionTypes.Contains(t.Type))))
             errors.Add($"template '{template.Id}': no recipe is a default of type '{template.Type}'; it needs forces, a recipe or \"recipe\": \"none\"");
+        foreach (var template in contracts.Templates.Where(t => t.Type == ContractTemplate.DuelType && t.Recipe == null && t.Forces.Count == 0))
+            errors.Add($"template '{template.Id}': a duel needs a recipe of its size or forces");
+        foreach (var template in contracts.Templates)
+            if (recipes.FirstOrDefault(r => r.Id == template.Recipe)?.StartUnits is { } size && template.MaxSquadmates != size - 1)
+                errors.Add($"template '{template.Id}': recipe '{template.Recipe}' fields {size} units, so maxSquadmates must be {size - 1}");
 
         return errors.Count > 0 ? new ForceRecipeFile(null, errors) : new ForceRecipeFile(new ForceRecipes(budget, bands, guardrails, patterns, recipes), []);
     }
@@ -149,7 +154,7 @@ public sealed class ForceRecipeFile
         return new SquadSlot(roles ?? [], tier ?? SlotTier.Drawn, dto.Optional);
     }
 
-    private static ForceRecipe ToRecipe(RecipeDto dto, IReadOnlyList<SquadPattern> patterns, List<string> errors)
+    private static ForceRecipe ToRecipe(RecipeDto dto, IReadOnlyList<SquadPattern> patterns, ForceGuardrails guardrails, List<string> errors)
     {
         var problems = new List<string>();
         if (string.IsNullOrWhiteSpace(dto.Label))
@@ -170,9 +175,18 @@ public sealed class ForceRecipeFile
             problems.Add("needs a start spawn or a reinforcement");
         if (start.Sum(s => s.Share) > 1 + 1e-9)
             problems.Add("the start spawns' shares add up to more than 1");
+        if (dto.StartUnits is { } units)
+        {
+            if (units < 1 || units > guardrails.MaxStartUnits)
+                problems.Add($"startUnits must be from 1 to the guardrails' maxStartUnits, {guardrails.MaxStartUnits}");
+            if (dto.Ambient)
+                problems.Add("startUnits needs a recipe that isn't ambient");
+            if (reinforcements.Count > 0)
+                problems.Add("a recipe with startUnits fields only its start, so it has no reinforcements");
+        }
 
         errors.AddRange(problems.Select(p => $"recipe '{dto.Id}': {p}"));
-        return new ForceRecipe(dto.Id, dto.Label, types, dto.Weight, dto.PayMultiplier, dto.Ambient, start, reinforcements);
+        return new ForceRecipe(dto.Id, dto.Label, types, dto.Weight, dto.PayMultiplier, dto.Ambient, start, reinforcements, dto.StartUnits);
     }
 
     private static RecipeSpawn ToSpawn(SpawnDto dto, string entry, bool start, IReadOnlyList<SquadPattern> patterns, List<string> problems)
@@ -324,6 +338,7 @@ public sealed class ForceRecipeFile
         public int Weight { get; set; } = 1;
         public double PayMultiplier { get; set; } = 1;
         public bool Ambient { get; set; }
+        public int? StartUnits { get; set; }
         public List<SpawnDto>? Start { get; set; }
         public List<ReinforcementDto>? Reinforcements { get; set; }
     }

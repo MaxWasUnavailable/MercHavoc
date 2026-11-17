@@ -214,6 +214,37 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_PostsDuelsAgainstHiveAndHumanTargetsWithExactlyTheirOpponents()
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithDuels.Replace("[\"industrial\", \"haven\"]", "[\"industrial\", \"raiders\"]"),
+            FactionFixtures.HumanFactions()).Content!;
+        var generator = new ContractGenerator(content, content.Templates.Where(t => t.Type == "duel").ToList(), recipes: ForceRecipeFile.Parse(ForceRecipeFixtures.Json, content).Content!);
+
+        var duels = Enumerable.Range(0, 100).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+
+        generator.Withheld.Should().BeEmpty();
+        duels.Select(c => c.TemplateId).Distinct().Should().BeEquivalentTo("arena-1v1", "arena-2v2");
+        duels.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("industrial", "raiders");
+        duels.Should().OnlyContain(c => c.Type == "duel" && c.Force != null && !c.Force.Ambient && c.Force.Reinforcements.Count == 0
+                                         && c.Force.Origin!.StartUnits == c.MaxSquadmates + 1);
+        duels.Where(c => c.TargetId == "raiders").Should().OnlyContain(c => c.Force!.GroupNames.Count == 0 || c.Force.Start.All(s => s.Groups.All(g => ForceUnit.Variant(g) != null)));
+    }
+
+    [Test]
+    public void Generate_WithholdsADuelFromATargetThatCantFieldItsSize()
+    {
+        var parsed = ContractFixtures.Parse(ContractFixtures.WithDuels).Content!;
+        var crowds = new CatalogueUnit("workhands", "Industrial_Defense_Workhand_Small", 3, 1, ["line"], 24);
+        var content = new ContractContent(parsed.BoardSize, parsed.Pay, parsed.Enemies,
+            parsed.Factions.Select(f => f.Id == "haven" ? f with { Units = [crowds] } : f).ToList(), parsed.Templates);
+
+        var generator = new ContractGenerator(content, content.Templates.Where(t => t.Id == "arena-1v1").ToList(), recipes: ForceRecipeFixtures.Parse(contracts: ContractFixtures.WithDuels).Content!);
+
+        generator.Withheld.Should().Equal(new WithheldTarget("arena-1v1", "haven"));
+        Enumerable.Range(0, 30).SelectMany(seed => generator.Generate(seed, 4)).Should().OnlyContain(c => c.TargetId == "industrial");
+    }
+
+    [Test]
     public void Generate_WithholdsAHumanTargetFromATemplateThatKeepsTheMapsSpawning()
     {
         var json = ContractFixtures.WithRaiders.Replace("\"id\": \"raider-sweep\",", "\"id\": \"raider-sweep\", \"recipe\": \"none\",");
@@ -240,7 +271,7 @@ public class ContractGeneratorTests
         generated.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders");
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
-        generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "ambush", "endless-waves", "waves");
+        generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -248,7 +279,9 @@ public class ContractGeneratorTests
             force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Should().OnlyContain(g => catalogue.ContainsKey(g));
             force.Origin!.StartThreat.Should().BeLessThanOrEqualTo(recipes.Budget.At(contract.Difficulty));
             force.Origin.StartUnits.Should().BeLessThanOrEqualTo(recipes.Guardrails.MaxStartUnits);
-            if (!force.Ambient)
+            if (recipes.Recipe(force.Origin.Recipe)!.StartUnits is { } exact)
+                force.Origin.StartUnits.Should().Be(exact);
+            else if (!force.Ambient)
                 force.Origin.StartUnits.Should().BeGreaterThanOrEqualTo(recipes.Guardrails.MinStartUnits);
         }
     }
@@ -260,13 +293,36 @@ public class ContractGeneratorTests
 
         var board = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
 
-        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes.Where(t => t != "duel"));
+        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes);
         board.Should().OnlyContain(c => c.Type == contracts.Template(c.TemplateId)!.Type);
         board.Where(c => c.Type == "convoy").Should().OnlyContain(c => c.Force!.Start.Any(s => s.Order == ForceOrder.Convoy));
         board.Where(c => c.Type == "defence").Should().OnlyContain(c => c.Force!.Reinforcements.Any(r => r.Spawn.Order == ForceOrder.Assault)
                                                                      && c.Objectives.Any(o => o.Required && o.Spec!.Kind == ObjectiveKind.Protect));
         board.Where(c => c.Type == "recovery").Should().Contain(c => c.Objectives.Any(o => o.Spec != null && o.Spec.Kind == ObjectiveKind.Recover));
         board.Where(c => c.TemplateId == "foreman-hit").Should().OnlyContain(c => c.Force!.Id == "industrial-foreman");
+        board.Where(c => c.Type == "duel").Select(c => c.MaxSquadmates).Distinct().Should().BeEquivalentTo(new int?[] { 0, 1, 3 });
+        board.Where(c => c.Type == "duel").Should().OnlyContain(c => !c.Force!.Ambient && c.Force.Reinforcements.Count == 0 && c.Force.IsFinite
+                                                                   && c.Force.Origin!.StartUnits == c.MaxSquadmates + 1
+                                                                   && c.Force.Start.All(s => s.Order == ForceOrder.Hunt && s.Target));
+        board.Where(c => c.Type == "duel").Select(c => c.TargetId).Distinct().Should().Contain(t => contracts.Faction(t)!.FieldsVariants)
+            .And.Contain(t => !contracts.Faction(t)!.FieldsVariants);
+    }
+
+    [Test]
+    public void ShippedContent_FieldsEveryDuelTemplatesExactSizeAgainstEveryTargetAtEveryDifficulty()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var forces = new ForceGenerator(recipes);
+
+        var duels = contracts.Templates.Where(t => t.Type == "duel").ToList();
+
+        duels.Select(t => t.MaxSquadmates).Should().BeEquivalentTo(new int?[] { 0, 1, 3 });
+        foreach (var template in duels)
+        foreach (var target in template.Targets.Select(contracts.Faction))
+        foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))
+        foreach (var seed in Enumerable.Range(0, 25))
+            forces.Generate(recipes.Recipe(template.Recipe!)!, target!, difficulty, new SeededRandom(seed))!.Origin!.StartUnits.Should()
+                .Be(template.MaxSquadmates!.Value + 1, $"{template.Id} against {target!.Id} at difficulty {difficulty}");
     }
 
     [Test]

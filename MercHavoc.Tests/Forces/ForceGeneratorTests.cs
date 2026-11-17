@@ -114,6 +114,45 @@ public class ForceGeneratorTests
         Generator.CanField(duel, Faction("haven"), 10).Should().BeFalse();
     }
 
+    [TestCase("duel-1", 1)]
+    [TestCase("duel-2", 2)]
+    [TestCase("duel-4", 4)]
+    public void Generate_FieldsExactlyTheDuelSizeAtEveryDifficultyForHiveAndHumanFactions(string id, int size)
+    {
+        var recipe = Recipes.Recipe(id)!;
+        var factions = new[] { Faction("industrial"), Faction("haven"), FactionFixtures.HumanFactions().Single(f => f.Id == "raiders") };
+
+        var forces = (from faction in factions
+            from difficulty in Enumerable.Range(1, 10)
+            from seed in Enumerable.Range(0, 40)
+            select (Faction: faction, Difficulty: difficulty, Force: Generator.Generate(recipe, faction, difficulty, new SeededRandom(seed)))).ToList();
+
+        forces.Should().OnlyContain(f => f.Force != null);
+        foreach (var (faction, difficulty, force) in forces)
+        {
+            var units = faction.Units.ToDictionary(u => u.Group);
+            force!.Faction.Should().Be(faction.Id);
+            force.Reinforcements.Should().BeEmpty();
+            force.Ambient.Should().BeFalse();
+            force.Start.Sum(s => s.Count * s.Groups.Sum(g => units[g].Units)).Should().Be(size);
+            force.Start.Should().OnlyContain(s => s.Order == ForceOrder.Hunt && s.Target && s.Respawn == null);
+            force.Origin!.StartUnits.Should().Be(size);
+            force.Origin.StartThreat.Should().BeLessThanOrEqualTo(Recipes.Budget.At(difficulty));
+        }
+    }
+
+    [Test]
+    public void Generate_GivesNoDuelForceWhenTheCatalogueCantFieldItsSizeInSingleUnits()
+    {
+        var swarmOnly = Faction("industrial") with { Units = [new CatalogueUnit("workhands", "Industrial_Defense_Workhand_Small", 3, 1, ["line"], 24)] };
+        var oneOfAKind = Faction("industrial") with { Units = [new CatalogueUnit("lifter", "Industrial_Defense_Lifter", 1, 1, ["line"], 6, MaxPerForce: 1)] };
+
+        Generator.CanField(Recipes.Recipe("duel-1")!, swarmOnly, 3).Should().BeFalse();
+        Generator.CanField(Recipes.Recipe("duel-1")!, oneOfAKind, 3).Should().BeTrue();
+        Generator.CanField(Recipes.Recipe("duel-2")!, oneOfAKind, 3).Should().BeFalse();
+        Generator.Generate(Recipes.Recipe("duel-4")!, oneOfAKind, 3, new SeededRandom(1)).Should().BeNull();
+    }
+
     [Test]
     public void Generate_GivesNoForceWhenTheCatalogueCantFieldTheMinimum()
     {

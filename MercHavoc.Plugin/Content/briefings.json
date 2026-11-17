@@ -75,6 +75,11 @@
         { "when": { "template": "flight-recorder" }, "text": "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out." },
         { "when": { "template": "flight-recorder" }, "text": "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field." },
 
+        { "when": { "type": "duel" }, "text": "{employer} wants a score settled at {map}: your squad against a squad of {target}, nobody else." },
+        { "when": { "type": "duel" }, "text": "A match at {map}, arranged by {employer}. {target} sends a squad as big as yours." },
+        { "when": { "template": "arena-duel" }, "text": "One unit of {target} against yours at {map}. {employer} is watching, and so is the pay desk." },
+        { "when": { "template": "arena-pairs" }, "text": "Two against two at {map}: your unit and a squadmate, against a pair from {target}." },
+        { "when": { "template": "arena-skirmish" }, "text": "Four against four at {map}. {employer} wants a full squad on the field, and {target} is bringing the same." },
         { "when": { "targetKind": "raiders", "type": "strike" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
         { "when": { "targetKind": "raiders", "type": "defence" }, "text": "{target} have the depots at {map} marked for a night's looting. Make sure there's nothing left to take but wrecks." },
         { "when": { "targetKind": "raiders", "type": "recovery" }, "text": "{target} pick over everything that falls in the {map} area. Get there first. Objectives: {objective}." },
@@ -101,7 +106,9 @@
         { "when": { "type": "convoy" }, "text": "Once a vehicle leaves the map, it can't be caught." },
         { "when": { "type": "recovery" }, "text": "Recover what the client is paying for; the rest is noise." },
         { "when": { "type": "defence" }, "text": "The sites have to be standing when the clock runs out." },
-        { "when": { "type": "escort" }, "text": "The transport is the job. Keep it whole." }
+        { "when": { "type": "escort" }, "text": "The transport is the job. Keep it whole." },
+        { "when": { "type": "duel" }, "text": "The other side comes straight at you. Nothing else arrives for either side." },
+        { "when": { "type": "duel" }, "text": "Lose your unit or run out the clock and the contract is lost." }
       ]
     },
     {

@@ -90,6 +90,26 @@ internal static class ContractFixtures
             },
         """);
 
+    /// <summary>
+    ///     <see cref="Json" /> with a duel template for each of the fixture recipes <c>duel-1</c> and <c>duel-2</c>, against
+    ///     both HIVE factions.
+    /// </summary>
+    public static readonly string WithDuels = Json.Replace("\"templates\": [", """
+        "templates": [
+            {
+              "id": "arena-1v1", "name": "Arena 1v1", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "duel", "recipe": "duel-1",
+              "native": "industrial", "employers": ["militia", "broker"], "targets": ["industrial", "haven"],
+              "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
+              "difficulty": { "min": 1, "max": 5 }, "days": 1, "basePay": 2000, "maxSquadmates": 0
+            },
+            {
+              "id": "arena-2v2", "name": "Arena 2v2", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "duel", "recipe": "duel-2",
+              "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
+              "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
+              "difficulty": { "min": 1, "max": 5 }, "days": 1, "basePay": 3000, "maxSquadmates": 1
+            },
+        """);
+
     public static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
 
     public static ContractFile Parse(string json = Json) => ContractFile.Parse(json, FactionFixtures.Factions());

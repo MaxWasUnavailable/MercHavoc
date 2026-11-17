@@ -8,6 +8,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Squads;
 using Units.ComponentSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -70,7 +71,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
     /// <summary>The self-check feature of contract forces.</summary>
     public const string FeatureName = "Contract forces";
 
-    // Seconds to wait for the player's unit before the start spawns are fielded without it.
+    // Seconds to wait for the player's unit, and for it to leave its drop pod, before the start spawns are fielded without it.
     private const float PlayerWait = 15f;
 
     // Seconds between checks for destroyed copies.
@@ -322,7 +323,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         public void TryStart()
         {
             _playingSince ??= Time.time;
-            if (PlayerUnit.Position() == null && Time.time - _playingSince < PlayerWait)
+            if ((PlayerUnit.Position() == null || SquadDrop.HoldsInput) && Time.time - _playingSince < PlayerWait)
                 return;
             if (Object.FindAnyObjectByType<AICommand>() == null)
             {

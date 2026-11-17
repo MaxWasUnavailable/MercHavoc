@@ -25,7 +25,12 @@ internal static class ForceRecipeFixtures
             { "id": "patrol", "slots": [ { "role": "line" }, { "role": "line" }, { "role": ["scout", "swarm"], "optional": true } ] },
             { "id": "firebase", "slots": [ { "role": "fire-support" }, { "role": "line", "tier": "ceiling" } ] },
             { "id": "heavy", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" } ] },
-            { "id": "boss", "slots": [ { "role": "boss", "tier": 4 } ] }
+            { "id": "boss", "slots": [ { "role": "boss", "tier": 4 } ] },
+            { "id": "duelist", "slots": [ { "role": ["line", "assault", "fire-support", "scout"] } ] },
+            { "id": "duel-pair-pattern", "slots": [ { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] },
+            { "id": "duel-four", "slots": [
+              { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] },
+              { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] }
           ],
           "recipes": [
             {
@@ -47,6 +52,18 @@ internal static class ForceRecipeFixtures
             {
               "id": "duel", "label": "Duel", "missionTypes": ["duel"],
               "start": [ { "squadTag": "duel-2", "share": 1.0, "order": "hunt" } ]
+            },
+            {
+              "id": "duel-1", "label": "Duel", "missionTypes": ["duel"], "startUnits": 1,
+              "start": [ { "pattern": "duelist", "share": 1.0, "order": "hunt", "maxCopies": 1 } ]
+            },
+            {
+              "id": "duel-2", "label": "Duel", "missionTypes": ["duel"], "startUnits": 2,
+              "start": [ { "pattern": "duel-pair-pattern", "share": 1.0, "order": "hunt", "maxCopies": 1 } ]
+            },
+            {
+              "id": "duel-4", "label": "Duel", "missionTypes": ["duel"], "startUnits": 4,
+              "start": [ { "pattern": "duel-four", "share": 1.0, "order": "hunt", "maxCopies": 1 } ]
             }
           ]
         }

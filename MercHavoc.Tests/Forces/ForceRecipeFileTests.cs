@@ -71,6 +71,59 @@ public class ForceRecipeFileTests
     }
 
     [Test]
+    public void Parse_ReadsAPerRecipeStartUnitCount()
+    {
+        var file = ForceRecipeFixtures.Parse(contracts: ContractFixtures.WithDuels);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Recipes.Where(r => r.Id.StartsWith("duel-")).Select(r => (r.Id, r.StartUnits)).Should()
+            .Equal(("duel-1", 1), ("duel-2", 2), ("duel-4", 4));
+        file.Content.Recipe("garrison")!.StartUnits.Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_ReportsBadStartUnitCounts()
+    {
+        var json = ForceRecipeFixtures.Json
+            .Replace("\"startUnits\": 1", "\"startUnits\": 0")
+            .Replace("\"startUnits\": 2", "\"startUnits\": 25")
+            .Replace("\"id\": \"duel-4\", \"label\": \"Duel\", \"missionTypes\": [\"duel\"], \"startUnits\": 4,",
+                "\"id\": \"duel-4\", \"label\": \"Duel\", \"missionTypes\": [\"duel\"], \"startUnits\": 4, \"ambient\": true,");
+
+        var file = ForceRecipeFixtures.Parse(json, ContractFixtures.WithDuels);
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Contain(e => e.Contains("'duel-1'") && e.Contains("startUnits"))
+            .And.Contain(e => e.Contains("'duel-2'") && e.Contains("startUnits") && e.Contains("24"))
+            .And.Contain(e => e.Contains("'duel-4'") && e.Contains("startUnits") && e.Contains("ambient"));
+    }
+
+    [Test]
+    public void Parse_KeepsAStartUnitCountRecipeToItsStart()
+    {
+        var json = ForceRecipeFixtures.Json.Replace("\"startUnits\": 1,", """
+            "startUnits": 1,
+            "reinforcements": [ { "pattern": "heavy", "share": 0.5, "when": { "everySeconds": 60 }, "at": "waveArea" } ],
+            """);
+
+        var file = ForceRecipeFixtures.Parse(json, ContractFixtures.WithDuels);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'duel-1'").And.Contain("reinforcement");
+    }
+
+    [Test]
+    public void Parse_MatchesADuelTemplateToItsRecipesSize()
+    {
+        var mismatched = ContractFixtures.WithDuels.Replace("\"maxSquadmates\": 1", "\"maxSquadmates\": 2");
+        var withoutRecipe = ContractFixtures.WithDuels.Replace("\"type\": \"duel\", \"recipe\": \"duel-1\",", "\"type\": \"duel\",");
+
+        ForceRecipeFixtures.Parse(contracts: mismatched).Errors.Should().ContainSingle()
+            .Which.Should().Contain("arena-2v2").And.Contain("maxSquadmates").And.Contain("2 units");
+        ForceRecipeFixtures.Parse(contracts: withoutRecipe).Errors.Should().ContainSingle()
+            .Which.Should().Contain("arena-1v1").And.Contain("duel").And.Contain("recipe");
+    }
+
+    [Test]
     public void ShippedFile_ParsesAgainstTheShippedContracts()
     {
         var file = ForceRecipeFixtures.Shipped(ContractFixtures.Shipped().Content!);

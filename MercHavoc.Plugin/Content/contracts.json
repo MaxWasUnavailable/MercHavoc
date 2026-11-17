@@ -18,7 +18,8 @@
 // "type" is the contract's mission type, shown on the board and matched by briefings: strike (fight the target's
 // forces), installations (destroy structures), assassination (destroy named units), convoy (stop a column before it
 // leaves), recovery (collect or carry something out), defence (protect sites against attackers), escort (bring the
-// game's Tortoise through) or duel.
+// game's Tortoise through) or duel (fight a squad of the target's, as large as the player's own: the template's
+// "maxSquadmates" is its size minus 1, and its "recipe" is the duel recipe of that size, which the recipes file checks).
 // "maxSquadmates" (0 to 3, optional) caps the squadmates that deploy beside the main unit on the template's contracts.
 // Factions, employers and targets alike, are defined in factions/. "native" is the faction the map fields by itself;
 // another target faction is fielded through its "enemyType", or, for a faction of variants (the human factions), only by
@@ -306,6 +307,33 @@
           "place": "nearExtraction" }
       ],
       "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
+    },
+    {
+      "id": "arena-duel", "name": "Arena duel", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-1",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
+      "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
+      "objectives": [
+        { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 1, "max": 5 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0
+    },
+    {
+      "id": "arena-pairs", "name": "Arena pairs", "mission": "MHQ_Arena_Haven", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-2",
+      "native": "hive-haven", "employers": ["militia", "uee", "coalition", "hive-broker"],
+      "targets": ["hive-haven", "militia", "uee", "coalition", "raiders"],
+      "objectives": [
+        { "id": "Obj_Arena_Haven_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 2, "max": 6 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1
+    },
+    {
+      "id": "arena-skirmish", "name": "Arena skirmish", "mission": "MHQ_Arena_Industrial #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-4",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
+      "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
+      "objectives": [
+        { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 7 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3
     },
     {
       "id": "flight-recorder", "name": "Flight recorder recovery", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",

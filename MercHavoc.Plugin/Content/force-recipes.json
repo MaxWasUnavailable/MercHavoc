@@ -11,6 +11,8 @@
 // (maxPodCopies).
 // "squadPatterns": faction-neutral squads; a slot takes a "role" (or a list), an optional "tier" (1 to 4, "low" or
 // "ceiling"; drawn from the mix when left out, and stepped to the nearest tier the faction has) and "optional".
+// "startUnits" (optional) makes a recipe field exactly that many units in its start, in place of the guardrails' minimum;
+// it has no reinforcements and isn't ambient, and a template that names it sets "maxSquadmates" to one less.
 // "recipes": a "label" (the force kind), the "missionTypes" it is a default of, its "weight" among them, a
 // "payMultiplier" on the contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and
 // "reinforcements" in the spawn grammar of forces.json, with a "pattern" (or a list to pick from) or a faction "squadTag"
@@ -42,11 +44,17 @@
     { "id": "heavy", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" } ] },
     { "id": "boss", "slots": [ { "role": "boss", "tier": 4 } ] },
     { "id": "escort", "slots": [ { "role": "scout" }, { "role": "line" } ] },
+    { "id": "duelist", "slots": [ { "role": ["line", "assault", "fire-support", "scout"] } ] },
+    { "id": "duel-pair", "slots": [ { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] },
+    { "id": "duel-four", "slots": [
+      { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] },
+      { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] },
     { "id": "wave", "slots": [ { "role": ["swarm", "line"] }, { "role": ["swarm", "line"] }, { "role": "fire-support", "optional": true } ] }
   ],
   // Default recipes per mission type: garrison, ambush and endless waves for strikes and installations, garrison for
   // recoveries and assassinations, ambush for escorts and waves of assaulting squads for defences. Convoys field their
-  // templates' hand-written forces.
+  // templates' hand-written forces. Duels have a recipe per size, named by their templates: one squad of that many
+  // single-unit entries that hunts the player, with nothing else in the mission.
   "recipes": [
     {
       "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike", "installations", "recovery", "assassination"], "weight": 6,
@@ -81,6 +89,18 @@
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." }
       ]
+    },
+    {
+      "id": "duel-1", "label": "Duel", "missionTypes": ["duel"], "startUnits": 1,
+      "start": [ { "pattern": "duelist", "share": 1.0, "order": "hunt", "maxCopies": 1 } ]
+    },
+    {
+      "id": "duel-2", "label": "Duel", "missionTypes": ["duel"], "startUnits": 2,
+      "start": [ { "pattern": "duel-pair", "share": 1.0, "order": "hunt", "maxCopies": 1 } ]
+    },
+    {
+      "id": "duel-4", "label": "Duel", "missionTypes": ["duel"], "startUnits": 4,
+      "start": [ { "pattern": "duel-four", "share": 1.0, "order": "hunt", "maxCopies": 1 } ]
     }
   ]
 }
