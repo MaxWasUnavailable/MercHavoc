@@ -1,5 +1,5 @@
 # Cuts a MercHavoc release on a clean main: runs the tests, stamps the version into Directory.Build.props,
-# CHANGELOG.md and the in-game release notes, builds the player package and commits and tags the release.
+# CHANGELOG.md and the in-game release notes, builds the player package (tools/package.ps1) and commits and tags the release.
 # Nothing is pushed. The package holds the player-facing plugins (not DevTools) in the BepInEx layout.
 #
 #   pwsh tools/release.ps1 -Version 0.2.0            # release: artifacts/MercHavoc-0.2.0.zip, commit "Release 0.2.0", tag v0.2.0
@@ -17,12 +17,7 @@ $propsPath = Join-Path $root 'Directory.Build.props'
 $changelogPath = Join-Path $root 'CHANGELOG.md'
 $notesPath = Join-Path $root 'MercHavoc.Plugin\Content\release-notes.json'
 $artifacts = Join-Path $root 'artifacts'
-$stage = Join-Path $artifacts "MercHavoc-$Version"
 $zip = Join-Path $artifacts "MercHavoc-$Version.zip"
-# Player-facing plugin folders; DevTools is a developer plugin and never ships.
-$packagedPlugins = @('MaxWasUnavailable.MercHavoc.Common', 'MaxWasUnavailable.MercHavoc.Allies', 'MaxWasUnavailable.MercHavoc.Damage', 'MaxWasUnavailable.MercHavoc')
-
-Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
 
@@ -87,27 +82,6 @@ function Set-ReleaseNotesRelease([string]$Text) {
     $Text
 }
 
-function Test-Package {
-    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
-    try { $entries = @($archive.Entries | ForEach-Object FullName) } finally { $archive.Dispose() }
-    # Plugin files sit directly in their folder; only the game mode has a subfolder, its variant content files.
-    $folders = $entries | ForEach-Object {
-        if ($_ -match '^BepInEx/plugins/([^/]+)/[^/]+$') { $Matches[1] }
-        elseif ($_ -match '^BepInEx/plugins/(MaxWasUnavailable\.MercHavoc)/variants/[^/]+\.json$') { $Matches[1] }
-        else { throw "Unexpected package entry: $_" }
-    } | Sort-Object -Unique
-    $missing = $packagedPlugins | Where-Object { $_ -notin $folders }
-    $extra = $folders | Where-Object { $_ -notin $packagedPlugins }
-    if ($missing) { throw "The package is missing plugin folder(s): $($missing -join ', ')" }
-    if ($extra) { throw "The package holds unexpected plugin folder(s): $($extra -join ', ')" }
-    foreach ($plugin in $packagedPlugins) {
-        if ("BepInEx/plugins/$plugin/$plugin.dll" -notin $entries) { throw "The package is missing $plugin.dll." }
-    }
-    if ('BepInEx/plugins/MaxWasUnavailable.MercHavoc/release-notes.json' -notin $entries) { throw 'The package is missing the game mode content.' }
-    if (-not ($entries -match '^BepInEx/plugins/MaxWasUnavailable\.MercHavoc/variants/[^/]+\.json$')) { throw 'The package is missing the unit variants.' }
-    $entries | ForEach-Object { "    $_" }
-}
-
 if ($DryRun) { Write-Host "Dry run of release ${Version}: the repository is left as it is." -ForegroundColor Yellow }
 
 Write-Step 'Check the repository'
@@ -142,19 +116,8 @@ try {
     Save-Text $changelogPath $changelog
     Save-Text $notesPath $notes
 
-    Write-Step "Build Release into artifacts/MercHavoc-$Version.zip"
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-    if (Test-Path $zip) { Remove-Item $zip -Force }
-    # The game mode project builds the library plugins it references; DevTools isn't among them.
-    Invoke-Checked 'The Release build failed.' {
-        dotnet build (Join-Path $root 'MercHavoc.Plugin\MercHavoc.Plugin.csproj') -c Release --no-incremental --nologo -v:q -clp:NoSummary `
-            -p:DeployToGame=false -p:PackageDir=$stage -p:Version=$Version
-    }
-    [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)
-    Remove-Item $stage -Recurse -Force
-
-    Write-Step 'Check the package'
-    Test-Package
+    Write-Step "Package MercHavoc $Version"
+    & (Join-Path $PSScriptRoot 'package.ps1') -Version $Version
 }
 catch {
     if (-not $DryRun) { Invoke-Git checkout -- @stamped }

@@ -39,3 +39,7 @@ game-status:
 # Cut a release on a clean main: tests, version stamps, commit, tag and artifacts/MercHavoc-<version>.zip (-DryRun changes nothing)
 release version *flags:
     pwsh tools/release.ps1 -Version {{version}} {{flags}}
+
+# Build Release from clean and write artifacts/MercHavoc-<version>.zip (default: the version in Directory.Build.props); changes no tracked file
+package version="":
+    pwsh tools/package.ps1 {{ if version == "" { "" } else { "-Version " + version } }}

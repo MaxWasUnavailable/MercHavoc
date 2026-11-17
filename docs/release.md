@@ -35,15 +35,18 @@ The debug channel's `merc` and `gui` commands can drive steps 3 to 5 (`just cmd 
    - refuses unless it is on a clean `main`, the tag `vx.y.z` is new and `x.y.z` is newer than the latest release;
    - runs the tests;
    - sets `<Version>` to `x.y.z`, turns `## [Unreleased]` into `## [x.y.z] - <date>` under a fresh empty Unreleased section (with the comparison links), and dates the newest release notes entry;
-   - builds Release without deploying and writes `artifacts/MercHavoc-x.y.z.zip`, then checks its layout; a failure here restores the stamped files;
+   - packages through `tools/package.ps1` (see The package); a failure here restores the stamped files;
    - commits `Release x.y.z` and creates the annotated tag `vx.y.z`.
 
    Nothing is pushed.
 
 ## The package
-`artifacts/MercHavoc-x.y.z.zip` extracts into the game folder (BepInEx 5 installed):
+`just package [x.y.z]` (`pwsh tools/package.ps1`) writes `artifacts/MercHavoc-x.y.z.zip`; the version defaults to `<Version>` in `Directory.Build.props`. It cleans the Release outputs, builds Release (`--no-incremental`, without deploying) into a fresh staging folder, zips it and checks the layout, so it works on any checkout, a release tag included, and changes no tracked file. `just release` packages through the same script.
+
+The zip is what a release is shared as: send or upload `artifacts/MercHavoc-x.y.z.zip`. Its root `README.txt` tells the recipient what MercHavoc is, the supported game and BepInEx builds (the Compatibility paragraph of `README.md`) and how to install it; the text is the template `tools/package-readme.txt`. The zip extracts into the game folder (BepInEx 5 installed):
 
 ```
+README.txt
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Common/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Allies/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Damage/    (with Damage.Core and the section content files)

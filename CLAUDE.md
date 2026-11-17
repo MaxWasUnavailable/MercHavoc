@@ -33,6 +33,7 @@ dotnet build -p:DeployToGame=false   # build without touching the game folder
 pwsh tools/game.ps1 start|stop|status -Owner <name>   # locked deploy + launch for in-game checks
 dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
+just package [x.y.z]            # clean Release build, artifacts/MercHavoc-<version>.zip with README.txt, layout check; any checkout, changes no tracked file
 just release x.y.z [-DryRun]      # tests, version stamps, commit, tag vx.y.z, artifacts/MercHavoc-x.y.z.zip; clean main only; checklist in docs/release.md
 ```
 The version lives only in `Directory.Build.props` (`<Version>`); the newest `release-notes.json` entry must match it.
