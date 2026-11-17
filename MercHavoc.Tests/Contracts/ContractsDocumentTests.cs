@@ -24,7 +24,7 @@ public class ContractsDocumentTests
         };
         var board = ContractFixtures.Contract() with
         {
-            Id = "c-2", Briefing = "Hit the gate.", MaxSquadmates = 1,
+            Id = "c-2", Briefing = "Hit the gate.", MaxSquadmates = 1, Type = "assassination",
             Objectives = [new ContractObjective("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad"))]
         };
         var book = new ContractBook(-5, [board], accepted,
@@ -55,6 +55,20 @@ public class ContractsDocumentTests
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book!.Board.Single().Should().BeEquivalentTo(ContractFixtures.Contract());
         read.Book.Board.Single().Briefing.Should().BeNull();
+    }
+
+    [Test]
+    public void Read_LoadsContractsStoredWithoutAType()
+    {
+        var contract = ContractFixtures.Contract() with { Type = "strike" };
+        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [contract], null, new Dictionary<string, int>(), [])));
+        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
+        ((Newtonsoft.Json.Linq.JObject)old["Board"]![0]!).Remove("Type");
+
+        var read = ContractsDocument.Read(old.ToString());
+
+        read.Failure.Should().Be(ContractsReadFailure.None);
+        read.Book!.Board.Single().Should().BeEquivalentTo(contract with { Type = null });
     }
 
     [Test]

@@ -46,14 +46,16 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
 
   | Type | What the contract asks | Objectives | Force | Shipped templates |
   |---|---|---|---|---|
-  | `strike` | fight the target's forces in the area | the mission's elimination and mixed objectives | `garrison`, `ambush`, `endless-waves` | mill-cleanup, outskirt-diversion, compound-strike, respite-relief, zwinger-artillery |
+  | `strike` | fight the target's forces in the area | the mission's elimination and mixed objectives | `garrison`, `ambush`, `endless-waves` | mill-cleanup, outskirt-diversion, compound-strike, zwinger-artillery |
   | `installations` | destroy structures | the mission's "Destroy X" objectives on structures (SAM, radar, ship, cargo, artillery, ordnance, turrets, jammers) | `garrison`, `ambush`, `endless-waves` | checkpoint-strike, grounded-ships, road-sabotage, frozen-outpost-raid, mill-artillery, depot-demolition, gateway-raid, barbican-assault, field-sabotage, signal-jam |
-  | `assassination` | destroy named units | the mission's named targets, or a destroy objective on a tagged squad | `garrison`, or a hand-written force with the tagged squad | prototype-retrieval, scavenger-hunt, city-gates, foreman-hit (`industrial-foreman`, at most 1 squadmate) |
+  | `assassination` | destroy named units | the mission's named targets, or a destroy objective on a tagged squad | `garrison`, or a hand-written force with the tagged squad | prototype-retrieval, scavenger-hunt, respite-relief, city-gates, foreman-hit (`industrial-foreman`, at most 1 squadmate) |
   | `convoy` | stop a column before it leaves the map | destroy objectives on the force's `convoy` and `convoy-guard` tags | hand-written only (`industrial-convoy`), since the objectives count tagged units | convoy-intercept |
   | `recovery` | collect or carry something out | the mission's collect objectives, or a recover objective | `garrison` | factory-salvage, flight-recorder (recover the recorder at a sector point, deliver it at the extraction) |
-  | `defence` | keep sites standing against attackers | a protect objective with a time limit | `waves`: a defending start, then `assault` waves and a heavy that steer to the nearest standing site | road-depot-defence (3 depots, failed once 2 are lost, held for 300 s) |
+  | `defence` | keep sites standing against attackers | a protect objective with a time limit | `waves`: a defending start, then `assault` waves and a heavy that steer to the nearest standing site | road-depot-defence (3 depots around the extraction, away from the sectors where the force spawns and defends; failed once 2 are lost, held for 300 s) |
   | `escort` | bring the game's Tortoise through | the mission's escort objective | `ambush` (the escort missions' own spawning keeps running) | convoy-escort, pass-convoy, crossing-escort, respite-escort |
   | `duel` | fight a matched enemy squad | planned with the duel squads | planned | none |
+
+  A defence template places its sites away from the sectors: without a `place`, sites go to the sector defend point nearest the player, where the `waves` start squads spawn and defend, and on a map without a wave area the waves enter at the sectors too.
 
   A type's force comes from a template's hand-written force of the target first, then the template's `recipe`, then the type's recipes; a template whose type no recipe is a default of needs one of the first two (`ForceRecipeFile`). Survive and reach objectives belong to no type of their own: any template can add them. A contract stored without a type shows none.
 - **Squad cap:** a template's `maxSquadmates` (0 to 3, optional) is kept with its contracts (`Contract.MaxSquadmates`); the contract details show it ("Squad: Up to 1 squadmate"), and `SquadDeployment` deploys that many of the deployable squadmates, in squad order (`Squad.Deployable`), logging the ones that stay behind. Without it the squad's own size applies.

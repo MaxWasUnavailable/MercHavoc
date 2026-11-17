@@ -210,7 +210,7 @@
       "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
-      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "strike",
+      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Respite__Main_Assassination", "label": "Destroy Scavenger", "required": true },
@@ -302,7 +302,8 @@
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
-        { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": true, "sites": 3, "lose": 2, "until": 300 }
+        { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": true, "sites": 3, "lose": 2, "until": 300,
+          "place": "nearExtraction" }
       ],
       "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
     },
