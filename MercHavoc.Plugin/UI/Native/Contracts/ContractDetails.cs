@@ -34,6 +34,11 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionLocationType))]
 [RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionObjectivesHeaderType))]
 [RequiresMember(typeof(SelectedLocationLineRenderers), nameof(SelectedLocationLineRenderers.UpdateLineLocation))]
+// The handler members PropertyRowFit uses.
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._nameText))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._valueText))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._rectTransform))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._startHeight))]
 internal static class ContractDetails
 {
     // Copies of the game's row types without their localised names, so a row shows the name it is given.
