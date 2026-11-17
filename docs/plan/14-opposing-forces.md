@@ -3,7 +3,7 @@
 **Size:** L · **Phase:** P2 · **Plugin:** MercHavoc (game mode)
 
 ## Goal
-Contract enemies are generated per contract from faction catalogues instead of written per template (D40). Factions are data, one file per faction, employers and targets alike: a faction's relations decide whom it hires the outfit against, and its catalogue lists its units with a tier, roles and a threat cost; faction-neutral squad patterns are filled from it; a force recipe per mission type says which patterns spawn, where, when and with which orders; the contract's difficulty sets the threat budget, the tier ceiling and the tier mix. Hand-written forces ([05](05-contracts.md), `forces.json`) still win where a template names one. Factions beyond HIVE field player-catalogue units as variants ([13](13-pilotable-enemy-chassis.md), [10](10-squad-ai-and-pilots.md)). Modded units are used only where content opts in.
+Contract enemies are generated per contract from faction catalogues instead of written per template (D40). Factions are data, one file per faction, employers and targets alike: a faction's relations decide whom it hires the outfit against, and its catalogue lists its units with a tier, roles and a threat cost; faction-neutral squad patterns are filled from it; a force recipe per mission type says which patterns spawn, where, when and with which orders; the contract's difficulty sets the threat budget, the tier ceiling and the tier mix. Hand-written forces ([05](05-contracts.md), `forces.json`) still win where a template names one. Factions beyond HIVE field player-catalogue units as variants ([13](13-pilotable-enemy-chassis.md), [10](10-squad-ai-and-pilots.md)). Modded units are used only where content opts in, or as derived content when `UseModdedUnits` is on.
 
 ## Game facts
 
@@ -216,12 +216,34 @@ Decision D47. For authors of content that uses JSON vehicle mods (Workshop or lo
 - **Market:** a variant that appears on the market and requires a mod also lists that chassis on the market as a bare unit (the variant's price is derived from it). Nothing else puts a modded chassis on the market.
 - Local and Workshop mods are treated alike (`IsLocalMod` only tells where the files came from). The variant book, the offered scenarios and the market are rebuilt on `JsonVehicleModLoader.OnLocalModdedVehiclesRefreshed`.
 - An owned unit whose mod is no longer installed stays in the Unit Bay, shown as missing, and can't deploy.
-- Content for modded chassis that have none of their own (derived tier, roles, stock builds) is a separate ticket.
+
+### Derived content for modded chassis
+Decision D48. A modded chassis that no variant file covers gets best-effort content, used only with the config setting `[Content] UseModdedUnits` (BepInEx config, section `Content`, default `false`, read at startup). With it off, nothing below applies and D47 holds as written.
+- **Tier**, from the pooled `MaxHealth` + `MaxArmor` (shield isn't counted): up to 360 is tier 1, up to 575 tier 2, up to 1750 tier 3, above that tier 4 (`DerivedRules.TierCeilings`). The bands are fitted to the vanilla chassis table above (Badger 360 ends tier 1, the HEV-E's 570 and Raider-LT's 550 sit in tier 2, the Mathilde's 1650 in tier 3, the Conqueror's 1800 starts tier 4); the vanilla tiers also weigh weapons, so a few vanilla chassis sit one tier off.
+- **Roles**, from the move controller of the chassis's prefab (`P_WheeledMoveController`, `P_TankMoveController`, `P_WalkerMoveController`, which also drives hover) and its mounts, all that apply, at least one:
+
+| Role | When |
+|---|---|
+| `scout` | wheeled and tier 1 or 2, or any tier 1 chassis |
+| `technical` | wheeled and tier 1 or 2 |
+| `transport` | 6 or more module slots (the game has no cargo stat; module slots are the carrying capacity) and at most 2 weapon mounts |
+| `fire-support` | 5 or more weapon mounts, or 2 or more mounts that take rockets only |
+| `line` | tier 3 or 4; or none of the above applies |
+| `assault` | tier 3 or 4 with at least 2 weapon mounts |
+
+- **Threat** = round(price / 2000), at least 1, of the stock variant's market price (chassis and loadout), as for any variant. **Price** is the market's own: the chassis from its research note's resource cost (`OutfitMarket.Bases`), the stock variant the chassis plus its items. A chassis the market can't price (no research note) gets no stock variant.
+- **Stock variant** `stock-<mod id>` (the id lowercased, runs of other characters as `-`), designation "<chassis> Stock", on the market, requiring its chassis. Each weapon mount takes the cheapest traded weapon whose size and type the mount accepts; each module mount is filled slot by slot with the cheapest traded modules that fit its type and the slots left, each module at most once, so uniqueness rules never apply. Ties go to the item identifier, so a build never changes between runs. Only vanilla items the market trades are used (support items are not). A mount nothing fits stays empty. The variant is checked like any other (`Variant.Checked`, `LoadoutCheck`) before it is offered.
+- **Where it shows:** the stock variants join the variant book (`UnitVariants.Current`), so the market sells them and, through their `requires`, their chassis as bare units, and units bought from them show their variant name. Without the setting the book holds the content files' variants alone.
+- **Explicit content wins:** a chassis that any variant of a content file is built on (with `requires`, as D47 asks) gets no stock variant, and nothing derived is sold for it. The variant file's own entries, and later its catalogue entries, give its tier, roles and threat.
+- **Catalogues:** `ModdedUnits.Drawable` (plugin) lists the derived entries that have a stock variant (`DerivedEntry`: chassis, tier, roles, threat, prices, stock `Variant`), and is empty with the setting off. The human-faction catalogues (T-108) draw their modded units from it by the stock variant's id, instead of listing them in the faction file. Nothing draws from it yet.
+- **Checking:** `merc modded` lists every installed modded chassis with its movement class, pooled health and armor, weapon mounts and module slots, derived tier, roles and threat, prices, the stock variant's loadout, and the variants that override it. It works with the setting off too, once the main menu has loaded.
+- **For mod authors:** to change a derived value, ship a variant file for the chassis (`requires` it, D47). Tier follows from the chassis's health and armor, roles from its controller and mounts: a heavy mech with few mounts is a line unit, one with many missile mounts fire support.
 
 ## Hooks
 - Generation: `ForceGenerator` and `ContractGenerator` (Core), with the factions (`FactionFile`) and recipes (`ForceRecipeFile`) parsed and checked like `ForceFile`; the faction-offer rule (`ContractGenerator.Withheld`) where the generator picks a template's targets. The game mode loads them in `ContractRules`.
 - Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap (planned) holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-squad-ai-and-pilots.md)).
 - Catalogue group names are checked in a mission scene, where all groups are loaded (`force check` lists each faction catalogue's missing groups).
+- Derived content: `DerivedRules`, `StockBuild` and `DerivedUnits` (Core, `MercHavoc.Core.Derived`); `ModdedUnits` (plugin: config, `Extend` into `UnitVariants.Current`, `Drawable`), `OutfitMarket.Pricing`, `GameContent.ModdedChassis`, `merc modded`.
 - Modded items: `ModRequirement` and `ContentCatalog.Missing/Allowing` (Core), `VariantBook.Checked`, `StartingScenario.Check`, `Faction.Available` / `ContractContent.Available`, `DebriefRules.Available`; in the plugin `OutfitMarket.Bases`, `GameContent.Catalog` and `GameItems` (`IsModded`, membership of `ItemsData.Items`), `StartingScenarios.Offered`, `ModRefresh`.
 
 ## Verification

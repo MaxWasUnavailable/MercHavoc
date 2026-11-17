@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - JSON-modded vehicles (Workshop or local) are left out of everything the mod picks by itself: the market, the faction catalogues and generated forces, loot and the contract reward, and starting scenarios. Content opts in by naming a mod item in `"requires": ["mod:<id>"]` on a variant, scenario unit, catalogue unit or loot entry; an entry whose mod isn't installed is skipped with one info line, and a mod item named without `requires` is an error. A market variant that requires a mod also puts that chassis on the market. A starting scenario with a fixed unit that needs a missing mod isn't offered, and a faction whose catalogue can no longer fill a template's recipes isn't a target for it. What was worked out from the installed mods is rebuilt when they change.
+- Modded chassis that no variant file covers get derived content: a tier from pooled health and armor, roles from how they move and what they mount, a threat from their price and a generated stock variant filled with the cheapest fitting vanilla items. The config setting `[Content] UseModdedUnits` (default off) puts the stock variants and their chassis on the market and exposes the entries to faction catalogues; variants of a content file that cover a chassis replace its stock variant. `merc modded` lists the derived entries.
 
 ### Fixed
 - The item lookups no longer return the Mods panel's preview copies of modded vehicles.

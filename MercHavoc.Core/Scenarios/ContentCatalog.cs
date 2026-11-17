@@ -65,6 +65,9 @@ public sealed class ContentCatalog
     /// <summary>Number of items in the catalog.</summary>
     public int Count => _items.Count;
 
+    /// <summary>Every item in the catalog.</summary>
+    public IEnumerable<ContentItem> Items => _items.Values;
+
     /// <summary>The item types of the equipment, by the game's type name.</summary>
     public IReadOnlyCollection<string> EquipmentTypes { get; }
 

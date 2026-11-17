@@ -51,10 +51,14 @@ internal static class UnitVariants
     public static VariantBook Parsed => _parsed;
 
     /// <summary>
-    ///     The variants whose item references match the loaded game items. The check runs once the game's items are
-    ///     loaded (from the title screen on); before that, no variant is available.
+    ///     The variants of the content files whose item references match the loaded game items, with the generated stock
+    ///     variants of the modded chassis they don't cover when <see cref="ModdedUnits" /> are on. The check runs once the
+    ///     game's items are loaded (from the title screen on); before that, no variant is available.
     /// </summary>
-    public static VariantBook Current
+    public static VariantBook Current => ModdedUnits.Extend(Explicit);
+
+    /// <summary>The variants of the content files alone, checked against the loaded game items.</summary>
+    public static VariantBook Explicit
     {
         get
         {

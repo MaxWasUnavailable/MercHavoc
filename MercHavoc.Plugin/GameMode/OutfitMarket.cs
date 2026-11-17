@@ -44,11 +44,16 @@ internal static class OutfitMarket
     private static ILogger _logger = null!;
     private static PricingRules? _rules;
     private static Market? _market;
+    private static Market? _pricing;
 
     internal static void Initialize(ILogger logger, string path)
     {
         _logger = logger;
-        ModRefresh.Refreshed += () => _market = null;
+        ModRefresh.Refreshed += () =>
+        {
+            _market = null;
+            _pricing = null;
+        };
         if (!Features.IsEnabled(typeof(OutfitMarket)))
         {
             logger.Warn($"Feature '{FeatureName}' is disabled; outfits can't trade");
@@ -106,6 +111,21 @@ internal static class OutfitMarket
         foreach (var problem in _market.VariantProblems)
             _logger.Warn(problem);
         return _market;
+    }
+
+    /// <summary>
+    ///     A market of every installed item, modded chassis included, without variants: the prices that derived content is
+    ///     worked out from. Null when the market can't open.
+    /// </summary>
+    public static Market? Pricing()
+    {
+        ModRefresh.Poll();
+        if (_pricing != null)
+            return _pricing;
+        if (_rules == null || Resources.FindObjectsOfTypeAll<ResearchNoteData>() is not { Length: > 0 } notes)
+            return null;
+        var moddedChassis = GameItems.Load().All.Where(item => !GameContent.IsVanilla(item)).Select(item => item.UnlockGuid).ToList();
+        return _pricing = new Market(Bases(notes, moddedChassis), _rules);
     }
 
     /// <summary>The market price of <paramref name="item" />, which prices restoring a locked item; 0 if it isn't traded or the market is unavailable.</summary>

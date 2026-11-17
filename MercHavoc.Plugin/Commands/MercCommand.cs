@@ -19,7 +19,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
@@ -29,6 +29,7 @@ internal sealed class MercCommand : ICommand
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
+        "lists the installed modded chassis with their derived tier, roles, threat, price and stock build, " +
         "returns to the title screen, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
         "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
@@ -85,6 +86,8 @@ internal sealed class MercCommand : ICommand
                     return MarketReport.Run(args);
                 case "variants":
                     return VariantReport.Run();
+                case "modded":
+                    return ModdedReport.Run();
                 case "title":
                     SessionFlow.ReturnToTitle();
                     return "Returning to the title screen";

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Derived;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 
@@ -71,13 +72,36 @@ internal static class GameContent
 
     private static ContentItem? ToContent(ItemData item) => item switch
     {
-        VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: new ChassisMounts(
-            (vehicle.WeaponMounts ?? []).Select(mount => mount == null ? new EquipmentMountSpec([], []) : Mount(mount)).ToList(),
-            (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList()), Modded: !IsVanilla(vehicle)),
+        VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: Mounts(vehicle), Modded: !IsVanilla(vehicle)),
         EquipmentItemData equipment => new ContentItem(item.UnlockGuid, ContentKind.Equipment, TypeName(item.ItemType), equipment.Size.ToString()),
         ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost),
         _ => null
     };
+
+    /// <summary>The stats of the installed JSON-modded chassis that derived content is worked out from (<see cref="ModdedUnits" />), ordered by display name.</summary>
+    public static IReadOnlyList<ChassisProfile> ModdedChassis() =>
+        GameItems.Load().All.OfType<VehicleItemData>().Where(vehicle => !IsVanilla(vehicle) && !string.IsNullOrEmpty(vehicle.UnlockGuid))
+            .OrderBy(GameItems.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .Select(vehicle => new ChassisProfile(vehicle.UnlockGuid, GameItems.DisplayName(vehicle), Movement(vehicle), vehicle.MaxHealth,
+                (int)Math.Round(vehicle.MaxArmor), Mounts(vehicle)))
+            .ToList();
+
+    // By the move controller of the chassis's prefab, which a modded vehicle gets from the base prefab of its type.
+    private static MovementClass Movement(VehicleItemData vehicle)
+    {
+        var prefab = vehicle.ItemPrefab;
+        if (prefab == null)
+            return MovementClass.Other;
+        if (prefab.GetComponentInChildren<P_WheeledMoveController>(true) != null)
+            return MovementClass.Wheeled;
+        if (prefab.GetComponentInChildren<P_TankMoveController>(true) != null)
+            return MovementClass.Tracked;
+        return prefab.GetComponentInChildren<P_WalkerMoveController>(true) != null ? MovementClass.Walker : MovementClass.Other;
+    }
+
+    private static ChassisMounts Mounts(VehicleItemData vehicle) => new(
+        (vehicle.WeaponMounts ?? []).Select(mount => mount == null ? new EquipmentMountSpec([], []) : Mount(mount)).ToList(),
+        (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList());
 
     private static EquipmentMountSpec Mount(EquipmentMount mount) =>
         new((mount.AllowedSizes ?? []).Select(size => size.ToString()).ToList(), TypeNames(mount.AllowedTypes),
