@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-17
+
 ### Added
 - Contract forces keep at most `maxLiving` of their units alive at once (30, in the `guardrails` of `force-recipes.json`). A reinforcement wave or respawn that would pass it waits until enough of the force is destroyed, which bounds endless-waves contracts; while one waits the area counts as unsafe. `force status` shows the held spawns and the living count.
 - JSON-modded vehicles (Workshop or local) are left out of everything the mod picks by itself: the market, the faction catalogues and generated forces, loot and the contract reward, and starting scenarios. Content opts in by naming a mod item in `"requires": ["mod:<id>"]` on a variant, scenario unit, catalogue unit or loot entry; an entry whose mod isn't installed is skipped with one info line, and a mod item named without `requires` is an error. A market variant that requires a mod also puts that chassis on the market. A starting scenario with a fixed unit that needs a missing mod isn't offered, and a faction whose catalogue can no longer fill a template's recipes isn't a target for it. What was worked out from the installed mods is rebuilt when they change.
@@ -123,7 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/MaxWasUnavailable/MercHavoc/releases/tag/v0.1.0
