@@ -5,7 +5,7 @@
   "releases": [
     {
       "version": "0.4.2",
-      "date": "unreleased",
+      "date": "2026-11-17",
       "highlights": [
         "The Unit Bay opens straight away instead of after a couple of seconds.",
         "A unit in the workshop shows the Unit Bay cogwheel and the days its refit or repair still takes on its tile, and unit numbers are shaded so names stand out.",

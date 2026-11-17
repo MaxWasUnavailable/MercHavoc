@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-17
+
 ### Added
 - Unit numbers in the Unit Bay's tiles, unit header and squad list are shaded to half the text's opacity, so the names stand out.
 - A unit in work shows the Unit Bay's cogwheel and its remaining days ("2 days") on its tile in the Unit Bay list, and nothing once it is ready. The count follows the outfit's calendar while the tab is open.
@@ -144,7 +146,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.2.0...v0.3.0
