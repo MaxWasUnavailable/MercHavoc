@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-17
+
 ### Added
 - A squad selection screen between accepting a contract and its mission. Accepting a contract from the Strategic Map popup or with `merc contract accept` opens it; Deploy accepts the contract and loads its mission with exactly the chosen main unit and squadmates, and Cancel, Escape or Back leave the contract on the board. The slots are one for the main unit plus the contract's `maxSquadmates`, within the outfit's squad limit of 4. The roster shows every unit as a Unit Bay tile with movement filters (Mech, Wheeled, Tracked, Hover, as the vehicle builder groups chassis) and sorting by number, name, condition or threat; a unit in work or a wreck is faded with its reason and can't be chosen, and units already in a slot are marked. Clicking a unit fills the first empty slot, dragging it onto a slot places it there (swapping with its own slot), dragging a slot onto another swaps them, and clicking a filled slot empties it. Hovering a unit shows a card with its condition, state, threat, health, armor, shield and top speed as fitted (traits included), loadout and traits. The screen starts from the last deployed squad, minus units that can't deploy now. Deploy checks the slots and the active loadout before anything changes, and is refused while the vehicle builder holds a pending refit.
 - `merc deploy` lists, fills, empties, drags, filters, sorts, hovers, confirms or cancels the squad selection.
@@ -163,7 +165,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.3.0...v0.4.0
