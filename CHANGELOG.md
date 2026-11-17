@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The title screen's separate "Mercenaries" entry and its outfit picker, the vanilla game menu's "Title screen" button, the `merc picker` debug command and the `[Development] ForceMercModeSlot` config entry.
 
+### Fixed
+
+- The merc-mode status bar shows beside the tab toggles in a session started from the title screen; its fields no longer stay laid out for the size the bar had before the header's first layout.
+
 ## [0.2.0] - 2026-11-16
 
 ### Added

@@ -145,7 +145,8 @@ internal sealed class StatusBar : MonoBehaviour
     }
 
     // Spans the toggle row's height at the toggles' extent, from beside the last toggle to the row's padding on the
-    // right; fits the fields again when its width changes.
+    // right; lays out and fits the fields again when its size changes. The row's layout group ignores the bar, and a
+    // layout group under another one isn't marked dirty by its own resizing, so the bar marks its layout itself.
     private void Place()
     {
         var row = (RectTransform)_rect.parent;
@@ -167,8 +168,12 @@ internal sealed class StatusBar : MonoBehaviour
         if (left == float.MinValue)
             return;
         _rect.anchoredPosition = new Vector2(left, bottom);
-        _rect.sizeDelta = new Vector2(Mathf.Max(0f, right - left), top - bottom);
-        if (!Mathf.Approximately(_rect.sizeDelta.x, _fittedWidth))
+        var size = new Vector2(Mathf.Max(0f, right - left), top - bottom);
+        if (_rect.sizeDelta == size)
+            return;
+        _rect.sizeDelta = size;
+        LayoutRebuilder.MarkLayoutForRebuild(_rect);
+        if (!Mathf.Approximately(size.x, _fittedWidth))
             Fit();
     }
 
