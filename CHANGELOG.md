@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The squad order keys are listed in the game's key rebinding page (Options, Key bindings) under "Squad orders" (Follow, Engage, Hold, Address next squadmate), copied from the game's rows: they rebind and reset as the game's keys do, and the page scrolls. Rebinding a squad key to a game action's key, or a game action to a squad key, asks the game's duplicate question. The overrides are saved to `BepInEx/config/MercHavoc/squad-keys.json`, never to the game's saved bindings.
+- `key <key> [frames]` holds a keyboard key through the Input System, by its position on a US layout.
+
+### Changed
+- The squad order keys are Input System actions bound to physical keys (defaults at the Z, X, C and V positions of a US layout), so they follow the keyboard layout as the game's controls do: on AZERTY Follow is W and no longer the forward key. The squad strip shows each key by the active layout's name.
+
+### Removed
+- The `[Squad] FollowKey`, `EngageKey`, `HoldKey` and `AddressNextKey` config entries.
+
 ## [0.5.0] - 2026-11-17
 
 ### Added

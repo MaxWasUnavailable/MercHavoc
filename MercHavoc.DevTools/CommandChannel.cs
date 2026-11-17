@@ -17,11 +17,15 @@ internal sealed class CommandChannel : MonoBehaviour
     private ILogger _logger = null!;
     private float _nextPoll;
 
+    /// <summary>The channel's component, which runs the coroutines of commands that span frames.</summary>
+    public static CommandChannel Instance { get; private set; } = null!;
+
     public static void Create(ILogger logger)
     {
         var host = new GameObject("MercHavoc.DevTools.CommandChannel") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
-        host.AddComponent<CommandChannel>()._logger = logger;
+        Instance = host.AddComponent<CommandChannel>();
+        Instance._logger = logger;
         File.WriteAllText(DevToolsPaths.ResponseFile, $"# Session started {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n");
     }
 

@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.5.1",
+      "date": "unreleased",
+      "highlights": [
+        "Squad orders are in the game's key bindings: Options, Key bindings lists Follow, Engage, Hold and Address next squadmate under Squad orders, rebinds them like the game's own keys and warns when a key is already taken. The keys sit by position, so on AZERTY and other layouts they no longer clash with movement, and the squad strip shows them by your layout's names. Rebinds are kept between sessions."
+      ],
+      "general": []
+    },
+    {
       "version": "0.5.0",
       "date": "2026-11-17",
       "highlights": [

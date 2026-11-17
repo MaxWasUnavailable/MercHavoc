@@ -29,10 +29,10 @@ namespace MercHavoc.Plugin.UI;
 ///     active), then, while squadmates are deployed, the game isn't paused and the mission hasn't ended for the player
 ///     (the squadmates stand down then), the "Squad" header with the "All" toggle, a card per squadmate with its
 ///     picture, order and condition, or that it was destroyed, and the follow / engage / hold buttons. Pressing a
-///     squadmate's card addresses orders to it alone, pressing it again or "All" to all of them. Keys (config
-///     <c>[Squad]</c>, defaults Z, X, C and V to address the next squadmate) give the same orders; the game binds none
-///     of them. The player's weapons don't fire while the mouse pointer is over the squad part, or while a press that
-///     began there is held; the squad part is shown only while that guard is applied.
+///     squadmate's card addresses orders to it alone, pressing it again or "All" to all of them. The squad keys
+///     (<see cref="SquadKeys" />, rebound in the game's key rebinding page) give the same orders, and the buttons show
+///     them by the active layout's names. The player's weapons don't fire while the mouse pointer is over the squad
+///     part, or while a press that began there is held; the squad part is shown only while that guard is applied.
 /// </summary>
 [Feature(FeatureName)]
 internal sealed class SquadPanel : MonoBehaviour
@@ -51,10 +51,6 @@ internal sealed class SquadPanel : MonoBehaviour
 
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
-    private ConfigEntry<KeyboardShortcut> _follow = null!;
-    private ConfigEntry<KeyboardShortcut> _engage = null!;
-    private ConfigEntry<KeyboardShortcut> _hold = null!;
-    private ConfigEntry<KeyboardShortcut> _next = null!;
     private Action? _pending;
     private GuiGuard _guard = null!;
 
@@ -72,10 +68,6 @@ internal sealed class SquadPanel : MonoBehaviour
         panel._guard = new GuiGuard(logger, "the squad strip", panel.Draw);
         panel._shown = config.Bind("Squad", "OrderPanel", true,
             "Show the squadmates and their order buttons in the mission HUD's squad strip. The order keys work either way.");
-        panel._follow = config.Bind("Squad", "FollowKey", new KeyboardShortcut(KeyCode.Z), "Orders the addressed squadmates to follow.");
-        panel._engage = config.Bind("Squad", "EngageKey", new KeyboardShortcut(KeyCode.X), "Orders the addressed squadmates to engage.");
-        panel._hold = config.Bind("Squad", "HoldKey", new KeyboardShortcut(KeyCode.C), "Orders the addressed squadmates to hold.");
-        panel._next = config.Bind("Squad", "AddressNextKey", new KeyboardShortcut(KeyCode.V), "Addresses orders to the next squadmate, after the last one to all.");
     }
 
     // Squadmates take orders while deployed in merc mode, the game runs (a paused game is in a menu) and they haven't stood down.
@@ -111,13 +103,13 @@ internal sealed class SquadPanel : MonoBehaviour
 
         try
         {
-            if (_follow.Value.IsDown())
+            if (SquadKeys.Follow.WasPressedThisFrame())
                 SquadOrders.Give(AiOrder.Follow);
-            else if (_engage.Value.IsDown())
+            else if (SquadKeys.Engage.WasPressedThisFrame())
                 SquadOrders.Give(AiOrder.Engage);
-            else if (_hold.Value.IsDown())
+            else if (SquadKeys.Hold.WasPressedThisFrame())
                 SquadOrders.Give(AiOrder.Hold);
-            else if (_next.Value.IsDown())
+            else if (SquadKeys.AddressNext.WasPressedThisFrame())
                 SquadOrders.AddressNext();
         }
         catch (Exception e)
@@ -190,7 +182,7 @@ internal sealed class SquadPanel : MonoBehaviour
         var addressed = SquadOrders.Addressed;
         if (Event.current.type == EventType.Repaint)
             HudPaint.Text(ToRect(strip.Header!), "Squad", style.HudName, MenuStyle.AccentColor);
-        if (Button(style, ToRect(strip.All!), $"All ({_next.Value})", addressed == null, true))
+        if (Button(style, ToRect(strip.All!), $"All ({SquadKeys.KeyOf(SquadKeys.AddressNext)})", addressed == null, true))
             _pending = () => SquadOrders.Address(null);
 
         var company = ActiveOutfit.Company;
@@ -208,9 +200,9 @@ internal sealed class SquadPanel : MonoBehaviour
             GUI.enabled = true;
         }
 
-        DrawOrder(style, strip.Orders[0], AiOrder.Follow, _follow.Value);
-        DrawOrder(style, strip.Orders[1], AiOrder.Engage, _engage.Value);
-        DrawOrder(style, strip.Orders[2], AiOrder.Hold, _hold.Value);
+        DrawOrder(style, strip.Orders[0], AiOrder.Follow, SquadKeys.Follow);
+        DrawOrder(style, strip.Orders[1], AiOrder.Engage, SquadKeys.Engage);
+        DrawOrder(style, strip.Orders[2], AiOrder.Hold, SquadKeys.Hold);
     }
 
     // A squadmate's card: an accent bar on the left while orders go to it alone, a light wash under the pointer.
@@ -248,9 +240,9 @@ internal sealed class SquadPanel : MonoBehaviour
             MenuStyle.MutedColor);
     }
 
-    private void DrawOrder(MenuStyle style, StripBox box, AiOrder order, KeyboardShortcut key)
+    private void DrawOrder(MenuStyle style, StripBox box, AiOrder order, InputAction key)
     {
-        if (Button(style, ToRect(box), $"{order} ({key})", false, true))
+        if (Button(style, ToRect(box), $"{order} ({SquadKeys.KeyOf(key)})", false, true))
             _pending = () => SquadOrders.Give(order);
     }
 
