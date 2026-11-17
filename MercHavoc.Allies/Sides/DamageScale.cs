@@ -3,20 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using UnityEngine;
 
 namespace MercHavoc.Allies.Sides;
 
 /// <summary>
-///     Scales the damage the game's damage dealers below an object deal, in their serialized fields: projectile hits
-///     (<see cref="ProjectileHitHandler" />, which bullets, hitscan rounds, grenades and plasma bolts hit through),
-///     explosions (<see cref="ExplosionHandler" />), beam projectiles (<see cref="BeamProjectileHandler" />) and beam
-///     weapons (<see cref="BeamWeaponHandler" />). Player weapons carry their damage only there: no item or mount modifier
-///     changes it. Whole-number fields are rounded and kept at 1 or more. Only objects owned by one vehicle may be scaled,
-///     never the shared prefab assets.
+///     Scales the damage the game's damage dealers below an object deal, in their serialized fields
+///     (<see cref="DamageFactor" />): projectile hits (<see cref="ProjectileHitHandler" />, which bullets, hitscan rounds,
+///     grenades and plasma bolts hit through), a plasma bolt's dissipation per second
+///     (<see cref="PlasmaProjectileHandler" />, so it keeps the same share of its damage over its flight), explosions
+///     (<see cref="ExplosionHandler" />), beam projectiles (<see cref="BeamProjectileHandler" />) and beam weapons
+///     (<see cref="BeamWeaponHandler" />). Player weapons carry their damage only there: no item or mount modifier changes
+///     it. A dissipating plasma bolt's damage is rounded up to a whole number each tick, so a scaled bolt can deal up to 1
+///     more than its share. Only objects owned by one vehicle may be scaled, never the shared prefab assets.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(ProjectileHitHandler), nameof(ProjectileHitHandler._damage))]
+[RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._damageDissipationRate))]
 [RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionDamage))]
 [RequiresMember(typeof(BeamProjectileHandler), nameof(BeamProjectileHandler._damage))]
 [RequiresMember(typeof(BeamWeaponHandler), nameof(BeamWeaponHandler._damage))]
@@ -37,10 +41,11 @@ internal static class DamageScale
         var counts = new Dictionary<string, int>();
         foreach (var root in roots)
         {
-            Scale<ProjectileHitHandler>(root, counts, hit => hit._damage = (float)(hit._damage * factor));
-            Scale<ExplosionHandler>(root, counts, explosion => explosion._explosionDamage = Whole(explosion._explosionDamage, factor));
-            Scale<BeamProjectileHandler>(root, counts, beam => beam._damage = Whole(beam._damage, factor));
-            Scale<BeamWeaponHandler>(root, counts, beam => beam._damage = (float)(beam._damage * factor));
+            Scale<ProjectileHitHandler>(root, counts, hit => hit._damage = DamageFactor.Scale(hit._damage, factor));
+            Scale<PlasmaProjectileHandler>(root, counts, plasma => plasma._damageDissipationRate = DamageFactor.Scale(plasma._damageDissipationRate, factor));
+            Scale<ExplosionHandler>(root, counts, explosion => explosion._explosionDamage = DamageFactor.ScaleWhole(explosion._explosionDamage, factor));
+            Scale<BeamProjectileHandler>(root, counts, beam => beam._damage = DamageFactor.ScaleWhole(beam._damage, factor));
+            Scale<BeamWeaponHandler>(root, counts, beam => beam._damage = DamageFactor.Scale(beam._damage, factor));
         }
 
         return string.Join(", ", counts.Select(c => $"{c.Value} {c.Key}"));
@@ -54,6 +59,4 @@ internal static class DamageScale
         if (components.Length > 0)
             counts[typeof(T).Name] = counts.TryGetValue(typeof(T).Name, out var scaled) ? scaled + components.Length : components.Length;
     }
-
-    private static int Whole(int damage, double factor) => damage <= 0 ? damage : Math.Max(1, (int)Math.Round(damage * factor, MidpointRounding.AwayFromZero));
 }
