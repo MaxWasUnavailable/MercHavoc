@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-17
+
 ### Added
 - The squad order keys are listed in the game's key rebinding page (Options, Key bindings) under "Squad orders" (Follow, Engage, Hold, Address next squadmate), copied from the game's rows: they rebind and reset as the game's keys do, and the page scrolls. Rebinding a squad key to a game action's key, or a game action to a squad key, asks the game's duplicate question. The overrides are saved to `BepInEx/config/MercHavoc/squad-keys.json`, never to the game's saved bindings.
 - `key <key> [frames]` holds a keyboard key through the Input System, by its position on a US layout.
@@ -178,7 +180,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.4.0...v0.4.1
