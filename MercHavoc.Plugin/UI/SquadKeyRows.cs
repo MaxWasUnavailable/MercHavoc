@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI.Native;
 using TMPro;
@@ -37,14 +39,24 @@ internal static class SquadKeyRows
     private static readonly HashSet<InputActionMap> GameMaps = [];
     private static ILogger _logger = null!;
 
-    /// <summary>The game's actions shown in the rebinding pages extended so far.</summary>
-    public static IEnumerable<InputAction> GameActions => GameMaps.SelectMany(map => map.actions);
+    /// <summary>The game's actions shown in the rebinding pages extended so far, of action assets still loaded.</summary>
+    public static IEnumerable<InputAction> GameActions => GameMaps.Where(map => map.asset != null).SelectMany(map => map.actions);
 
-    public static void Initialize(ILogger logger)
+    /// <summary>
+    ///     Adds the rows to every rebinding page from now on, if the squad keys exist and <paramref name="harmony" /> holds
+    ///     the save and load prefixes that keep the rows out of the game's saved bindings.
+    /// </summary>
+    public static void Initialize(ILogger logger, Harmony harmony)
     {
         _logger = logger;
         if (!Features.IsEnabled(typeof(SquadKeyRows)) || SquadKeys.Asset == null)
             return;
+        if (!RebindActionUIPatch.IsApplied(harmony))
+        {
+            logger.Error("The squad keys aren't listed in the key rebinding page: its save and load patches aren't applied, so a squad row would overwrite the game's saved bindings");
+            return;
+        }
+
         SceneManager.sceneLoaded += (scene, _) => ExtendPages(scene);
     }
 
@@ -72,6 +84,7 @@ internal static class SquadKeyRows
             return;
 
         var gameRows = stack.GetComponentsInChildren<RebindActionUI>(true).Where(row => row.actionReference != null).ToList();
+        GameMaps.RemoveWhere(map => map.asset == null);
         foreach (var row in gameRows.Where(row => row.actionReference.action != null))
             GameMaps.Add(row.actionReference.action.actionMap);
         var template = gameRows.LastOrDefault();

@@ -19,7 +19,8 @@ internal sealed class KeyCommand : ICommand
 
     public string Execute(IReadOnlyList<string> args)
     {
-        if (args.Count < 1 || !Enum.TryParse<Key>(args[0], true, out var key) || key == Key.None)
+        // Enum.TryParse also takes numbers; a key is named.
+        if (args.Count < 1 || int.TryParse(args[0], out _) || !Enum.TryParse<Key>(args[0], true, out var key) || key == Key.None)
             throw new CommandException($"Usage: {Name} {Usage}");
         var frames = args.Count > 1 && int.TryParse(args[1], out var n) && n > 0 ? n : 3;
         var keyboard = Keyboard.current ?? throw new CommandException("No keyboard");

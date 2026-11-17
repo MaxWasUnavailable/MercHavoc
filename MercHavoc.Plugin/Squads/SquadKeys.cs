@@ -84,7 +84,12 @@ internal static class SquadKeys
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, json);
+            var written = _path + ".tmp";
+            File.WriteAllText(written, json);
+            if (File.Exists(_path))
+                File.Replace(written, _path, null);
+            else
+                File.Move(written, _path);
         }
         catch (Exception e)
         {
@@ -109,6 +114,7 @@ internal static class SquadKeys
         }
         catch (Exception e)
         {
+            Asset!.RemoveAllBindingOverrides();
             _logger.Warn($"Could not read the squad keys from {_path}; using the default keys: {e.Message}");
         }
     }

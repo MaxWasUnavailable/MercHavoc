@@ -96,7 +96,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         StatusBar.Initialize();
         if (SquadDeployment.IsAvailable)
             SquadKeys.Initialize(Log, Path.Combine(Paths.ConfigPath, "MercHavoc", SquadKeys.FileName));
-        SquadKeyRows.Initialize(Log);
+        SquadKeyRows.Initialize(Log, Harmony);
         SquadPanel.Create(Log, Config);
         MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);

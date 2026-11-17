@@ -20,6 +20,12 @@ namespace MercHavoc.Plugin.Patches;
 [RequiresMember(typeof(RebindActionUI), nameof(RebindActionUI.m_Action))]
 internal static class RebindActionUIPatch
 {
+    /// <summary>True if <paramref name="harmony" /> holds this class's save and load prefixes.</summary>
+    internal static bool IsApplied(Harmony harmony) =>
+        new[] { nameof(RebindActionUI.SaveActionBinding), nameof(RebindActionUI.LoadActionBinding) }
+            .All(method => Harmony.GetPatchInfo(AccessTools.Method(typeof(RebindActionUI), method)) is { } info &&
+                           info.Prefixes.Any(prefix => prefix.owner == harmony.Id && prefix.PatchMethod.DeclaringType == typeof(RebindActionUIPatch)));
+
     // Skipping prefix: the game saves a row's whole action map under one PlayerPrefs key, so a squad row would replace the
     // game's saved bindings with the squad map's. A squad row saves the squad keys' own file instead.
     [HarmonyPatch(nameof(RebindActionUI.SaveActionBinding))]
