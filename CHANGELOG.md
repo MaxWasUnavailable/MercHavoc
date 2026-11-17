@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Unit numbers in the Unit Bay's tiles, unit header and squad list are shaded to half the text's opacity, so the names stand out.
 - A unit in work shows the Unit Bay's cogwheel and its remaining days ("2 days") on its tile in the Unit Bay list, and nothing once it is ready. The count follows the outfit's calendar while the tab is open.
 
 ### Removed

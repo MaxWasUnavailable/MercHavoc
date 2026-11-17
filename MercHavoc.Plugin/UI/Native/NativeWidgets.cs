@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Units;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,6 +33,12 @@ internal static class NativeWidgets
 
     /// <summary>The fill of a selected filter button, the orange the game marks an unlockable item with.</summary>
     public static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
+
+    /// <summary>
+    ///     A unit's label for a widget's text: its number, shaded to half the text's opacity so the name stands out, then its
+    ///     name.
+    /// </summary>
+    public static string UnitLabel(UnitInstance unit) => $"<alpha=#80>#{unit.Id}<alpha=#FF> {unit.Name}";
 
     private static NativeTemplates Templates =>
         NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available once the native menu tabs were installed.");

@@ -33,7 +33,7 @@ internal static class UnitDetail
         var state = company.StateOf(unit);
         var squad = SquadDeployment.IsAvailable ? OutfitSquad.Squad : null;
 
-        NativeWidgets.Header(parent, unit.ToString());
+        NativeWidgets.Header(parent, NativeWidgets.UnitLabel(unit));
         var actions = NativeWidgets.Row(parent, ButtonSpacing);
         NativeWidgets.Button(actions, "Select", () => context.Run(() => Bay.Select(unit.Id)), !selected);
         NativeWidgets.Button(actions, "Open vehicle builder", () => context.Run(() => OpenBuilder(company, unit)));
@@ -99,7 +99,7 @@ internal static class UnitDetail
         if (squad.Squadmates.Count == 0)
             NativeWidgets.Label(parent, "No squadmates.");
         foreach (var id in squad.Squadmates)
-            NativeWidgets.PropertyRow(parent, company.Units.FirstOrDefault(u => u.Id == id)?.ToString() ?? $"#{id}",
+            NativeWidgets.PropertyRow(parent, company.Units.FirstOrDefault(u => u.Id == id) is { } squadmate ? NativeWidgets.UnitLabel(squadmate) : $"#{id}",
                 Squad.Refusal(company, id) is var refusal and not SquadmateRefusal.None ? $"Stays behind: {OutfitSquad.Describe(refusal)}" : "Deploys");
         NativeWidgets.Label(parent, "Squadmates deploy beside the selected unit, unless they are in work.", NativeWidgets.MutedColor);
 

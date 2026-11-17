@@ -100,7 +100,7 @@ internal sealed class UnitBayPage : ITabPage
         var workIcon = MenuTabs.BayIcon;
         foreach (var unit in company.Units)
         {
-            var tile = NativeWidgets.Tile(grid, items.Find(unit.Chassis), unit.ToString(), () => context.Run(() => _shownUnit = unit.Id))
+            var tile = NativeWidgets.Tile(grid, items.Find(unit.Chassis), NativeWidgets.UnitLabel(unit),() => context.Run(() => _shownUnit = unit.Id))
                 .Badge($"{unit.ConditionPercent}%")
                 .Selected(unit == company.SelectedUnit);
             SectionPicture.OnTile(tile, items.Find(unit.Chassis), UnitDamage.Of(unit));
