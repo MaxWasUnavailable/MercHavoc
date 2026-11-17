@@ -28,7 +28,7 @@ public enum ContractEnding
 /// <param name="Label">Objective type for the player.</param>
 /// <param name="Required">True for a main objective; false for a bonus objective.</param>
 /// <param name="Spec">What an objective the game mode adds asks; null for one of the mission's own objectives.</param>
-public sealed record ContractObjective(string Id, string Label, bool Required, ObjectiveSpec? Spec = null);
+public sealed record ContractObjective(string Id, string Label, bool Required, ObjectiveSpec? Spec);
 
 /// <summary>The enemy force of a contract's mission.</summary>
 /// <param name="EnemyType">The game's enemy type asset to field, or null for the map's own units.</param>
@@ -82,10 +82,10 @@ public sealed record Contract(
     int SalvageSharePercent,
     int StandingGain,
     int StandingLoss,
-    string? Briefing = null,
-    ContractForce? Force = null,
-    int? MaxSquadmates = null,
-    string? Type = null)
+    string? Briefing,
+    ContractForce? Force,
+    int? MaxSquadmates,
+    string? Type)
 {
     /// <summary>True when the contract fields a force and that force is finite (<see cref="ContractForce.IsFinite" />).</summary>
     [JsonIgnore]

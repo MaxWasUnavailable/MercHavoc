@@ -23,8 +23,8 @@ public class SectionPlanTests
     {
         var plan = SectionPlan.Build([LeftArm, RightArm], 400, 60, [
             new SectionState("arm-right", 0, 0, ["gun"], [1]),
-            new SectionState("arm-left", 0.4, 0.5, []),
-            new SectionState("turret", 0.5, 1, [])
+            new SectionState("arm-left", 0.4, 0.5, [], []),
+            new SectionState("turret", 0.5, 1, [], [])
         ]);
 
         plan.Sections[0].Should().BeEquivalentTo(new { Structure = 40.0, Armor = 15.0, Destroyed = false });

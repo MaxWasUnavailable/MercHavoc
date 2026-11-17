@@ -93,6 +93,6 @@ internal static class ContractFixtures
     public static Contract Contract(int? timeLimitSeconds = null) => new(
         "c-1", "gateway-raid", "Gateway raid", "militia", "Planetary Militia", "industrial", "HIVE Industrial",
         "SD_DuneGateway", "Open Dunes", "Dune Gateway",
-        [new ContractObjective("Obj_Radar", "Destroy Radar", true), new ContractObjective("Obj_SAM", "Destroy SAM", false)],
-        3, new EnemyMix(null, 1.2, 1.1), timeLimitSeconds, 3, 7000, 500, 20, 3, 2);
+        [new ContractObjective("Obj_Radar", "Destroy Radar", true, null), new ContractObjective("Obj_SAM", "Destroy SAM", false, null)],
+        3, new EnemyMix(null, 1.2, 1.1), timeLimitSeconds, 3, 7000, 500, 20, 3, 2, null, null, null, null);
 }

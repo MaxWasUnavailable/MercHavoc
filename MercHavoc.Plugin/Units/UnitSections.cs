@@ -119,7 +119,7 @@ internal static class UnitSections
 
         var damaged = vehicle.Snapshot()
             .Where(state => state.Structure < 1 || state.Armor < 1)
-            .Select(state => new SectionCondition(state.Section, state.Structure, state.Armor, state.Items, state.Mounts));
+            .Select(state => new SectionCondition(state.Section, state.Structure, state.Armor, state.Items, state.Mounts, []));
         fielded.Company.RecordSections(fielded.UnitId, damaged);
     }
 }

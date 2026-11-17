@@ -16,5 +16,5 @@ public class SectionStateTests
 
     [Test]
     public void Of_TreatsMissingArmorAsIntact() =>
-        SectionState.Of("arm-left", 120, 120, 0, 0, []).Armor.Should().Be(1);
+        SectionState.Of("arm-left", 120, 120, 0, 0, [], []).Armor.Should().Be(1);
 }

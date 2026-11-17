@@ -123,8 +123,12 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
         var path = Path.Combine(SlotPath(id), MetadataFile);
         try
         {
-            if (File.Exists(path) && JsonConvert.DeserializeObject<SlotMetadata>(File.ReadAllText(path)) is { } metadata)
-                return metadata;
+            if (File.Exists(path))
+            {
+                if (SlotMetadata.Read(File.ReadAllText(path)) is { } metadata)
+                    return metadata;
+                logger.Warn($"Slot document {path} was saved by another version of MercHavoc");
+            }
         }
         catch (Exception e) when (e is IOException or JsonException)
         {

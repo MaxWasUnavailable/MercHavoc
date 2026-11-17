@@ -17,7 +17,7 @@ public class UnitInstanceTests
     [Test]
     public void Warnings_FlagDestroyedWeaponSectionsAndLowCondition()
     {
-        Unit(1, new SectionCondition("arm-left", 0, 0, []), new SectionCondition("arm-right", 0.5, 1, [])).DestroyedSections.Should().Equal("arm-left");
+        Unit(1, new SectionCondition("arm-left", 0, 0, [], [], []), new SectionCondition("arm-right", 0.5, 1, [], [], [])).DestroyedSections.Should().Equal("arm-left");
         Unit(0.49).HasLowCondition.Should().BeTrue();
         Unit(0.5).HasLowCondition.Should().BeFalse();
     }

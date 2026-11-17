@@ -91,8 +91,7 @@ public sealed class ContractGenerator
 
         return new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, terms.StandingGain, terms.StandingLoss, Force: force, MaxSquadmates: template.MaxSquadmates,
-            Type: template.Type);
+            pay, bonus, salvage, terms.StandingGain, terms.StandingLoss, null, force, template.MaxSquadmates, template.Type);
     }
 
     // The template's employers hostile to one of its offered targets.

@@ -106,7 +106,7 @@ public class AfterActionReportTests
     public void Repairs_ListTheDeployedUnitsThatCameBackDamagedOrAsWrecks()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(3, [new SectionCondition("arm-left", 0.5, 1, [])]);
+        company.RecordSections(3, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
         var debrief = Debrief(company, 0, [], 0.5, true);
 
         var repairs = AfterActionReport.Repairs(company, debrief, Rates);

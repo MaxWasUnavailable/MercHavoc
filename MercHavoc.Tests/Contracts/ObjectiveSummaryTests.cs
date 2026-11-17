@@ -10,12 +10,12 @@ public class ObjectiveSummaryTests
     {
         ContractObjective[] objectives =
         [
-            new("a1", "Destroy Target", true),
-            new("a2", "Destroy Target", true),
-            new("b1", "Elimination", false),
-            new("b2", "Elimination", false),
-            new("c1", "Destroy Target", false),
-            new("d1", "Escort", true)
+            new("a1", "Destroy Target", true, null),
+            new("a2", "Destroy Target", true, null),
+            new("b1", "Elimination", false, null),
+            new("b2", "Elimination", false, null),
+            new("c1", "Destroy Target", false, null),
+            new("d1", "Escort", true, null)
         ];
 
         ObjectiveSummary.Lines(objectives).Should().Equal(

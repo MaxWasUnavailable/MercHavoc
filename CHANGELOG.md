@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - Support items (artillery and rocket barrages, drop-pod turrets, drones) are out of merc mode. Units, variants and starting scenarios have no support slots (the `supports` field of the variant and scenario files is gone, and so is the `RearmSpeed` vehicle modifier of traits, which only acted on supports), the vehicle builder hides its Support Slots panel and leaves the items out of its lists, the market doesn't trade them, and loot tables, contract rewards and enemy wrecks yield none. The company document has a new schema version; documents of earlier versions are refused. The game's support data is untouched.
+- Older outfit saves don't load. Each save document (company, contracts, squad, slot metadata) reads exactly its current schema version and refuses any other, and a slot saved by another version shows "Saved by another version of MercHavoc". The company and contracts documents have new schema versions; fields that older documents could leave out are now required.
 
 ### Changed
 - The player-side AI units are called squadmates and their group the squad; enemy force content calls its groups of units squads (`squads`/`squad` in `forces.json`, `squadmateLost` trigger). The squad document and the contracts document have new schema versions; documents of earlier versions are refused.

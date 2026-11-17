@@ -14,7 +14,7 @@ public class ForcePlanTests
         var force = ForceFixtures.Force() with
         {
             Reinforcements = [new ForceReinforcement(new ForceSpawn("heavy", ["Haven_Reinforcement_Peacekeeper", "Haven_Defense_Constable"], 1,
-                ForcePlacement.Sectors, ForceOrder.Hunt), new ForceTrigger(ForceTriggerKind.AfterSeconds, 60), 1, 0)]
+                ForcePlacement.Sectors, ForceOrder.Hunt, null, false, ForceEntry.Ground, null, 1), new ForceTrigger(ForceTriggerKind.AfterSeconds, 60), 1, 0, null)]
         };
 
         force.GroupNames.Should().Equal("Haven_Defense_Constable", "Haven_Reinforcement_Peacekeeper");

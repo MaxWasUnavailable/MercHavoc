@@ -26,7 +26,7 @@ public class BriefingContentTests
             """);
 
         var contract = ContractFixtures.Contract(900);
-        contract = contract with { Objectives = [..contract.Objectives, new ContractObjective("Obj_Turrets", "Destroy Turret", true)] };
+        contract = contract with { Objectives = [..contract.Objectives, new ContractObjective("Obj_Turrets", "Destroy Turret", true, null)] };
 
         briefings.Write(contract, Content).Should().Be(
             "Planetary Militia vs HIVE Industrial at Dune Gateway, Open Dunes: Destroy Radar, Destroy Turret. Gateway raid, difficulty 3, 3 days, " +

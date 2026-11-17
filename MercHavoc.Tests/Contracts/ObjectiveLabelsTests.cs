@@ -21,7 +21,7 @@ public class ObjectiveLabelsTests
     [Test]
     public void AsOnTheHud_UsesTheHudNameElseTheContentLabel()
     {
-        ContractObjective[] objectives = [new("sam", "SAM site", true), new("cargo", "Destroy Cargo", false)];
+        ContractObjective[] objectives = [new("sam", "SAM site", true, null), new("cargo", "Destroy Cargo", false, null)];
 
         ObjectiveLabels.AsOnTheHud(objectives, HudName).Select(o => o.Label).Should().Equal("Destroy SAM", "Destroy Cargo");
     }
@@ -30,7 +30,7 @@ public class ObjectiveLabelsTests
     public void AsOnTheHud_KeepsTheContentLabelsThatTellApartObjectivesTheHudNamesAlike()
     {
         ContractObjective[] objectives =
-            [new("interceptor", "Destroy Interceptor", true), new("warden", "Destroy Warden", true), new("sam", "Destroy SAM", false)];
+            [new("interceptor", "Destroy Interceptor", true, null), new("warden", "Destroy Warden", true, null), new("sam", "Destroy SAM", false, null)];
 
         ObjectiveLabels.AsOnTheHud(objectives, HudName).Select(o => o.Label).Should().Equal("Destroy Interceptor", "Destroy Warden", "Destroy SAM");
     }
@@ -38,7 +38,7 @@ public class ObjectiveLabelsTests
     [Test]
     public void AsOnTheHud_UsesTheHudNameForObjectivesTheContentLabelsAlike()
     {
-        ContractObjective[] objectives = [new("jammer1", "Destroy Jammer", true), new("jammer2", "Destroy Jammer", true)];
+        ContractObjective[] objectives = [new("jammer1", "Destroy Jammer", true, null), new("jammer2", "Destroy Jammer", true, null)];
 
         ObjectiveLabels.AsOnTheHud(objectives, HudName).Select(o => o.Label).Should().Equal("Destroy Target", "Destroy Target");
     }
@@ -47,7 +47,7 @@ public class ObjectiveLabelsTests
     public void Numbered_NumbersTheLabelsThatRepeat()
     {
         ContractObjective[] objectives =
-            [new("a", "Elimination", true), new("b", "Destroy SAM", true), new("c", "Elimination", false), new("d", "Elimination", false)];
+            [new("a", "Elimination", true, null), new("b", "Destroy SAM", true, null), new("c", "Elimination", false, null), new("d", "Elimination", false, null)];
 
         ObjectiveLabels.Numbered(objectives).Select(o => o.Label)
             .Should().Equal("Elimination 1", "Destroy SAM", "Elimination 2", "Elimination 3");

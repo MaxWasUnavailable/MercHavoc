@@ -103,7 +103,7 @@ Libraries don't depend on each other except through Common; e.g. Damage and Alli
 | UI | IMGUI first; cloned vanilla UGUI later | [11](../plan/11-ui.md) |
 
 ### Data and persistence
-- Company state per slot (`Company.json` + slot metadata) with a schema version, migrations and atomic writes. Vanilla documents keep working inside the slot root.
+- Company state per slot (`Company.json` + slot metadata) with a schema version (other versions are refused) and atomic writes. Vanilla documents keep working inside the slot root.
 - Content as data files: section definitions per chassis, loot tables, price table, contract templates, employers and factions, starting scenarios. Balance changes don't need a rebuild.
 
 ### Errors and game updates

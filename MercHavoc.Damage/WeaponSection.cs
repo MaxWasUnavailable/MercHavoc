@@ -193,9 +193,8 @@ public sealed class WeaponSection : MonoBehaviour
         return MountIds.Where(id => id >= 0 && id < weapons.Length && weapons[id] != null).Select(id => (id, weapons[id].UnlockGuid)).ToList();
     }
 
-    // The recorded items as "mount:item", or the item alone where the mount isn't known.
-    private string CarriedText() =>
-        string.Join(", ", State.Items.Select((item, i) => i < State.Mounts.Count ? $"{State.Mounts[i]}:{item}" : item));
+    // The recorded items as "mount:item".
+    private string CarriedText() => string.Join(", ", State.Items.Select((item, i) => $"{State.Mounts[i]}:{item}"));
 
     private void RefreshState(IReadOnlyList<string> items, IReadOnlyList<int> mounts) =>
         State = SectionState.Of(SectionName, Unit._currentStructureHealth, Unit._structureHealth, Unit._currentArmorValue, Unit._armorValue, items, mounts);

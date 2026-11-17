@@ -342,7 +342,7 @@ internal static class OutfitContracts
     {
         _logger.Error($"{ContractsDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}");
         return new InvalidOperationException(read.Failure == ContractsReadFailure.UnsupportedVersion
-            ? "The outfit's contracts were saved by a newer version of MercHavoc."
+            ? "The outfit's contracts were saved by another version of MercHavoc."
             : "The outfit's contracts record is damaged; see the log.");
     }
 

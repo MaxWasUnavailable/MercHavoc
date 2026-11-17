@@ -21,7 +21,7 @@ public class CompanyRepairTests
     private static Company Damaged()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, []), new SectionCondition("arm-right", 0.5, 1, [])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [], [], []), new SectionCondition("arm-right", 0.5, 1, [], [], [])]);
         return company;
     }
 
@@ -29,7 +29,7 @@ public class CompanyRepairTests
     public void Quote_PricesEachDamagedSectionAndTheHull()
     {
         var unit = new UnitInstance(1, "Wreck", Mech, 0.25, UnitLoadout.Empty,
-            [new SectionCondition("arm-left", 0, 0, []), new SectionCondition("arm-right", 0.5, 1, []), new SectionCondition("hardpoint", 1, 0.5, [])]);
+            [new SectionCondition("arm-left", 0, 0, [], [], []), new SectionCondition("arm-right", 0.5, 1, [], [], []), new SectionCondition("hardpoint", 1, 0.5, [], [], [])]);
 
         var quote = RepairQuote.For(unit, Rates);
 
@@ -84,7 +84,7 @@ public class CompanyRepairTests
     public void Repair_WaitsForTheItemsOnDestroyedSectionsToRoll()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, ["gun-guid"], [0])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, ["gun-guid"], [0], [])]);
 
         company.Repair(1, Rates, Bay).Refusal.Should().Be(RepairRefusal.ItemsAtRisk);
         Debriefing.RollItemsAtRisk(company, 1, new LossRules(0, 0, 0.1, 1, 1)).Should().BeEmpty();

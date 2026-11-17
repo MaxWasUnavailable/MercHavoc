@@ -130,11 +130,11 @@ public sealed record ForceSpawn(
     int Count,
     ForcePlacement At,
     ForceOrder Order,
-    ForceRespawn? Respawn = null,
-    bool Target = false,
-    ForceEntry Entry = ForceEntry.Ground,
-    string? Tag = null,
-    double Speed = 1)
+    ForceRespawn? Respawn,
+    bool Target,
+    ForceEntry Entry,
+    string? Tag,
+    double Speed)
 {
     /// <summary>True when it respawns without end.</summary>
     [JsonIgnore]
@@ -156,7 +156,7 @@ public sealed record ForceSpawn(
 /// <param name="Times">How many times it fires; null for without end.</param>
 /// <param name="DelaySeconds">Seconds between firing and spawning.</param>
 /// <param name="Notice">Text shown to the player when it spawns, or null.</param>
-public sealed record ForceReinforcement(ForceSpawn Spawn, ForceTrigger When, int? Times, double DelaySeconds, string? Notice = null)
+public sealed record ForceReinforcement(ForceSpawn Spawn, ForceTrigger When, int? Times, double DelaySeconds, string? Notice)
 {
     /// <summary>True when it brings in enemies without end.</summary>
     [JsonIgnore]
@@ -189,7 +189,7 @@ public sealed record ContractForce(
     bool Ambient,
     IReadOnlyList<ForceSpawn> Start,
     IReadOnlyList<ForceReinforcement> Reinforcements,
-    ForceOrigin? Origin = null)
+    ForceOrigin? Origin)
 {
     /// <summary>
     ///     True when the force fields a finite number of enemies: it isn't ambient, nothing respawns without end and every

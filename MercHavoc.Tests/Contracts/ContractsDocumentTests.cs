@@ -42,67 +42,26 @@ public class ContractsDocumentTests
         json.Should().Contain("\"UnitLost\"");
     }
 
-    [Test]
-    public void Read_LoadsContractsStoredWithoutABriefing()
-    {
-        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()], null,
-            new Dictionary<string, int>(), [])));
-        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
-        ((Newtonsoft.Json.Linq.JObject)old["Board"]![0]!).Remove("Briefing");
-
-        var read = ContractsDocument.Read(old.ToString());
-
-        read.Failure.Should().Be(ContractsReadFailure.None);
-        read.Book!.Board.Single().Should().BeEquivalentTo(ContractFixtures.Contract());
-        read.Book.Board.Single().Briefing.Should().BeNull();
-    }
-
-    [Test]
-    public void Read_LoadsContractsStoredWithoutAType()
-    {
-        var contract = ContractFixtures.Contract() with { Type = "strike" };
-        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [contract], null, new Dictionary<string, int>(), [])));
-        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
-        ((Newtonsoft.Json.Linq.JObject)old["Board"]![0]!).Remove("Type");
-
-        var read = ContractsDocument.Read(old.ToString());
-
-        read.Failure.Should().Be(ContractsReadFailure.None);
-        read.Book!.Board.Single().Should().BeEquivalentTo(contract with { Type = null });
-    }
-
     [TestCase(1)]
-    [TestCase(4)]
-    public void Read_RefusesAnOlderDocument(int version)
+    [TestCase(5)]
+    [TestCase(99)]
+    public void Read_RefusesAnotherSchemaVersion(int version)
     {
         var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()], null,
             new Dictionary<string, int>(), [])));
-        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
-        old["SchemaVersion"] = version;
+        var other = Newtonsoft.Json.Linq.JObject.Parse(json);
+        other["SchemaVersion"] = version;
 
-        ContractsDocument.Read(old.ToString()).Failure.Should().Be(ContractsReadFailure.UnsupportedVersion);
+        var read = ContractsDocument.Read(other.ToString());
+
+        read.Failure.Should().Be(ContractsReadFailure.UnsupportedVersion);
+        read.Detail.Should().Contain($"schema version {version}").And.Contain($"version {ContractsDocument.CurrentSchemaVersion}");
     }
 
     [Test]
-    public void Read_LoadsForceSpawnsStoredWithoutAnEntryAsGround()
-    {
-        var pod = ForceFixtures.Spawn() with { Entry = ForceEntry.Pod };
-        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [],
-            ContractFixtures.Contract() with { Force = ForceFixtures.Force() with { Start = [pod] } }, new Dictionary<string, int>(), [])));
-        json.Should().Contain("\"Entry\":\"Pod\"");
-        var old = Newtonsoft.Json.Linq.JObject.Parse(json);
-        ((Newtonsoft.Json.Linq.JObject)old["Accepted"]!["Force"]!["Start"]![0]!).Remove("Entry");
-
-        var read = ContractsDocument.Read(old.ToString());
-
-        read.Book!.Accepted!.Force!.Start.Single().Entry.Should().Be(ForceEntry.Ground);
-    }
-
-    [Test]
-    public void Read_ReportsMissingAndUnsupportedDocuments()
+    public void Read_ReportsMissingAndMalformedDocuments()
     {
         ContractsDocument.Read(null).Failure.Should().Be(ContractsReadFailure.Missing);
-        ContractsDocument.Read("""{ "SchemaVersion": 99 }""").Failure.Should().Be(ContractsReadFailure.UnsupportedVersion);
         ContractsDocument.Read("[]").Failure.Should().Be(ContractsReadFailure.Malformed);
     }
 }

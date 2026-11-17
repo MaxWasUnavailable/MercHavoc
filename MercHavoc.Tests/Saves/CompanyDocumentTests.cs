@@ -26,7 +26,7 @@ public class CompanyDocumentTests
         var company = Company.Found(Scenario);
         company.Refit(1, UnitLoadout.Empty with { WeaponGroups = [new WeaponGroup(true, [0, 1])] },
             new RefitRates(40, 0), new EngineeringBay(1));
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0.5, ["gun-guid"], [1]), new SectionCondition("arm-right", 0.75, 1, [])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0.5, ["gun-guid"], [1], []), new SectionCondition("arm-right", 0.75, 1, [], [], [])]);
         company.AddUnit("Rattler", "mech-guid", UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "gun-guid")] }, "mech-g2");
         company.Advance(30, new UpkeepRates(1000, 500, new Dictionary<string, int>()));
         company.Retire();
@@ -51,7 +51,7 @@ public class CompanyDocumentTests
         Debriefing.Resolve(company, record, new MissionOutcome(1, false, [], [new CoreKill("Hound")], 100), rules, id => id);
         company.AddChassisPieces("car-guid", 1, rules.Salvage, id => id);
         company.AddUnit("Spare", "mech-guid");
-        company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [])]);
+        company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
         company.Repair(2, new RepairRates(100, 0, 2, 3, 0, 0), new EngineeringBay(1));
 
         var read = CompanyDocument.Read(Write(company));
@@ -63,13 +63,13 @@ public class CompanyDocumentTests
     }
 
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 12 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 10 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 2 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 11, \"Day\": ", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 11, \"Day\": 0 }", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 11, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 11, \"Day\": 1, \"Jobs\": [ { \"Kind\": \"Refit\", \"Unit\": 9, \"StartDay\": 1, \"CompletesDay\": 3 } ] }",
+    [TestCase("{ \"SchemaVersion\": 13 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 11 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"Day\": 1 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 12, \"Day\": ", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 12, \"Day\": 0 }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 12, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 12, \"Day\": 1, \"Jobs\": [ { \"Kind\": \"Refit\", \"Unit\": 9, \"StartDay\": 1, \"CompletesDay\": 3 } ] }",
         CompanyReadFailure.Malformed)]
     [TestCase("[]", CompanyReadFailure.Malformed)]
     public void Read_RefusesWhatItCantRead(string? json, CompanyReadFailure failure)

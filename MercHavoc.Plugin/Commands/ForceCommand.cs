@@ -99,7 +99,7 @@ internal sealed class ForceCommand : ICommand
             ? Enum.TryParse<ForceEntry>(args[5], true, out var parsedEntry) ? parsedEntry : throw new CommandException($"Unknown entry '{args[5]}'")
             : ForceEntry.Ground;
 
-        var groups = ForceDirector.Spawn(new ForceSpawn(squad.Id, squad.Groups, count, at, order, Entry: entry));
+        var groups = ForceDirector.Spawn(new ForceSpawn(squad.Id, squad.Groups, count, at, order, null, false, entry, null, 1));
         return $"Fielded {count} cop{(count == 1 ? "y" : "ies")} of squad '{squad.Id}': {groups} group(s)";
     }
 
@@ -146,10 +146,10 @@ internal sealed class ForceCommand : ICommand
             : ForceOrder.Defend;
         var notice = args.Count > 8 ? string.Join(" ", args.Skip(8)) : null;
 
-        var reinforcement = new ForceReinforcement(new ForceSpawn(squad.Id, squad.Groups, 1, at, order), when, times, delay, notice);
+        var reinforcement = new ForceReinforcement(new ForceSpawn(squad.Id, squad.Groups, 1, at, order, null, false, ForceEntry.Ground, null, 1), when, times, delay, notice);
         var force = contract.Force is { } existing
             ? existing with { Reinforcements = existing.Reinforcements.Append(reinforcement).ToList() }
-            : new ContractForce($"squad-{squad.Id}", squad.Faction, false, [], [reinforcement]);
+            : new ContractForce($"squad-{squad.Id}", squad.Faction, false, [], [reinforcement], null);
         var attached = OutfitContracts.AttachForce(index, force);
         return $"Contract '{attached.Name}' ({attached.Map}) fields force '{force.Id}' with {force.Reinforcements.Count} reinforcement(s): " +
                string.Join("; ", force.Reinforcements.Select(r => $"'{r.Spawn.Squad}' on {r.When.Kind} {r.When.Objective ?? r.When.Value.ToString(CultureInfo.InvariantCulture)} " +
@@ -210,7 +210,7 @@ internal sealed class ForceCommand : ICommand
         }
 
         return new ContractForce($"squad-{squad.Id}", squad.Faction, false,
-            [new ForceSpawn(squad.Id, squad.Groups, count, at, ForceOrder.Defend, respawn, respawn == null, entry)], []);
+            [new ForceSpawn(squad.Id, squad.Groups, count, at, ForceOrder.Defend, respawn, respawn == null, entry, null, 1)], [], null);
     }
 
     private static ForceContent Content() =>

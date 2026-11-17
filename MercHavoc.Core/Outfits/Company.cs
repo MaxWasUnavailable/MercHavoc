@@ -58,24 +58,24 @@ public sealed class Company
     private readonly List<UnitInstance> _units;
 
     /// <summary>
-    ///     Restores a company from its parts. A <paramref name="selectedUnitId" /> of null selects the first unit; a
-    ///     <paramref name="nextUnitId" /> of null numbers the next unit after the highest id among the units. Without
-    ///     <paramref name="chassisPieces" /> it has none.
+    ///     Restores a company from its parts. The <paramref name="selectedUnitId" /> is null only without units.
     /// </summary>
     /// <exception cref="ArgumentException">
-    ///     Two units share an id, the next unit id isn't above every unit's, or the selected unit or a unit a job holds
-    ///     isn't among the units.
+    ///     Two units share an id, the next unit id isn't above every unit's, the outfit has units but no selected unit, or
+    ///     the selected unit or a unit a job holds isn't among the units.
     /// </exception>
-    public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int? selectedUnitId, int? nextUnitId, Stock stock,
-        Ledger ledger, Timeline timeline, OutfitEnd? end, Stock? chassisPieces = null, Debrief? debrief = null)
+    public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int? selectedUnitId, int nextUnitId, Stock stock,
+        Ledger ledger, Timeline timeline, OutfitEnd? end, Stock chassisPieces, Debrief? debrief)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
             throw new ArgumentException($"Unit id {shared.Key} is used more than once", nameof(units));
         var highest = _units.Count == 0 ? 0 : _units.Max(unit => unit.Id);
-        NextUnitId = nextUnitId ?? highest + 1;
+        NextUnitId = nextUnitId;
         if (NextUnitId <= highest)
             throw new ArgumentException($"The next unit id {NextUnitId} must be above the highest unit id {highest}", nameof(nextUnitId));
+        if (selectedUnitId == null && _units.Count > 0)
+            throw new ArgumentException("The outfit has units but no selected unit", nameof(selectedUnitId));
         if (timeline.Jobs.FirstOrDefault(job => _units.All(unit => unit.Id != job.UnitId)) is { } orphan)
             throw new ArgumentException($"A job holds unit #{orphan.UnitId}, which the outfit doesn't have", nameof(timeline));
 
@@ -85,9 +85,9 @@ public sealed class Company
         Ledger = ledger;
         Timeline = timeline;
         End = end;
-        ChassisPieces = chassisPieces ?? new Stock([]);
+        ChassisPieces = chassisPieces;
         Debrief = debrief;
-        SelectedUnit = selectedUnitId == null ? _units.FirstOrDefault() : Unit(selectedUnitId.Value);
+        SelectedUnit = selectedUnitId == null ? null : Unit(selectedUnitId.Value);
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -134,8 +134,9 @@ public sealed class Company
     {
         var ledger = new Ledger([]);
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
-        var units = scenario.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec));
-        return new Company(scenario.Id, CalendarDate.First, units, null, null, new Stock(scenario.Gear), ledger, new Timeline([]), null);
+        var units = scenario.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
+        return new Company(scenario.Id, CalendarDate.First, units, units.FirstOrDefault()?.Id, units.Count + 1, new Stock(scenario.Gear), ledger,
+            new Timeline([]), null, new Stock([]), null);
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>

@@ -377,7 +377,7 @@ public class ForceScheduleTests
     private static ForceTrigger When(ForceTriggerKind kind, double value = 0, string? objective = null) => new(kind, value, objective);
 
     private static ForceSchedule Schedule(ForceTrigger when, int? times = 1, double delay = 0, int groups = 1, int? cap = null) =>
-        new([new ForceReinforcement(ForceFixtures.Spawn(), when, times, delay)], groups, cap == null ? null : new LivingCap(cap.Value));
+        new([new ForceReinforcement(ForceFixtures.Spawn(), when, times, delay, null)], groups, cap == null ? null : new LivingCap(cap.Value));
 
     private static MissionSnapshot At(double time, params ObjectiveStatus[] objectives) =>
         new() { Time = time, Objectives = objectives };

@@ -121,7 +121,7 @@ public class LockedItemsTests
     public void LockedItemsOnADestroyedSection_NeverRiskLossAndCostTheirShareToRestore()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [Railgun, Gun], [0, 1])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [Railgun, Gun], [0, 1], [])]);
         var losses = new LossRules(0, 0, 0.1, 0, 0);
 
         var lost = Debriefing.RollItemsAtRisk(company, 1, losses);
@@ -143,10 +143,10 @@ public class LockedItemsTests
     public void RecordingSectionsAgain_KeepsTheLockedItemsOfAnUnrepairedDestroyedSection()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], LockedItems: [Railgun])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], [], [Railgun])]);
 
         // The next mission: a hit on the other arm records every damaged section again, as it is now.
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, []), new SectionCondition("arm-right", 0.5, 1, [])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], [], []), new SectionCondition("arm-right", 0.5, 1, [], [], [])]);
 
         company.Unit(1).Sections.Select(s => s.LockedItems).Should().BeEquivalentTo(new[] { new[] { Railgun }, Array.Empty<string>() },
             options => options.WithStrictOrdering());
@@ -174,7 +174,7 @@ public class LockedItemsTests
     public void Save_KeepsTheChassisChangesAndTheLockedItemsOfDestroyedSections()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], LockedItems: [Railgun])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], [], [Railgun])]);
 
         var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
 

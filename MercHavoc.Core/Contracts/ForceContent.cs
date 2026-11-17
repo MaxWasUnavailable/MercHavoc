@@ -108,7 +108,7 @@ public sealed class ForceContent(IReadOnlyList<ForceSquad> squads, IReadOnlyList
             .ToList();
         return start.Count == 0 && reinforcements.Count == 0
             ? null
-            : new ContractForce(force.Id, force.Faction, force.Ambient, start, reinforcements);
+            : new ContractForce(force.Id, force.Faction, force.Ambient, start, reinforcements, null);
     }
 
     private static bool Fits(SpawnDefinition spawn, ForceTrigger? when, IReadOnlyCollection<string> objectiveIds) =>

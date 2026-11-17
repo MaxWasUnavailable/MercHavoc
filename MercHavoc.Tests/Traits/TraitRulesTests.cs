@@ -15,7 +15,7 @@ public class TraitRulesTests
     private static Trait Trait(string id, params TraitEffect[] effects) => new(id, id, "", effects);
 
     private static UnitInstance Unit(double condition = 1, params Trait[] traits) =>
-        new(1, "Creaker", Mech, condition, UnitLoadout.Empty, [new SectionCondition("arm-left", 0, 0, [])],
+        new(1, "Creaker", Mech, condition, UnitLoadout.Empty, [new SectionCondition("arm-left", 0, 0, [], [], [])],
             changes: new ChassisChanges([], [], UnitLoadout.Empty, traits));
 
     [Test]

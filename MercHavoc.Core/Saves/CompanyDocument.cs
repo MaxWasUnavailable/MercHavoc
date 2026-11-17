@@ -40,7 +40,7 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 11 holds the
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 12 holds the
 ///     calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the selected unit, the stock and chassis pieces, the ledger (entries may reference what
@@ -53,7 +53,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 11;
+    public const int CurrentSchemaVersion = 12;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -67,10 +67,10 @@ public sealed class CompanyDocument
     /// <summary>The outfit's units, in the order they joined.</summary>
     public List<UnitDocument> Units { get; set; } = [];
 
-    /// <summary>The id the next unit gets; null numbers it after the highest unit id.</summary>
-    public int? NextUnitId { get; set; }
+    /// <summary>The id the next unit gets.</summary>
+    public int NextUnitId { get; set; }
 
-    /// <summary>Id of the unit the outfit fields and refits next; null selects the first.</summary>
+    /// <summary>Id of the unit the outfit fields and refits next; null without units.</summary>
     public int? SelectedUnit { get; set; }
 
     /// <summary>The items in stock.</summary>
@@ -109,7 +109,7 @@ public sealed class CompanyDocument
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
-    /// <summary>Reads a company from the JSON of a company document of any version this build knows; null JSON means missing.</summary>
+    /// <summary>Reads a company from the JSON of a company document; null JSON means missing.</summary>
     public static CompanyRead Read(string? json)
     {
         if (json == null)
@@ -255,7 +255,7 @@ public sealed class SectionConditionDocument
     /// <summary>The items the section carried when it was destroyed.</summary>
     public List<string> Items { get; set; } = [];
 
-    /// <summary>The weapon mount of each item, in the same order; empty in records without mounts.</summary>
+    /// <summary>The weapon mount of each item, in the same order.</summary>
     public List<int> Mounts { get; set; } = [];
 
     /// <summary>The unit's locked items the destroyed section carried, which its repair restores.</summary>
@@ -272,7 +272,9 @@ public sealed class SectionConditionDocument
         LockedItems = condition.LockedItems.ToList()
     };
 
-    internal SectionCondition ToCondition() => new(Section, Structure, Armor, Items, Mounts, LockedItems);
+    internal SectionCondition ToCondition() => Mounts.Count == Items.Count
+        ? new SectionCondition(Section, Structure, Armor, Items, Mounts, LockedItems)
+        : throw new FormatException($"Section {Section} has {Items.Count} items but {Mounts.Count} mounts");
 }
 
 /// <summary>A stored <see cref="LedgerEntry" />.</summary>

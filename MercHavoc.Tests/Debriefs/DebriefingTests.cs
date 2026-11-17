@@ -124,7 +124,7 @@ public class DebriefingTests
     public void Resolve_RollsTheItemsOfDestroyedSectionsOnAUnitThatCameBack()
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun], [0], [])]);
 
         var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0), Names);
 
@@ -138,7 +138,7 @@ public class DebriefingTests
     {
         var company = Company.Found(Scenario);
         company.Unit(1).Loadout = company.Unit(1).Loadout with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] };
-        company.RecordSections(1, [new SectionCondition("arm-right", 0, 0, [Gun], [1])]);
+        company.RecordSections(1, [new SectionCondition("arm-right", 0, 0, [Gun], [1], [])]);
 
         Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0), Names);
 
@@ -148,8 +148,8 @@ public class DebriefingTests
     [Test]
     public void Resolve_LosingEveryUnitLeavesTheOutfitRunning()
     {
-        var company = new Company("broke", CalendarDate.First, [new UnitInstance(1, "Creaker", Mech, 1, UnitLoadout.Empty)], null, null,
-            new Stock([]), new Core.Economy.Ledger([]), new Timeline([]), null);
+        var company = new Company("broke", CalendarDate.First, [new UnitInstance(1, "Creaker", Mech, 1, UnitLoadout.Empty)], 1, 2,
+            new Stock([]), new Core.Economy.Ledger([]), new Timeline([]), null, new Stock([]), null);
 
         Debriefing.Resolve(company, Record(ContractEnding.UnitLost), new MissionOutcome(1, false, [], [], 0), Rules(), Names);
 
@@ -184,7 +184,7 @@ public class DebriefingTests
     [Test]
     public void Resolve_LeavesOutTheItemsOnAnEnemyVehiclesDestroyedSections()
     {
-        var foe = Foe(sections: [new SectionCondition("arm-right", 0, 0, [Gun], [1]), new SectionCondition("arm-left", 0.5, 1, [Gun], [0])]);
+        var foe = Foe(sections: [new SectionCondition("arm-right", 0, 0, [Gun], [1], []), new SectionCondition("arm-left", 0.5, 1, [Gun], [0], [])]);
 
         var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules(), Names);
 
@@ -196,7 +196,7 @@ public class DebriefingTests
     {
         var loadout = new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], []);
         var foe = new VehicleKill("Badger G-2", new VehicleWreck(Mech, loadout,
-            [new SectionCondition("arm-left", 0, 0, [Gun], [0]), new SectionCondition("arm-right", 0.5, 1, [Cannon], [1])]));
+            [new SectionCondition("arm-left", 0, 0, [Gun], [0], []), new SectionCondition("arm-right", 0.5, 1, [Cannon], [1], [])]));
 
         var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules(), Names);
 
@@ -285,7 +285,7 @@ public class DebriefingTests
     public void Preview_GivesTheUnitFatesTheResolveThenApplies_WithoutChangingTheCompany(ContractEnding ending, bool squadmateDestroyed)
     {
         var company = Company.Found(Scenario);
-        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun], [0])]);
+        company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun], [0], [])]);
         var rules = Rules(recovery: 0.5, itemSurvival: 0.5, sectionItemSurvival: 0.5);
         var outcome = Outcome(squadmateDestroyed, kills: 2, mainHull: 0.4);
         var before = JsonConvert.SerializeObject(CompanyDocument.From(company));

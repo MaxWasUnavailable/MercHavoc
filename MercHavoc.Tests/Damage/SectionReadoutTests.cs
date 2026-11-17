@@ -8,7 +8,7 @@ public class SectionReadoutTests
     [Test]
     public void Of_ListsTheHullThenEachSectionWithItsPercentageAndShade()
     {
-        var lines = SectionReadout.Of(0.557, [new SectionState("arm-left", 1, 1, []), new SectionState("torso-turret", 0.499, 1, [])]);
+        var lines = SectionReadout.Of(0.557, [new SectionState("arm-left", 1, 1, [], []), new SectionState("torso-turret", 0.499, 1, [], [])]);
 
         lines.Should().Equal(
             new ReadoutLine("Hull", "55%", DamageShade.Healthy),
@@ -19,7 +19,7 @@ public class SectionReadoutTests
     [Test]
     public void Of_ShowsADestroyedPartAsDestroyed()
     {
-        var lines = SectionReadout.Of(0, [new SectionState("arm-right", 0, 0, ["mg"])]);
+        var lines = SectionReadout.Of(0, [new SectionState("arm-right", 0, 0, ["mg"], [0])]);
 
         lines.Should().Equal(
             new ReadoutLine("Hull", "destroyed", DamageShade.Destroyed),

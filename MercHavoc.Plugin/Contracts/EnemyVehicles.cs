@@ -189,7 +189,7 @@ internal static class EnemyVehicles
             var sectioned = vehicle.GetComponent<SectionedVehicle>();
             IReadOnlyList<SectionCondition> sections = sectioned == null
                 ? []
-                : sectioned.Snapshot().Select(s => new SectionCondition(s.Section, s.Structure, s.Armor, s.Items, s.Mounts)).ToList();
+                : sectioned.Snapshot().Select(s => new SectionCondition(s.Section, s.Structure, s.Armor, s.Items, s.Mounts, [])).ToList();
             var wreck = new VehicleWreck(loadout.SelectedVehicleItem.UnlockGuid, UnitLoadouts.Read(loadout), sections);
             _logger.Info($"Enemy vehicle {vehicle.name} wrecked: chassis {loadout.SelectedVehicleItem.ItemName}, salvageable items " +
                          $"[{string.Join(", ", wreck.Items)}], {sections.Count(s => s.Destroyed)} of {sections.Count} section(s) destroyed");

@@ -45,9 +45,9 @@ internal static class ForceFixtures
     public static ForceContent Content() => Parse().Content!;
 
     public static ForceSpawn Spawn(ForceRespawn? respawn = null) =>
-        new("haven-patrol", ["Haven_Defense_Constable"], 2, ForcePlacement.Sectors, ForceOrder.Defend, respawn);
+        new("haven-patrol", ["Haven_Defense_Constable"], 2, ForcePlacement.Sectors, ForceOrder.Defend, respawn, false, ForceEntry.Ground, null, 1);
 
     public static ContractForce Force(bool ambient = false, int? times = 1, ForceRespawn? respawn = null) =>
         new("haven-garrison", "haven", ambient, [Spawn(respawn)],
-            [new ForceReinforcement(Spawn(), new ForceTrigger(ForceTriggerKind.EnemiesAtMost, 1), times, 0)]);
+            [new ForceReinforcement(Spawn(), new ForceTrigger(ForceTriggerKind.EnemiesAtMost, 1), times, 0, null)], null);
 }

@@ -96,7 +96,7 @@ internal static class OutfitSquad
 
         _logger.Error($"{SquadDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}; no squadmates deploy");
         _unreadable = read.Failure == SquadReadFailure.UnsupportedVersion
-            ? "The outfit's squad was saved by a newer version of MercHavoc."
+            ? "The outfit's squad was saved by another version of MercHavoc."
             : "The outfit's squad record is damaged; see the log.";
     }
 
