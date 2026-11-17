@@ -111,9 +111,12 @@ internal sealed class ContractRun : MonoBehaviour
         host.AddComponent<ContractRun>();
     }
 
-    /// <summary>Overrides the contract's template mission and loads it through the game's mission flow.</summary>
+    /// <summary>
+    ///     Overrides the contract's template mission and loads it through the game's mission flow, with
+    ///     <paramref name="squad" /> deployed: its main unit, which must be in the active loadout, and its squadmates.
+    /// </summary>
     /// <exception cref="InvalidOperationException">The mission can't be launched; nothing is left overridden.</exception>
-    public static void Launch(Contract contract)
+    public static void Launch(Contract contract, Squad squad)
     {
         if (_run != null)
             throw new InvalidOperationException("A contract's mission is already running.");
@@ -128,7 +131,7 @@ internal sealed class ContractRun : MonoBehaviour
         try
         {
             UnitHull.Forget();
-            _run = new Run(contract, mission, applied, ActiveOutfit.Company?.SelectedUnit?.Id);
+            _run = new Run(contract, mission, applied, squad);
             ForceDirector.Begin(contract, _run.SceneName);
             missionManager.SelectMission(mission);
             sceneLoadManager.LoadMissionScene();
@@ -210,6 +213,9 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>The contract whose mission is loading or being played, or null.</summary>
     public static Contract? Contract => _run?.Contract;
+
+    /// <summary>The squad deployed on the contract whose mission is loading or being played, or null.</summary>
+    public static Squad? Deployed => _run?.Deployed;
 
     /// <summary>True when <paramref name="scene" /> is the accepted contract's mission scene, loaded for its mission to be played.</summary>
     public static bool IsLoading(Scene scene) => _run is { Started: false } run && scene.name == run.SceneName;
@@ -428,12 +434,13 @@ internal sealed class ContractRun : MonoBehaviour
         ContractTab.Draw(run.Contract.Name, clock, ending);
     }
 
-    private sealed class Run(Contract contract, MissionData mission, MissionOverride applied, int? mainUnitId)
+    private sealed class Run(Contract contract, MissionData mission, MissionOverride applied, Squad deployed)
     {
         private MissionHandler? _handler;
 
         public Contract Contract { get; } = contract;
-        public int? MainUnitId { get; } = mainUnitId;
+        public Squad Deployed { get; } = deployed;
+        public int? MainUnitId => Deployed.Main;
         public bool MainUnitDestroyed { get; set; }
         public List<Kill> Kills { get; } = [];
         public SquadReport? Squad { get; set; }

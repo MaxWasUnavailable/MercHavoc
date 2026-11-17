@@ -13,6 +13,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.UI.Native;
 using Object = UnityEngine.Object;
@@ -20,14 +21,17 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The outfit's units in the game's single active loadout. The selected unit's loadout is swapped in when the
-///     loadout manager starts, when another unit is selected, and when a unit becomes the selected one by being bought,
-///     assembled or handed the selection; without units, the active loadout keeps its chassis with nothing fitted. What
-///     the vehicle builder fitted is read back as a refit of that unit when the builder closes, when a mission loads,
-///     and before another unit is selected. While the builder is open, its lists offer only the outfit's chassis and
-///     the items that can still be fitted, and nothing to fit on a unit in work. A mission doesn't launch without a
-///     selected unit, while the active loadout isn't on its chassis, or while it is in work, a wreck, or has a pending
-///     refit that would put it in work (<see cref="DeployRefusal" />).
+///     The outfit's units in the game's single active loadout, which holds one unit at a time: the
+///     <see cref="ActiveUnit" />, which the vehicle builder fits and the player's vehicle spawns as. A unit is swapped in
+///     when the builder opens on it (<see cref="OpenBuilder" />), when it deploys as the main unit
+///     (<see cref="Load" />), and when the builder switches to its chassis. When the loadout manager starts, or the
+///     active unit has left the roster, the active unit is swapped in again, or another: the main unit of the last
+///     deployed squad, else the first unit; without units, the active loadout keeps its chassis with nothing fitted. What
+///     the builder fitted is read back as a refit of the active unit when the builder closes, when a mission loads, and
+///     before another unit is swapped in. While the builder is open, its lists offer only the outfit's chassis and the
+///     items that can still be fitted, and nothing to fit on a unit in work. A mission doesn't launch without an active
+///     unit, while the active loadout isn't on its chassis, or while it is in work, a wreck, or has a pending refit that
+///     would put it in work (<see cref="DeployRefusal" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
@@ -37,6 +41,8 @@ internal static class UnitBay
     public const string FeatureName = "Unit instances";
 
     private static ILogger _logger = null!;
+    private static Company? _activeCompany;
+    private static int? _activeId;
 
     /// <summary>True if the self-check left the feature enabled.</summary>
     public static bool IsAvailable => Features.IsEnabled(typeof(UnitBay));
@@ -57,30 +63,45 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Swaps the outfit's selected unit into the loaded loadout manager's active loadout, after something other than a
-    ///     refit changed its loadout or the selection; does nothing without a manager or an outfit.
+    ///     The unit in the active loadout: the one the vehicle builder fits and the player's vehicle spawns as; null before
+    ///     one is swapped in for the outfit being played, or once it has left the roster.
     /// </summary>
-    public static void SwapInSelected()
+    public static UnitInstance? ActiveUnit
     {
-        var manager = Manager();
-        if (manager != null)
-            SwapInSelected(manager);
+        get
+        {
+            var company = ActiveOutfit.Company;
+            return company == null || company != _activeCompany || _activeId is not { } id ? null : company.Units.FirstOrDefault(u => u.Id == id);
+        }
     }
 
     /// <summary>
-    ///     Swaps the outfit's selected unit into the active loadout, or empties the active loadout on its chassis when the
-    ///     outfit has no units, so no lost unit's gear stays fitted; does nothing when no outfit is being played.
+    ///     Swaps the active unit into the loaded loadout manager's active loadout again, after something other than a
+    ///     refit changed its loadout or the roster; does nothing without a manager or an outfit.
     /// </summary>
-    public static void SwapInSelected(PlayerLoadoutManager manager)
+    public static void SwapInActive()
+    {
+        var manager = Manager();
+        if (manager != null)
+            SwapInActive(manager);
+    }
+
+    /// <summary>
+    ///     Swaps the active unit, or, without one, the main unit of the last deployed squad or else the first unit, into the
+    ///     active loadout; empties the active loadout on its chassis when the outfit has no units, so no lost unit's gear
+    ///     stays fitted. Does nothing when no outfit is being played.
+    /// </summary>
+    public static void SwapInActive(PlayerLoadoutManager manager)
     {
         var company = ActiveOutfit.Company;
         var data = manager._playerLoadoutData;
         if (company == null || manager._itemsData == null || data == null)
             return;
 
-        var unit = company.SelectedUnit;
+        var unit = ActiveUnit ?? DefaultUnit(company);
         if (unit == null)
         {
+            _activeId = null;
             if (data.SelectedVehicleItem != null)
                 UnitLoadouts.Apply(manager, data.SelectedVehicleItem, UnitLoadout.Empty);
             return;
@@ -93,32 +114,33 @@ internal static class UnitBay
             return;
         }
 
+        MakeActive(company, unit);
         UnitLoadouts.Apply(manager, vehicle, unit.Loadout);
     }
 
     /// <summary>
-    ///     Refits the selected unit with what is fitted now, then selects <paramref name="unitId" />, saving the company
-    ///     if the selection changed, and swaps the unit in. An open vehicle builder switches to the unit as if its chassis
-    ///     card had been picked.
+    ///     Refits the active unit with what is fitted now, then swaps the unit <paramref name="unitId" /> into the active
+    ///     loadout. An open vehicle builder switches to it as if its chassis card had been picked.
     /// </summary>
-    public static UnitInstance Select(int unitId)
+    /// <exception cref="InvalidOperationException">No running outfit, or it has no such unit.</exception>
+    public static UnitInstance Load(int unitId)
     {
         var company = RunningCompany();
+        var unit = company.Units.FirstOrDefault(u => u.Id == unitId) ?? throw new InvalidOperationException($"The outfit has no unit #{unitId}.");
         Commit();
-        SelectAndSave(company, unitId);
+        MakeActive(company, unit);
         SwapInAndShow();
-        return company.SelectedUnit!;
+        return unit;
     }
 
     /// <summary>
-    ///     Swaps in the selected unit if it isn't <paramref name="previous" />, the unit selected before a change that
-    ///     can select another, such as buying, assembling or adding a unit into an outfit without units. An open vehicle
-    ///     builder follows. A failure is logged, not thrown, as the change itself has happened.
+    ///     Swaps in another unit once the active unit has left the roster (sold, lost) or when none was active, as after
+    ///     buying, selling, assembling or adding a unit. An open vehicle builder follows. A failure is logged, not thrown,
+    ///     as the change itself has happened.
     /// </summary>
-    public static void FollowSelection(UnitInstance? previous)
+    public static void FollowRoster()
     {
-        var company = ActiveOutfit.Company;
-        if (company == null || company.SelectedUnit == previous)
+        if (ActiveOutfit.Company == null || ActiveUnit != null)
             return;
 
         try
@@ -127,7 +149,7 @@ internal static class UnitBay
         }
         catch (Exception e)
         {
-            _logger.Error($"Could not swap in the selected unit {company.SelectedUnit}", e);
+            _logger.Error("Could not swap another unit into the active loadout", e);
         }
     }
 
@@ -137,34 +159,37 @@ internal static class UnitBay
         if (manager == null)
             return;
 
-        SwapInSelected(manager);
+        SwapInActive(manager);
         if (manager._playerLoadoutData != null && manager._playerLoadoutData.SelectedVehicleItem != null)
             BuilderPanel.ShowVehicle(manager._playerLoadoutData.SelectedVehicleItem);
     }
 
     /// <summary>
-    ///     Opens the vehicle builder on the selected unit, without a mission to launch. The unit is swapped in and shown
-    ///     first if the active loadout isn't on its vehicle data. For a unit in work the builder's lists offer nothing to fit.
+    ///     Opens the vehicle builder on the unit <paramref name="unitId" />, without a mission to launch: the active unit is
+    ///     refitted with what is fitted now and the unit swapped in, unless it is the active unit on its own vehicle data
+    ///     already. For a unit in work the builder's lists offer nothing to fit.
     /// </summary>
-    /// <exception cref="InvalidOperationException">No running outfit, no selected unit, or not in the main game menu.</exception>
-    public static void OpenBuilder()
+    /// <exception cref="InvalidOperationException">No running outfit, no such unit, or not in the main game menu.</exception>
+    public static void OpenBuilder(int unitId)
     {
         var company = RunningCompany();
-        var unit = company.SelectedUnit ?? throw new InvalidOperationException("The outfit has no units.");
+        var unit = company.Units.FirstOrDefault(u => u.Id == unitId) ?? throw new InvalidOperationException($"The outfit has no unit #{unitId}.");
         if (!SessionFlow.InHub)
             throw new InvalidOperationException("The vehicle builder only opens in the main game menu.");
         var manager = Manager();
-        if (manager != null && ActiveChassis() is { } active && active != Vehicle(manager, unit))
+        if (ActiveUnit != unit)
+            Load(unit.Id);
+        else if (manager != null && ActiveChassis() is { } active && active != Vehicle(manager, unit))
             SwapInAndShow();
         BuilderPanel.Open();
         _logger.Info($"Opened the vehicle builder on unit {unit}");
     }
 
     /// <summary>
-    ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: refits the selected unit with what is
-    ///     fitted now, selects the outfit's unit of that chassis (the selected one if it has it), saving the company, and
-    ///     stages its loadout on its vehicle data (<see cref="UnitVehicles" />). Returns the vehicle data to switch to, or
-    ///     null if the outfit has no unit of that chassis, so the switch must not happen.
+    ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: refits the active unit with what is fitted
+    ///     now, makes the outfit's unit of that chassis the active one (the active unit if it has it), and stages its
+    ///     loadout on its vehicle data (<see cref="UnitVehicles" />). Returns the vehicle data to switch to, or null if the
+    ///     outfit has no unit of that chassis, so the switch must not happen.
     /// </summary>
     public static VehicleItemData? SwitchToChassis(VehicleItemData vehicle)
     {
@@ -174,40 +199,36 @@ internal static class UnitBay
             return vehicle;
 
         Commit();
-        var unit = company.SelectedUnit is { } selected && selected.Chassis == vehicle.UnlockGuid
-            ? selected
+        var unit = ActiveUnit is { } active && active.Chassis == vehicle.UnlockGuid
+            ? active
             : company.Units.FirstOrDefault(u => u.Chassis == vehicle.UnlockGuid);
         if (unit == null)
         {
-            _logger.Warn($"The outfit has no unit with chassis '{vehicle.ItemName}'; keeping the selected unit");
+            _logger.Warn($"The outfit has no unit with chassis '{vehicle.ItemName}'; keeping the active unit");
             return null;
         }
 
-        SelectAndSave(company, unit.Id);
+        MakeActive(company, unit);
         var unitVehicle = Vehicle(manager, unit) ?? vehicle;
         UnitLoadouts.Stage(manager, unitVehicle, unit.Loadout);
         return unitVehicle;
     }
 
-    // Selects the unit and saves the company if that changed the selection.
-    private static void SelectAndSave(Company company, int unitId)
+    private static void MakeActive(Company company, UnitInstance unit)
     {
-        var previous = company.SelectedUnit;
-        try
-        {
-            company.SelectUnit(unitId);
-        }
-        catch (ArgumentException e)
-        {
-            throw new InvalidOperationException(e.Message);
-        }
+        _activeCompany = company;
+        _activeId = unit.Id;
+    }
 
-        if (company.SelectedUnit != previous)
-            ActiveOutfit.Save();
+    // The unit swapped in when none is active: the last deployed squad's main unit, else the first unit.
+    private static UnitInstance? DefaultUnit(Company company)
+    {
+        var main = OutfitSquad.Last.Main;
+        return company.Units.FirstOrDefault(u => u.Id == main) ?? company.Units.FirstOrDefault();
     }
 
     /// <summary>
-    ///     Refits the selected unit with what is fitted in the active loadout, if that loadout is on the unit's chassis
+    ///     Refits the active unit with what is fitted in the active loadout, if that loadout is on the unit's chassis
     ///     and differs from it, saving the company (<see cref="ActiveOutfit.Refit" />). A refused refit swaps the unit's
     ///     loadout back in and tells the player why.
     ///     Returns the refit, or null if there was nothing to refit.
@@ -215,7 +236,7 @@ internal static class UnitBay
     public static RefitOutcome? Commit()
     {
         var company = ActiveOutfit.Company;
-        var unit = company?.SelectedUnit;
+        var unit = ActiveUnit;
         var manager = Manager();
         var data = manager == null ? null : manager._playerLoadoutData;
         if (company == null || company.HasEnded || unit == null || data == null || data.SelectedVehicleItem == null ||
@@ -227,7 +248,7 @@ internal static class UnitBay
         {
             var refusal = RefusalMessage(company, outcome);
             _logger.Warn($"Refit of unit {unit} refused: {refusal}");
-            SwapInSelected(manager!);
+            SwapInActive(manager!);
             Notices.Show($"{refusal} Its loadout was put back.");
         }
         else if (!outcome.Change.IsEmpty)
@@ -240,8 +261,8 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Why a mission can't launch now, for the player, or null if it can: the outfit has no units, the selected unit
-    ///     is in work or a wreck, the active loadout isn't on its chassis, or the active loadout holds a refit of it
+    ///     Why a mission can't launch now, for the player, or null if it can: no unit is in the active loadout, the active
+    ///     unit is in work or a wreck, the active loadout isn't on its chassis, or the active loadout holds a refit of it
     ///     that would put it in work.
     /// </summary>
     public static string? DeployRefusal()
@@ -249,19 +270,21 @@ internal static class UnitBay
         var company = ActiveOutfit.Company;
         if (company == null || company.HasEnded)
             return null;
-        var unit = company.SelectedUnit;
-        if (unit == null)
+        if (company.Units.Count == 0)
             return "The outfit has no units to deploy. Buy one in the Hub's Market.";
+        var unit = ActiveUnit;
+        if (unit == null)
+            return "No unit is in the active loadout: choose the squad again.";
 
         var state = company.StateOf(unit);
         if (state.Readiness == UnitReadiness.InWork)
             return $"{unit.Name} is in work until {MercText.Date(state.Job!.Completes)} and can't deploy. " +
-                   "Select another unit in the Unit Bay, or wait on the Hub's Timeline.";
+                   "Choose another main unit, or wait on the Hub's Timeline.";
         if (state.Readiness == UnitReadiness.Wreck)
-            return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the Unit Bay, or select another unit.";
+            return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the Unit Bay, or choose another main unit.";
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
             return $"{unit.Name} can't deploy: the active loadout is on a {GameItems.DisplayName(active)} chassis, not on its {GameContent.Names()(unit.Chassis)}. " +
-                   "Open the vehicle builder from the Unit Bay to swap it in.";
+                   "Choose the squad again to swap it in.";
         if (Pending() is { IsEmpty: false } change && EconomyRates.Refit is { Days: > 0 } rates)
             return $"{unit.Name} has a pending refit ({Describe(change)}) that puts it in work for {rates.Days} day(s). " +
                    "Close the vehicle builder to start the refit, or undo the changes to deploy.";
@@ -292,13 +315,13 @@ internal static class UnitBay
         }
         catch (Exception e)
         {
-            _logger.Error("Could not refit the selected unit from the active loadout", e);
+            _logger.Error("Could not refit the active unit from the active loadout", e);
         }
     }
 
     /// <summary>
     ///     The test for what the vehicle builder's lists offer while an outfit is played: chassis the outfit has a unit
-    ///     of, and equipment (but support items) and modules the selected unit can still be fitted with. Null when not filtering.
+    ///     of, and equipment (but support items) and modules the active unit can still be fitted with. Null when not filtering.
     /// </summary>
     public static Func<ItemData, bool>? Offers()
     {
@@ -307,7 +330,7 @@ internal static class UnitBay
         if (company == null || available == null)
             return null;
 
-        var unit = company.SelectedUnit;
+        var unit = ActiveUnit;
         var inWork = unit != null && company.StateOf(unit).Readiness == UnitReadiness.InWork;
         var isSupport = GameContent.IsSupport();
         return item => item.Category switch
@@ -319,7 +342,7 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     How many of an item, by identifier, are left to fit on the selected unit: the stock plus what its saved
+    ///     How many of an item, by identifier, are left to fit on the active unit: the stock plus what its saved
     ///     loadout holds, minus what the active loadout holds. The stock alone while the active loadout isn't on the
     ///     unit's chassis. Null when no outfit is being played.
     /// </summary>
@@ -329,7 +352,7 @@ internal static class UnitBay
         if (company == null)
             return null;
 
-        var unit = company.SelectedUnit;
+        var unit = ActiveUnit;
         var manager = Manager();
         var data = manager == null ? null : manager._playerLoadoutData;
         var fitting = unit != null && data != null && data.SelectedVehicleItem != null && data.SelectedVehicleItem.UnlockGuid == unit.Chassis
@@ -338,10 +361,10 @@ internal static class UnitBay
         return item => unit != null && fitting != null ? company.Available(unit.Id, fitting, item) : company.Stock.Count(item);
     }
 
-    /// <summary>The pending refit of the selected unit: the change from its loadout to the active one, or null if not on its chassis.</summary>
+    /// <summary>The pending refit of the active unit: the change from its loadout to the active one, or null if not on its chassis.</summary>
     public static LoadoutChange? Pending()
     {
-        var unit = ActiveOutfit.Company?.SelectedUnit;
+        var unit = ActiveUnit;
         var manager = Manager();
         var data = manager == null ? null : manager._playerLoadoutData;
         if (unit == null || data == null || data.SelectedVehicleItem == null || data.SelectedVehicleItem.UnlockGuid != unit.Chassis)
@@ -401,7 +424,7 @@ internal static class UnitBay
 
         var name = GameContent.Names();
         var read = UnitLoadouts.Read(loadout);
-        var unit = ActiveOutfit.Company?.SelectedUnit;
+        var unit = ActiveUnit;
         return $"{loadout.SelectedVehicleItem.ItemName} ({(unit == null ? "no unit" : $"unit {unit}")}); " +
                $"weapons [{string.Join(", ", read.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}"))}]; " +
                $"modules [{string.Join(", ", read.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"))}]; " +

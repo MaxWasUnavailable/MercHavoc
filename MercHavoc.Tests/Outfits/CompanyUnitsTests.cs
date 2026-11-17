@@ -37,7 +37,6 @@ public class CompanyUnitsTests
             first => first.Should().BeEquivalentTo(new { Id = 1, Name = "Creaker", Chassis = Mech }),
             second => second.Should().BeEquivalentTo(new { Id = 2, Name = "Rattler", Chassis = Mech }));
         company.Units[0].Loadout.Weapons.Should().Equal(new WeaponFit(0, Gun));
-        company.SelectedUnit.Should().BeSameAs(company.Units[0]);
         company.Stock.Count(Gun).Should().Be(1);
         company.Stock.Count(Rocket).Should().Be(1);
     }
@@ -178,11 +177,11 @@ public class CompanyUnitsTests
     public void AddUnit_NeverReusesAnId()
     {
         var found = Company.Found(Scenario);
-        var company = new Company(found.ScenarioId, found.Date, found.Units, 1, 7, found.Stock, found.Ledger, found.Timeline, null, new Stock([]), null);
+        var company = new Company(found.ScenarioId, found.Date, found.Units, 7, found.Stock, found.Ledger, found.Timeline, null, new Stock([]), null);
 
         company.AddUnit("Spare", Mech).Id.Should().Be(7);
         company.NextUnitId.Should().Be(8);
-        company.Invoking(_ => new Company("broke", CalendarDate.First, found.Units, 1, 2, found.Stock, found.Ledger, found.Timeline, null, new Stock([]), null))
+        company.Invoking(_ => new Company("broke", CalendarDate.First, found.Units, 2, found.Stock, found.Ledger, found.Timeline, null, new Stock([]), null))
             .Should().Throw<ArgumentException>();
     }
 
@@ -222,17 +221,6 @@ public class CompanyUnitsTests
         company.StateOf(company.Unit(1)).DaysLeft(job.Completes).Should().Be(0);
         company.StateOf(company.Unit(2)).DaysLeft(company.Date).Should().BeNull();
         new UnitState(UnitReadiness.Wreck, null).DaysLeft(company.Date).Should().BeNull();
-    }
-
-    [Test]
-    public void SelectUnit_ChangesTheSelectedUnit()
-    {
-        var company = Company.Found(Scenario);
-
-        company.SelectUnit(2);
-
-        company.SelectedUnit!.Name.Should().Be("Rattler");
-        company.Invoking(c => c.SelectUnit(9)).Should().Throw<ArgumentException>();
     }
 
     [Test]

@@ -28,23 +28,26 @@ public enum SquadReadFailure
 /// <param name="Detail">What went wrong, for the log; empty on success.</param>
 public sealed record SquadRead(Squad? Squad, SquadReadFailure Failure, string Detail);
 
-/// <summary>An outfit's <see cref="Squad" /> as stored in <see cref="FileName" /> in the slot's folder.</summary>
+/// <summary>The squad an outfit last deployed (<see cref="Squad" />), as stored in <see cref="FileName" /> in the slot's folder.</summary>
 public sealed class SquadDocument
 {
     /// <summary>The document's file name in a slot.</summary>
     public const string FileName = "Squad.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-    /// <summary>The ids of the units chosen as squadmates, in the order they joined.</summary>
+    /// <summary>The id of the main unit, or null.</summary>
+    public int? Main { get; set; }
+
+    /// <summary>The ids of the squadmates, in slot order.</summary>
     public List<int> Squadmates { get; set; } = [];
 
     /// <summary>The document that stores <paramref name="squad" />.</summary>
-    public static SquadDocument From(Squad squad) => new() { Squadmates = squad.Squadmates.ToList() };
+    public static SquadDocument From(Squad squad) => new() { Main = squad.Main, Squadmates = squad.Squadmates.ToList() };
 
     /// <summary>Reads a squad from the JSON of a squad document; null JSON means missing.</summary>
     public static SquadRead Read(string? json)
@@ -62,7 +65,8 @@ public sealed class SquadDocument
                 return new SquadRead(null, SquadReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
 
-            return new SquadRead(new Squad(document.ToObject<SquadDocument>()!.Squadmates), SquadReadFailure.None, "");
+            var stored = document.ToObject<SquadDocument>()!;
+            return new SquadRead(new Squad(stored.Main, stored.Squadmates), SquadReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)
         {

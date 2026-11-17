@@ -9,18 +9,16 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
-///     The squad of the outfit being played, kept in the slot's <see cref="SquadDocument.FileName" /> and saved on every
-///     change. Units that left the roster (sold or lost) leave the squad when it is next read. A squad document that
-///     can't be read leaves the outfit without squadmates and is never overwritten.
+///     The squad the outfit being played last deployed, kept in the slot's <see cref="SquadDocument.FileName" /> for the
+///     next squad selection to start from. Units that left the roster (sold or lost) are left out when it is read. A squad
+///     document that can't be read counts as no squad and is replaced on the next deployment.
 /// </summary>
-/// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class OutfitSquad
 {
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
-    private static Squad _squad = new();
-    private static Company? _squadCompany;
-    private static string? _unreadable;
+    private static Squad _last = Squad.Empty;
+    private static Company? _lastCompany;
 
     internal static void Initialize(ILogger logger, SlotStore store)
     {
@@ -29,84 +27,52 @@ internal static class OutfitSquad
         DebugState.Register("outfit-squad", Describe);
     }
 
-    /// <summary>The outfit's squad, read from its slot once per session, without units that left the roster.</summary>
-    public static Squad Squad
+    /// <summary>The squad last deployed, read from the slot once per session, without units that left the roster; empty without an outfit.</summary>
+    public static Squad Last
     {
         get
         {
-            var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-            if (_squadCompany != company)
+            var company = ActiveOutfit.Company;
+            if (company == null)
+                return Squad.Empty;
+            if (_lastCompany != company)
                 Load(company);
-            if (_unreadable == null && _squad.Prune(company) is { Count: > 0 } gone)
-            {
-                _logger.Info($"Left the roster and the squad: {string.Join(", ", gone.Select(id => $"#{id}"))}");
-                Save();
-            }
-
-            return _squad;
+            return _last.OnRoster(company);
         }
     }
 
-    /// <summary>Adds the unit <paramref name="unitId" /> to the squad as a squadmate.</summary>
-    public static void Add(int unitId)
+    /// <summary>Keeps <paramref name="squad" /> as the squad last deployed and saves it.</summary>
+    /// <exception cref="InvalidOperationException">No outfit is being played.</exception>
+    public static void Record(Squad squad)
     {
-        var squad = WritableSquad();
-        if (squad.Add(ActiveOutfit.Company!, unitId) is var refusal and not SquadmateRefusal.None)
-            throw new InvalidOperationException($"Unit #{unitId} can't join the squad: {Describe(refusal)}.");
-        Save();
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        _last = squad;
+        _lastCompany = company;
+        _store.WriteDocument(ActiveOutfit.SlotId!, SquadDocument.FileName, SquadDocument.From(squad));
     }
 
-    /// <summary>Takes the unit <paramref name="unitId" /> out of the squad, e.g. when it was lost; false if it wasn't in it.</summary>
-    public static bool Remove(int unitId)
+    /// <summary>Why a unit can't deploy, for the player.</summary>
+    public static string Describe(DeployRefusal refusal) => refusal switch
     {
-        var removed = WritableSquad().Remove(unitId);
-        if (removed)
-            Save();
-        return removed;
-    }
-
-    /// <summary>Why a unit can't join or deploy with the squad, for the player.</summary>
-    public static string Describe(SquadmateRefusal refusal) => refusal switch
-    {
-        SquadmateRefusal.NoSuchUnit => "the outfit has no such unit",
-        SquadmateRefusal.SelectedUnit => "it is the main unit",
-        SquadmateRefusal.InWork => "it is in work",
-        SquadmateRefusal.Wrecked => "it is a wreck waiting for repair",
-        SquadmateRefusal.AlreadyInSquad => "it is already in the squad",
-        SquadmateRefusal.SquadFull => $"the squad has {Squad.MaxSquadmates} squadmates",
+        DeployRefusal.NoSuchUnit => "the outfit has no such unit",
+        DeployRefusal.InWork => "it is in work",
+        DeployRefusal.Wrecked => "it is a wreck waiting for repair",
         _ => refusal.ToString()
     };
-
-    private static Squad WritableSquad()
-    {
-        var squad = Squad;
-        if (_unreadable != null)
-            throw new InvalidOperationException(_unreadable);
-        return squad;
-    }
 
     private static void Load(Company company)
     {
         var read = SquadDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, SquadDocument.FileName));
-        _squadCompany = company;
-        _unreadable = null;
-        _squad = read.Squad ?? new Squad();
-        if (read.Failure is SquadReadFailure.None or SquadReadFailure.Missing)
-            return;
-
-        _logger.Error($"{SquadDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}; no squadmates deploy");
-        _unreadable = read.Failure == SquadReadFailure.UnsupportedVersion
-            ? "The outfit's squad was saved by another version of MercHavoc."
-            : "The outfit's squad record is damaged; see the log.";
+        _lastCompany = company;
+        _last = read.Squad ?? Squad.Empty;
+        if (read.Failure is not (SquadReadFailure.None or SquadReadFailure.Missing))
+            _logger.Warn($"{SquadDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}; the squad selection starts empty");
     }
-
-    private static void Save() => _store.WriteDocument(ActiveOutfit.SlotId!, SquadDocument.FileName, SquadDocument.From(_squad));
 
     private static string Describe()
     {
-        if (ActiveOutfit.Company == null)
-            return "none";
-        var squadmates = $"[{string.Join(", ", Squad.Squadmates.Select(id => $"#{id}"))}]";
-        return _unreadable == null ? squadmates : $"{squadmates} (unreadable: {_unreadable})";
+        var last = Last;
+        return ActiveOutfit.Company == null ? "none"
+            : $"main {(last.Main is { } main ? $"#{main}" : "none")}, squadmates [{string.Join(", ", last.Squadmates.Select(id => $"#{id}"))}]";
     }
 }

@@ -72,9 +72,8 @@ internal static class OutfitDebrief
     }
 
     /// <summary>
-    ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" />, logs it, takes the lost
-    ///     squadmates out of the squad and swaps the selected unit into the active loadout. Does nothing without debrief
-    ///     rules.
+    ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" />, logs it and swaps the active
+    ///     unit, or another if it was lost, into the active loadout. Does nothing without debrief rules.
     /// </summary>
     public static void Resolve(Company company, ContractRecord record, MissionOutcome outcome)
     {
@@ -86,35 +85,23 @@ internal static class OutfitDebrief
 
         var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()),
             GameContent.Names());
-        foreach (var fate in debrief.Units.Where(f => f.Fate == UnitFateKind.Lost))
-        {
-            try
-            {
-                OutfitSquad.Remove(fate.UnitId);
-            }
-            catch (InvalidOperationException e)
-            {
-                _logger.Warn($"Lost unit #{fate.UnitId} stays in the squad record until it is next read: {e.Message}");
-            }
-        }
         _logger.Info($"Debrief of contract '{record.Name}': {Describe(debrief)}");
-        // Losses can change the selected unit or its loadout, which the active loadout must not keep as a pending refit.
-        UnitBay.SwapInSelected();
+        // Losses can take the active unit or change its loadout, which the active loadout must not keep as a pending refit.
+        UnitBay.SwapInActive();
     }
 
     /// <summary>
     ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool), closes the debrief and saves the company.
-    ///     A unit assembled into an outfit without units is swapped in. Without debrief rules, it still closes with picks
+    ///     A unit assembled into an outfit without an active unit is swapped in. Without debrief rules, it still closes with picks
     ///     that aren't chassis pieces.
     /// </summary>
     public static Debrief Close(IReadOnlyCollection<int> picks)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-        var selected = company.SelectedUnit;
         var debrief = Debriefing.Close(company, picks, Rules?.Salvage, GameContent.Names());
         _logger.Info($"Closed the debrief of contract '{debrief.ContractName}': {Describe(debrief)}");
         ActiveOutfit.Save();
-        UnitBay.FollowSelection(selected);
+        UnitBay.FollowRoster();
         return debrief;
     }
 

@@ -76,10 +76,10 @@ internal static class UnitHull
         }
     }
 
-    /// <summary>Applies the selected unit's condition to the player's vehicle the game has just set up, and tracks its hull.</summary>
+    /// <summary>Applies the active unit's condition to the player's vehicle the game has just set up, and tracks its hull.</summary>
     internal static void OnPlayerHealthSetUp(HealthHandler? health, PlayerLoadoutData? loadout)
     {
-        var unit = ActiveOutfit.Company?.SelectedUnit;
+        var unit = UnitBay.ActiveUnit;
         if (!IsAvailable || health == null || unit == null || loadout == null || loadout.SelectedVehicleItem == null)
             return;
         if (loadout.SelectedVehicleItem.UnlockGuid != unit.Chassis)

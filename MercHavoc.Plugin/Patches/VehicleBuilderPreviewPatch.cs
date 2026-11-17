@@ -6,7 +6,7 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Shows the selected unit's title beside the chassis name in the vehicle builder, after the game sets the name each frame.</summary>
+/// <summary>Shows the active unit's title beside the chassis name in the vehicle builder, after the game sets the name each frame.</summary>
 [HarmonyPatch(typeof(VehicleBuilderPreview), nameof(VehicleBuilderPreview.UpdateVehiclePreview))]
 [Feature(UnitBay.FeatureName)]
 internal static class VehicleBuilderPreviewPatch
@@ -27,7 +27,7 @@ internal static class VehicleBuilderPreviewPatch
         {
             // Runs every frame: one failure is logged and turns the title off for the session.
             _failed = true;
-            MercHavocPlugin.Log.Error("Failed to show the selected unit in the vehicle builder; it isn't shown for this session", e);
+            MercHavocPlugin.Log.Error("Failed to show the active unit in the vehicle builder; it isn't shown for this session", e);
         }
     }
 }

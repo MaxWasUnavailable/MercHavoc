@@ -70,7 +70,7 @@ internal static class UnitSections
         try
         {
             var company = ActiveOutfit.Company;
-            var unit = company?.SelectedUnit;
+            var unit = UnitBay.ActiveUnit;
             var loadout = _loadout;
             if (company == null || unit == null || loadout == null || loadout.SelectedVehicleItem == null)
                 return;

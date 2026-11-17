@@ -19,19 +19,20 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default starting scenario), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
-        "lists, selects or adds its units, lists or adds to its stock, shows the selected unit's pending refit, " +
-        "lists, adds or removes the squadmates its squad fields beside the selected unit, " +
+        "lists or adds its units, lists or adds to its stock, shows the active unit's pending refit, " +
+        "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
+        "confirms or cancels the squad selection opened by accepting a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
         "lists the installed modded chassis with their derived tier, roles, threat, price and stock build, " +
         "returns to the title screen, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
-        "the contract board, accepts a contract (loading its mission), reports standing and settled contracts, completes or " +
+        "the contract board, accepts a contract (opening its squad selection), reports standing and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
         "the game mode adds, and describes the game's missions for authoring templates.";
 
@@ -78,6 +79,8 @@ internal sealed class MercCommand : ICommand
                     return UnitBayReport.Refit();
                 case "squad":
                     return SquadCommand.Execute(args);
+                case "deploy":
+                    return DeployCommand.Execute(args);
                 case "debrief":
                     return DebriefCommand.Debrief(args);
                 case "repair":

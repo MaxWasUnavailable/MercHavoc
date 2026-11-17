@@ -5,12 +5,14 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native.Deployment;
 
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The <c>merc contract</c> actions: list the board, accept a contract (loading its mission), report standing and
-///     settled contracts, and testing aids for a running contract's mission and for authoring templates.
+///     The <c>merc contract</c> actions: list the board, accept a contract (opening its squad selection, see
+///     <see cref="DeployCommand" />), report standing and settled contracts, and testing aids for a running contract's
+///     mission and for authoring templates.
 /// </summary>
 internal static class ContractCommand
 {
@@ -40,8 +42,9 @@ internal static class ContractCommand
             case "accept":
                 if (args.Count < 2 || !int.TryParse(args[1], out var index))
                     throw new CommandException("Usage: merc contract accept <n>");
-                var accepted = OutfitContracts.Accept(index);
-                return $"Accepted contract '{accepted.Name}'; loading {accepted.Map}";
+                var selection = SquadSelection.Begin(index, true);
+                return $"Choosing the squad for contract '{selection.Contract.Name}'" +
+                       (SquadSelectionScreen.Current == null ? " without a screen; use 'merc deploy'" : "") + $"\n{DeployCommand.Report(selection)}";
             case "report":
                 return Report();
             case "complete":

@@ -7,7 +7,7 @@ using UI.VehicleBuilder;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Shows the selected unit's locked weapon mounts as locked and keeps them from being picked.</summary>
+/// <summary>Shows the active unit's locked weapon mounts as locked and keeps them from being picked.</summary>
 [HarmonyPatch(typeof(EquipmentSlotCardHandler))]
 [Feature(UnitBay.FeatureName)]
 internal static class EquipmentSlotCardHandlerPatch

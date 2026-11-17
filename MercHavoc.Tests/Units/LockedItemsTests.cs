@@ -106,7 +106,6 @@ public class LockedItemsTests
     public void SellUnit_SellsTheLockedItemsWithTheUnit()
     {
         var company = Company.Found(Scenario);
-        company.SelectUnit(2);
 
         var entry = Market.SellUnit(company, 1);
 

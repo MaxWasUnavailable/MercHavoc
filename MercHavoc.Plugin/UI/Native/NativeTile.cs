@@ -39,6 +39,8 @@ internal sealed class NativeTile
     private const float SelectedAlpha = 0.3f;
     private const float WorkIconSize = 18f;
     private const float WorkSize = 14f;
+    private const float FrameWidth = 4f;
+    private const float DimmedAlpha = 0.45f;
     private static readonly Color WorkBacking = new(0f, 0f, 0f, 0.6f);
 
     private readonly Image? _selection;
@@ -85,7 +87,49 @@ internal sealed class NativeTile
     ///     Shows <paramref name="icon" /> and <paramref name="text" /> over the lower right of the preview, above the
     ///     caption: the work indicator of a unit in work.
     /// </summary>
-    public NativeTile Work(Sprite icon, string text)
+    public NativeTile Work(Sprite icon, string text) => Note(icon, text);
+
+    /// <summary>Shows <paramref name="text" /> over the lower right of the preview, above the caption, in the work indicator's place.</summary>
+    public NativeTile Note(string text) => Note(null, text);
+
+    /// <summary>A frame in <see cref="NativeWidgets.SelectedColor" /> around the card: a plain image behind it, larger than it.</summary>
+    public NativeTile Frame()
+    {
+        // The card is the tile's child that holds its button; the tile's own rect is larger.
+        var root = GameObject.transform;
+        var card = Button.transform;
+        while (card.parent != root && card.parent != null)
+            card = card.parent;
+        var cardRect = (RectTransform)card;
+        var frame = (RectTransform)new GameObject("MercHavoc.ShownFrame", typeof(RectTransform), typeof(Image)).transform;
+        frame.SetParent(root, false);
+        frame.SetAsFirstSibling();
+        frame.anchorMin = cardRect.anchorMin;
+        frame.anchorMax = cardRect.anchorMax;
+        frame.pivot = cardRect.pivot;
+        frame.offsetMin = cardRect.offsetMin - new Vector2(FrameWidth, FrameWidth);
+        frame.offsetMax = cardRect.offsetMax + new Vector2(FrameWidth, FrameWidth);
+        var image = frame.GetComponent<Image>();
+        image.color = NativeWidgets.SelectedColor;
+        image.raycastTarget = false;
+        return this;
+    }
+
+    /// <summary>
+    ///     Fades the card and makes its button ignore presses, for an entry that can't be chosen; the card still receives
+    ///     the pointer, so hovering it works.
+    /// </summary>
+    public NativeTile Dimmed()
+    {
+        Button.interactable = false;
+        var group = _face.gameObject.GetComponent<CanvasGroup>();
+        if (group == null)
+            group = _face.gameObject.AddComponent<CanvasGroup>();
+        group.alpha = DimmedAlpha;
+        return this;
+    }
+
+    private NativeTile Note(Sprite? icon, string text)
     {
         var row = (RectTransform)new GameObject("MercHavoc.Work", typeof(RectTransform)).transform;
         row.SetParent(_face, false);
@@ -104,14 +148,17 @@ internal sealed class NativeTile
         var fitter = row.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        var image = new GameObject("MercHavoc.WorkIcon", typeof(RectTransform)).AddComponent<Image>();
-        image.transform.SetParent(row, false);
-        image.sprite = icon;
-        image.color = NativeWidgets.SelectedColor;
-        image.preserveAspect = true;
-        image.raycastTarget = false;
-        var size = NativeWidgets.Layout(image);
-        size.preferredWidth = size.preferredHeight = WorkIconSize;
+        if (icon != null)
+        {
+            var image = new GameObject("MercHavoc.WorkIcon", typeof(RectTransform)).AddComponent<Image>();
+            image.transform.SetParent(row, false);
+            image.sprite = icon;
+            image.color = NativeWidgets.SelectedColor;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            var size = NativeWidgets.Layout(image);
+            size.preferredWidth = size.preferredHeight = WorkIconSize;
+        }
 
         var label = NativeWidgets.Text(_templates, row, text, WorkSize, TextAlignmentOptions.MidlineRight);
         label.textWrappingMode = TextWrappingModes.NoWrap;

@@ -7,7 +7,7 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Swaps the outfit's selected unit into the active loadout in place of the game's default vehicle.</summary>
+/// <summary>Swaps the outfit's active unit into the active loadout in place of the game's default vehicle (<see cref="UnitBay.SwapInActive(PlayerLoadoutManager)" />).</summary>
 [HarmonyPatch(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager.Start))]
 [Feature(UnitBay.FeatureName)]
 internal static class PlayerLoadoutManagerPatch
@@ -20,11 +20,11 @@ internal static class PlayerLoadoutManagerPatch
 
         try
         {
-            UnitBay.SwapInSelected(__instance);
+            UnitBay.SwapInActive(__instance);
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to swap in the outfit's selected unit; the vehicle builder keeps the default vehicle", e);
+            MercHavocPlugin.Log.Error("Failed to swap in the outfit's active unit; the vehicle builder keeps the default vehicle", e);
         }
     }
 }

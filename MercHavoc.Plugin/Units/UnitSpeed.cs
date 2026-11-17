@@ -67,7 +67,7 @@ internal static class UnitSpeed
 
         try
         {
-            var unit = ActiveOutfit.Company?.SelectedUnit;
+            var unit = UnitBay.ActiveUnit;
             var loadout = _loadout;
             _player = null;
             if (unit == null || loadout == null || loadout.SelectedVehicleItem == null || loadout.SelectedVehicleItem.UnlockGuid != unit.Chassis)

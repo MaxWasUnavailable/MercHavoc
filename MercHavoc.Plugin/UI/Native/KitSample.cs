@@ -38,7 +38,7 @@ internal static class KitSample
         NativeWidgets.Header(right, "Tiles");
         var grid = NativeWidgets.TileGrid(right);
         var items = GameItems.Load();
-        var selected = context.Company.SelectedUnit;
+        var selected = context.Company.Units.FirstOrDefault();
         foreach (var unit in context.Company.Units.Take(MaxTiles))
             NativeWidgets.Tile(grid, items.Find(unit.Chassis), $"#{unit.Id} {unit.Name}", () => { })
                 .Selected(unit == selected)

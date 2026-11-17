@@ -261,7 +261,7 @@ internal static class SessionFlow
             SaveSession();
     }
 
-    // Commits the selected unit's fit and saves the session's documents and the company into the slot. Nothing is saved
+    // Commits the active unit's fit and saves the session's documents and the company into the slot. Nothing is saved
     // without an active slot, as there is no save root; a failure is logged, never thrown.
     private static void SaveSession()
     {

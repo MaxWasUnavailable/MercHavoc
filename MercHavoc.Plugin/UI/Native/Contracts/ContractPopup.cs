@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.UI.Native.Deployment;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,8 +17,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     holds a row per contract on the region's missions instead of the game's mission buttons, copied from the list's
 ///     own mission button. Hovering a row shows its contract in the game's mission information panel
 ///     (<see cref="ContractDetails" />), clicking it selects it, and leaving it shows the selected one again. An "Accept"
-///     button next to Close accepts the selected contract (<see cref="OutfitContracts.Accept" />, which launches its
-///     mission at once); a refusal shows in red under the buttons.
+///     button next to Close opens the squad selection for the selected contract (<see cref="SquadSelection.Begin" />),
+///     whose Deploy accepts it and launches its mission; a refusal shows in red under the buttons.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
 [RequiresMember(typeof(MissionSelector), nameof(MissionSelector._targetImage))]
@@ -119,10 +120,7 @@ internal static class ContractPopup
             ContractDetails.Hide(_details);
     }
 
-    /// <summary>
-    ///     Accepts the selected contract, which loads its mission, or shows why it can't. A notice the launch gives stays
-    ///     unless the accept itself is refused.
-    /// </summary>
+    /// <summary>Opens the squad selection for the selected contract, or shows why it can't.</summary>
     public static void Accept()
     {
         Refuse(null);
@@ -132,7 +130,7 @@ internal static class ContractPopup
             var index = IndexOf(board, SelectedId);
             if (index < 0)
                 throw new InvalidOperationException("Pick a contract first.");
-            OutfitContracts.Accept(index);
+            SquadSelection.Begin(index);
         }, ContractBoardMap.Logger);
         if (refusal != null)
             Refuse(refusal);

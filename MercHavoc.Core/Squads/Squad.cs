@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
-using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Squads;
 
-/// <summary>Why a unit can't join the squad as a squadmate.</summary>
-public enum SquadmateRefusal
+/// <summary>Why a unit can't deploy.</summary>
+public enum DeployRefusal
 {
     /// <summary>It can.</summary>
     None,
@@ -14,84 +13,56 @@ public enum SquadmateRefusal
     /// <summary>The outfit has no such unit.</summary>
     NoSuchUnit,
 
-    /// <summary>It is the selected unit, which deploys as the main unit.</summary>
-    SelectedUnit,
-
     /// <summary>It is in work on the timeline.</summary>
     InWork,
 
     /// <summary>It is a wreck waiting for repair.</summary>
-    Wrecked,
-
-    /// <summary>It is already in the squad.</summary>
-    AlreadyInSquad,
-
-    /// <summary>The squad has <see cref="Squad.MaxSquadmates" /> squadmates.</summary>
-    SquadFull
+    Wrecked
 }
 
 /// <summary>
-///     The units an outfit fields as squadmates beside its selected unit, in the order they joined. A squadmate deploys
-///     only while it can (<see cref="Refusal" />): it is still on the roster, it isn't the selected unit, it isn't in
-///     work and it isn't a wreck.
+///     A squad of the outfit's units: the main unit the player controls and the squadmates beside it, in slot order. The
+///     outfit keeps the last one it deployed, which the next squad selection starts from.
 /// </summary>
 public sealed class Squad
 {
-    /// <summary>The most squadmates a squad fields beside the selected unit.</summary>
-    public const int MaxSquadmates = 3;
-
-    private readonly List<int> _squadmates;
-
-    /// <summary>An empty squad.</summary>
-    public Squad() : this([])
+    /// <summary>A squad of <paramref name="main" /> (null for none) and <paramref name="squadmates" />, each unit once.</summary>
+    public Squad(int? main, IEnumerable<int> squadmates)
     {
+        Main = main;
+        Squadmates = squadmates.Distinct().Where(id => id != main).ToList();
     }
 
-    /// <summary>A squad with the units <paramref name="squadmates" /> as stored, in order.</summary>
-    public Squad(IEnumerable<int> squadmates) => _squadmates = squadmates.Distinct().ToList();
+    /// <summary>A squad without units.</summary>
+    public static Squad Empty { get; } = new(null, []);
 
-    /// <summary>The ids of the units chosen as squadmates, in the order they joined.</summary>
-    public IReadOnlyList<int> Squadmates => _squadmates;
+    /// <summary>The id of the unit the player controls, or null.</summary>
+    public int? Main { get; }
 
-    /// <summary>Why the unit <paramref name="unitId" /> can't deploy as a squadmate now, or <see cref="SquadmateRefusal.None" />.</summary>
-    public static SquadmateRefusal Refusal(Company company, int unitId)
+    /// <summary>The ids of the squadmates, in slot order.</summary>
+    public IReadOnlyList<int> Squadmates { get; }
+
+    /// <summary>The ids of every unit in the squad, the main unit first.</summary>
+    public IEnumerable<int> Units => Main is { } main ? Squadmates.Prepend(main) : Squadmates;
+
+    /// <summary>Why the unit <paramref name="unitId" /> can't deploy now, or <see cref="DeployRefusal.None" />.</summary>
+    public static DeployRefusal Refusal(Company company, int unitId)
     {
         var unit = company.Units.FirstOrDefault(u => u.Id == unitId);
         if (unit == null)
-            return SquadmateRefusal.NoSuchUnit;
-        if (unit == company.SelectedUnit)
-            return SquadmateRefusal.SelectedUnit;
+            return DeployRefusal.NoSuchUnit;
         return company.StateOf(unit).Readiness switch
         {
-            UnitReadiness.InWork => SquadmateRefusal.InWork,
-            UnitReadiness.Wreck => SquadmateRefusal.Wrecked,
-            _ => SquadmateRefusal.None
+            UnitReadiness.InWork => DeployRefusal.InWork,
+            UnitReadiness.Wreck => DeployRefusal.Wrecked,
+            _ => DeployRefusal.None
         };
     }
 
-    /// <summary>Adds the unit <paramref name="unitId" /> as a squadmate if it can deploy and the squad has room; returns why not otherwise.</summary>
-    public SquadmateRefusal Add(Company company, int unitId)
+    /// <summary>This squad without the units that are no longer on <paramref name="company" />'s roster (sold or lost).</summary>
+    public Squad OnRoster(Company company)
     {
-        var refusal = _squadmates.Contains(unitId) ? SquadmateRefusal.AlreadyInSquad
-            : _squadmates.Count >= MaxSquadmates ? SquadmateRefusal.SquadFull
-            : Refusal(company, unitId);
-        if (refusal == SquadmateRefusal.None)
-            _squadmates.Add(unitId);
-        return refusal;
+        bool OnRoster(int id) => company.Units.Any(u => u.Id == id);
+        return new Squad(Main is { } main && OnRoster(main) ? main : null, Squadmates.Where(OnRoster));
     }
-
-    /// <summary>Takes the unit <paramref name="unitId" /> out of the squad; false if it wasn't in it.</summary>
-    public bool Remove(int unitId) => _squadmates.Remove(unitId);
-
-    /// <summary>Takes the units that are no longer on the roster (sold or lost) out of the squad; returns their ids.</summary>
-    public IReadOnlyList<int> Prune(Company company)
-    {
-        var gone = _squadmates.Where(id => Refusal(company, id) == SquadmateRefusal.NoSuchUnit).ToList();
-        _squadmates.RemoveAll(gone.Contains);
-        return gone;
-    }
-
-    /// <summary>The squadmates that deploy now, in squad order, at most <paramref name="maxSquadmates" /> of them (a contract's cap).</summary>
-    public IReadOnlyList<UnitInstance> Deployable(Company company, int maxSquadmates = MaxSquadmates) =>
-        _squadmates.Where(id => Refusal(company, id) == SquadmateRefusal.None).Take(maxSquadmates).Select(company.Unit).ToList();
 }

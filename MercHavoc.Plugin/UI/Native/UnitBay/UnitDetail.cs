@@ -2,13 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
-using MercHavoc.Core.Squads;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Scenarios;
-using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
 using Bay = MercHavoc.Plugin.Units.UnitBay;
@@ -16,30 +14,20 @@ using Bay = MercHavoc.Plugin.Units.UnitBay;
 namespace MercHavoc.Plugin.UI.Native.UnitBay;
 
 /// <summary>
-///     The unit bay's detail column for a unit: "Select" and "Open vehicle builder" (with why nothing can be fitted on a
-///     unit in work), a warning for a destroyed weapon section or low condition, the chassis picture tinted by section
-///     damage with each section's condition (<see cref="SectionPicture" />), the unit's chassis, variant, condition, state and squad
-///     membership, its traits, its loadout, its repair quote per part with "Repair", the squad with "Add to squad" or
-///     "Remove from squad", and the chassis' stats.
+///     The unit bay's detail column for a unit: "Open vehicle builder" on it (with why nothing can be fitted on a unit in
+///     work), a warning for a destroyed weapon section or low condition, the chassis picture tinted by section damage with
+///     each section's condition (<see cref="SectionPicture" />), the unit's chassis, variant, condition and state, its
+///     traits, its loadout, its repair quote per part with "Repair", and the chassis' stats.
 /// </summary>
 internal static class UnitDetail
 {
-    private const float ButtonSpacing = 8f;
-
     public static void Build(PageContext context, Transform parent, UnitInstance unit, GameItems items)
     {
         var company = context.Company;
-        var selected = unit == company.SelectedUnit;
         var state = company.StateOf(unit);
-        var squad = SquadDeployment.IsAvailable ? OutfitSquad.Squad : null;
 
         NativeWidgets.Header(parent, NativeWidgets.UnitLabel(unit));
-        var actions = NativeWidgets.Row(parent, ButtonSpacing);
-        NativeWidgets.Button(actions, "Select", () => context.Run(() => Bay.Select(unit.Id)), !selected);
-        NativeWidgets.Button(actions, "Open vehicle builder", () => context.Run(() => OpenBuilder(company, unit)));
-        NativeWidgets.Label(parent, selected
-            ? "Selected: it deploys on the next contract, and the vehicle builder fits it."
-            : "Select makes it the unit that deploys on the next contract; opening the vehicle builder on it selects it too.", NativeWidgets.MutedColor);
+        NativeWidgets.Button(parent, "Open vehicle builder", () => context.Run(() => Bay.OpenBuilder(unit.Id)));
         if (state.Readiness == UnitReadiness.InWork)
             NativeWidgets.Label(parent, $"{MercText.State(state)}: the vehicle builder shows its loadout, but nothing can be fitted on it until then.",
                 NativeWidgets.MutedColor);
@@ -57,8 +45,6 @@ internal static class UnitDetail
             NativeWidgets.PropertyRow(parent, "Locked", string.Join(", ", unit.Changes.Locked.Items.Select(items.Name)));
         Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
-        if (squad != null)
-            NativeWidgets.PropertyRow(parent, "Squad", Membership(company, squad, unit));
 
         Traits(parent, unit.Changes.Traits);
         Loadout(parent, unit.Loadout, items);
@@ -73,52 +59,12 @@ internal static class UnitDetail
                 NativeWidgets.Button(parent, "Repair", () => context.Run(() => UnitRepairs.Repair(unit.Id)));
         }
 
-        if (squad != null)
-            BuildSquad(context, parent, squad, unit, selected);
-
         var chassis = items.Find(unit.Chassis);
         if (chassis != null)
         {
             NativeWidgets.SubHeader(parent, items.Name(unit.Chassis));
             NativeWidgets.ItemProperties(parent, chassis);
         }
-    }
-
-    // The selected unit is swapped in for the builder, which fits the selected unit.
-    private static void OpenBuilder(Company company, UnitInstance unit)
-    {
-        if (company.SelectedUnit != unit)
-            Bay.Select(unit.Id);
-        Bay.OpenBuilder();
-    }
-
-    private static void BuildSquad(PageContext context, Transform parent, Squad squad, UnitInstance unit, bool selected)
-    {
-        var company = context.Company;
-        NativeWidgets.SubHeader(parent, $"Squad ({squad.Squadmates.Count}/{Squad.MaxSquadmates})");
-        if (squad.Squadmates.Count == 0)
-            NativeWidgets.Label(parent, "No squadmates.");
-        foreach (var id in squad.Squadmates)
-            NativeWidgets.PropertyRow(parent, company.Units.FirstOrDefault(u => u.Id == id) is { } squadmate ? NativeWidgets.UnitLabel(squadmate) : $"#{id}",
-                Squad.Refusal(company, id) is var refusal and not SquadmateRefusal.None ? $"Stays behind: {OutfitSquad.Describe(refusal)}" : "Deploys");
-        NativeWidgets.Label(parent, "Squadmates deploy beside the selected unit, unless they are in work.", NativeWidgets.MutedColor);
-
-        if (squad.Squadmates.Contains(unit.Id))
-            NativeWidgets.Button(parent, "Remove from squad", () => context.Run(() => OutfitSquad.Remove(unit.Id)));
-        else if (!selected)
-            NativeWidgets.Button(parent, "Add to squad", () => context.Run(() => OutfitSquad.Add(unit.Id)),
-                squad.Squadmates.Count < Squad.MaxSquadmates && Squad.Refusal(company, unit.Id) == SquadmateRefusal.None);
-    }
-
-    private static string Membership(Company company, Squad squad, UnitInstance unit)
-    {
-        if (unit == company.SelectedUnit)
-            return "Selected unit";
-        if (!squad.Squadmates.Contains(unit.Id))
-            return "Not in squad";
-        return Squad.Refusal(company, unit.Id) is var refusal and not SquadmateRefusal.None
-            ? $"Squadmate, stays behind: {OutfitSquad.Describe(refusal)}"
-            : "Squadmate";
     }
 
     /// <summary>A "Traits" sub-header with each of <paramref name="traits" />: its name, its effects and its description; nothing without traits.</summary>
@@ -142,8 +88,8 @@ internal static class UnitDetail
         NativeWidgets.PropertyRow(parent, "Modules", Counted(loadout.Modules.Select(m => m.Item), items));
     }
 
-    // A destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired.
-    private static string? Warning(UnitInstance unit)
+    /// <summary>A destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired; null without.</summary>
+    public static string? Warning(UnitInstance unit)
     {
         var problems = new List<string>();
         var destroyed = unit.DestroyedSections.Select(SectionNames.Display).ToList();
@@ -154,8 +100,8 @@ internal static class UnitDetail
         return problems.Count == 0 ? null : $"Warning: {string.Join("; ", problems)}. Repair it before it deploys.";
     }
 
-    // A value shown in the game's negative colour when it is a problem.
-    private static void Row(Transform parent, string name, string value, bool problem)
+    /// <summary>A property row whose value is shown in the game's negative colour when it is a <paramref name="problem" />.</summary>
+    public static void Row(Transform parent, string name, string value, bool problem)
     {
         var row = NativeWidgets.PropertyRow(parent, name, value);
         if (problem)

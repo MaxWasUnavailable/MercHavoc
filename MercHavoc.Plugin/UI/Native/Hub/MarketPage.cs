@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     for the outfit's units and stock, a tile per entry with its price, condition or count, and beside them the
 ///     selected entry with its prices, its buy or sell button and the game's stats of the item. The chassis view lists
 ///     each chassis followed by its variants; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a
-///     variant a unit with the variant's loadout fitted; selling a unit returns its fitted items to stock. The selected unit and a unit in work can't be sold,
+///     variant a unit with the variant's loadout fitted; selling a unit returns its fitted items to stock. A unit in work can't be sold,
 ///     and a buy the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes.
 /// </summary>
 [Feature(OutfitMarket.FeatureName)]
@@ -205,9 +205,7 @@ internal sealed class MarketPage : IHubPage
         NativeWidgets.PropertyRow(column, "Condition", $"{unit.ConditionPercent}%");
         NativeWidgets.PropertyRow(column, "Fitted items", unit.Loadout.Items.Count().ToString());
         NativeWidgets.PropertyRow(column, "Sells for", price is { } p ? MercText.Scrip(p) : "not traded");
-        var reason = unit == company.SelectedUnit ? "The selected unit can't be sold."
-            : company.StateOf(unit) is { Readiness: UnitReadiness.InWork } state ? $"{MercText.State(state)}; it can't be sold."
-            : null;
+        var reason = company.StateOf(unit) is { Readiness: UnitReadiness.InWork } state ? $"{MercText.State(state)}; it can't be sold." : null;
         if (price is { } sellPrice)
             NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description), reason == null);
         if (reason != null)

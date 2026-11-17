@@ -9,7 +9,7 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Turns picking a chassis in the vehicle builder into selecting the outfit's unit of that chassis, on the unit's
-///     own vehicle data, and keeps module picks from taking the selected unit's locked items off.
+///     own vehicle data, and keeps module picks from taking the active unit's locked items off.
 /// </summary>
 [HarmonyPatch(typeof(LoadoutItemSelectionManager))]
 [Feature(UnitBay.FeatureName)]
@@ -37,7 +37,7 @@ internal static class LoadoutItemSelectionManagerPatch
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to switch the outfit's selected unit; the vehicle builder switches chassis as in vanilla", e);
+            MercHavocPlugin.Log.Error("Failed to switch the outfit's active unit; the vehicle builder switches chassis as in vanilla", e);
             return true;
         }
     }

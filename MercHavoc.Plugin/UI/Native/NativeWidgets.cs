@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Scenarios;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -233,6 +235,21 @@ internal static class NativeWidgets
     /// <summary>An item tile (see <see cref="NativeTile" />) for <paramref name="item" />, or an empty one for null.</summary>
     public static NativeTile Tile(Transform parent, ItemData? item, string caption, Action onClick) =>
         NativeTile.Create(Templates, parent, item, caption, onClick);
+
+    /// <summary>
+    ///     A unit's tile: its chassis picture tinted by its damage (<see cref="SectionPicture.OnTile" />), its
+    ///     <see cref="UnitLabel" /> as the caption, its condition in whole percent as the badge and, while it is in work,
+    ///     the Unit Bay's cogwheel with the days left.
+    /// </summary>
+    public static NativeTile UnitTile(Transform parent, Company company, UnitInstance unit, GameItems items, Action onClick)
+    {
+        var chassis = items.Find(unit.Chassis);
+        var tile = Tile(parent, chassis, UnitLabel(unit), onClick).Badge($"{unit.ConditionPercent}%");
+        SectionPicture.OnTile(tile, chassis, UnitDamage.Of(unit));
+        if (MenuTabs.BayIcon is { } workIcon && company.StateOf(unit).DaysLeft(company.Date) is { } days)
+            tile.Work(workIcon, MercText.Days(days));
+        return tile;
+    }
 
     /// <summary>The layout element of <paramref name="widget" />, added if it has none, to set its size in a container.</summary>
     public static LayoutElement Layout(Component widget) => Layout(widget.gameObject);

@@ -8,7 +8,7 @@ using MercHavoc.Plugin.UI;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The selected unit's title (<see cref="Formats.UnitTitle" />) after the chassis name over the vehicle builder's
+///     The active unit's title (<see cref="Formats.UnitTitle" />) after the chassis name over the vehicle builder's
 ///     stats, while the builder shows the unit's chassis.
 /// </summary>
 [Feature(UnitBay.FeatureName)]
@@ -40,10 +40,10 @@ internal static class BuilderTitle
             label.Show(null);
     }
 
-    // The selected unit's title while the builder shows its chassis; null otherwise.
+    // The active unit's title while the builder shows its chassis; null otherwise.
     private static string? Title(VehicleBuilderPreview preview)
     {
-        var unit = ActiveOutfit.Company?.SelectedUnit;
+        var unit = UnitBay.ActiveUnit;
         var data = preview._playerLoadoutData;
         var vehicle = data == null ? null : data.SelectedVehicleItem;
         if (unit == null || vehicle == null || vehicle.UnlockGuid != unit.Chassis)

@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using MercHavoc.Plugin.GameMode;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using ILogger = MercHavoc.Common.Logging.ILogger;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.UI.Native;
+
+/// <summary>
+///     A modal window over the main game menu's tabs: the last child of <see cref="MenuTabs.Canvas" />, a dimmed
+///     full-screen layer that takes every pointer press, and over it the Engineering tab's window with a refusal line (its
+///     height reserved, so a refusal doesn't move the page) and the page. While it is open the tabs take no input
+///     (<see cref="MenuTabs.Blocked" />, its own <see cref="CanvasGroup" /> ignores the parent groups) and it is in the
+///     block list of every <see cref="PanelNavigation" />, so Escape and Back neither close a panel under it nor open the
+///     escape menu; a screen that handles them itself subscribes to the game's input events. Like a tab root it builds
+///     its page at the end of a frame after an action (<see cref="Run" />, refusals on its own line) and keeps its scroll
+///     lists where they were. A page that throws is logged and replaced by its fallback. A subclass declares
+///     <c>PanelNavigation._blockList</c> as a requirement of its feature.
+/// </summary>
+internal abstract class ModalScreen : MonoBehaviour
+{
+    private const int Padding = 16;
+    private const float RefusalLineHeight = 26f;
+    private const int SortingOrder = 100;
+    private static readonly Color DimColor = new(0f, 0f, 0f, 0.75f);
+
+    private readonly ScrollPositions _scroll = new();
+    private readonly List<PanelNavigation> _navigation = [];
+    private RectTransform _frame = null!;
+    private RectTransform _pageRoot = null!;
+    private TMP_Text _notice = null!;
+    private string? _refusal;
+    private bool _dirty = true;
+    private bool _built;
+    private bool _scrollToTop;
+
+    /// <summary>The log the screen's failures go to.</summary>
+    protected ILogger Logger { get; private set; } = null!;
+
+    /// <summary>
+    ///     Opens a screen of type <typeparamref name="T" /> named <paramref name="name" /> over the tabs, its window spanning
+    ///     <paramref name="min" /> to <paramref name="max" /> of the screen, set up by <paramref name="setUp" /> before its
+    ///     first build.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The tabs aren't installed, or the screen couldn't be built; nothing is left open.</exception>
+    protected static T Open<T>(string name, Vector2 min, Vector2 max, ILogger logger, Action<T> setUp) where T : ModalScreen
+    {
+        var canvas = MenuTabs.Canvas ?? throw new InvalidOperationException("The merc-mode menu tabs are not installed.");
+        var host = new GameObject(name, typeof(RectTransform));
+        try
+        {
+            var dim = (RectTransform)host.transform;
+            dim.SetParent(canvas.transform, false);
+            dim.SetAsLastSibling();
+            Stretch(dim, Vector2.zero, Vector2.one);
+            var image = host.AddComponent<Image>();
+            image.color = DimColor;
+            image.raycastTarget = true;
+            host.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            // Drawn and hit-tested above the menu's panels, some of which sort above their canvas's last child.
+            var layer = host.AddComponent<Canvas>();
+            layer.overrideSorting = true;
+            layer.sortingLayerID = canvas.sortingLayerID;
+            layer.sortingOrder = canvas.sortingOrder + SortingOrder;
+            host.AddComponent<GraphicRaycaster>();
+
+            var window = (RectTransform)new GameObject($"{name}Window", typeof(RectTransform)).transform;
+            window.SetParent(dim, false);
+            Stretch(window, min, max);
+            var frame = NativeWidgets.Column(NativeWidgets.Backdrop(window), Padding / 2f);
+            frame.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(Padding, Padding, Padding, Padding);
+            var notice = NativeWidgets.Label(frame, "", NativeWidgets.RefusalColor);
+            NativeWidgets.Layout(notice).minHeight = RefusalLineHeight;
+            var page = (RectTransform)new GameObject("MercHavoc.Page", typeof(RectTransform)).transform;
+            page.SetParent(frame, false);
+            var layout = NativeWidgets.Layout(page);
+            layout.flexibleWidth = layout.flexibleHeight = 1f;
+
+            var screen = host.AddComponent<T>();
+            screen.Logger = logger;
+            screen._frame = frame;
+            screen._notice = notice;
+            screen._pageRoot = page;
+            setUp(screen);
+            foreach (var navigation in Object.FindObjectsByType<PanelNavigation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                navigation._blockList.Add(host);
+                screen._navigation.Add(navigation);
+            }
+
+            MenuTabs.Blocked = true;
+            var eventSystem = EventSystem.current;
+            if (eventSystem != null)
+                eventSystem.SetSelectedGameObject(null);
+            return screen;
+        }
+        catch
+        {
+            Destroy(host);
+            throw;
+        }
+    }
+
+    /// <summary>Builds the page into <paramref name="context" />'s root, which is empty.</summary>
+    protected abstract void Build(PageContext context);
+
+    /// <summary>Builds what replaces a page that threw into <paramref name="root" />.</summary>
+    protected abstract void BuildFallback(RectTransform root);
+
+    /// <summary>Called once the screen has closed, before it is destroyed.</summary>
+    protected virtual void OnClosed()
+    {
+    }
+
+    /// <summary>Runs a page action, then rebuilds the page; a refusal shows on the refusal line until the next action.</summary>
+    protected void Run(Action action)
+    {
+        _refusal = MenuAction.Run(action, Logger);
+        _dirty = true;
+    }
+
+    /// <summary>Shows <paramref name="refusal" /> on the refusal line until the next action, and rebuilds the page.</summary>
+    protected void Refuse(string refusal)
+    {
+        _refusal = refusal;
+        _dirty = true;
+    }
+
+    /// <summary>Rebuilds the page at the end of the frame.</summary>
+    protected void Rebuild() => _dirty = true;
+
+    /// <summary>Closes the screen, unblocks the tabs and rebuilds the tab shown.</summary>
+    protected void Close()
+    {
+        foreach (var navigation in _navigation)
+            if (navigation != null)
+                navigation._blockList.Remove(gameObject);
+        _navigation.Clear();
+        MenuTabs.Blocked = false;
+        MenuTabs.Refresh();
+        try
+        {
+            OnClosed();
+        }
+        finally
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    protected virtual void LateUpdate()
+    {
+        if (!_dirty)
+            return;
+        _dirty = false;
+        try
+        {
+            BuildPage();
+        }
+        catch (Exception e)
+        {
+            // Not even the fallback could be built: the menu is left usable rather than blocked with no way out.
+            Logger.Error($"{name} failed to build; it closes", e);
+            Close();
+        }
+    }
+
+    private void BuildPage()
+    {
+        var entered = !_built;
+        if (!entered && !_scrollToTop)
+            _scroll.Save(_pageRoot);
+        else
+            _scroll.Clear();
+        _built = true;
+        _scrollToTop = false;
+        Clear();
+        _notice.text = _refusal ?? "";
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_frame);
+        try
+        {
+            Build(new PageContext(_pageRoot, ActiveOutfit.Company!, entered, Run, Rebuild, () => _scrollToTop = true));
+        }
+        catch (Exception e)
+        {
+            Logger.Error($"{name} failed to build", e);
+            Clear();
+            BuildFallback(_pageRoot);
+        }
+
+        _scroll.Restore(_pageRoot);
+    }
+
+    private void Clear()
+    {
+        for (var i = _pageRoot.childCount - 1; i >= 0; i--)
+            DestroyImmediate(_pageRoot.GetChild(i).gameObject);
+    }
+
+    private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
+    {
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+}

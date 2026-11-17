@@ -167,7 +167,7 @@ internal static class ActiveOutfit
         return company;
     }
 
-    // What the open builder fitted is the selected unit's pending refit, charged and scheduled only when the builder
+    // What the open builder fitted is the active unit's pending refit, charged and scheduled only when the builder
     // closes, so no days pass before then.
     private static void RequireBuilderClosed()
     {
@@ -195,7 +195,7 @@ internal static class ActiveOutfit
 
         var ended = company.End == null ? "" : $", {Slot.Describe(company.End)}";
         return $"scenario {company.ScenarioId}, {company.Date}, {company.Funds} Scrip, " +
-               $"{company.Units.Count} units, selected {company.SelectedUnit?.ToString() ?? "none"}, " +
+               $"{company.Units.Count} units, " +
                $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries, " +
                $"jobs [{string.Join(", ", company.Timeline.Jobs.Select(job => $"unit #{job.UnitId} until day {job.Completes.Day}"))}]{ended}";
     }

@@ -14,8 +14,9 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 /// <summary>
 ///     The Unit Bay tab: the outfit's units, stock and chassis pieces as tiles under the filters Units, Weapons, Modules
 ///     and Pieces (its sub-pages), and a detail column for the tile shown. A unit tile shows the chassis picture tinted by
-///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel with the days left, tinted for the selected unit; clicking a tile shows it in the detail column and frames it. Without a
-///     tile shown, the detail column shows the selected unit, or the filter's first item.
+///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel
+///     with the days left (<see cref="NativeWidgets.UnitTile" />); clicking a tile shows it in the detail column and frames
+///     it. Without a tile shown, the detail column shows the filter's first entry.
 /// </summary>
 [Feature(Bay.FeatureName)]
 internal sealed class UnitBayPage : ITabPage
@@ -23,7 +24,6 @@ internal sealed class UnitBayPage : ITabPage
     private const int Columns = 7;
     private const float Spacing = 16f;
     private const float DetailWidth = 660f;
-    private const float FrameWidth = 4f;
 
     private BayFilter _filter = BayFilter.Units;
     private int? _shownUnit;
@@ -95,19 +95,13 @@ internal sealed class UnitBayPage : ITabPage
             return;
         }
 
-        var shown = company.Units.FirstOrDefault(u => u.Id == _shownUnit) ?? company.SelectedUnit ?? company.Units[0];
+        var shown = company.Units.FirstOrDefault(u => u.Id == _shownUnit) ?? company.Units[0];
         var grid = NativeWidgets.TileGrid(tiles, Columns);
-        var workIcon = MenuTabs.BayIcon;
         foreach (var unit in company.Units)
         {
-            var tile = NativeWidgets.Tile(grid, items.Find(unit.Chassis), NativeWidgets.UnitLabel(unit),() => context.Run(() => _shownUnit = unit.Id))
-                .Badge($"{unit.ConditionPercent}%")
-                .Selected(unit == company.SelectedUnit);
-            SectionPicture.OnTile(tile, items.Find(unit.Chassis), UnitDamage.Of(unit));
-            if (workIcon != null && company.StateOf(unit).DaysLeft(company.Date) is { } days)
-                tile.Work(workIcon, MercText.Days(days));
+            var tile = NativeWidgets.UnitTile(grid, company, unit, items, () => context.Run(() => _shownUnit = unit.Id));
             if (unit == shown)
-                Frame(tile);
+                tile.Frame();
         }
 
         UnitDetail.Build(context, detail, shown, items);
@@ -129,7 +123,7 @@ internal sealed class UnitBayPage : ITabPage
             var tile = NativeWidgets.Tile(grid, items.Find(entry.Item), items.Name(entry.Item), () => context.Run(() => _shownItem = entry.Item))
                 .Badge(entry.Badge);
             if (entry == shown)
-                Frame(tile);
+                tile.Frame();
         }
 
         NativeWidgets.Header(detail, items.Name(shown.Item));
@@ -161,28 +155,6 @@ internal sealed class UnitBayPage : ITabPage
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
             .Select(g => new Entry(g.Item, $"x{g.Count}", "In stock", g.Count.ToString()))
             .ToList();
-    }
-
-    // A frame in the selected filter's colour around the tile's card: a plain image behind the card, larger than it. The
-    // card is the tile's child that holds its button; the tile's own rect is larger.
-    private static void Frame(NativeTile tile)
-    {
-        var root = tile.GameObject.transform;
-        var card = tile.Button.transform;
-        while (card.parent != root && card.parent != null)
-            card = card.parent;
-        var cardRect = (RectTransform)card;
-        var frame = (RectTransform)new GameObject("MercHavoc.ShownFrame", typeof(RectTransform), typeof(Image)).transform;
-        frame.SetParent(root, false);
-        frame.SetAsFirstSibling();
-        frame.anchorMin = cardRect.anchorMin;
-        frame.anchorMax = cardRect.anchorMax;
-        frame.pivot = cardRect.pivot;
-        frame.offsetMin = cardRect.offsetMin - new Vector2(FrameWidth, FrameWidth);
-        frame.offsetMax = cardRect.offsetMax + new Vector2(FrameWidth, FrameWidth);
-        var image = frame.GetComponent<Image>();
-        image.color = NativeWidgets.SelectedColor;
-        image.raycastTarget = false;
     }
 
     // An item tile: its badge, and the name and value of its count row in the detail column.

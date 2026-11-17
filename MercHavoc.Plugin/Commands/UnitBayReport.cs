@@ -18,31 +18,28 @@ namespace MercHavoc.Plugin.Commands;
 /// </summary>
 internal static class UnitBayReport
 {
-    public const string Usage = "units [select <id> | add <chassis-guid> <name>] | stock [add <item-guid> <count>] | refit";
+    public const string Usage = "units [add <chassis-guid> <name>] | stock [add <item-guid> <count>] | refit";
 
-    /// <summary>Lists the units, the selected one marked with <c>*</c>, after selecting or adding one if asked.</summary>
+    /// <summary>Lists the units, the one in the active loadout marked with <c>*</c>, after adding one if asked.</summary>
     public static string Units(IReadOnlyList<string> args)
     {
         var company = Company();
         var action = args.Count > 1 ? args[1].ToLowerInvariant() : "";
-        if (action == "select" && args.Count == 3 && int.TryParse(args[2], out var id))
-            UnitBay.Select(id);
-        else if (action == "add" && args.Count >= 4)
+        if (action == "add" && args.Count >= 4)
         {
-            var selected = company.SelectedUnit;
             company.AddUnit(string.Join(" ", args.Skip(3)), Item(args[2], ContentKind.Vehicle));
             ActiveOutfit.Save();
-            UnitBay.FollowSelection(selected);
+            UnitBay.FollowRoster();
         }
         else if (action != "")
-            throw new CommandException("Usage: merc units [select <id> | add <chassis-guid> <name>]");
+            throw new CommandException("Usage: merc units [add <chassis-guid> <name>]");
 
         if (company.Units.Count == 0)
             return "No units";
 
         var name = GameContent.Names();
         return string.Join("\n", company.Units.Select(unit =>
-            $"{(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)}{(unit.Variant == null ? "" : $" ({unit.Variant})")} | condition {unit.Condition:0.##} | " +
+            $"{(unit == UnitBay.ActiveUnit ? "*" : " ")} {unit} | {name(unit.Chassis)}{(unit.Variant == null ? "" : $" ({unit.Variant})")} | condition {unit.Condition:0.##} | " +
             $"{MercText.State(company.StateOf(unit))} | " +
             $"{Describe(unit.Loadout)}" +
             (unit.Changes.IsNone ? "" : $" | {Describe(unit.Changes)}") +
@@ -78,10 +75,11 @@ internal static class UnitBayReport
         return items.Count == 0 ? "Nothing in stock" : string.Join("\n", items.Select(item => $"{item.Count}x {name(item.Item)} ({item.Item})"));
     }
 
-    /// <summary>Shows what the selected unit's refit would fit and remove if the vehicle builder closed now, and what it would take.</summary>
+    /// <summary>Shows what the active unit's refit would fit and remove if the vehicle builder closed now, and what it would take.</summary>
     public static string Refit()
     {
-        var unit = Company().SelectedUnit ?? throw new CommandException("The outfit has no units");
+        Company();
+        var unit = UnitBay.ActiveUnit ?? throw new CommandException("No unit is in the active loadout");
         var change = UnitBay.Pending() ?? throw new CommandException($"The active loadout isn't on unit {unit}'s chassis");
         if (change.IsEmpty)
             return $"No refit pending for unit {unit}";

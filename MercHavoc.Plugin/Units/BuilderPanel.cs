@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The vehicle builder panel of the main game menu as the unit bay uses it. It opens on the selected unit without a
+///     The vehicle builder panel of the main game menu as the unit bay uses it. It opens on the active unit without a
 ///     mission, so its mission launch buttons are hidden until it closes or a mission is picked on the map. Another
 ///     unit is shown through the builder's own chassis selection, so its slot cards, lists and stats follow. After each
 ///     pick, the shown item list is reloaded, so it offers and counts what is left to fit.
@@ -88,7 +88,7 @@ internal static class BuilderPanel
 
     /// <summary>
     ///     What happens when the builder closes, by its Close button or by Escape/Back: shows the launch buttons
-    ///     <see cref="Open" /> hid, refits the selected unit with what was fitted and rebuilds the menu tab shown.
+    ///     <see cref="Open" /> hid, refits the active unit with what was fitted and rebuilds the menu tab shown.
     /// </summary>
     public static void OnClosed()
     {

@@ -19,6 +19,7 @@ using MercHavoc.Plugin.UI.Branding;
 using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.UI.Native.AfterAction;
 using MercHavoc.Plugin.UI.Native.Contracts;
+using MercHavoc.Plugin.UI.Native.Deployment;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
@@ -90,6 +91,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         // After VanillaProgression, which hides the vanilla content of the tabs this fills.
         MenuTabs.Initialize(Log);
         AfterActionScreen.Initialize(Log);
+        SquadSelection.Initialize(Log);
+        SquadSelectionScreen.Initialize(Log);
         StatusBar.Initialize();
         SquadPanel.Create(Log, Config);
         MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));

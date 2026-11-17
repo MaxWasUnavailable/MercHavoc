@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The selected unit's locked items in the vehicle builder: their weapon mounts and module slots can't
+///     The active unit's locked items in the vehicle builder: their weapon mounts and module slots can't
 ///     be picked, so no item list or clear row opens for them, and their slot cards are shown as locked. A module placed
 ///     on another slot may not cover a locked one. The refit's own check (<see cref="RefitRefusal.LockedItems" />) backs
 ///     this up for anything that moves a locked item another way.
@@ -28,11 +28,11 @@ internal static class BuilderLocks
     private static readonly Dictionary<Transform, LockedCard> Shown = new();
     private static readonly List<Transform> Destroyed = [];
 
-    /// <summary>True if the selected unit has a weapon locked on the mount <paramref name="card" /> stands for.</summary>
+    /// <summary>True if the active unit has a weapon locked on the mount <paramref name="card" /> stands for.</summary>
     public static bool Locks(EquipmentSlotCardHandler card) =>
         card._mountType == LoadoutItemSelectionManager.MountType.Weapon && Changes() is { } changes && changes.LocksWeaponMount(card._mountId);
 
-    /// <summary>True if a locked module of the selected unit covers the module slot <paramref name="card" /> stands for.</summary>
+    /// <summary>True if a locked module of the active unit covers the module slot <paramref name="card" /> stands for.</summary>
     public static bool Locks(ModuleSlotCardHandler card) => card._loadoutData != null && LocksModuleSlot(card._loadoutData, card._groupId, card._slotId);
 
     /// <summary>
@@ -45,18 +45,18 @@ internal static class BuilderLocks
         return Enumerable.Range(anchor, cost).Any(slot => LocksModuleSlot(data, group, slot));
     }
 
-    /// <summary>Shows the weapon mount <paramref name="card" /> as locked or not, by the selected unit's locked items.</summary>
+    /// <summary>Shows the weapon mount <paramref name="card" /> as locked or not, by the active unit's locked items.</summary>
     public static void Show(EquipmentSlotCardHandler card) => Show(card.transform, Locks(card));
 
-    /// <summary>Shows the module slot <paramref name="card" /> as locked or not, by the selected unit's locked items.</summary>
+    /// <summary>Shows the module slot <paramref name="card" /> as locked or not, by the active unit's locked items.</summary>
     public static void Show(ModuleSlotCardHandler card) => Show(card.transform, Locks(card));
 
-    // The selected unit's chassis changes while the active loadout is on its chassis; null otherwise or without locks.
+    // The active unit's chassis changes while the active loadout is on its chassis; null otherwise or without locks.
     private static ChassisChanges? Changes()
     {
         if (!MercMode.State.IsActive)
             return null;
-        var unit = ActiveOutfit.Company?.SelectedUnit;
+        var unit = UnitBay.ActiveUnit;
         var vehicle = UnitBay.ActiveChassis();
         return unit != null && vehicle != null && vehicle.UnlockGuid == unit.Chassis && unit.Changes.Locked.Items.Any() ? unit.Changes : null;
     }

@@ -137,26 +137,30 @@ internal static class OutfitMarket
     /// <summary>Sells <paramref name="count" /> of the item <paramref name="item" /> from the outfit's stock.</summary>
     public static LedgerEntry Sell(string item, int count) => Trade(market => market.Sell(Running(), item, count));
 
-    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, swapped in if it becomes the selected unit.</summary>
+    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, swapped in if no unit is active.</summary>
     public static UnitInstance BuyUnit(string chassis) => BuyUnit((market, company) => market.BuyUnit(company, chassis));
 
     private static UnitInstance BuyUnit(Func<Market, Company, UnitInstance> buy)
     {
         var market = Required();
         var company = Running();
-        var selected = company.SelectedUnit;
         var unit = buy(market, company);
         _logger.Info($"Outfit '{ActiveOutfit.Name}': bought unit {unit}");
         ActiveOutfit.Save();
-        UnitBay.FollowSelection(selected);
+        UnitBay.FollowRoster();
         return unit;
     }
 
-    /// <summary>Buys a unit of the variant <paramref name="id" /> with its loadout fitted, swapped in if it becomes the selected unit.</summary>
+    /// <summary>Buys a unit of the variant <paramref name="id" /> with its loadout fitted, swapped in if no unit is active.</summary>
     public static UnitInstance BuyVariant(string id) => BuyUnit((market, company) => market.BuyVariant(company, id));
 
-    /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock.</summary>
-    public static LedgerEntry SellUnit(int unitId) => Trade(market => market.SellUnit(Running(), unitId));
+    /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock. Another unit is swapped in if it was the active one.</summary>
+    public static LedgerEntry SellUnit(int unitId)
+    {
+        var entry = Trade(market => market.SellUnit(Running(), unitId));
+        UnitBay.FollowRoster();
+        return entry;
+    }
 
     private static LedgerEntry Trade(Func<Market, LedgerEntry> trade)
     {

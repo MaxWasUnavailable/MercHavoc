@@ -62,7 +62,7 @@ internal static class MarketReport
             var name = GameContent.Names();
             lines.Add("Units:");
             lines.AddRange(company.Units.Select(unit =>
-                $"  {(unit == company.SelectedUnit ? "*" : " ")} {unit} | {name(unit.Chassis)} | condition {unit.Condition.ToString("0.##", CultureInfo.InvariantCulture)} | " +
+                $"  {unit} | {name(unit.Chassis)} | condition {unit.Condition.ToString("0.##", CultureInfo.InvariantCulture)} | " +
                 $"sell {market.SellPrice(unit)?.ToString() ?? "not traded"}"));
             lines.Add("Stock:");
             lines.AddRange(company.Stock.Items.Select(item =>

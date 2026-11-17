@@ -7,7 +7,7 @@ using UI.VehicleBuilder;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Shows the module slots the selected unit's locked modules cover as locked and keeps them from being picked.</summary>
+/// <summary>Shows the module slots the active unit's locked modules cover as locked and keeps them from being picked.</summary>
 [HarmonyPatch(typeof(ModuleSlotCardHandler))]
 [Feature(UnitBay.FeatureName)]
 internal static class ModuleSlotCardHandlerPatch

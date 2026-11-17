@@ -119,6 +119,14 @@ public sealed class Market
           unit.WorkingLockedItems.Sum(item => Find(item) is { } traded ? SellPrice(traded) : 0)
         : null;
 
+    /// <summary>
+    ///     What <paramref name="unit" /> is worth at market prices: its chassis plus each fitted item the market trades;
+    ///     null if it doesn't trade the chassis.
+    /// </summary>
+    public int? Value(UnitInstance unit) => Find(unit.Chassis) is { Kind: ContentKind.Vehicle } chassis
+        ? (int)Math.Min(int.MaxValue, chassis.Price + unit.Loadout.Items.Sum(item => (long)(Find(item)?.Price ?? 0)))
+        : null;
+
     /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into stock.</summary>
     /// <exception cref="InvalidOperationException">
     ///     The outfit has ended, the item isn't traded as gear, the cost or the stock would be too large, or the funds
@@ -189,14 +197,12 @@ public sealed class Market
 
     /// <summary>Sells the unit <paramref name="unitId" /> with its locked items (<see cref="SellPrice(UnitInstance)" />); its other fitted items go back to stock.</summary>
     /// <exception cref="InvalidOperationException">
-    ///     The outfit has ended, has no such unit, the unit is the selected one or in work, or the market doesn't trade its chassis.
+    ///     The outfit has ended, has no such unit, the unit is in work, or the market doesn't trade its chassis.
     /// </exception>
     public LedgerEntry SellUnit(Company company, int unitId)
     {
         company.RequireRunning();
         var unit = company.Units.FirstOrDefault(u => u.Id == unitId) ?? throw new InvalidOperationException($"The outfit has no unit #{unitId}.");
-        if (unit == company.SelectedUnit)
-            throw new InvalidOperationException($"{unit} is the selected unit; select another unit before selling it.");
         if (company.Timeline.JobOf(unit.Id) is { } job)
             throw new InvalidOperationException($"{unit} is in work until {Formats.Date(job.Completes)} and can't be sold.");
         var price = SellPrice(unit) ?? throw new InvalidOperationException($"The market doesn't trade {unit}'s chassis.");

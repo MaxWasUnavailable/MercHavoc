@@ -9,7 +9,7 @@ namespace MercHavoc.Plugin.Units;
 
 /// <summary>
 ///     Labels each card of the vehicle builder's weapon and module lists with how many of its item are left
-///     to fit on the selected unit ("×3", see <see cref="UnitBay.Available" />), right-aligned at four fifths of the
+///     to fit on the active unit ("×3", see <see cref="UnitBay.Available" />), right-aligned at four fifths of the
 ///     card's width, clear of the size pips and weight at its right edge; and hides the lists' category headers that
 ///     the outfit's stock leaves without cards.
 /// </summary>

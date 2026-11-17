@@ -10,7 +10,7 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Keeps a mission from launching in merc mode without a contract (<see cref="ContractOnlyMissions.Refusal" />) or
-///     while the outfit's selected unit can't deploy (<see cref="UnitBay.DeployRefusal" />).
+///     while the outfit's active unit can't deploy (<see cref="UnitBay.DeployRefusal" />).
 /// </summary>
 [HarmonyPatch(typeof(SceneLoadManager), nameof(SceneLoadManager.LoadMissionScene))]
 [Feature(UnitBay.FeatureName)]

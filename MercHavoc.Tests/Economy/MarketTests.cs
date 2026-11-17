@@ -91,6 +91,16 @@ public class MarketTests
     }
 
     [Test]
+    public void Value_IsTheChassisPlusItsTradedItems()
+    {
+        var market = Market();
+        var company = Company.Found(Scenario);
+
+        market.Value(company.Unit(2)).Should().Be(24000 + 2 * 1500 + 9400);
+        market.Value(new UnitInstance(9, "Odd", Prototype, 1, UnitLoadout.Empty)).Should().BeNull();
+    }
+
+    [Test]
     public void ItemsWithoutResearchCostOrOverride_AreNotTraded()
     {
         var market = Market();
@@ -255,18 +265,6 @@ public class MarketTests
         company.Stock.Count(Gun).Should().Be(4);
         company.Stock.Count(Plate).Should().Be(1);
         company.Funds.Should().Be(36000);
-    }
-
-    [Test]
-    public void SellUnit_IsRefusedForTheSelectedUnit()
-    {
-        var company = Company.Found(Scenario);
-
-        var sell = () => Market().SellUnit(company, 1);
-
-        sell.Should().Throw<InvalidOperationException>().WithMessage("*selected*");
-        company.Units.Should().HaveCount(2);
-        company.Funds.Should().Be(30000);
     }
 
     [Test]

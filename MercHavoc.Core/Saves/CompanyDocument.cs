@@ -43,7 +43,7 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 12 holds the
 ///     calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
-///     wrecks, the next unit id, the selected unit, the stock and chassis pieces, the ledger (entries may reference what
+///     wrecks, the next unit id, the stock and chassis pieces, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief and how the
 ///     outfit ended. Other versions aren't read.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 12;
+    public const int CurrentSchemaVersion = 13;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -69,9 +69,6 @@ public sealed class CompanyDocument
 
     /// <summary>The id the next unit gets.</summary>
     public int NextUnitId { get; set; }
-
-    /// <summary>Id of the unit the outfit fields and refits next; null without units.</summary>
-    public int? SelectedUnit { get; set; }
 
     /// <summary>The items in stock.</summary>
     public List<GearStock> Stock { get; set; } = [];
@@ -98,7 +95,6 @@ public sealed class CompanyDocument
         Day = company.Date.Day,
         Units = company.Units.Select(UnitDocument.From).ToList(),
         NextUnitId = company.NextUnitId,
-        SelectedUnit = company.SelectedUnit?.Id,
         Stock = company.Stock.Items.ToList(),
         ChassisPieces = company.ChassisPieces.Items.ToList(),
         Ledger = company.Ledger.Entries
@@ -136,7 +132,6 @@ public sealed class CompanyDocument
         ScenarioId,
         new CalendarDate(Day),
         Units.Select(unit => unit.ToUnit()),
-        SelectedUnit,
         NextUnitId,
         new Stock(Stock),
         ToLedger(Ledger),

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A squad selection screen between accepting a contract and its mission. Accepting a contract from the Strategic Map popup or with `merc contract accept` opens it; Deploy accepts the contract and loads its mission with exactly the chosen main unit and squadmates, and Cancel, Escape or Back leave the contract on the board. The slots are one for the main unit plus the contract's `maxSquadmates`, within the outfit's squad limit of 4. The roster shows every unit as a Unit Bay tile with movement filters (Mech, Wheeled, Tracked, Hover, as the vehicle builder groups chassis) and sorting by number, name, condition or threat; a unit in work or a wreck is faded with its reason and can't be chosen, and units already in a slot are marked. Clicking a unit fills the first empty slot, dragging it onto a slot places it there (swapping with its own slot), dragging a slot onto another swaps them, and clicking a filled slot empties it. Hovering a unit shows a card with its condition, state, threat, health, armor, shield and top speed as fitted (traits included), loadout and traits. The screen starts from the last deployed squad, minus units that can't deploy now.
+- `merc deploy` lists, fills, empties, drags, filters, sorts, hovers, confirms or cancels the squad selection.
+
+### Changed
+- The squad document (`Squad.json`, schema version 3) holds the last deployed squad, main unit included, and only seeds the next selection; one that can't be read starts the selection empty and is replaced on the next deployment.
+- The main unit comes from the deployed squad: it is swapped into the active loadout at deploy time and is the one the mission, the debrief and the squad strip use. The vehicle builder fits the unit it was opened on.
+- A template's `maxSquadmates` only has to be at least 0; the outfit's squad limit caps the slots.
+- Selling the unit in the active loadout is allowed; another unit is swapped in.
+
+### Removed
+- The selected unit: `Company.SelectedUnit` and its saved field (`Company.json` schema version 13; outfits saved before can't be loaded), the Unit Bay's Select button, its squad section and its Add to squad and Remove from squad buttons, `merc units select` and the `merc squad add|remove|clear` commands. `merc squad` shows the deployed or last deployed squad and keeps `order`.
+
 ## [0.4.2] - 2026-11-17
 
 ### Added

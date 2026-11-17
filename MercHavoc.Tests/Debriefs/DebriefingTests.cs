@@ -60,14 +60,13 @@ public class DebriefingTests
     private static Salvage Piece(string chassis) => new(SalvageKind.ChassisPiece, chassis);
 
     [Test]
-    public void Resolve_LosesATotaledMainUnit_KeepingItsSurvivingItemsAndSelectingAnother()
+    public void Resolve_LosesATotaledMainUnit_KeepingItsSurvivingItems()
     {
         var company = Company.Found(Scenario);
 
         var debrief = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Names);
 
         company.Units.Should().NotContain(unit => unit.Id == 1);
-        company.SelectedUnit!.Id.Should().Be(2);
         company.Stock.Count(Gun).Should().Be(1);
         company.Stock.Count(Plate).Should().Be(1);
         debrief.Units[0].Should().BeEquivalentTo(new { UnitId = 1, Fate = UnitFateKind.Lost, ItemsKept = new[] { Gun, Plate }, ItemsLost = Array.Empty<string>() });
@@ -148,13 +147,12 @@ public class DebriefingTests
     [Test]
     public void Resolve_LosingEveryUnitLeavesTheOutfitRunning()
     {
-        var company = new Company("broke", CalendarDate.First, [new UnitInstance(1, "Creaker", Mech, 1, UnitLoadout.Empty)], 1, 2,
+        var company = new Company("broke", CalendarDate.First, [new UnitInstance(1, "Creaker", Mech, 1, UnitLoadout.Empty)], 2,
             new Stock([]), new Core.Economy.Ledger([]), new Timeline([]), null, new Stock([]), null);
 
         Debriefing.Resolve(company, Record(ContractEnding.UnitLost), new MissionOutcome(1, false, [], [], 0), Rules(), Names);
 
         company.Units.Should().BeEmpty();
-        company.SelectedUnit.Should().BeNull();
         company.HasEnded.Should().BeFalse();
     }
 

@@ -8,16 +8,19 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
+using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
 using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The active outfit's contracts (<see cref="ContractsDocument.FileName" /> in its slot): the board, accepting a
-///     contract and launching its mission, and settling it into the company once the mission is over. The document is
+///     The active outfit's contracts (<see cref="ContractsDocument.FileName" /> in its slot): the board, offering a
+///     contract for the squad selection, accepting it with the chosen squad and launching its mission, and settling it
+///     into the company once the mission is over. The document is
 ///     written on every change.
 /// </summary>
 /// <remarks>
@@ -201,8 +204,68 @@ internal static class OutfitContracts
         return contract;
     }
 
-    /// <summary>Accepts the board's contract at <paramref name="index" /> and loads its mission.</summary>
-    public static Contract Accept(int index)
+    /// <summary>
+    ///     The board's contract at <paramref name="index" />, once it is checked that a squad can be chosen for it now:
+    ///     contracts are available, no mission runs, the outfit is running in the main game menu, its after-action report
+    ///     is closed, and the contract's mission can be played. Nothing changes.
+    /// </summary>
+    public static Contract Offer(int index)
+    {
+        RequireCanAccept();
+        var board = Board();
+        if (index < 0 || index >= board.Count)
+            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
+        var contract = board[index];
+        var problems = MissionTemplates.Problems(contract);
+        if (problems.Count > 0)
+            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
+        return contract;
+    }
+
+    /// <summary>
+    ///     Accepts the board's contract <paramref name="contractId" /> and loads its mission with the squad in
+    ///     <paramref name="slots" />: the main unit is swapped into the active loadout (the active unit's pending refit is
+    ///     committed first), the squad is kept as the last deployed one, and its squadmates deploy beside the main unit.
+    ///     Refused while the first slot is empty or a unit in the slots can no longer deploy.
+    /// </summary>
+    public static Contract Deploy(string contractId, SquadSlots slots)
+    {
+        RequireCanAccept();
+        var contract = Board().FirstOrDefault(c => c.Id == contractId)
+                       ?? throw new InvalidOperationException("The contract is no longer on the board.");
+        var problems = MissionTemplates.Problems(contract);
+        if (problems.Count > 0)
+            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
+        if (!slots.CanDeploy)
+            throw new InvalidOperationException("Choose the main unit for the first slot.");
+
+        var squad = slots.ToSquad();
+        UnitBay.Load(squad.Main!.Value);
+        RequireDeployable(slots);
+        if (UnitBay.DeployRefusal() is { } refusal)
+            throw new InvalidOperationException(refusal);
+
+        var book = Book();
+        book.Accept(contract.Id);
+        Save(book);
+        try
+        {
+            ContractRun.Launch(contract, squad);
+        }
+        catch
+        {
+            book.CancelAcceptance();
+            Save(book);
+            throw;
+        }
+
+        OutfitSquad.Record(squad);
+        _logger.Info($"Accepted contract '{contract.Name}' ({contract.Id}) for {contract.EmployerName} with main unit #{squad.Main}" +
+                     (squad.Squadmates.Count == 0 ? "" : $" and squadmates {string.Join(", ", squad.Squadmates.Select(id => $"#{id}"))}"));
+        return contract;
+    }
+
+    private static void RequireCanAccept()
     {
         if (!ContractRun.Available)
             throw new InvalidOperationException("Contracts are unavailable; see the log.");
@@ -215,33 +278,17 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
         if (EconomyRates.Upkeep == null)
             throw new InvalidOperationException("The economy rates are unavailable; see the log.");
-        if ((OutfitDebrief.AcceptRefusal(company) ?? UnitBay.DeployRefusal()) is { } refusal)
+        if (OutfitDebrief.AcceptRefusal(company) is { } refusal)
             throw new InvalidOperationException(refusal);
+    }
 
-        var board = Board();
-        if (index < 0 || index >= board.Count)
-            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
-        var contract = board[index];
-        var problems = MissionTemplates.Problems(contract);
-        if (problems.Count > 0)
-            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
-
-        var book = Book();
-        book.Accept(contract.Id);
-        Save(book);
-        try
-        {
-            ContractRun.Launch(contract);
-        }
-        catch
-        {
-            book.CancelAcceptance();
-            Save(book);
-            throw;
-        }
-
-        _logger.Info($"Accepted contract '{contract.Name}' ({contract.Id}) for {contract.EmployerName}");
-        return contract;
+    // Refuses while a unit in the slots can't deploy, as its state may have changed since it was placed.
+    private static void RequireDeployable(SquadSlots slots)
+    {
+        var company = ActiveOutfit.Company!;
+        if (slots.Refused() is { Count: > 0 } refused)
+            throw new InvalidOperationException(string.Join(" ", refused.Select(r =>
+                $"{company.Units.FirstOrDefault(u => u.Id == r.UnitId)?.ToString() ?? $"#{r.UnitId}"} can't deploy: {OutfitSquad.Describe(r.Refusal)}.")));
     }
 
     /// <summary>

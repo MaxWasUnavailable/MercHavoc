@@ -57,14 +57,14 @@ public sealed class Company
 {
     private readonly List<UnitInstance> _units;
 
-    /// <summary>
-    ///     Restores a company from its parts. The <paramref name="selectedUnitId" /> is null only without units.
-    /// </summary>
+    /// <summary>The most units an outfit fields in one squad, the main unit included, until base upgrades set it.</summary>
+    public const int DefaultSquadLimit = 4;
+
+    /// <summary>Restores a company from its parts.</summary>
     /// <exception cref="ArgumentException">
-    ///     Two units share an id, the next unit id isn't above every unit's, the outfit has units but no selected unit, or
-    ///     the selected unit or a unit a job holds isn't among the units.
+    ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
-    public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int? selectedUnitId, int nextUnitId, Stock stock,
+    public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
         Ledger ledger, Timeline timeline, OutfitEnd? end, Stock chassisPieces, Debrief? debrief)
     {
         _units = units.ToList();
@@ -74,8 +74,6 @@ public sealed class Company
         NextUnitId = nextUnitId;
         if (NextUnitId <= highest)
             throw new ArgumentException($"The next unit id {NextUnitId} must be above the highest unit id {highest}", nameof(nextUnitId));
-        if (selectedUnitId == null && _units.Count > 0)
-            throw new ArgumentException("The outfit has units but no selected unit", nameof(selectedUnitId));
         if (timeline.Jobs.FirstOrDefault(job => _units.All(unit => unit.Id != job.UnitId)) is { } orphan)
             throw new ArgumentException($"A job holds unit #{orphan.UnitId}, which the outfit doesn't have", nameof(timeline));
 
@@ -87,7 +85,6 @@ public sealed class Company
         End = end;
         ChassisPieces = chassisPieces;
         Debrief = debrief;
-        SelectedUnit = selectedUnitId == null ? null : Unit(selectedUnitId.Value);
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -102,8 +99,8 @@ public sealed class Company
     /// <summary>The id the next unit gets. Ids are never reused, even after the unit that had one is gone.</summary>
     public int NextUnitId { get; private set; }
 
-    /// <summary>The unit the outfit fields and refits next, or null without units.</summary>
-    public UnitInstance? SelectedUnit { get; private set; }
+    /// <summary>The most units the outfit fields in one squad, the main unit included.</summary>
+    public int SquadLimit => DefaultSquadLimit;
 
     /// <summary>The items in stock; items fitted to units are not counted here.</summary>
     public Stock Stock { get; }
@@ -135,7 +132,7 @@ public sealed class Company
         var ledger = new Ledger([]);
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
         var units = scenario.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
-        return new Company(scenario.Id, CalendarDate.First, units, units.FirstOrDefault()?.Id, units.Count + 1, new Stock(scenario.Gear), ledger,
+        return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(scenario.Gear), ledger,
             new Timeline([]), null, new Stock([]), null);
     }
 
@@ -162,27 +159,21 @@ public sealed class Company
     {
         var unit = new UnitInstance(NextUnitId++, name, chassis, 1, loadout ?? UnitLoadout.Empty, variant: variant, changes: changes);
         _units.Add(unit);
-        SelectedUnit ??= unit;
         return unit;
     }
 
     /// <summary>Takes the unit with id <paramref name="unitId" /> off the roster; its fitted items go with it.</summary>
-    /// <exception cref="ArgumentException">The outfit has no such unit, or it is the selected unit or in work.</exception>
+    /// <exception cref="ArgumentException">The outfit has no such unit, or it is in work.</exception>
     internal UnitInstance RemoveUnit(int unitId)
     {
         var unit = Unit(unitId);
-        if (unit == SelectedUnit)
-            throw new ArgumentException($"Unit {unit} is the selected unit", nameof(unitId));
         if (Timeline.JobOf(unitId) != null)
             throw new ArgumentException($"Unit {unit} is in work", nameof(unitId));
         _units.Remove(unit);
         return unit;
     }
 
-    /// <summary>
-    ///     Takes the totaled unit <paramref name="unitId" /> off the roster with its fitted items. If it was the selected
-    ///     unit, the first unit that can deploy is selected, else the first unit, else none.
-    /// </summary>
+    /// <summary>Takes the totaled unit <paramref name="unitId" /> off the roster with its fitted items.</summary>
     /// <exception cref="ArgumentException">The outfit has no such unit, or it is in work.</exception>
     internal void LoseUnit(int unitId)
     {
@@ -190,8 +181,6 @@ public sealed class Company
         if (Timeline.JobOf(unitId) != null)
             throw new ArgumentException($"Unit {unit} is in work", nameof(unitId));
         _units.Remove(unit);
-        if (SelectedUnit == unit)
-            SelectedUnit = _units.FirstOrDefault(u => StateOf(u).Readiness == UnitReadiness.Ready) ?? _units.FirstOrDefault();
     }
 
     /// <summary>Makes the unit <paramref name="unitId" /> a wreck at no more than <paramref name="condition" />.</summary>
@@ -230,10 +219,6 @@ public sealed class Company
             throw new ArgumentOutOfRangeException(nameof(count), count, "At least one item must be added");
         Stock.Add(item, count);
     }
-
-    /// <summary>Makes the unit with id <paramref name="unitId" /> the one the outfit fields and refits next.</summary>
-    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
-    public void SelectUnit(int unitId) => SelectedUnit = Unit(unitId);
 
     /// <summary>
     ///     Records the hull health the unit <paramref name="unitId" /> has left, a fraction of full, as its condition,

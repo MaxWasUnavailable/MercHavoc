@@ -13,6 +13,7 @@ using MercHavoc.Damage.Core;
 using MercHavoc.Damage.Hud;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
+using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -170,7 +171,7 @@ internal sealed class SquadPanel : MonoBehaviour
     {
         SectionHud.DrawPicture(ToRect(card.Picture), player, true);
         var readout = SectionHud.Readout(player);
-        var name = ActiveOutfit.Company?.SelectedUnit?.ToString() ?? "";
+        var name = UnitBay.ActiveUnit?.ToString() ?? "";
         var text = ToRect(card.Text);
         var y = text.y + (text.height - (readout.Count + 1) * (float)SquadStripLayout.LineHeight) / 2;
         HudPaint.Text(Line(text, ref y), name, style.HudName, Color.white);
