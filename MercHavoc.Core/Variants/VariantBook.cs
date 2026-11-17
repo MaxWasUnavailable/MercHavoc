@@ -15,8 +15,11 @@ public sealed class VariantBook
     private readonly Dictionary<string, Variant> _variants = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates a book of <paramref name="variants" />; a variant whose id is taken is reported in <see cref="Errors" />.</summary>
-    public VariantBook(IEnumerable<Variant> variants, IEnumerable<string>? errors = null)
+    public VariantBook(IEnumerable<Variant> variants, IEnumerable<string>? errors = null, IEnumerable<string>? skipped = null,
+        IEnumerable<string>? notes = null)
     {
+        Skipped = (skipped ?? []).ToList();
+        Notes = (notes ?? []).ToList();
         var problems = (errors ?? []).ToList();
         var all = new List<Variant>();
         foreach (var variant in variants)
@@ -40,6 +43,19 @@ public sealed class VariantBook
 
     /// <summary>Problems found loading or checking the variants; a variant with problems is left out.</summary>
     public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>The ids of the variants left out because a mod they require isn't installed.</summary>
+    public IReadOnlyList<string> Skipped { get; }
+
+    /// <summary>One info line per skipped variant; skipping is no error.</summary>
+    public IReadOnlyList<string> Notes { get; }
+
+    /// <summary>True if the variant <paramref name="id" /> was skipped for a missing mod.</summary>
+    public bool IsSkipped(string id) => Skipped.Contains(id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The modded items the variants that appear in <paramref name="place" /> require: content has opted them in there.</summary>
+    public IReadOnlyCollection<string> OptedIn(VariantAvailability place) =>
+        In(place).SelectMany(variant => variant.Requires).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>
     ///     The book of the variant files <paramref name="files" />, as (name, JSON) pairs read in the order given. A
@@ -67,11 +83,22 @@ public sealed class VariantBook
     /// <summary>
     ///     This book with only the variants that check out against <paramref name="content" /> and
     ///     <paramref name="traits" /> (none without it), each with its chassis changes worked out
-    ///     (<see cref="Variant.Checked" />); its <see cref="Errors" /> are the problems found.
+    ///     (<see cref="Variant.Checked" />); its <see cref="Errors" /> are the problems found. A variant that requires an
+    ///     item <paramref name="content" /> lacks is skipped (<see cref="Skipped" />), not checked; one that names a modded
+    ///     item without requiring it is an error.
     /// </summary>
     public VariantBook Checked(ContentCatalog content, TraitBook? traits = null)
     {
-        var checkedVariants = All.Select(variant => (variant: variant.Checked(content, traits ?? TraitBook.Empty, out var problems), problems)).ToList();
-        return new VariantBook(checkedVariants.Where(c => c.variant != null).Select(c => c.variant!), checkedVariants.SelectMany(c => c.problems));
+        var skipped = new List<Variant>();
+        var checkedVariants = new List<(Variant? variant, IReadOnlyList<string> problems)>();
+        foreach (var variant in All)
+            if (content.Missing(variant.Requires) is { Count: > 0 } missing)
+                skipped.Add(variant);
+            else
+                checkedVariants.Add((variant.Checked(content.Allowing(variant.Requires), traits ?? TraitBook.Empty, out var problems), problems));
+
+        return new VariantBook(checkedVariants.Where(c => c.variant != null).Select(c => c.variant!), checkedVariants.SelectMany(c => c.problems),
+            skipped.Select(v => v.Id),
+            skipped.Select(v => $"Variant '{v.Id}' is skipped: it requires {string.Join(", ", content.Missing(v.Requires))}, which isn't installed"));
     }
 }

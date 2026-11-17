@@ -201,17 +201,28 @@ Human factions field variants: a catalogue entry names a variant, whose availabi
 - **Templates** (`contracts.json`) take a mission `type` (required) and an optional `recipe`. Hand-written squads and forces stay in `forces.json`.
 - **Contracts** (`Contracts.json`, schema 4): the stored force gains its `Origin`; older documents read as hand-written forces. Planned: per-unit tags, and a spawn's units as groups or variants.
 ## Modded units
-- **Never by default:** `IsModded` items are left out of everything the mod picks by itself: the market's price bases, catalogue fills and scenario picks.
-- **Opt-in by naming:** content may name a modded item only on an entry with `"requires": ["mod:<vehicle id>", …]` (the item's `UnlockGuid`): variants, scenario units and picks, catalogue entries, loot table entries, and a `"modded"` list in `market.json` for bare chassis. Without the marker, naming a modded item is an error, as an unknown identifier is, so typos in vanilla content stay loud. With it, an entry whose required items aren't installed is skipped with one info line.
-- Local and Workshop mods are treated alike (`IsLocalMod` only tells where the files came from). Lookups by identifier ignore the Mods panel's preview copies (items not in `ItemsData.Items`).
-- The variant book and the market are rebuilt on `JsonVehicleModLoader.OnLocalModdedVehiclesRefreshed`.
+Decision D47. For authors of content that uses JSON vehicle mods (Workshop or local; a modded item's identifier is `mod:<vehicle id>`, its `UnlockGuid`).
+- **Never by default:** `IsModded` items are left out of everything the mod picks by itself: the market's price bases, catalogue fills and generated forces, loot and contract reward tables, and starting scenarios. The vehicle builder offers only chassis the outfit owns. Lookups by identifier ignore the Mods panel's preview copies (modded items that aren't in `ItemsData.Items`).
+- **Opting in:** an entry names a modded item only with `"requires": ["mod:<vehicle id>", …]` listing it. `requires` is a list of `mod:<id>` strings, with no blanks or duplicates, and is accepted on:
+  - a variant (its `chassis` must be listed when it is a mod item), in the variant file next to `availability`;
+  - a scenario unit (`chassis` listed when it is a mod item);
+  - a faction catalogue unit;
+  - a loot entry (`item` or `chassisPiece` listed when it is a mod item), in the tables and in `contractReward`.
+  ```jsonc
+  { "id": "jackalope-s1", "designation": "Jackalope S-1", "availability": ["market", "scenarios"], "requires": ["mod:jackalope"] }
+  ```
+- **Mod missing:** the entry is skipped, with one info line in the log, and nothing else changes. A variant is left out of the book, a loot entry out of its table, a catalogue unit and the squads naming it out of the faction. A scenario with a fixed unit that requires a missing mod, or is built as a variant skipped for one, isn't offered on New Game (scenarios have no picks; the rule covers fixed units). A faction whose catalogue can no longer fill a template's recipes at every difficulty of its range isn't offered as that template's target (`ContractGenerator.Withheld`).
+- **Errors stay errors:** a mod item named without `requires` (or a `requires` entry that isn't `mod:<id>`) is a content error, as an unknown identifier is, so typos in vanilla content stay loud. Requiring a mod doesn't excuse unknown items: with the mod installed, a misspelt weapon in the entry is still an error.
+- **Market:** a variant that appears on the market and requires a mod also lists that chassis on the market as a bare unit (the variant's price is derived from it). Nothing else puts a modded chassis on the market.
+- Local and Workshop mods are treated alike (`IsLocalMod` only tells where the files came from). The variant book, the offered scenarios and the market are rebuilt on `JsonVehicleModLoader.OnLocalModdedVehiclesRefreshed`.
 - An owned unit whose mod is no longer installed stays in the Unit Bay, shown as missing, and can't deploy.
+- Content for modded chassis that have none of their own (derived tier, roles, stock builds) is a separate ticket.
 
 ## Hooks
 - Generation: `ForceGenerator` and `ContractGenerator` (Core), with the factions (`FactionFile`) and recipes (`ForceRecipeFile`) parsed and checked like `ForceFile`; the faction-offer rule (`ContractGenerator.Withheld`) where the generator picks a template's targets. The game mode loads them in `ContractRules`.
 - Fielding: unchanged `ForceDirector` / `ForcePlan` / `ForceRoster` / `ForceSchedule` / `ForceTargets` for unit groups; the living-unit cap (planned) holds spawns in the schedule's pending list; variant units spawn through the enemy-side player vehicle path ([13](13-pilotable-enemy-chassis.md)), `EnemyVehicles.Spawn(variant, position)`, which counts them as enemies, targets and kills ([10](10-squad-ai-and-pilots.md)).
 - Catalogue group names are checked in a mission scene, where all groups are loaded (`force check` lists each faction catalogue's missing groups).
-- Modded items: `OutfitMarket.Bases`, `GameContent.Catalog` / `GameItems` (`IsModded`, membership of `ItemsData.Items`), `VariantBook.Checked`, `StartingScenario` checks, `debrief.json` loot entries.
+- Modded items: `ModRequirement` and `ContentCatalog.Missing/Allowing` (Core), `VariantBook.Checked`, `StartingScenario.Check`, `Faction.Available` / `ContractContent.Available`, `DebriefRules.Available`; in the plugin `OutfitMarket.Bases`, `GameContent.Catalog` and `GameItems` (`IsModded`, membership of `ItemsData.Items`), `StartingScenarios.Offered`, `ModRefresh`.
 
 ## Verification
 Core: catalogue, pattern and recipe parsing and checks (unknown roles, tiers, entries, patterns, a modded item without `requires`); generation over many seeds per faction and difficulty (budget, ceiling, mix, `minDifficulty`, guardrails, the minimum force, the same seed giving the same force); hand-written precedence; the faction-offer rule; the living-unit cap in the schedule; `requires` skipping. In game: `force check` in a mission lists every catalogue group as loaded; a generated contract of each recipe fields its force and reinforcements (`force`, `merc-mission enemies`); `merc contract list` and the log of a posted board name each contract's force kind and size; with modded vehicles installed, `merc market list chassis` lists none of them unless `market.json` names them.

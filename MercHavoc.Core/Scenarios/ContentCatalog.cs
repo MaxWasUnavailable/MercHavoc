@@ -25,13 +25,23 @@ public enum ContentKind
 /// <param name="Size">For equipment, the game's name of its size.</param>
 /// <param name="SlotCost">For a module, the number of module slots it fills.</param>
 /// <param name="Mounts">For a vehicle, what it can fit; null means nothing.</param>
-public sealed record ContentItem(string Guid, ContentKind Kind, string Type = "", string Size = "", int SlotCost = 1, ChassisMounts? Mounts = null);
+/// <param name="Modded">True for an item of a JSON vehicle mod; content may name it only with <c>requires</c> (<see cref="ModRequirement" />).</param>
+public sealed record ContentItem(
+    string Guid,
+    ContentKind Kind,
+    string Type = "",
+    string Size = "",
+    int SlotCost = 1,
+    ChassisMounts? Mounts = null,
+    bool Modded = false);
 
 /// <summary>The game items that content files can reference, looked up by identifier.</summary>
 public sealed class ContentCatalog
 {
     private readonly Dictionary<string, ContentItem> _items = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ModuleMountSpec> _moduleMountTypes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IReadOnlyList<string> _mountModifierTypes;
+    private ContentCatalog? _unmarked;
 
     /// <summary>
     ///     Creates a catalog; the first item with a given identifier wins. <paramref name="mountModifierTypes" /> are the
@@ -48,7 +58,8 @@ public sealed class ContentCatalog
         EquipmentSizes = new HashSet<string>(equipment.Select(item => item.Size).Where(size => size != ""), StringComparer.OrdinalIgnoreCase);
         foreach (var mount in _items.Values.SelectMany(item => item.Mounts?.Modules ?? []).Where(mount => mount.MountType != ""))
             _moduleMountTypes.TryAdd(mount.MountType, mount);
-        MountModifierTypes = new HashSet<string>(mountModifierTypes ?? [], StringComparer.OrdinalIgnoreCase);
+        _mountModifierTypes = (mountModifierTypes ?? []).ToList();
+        MountModifierTypes = new HashSet<string>(_mountModifierTypes, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Number of items in the catalog.</summary>
@@ -72,6 +83,27 @@ public sealed class ContentCatalog
         moduleTypes = _moduleMountTypes.TryGetValue(mountType, out var mount) ? mount.Types : [];
         return _moduleMountTypes.ContainsKey(mountType);
     }
+
+    /// <summary>
+    ///     The requirements among <paramref name="requires" /> that aren't met: a modded item that isn't in the catalog,
+    ///     because the mod isn't installed.
+    /// </summary>
+    public IReadOnlyList<string> Missing(IEnumerable<string> requires) =>
+        requires.Where(item => !_items.TryGetValue(item, out var found) || !found.Modded).ToList();
+
+    /// <summary>
+    ///     The catalog as an entry that requires <paramref name="requires" /> sees it: modded items it doesn't require are
+    ///     left out, so naming one without <c>requires</c> is an unknown item like a typo.
+    /// </summary>
+    public ContentCatalog Allowing(IReadOnlyCollection<string> requires)
+    {
+        if (!_items.Values.Any(item => item.Modded))
+            return this;
+        return requires.Count == 0 ? _unmarked ??= Without(requires) : Without(requires);
+    }
+
+    private ContentCatalog Without(IReadOnlyCollection<string> requires) =>
+        new(_items.Values.Where(item => !ModRequirement.IsExcluded(item.Modded, item.Guid, requires)), _mountModifierTypes);
 
     /// <summary>Looks up the item with identifier <paramref name="guid" />.</summary>
     public bool TryGet(string guid, out ContentItem item) => _items.TryGetValue(guid, out item!);

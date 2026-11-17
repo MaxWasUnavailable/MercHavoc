@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ManagerData;
 using MercHavoc.Common.Items;
+using UnityEngine;
 
 namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>
 ///     The game's loaded items by <see cref="UnlockableData.UnlockGuid" />, as loaded when the lookup was made, without
-///     runtime copies (<see cref="ItemCopies" />). The items are loaded from the title screen on.
+///     runtime copies (<see cref="ItemCopies" />) and the Mods panel's preview copies of modded vehicles (modded items that
+///     aren't in <see cref="ItemsData.Items" />). The items are loaded from the title screen on.
 /// </summary>
 internal sealed class GameItems
 {
@@ -15,8 +18,14 @@ internal sealed class GameItems
 
     private GameItems()
     {
+        var listed = Resources.FindObjectsOfTypeAll<ItemsData>()
+            .Where(list => list != null && list.Items != null)
+            .SelectMany(list => list.Items)
+            .Where(item => item != null)
+            .ToHashSet();
         foreach (var item in ItemCopies.Loaded<ItemData>().Where(i => !string.IsNullOrEmpty(i.UnlockGuid)))
-            _items.TryAdd(item.UnlockGuid, item);
+            if (!item.IsModded || listed.Count == 0 || listed.Contains(item))
+                _items.TryAdd(item.UnlockGuid, item);
     }
 
     /// <summary>Every item, one per identifier.</summary>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Factions;
 
@@ -31,6 +32,7 @@ public sealed record FactionEmployment(double PayMultiplier, int StandingGain, i
 /// <param name="Threat">Its threat cost against a force's budget.</param>
 /// <param name="MinDifficulty">The lowest contract difficulty it is fielded at.</param>
 /// <param name="MaxPerForce">How many of it the start, or one firing of a reinforcement, fields at most; null for no limit.</param>
+/// <param name="Requires">The modded items it needs (<see cref="ModRequirement" />); it is left out while one isn't installed; null for none.</param>
 public sealed record CatalogueUnit(
     string Id,
     string Group,
@@ -39,8 +41,12 @@ public sealed record CatalogueUnit(
     IReadOnlyList<string> Roles,
     int Threat,
     int MinDifficulty = 1,
-    int? MaxPerForce = null)
+    int? MaxPerForce = null,
+    IReadOnlyList<string>? Requires = null)
 {
+    /// <summary>The modded items it needs.</summary>
+    public IReadOnlyList<string> Requires { get; init; } = Requires ?? [];
+
     /// <summary>The highest tier.</summary>
     public const int MaxTier = 4;
 }
@@ -88,6 +94,22 @@ public sealed record Faction(
 
     /// <summary>True when it is hostile to the faction <paramref name="id" />.</summary>
     public bool IsHostileTo(string id) => Relations.TryGetValue(id, out var relation) && relation == FactionRelation.Hostile;
+
+    /// <summary>
+    ///     This faction fielding only what is installed: units that require a missing mod are left out, and so are the squads
+    ///     that name them. <paramref name="notes" /> has one info line per entry left out.
+    /// </summary>
+    public Faction Available(ContentCatalog content, out IReadOnlyList<string> notes)
+    {
+        var lines = new List<string>();
+        notes = lines;
+        var units = Units.Where(unit => content.Missing(unit.Requires).Count == 0).ToList();
+        lines.AddRange(Units.Except(units).Select(unit =>
+            $"Faction '{Id}', unit '{unit.Id}' is left out: it requires {string.Join(", ", content.Missing(unit.Requires))}, which isn't installed"));
+        var squads = Squads.Where(squad => squad.Units.All(id => units.Any(unit => unit.Id == id))).ToList();
+        lines.AddRange(Squads.Except(squads).Select(squad => $"Faction '{Id}', squad '{squad.Id}' is left out: it names a unit that is"));
+        return lines.Count == 0 ? this : this with { Units = units, Squads = squads };
+    }
 
     /// <summary>The catalogue unit with <paramref name="id" />, or null.</summary>
     public CatalogueUnit? Unit(string id) => Units.FirstOrDefault(u => u.Id == id);

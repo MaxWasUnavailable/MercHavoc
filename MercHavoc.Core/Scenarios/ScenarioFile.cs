@@ -7,7 +7,8 @@ namespace MercHavoc.Core.Scenarios;
 
 /// <summary>
 ///     A parsed starting scenario content file: JSON with a <c>schemaVersion</c> and a list of <c>scenarios</c>. A
-///     unit is either a <c>variant</c>, which gives its chassis and loadout, or a <c>chassis</c> with its own loadout.
+///     unit is either a <c>variant</c>, which gives its chassis and loadout, or a <c>chassis</c> with its own loadout;
+///     it may list the modded items it needs in <c>requires</c>.
 ///     Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class ScenarioFile
@@ -108,8 +109,10 @@ public sealed class ScenarioFile
         if (dto.Condition is not (> 0 and <= 1))
             errors.Add($"{where}: condition must be above 0 and at most 1");
 
+        errors.AddRange(ModRequirement.Problems(dto.Requires, where, dto.Chassis));
         var (loadout, _) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, where, errors);
-        return new UnitSpec(dto.Name ?? "", dto.Chassis ?? "", dto.Condition, loadout.Weapons, loadout.Modules, dto.Variant);
+        return new UnitSpec(dto.Name ?? "", dto.Chassis ?? "", dto.Condition, loadout.Weapons, loadout.Modules, dto.Variant,
+            Requires: (dto.Requires ?? []).Select(r => r ?? "").ToList());
     }
 
     private static GearStock ToGear(GearDto? dto, string where, List<string> errors)
@@ -146,6 +149,7 @@ public sealed class ScenarioFile
         public double Condition { get; set; } = 1;
         public List<LoadoutJson.WeaponDto?>? Weapons { get; set; }
         public List<LoadoutJson.ModuleDto?>? Modules { get; set; }
+        public List<string?>? Requires { get; set; }
     }
 
     private sealed class GearDto

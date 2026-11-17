@@ -26,7 +26,8 @@ internal static class VariantReport
         var uncovered = new HashSet<string>(variants.WithoutVariants(chassis.Select(vehicle => vehicle.UnlockGuid)));
         var lines = new List<string>
         {
-            $"Against vanilla content: {variants.All.Count} of {UnitVariants.Parsed.All.Count} variant(s) pass their check; " +
+            $"Against vanilla content: {variants.All.Count} of {UnitVariants.Parsed.All.Count} variant(s) pass their check " +
+            $"({variants.Skipped.Count} skipped for a required mod); " +
             $"{chassis.Count - uncovered.Count} of {chassis.Count} vanilla chassis have a variant"
         };
         lines.AddRange(UnitTraits.Book.Errors.Select(error => $"  problem: {UnitTraits.FileName}: {error}"));
@@ -34,9 +35,9 @@ internal static class VariantReport
         lines.AddRange(chassis.Where(vehicle => uncovered.Contains(vehicle.UnlockGuid))
             .Select(vehicle => $"  without a variant: {GameItems.DisplayName(vehicle)} | {vehicle.UnlockGuid}"));
         lines.Add("Starting scenarios against vanilla content:");
-        lines.AddRange(StartingScenarios.All.Select(scenario => scenario.Validate(content, variants) is { Count: > 0 } problems
-            ? $"  {scenario.Id} | invalid: {string.Join("; ", problems)}"
-            : $"  {scenario.Id} | valid"));
+        lines.AddRange(StartingScenarios.All.Select(scenario => scenario.Check(content, variants) is var check && check.Errors.Count > 0
+            ? $"  {scenario.Id} | invalid: {string.Join("; ", check.Errors)}"
+            : check.Offered ? $"  {scenario.Id} | valid" : $"  {scenario.Id} | hidden: needs a mod"));
         return string.Join("\n", lines);
     }
 }

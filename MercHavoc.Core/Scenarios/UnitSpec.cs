@@ -17,6 +17,7 @@ public sealed record GearStock(string Item, int Count);
 /// <param name="Modules">Fitted modules by mount and slot.</param>
 /// <param name="Variant">Id of the variant the unit is built as, or null for none.</param>
 /// <param name="Changes">How its chassis differs from the stock chassis, as its variant has it; null for none.</param>
+/// <param name="Requires">The modded items the unit needs (<see cref="ModRequirement" />); null for none.</param>
 public sealed record UnitSpec(
     string Name,
     string Chassis,
@@ -24,8 +25,12 @@ public sealed record UnitSpec(
     IReadOnlyList<WeaponFit> Weapons,
     IReadOnlyList<ModuleFit> Modules,
     string? Variant = null,
-    ChassisChanges? Changes = null)
+    ChassisChanges? Changes = null,
+    IReadOnlyList<string>? Requires = null)
 {
+    /// <summary>The modded items the unit needs.</summary>
+    public IReadOnlyList<string> Requires { get; init; } = Requires ?? [];
+
     /// <summary>The fitted weapons, and modules as a loadout, with the default weapon grouping.</summary>
     public UnitLoadout Loadout => new(Weapons, Modules, []);
 

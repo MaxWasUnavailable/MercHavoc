@@ -73,7 +73,7 @@ internal sealed class TitleMenu : MonoBehaviour
         _pendingConfirm = null;
         _newName = "";
         _scroll = Vector2.zero;
-        _scenarioId = StartingScenarios.All.FirstOrDefault()?.Id;
+        _scenarioId = StartingScenarios.Offered.FirstOrDefault()?.Id;
         RefreshSlots();
         _inputBlock.Suspend();
     }
@@ -139,7 +139,7 @@ internal sealed class TitleMenu : MonoBehaviour
         if (StartingScenarios.LoadProblem != null)
             GUILayout.Label(StartingScenarios.LoadProblem, style.Error);
         _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
-        foreach (var scenario in StartingScenarios.All)
+        foreach (var scenario in StartingScenarios.Offered)
         {
             var selected = scenario.Id == _scenarioId;
             if (MenuButton.Draw(scenario.Name, selected ? style.SelectedTab : style.Button, GUILayout.Height(40)))

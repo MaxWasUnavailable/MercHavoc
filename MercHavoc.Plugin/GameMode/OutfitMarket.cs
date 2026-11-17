@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
+using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.Scenarios;
@@ -47,6 +48,7 @@ internal static class OutfitMarket
     internal static void Initialize(ILogger logger, string path)
     {
         _logger = logger;
+        ModRefresh.Refreshed += () => _market = null;
         if (!Features.IsEnabled(typeof(OutfitMarket)))
         {
             logger.Warn($"Feature '{FeatureName}' is disabled; outfits can't trade");
@@ -78,6 +80,7 @@ internal static class OutfitMarket
     public static Market? Current(out string unavailable)
     {
         unavailable = "";
+        ModRefresh.Poll();
         if (_market != null)
             return _market;
 
@@ -96,8 +99,9 @@ internal static class OutfitMarket
             return null;
         }
 
-        var variants = UnitVariants.Current.In(VariantAvailability.Market).ToList();
-        _market = new Market(Bases(notes), _rules, variants);
+        var book = UnitVariants.Current;
+        var variants = book.In(VariantAvailability.Market).ToList();
+        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants);
         _logger.Info($"Opened the market with {_market.Items.Count} items and {_market.Variants.Count} variants for sale");
         foreach (var problem in _market.VariantProblems)
             _logger.Warn(problem);
@@ -152,8 +156,9 @@ internal static class OutfitMarket
         return company;
     }
 
-    // The items in the game's item list, but its support items, with the resource cost of each research note that unlocks them.
-    private static IEnumerable<PriceBasis> Bases(IEnumerable<ResearchNoteData> notes)
+    // The items in the game's item list, but its support items and the modded items no market variant requires (<paramref name="optedIn" />),
+    // with the resource cost of each research note that unlocks them.
+    private static IEnumerable<PriceBasis> Bases(IEnumerable<ResearchNoteData> notes, IReadOnlyCollection<string> optedIn)
     {
         var isSupport = GameContent.IsSupport();
         var costs = notes
@@ -163,7 +168,8 @@ internal static class OutfitMarket
         return Resources.FindObjectsOfTypeAll<ItemsData>()
             .Where(list => list != null && list.Items != null)
             .SelectMany(list => list.Items)
-            .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid) && !isSupport(item))
+            .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid) && !isSupport(item) &&
+                           !ModRequirement.IsExcluded(!GameContent.IsVanilla(item), item.UnlockGuid, optedIn))
             .Select(item => GameContent.KindOf(item) is { } kind
                 ? new PriceBasis(item.UnlockGuid, GameItems.DisplayName(item), kind, costs[item.UnlockGuid].ToList())
                 : null)

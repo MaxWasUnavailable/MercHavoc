@@ -73,7 +73,7 @@ internal static class GameContent
     {
         VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: new ChassisMounts(
             (vehicle.WeaponMounts ?? []).Select(mount => mount == null ? new EquipmentMountSpec([], []) : Mount(mount)).ToList(),
-            (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList())),
+            (vehicle.ModulesMounts ?? []).Select(ModuleMount).ToList()), Modded: !IsVanilla(vehicle)),
         EquipmentItemData equipment => new ContentItem(item.UnlockGuid, ContentKind.Equipment, TypeName(item.ItemType), equipment.Size.ToString()),
         ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost),
         _ => null

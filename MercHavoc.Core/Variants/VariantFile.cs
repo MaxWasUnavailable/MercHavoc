@@ -13,7 +13,8 @@ namespace MercHavoc.Core.Variants;
 ///     <c>availability</c> (<c>market</c>, <c>scenarios</c>), an optional fixed <c>price</c>, its loadout
 ///     (<c>weapons</c>, <c>modules</c>, each entry optionally <c>locked</c>) and optional
 ///     <c>mounts</c> changes (<c>weapons</c> with <c>mount</c>, <c>sizes</c>, <c>types</c>, <c>modifiers</c>;
-///     <c>modules</c> with <c>mount</c>, <c>type</c>, <c>slots</c>) and <c>traits</c> (trait ids). Comments are allowed
+///     <c>modules</c> with <c>mount</c>, <c>type</c>, <c>slots</c>), <c>traits</c> (trait ids) and <c>requires</c> (the
+///     <c>mod:&lt;id&gt;</c> items it needs, which must include its chassis if that is a modded one). Comments are allowed
 ///     and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class VariantFile
@@ -108,8 +109,9 @@ public sealed class VariantFile
             errors.Add($"{where}: trait '{trait.Key}' is listed more than once");
 
         var (loadout, locked) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, where, errors, lockable: true);
+        errors.AddRange(ModRequirement.Problems(dto.Requires, where, chassis));
         return new Variant(id, dto.Designation ?? "", dto.Nickname, chassis, loadout, availability.Distinct().ToList(), dto.Price, locked,
-            ToMounts(dto.Mounts, where, errors), traits.Select(trait => trait ?? "").ToList());
+            ToMounts(dto.Mounts, where, errors), traits.Select(trait => trait ?? "").ToList(), (dto.Requires ?? []).Select(r => r ?? "").ToList());
     }
 
     private static MountChanges ToMounts(MountsDto? dto, string where, List<string> errors)
@@ -168,6 +170,7 @@ public sealed class VariantFile
         public List<LoadoutJson.ModuleDto?>? Modules { get; set; }
         public MountsDto? Mounts { get; set; }
         public List<string?>? Traits { get; set; }
+        public List<string?>? Requires { get; set; }
     }
 
     private sealed class MountsDto

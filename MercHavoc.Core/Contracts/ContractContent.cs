@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Factions;
 
 namespace MercHavoc.Core.Contracts;
@@ -124,6 +125,24 @@ public sealed class ContractContent(
 
     /// <summary>All templates.</summary>
     public IReadOnlyList<ContractTemplate> Templates { get; } = templates;
+
+    /// <summary>
+    ///     This content with every faction fielding only what is installed (<see cref="Faction.Available" />), so templates
+    ///     aren't offered against a target whose catalogue can no longer field their recipes. <paramref name="notes" />
+    ///     has one info line per entry left out.
+    /// </summary>
+    public ContractContent Available(ContentCatalog content, out IReadOnlyList<string> notes)
+    {
+        var lines = new List<string>();
+        var available = Factions.Select(faction =>
+        {
+            var result = faction.Available(content, out var factionNotes);
+            lines.AddRange(factionNotes);
+            return result;
+        }).ToList();
+        notes = lines;
+        return lines.Count == 0 ? this : new ContractContent(BoardSize, Pay, Enemies, available, Templates);
+    }
 
     /// <summary>The faction with <paramref name="id" /> if it hires the outfit, or null.</summary>
     public Faction? Employer(string id) => Employers.FirstOrDefault(e => e.Id == id);

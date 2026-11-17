@@ -84,7 +84,8 @@ internal static class OutfitDebrief
             return;
         }
 
-        var debrief = Debriefing.Resolve(company, record, outcome, Rules.WithoutItems(GameContent.IsSupportGuid()), GameContent.Names());
+        var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()),
+            GameContent.Names());
         foreach (var fate in debrief.Units.Where(f => f.Fate == UnitFateKind.Lost))
         {
             try

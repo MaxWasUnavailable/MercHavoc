@@ -146,8 +146,9 @@ internal sealed class MercCommand : ICommand
     {
         var lines = StartingScenarios.All.Select(s =>
         {
-            var problems = StartingScenarios.Problems(s);
-            var status = problems.Count == 0 ? "valid" : $"invalid: {string.Join("; ", problems)}";
+            var check = StartingScenarios.Check(s);
+            var status = !check.Offered ? $"hidden: {string.Join("; ", check.Unavailable)}"
+                : check.Errors.Count == 0 ? "valid" : $"invalid: {string.Join("; ", check.Errors)}";
             return $"{s.Id} | {s.Name} | {s.StartingFunds} Scrip | {StartingScenarios.DescribeContents(s.Units, s.Gear)} | {status}\n  {s.Blurb}";
         }).ToList();
         if (StartingScenarios.LoadProblem != null)

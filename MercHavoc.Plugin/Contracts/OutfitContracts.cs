@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
@@ -123,7 +124,7 @@ internal static class OutfitContracts
         var changed = false;
         if (book.Accepted == null && book.Board.Count == 0)
         {
-            var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
+            var content = Installed(ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log."));
             book.PostBoard(Generator(content), content.BoardSize);
             changed = true;
             _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
@@ -164,7 +165,7 @@ internal static class OutfitContracts
         var board = Board();
         if (index < 0 || index >= board.Count)
             throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
-        var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
+        var content = Installed(ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log."));
         var template = content.Template(templateId) ?? throw new InvalidOperationException($"There is no template '{templateId}'.");
         var problems = MissionTemplates.Problems(template, content);
         if (problems.Count > 0)
@@ -291,6 +292,15 @@ internal static class OutfitContracts
             _logger.Info($"Outfit '{ActiveOutfit.Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (days.WentBankrupt)
             _logger.Warn($"Outfit '{ActiveOutfit.Name}' went bankrupt on {days.To} with {ActiveOutfit.Company?.Funds} Scrip");
+    }
+
+    // The content with the factions fielding only what is installed; each entry left out is logged as info.
+    private static ContractContent Installed(ContractContent content)
+    {
+        var available = content.Available(GameContent.Catalog(), out var notes);
+        foreach (var note in notes)
+            _logger.Info(note);
+        return available;
     }
 
     private static ContractGenerator Generator(ContractContent content)

@@ -49,6 +49,7 @@ public sealed record MountChanges(IReadOnlyList<WeaponMountChange> Weapons, IRea
 /// <param name="Locked">The items of the loadout that are locked on their mounts; null for none.</param>
 /// <param name="Mounts">The chassis mounts it changes; null for none.</param>
 /// <param name="Traits">The ids of its traits, defined in the trait file; null for none.</param>
+/// <param name="Requires">The modded items it needs (<see cref="ModRequirement" />); it is skipped while one isn't installed; null for none.</param>
 public sealed record Variant(
     string Id,
     string Designation,
@@ -59,8 +60,12 @@ public sealed record Variant(
     int? Price = null,
     UnitLoadout? Locked = null,
     MountChanges? Mounts = null,
-    IReadOnlyList<string>? Traits = null)
+    IReadOnlyList<string>? Traits = null,
+    IReadOnlyList<string>? Requires = null)
 {
+    /// <summary>The modded items it needs.</summary>
+    public IReadOnlyList<string> Requires { get; init; } = Requires ?? [];
+
     /// <summary>The items of the loadout that are locked on their mounts.</summary>
     public UnitLoadout Locked { get; init; } = Locked ?? UnitLoadout.Empty;
 

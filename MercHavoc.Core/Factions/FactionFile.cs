@@ -140,7 +140,9 @@ public sealed class FactionFile
             problems.Add($"{where}: minDifficulty must be from 1 to 10");
         if (dto.MaxPerForce is < 1)
             problems.Add($"{where}: maxPerForce must be at least 1");
-        return new CatalogueUnit(dto.Id, dto.Group, dto.Units, dto.Tier, roles, dto.Threat, dto.MinDifficulty, dto.MaxPerForce);
+        problems.AddRange(ModRequirement.Problems(dto.Requires, where));
+        return new CatalogueUnit(dto.Id, dto.Group, dto.Units, dto.Tier, roles, dto.Threat, dto.MinDifficulty, dto.MaxPerForce,
+            (dto.Requires ?? []).Select(r => r ?? "").ToList());
     }
 
     private static void CheckIds(string kind, IEnumerable<string> ids, List<string> problems)
@@ -186,6 +188,7 @@ public sealed class FactionFile
         public int Threat { get; set; }
         public int MinDifficulty { get; set; } = 1;
         public int? MaxPerForce { get; set; }
+        public List<string?>? Requires { get; set; }
     }
 
     private sealed class SquadDto

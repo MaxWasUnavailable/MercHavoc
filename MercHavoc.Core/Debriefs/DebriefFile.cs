@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Scenarios;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Debriefs;
@@ -10,7 +11,7 @@ namespace MercHavoc.Core.Debriefs;
 ///     per chassis, a stripped unit's condition, the contract reward table, the chassis pieces an enemy vehicle's wreck
 ///     leaves) and the <c>lootTables</c> by HIVE core name. A
 ///     loot entry names an <c>item</c> or a <c>chassisPiece</c> by the game's identifier, or neither for nothing, with
-///     a <c>weight</c>. Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall
+///     a <c>weight</c>, and may list the modded items it needs in <c>requires</c>. Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall
 ///     back to a default.
 /// </summary>
 public sealed class DebriefFile
@@ -99,12 +100,14 @@ public sealed class DebriefFile
                 errors.Add($"{where} entry {index} names both an item and a chassis piece");
             else if (entry.Weight < 1)
                 errors.Add($"{where} entry {index} must have a weight of at least 1");
+            else if (ModRequirement.Problems(entry.Requires, $"{where} entry {index}", entry.Item, entry.ChassisPiece) is { Count: > 0 } problems)
+                errors.AddRange(problems);
             else
                 parsed.Add(new LootEntry(
                     entry.Item != null ? new Salvage(SalvageKind.Item, entry.Item)
                     : entry.ChassisPiece != null ? new Salvage(SalvageKind.ChassisPiece, entry.ChassisPiece)
                     : null,
-                    entry.Weight));
+                    entry.Weight, entry.Requires?.Select(r => r ?? "").ToList()));
         }
 
         return parsed;
@@ -149,5 +152,6 @@ public sealed class DebriefFile
         public string? Item { get; set; }
         public string? ChassisPiece { get; set; }
         public int Weight { get; set; }
+        public List<string?>? Requires { get; set; }
     }
 }

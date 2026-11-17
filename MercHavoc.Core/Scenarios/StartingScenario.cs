@@ -27,11 +27,25 @@ public sealed record StartingScenario(
     ///     exist, be of the kind its place needs, and fit the chassis's mounts as the variant changes them
     ///     (<see cref="LoadoutCheck" />). Returns the problems found.
     /// </summary>
-    public IReadOnlyList<string> Validate(ContentCatalog content, VariantBook? variants = null)
+    public IReadOnlyList<string> Validate(ContentCatalog content, VariantBook? variants = null) => Check(content, variants).Errors;
+
+    /// <summary>
+    ///     <see cref="Validate" /> and whether the scenario can be offered. It can't while a fixed unit is missing: the unit
+    ///     requires a mod that isn't installed, or is built as a variant skipped for one. A unit that can't be offered isn't
+    ///     checked further.
+    /// </summary>
+    public ScenarioCheck Check(ContentCatalog content, VariantBook? variants = null)
     {
         var errors = new List<string>();
+        var unavailable = new List<string>();
+        variants ??= VariantBook.Empty;
         foreach (var unit in Units)
-            ValidateUnit(unit, content, variants ?? VariantBook.Empty, errors);
+            if (content.Missing(unit.Requires) is { Count: > 0 } missing)
+                unavailable.Add($"Scenario '{Id}', unit '{unit.Name}': requires {string.Join(", ", missing)}, which isn't installed");
+            else if (unit.Variant != null && variants.IsSkipped(unit.Variant))
+                unavailable.Add($"Scenario '{Id}', unit '{unit.Name}': its variant '{unit.Variant}' is skipped for a missing mod");
+            else
+                ValidateUnit(unit, content.Allowing(unit.Requires.Concat(VariantRequires(unit, variants)).ToList()), variants, errors);
 
         foreach (var stock in Gear)
             if (!content.TryGet(stock.Item, out var item))
@@ -39,7 +53,7 @@ public sealed record StartingScenario(
             else if (item.Kind == ContentKind.Vehicle)
                 errors.Add($"Scenario '{Id}', gear: '{stock.Item}' is a chassis, not gear");
 
-        return errors;
+        return new ScenarioCheck(errors, unavailable);
     }
 
     /// <summary>
@@ -55,6 +69,10 @@ public sealed record StartingScenario(
                     : unit.Of(variants.Find(unit.Variant) ?? throw new ArgumentException($"There is no variant '{unit.Variant}'", nameof(variants))))
                 .ToList()
         };
+
+    // A unit built as a variant may use what the variant requires.
+    private static IReadOnlyList<string> VariantRequires(UnitSpec unit, VariantBook variants) =>
+        unit.Variant == null ? [] : variants.Find(unit.Variant)?.Requires ?? [];
 
     private void ValidateUnit(UnitSpec unit, ContentCatalog content, VariantBook variants, List<string> errors)
     {
@@ -83,4 +101,13 @@ public sealed record StartingScenario(
             mounts = (unit.Changes ?? ChassisChanges.None).Apply(chassis.Mounts ?? ChassisMounts.None);
         errors.AddRange(LoadoutCheck.Problems(unit.Loadout, mounts, content, where));
     }
+}
+
+/// <summary>What checking a scenario found.</summary>
+/// <param name="Errors">Problems in its references.</param>
+/// <param name="Unavailable">Why it can't be offered, when a fixed unit is missing; each is info, not an error.</param>
+public sealed record ScenarioCheck(IReadOnlyList<string> Errors, IReadOnlyList<string> Unavailable)
+{
+    /// <summary>True if no fixed unit is missing.</summary>
+    public bool Offered => Unavailable.Count == 0;
 }

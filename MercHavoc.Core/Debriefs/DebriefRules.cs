@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Debriefs;
 
@@ -42,6 +43,10 @@ public sealed record SalvageRules(
 /// <param name="Loot">What destroyed HIVE units drop.</param>
 public sealed record DebriefRules(LossRules Losses, SalvageRules Salvage, LootTables Loot)
 {
+    /// <summary>These rules with every loot entry, in the tables and in the contract reward, that requires an item <paramref name="content" /> lacks taken out.</summary>
+    public DebriefRules Available(ContentCatalog content) =>
+        this with { Salvage = Salvage with { ContractReward = LootTables.Available(Salvage.ContractReward, content) }, Loot = Loot.Available(content) };
+
     /// <summary>These rules with every loot entry, in the tables and in the contract reward, that drops an item <paramref name="excluded" /> names taken out.</summary>
     public DebriefRules WithoutItems(Func<string, bool> excluded) =>
         this with { Salvage = Salvage with { ContractReward = LootTables.Without(Salvage.ContractReward, excluded) }, Loot = Loot.Without(excluded) };
