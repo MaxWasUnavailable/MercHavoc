@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 /// <summary>
 ///     The Unit Bay tab: the outfit's units, stock and chassis pieces as tiles under the filters Units, Weapons, Modules
 ///     and Pieces (its sub-pages), and a detail column for the tile shown. A unit tile shows the chassis picture tinted by
-///     its damage (<see cref="SectionPicture" />), "#id name" and the condition, tinted for the selected unit; clicking a tile shows it in the detail column and frames it. Without a
+///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel with the days left, tinted for the selected unit; clicking a tile shows it in the detail column and frames it. Without a
 ///     tile shown, the detail column shows the selected unit, or the filter's first item.
 /// </summary>
 [Feature(Bay.FeatureName)]
@@ -97,12 +97,15 @@ internal sealed class UnitBayPage : ITabPage
 
         var shown = company.Units.FirstOrDefault(u => u.Id == _shownUnit) ?? company.SelectedUnit ?? company.Units[0];
         var grid = NativeWidgets.TileGrid(tiles, Columns);
+        var workIcon = MenuTabs.BayIcon;
         foreach (var unit in company.Units)
         {
             var tile = NativeWidgets.Tile(grid, items.Find(unit.Chassis), unit.ToString(), () => context.Run(() => _shownUnit = unit.Id))
                 .Badge($"{unit.ConditionPercent}%")
                 .Selected(unit == company.SelectedUnit);
             SectionPicture.OnTile(tile, items.Find(unit.Chassis), UnitDamage.Of(unit));
+            if (workIcon != null && company.StateOf(unit).DaysLeft(company.Date) is { } days)
+                tile.Work(workIcon, MercText.Days(days));
             if (unit == shown)
                 Frame(tile);
         }

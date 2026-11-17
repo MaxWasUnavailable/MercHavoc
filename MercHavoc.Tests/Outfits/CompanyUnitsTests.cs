@@ -211,6 +211,20 @@ public class CompanyUnitsTests
     }
 
     [Test]
+    public void DaysLeft_CountsToTheJobsCompletionOnlyForAUnitInWork()
+    {
+        var company = Company.Found(Scenario);
+        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay).Job;
+
+        var inWork = company.StateOf(company.Unit(1)).DaysLeft(company.Date);
+
+        inWork.Should().Be(job.Completes.Day - company.Date.Day).And.BePositive();
+        company.StateOf(company.Unit(1)).DaysLeft(job.Completes).Should().Be(0);
+        company.StateOf(company.Unit(2)).DaysLeft(company.Date).Should().BeNull();
+        new UnitState(UnitReadiness.Wreck, null).DaysLeft(company.Date).Should().BeNull();
+    }
+
+    [Test]
     public void SelectUnit_ChangesTheSelectedUnit()
     {
         var company = Company.Found(Scenario);

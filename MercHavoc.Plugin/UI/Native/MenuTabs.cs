@@ -7,6 +7,7 @@ using MercHavoc.Plugin.GameMode;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 using Object = UnityEngine.Object;
 
@@ -88,6 +89,11 @@ internal static class MenuTabs
     ///     installed; the status bar sits in it beside them.
     /// </summary>
     internal static RectTransform? ToggleRow => IsInstalled ? (RectTransform)_toggles!.Toggle(MenuTab.Map)!.transform.parent : null;
+
+    /// <summary>The cogwheel on the Unit Bay tab's toggle, or null when the tabs aren't installed or the toggle shows none.</summary>
+    internal static Sprite? BayIcon => !IsInstalled || _toggles!.Toggle(MenuTab.Bay) is not { } toggle
+        ? null
+        : toggle.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.gameObject != toggle.gameObject && i.sprite != null)?.sprite;
 
     /// <summary>The rects of the tab toggles, or none when the tabs aren't installed.</summary>
     internal static IEnumerable<RectTransform> ToggleRects =>

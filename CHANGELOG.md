@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A unit in work shows the Unit Bay's cogwheel and its remaining days ("2 days") on its tile in the Unit Bay list, and nothing once it is ready. The count follows the outfit's calendar while the tab is open.
+
 ### Removed
 - The escape menu's "Report a Problem" and "Feedback Form" buttons are hidden wherever the mod is loaded, so reports from a modded game don't reach the game's developer.
 

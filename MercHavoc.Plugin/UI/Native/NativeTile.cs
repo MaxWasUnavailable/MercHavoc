@@ -37,13 +37,21 @@ internal sealed class NativeTile
     private const float PreviewInset = 4f;
     private const float BadgeSize = 14f;
     private const float SelectedAlpha = 0.3f;
+    private const float WorkIconSize = 18f;
+    private const float WorkSize = 14f;
+    private static readonly Color WorkBacking = new(0f, 0f, 0f, 0.6f);
 
     private readonly Image? _selection;
     private readonly Color _highlight;
     private readonly TMP_Text _badge;
+    private readonly NativeTemplates _templates;
+    private readonly Transform _face;
 
-    private NativeTile(GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? preview, Image? selection, Color highlight)
+    private NativeTile(NativeTemplates templates, Transform face, GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? preview,
+        Image? selection, Color highlight)
     {
+        _templates = templates;
+        _face = face;
         GameObject = gameObject;
         Preview = preview;
         Button = button;
@@ -70,6 +78,44 @@ internal sealed class NativeTile
     {
         _badge.text = text ?? "";
         _badge.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        return this;
+    }
+
+    /// <summary>
+    ///     Shows <paramref name="icon" /> and <paramref name="text" /> over the lower right of the preview, above the
+    ///     caption: the work indicator of a unit in work.
+    /// </summary>
+    public NativeTile Work(Sprite icon, string text)
+    {
+        var row = (RectTransform)new GameObject("MercHavoc.Work", typeof(RectTransform)).transform;
+        row.SetParent(_face, false);
+        row.anchorMin = row.anchorMax = new Vector2(1f, 0f);
+        row.pivot = new Vector2(1f, 0f);
+        row.anchoredPosition = new Vector2(-PreviewInset, CaptionHeight + PreviewInset);
+        var backing = row.gameObject.AddComponent<Image>();
+        backing.color = WorkBacking;
+        backing.raycastTarget = false;
+        var group = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        group.padding = new RectOffset(3, 3, 1, 1);
+        group.spacing = 3f;
+        group.childAlignment = TextAnchor.MiddleRight;
+        group.childControlWidth = group.childControlHeight = true;
+        group.childForceExpandWidth = group.childForceExpandHeight = false;
+        var fitter = row.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var image = new GameObject("MercHavoc.WorkIcon", typeof(RectTransform)).AddComponent<Image>();
+        image.transform.SetParent(row, false);
+        image.sprite = icon;
+        image.color = NativeWidgets.SelectedColor;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        var size = NativeWidgets.Layout(image);
+        size.preferredWidth = size.preferredHeight = WorkIconSize;
+
+        var label = NativeWidgets.Text(_templates, row, text, WorkSize, TextAlignmentOptions.MidlineRight);
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Overflow;
         return this;
     }
 
@@ -133,7 +179,7 @@ internal sealed class NativeTile
             Cover(badge.rectTransform, strip);
         else
             Inset(badge.rectTransform, CaptionHeight, true);
-        var tile = new NativeTile(copy, button, captionText, badge, preview, selection, parts.Highlight);
+        var tile = new NativeTile(templates, face, copy, button, captionText, badge, preview, selection, parts.Highlight);
         return tile.Badge(null).Selected(false);
     }
 

@@ -26,6 +26,9 @@ internal static class ActiveOutfit
     private static SlotStore _store = null!;
     private static Slot? _slot;
 
+    /// <summary>Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />).</summary>
+    public static event Action? DaysPassed;
+
     /// <summary>The outfit's name, or null when no outfit is being played.</summary>
     public static string? Name => _slot?.Metadata.Name;
 
@@ -96,6 +99,7 @@ internal static class ActiveOutfit
         var advance = company.Advance(days, Upkeep());
         Report(advance);
         Save();
+        DaysPassed?.Invoke();
         return advance;
     }
 
@@ -110,6 +114,7 @@ internal static class ActiveOutfit
         var advance = company.WaitUntilNextEvent(Upkeep());
         Report(advance);
         Save();
+        DaysPassed?.Invoke();
         return advance;
     }
 
