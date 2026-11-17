@@ -120,6 +120,45 @@ public class SquadSlotsTests
     }
 
     [Test]
+    public void Check_IsReadyWithAMainUnitThatCanDeployInSlotsMatchingTheContract()
+    {
+        var slots = Slots(2);
+        slots.Fill(1);
+
+        slots.Check(1, Company.DefaultSquadLimit).Should().Be(SquadCheck.Ready);
+    }
+
+    [Test]
+    public void Check_RefusesSlotsThatNoLongerMatchOrLackTheMainUnit()
+    {
+        var slots = Slots(2);
+        slots.Fill(1);
+        slots.Swap(0, 1);
+
+        slots.Check(1, Company.DefaultSquadLimit).Should().Be(SquadCheck.NoMainUnit);
+        slots.Check(3, Company.DefaultSquadLimit).Should().Be(SquadCheck.SlotsChanged);
+        slots.Check(null, 1).Should().Be(SquadCheck.SlotsChanged);
+    }
+
+    [Test]
+    public void Check_RefusesAMainUnitThatWentIntoWorkAndChangesNothing()
+    {
+        var company = SquadTests.Outfit();
+        var slots = new SquadSlots(company, 1);
+        slots.Fill(1);
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0), new EngineeringBay(5));
+        var funds = company.Funds;
+        var entries = company.Ledger.Entries.Count;
+
+        slots.Check(0, company.SquadLimit).Should().Be(SquadCheck.UnitCantDeploy);
+
+        slots.Units.Should().Equal(1);
+        company.Funds.Should().Be(funds);
+        company.Ledger.Entries.Should().HaveCount(entries);
+        company.Timeline.Jobs.Should().HaveCount(2);
+    }
+
+    [Test]
     public void Slots_NeedAtLeastOne() =>
         FluentActions.Invoking(() => Slots(0)).Should().Throw<ArgumentOutOfRangeException>();
 }

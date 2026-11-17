@@ -24,6 +24,22 @@ public enum SlotRefusal
     NoSuchSlot
 }
 
+/// <summary>Whether the slots can deploy now, or why not.</summary>
+public enum SquadCheck
+{
+    /// <summary>They can.</summary>
+    Ready,
+
+    /// <summary>The slots no longer match the contract's cap within the outfit's limit.</summary>
+    SlotsChanged,
+
+    /// <summary>The first slot is empty.</summary>
+    NoMainUnit,
+
+    /// <summary>A unit in the slots can no longer deploy (<see cref="SquadSlots.Refused" />).</summary>
+    UnitCantDeploy
+}
+
 /// <summary>
 ///     The slots of the squad being chosen for a contract: the first slot is the main unit the player controls, the others
 ///     its squadmates. Only units that can deploy go into a slot (<see cref="Squad.Refusal" />), each into one slot at most.
@@ -139,6 +155,17 @@ public sealed class SquadSlots
         _slots[slot] = null;
         return SlotRefusal.None;
     }
+
+    /// <summary>
+    ///     Whether the slots can deploy now for a contract that takes at most <paramref name="contractSquadmates" />
+    ///     squadmates in an outfit that fields at most <paramref name="squadLimit" /> units: their number still matches
+    ///     (<see cref="CountFor" />), the first slot is filled, and every unit in them can deploy. Changes nothing.
+    /// </summary>
+    public SquadCheck Check(int? contractSquadmates, int squadLimit) =>
+        Count != CountFor(contractSquadmates, squadLimit) ? SquadCheck.SlotsChanged
+        : !CanDeploy ? SquadCheck.NoMainUnit
+        : Refused().Count > 0 ? SquadCheck.UnitCantDeploy
+        : SquadCheck.Ready;
 
     /// <summary>The units in the slots that can't deploy now (their state changed after they were placed), with why.</summary>
     public IReadOnlyList<(int UnitId, DeployRefusal Refusal)> Refused() =>

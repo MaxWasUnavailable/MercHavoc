@@ -9,7 +9,7 @@
       "highlights": [
         "Choose your squad for every contract: accepting a contract opens a squad selection where you pick the unit you drive and the squadmates beside it, by clicking or dragging them into the slots. Filter the roster by mech, wheeled, tracked or hover, sort it by number, name, condition or threat, and hover a unit to see its loadout, stats and traits. Units in the workshop or wrecked are shown but can't go. Cancel leaves the contract on the board.",
         "The selection remembers the squad you last deployed. Your outfit fields up to four units, and a contract can take fewer.",
-        "The Unit Bay no longer has Select or squad buttons: open the vehicle builder on any unit straight from its detail. Outfits saved by 0.4 can't be loaded; found a new outfit."
+        "The Unit Bay opens the vehicle builder on the unit you're looking at. Outfits saved by 0.4 can't be loaded; found a new outfit."
       ],
       "general": []
     },

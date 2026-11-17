@@ -42,6 +42,7 @@ internal sealed class NativeTile
     private const float FrameWidth = 4f;
     private const float DimmedAlpha = 0.45f;
     private static readonly Color WorkBacking = new(0f, 0f, 0f, 0.6f);
+    private static readonly Color EmptyStrip = new(0.3f, 0.3f, 0.3f);
 
     private readonly Image? _selection;
     private readonly Color _highlight;
@@ -202,6 +203,8 @@ internal sealed class NativeTile
                     typeColour.color = new Color(item.ItemType.TypeColor.r, item.ItemType.TypeColor.g, item.ItemType.TypeColor.b, typeColour.color.a);
             }
         }
+        else if (typeColour != null)
+            typeColour.color = new Color(EmptyStrip.r, EmptyStrip.g, EmptyStrip.b, typeColour.color.a);
 
         var size = isWeapon ? (int)((EquipmentItemData)item!).Size : -1;
         for (var i = 0; i < parts.Sizes.Length; i++)

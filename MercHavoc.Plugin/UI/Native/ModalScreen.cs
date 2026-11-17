@@ -141,9 +141,9 @@ internal abstract class ModalScreen : MonoBehaviour
                 navigation._blockList.Remove(gameObject);
         _navigation.Clear();
         MenuTabs.Blocked = false;
-        MenuTabs.Refresh();
         try
         {
+            MenuTabs.Refresh();
             OnClosed();
         }
         finally

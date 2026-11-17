@@ -224,9 +224,11 @@ internal static class OutfitContracts
 
     /// <summary>
     ///     Accepts the board's contract <paramref name="contractId" /> and loads its mission with the squad in
-    ///     <paramref name="slots" />: the main unit is swapped into the active loadout (the active unit's pending refit is
-    ///     committed first), the squad is kept as the last deployed one, and its squadmates deploy beside the main unit.
-    ///     Refused while the first slot is empty or a unit in the slots can no longer deploy.
+    ///     <paramref name="slots" />: the main unit is swapped into the active loadout, its squadmates deploy beside it,
+    ///     and the squad is kept as the last deployed one. Everything is checked before anything changes: the contract,
+    ///     the slots (<see cref="SquadSlots.Check" />: their number, the main unit, every unit able to deploy) and the
+    ///     active loadout, which must hold no pending refit (<see cref="UnitBay.PendingRefusal" />), so swapping in the
+    ///     main unit commits nothing. A refusal after the swap (a backstop) swaps the previous unit back in.
     /// </summary>
     public static Contract Deploy(string contractId, SquadSlots slots)
     {
@@ -236,14 +238,25 @@ internal static class OutfitContracts
         var problems = MissionTemplates.Problems(contract);
         if (problems.Count > 0)
             throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
-        if (!slots.CanDeploy)
-            throw new InvalidOperationException("Choose the main unit for the first slot.");
+        RequireDeployable(contract, slots);
+        if (UnitBay.PendingRefusal() is { } pending)
+            throw new InvalidOperationException(pending);
 
         var squad = slots.ToSquad();
+        var previous = UnitBay.ActiveUnit;
         UnitBay.Load(squad.Main!.Value);
-        RequireDeployable(slots);
-        if (UnitBay.DeployRefusal() is { } refusal)
-            throw new InvalidOperationException(refusal);
+        try
+        {
+            RequireDeployable(contract, slots);
+            if (UnitBay.DeployRefusal() is { } refusal)
+                throw new InvalidOperationException(refusal);
+        }
+        catch (InvalidOperationException)
+        {
+            if (previous != null && previous != UnitBay.ActiveUnit)
+                UnitBay.Load(previous.Id);
+            throw;
+        }
 
         var book = Book();
         book.Accept(contract.Id);
@@ -259,7 +272,15 @@ internal static class OutfitContracts
             throw;
         }
 
-        OutfitSquad.Record(squad);
+        try
+        {
+            OutfitSquad.Record(squad);
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not keep the deployed squad for the next selection", e);
+        }
+
         _logger.Info($"Accepted contract '{contract.Name}' ({contract.Id}) for {contract.EmployerName} with main unit #{squad.Main}" +
                      (squad.Squadmates.Count == 0 ? "" : $" and squadmates {string.Join(", ", squad.Squadmates.Select(id => $"#{id}"))}"));
         return contract;
@@ -282,13 +303,20 @@ internal static class OutfitContracts
             throw new InvalidOperationException(refusal);
     }
 
-    // Refuses while a unit in the slots can't deploy, as its state may have changed since it was placed.
-    private static void RequireDeployable(SquadSlots slots)
+    // Refuses unless the slots can deploy for the contract now; unit states may have changed since they were placed.
+    private static void RequireDeployable(Contract contract, SquadSlots slots)
     {
         var company = ActiveOutfit.Company!;
-        if (slots.Refused() is { Count: > 0 } refused)
-            throw new InvalidOperationException(string.Join(" ", refused.Select(r =>
-                $"{company.Units.FirstOrDefault(u => u.Id == r.UnitId)?.ToString() ?? $"#{r.UnitId}"} can't deploy: {OutfitSquad.Describe(r.Refusal)}.")));
+        switch (slots.Check(contract.MaxSquadmates, company.SquadLimit))
+        {
+            case SquadCheck.SlotsChanged:
+                throw new InvalidOperationException("The squad's slots no longer match the contract; choose the squad again.");
+            case SquadCheck.NoMainUnit:
+                throw new InvalidOperationException("Choose the main unit for the first slot.");
+            case SquadCheck.UnitCantDeploy:
+                throw new InvalidOperationException(string.Join(" ", slots.Refused().Select(r =>
+                    $"{company.Units.FirstOrDefault(u => u.Id == r.UnitId)?.ToString() ?? $"#{r.UnitId}"} can't deploy: {OutfitSquad.Describe(r.Refusal)}.")));
+        }
     }
 
     /// <summary>

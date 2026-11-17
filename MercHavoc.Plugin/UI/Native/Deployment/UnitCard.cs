@@ -21,6 +21,7 @@ internal static class UnitCard
     private const float Width = 460f;
     private const float Gap = 12f;
     private const int Padding = 12;
+    private static readonly Vector3[] Corners = new Vector3[4];
 
     /// <summary>Builds the card of <paramref name="entry" /> under <paramref name="screen" />, beside <paramref name="anchor" />.</summary>
     public static RectTransform Show(RectTransform screen, RectTransform anchor, Company company, RosterEntry entry, GameItems items)
@@ -91,10 +92,9 @@ internal static class UnitCard
     /// </summary>
     public static void Place(RectTransform card, RectTransform screen, RectTransform anchor)
     {
-        var corners = new Vector3[4];
-        anchor.GetWorldCorners(corners);
-        var bottomLeft = (Vector2)screen.InverseTransformPoint(corners[0]);
-        var topRight = (Vector2)screen.InverseTransformPoint(corners[2]);
+        anchor.GetWorldCorners(Corners);
+        var bottomLeft = (Vector2)screen.InverseTransformPoint(Corners[0]);
+        var topRight = (Vector2)screen.InverseTransformPoint(Corners[2]);
         var bounds = screen.rect;
         var size = card.rect.size;
 

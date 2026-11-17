@@ -291,6 +291,14 @@ internal static class UnitBay
         return null;
     }
 
+    /// <summary>
+    ///     Why a squad can't deploy while the active loadout holds a pending refit of the active unit, or null: deploying
+    ///     swaps the main unit in, which would commit that refit (Scrip, and possibly days in work) as a side effect.
+    /// </summary>
+    public static string? PendingRefusal() => ActiveUnit is { } unit && Pending() is { IsEmpty: false } change
+        ? $"{unit.Name} has a pending refit in the vehicle builder ({Describe(change)}). Close the builder to start it, or undo the changes, before deploying."
+        : null;
+
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {
         RefitRefusal.UnitInWork =>

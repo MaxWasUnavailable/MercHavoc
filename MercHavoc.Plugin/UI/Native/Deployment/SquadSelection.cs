@@ -210,6 +210,8 @@ internal sealed class SquadSelection
     /// <summary>Accepts the contract with the squad in the slots and loads its mission; the selection ends.</summary>
     public void Deploy()
     {
+        if (Current != this)
+            throw new InvalidOperationException("The squad selection is closed.");
         OutfitContracts.Deploy(Contract.Id, Slots);
         End();
     }
@@ -217,6 +219,8 @@ internal sealed class SquadSelection
     /// <summary>Ends the selection without accepting the contract, which stays on the board.</summary>
     public void Cancel()
     {
+        if (Current != this)
+            return;
         _logger.Info($"Cancelled the squad selection for contract '{Contract.Name}'");
         End();
     }
