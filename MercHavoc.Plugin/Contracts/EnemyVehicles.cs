@@ -79,31 +79,41 @@ internal static class EnemyVehicles
         AiVehicles.Spawned += OnSpawned;
         AiVehicles.Destroyed += OnDestroyed;
         DebugState.Register("enemy-vehicles", Describe);
+        DebugState.Register("enemy-traits", DescribeTraits);
     }
 
     /// <summary>
     ///     Spawns <paramref name="variant" /> on the enemy side at <paramref name="position" />, under AI with
-    ///     <paramref name="behaviour" />; its kill name is the variant's name.
+    ///     <paramref name="behaviour" />; its kill name is the variant's name. It is built as a unit of the variant is: on
+    ///     the vehicle data with the variant's mounts and traits (<see cref="UnitVehicles" />), a copy apart from the shared
+    ///     chassis, with its speed traits applied (<see cref="UnitSpeed" />).
     /// </summary>
     /// <exception cref="InvalidOperationException">AI vehicles are unavailable, or the game lacks the variant's chassis.</exception>
     public static AiVehicle Spawn(Variant variant, Vector2 position, IAiBehaviour? behaviour = null)
     {
+        var chassis = Chassis(variant);
         var items = GameItems.Load();
-        if (items.Find(variant.Chassis) is not VehicleItemData chassis || chassis.ItemPrefab == null)
-            throw new InvalidOperationException($"Variant '{variant.Id}': the game has no chassis '{variant.Chassis}'");
-
-        var loadout = UnitLoadouts.Build(chassis, variant.Loadout, items.All);
+        var loadout = UnitLoadouts.Build(UnitVehicles.For(variant, chassis), variant.Loadout, items.All);
         loadout.name = $"MercHavoc enemy {variant.Name}";
         _spawning = variant;
         try
         {
-            return AiVehicles.Spawn(loadout, position, UnitSide.Enemy, null, $"MercHavoc enemy {variant.Name} ({chassis.ItemName})", behaviour);
+            var vehicle = AiVehicles.Spawn(loadout, position, UnitSide.Enemy, null, $"MercHavoc enemy {variant.Name} ({chassis.ItemName})", behaviour);
+            UnitSpeed.Apply(vehicle.gameObject, variant.Changes.Traits, $"Enemy {variant.Name}");
+            return vehicle;
         }
         finally
         {
             _spawning = null;
         }
     }
+
+    /// <summary>The game's chassis of <paramref name="variant" />.</summary>
+    /// <exception cref="InvalidOperationException">The game lacks the chassis or its prefab.</exception>
+    public static VehicleItemData Chassis(Variant variant) =>
+        GameItems.Load().Find(variant.Chassis) is VehicleItemData chassis && chassis.ItemPrefab != null
+            ? chassis
+            : throw new InvalidOperationException($"Variant '{variant.Id}': the game has no chassis '{variant.Chassis}'");
 
     /// <summary>
     ///     The name <paramref name="vehicle" />'s kill is shown by: its variant's name when spawned from one, else its
@@ -125,6 +135,7 @@ internal static class EnemyVehicles
 
         var mark = vehicle.gameObject.AddComponent<EnemyVehicle>();
         mark.Name = _spawning?.Name ?? ChassisName(vehicle);
+        mark.Variant = _spawning;
         mark.Lights = vehicle.GetComponentsInChildren<Light2D>().Cast<Behaviour>()
             .Concat(vehicle.GetComponentsInChildren<LightSprite2D>())
             .Where(l => l.enabled)
@@ -250,6 +261,27 @@ internal static class EnemyVehicles
         if (_markerData != null)
             _logger.Info($"Enemy vehicles take the radar marker '{_markerData.name}' (colour {_markerData.MarkerColor}, size {_markerData.Size})");
         return _markerData;
+    }
+
+    // "[8] 'Badger G-2 "Rivet Gun"' [patchwork-frame, common-parts] on 'V - Badger (MercHavoc badger-g2)' | health 355
+    // armor 0 shield 0 | engine force 220 | vehicle modifiers [...]" per enemy variant.
+    private static string DescribeTraits()
+    {
+        var lines = AiVehicles.OnSide(UnitSide.Enemy)
+            .Select(v => (Vehicle: v, Mark: v.GetComponent<EnemyVehicle>()))
+            .Where(v => v.Mark != null && v.Mark.Variant != null)
+            .Select(v =>
+            {
+                var status = v.Vehicle.Status;
+                var data = v.Vehicle.Loadout == null ? null : v.Vehicle.Loadout.SelectedVehicleItem;
+                var modifiers = data == null ? null : data.VehicleModifiers;
+                var described = (modifiers ?? []).Select(m => $"{m.ModifierType} {m.ModifierAmount:0.###}");
+                return $"[{v.Vehicle.Index}] '{v.Mark.Name}' [{string.Join(", ", v.Mark.Variant!.Changes.Traits.Select(t => t.Id))}] " +
+                       $"on '{(data == null ? "none" : data.name)}' | health {status.MaxHealth:0.#} armor {status.MaxArmor:0.#} shield {status.MaxShield:0.#} | " +
+                       $"engine force {UnitSpeed.EngineForce(v.Vehicle.gameObject)?.ToString("0.#") ?? "?"} | vehicle modifiers [{string.Join(", ", described)}]";
+            })
+            .ToList();
+        return lines.Count == 0 ? "none" : string.Join("; ", lines);
     }
 
     private static string Describe()

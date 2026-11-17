@@ -73,7 +73,15 @@
         { "when": { "template": "road-depot-defence" }, "text": "Supply depots along the road at {map} are the last stop before the dunes. {target} wants them gone." },
         { "when": { "template": "road-depot-defence" }, "text": "{target} is massing near the depots at {map}. Hold them until the convoy schedule is clear." },
         { "when": { "template": "flight-recorder" }, "text": "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out." },
-        { "when": { "template": "flight-recorder" }, "text": "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field." }
+        { "when": { "template": "flight-recorder" }, "text": "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field." },
+
+        { "when": { "targetKind": "raiders", "type": "strike" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
+        { "when": { "targetKind": "raiders", "type": "defence" }, "text": "{target} have the depots at {map} marked for a night's looting. Make sure there's nothing left to take but wrecks." },
+        { "when": { "targetKind": "raiders", "type": "recovery" }, "text": "{target} pick over everything that falls in the {map} area. Get there first. Objectives: {objective}." },
+        { "when": { "targetKind": ["military", "insurgent"], "type": "strike" }, "text": "A {target} column has dug in around {map}. {employer} wants it broken, and no questions about who did it." },
+        { "when": { "targetKind": ["military", "insurgent"], "type": "defence" }, "text": "{target} means to take the depots at {map} intact. Deny them." },
+        { "when": { "targetKind": ["military", "insurgent"], "type": "recovery" }, "text": "{target} patrols are combing the {map} area for the same thing. Objectives: {objective}." },
+        { "when": { "targetKind": ["military", "insurgent"], "type": "installations" }, "text": "{target} has set up shop at {map}. Take it apart. Objectives: {objective}." }
       ]
     },
     {
@@ -82,6 +90,10 @@
         { "text": "" },
 
         { "when": { "target": "hive-haven", "region": ["Outskirts", "Open Dunes", "Frozen Wastes"] }, "text": "Haven this far out means reverse-engineered police hardware." },
+        { "when": { "targetKind": "raiders" }, "text": "The raiders drive scavenged machines like the outfit's own. Their wrecks are worth picking over." },
+        { "when": { "target": "militia" }, "text": "Militia crews know these chassis as well as yours do. Expect them to shoot like it." },
+        { "when": { "target": "uee" }, "text": "UEE machines are well kept and well armed. Don't trade shots at range." },
+        { "when": { "target": "coalition" }, "text": "Coalition cells field patched-up technicals and whatever mechs they could steal." },
         { "when": { "objective": "Escort Tortoise" }, "text": "The Tortoise only moves while your unit stays close." },
         { "when": { "type": "strike" }, "text": "A straight fight: hit hard and keep moving." },
         { "when": { "type": "installations" }, "text": "The structures are the job. Anything else that burns is a bonus." },

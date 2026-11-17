@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Items;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 using Newtonsoft.Json;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -11,14 +12,14 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The vehicle data a unit is fitted and spawned with. A unit on a stock chassis uses the chassis's shared
-///     <see cref="VehicleItemData" />; a unit whose mounts differ or whose traits change vehicle data
+///     The vehicle data a unit, or an enemy built from a variant, is fitted and spawned with. One on a stock chassis uses
+///     the chassis's shared <see cref="VehicleItemData" />; one whose mounts differ or whose traits change vehicle data
 ///     (<see cref="ChassisChanges.ChangesVehicleData" />) uses a runtime copy of it with those mounts replaced and the
-///     traits applied (<see cref="VehicleTraits" />), so the shared chassis, which enemies and other units use, never changes. A copy
-///     keeps the chassis's <see cref="UnlockableData.UnlockGuid" />, prefab and pictures, so everything keyed by the
-///     chassis (loadout selections, section maps, pictures) treats it as the chassis. Units with the same changes share a
-///     copy. Copies aren't game content: they are registered with <see cref="ItemCopies" />, so lookups over the loaded
-///     items leave them out.
+///     traits applied (<see cref="VehicleTraits" />), so the shared chassis, which the game and other units use, never
+///     changes. A copy keeps the chassis's <see cref="UnlockableData.UnlockGuid" />, prefab and pictures, so everything
+///     keyed by the chassis (loadout selections, section maps, pictures, salvage) treats it as the chassis. Vehicles with
+///     the same changes share a copy. Copies aren't game content: they are registered with <see cref="ItemCopies" />, so
+///     lookups over the loaded items leave them out.
 /// </summary>
 internal static class UnitVehicles
 {
@@ -32,24 +33,32 @@ internal static class UnitVehicles
     ///     vehicle data is the chassis's, else the copy with its mounts and traits. A mount type the game doesn't have
     ///     keeps the chassis's mount, with a warning; a trait effect that can't be applied is left out, with an error.
     /// </summary>
-    public static VehicleItemData For(UnitInstance unit, VehicleItemData chassis)
+    public static VehicleItemData For(UnitInstance unit, VehicleItemData chassis) => For(unit.Changes, chassis, unit.Variant ?? $"unit {unit.Id}");
+
+    /// <summary>
+    ///     The vehicle data an enemy built from <paramref name="variant" /> uses on <paramref name="chassis" />, as
+    ///     <see cref="For(UnitInstance, VehicleItemData)" /> for a unit with the variant's changes.
+    /// </summary>
+    public static VehicleItemData For(Variant variant, VehicleItemData chassis) => For(variant.Changes, chassis, variant.Id);
+
+    private static VehicleItemData For(ChassisChanges changes, VehicleItemData chassis, string label)
     {
-        if (!unit.Changes.ChangesVehicleData)
+        if (!changes.ChangesVehicleData)
             return chassis;
 
-        var key = $"{chassis.UnlockGuid}|{JsonConvert.SerializeObject(unit.Changes.WeaponMounts)}|{JsonConvert.SerializeObject(unit.Changes.ModuleMounts)}|" +
-                  JsonConvert.SerializeObject(unit.Changes.Traits.Select(trait => trait.Effects.Where(effect => effect.ChangesVehicleData)));
+        var key = $"{chassis.UnlockGuid}|{JsonConvert.SerializeObject(changes.WeaponMounts)}|{JsonConvert.SerializeObject(changes.ModuleMounts)}|" +
+                  JsonConvert.SerializeObject(changes.Traits.Select(trait => trait.Effects.Where(effect => effect.ChangesVehicleData)));
         if (Copies.TryGetValue(key, out var copy) && copy != null)
             return copy;
 
         copy = Object.Instantiate(chassis);
-        copy.name = $"{chassis.name} (MercHavoc {unit.Variant ?? $"unit {unit.Id}"})";
+        copy.name = $"{chassis.name} (MercHavoc {label})";
         copy.hideFlags = HideFlags.DontUnloadUnusedAsset;
-        foreach (var mount in unit.Changes.WeaponMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.WeaponMounts?.Count ?? 0)))
+        foreach (var mount in changes.WeaponMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.WeaponMounts?.Count ?? 0)))
             copy.WeaponMounts[mount.Mount] = WeaponMount(mount.Spec, copy.WeaponMounts[mount.Mount]);
-        foreach (var mount in unit.Changes.ModuleMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.ModulesMounts?.Count ?? 0)))
+        foreach (var mount in changes.ModuleMounts.Where(m => m.Mount >= 0 && m.Mount < (copy.ModulesMounts?.Count ?? 0)))
             copy.ModulesMounts[mount.Mount] = ModuleMount(mount.Spec, copy.ModulesMounts[mount.Mount], chassis);
-        VehicleTraits.Apply(copy, unit.Changes.Traits, _logger);
+        VehicleTraits.Apply(copy, changes.Traits, _logger);
         Copies[key] = copy;
         ItemCopies.Add(copy);
         return copy;

@@ -52,6 +52,15 @@ internal static class ForceRecipeFixtures
         }
         """;
 
+    /// <summary><see cref="Json" /> with an ambient strike recipe that keeps the map's own spawning, weighted above the others.</summary>
+    public static readonly string WithAmbush = Json.Replace("\"recipes\": [", """
+        "recipes": [
+            {
+              "id": "ambush", "label": "Ambush", "missionTypes": ["strike"], "weight": 20, "ambient": true,
+              "reinforcements": [ { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "when": { "extractionAvailable": true }, "at": "nearExtraction", "order": "hunt" } ]
+            },
+        """);
+
     public static ForceRecipeFile Parse(string json = Json, string contracts = ContractFixtures.Json) =>
         ForceRecipeFile.Parse(json, ContractFixtures.Parse(contracts).Content!);
 

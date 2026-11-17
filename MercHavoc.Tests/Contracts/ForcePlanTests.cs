@@ -47,4 +47,17 @@ public class ForcePlanTests
         plan.Mode.Should().Be(ForceMode.MapSpawning);
         plan.Reason.Should().Contain("Haven_Defense_Constable");
     }
+
+    [Test]
+    public void For_FieldsVariantUnitsWhileTheirVariantsAreAvailable()
+    {
+        var force = ForceFixtures.Force() with { Start = [ForceFixtures.Spawn() with { Groups = [ForceUnit.OfVariant("badger-g2"), "Haven_Defense_Constable"] }] };
+
+        force.GroupNames.Should().Equal("Haven_Defense_Constable");
+        force.Variants.Should().Equal("badger-g2");
+        ForcePlan.For(force, Loaded, ["badger-g2"]).Mode.Should().Be(ForceMode.Fielded);
+        var missing = ForcePlan.For(force, Loaded, []);
+        missing.Mode.Should().Be(ForceMode.MapSpawning);
+        missing.Reason.Should().Contain("badger-g2");
+    }
 }

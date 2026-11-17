@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Variants;
@@ -31,6 +33,13 @@ public sealed record DerivedEntry(
 {
     /// <summary>True if explicit variants cover the chassis, so the derived stock variant isn't built.</summary>
     public bool IsOverridden => OverriddenBy.Count > 0;
+
+    /// <summary>
+    ///     The catalogue unit a faction that draws modded units fields it as (<see cref="Faction.DrawsModdedUnits" />): its
+    ///     stock variant, with its tier, roles and threat; null without a stock variant.
+    /// </summary>
+    public CatalogueUnit? AsCatalogueUnit() =>
+        Stock == null ? null : new CatalogueUnit(Stock.Id, ForceUnit.OfVariant(Stock.Id), 1, Tier, Roles, Threat, Requires: Stock.Requires);
 }
 
 /// <summary>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
@@ -131,17 +132,23 @@ public sealed class ContractContent(
     ///     aren't offered against a target whose catalogue can no longer field their recipes. <paramref name="notes" />
     ///     has one info line per entry left out.
     /// </summary>
-    public ContractContent Available(ContentCatalog content, out IReadOnlyList<string> notes)
+    public ContractContent Available(ContentCatalog content, out IReadOnlyList<string> notes) =>
+        WithFactions(faction => (faction.Available(content, out var factionNotes), factionNotes), out notes);
+
+    /// <summary>
+    ///     This content with every faction fielding the variants that can be spawned now and the modded units it draws
+    ///     (<see cref="Faction.Fielding" />). <paramref name="notes" /> has one info line per entry left out.
+    /// </summary>
+    public ContractContent Fielding(Func<string, bool> available, IReadOnlyList<CatalogueUnit> modded, out IReadOnlyList<string> notes) =>
+        WithFactions(faction => (faction.Fielding(available, modded, out var factionNotes), factionNotes), out notes);
+
+    private ContractContent WithFactions(Func<Faction, (Faction Faction, IReadOnlyList<string> Notes)> change, out IReadOnlyList<string> notes)
     {
-        var lines = new List<string>();
-        var available = Factions.Select(faction =>
-        {
-            var result = faction.Available(content, out var factionNotes);
-            lines.AddRange(factionNotes);
-            return result;
-        }).ToList();
-        notes = lines;
-        return lines.Count == 0 ? this : new ContractContent(BoardSize, Pay, Enemies, available, Templates);
+        var changed = Factions.Select(change).ToList();
+        notes = changed.SelectMany(c => c.Notes).ToList();
+        return changed.Zip(Factions, (c, faction) => ReferenceEquals(c.Faction, faction)).All(same => same)
+            ? this
+            : new ContractContent(BoardSize, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates);
     }
 
     /// <summary>The faction with <paramref name="id" /> if it hires the outfit, or null.</summary>

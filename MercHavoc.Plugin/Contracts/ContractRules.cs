@@ -6,6 +6,7 @@ using MercHavoc.Common.Logging;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
+using MercHavoc.Plugin.Scenarios;
 
 namespace MercHavoc.Plugin.Contracts;
 
@@ -85,7 +86,7 @@ internal static class ContractRules
             return null;
         }
 
-        var file = FactionFile.Parse(files);
+        var file = FactionFile.Parse(files, UnitVariants.Parsed.All.Select(variant => variant.Id).ToList());
         foreach (var error in file.Errors)
             logger.Error($"{FactionsFolderName}: {error}");
         return file.Factions;

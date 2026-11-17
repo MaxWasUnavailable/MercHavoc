@@ -1,0 +1,17 @@
+// A human faction that never hires the outfit: raiders preying on the routes and settlements, fielding scavenged
+// player-catalogue variants. See hive-industrial.json for the format. Threats are the variants' market price / 3000.
+{
+  "schemaVersion": 1,
+  "id": "raiders", "name": "Dune raiders", "kind": "raiders", "drawsModdedUnits": true,
+  "relations": { "militia": "hostile", "uee": "hostile", "coalition": "hostile", "haulers": "hostile", "holdouts": "hostile" },
+  "units": [
+    { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"], "threat": 7 },
+    { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"], "threat": 8 },
+    { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"], "threat": 11 },
+    { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["technical", "line"], "threat": 13 },
+    { "id": "c-truck", "variant": "c-truck-g1", "tier": 1, "roles": ["transport", "line"], "threat": 17 },
+    { "id": "raider-lt", "variant": "raider-lt-b1", "tier": 2, "roles": ["line", "assault"], "threat": 23 },
+    { "id": "jackrabbit", "variant": "jackrabbit-r1", "tier": 2, "roles": ["fire-support"], "threat": 36 },
+    { "id": "mr-riggs", "variant": "mr-riggs-b1", "tier": 3, "roles": ["assault", "line"], "threat": 47, "minDifficulty": 4 }
+  ]
+}

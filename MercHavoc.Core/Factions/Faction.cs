@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Factions;
@@ -23,10 +25,13 @@ public enum FactionRelation
 /// <param name="StandingLoss">Standing lost with it for a failed contract.</param>
 public sealed record FactionEmployment(double PayMultiplier, int StandingGain, int StandingLoss);
 
-/// <summary>A unit a faction fields in generated forces: one of the game's unit groups.</summary>
+/// <summary>
+///     A unit a faction fields in generated forces: one of the game's unit groups, or a variant, which spawns as an
+///     enemy-side player vehicle.
+/// </summary>
 /// <param name="Id">Content id, unique within the faction.</param>
-/// <param name="Group">The game's unit group asset name.</param>
-/// <param name="Units">How many units the group spawns.</param>
+/// <param name="Group">What it spawns (<see cref="ForceUnit" />): the game's unit group asset name, or <c>variant:&lt;id&gt;</c>.</param>
+/// <param name="Units">How many units the group spawns; 1 for a variant.</param>
 /// <param name="Tier">1 light or support, 2 medium, 3 heavy, 4 elite or boss.</param>
 /// <param name="Roles">What it does in a squad (<see cref="UnitRoles" />).</param>
 /// <param name="Threat">Its threat cost against a force's budget.</param>
@@ -49,6 +54,9 @@ public sealed record CatalogueUnit(
 
     /// <summary>The highest tier.</summary>
     public const int MaxTier = 4;
+
+    /// <summary>The id of the variant it spawns, or null for a unit group.</summary>
+    public string? Variant => ForceUnit.Variant(Group);
 }
 
 /// <summary>A named line-up of a faction's catalogue units that recipes ask for by tag (e.g. <c>duel-2</c>).</summary>
@@ -89,8 +97,20 @@ public sealed record Faction(
     IReadOnlyList<CatalogueUnit> Units,
     IReadOnlyList<CatalogueSquad> Squads)
 {
+    /// <summary>
+    ///     True when its catalogue also draws the units derived for installed modded chassis, while they are in use
+    ///     (<see cref="Fielding" />).
+    /// </summary>
+    public bool DrawsModdedUnits { get; init; }
+
     /// <summary>True when it hires the outfit.</summary>
     public bool IsEmployer => Employment != null;
+
+    /// <summary>
+    ///     True when its catalogue lists variant units: its forces are player-catalogue vehicles under enemy AI, which no
+    ///     map fields by itself.
+    /// </summary>
+    public bool FieldsVariants => Units.Any(unit => unit.Variant != null);
 
     /// <summary>True when it is hostile to the faction <paramref name="id" />.</summary>
     public bool IsHostileTo(string id) => Relations.TryGetValue(id, out var relation) && relation == FactionRelation.Hostile;
@@ -106,6 +126,30 @@ public sealed record Faction(
         var units = Units.Where(unit => content.Missing(unit.Requires).Count == 0).ToList();
         lines.AddRange(Units.Except(units).Select(unit =>
             $"Faction '{Id}', unit '{unit.Id}' is left out: it requires {string.Join(", ", content.Missing(unit.Requires))}, which isn't installed"));
+        return Keeping(units, lines);
+    }
+
+    /// <summary>
+    ///     This faction fielding the variants that can be spawned now: a variant unit whose variant isn't
+    ///     <paramref name="available" /> (skipped for a missing mod, or failing its check) is left out, and so are the squads
+    ///     that name it; a faction that <see cref="DrawsModdedUnits" /> adds <paramref name="modded" />, the catalogue units
+    ///     of the modded chassis in use, except those whose id its catalogue already has. <paramref name="notes" /> has one
+    ///     info line per entry left out.
+    /// </summary>
+    public Faction Fielding(Func<string, bool> available, IReadOnlyList<CatalogueUnit> modded, out IReadOnlyList<string> notes)
+    {
+        var lines = new List<string>();
+        notes = lines;
+        var units = Units.Where(unit => unit.Variant is not { } variant || available(variant)).ToList();
+        lines.AddRange(Units.Except(units).Select(unit => $"Faction '{Id}', unit '{unit.Id}' is left out: its variant '{unit.Variant}' isn't available"));
+        var drawn = DrawsModdedUnits ? modded.Where(unit => Units.All(own => own.Id != unit.Id)).ToList() : [];
+        var kept = Keeping(units, lines);
+        return drawn.Count == 0 ? kept : kept with { Units = kept.Units.Concat(drawn).ToList() };
+    }
+
+    // This faction with units, and the squads that name only those; lines gets one line per squad left out.
+    private Faction Keeping(IReadOnlyList<CatalogueUnit> units, List<string> lines)
+    {
         var squads = Squads.Where(squad => squad.Units.All(id => units.Any(unit => unit.Id == id))).ToList();
         lines.AddRange(Squads.Except(squads).Select(squad => $"Faction '{Id}', squad '{squad.Id}' is left out: it names a unit that is"));
         return lines.Count == 0 ? this : this with { Units = units, Squads = squads };

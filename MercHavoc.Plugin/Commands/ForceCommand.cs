@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
 using Units.ComponentSystem;
 
 namespace MercHavoc.Plugin.Commands;
@@ -73,14 +74,16 @@ internal sealed class ForceCommand : ICommand
     {
         var content = Content();
         var loaded = ForceDirector.LoadedGroups();
-        var lines = content.Squads.Select(l => l.Groups.Where(g => !loaded.ContainsKey(g)).ToList() is { Count: > 0 } missing
+        var variants = UnitVariants.Current;
+        bool Missing(string unit) => ForceUnit.Variant(unit) is { } variant ? variants.Find(variant) == null : !loaded.ContainsKey(unit);
+        var lines = content.Squads.Select(l => l.Groups.Where(Missing).ToList() is { Count: > 0 } missing
             ? $"squad '{l.Id}': missing {string.Join(", ", missing)}"
             : $"squad '{l.Id}': loaded").ToList();
         lines.AddRange((ContractRules.Content?.Factions ?? []).Where(f => f.Units.Count > 0).Select(f =>
-            f.Units.Where(u => !loaded.ContainsKey(u.Group)).Select(u => $"{u.Id} ({u.Group})").ToList() is { Count: > 0 } missing
+            f.Units.Where(u => Missing(u.Group)).Select(u => $"{u.Id} ({u.Group})").ToList() is { Count: > 0 } missing
                 ? $"faction '{f.Id}' catalogue: missing {string.Join(", ", missing)}"
-                : $"faction '{f.Id}' catalogue: {f.Units.Count} unit group(s) loaded"));
-        lines.Insert(0, $"{loaded.Count} unit group(s) loaded");
+                : $"faction '{f.Id}' catalogue: {f.Units.Count} unit(s) available"));
+        lines.Insert(0, $"{loaded.Count} unit group(s) loaded, {variants.All.Count} variant(s) available");
         lines.Add(ForceDirector.Status());
         return string.Join("\n", lines);
     }

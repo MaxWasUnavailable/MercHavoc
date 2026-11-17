@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Derived;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
@@ -201,5 +203,17 @@ public class DerivedUnitsTests
         var entry = DerivedUnits.Build([Profile()], Catalog(Profile()), guid => guid == Pea ? null : Price(guid), VariantBook.Empty).Single();
 
         entry.Stock!.Loadout.Weapons.Should().Equal(new WeaponFit(0, Cannon));
+    }
+
+    [Test]
+    public void CatalogueUnit_FieldsTheStockVariantWithTheDerivedTierRolesAndThreat()
+    {
+        var entry = Build(Profile()).Single();
+
+        entry.AsCatalogueUnit().Should().BeEquivalentTo(new CatalogueUnit("stock-jackal", ForceUnit.OfVariant("stock-jackal"), 1, entry.Tier, entry.Roles,
+            entry.Threat, Requires: ["mod:jackal"]));
+        Build(Profile(), VariantBook.Parse([("jackal.json", """
+            { "schemaVersion": 1, "chassis": "mod:jackal", "variants": [ { "id": "jackal-s1", "designation": "Jackal S-1", "availability": [ "market" ], "requires": [ "mod:jackal" ] } ] }
+            """)]).Checked(Catalog(Profile()))).Single().AsCatalogueUnit().Should().BeNull();
     }
 }

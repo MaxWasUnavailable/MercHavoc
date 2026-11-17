@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MercHavoc.Core.Variants;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -8,6 +9,9 @@ internal sealed class EnemyVehicle : MonoBehaviour
 {
     /// <summary>The name the vehicle's kill is shown by.</summary>
     public string Name { get; set; } = "";
+
+    /// <summary>The variant the vehicle was built from, or null.</summary>
+    public Variant? Variant { get; set; }
 
     /// <summary>The vehicle's radar marker object, or null without one.</summary>
     public GameObject? Marker { get; set; }

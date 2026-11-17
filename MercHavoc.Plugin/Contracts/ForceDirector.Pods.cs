@@ -65,7 +65,7 @@ internal sealed partial class ForceDirector
                 return null;
             }
 
-            var prefabs = copy.Spawn.Groups.Select(g => _data.TryGetValue(g, out var data) ? data.Prefab : null).Where(p => p != null).ToList();
+            var prefabs = copy.Spawn.Groups.Select(Prefab).Where(p => p != null).ToList();
             if (prefabs.Count == 0)
                 return null;
 
@@ -117,7 +117,8 @@ internal sealed partial class ForceDirector
             _landing.Remove(copy.Id);
             if (_field != this || !ContractRun.Playing)
                 return;
-            Enter(copy, site, prefab => Object.Instantiate(prefab, spot + Random.insideUnitCircle * LandingSpread, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))));
+            Enter(copy, site, prefab => Object.Instantiate(prefab, spot + Random.insideUnitCircle * LandingSpread, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))),
+                spot);
             if (_startTargetsUnchecked && _landing.Count == 0)
             {
                 _startTargetsUnchecked = false;

@@ -49,6 +49,32 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_FieldsAHumanFactionsVariantsByDifficulty()
+    {
+        var raiders = FactionFixtures.HumanFactions().Single(f => f.Id == "raiders");
+        var units = raiders.Units.ToDictionary(u => u.Group);
+        var garrison = Recipes.Recipe("garrison")!;
+
+        var forces = (from difficulty in Enumerable.Range(1, 10)
+            from seed in Enumerable.Range(0, 50)
+            select (Difficulty: difficulty, Force: Generator.Generate(garrison, raiders, difficulty, new SeededRandom(seed)))).ToList();
+
+        forces.Should().OnlyContain(f => f.Force != null && f.Force.Faction == "raiders");
+        foreach (var (difficulty, force) in forces)
+        {
+            var groups = force!.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).ToList();
+            groups.Should().OnlyContain(g => ForceUnit.Variant(g) != null && units.ContainsKey(g) && units[g].Tier <= Recipes.Band(difficulty).Ceiling &&
+                                             units[g].MinDifficulty <= difficulty);
+            force.Origin!.StartThreat.Should().BeLessThanOrEqualTo(Recipes.Budget.At(difficulty));
+        }
+
+        double Threat(int from, int to) => forces.Where(f => f.Difficulty >= from && f.Difficulty <= to).Average(f => f.Force!.Origin!.StartThreat);
+        Threat(9, 10).Should().BeGreaterThan(Threat(1, 2) * 2);
+        forces.Where(f => f.Force!.Start.Concat(f.Force.Reinforcements.Select(r => r.Spawn)).Any(s => s.Groups.Contains(ForceUnit.OfVariant("buster-h1-line"))))
+            .Select(f => f.Difficulty).Should().NotBeEmpty().And.OnlyContain(d => d >= 4);
+    }
+
+    [Test]
     public void Generate_SettlesConditionalReinforcementsAtGeneration()
     {
         var forces = Garrisons("industrial").ToList();

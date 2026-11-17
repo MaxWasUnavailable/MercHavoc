@@ -97,8 +97,8 @@ public sealed class ContractFile
             var faction = factions.FirstOrDefault(f => f.Id == target);
             if (faction == null)
                 yield return $"unknown target faction '{target}'";
-            else if (target != template.Native && faction.EnemyType == null)
-                yield return $"target faction '{target}' isn't native to the map and has no enemyType";
+            else if (target != template.Native && faction.EnemyType == null && !faction.FieldsVariants)
+                yield return $"target faction '{target}' isn't native to the map and has neither an enemyType nor variant units";
         }
 
         foreach (var id in template.Employers)

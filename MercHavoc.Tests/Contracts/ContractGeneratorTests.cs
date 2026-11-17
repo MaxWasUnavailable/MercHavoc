@@ -181,6 +181,36 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_PostsContractsAgainstAHumanFactionThatItsVariantsFieldWithoutTheMapsSpawning()
+    {
+        var file = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions());
+        file.Errors.Should().BeEmpty();
+        var content = file.Content!;
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: ForceRecipeFile.Parse(ForceRecipeFixtures.WithAmbush, content).Content);
+
+        var contracts = Enumerable.Range(0, 100).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+
+        generator.Withheld.Should().BeEmpty();
+        var raids = contracts.Where(c => c.TargetId == "raiders").ToList();
+        raids.Should().NotBeEmpty().And.OnlyContain(c => c.EmployerId == "militia" && c.Force != null && !c.Force.Ambient && c.Enemies.EnemyType == null);
+        raids.SelectMany(c => c.Force!.Start.Concat(c.Force.Reinforcements.Select(r => r.Spawn))).SelectMany(s => s.Groups)
+            .Should().OnlyContain(g => ForceUnit.Variant(g) != null);
+        contracts.Where(c => c.TargetId == "industrial").Should().Contain(c => c.Force!.Ambient);
+    }
+
+    [Test]
+    public void Generate_WithholdsAHumanTargetFromATemplateThatKeepsTheMapsSpawning()
+    {
+        var json = ContractFixtures.WithRaiders.Replace("\"id\": \"raider-sweep\",", "\"id\": \"raider-sweep\", \"recipe\": \"none\",");
+        var content = ContractFile.Parse(json, FactionFixtures.HumanFactions()).Content!;
+
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: ForceRecipeFixtures.Content());
+
+        content.Template("raider-sweep")!.Recipe.Should().Be("none");
+        generator.Withheld.Should().Equal(new WithheldTarget("raider-sweep", "raiders"));
+    }
+
+    [Test]
     public void ShippedContent_FieldsForcesOnMostBoardsFromEachTargetsOwnCatalogue()
     {
         var (contracts, forces, recipes, generator) = Shipped();
@@ -192,7 +222,9 @@ public class ContractGeneratorTests
         boards.SelectMany(b => b).Where(c => contracts.Template(c.TemplateId)!.Forces.Any(id => forces.Force(id)!.Faction == c.TargetId))
             .Should().NotBeEmpty().And.OnlyContain(c => c.Force != null && c.Force.Origin == null);
         var generated = boards.SelectMany(b => b).Where(c => c.Force?.Origin != null).ToList();
-        generated.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("hive-industrial", "hive-haven");
+        generated.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders");
+        generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
+            .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "ambush", "endless-waves", "waves");
         foreach (var contract in generated)
         {

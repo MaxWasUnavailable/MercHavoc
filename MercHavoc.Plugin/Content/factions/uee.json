@@ -1,7 +1,22 @@
-// A faction that hires the outfit. See hive-industrial.json for the format.
+// A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
+// Threats are the variants' market price / 3000.
 {
   "schemaVersion": 1,
-  "id": "uee", "name": "United Earth Empire", "kind": "military",
+  "id": "uee", "name": "United Earth Empire", "kind": "military", "drawsModdedUnits": true,
   "employment": { "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3 },
-  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
+  "units": [
+    { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"], "threat": 8 },
+    { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"], "threat": 11 },
+    { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"], "threat": 19 },
+    { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"], "threat": 27 },
+    { "id": "ht-e28", "variant": "ht-e28-e1", "tier": 2, "roles": ["assault", "line"], "threat": 30 },
+    { "id": "photon", "variant": "photon-e1", "tier": 2, "roles": ["transport"], "threat": 49 },
+    { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"], "threat": 31 },
+    { "id": "arachne", "variant": "arachne-e1", "tier": 3, "roles": ["fire-support", "line"], "threat": 54, "minDifficulty": 4 },
+    { "id": "falcon", "variant": "falcon-e1", "tier": 3, "roles": ["assault"], "threat": 60, "minDifficulty": 4 },
+    { "id": "buster-s", "variant": "buster-h1-overwatch", "tier": 3, "roles": ["fire-support", "line"], "threat": 66, "minDifficulty": 5 },
+    { "id": "valkyr", "variant": "valkyr-e1", "tier": 3, "roles": ["assault"], "threat": 149, "minDifficulty": 7 },
+    { "id": "marauder", "variant": "marauder-h1", "tier": 4, "roles": ["boss", "assault"], "threat": 164, "minDifficulty": 8, "maxPerForce": 1 }
+  ]
 }

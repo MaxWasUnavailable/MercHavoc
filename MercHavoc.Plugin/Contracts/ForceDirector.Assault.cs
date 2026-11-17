@@ -11,7 +11,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     <see cref="ForceOrder.Assault" /> steering: with the hunt orders, every few seconds, the units of each assaulting
 ///     copy are sent (<see cref="Unit.SetTargetPosition" />) to the site of the contract's active protect objectives
 ///     standing nearest the copy (<see cref="ProtectTarget.StandingSites" />), where their perception finds it and they
-///     open fire; with no site standing they close on the player's unit as hunting units do.
+///     open fire, and its vehicles' goals with them (the variant part); with no site standing they close on the player's
+///     unit as hunting units do.
 /// </summary>
 internal sealed partial class ForceDirector
 {
@@ -33,15 +34,17 @@ internal sealed partial class ForceDirector
                     .SelectMany(g => g.GetComponentsInChildren<Unit>())
                     .Where(u => u._unitPosition != null)
                     .ToList();
-                if (units.Count == 0)
+                var vehicles = Vehicles(copy).ToList();
+                Vector2? from = units.Count > 0 ? units[0]._unitPosition.transform.position : vehicles.Count > 0 ? vehicles[0].Position : null;
+                if (from is not { } position)
                     continue;
-                Vector2 from = units[0]._unitPosition.transform.position;
-                var target = sites.Count > 0 ? sites.OrderBy(s => Vector2.Distance(s, from)).First() : player;
+                var target = sites.Count > 0 ? sites.OrderBy(s => Vector2.Distance(s, position)).First() : player;
                 var spread = sites.Count > 0 ? AssaultSpread : HuntSpread;
                 if (target is not { } at)
                     continue;
                 foreach (var unit in units)
                     unit.SetTargetPosition(at + Random.insideUnitCircle * spread);
+                SteerVehicles(copy, at, spread);
             }
         }
     }

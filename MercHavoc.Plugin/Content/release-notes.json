@@ -7,6 +7,7 @@
       "version": "0.4.0",
       "date": "unreleased",
       "highlights": [
+        "Human factions fight back: the Militia, the UEE and the Coalition take contracts against each other, and the new Dune raiders prey on everyone. They field the same vehicles you can buy, traits and all, and their wrecks are salvaged for parts and chassis like any other.",
         "The units that fight beside you are your squadmates, and together with your main unit they make up your squad, in the menus, on the HUD and in the reports. Squads and contract boards saved by 0.3.0 can't be loaded; found a new outfit.",
         "Vehicles added by mods no longer turn up on the market, in salvage or in enemy forces by themselves. Content packs can offer them on purpose, and starting scenarios that need a vehicle you don't have stay hidden.",
         "The setting UseModdedUnits in the Content section of the config turns on best-effort content for mod vehicles: they get a tier, roles and a stock build, and the market sells them.",

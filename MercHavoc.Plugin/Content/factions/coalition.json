@@ -1,7 +1,20 @@
-// A faction that hires the outfit. See hive-industrial.json for the format.
+// A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
+// Threats are the variants' market price / 3000.
 {
   "schemaVersion": 1,
-  "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent",
+  "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent", "drawsModdedUnits": true,
   "employment": { "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3 },
-  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
+  "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "militia": "hostile", "uee": "hostile", "raiders": "hostile" },
+  "units": [
+    { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"], "threat": 7 },
+    { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"], "threat": 11 },
+    { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["technical", "line"], "threat": 13 },
+    { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"], "threat": 13 },
+    { "id": "badger-pm", "variant": "badger-pm-r1", "tier": 1, "roles": ["fire-support"], "threat": 16 },
+    { "id": "uhlan-bl", "variant": "uhlan-bl-b1", "tier": 2, "roles": ["assault", "line"], "threat": 35 },
+    { "id": "jackrabbit", "variant": "jackrabbit-r1", "tier": 2, "roles": ["fire-support"], "threat": 36 },
+    { "id": "lancer", "variant": "lancer-b1", "tier": 2, "roles": ["line", "assault"], "threat": 49 },
+    { "id": "buster-x", "variant": "buster-h1-x", "tier": 3, "roles": ["assault"], "threat": 80, "minDifficulty": 5 },
+    { "id": "fury", "variant": "fury-g1", "tier": 3, "roles": ["assault", "scout"], "threat": 88, "minDifficulty": 5 }
+  ]
 }

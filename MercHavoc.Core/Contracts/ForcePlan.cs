@@ -26,13 +26,17 @@ public sealed record ForcePlan(ForceMode Mode, string? Reason = null)
 
     /// <summary>
     ///     The plan for <paramref name="force" /> in a mission whose scene has <paramref name="loadedGroups" /> (the unit
-    ///     group asset names it can spawn). A force with a group the scene lacks isn't fielded.
+    ///     group asset names it can spawn) and that can spawn <paramref name="variants" /> (ids; none when omitted). A
+    ///     force with a group the scene lacks, or a variant it can't spawn, isn't fielded.
     /// </summary>
-    public static ForcePlan For(ContractForce force, IReadOnlyCollection<string> loadedGroups)
+    public static ForcePlan For(ContractForce force, IReadOnlyCollection<string> loadedGroups, IReadOnlyCollection<string>? variants = null)
     {
         var missing = force.GroupNames.Where(g => !loadedGroups.Contains(g)).ToList();
         if (missing.Count > 0)
             return new ForcePlan(ForceMode.MapSpawning, $"unit group(s) {string.Join(", ", missing)} not loaded on this map");
+        var unavailable = force.Variants.Where(v => variants == null || !variants.Contains(v)).ToList();
+        if (unavailable.Count > 0)
+            return new ForcePlan(ForceMode.MapSpawning, $"variant(s) {string.Join(", ", unavailable)} can't be spawned");
         return new ForcePlan(force.Ambient ? ForceMode.Ambient : ForceMode.Fielded);
     }
 }

@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
+using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Plugin.Scenarios;
 using Units.ComponentSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,7 +21,8 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     Fields the running contract's force (<see cref="Contract.Force" />) in its mission. Once the mission's scene is
 ///     loaded it decides the <see cref="ForcePlan" />: the force's unit groups are looked up by asset name among the loaded
-///     <see cref="UnitGroupData" />. While the plan replaces the map's spawning
+///     <see cref="UnitGroupData" />, and its variants in <see cref="UnitVariants.Current" /> while AI vehicles can be
+///     spawned (the variant part). While the plan replaces the map's spawning
 ///     (<see cref="ReplacesMapSpawning" />), <see cref="Patches.AICommandSectorPatch" /> and
 ///     <see cref="Patches.AICommandWavesPatch" /> switch the game's budget spawning and waves off.
 /// </summary>
@@ -280,7 +283,10 @@ internal sealed partial class ForceDirector : MonoBehaviour
             try
             {
                 _data = LoadedGroups();
-                _plan = ForcePlan.For(Force, _data.Keys);
+                var variants = AiVehicles.IsAvailable
+                    ? UnitVariants.Current.All.Select(v => v.Id).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    : new HashSet<string>();
+                _plan = ForcePlan.For(Force, _data.Keys, variants);
             }
             catch (Exception e)
             {
@@ -354,7 +360,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
         private int CopyUnits(ForceCopy copy) => copy.Spawn.Groups.Sum(GroupUnits);
 
-        // The units a unit group spawns: its catalogue entry's count, else one.
+        // The units a unit group spawns: its catalogue entry's count, else one, as for a variant.
         private static int GroupUnits(string group) =>
             ContractRules.Content?.Factions.SelectMany(f => f.Units).FirstOrDefault(u => u.Group == group)?.Units ?? 1;
 
@@ -369,14 +375,16 @@ internal sealed partial class ForceDirector : MonoBehaviour
             var site = InColumn(copy.Spawn.Order) ? RouteStart() : Site(copy.Spawn.At);
             if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site) is { } dropping)
                 return dropping;
-            return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true));
+            return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true),
+                site == null ? Vector2.zero : site.Point.transform.position);
         }
 
-        // Spawns one copy's groups with spawn and hands them to the site's sector; returns the number of groups spawned. A
-        // copy that spawns no group is withdrawn, so it neither counts as destroyed nor respawns.
-        private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn)
+        // Spawns one copy's groups with spawn, and its variants near at, and hands the groups to the site's sector; returns
+        // the number of groups and vehicles spawned. A copy that spawns nothing is withdrawn, so it neither counts as
+        // destroyed nor respawns.
+        private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn, Vector2 at)
         {
-            var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn);
+            var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn, at);
             if (spawned.Count == 0)
             {
                 Roster.Withdraw(copy.Id);
@@ -397,11 +405,18 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return spawned.Count;
         }
 
-        private List<GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn)
+        private List<GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn, Vector2 at)
         {
             var spawned = new List<GameObject>();
             foreach (var name in copy.Spawn.Groups)
             {
+                if (ForceUnit.Variant(name) is { } variant)
+                {
+                    if (SpawnVariant(variant, at) is { } vehicle)
+                        spawned.Add(vehicle);
+                    continue;
+                }
+
                 if (!_data.TryGetValue(name, out var data) || data.Prefab == null)
                     continue;
                 var group = spawn(data.Prefab);

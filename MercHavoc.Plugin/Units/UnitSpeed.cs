@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Helper;
@@ -17,12 +18,12 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The speed traits of the outfit's units in a mission. A vehicle's top speed is its engine force over its mass
-///     times its linear damping (<c>CalculateMaxSpeed</c> of <c>P_WalkerMoveController</c>, <c>P_TankMoveController</c>
-///     and <c>P_WheeledMoveController</c>, which derive <c>_maxSpeed</c> from it for steering, limbs and sound), so a
-///     speed trait scales the engine force (<c>_engineForce</c>, <c>_acceleration</c>) of the spawned player's unit and of
-///     each deployed squadmate. Both are scaled as they spawn, before the controller's <c>Start</c> derives its
-///     <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit as spawned: its traits, pooled health,
+///     The speed traits of the outfit's units and of enemies built from variants in a mission. A vehicle's top speed is
+///     its engine force over its mass times its linear damping (<c>CalculateMaxSpeed</c> of <c>P_WalkerMoveController</c>,
+///     <c>P_TankMoveController</c> and <c>P_WheeledMoveController</c>, which derive <c>_maxSpeed</c> from it for steering,
+///     limbs and sound), so a speed trait scales the engine force (<c>_engineForce</c>, <c>_acceleration</c>) of the
+///     spawned player's unit, of each deployed squadmate and of each enemy variant (<see cref="Apply(GameObject, IReadOnlyList{Trait}, string)" />).
+///     All are scaled as they spawn, before the controller's <c>Start</c> derives its <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit as spawned: its traits, pooled health,
 ///     engine force, vehicle and mount modifiers and each weapon mount's reload speed.
 /// </summary>
 [Feature(FeatureName)]
@@ -92,11 +93,17 @@ internal static class UnitSpeed
         }
     }
 
-    // Scales the engine force of the vehicle's move controller by the unit's speed traits.
-    private static void Apply(GameObject vehicle, UnitInstance unit)
+    private static void Apply(GameObject vehicle, UnitInstance unit) => Apply(vehicle, unit.Changes.Traits, $"Unit {unit}");
+
+    /// <summary>
+    ///     Scales the engine force of <paramref name="vehicle" />'s move controller by the speed traits among
+    ///     <paramref name="traits" />, as it spawns; <paramref name="who" /> names it in the log. Does nothing while the
+    ///     feature is disabled.
+    /// </summary>
+    public static void Apply(GameObject vehicle, IReadOnlyList<Trait> traits, string who)
     {
-        var factor = (float)TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.Speed);
-        if (factor == 1f)
+        var factor = (float)TraitRules.Factor(traits, TraitEffectKind.Speed);
+        if (factor == 1f || !Features.IsEnabled(typeof(UnitSpeed)))
             return;
 
         var mover = Mover(vehicle);
@@ -112,12 +119,15 @@ internal static class UnitSpeed
                 wheeled._acceleration *= factor;
                 break;
             default:
-                _logger.Error($"Unit {unit}'s vehicle has no move controller the speed traits know; it moves at its chassis's speed");
+                _logger.Error($"{who}'s vehicle has no move controller the speed traits know; it moves at its chassis's speed");
                 return;
         }
 
-        _logger.Info($"Unit {unit} deployed at {factor:0.###}x engine force: {EngineForce(mover):0.#}");
+        _logger.Info($"{who} deployed at {factor:0.###}x engine force: {EngineForce(mover):0.#}");
     }
+
+    /// <summary>The engine force of <paramref name="vehicle" />'s move controller, or null without one the speed traits know.</summary>
+    public static float? EngineForce(GameObject vehicle) => EngineForce(Mover(vehicle));
 
     private static P_MoveController? Mover(GameObject vehicle)
     {

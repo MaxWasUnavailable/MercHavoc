@@ -1,6 +1,10 @@
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using FluentAssertions;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Tests.Factions;
 
@@ -55,17 +59,69 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsVariantUnits()
+    {
+        var file = FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants);
+
+        file.Errors.Should().BeEmpty();
+        var raiders = file.Factions!.Single(f => f.Id == "raiders");
+        raiders.Unit("badger").Should().BeEquivalentTo(new { Variant = "badger-g2", Group = ForceUnit.OfVariant("badger-g2"), Units = 1, Tier = 1, Threat = 14 });
+        raiders.DrawsModdedUnits.Should().BeTrue();
+        raiders.FieldsVariants.Should().BeTrue();
+        file.Factions!.Single(f => f.Id == "industrial").Should().BeEquivalentTo(new { FieldsVariants = false, DrawsModdedUnits = false });
+        file.Factions!.Single(f => f.Id == "militia").IsHostileTo("raiders").Should().BeTrue();
+    }
+
+    [Test]
+    public void Parse_ReportsBadVariantUnits()
+    {
+        var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
+            .Replace("\"variant\": \"technical-b1\"", "\"variant\": \"no-such\"")
+            .Replace("\"id\": \"badger\",", "\"id\": \"badger\", \"group\": \"Haven_Defense_Constable\",")
+            .Replace("\"id\": \"uhlan\",", "\"id\": \"uhlan\", \"units\": 2,")), FactionFixtures.Variants);
+
+        file.Factions.Should().BeNull();
+        file.Errors.Should().HaveCount(3)
+            .And.Contain(e => e.Contains("'technical'") && e.Contains("unknown variant 'no-such'"))
+            .And.Contain(e => e.Contains("'badger'") && e.Contains("group or a variant"))
+            .And.Contain(e => e.Contains("'uhlan'") && e.Contains("one vehicle"));
+    }
+
+    [Test]
+    public void Fielding_LeavesOutVariantsThatArentAvailableAndAddsTheDrawnModdedUnits()
+    {
+        var factions = FactionFixtures.HumanFactions();
+        var modded = new CatalogueUnit("stock-jackal", ForceUnit.OfVariant("stock-jackal"), 1, 2, ["scout"], 15);
+        var raiders = factions.Single(f => f.Id == "raiders");
+        var industrial = factions.Single(f => f.Id == "industrial");
+
+        var fielding = raiders.Fielding(id => id != "jackrabbit-r1", [modded], out var notes);
+
+        fielding.Units.Select(u => u.Id).Should().Contain("stock-jackal").And.NotContain("jackrabbit").And.HaveCount(raiders.Units.Count);
+        notes.Should().ContainSingle().Which.Should().Contain("'jackrabbit'").And.Contain("jackrabbit-r1");
+        industrial.Fielding(_ => false, [modded], out var none).Should().BeSameAs(industrial);
+        none.Should().BeEmpty();
+    }
+
+    private static IReadOnlyCollection<string> ShippedVariants() =>
+        VariantBook.Parse(Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "variants"), "*.json")
+            .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))).All.Select(v => v.Id).ToList();
+
+    [Test]
     public void ShippedFiles_ParseAndLeaveTheMisleadingGroupsOut()
     {
-        var file = FactionFile.Parse(FactionFixtures.ShippedFiles());
+        var file = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants());
 
         file.Errors.Should().BeEmpty();
         var factions = file.Factions!;
-        var groups = factions.SelectMany(f => f.Units).Select(u => u.Group).ToList();
+        var groups = factions.SelectMany(f => f.Units).Where(u => u.Variant == null).Select(u => u.Group).ToList();
         groups.Should().OnlyHaveUniqueItems().And.NotContain(["Haven_Defense_Warden", "Industrial_Defense_Scavenger-RK"]);
         factions.Single(f => f.Id == "hive-haven").Unit("warden")!.Group.Should().Be("Haven_Reinforcement_Warden");
-        factions.Where(f => f.Units.Count > 0).Select(f => f.Id).Should().BeEquivalentTo("hive-industrial", "hive-haven");
+        factions.Where(f => f.Units.Count > 0 && !f.FieldsVariants).Select(f => f.Id).Should().BeEquivalentTo("hive-industrial", "hive-haven");
+        factions.Where(f => f.FieldsVariants).Should().OnlyContain(f => f.Units.All(u => u.Variant != null) && f.DrawsModdedUnits)
+            .And.Subject.Select(f => f.Id).Should().BeEquivalentTo("militia", "uee", "coalition", "raiders");
         factions.Where(f => f.IsEmployer).Should().HaveCount(6)
             .And.OnlyContain(f => f.IsHostileTo("hive-industrial") && f.IsHostileTo("hive-haven"));
+        factions.Where(f => f.IsEmployer && f.Id != "hive-broker").Should().OnlyContain(f => f.IsHostileTo("raiders"));
     }
 }

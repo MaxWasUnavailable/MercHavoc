@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Scenarios;
 using Newtonsoft.Json;
 
@@ -10,9 +11,10 @@ namespace MercHavoc.Core.Factions;
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
 ///     <c>name</c>, <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
-///     <c>units</c> (unit groups with a tier, roles and a threat cost) and named <c>squads</c> with tags. Comments are
-///     allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
-///     unit group names are checked by the game mode in a mission.
+///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost), named
+///     <c>squads</c> with tags, and <c>drawsModdedUnits</c>. Comments are allowed and unknown fields are errors. Faction
+///     ids are unique across the files and relations name known factions; variant ids are checked against the variants
+///     given, unit group names by the game mode in a mission.
 /// </summary>
 public sealed class FactionFile
 {
@@ -37,13 +39,15 @@ public sealed class FactionFile
     public IReadOnlyList<string> Errors { get; }
 
     /// <summary>
-    ///     Parses the faction files <paramref name="files" />, as (name, JSON) pairs in the order given. Problems are
-    ///     reported in <see cref="Errors" />, never thrown.
+    ///     Parses the faction files <paramref name="files" />, as (name, JSON) pairs in the order given; a variant unit must
+    ///     name one of <paramref name="variants" /> (ids match case-insensitively), or any variant without them. Problems
+    ///     are reported in <see cref="Errors" />, never thrown.
     /// </summary>
-    public static FactionFile Parse(IEnumerable<(string Source, string Json)> files)
+    public static FactionFile Parse(IEnumerable<(string Source, string Json)> files, IReadOnlyCollection<string>? variants = null)
     {
         var errors = new List<string>();
-        var factions = files.Select(file => ParseOne(file.Json, file.Source, errors)).Where(f => f != null).Select(f => f!).ToList();
+        var known = variants == null ? null : new HashSet<string>(variants, StringComparer.OrdinalIgnoreCase);
+        var factions = files.Select(file => ParseOne(file.Json, file.Source, known, errors)).Where(f => f != null).Select(f => f!).ToList();
 
         var ids = factions.Select(f => f.Id).ToHashSet();
         foreach (var duplicate in factions.GroupBy(f => f.Id).Where(g => g.Count() > 1))
@@ -56,7 +60,7 @@ public sealed class FactionFile
         return errors.Count > 0 ? new FactionFile(null, errors) : new FactionFile(factions, []);
     }
 
-    private static Faction? ParseOne(string json, string source, List<string> errors)
+    private static Faction? ParseOne(string json, string source, HashSet<string>? variants, List<string> errors)
     {
         FileDto? file;
         try
@@ -104,7 +108,7 @@ public sealed class FactionFile
             else
                 problems.Add($"relations: '{pair.Value}' toward '{pair.Key}' isn't a relation; expected hostile, neutral or allied");
 
-        var units = (file.Units ?? []).Select(u => ToUnit(u, problems)).ToList();
+        var units = (file.Units ?? []).Select(u => ToUnit(u, variants, problems)).ToList();
         CheckIds("unit", units.Select(u => u.Id), problems);
         var squads = (file.Squads ?? []).Select(s => new CatalogueSquad(s.Id, s.Tags ?? [], s.Units ?? [])).ToList();
         CheckIds("squad", squads.Select(s => s.Id), problems);
@@ -118,16 +122,22 @@ public sealed class FactionFile
         }
 
         errors.AddRange(problems.Select(p => $"{source}: faction '{file.Id}': {p}"));
-        return new Faction(file.Id, file.Name, file.Kind, file.EnemyType, employment, relations, units, squads);
+        return new Faction(file.Id, file.Name, file.Kind, file.EnemyType, employment, relations, units, squads) { DrawsModdedUnits = file.DrawsModdedUnits };
     }
 
-    private static CatalogueUnit ToUnit(UnitDto dto, List<string> problems)
+    private static CatalogueUnit ToUnit(UnitDto dto, HashSet<string>? variants, List<string> problems)
     {
         var where = $"unit '{dto.Id}'";
-        if (string.IsNullOrWhiteSpace(dto.Group))
-            problems.Add($"{where}: needs a unit group name");
+        var hasGroup = !string.IsNullOrWhiteSpace(dto.Group);
+        var hasVariant = !string.IsNullOrWhiteSpace(dto.Variant);
+        if (hasGroup == hasVariant)
+            problems.Add($"{where}: needs a unit group or a variant, not both");
         if (dto.Units < 1)
             problems.Add($"{where}: units must be at least 1");
+        if (hasVariant && dto.Units != 1)
+            problems.Add($"{where}: a variant unit is one vehicle; leave units out");
+        if (hasVariant && variants != null && !variants.Contains(dto.Variant!))
+            problems.Add($"{where}: unknown variant '{dto.Variant}'");
         if (dto.Tier is < 1 or > CatalogueUnit.MaxTier)
             problems.Add($"{where}: tier must be from 1 to {CatalogueUnit.MaxTier}");
         var roles = dto.Roles ?? [];
@@ -141,7 +151,7 @@ public sealed class FactionFile
         if (dto.MaxPerForce is < 1)
             problems.Add($"{where}: maxPerForce must be at least 1");
         problems.AddRange(ModRequirement.Problems(dto.Requires, where));
-        return new CatalogueUnit(dto.Id, dto.Group, dto.Units, dto.Tier, roles, dto.Threat, dto.MinDifficulty, dto.MaxPerForce,
+        return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat, dto.MinDifficulty, dto.MaxPerForce,
             (dto.Requires ?? []).Select(r => r ?? "").ToList());
     }
 
@@ -165,6 +175,7 @@ public sealed class FactionFile
         public string Name { get; set; } = "";
         public string Kind { get; set; } = "";
         public string? EnemyType { get; set; }
+        public bool DrawsModdedUnits { get; set; }
         public EmploymentDto? Employment { get; set; }
         public Dictionary<string, string>? Relations { get; set; }
         public List<UnitDto>? Units { get; set; }
@@ -181,7 +192,8 @@ public sealed class FactionFile
     private sealed class UnitDto
     {
         public string Id { get; set; } = "";
-        public string Group { get; set; } = "";
+        public string? Group { get; set; }
+        public string? Variant { get; set; }
         public int Units { get; set; } = 1;
         public int Tier { get; set; }
         public List<string>? Roles { get; set; }

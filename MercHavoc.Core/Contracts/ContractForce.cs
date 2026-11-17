@@ -109,7 +109,10 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 
 /// <summary>Groups a contract's force spawns together.</summary>
 /// <param name="Squad">The squad's content id.</param>
-/// <param name="Groups">The game's unit group asset names of one copy of the squad.</param>
+/// <param name="Groups">
+///     The units of one copy of the squad (<see cref="ForceUnit" />): the game's unit group asset names, and variants as
+///     <c>variant:&lt;id&gt;</c>.
+/// </param>
 /// <param name="Count">How many copies of the squad to spawn.</param>
 /// <param name="At">Where they enter the map.</param>
 /// <param name="Order">What they do.</param>
@@ -202,8 +205,13 @@ public sealed record ContractForce(
 
     /// <summary>The game's unit group asset names it spawns, each once.</summary>
     [JsonIgnore]
-    public IReadOnlyList<string> GroupNames =>
-        Start.Concat(Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Distinct().ToList();
+    public IReadOnlyList<string> GroupNames => Units().Where(u => ForceUnit.Variant(u) == null).ToList();
+
+    /// <summary>The ids of the variants it spawns (<see cref="ForceUnit" />), each once.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> Variants => Units().Select(ForceUnit.Variant).Where(v => v != null).Select(v => v!).ToList();
+
+    private IEnumerable<string> Units() => Start.Concat(Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Distinct();
 
     /// <summary>True when a start spawn or reinforcement is a target (<see cref="ForceSpawn.Target" />).</summary>
     [JsonIgnore]

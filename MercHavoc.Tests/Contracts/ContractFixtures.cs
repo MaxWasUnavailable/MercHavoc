@@ -76,6 +76,20 @@ internal static class ContractFixtures
             },
         """);
 
+    /// <summary>
+    ///     <see cref="Json" /> with a third template, posted by the militia against the raiders of
+    ///     <see cref="FactionFixtures.HumanFiles" /> or HIVE Industrial; parse it with <see cref="FactionFixtures.HumanFactions" />.
+    /// </summary>
+    public static readonly string WithRaiders = Json.Replace("\"templates\": [", """
+        "templates": [
+            {
+              "id": "raider-sweep", "name": "Raider sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+              "native": "industrial", "employers": ["militia"], "targets": ["raiders", "industrial"],
+              "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
+              "difficulty": { "min": 1, "max": 5 }, "days": 2, "basePay": 2500
+            },
+        """);
+
     public static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
 
     public static ContractFile Parse(string json = Json) => ContractFile.Parse(json, FactionFixtures.Factions());
