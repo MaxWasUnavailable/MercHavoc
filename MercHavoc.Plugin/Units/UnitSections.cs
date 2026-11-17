@@ -37,6 +37,12 @@ internal static class UnitSections
     private static ILogger _logger = null!;
     private static PlayerLoadoutData? _loadout;
 
+    /// <summary>
+    ///     The player's vehicle and loadout while it has no weapon sections (a chassis without weapon mounts keeps the
+    ///     game's pooled damage), else null.
+    /// </summary>
+    public static (GameObject Vehicle, PlayerLoadoutData Loadout)? Unsectioned { get; private set; }
+
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
@@ -64,6 +70,7 @@ internal static class UnitSections
 
     private static void OnPlayerSpawned(GameObject vehicle)
     {
+        Unsectioned = null;
         if (!MercMode.State.IsActive)
             return;
 
@@ -80,7 +87,8 @@ internal static class UnitSections
                 return;
             }
 
-            Field(company, unit, vehicle, loadout, VehicleRole.Player);
+            if (Field(company, unit, vehicle, loadout, VehicleRole.Player) == null)
+                Unsectioned = (vehicle, loadout);
         }
         catch (Exception e)
         {
@@ -101,14 +109,15 @@ internal static class UnitSections
         }
     }
 
-    private static void Field(Company company, UnitInstance unit, GameObject vehicle, PlayerLoadoutData loadout, VehicleRole role)
+    private static SectionedVehicle? Field(Company company, UnitInstance unit, GameObject vehicle, PlayerLoadoutData loadout, VehicleRole role)
     {
         Fielded.Keys.Where(v => v == null).ToList().ForEach(v => Fielded.Remove(v));
         var sectioned = SectionDamage.Attach(vehicle, loadout, States(unit), role, share => TraitRules.PassThrough(unit.Changes.Traits, share));
         if (sectioned == null)
-            return;
+            return null;
         Fielded[sectioned] = (company, unit.Id);
         _logger.Info($"Unit {unit} deployed{(role == VehicleRole.Ally ? " as a squadmate" : "")} with weapon sections: {sectioned.Describe()}");
+        return sectioned;
     }
 
     private static void Record(SectionedVehicle vehicle, WeaponSection section)

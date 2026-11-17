@@ -51,13 +51,12 @@ public static class SectionPictures
     /// <summary>
     ///     <paramref name="picture" /> (<paramref name="chassis" />'s <paramref name="kind" /> picture) with each section's
     ///     line art in the colour of its shade, and with <paramref name="cross" /> an X over each destroyed section; null when
-    ///     it can't be tinted (see <see cref="MaskFor" />, or a sprite that can't be read back), and the caller shows the
+    ///     it can't be tinted (see <see cref="MaskFor" />, or a sprite that can't be read back or has nothing visible), and the caller shows the
     ///     schematic doll instead.
     /// </summary>
     public static Sprite? Tint(string chassis, PictureKind kind, Sprite? picture, PictureShades shades, bool cross)
     {
-        var mask = MaskFor(chassis, kind, picture);
-        if (mask == null)
+        if (Prepare(chassis, kind, picture, out var mask, out var pixels) != null)
             return null;
 
         var key = $"{chassis}|{kind}|{picture!.GetInstanceID()}|{cross}|{shades.Key}";
@@ -67,10 +66,7 @@ public static class SectionPictures
             return null;
         try
         {
-            var pixels = PixelsOf(picture);
-            if (pixels == null)
-                return null;
-            var sprite = SpritePixels.Create(picture, PictureTint.Tint(pixels, mask, shades, cross), $"MercHavoc.Tinted {picture.name}");
+            var sprite = SpritePixels.Create(picture, PictureTint.Tint(pixels!, mask!, shades, cross), $"MercHavoc.Tinted {picture.name}");
             Tinted[key] = sprite;
             return sprite;
         }
@@ -80,6 +76,33 @@ public static class SectionPictures
             Failed.Add(key);
             return null;
         }
+    }
+
+    /// <summary>
+    ///     Why <paramref name="chassis" />'s <paramref name="kind" /> picture is shown as the schematic doll instead of
+    ///     tinted, or null if <see cref="Tint" /> gives a picture.
+    /// </summary>
+    public static string? WhyDoll(string chassis, PictureKind kind, Sprite? picture) => Prepare(chassis, kind, picture, out _, out _);
+
+    // The mask and pixels a picture is tinted from, or why it can't be.
+    private static string? Prepare(string chassis, PictureKind kind, Sprite? picture, out PictureMask? mask, out byte[]? pixels)
+    {
+        pixels = null;
+        mask = null;
+        if (picture == null)
+            return "the chassis has no picture";
+        var entry = Map.For(chassis, kind);
+        if (entry == null)
+            return "no mask";
+        if (!entry.Fits((int)picture.rect.width, (int)picture.rect.height))
+            return $"the mask is for {entry.Width}x{entry.Height}, the picture is {picture.rect.width}x{picture.rect.height}";
+        pixels = PixelsOf(picture);
+        if (pixels == null)
+            return "the picture can't be read back";
+        if (!PictureTint.HasVisiblePixels(pixels))
+            return "the picture is transparent";
+        mask = entry;
+        return null;
     }
 
     /// <summary>The RGBA32 pixels of <paramref name="picture" />, row by row from the bottom, or null if it can't be read back.</summary>

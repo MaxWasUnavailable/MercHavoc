@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ManagerData;
 using MercHavoc.Common.Gui;
 using MercHavoc.Damage.Core;
 using MercHavoc.Damage.Pictures;
@@ -34,11 +35,11 @@ public static class SectionHud
     internal static bool Configured { get; set; }
 
     /// <summary>The vehicle's pooled health as a fraction of full.</summary>
-    public static double Hull(SectionedVehicle vehicle)
-    {
-        var pooled = vehicle.Pooled;
-        return pooled == null || pooled._maxHealth <= 0 ? 0 : Mathf.Clamp01(pooled._currentHealth / pooled._maxHealth);
-    }
+    public static double Hull(SectionedVehicle vehicle) => Hull(vehicle.Pooled);
+
+    /// <summary>The pooled health <paramref name="pooled" /> as a fraction of full, 0 for none.</summary>
+    public static double Hull(HealthHandler? pooled) =>
+        pooled == null || pooled._maxHealth <= 0 ? 0 : Mathf.Clamp01(pooled._currentHealth / pooled._maxHealth);
 
     /// <summary>The hull's and each section's condition, as the HUD lists them beside the picture.</summary>
     public static IReadOnlyList<ReadoutLine> Readout(SectionedVehicle vehicle) => SectionReadout.Of(Hull(vehicle), vehicle.Snapshot());
@@ -54,15 +55,23 @@ public static class SectionHud
     ///     Draws <paramref name="vehicle" />'s tinted chassis drawing facing up, as large as fits <paramref name="box" />,
     ///     with <paramref name="cross" /> an X over each destroyed section; or the schematic doll if the drawing can't be tinted.
     /// </summary>
-    public static void DrawPicture(Rect box, SectionedVehicle vehicle, bool cross)
+    public static void DrawPicture(Rect box, SectionedVehicle vehicle, bool cross) =>
+        DrawPicture(box, vehicle.Chassis, vehicle.Loadout, Hull(vehicle), vehicle.Sections.Select(s => (s.SectionName, s.State.Structure)), cross);
+
+    /// <summary>
+    ///     Draws the picture of a vehicle by its chassis, <paramref name="loadout" />, hull condition and sections' structure
+    ///     (none for a vehicle without weapon sections, which has no <see cref="SectionedVehicle" />), as
+    ///     <see cref="DrawPicture(Rect, SectionedVehicle, bool)" /> does. Never draws nothing: without a tintable drawing the doll is drawn.
+    /// </summary>
+    public static void DrawPicture(Rect box, string chassis, PlayerLoadoutData? loadout, double hull, IEnumerable<(string Section, double Structure)> sections,
+        bool cross)
     {
-        var hull = Hull(vehicle);
-        var loadout = vehicle.Loadout;
+        var parts = sections.ToList();
         var item = loadout == null ? null : loadout.SelectedVehicleItem;
-        var shades = PictureShades.From(hull, vehicle.Sections.Select(s => (s.SectionName, s.State.Structure)));
-        var tinted = SectionPictures.Tint(vehicle.Chassis, PictureKind.Drawing, item == null ? null : item.PreviewOutline, shades, cross);
+        var shades = PictureShades.From(hull, parts);
+        var tinted = SectionPictures.Tint(chassis, PictureKind.Drawing, item == null ? null : item.PreviewOutline, shades, cross);
         if (tinted == null)
-            DrawDoll(box, vehicle, hull);
+            DrawDoll(box, hull, parts);
         else
             DrawFacingUp(box, tinted);
     }
@@ -96,23 +105,23 @@ public static class SectionHud
     }
 
     // The schematic doll as large as fits the box: each part filled by its structure left, a destroyed one on red.
-    private static void DrawDoll(Rect box, SectionedVehicle vehicle, double hull)
+    private static void DrawDoll(Rect box, double hull, IReadOnlyList<(string Section, double Structure)> sections)
     {
-        var doll = DollLayout.Of(vehicle.Sections.Select(s => s.SectionName));
+        var doll = DollLayout.Of(sections.Select(s => s.Section));
         var scale = Mathf.Min(box.width / (float)doll.Width, box.height / (float)doll.Height);
         var x = box.center.x - (float)doll.Width * scale / 2;
         var y = box.center.y - (float)doll.Height * scale / 2;
         foreach (var part in doll.Parts)
         {
             var rect = new Rect(x + (float)part.X * scale, y + (float)part.Y * scale, (float)part.Width * scale, (float)part.Height * scale);
-            var section = part.Section == null ? null : vehicle.Find(part.Section);
-            if (part.Section != null && section == null)
+            var present = part.Section == null ? (Section: "", Structure: hull) : sections.FirstOrDefault(s => s.Section == part.Section);
+            if (part.Section != null && present.Section != part.Section)
             {
                 HudPaint.Fill(rect, SectionColors.Empty);
                 continue;
             }
 
-            var fraction = (float)(section == null ? hull : section.State.Structure);
+            var fraction = (float)present.Structure;
             HudPaint.Fill(rect, fraction <= 0 ? SectionColors.Destroyed : SectionColors.Empty);
             if (fraction > 0)
                 HudPaint.Fill(part.Vertical

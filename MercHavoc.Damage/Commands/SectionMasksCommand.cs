@@ -15,7 +15,7 @@ internal sealed class SectionMasksCommand : ICommand
 
     public string Name => "section-masks";
 
-    public string Usage => "[<chassis>|next|off|dump]";
+    public string Usage => "[<chassis>|next|off|dump|check]";
 
     public string Description =>
         "Shows the section masks of a chassis (its identifier or name) over its tile icon and builder drawing, with a tinted sample beside " +
@@ -38,6 +38,8 @@ internal sealed class SectionMasksCommand : ICommand
                 return "Section mask panel hidden";
             case "dump":
                 return Dump(vehicles);
+            case "check":
+                return Check(vehicles);
             case "next":
                 var index = MaskOverlay.Shown == null ? -1 : vehicles.FindIndex(v => v.UnlockGuid == MaskOverlay.Shown.UnlockGuid);
                 return Show(vehicles[(index + 1) % vehicles.Count]);
@@ -55,6 +57,27 @@ internal sealed class SectionMasksCommand : ICommand
     {
         MaskOverlay.Shown = vehicle;
         return $"Showing {vehicle.ItemName} ({vehicle.UnlockGuid}): {string.Join("; ", MaskOverlay.Describe(vehicle))}";
+    }
+
+    private static string Check(List<VehicleItemData> vehicles)
+    {
+        var lines = new List<string>();
+        var tinted = 0;
+        var dolls = 0;
+        foreach (var vehicle in vehicles)
+        foreach (var (kind, picture) in MaskOverlay.Kinds(vehicle))
+        {
+            var why = SectionPictures.WhyDoll(vehicle.UnlockGuid, kind, picture);
+            if (why == null)
+                tinted++;
+            else
+                dolls++;
+            lines.Add($"{vehicle.UnlockGuid} {vehicle.ItemName} {kind.ToString().ToLowerInvariant()}: {(why == null ? "tinted picture" : $"doll ({why})")}");
+        }
+
+        var missing = SectionPictures.Map.Chassis.Where(c => vehicles.All(v => v.UnlockGuid != c)).ToList();
+        lines.Add($"{tinted} tinted, {dolls} doll, 0 empty; {missing.Count} chassis in the mask file not loaded{(missing.Count == 0 ? "" : $": {string.Join(", ", missing)}")}");
+        return string.Join("\n", lines);
     }
 
     private static string Dump(List<VehicleItemData> vehicles)

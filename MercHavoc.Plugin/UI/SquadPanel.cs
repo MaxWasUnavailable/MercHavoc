@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
+using Combat;
+using ManagerData;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gui;
@@ -128,7 +130,7 @@ internal sealed class SquadPanel : MonoBehaviour
 
     private void Draw()
     {
-        var player = MercMode.State.IsActive && SectionHud.Shown && SectionDamage.Player is { } p && p.Pooled != null ? p : null;
+        var player = MercMode.State.IsActive && SectionHud.Shown ? PlayerView.Current() : null;
         var squad = _shown.Value && Active && Features.IsEnabled(typeof(SquadPanel)) ? SquadDeployment.Deployed.ToList() : [];
         if (player == null && squad.Count == 0)
         {
@@ -137,7 +139,7 @@ internal sealed class SquadPanel : MonoBehaviour
         }
 
         var (style, _) = MenuStyle.Begin();
-        var strip = SquadStripLayout.Of(MenuStyle.ReferenceHeight, player == null ? null : player.Sections.Count + 1, squad.Count);
+        var strip = SquadStripLayout.Of(MenuStyle.ReferenceHeight, player == null ? null : player.Readout.Count, squad.Count);
         var repaint = Event.current.type == EventType.Repaint;
         if (player != null && strip.Player != null && repaint)
             DrawPlayer(style, strip.Player, player);
@@ -167,10 +169,10 @@ internal sealed class SquadPanel : MonoBehaviour
         }
     }
 
-    private static void DrawPlayer(MenuStyle style, StripCard card, SectionedVehicle player)
+    private static void DrawPlayer(MenuStyle style, StripCard card, PlayerView player)
     {
-        SectionHud.DrawPicture(ToRect(card.Picture), player, true);
-        var readout = SectionHud.Readout(player);
+        player.DrawPicture(ToRect(card.Picture));
+        var readout = player.Readout;
         var name = UnitBay.ActiveUnit?.ToString() ?? "";
         var text = ToRect(card.Text);
         var y = text.y + (text.height - (readout.Count + 1) * (float)SquadStripLayout.LineHeight) / 2;
@@ -223,6 +225,8 @@ internal sealed class SquadPanel : MonoBehaviour
         var vehicle = ally.GetComponent<SectionedVehicle>();
         if (vehicle != null)
             SectionHud.DrawPicture(ToRect(card.Picture), vehicle, false);
+        else if (ally.Loadout != null && ally.Loadout.SelectedVehicleItem is { } item)
+            SectionHud.DrawPicture(ToRect(card.Picture), item.UnlockGuid, ally.Loadout, ally.Status.HealthFraction, [], false);
 
         var text = ToRect(card.Text);
         var y = text.y + (text.height - SquadStripLayout.SquadLines * (float)SquadStripLayout.LineHeight) / 2;
@@ -284,6 +288,32 @@ internal sealed class SquadPanel : MonoBehaviour
         var line = new Rect(text.x, y, text.width, (float)SquadStripLayout.LineHeight);
         y += (float)SquadStripLayout.LineHeight;
         return line;
+    }
+
+    // The player's unit as the strip shows it: with weapon sections, or without them (a chassis with no weapon mounts).
+    private sealed class PlayerView(SectionedVehicle? vehicle, string chassis, PlayerLoadoutData loadout, double hull)
+    {
+        public IReadOnlyList<ReadoutLine> Readout { get; } =
+            vehicle != null ? SectionHud.Readout(vehicle) : SectionReadout.Of(hull, []);
+
+        public void DrawPicture(Rect box)
+        {
+            if (vehicle != null)
+                SectionHud.DrawPicture(box, vehicle, true);
+            else
+                SectionHud.DrawPicture(box, chassis, loadout, hull, [], true);
+        }
+
+        public static PlayerView? Current()
+        {
+            if (SectionDamage.Player is { } sectioned && sectioned.Pooled != null)
+                return new PlayerView(sectioned, sectioned.Chassis, sectioned.Loadout, SectionHud.Hull(sectioned));
+            if (UnitSections.Unsectioned is not { } plain || plain.Vehicle == null || plain.Loadout == null || plain.Loadout.SelectedVehicleItem == null)
+                return null;
+            var hit = plain.Vehicle.GetComponentInChildren<HitHandler>();
+            var pooled = hit == null ? null : hit._healthHandler;
+            return pooled == null ? null : new PlayerView(null, plain.Loadout.SelectedVehicleItem.UnlockGuid, plain.Loadout, SectionHud.Hull(pooled));
+        }
     }
 
     private static Rect ToRect(StripBox box) => new((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height);

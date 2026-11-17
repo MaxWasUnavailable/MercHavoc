@@ -61,6 +61,15 @@ public static class PictureTint
         return tinted;
     }
 
+    /// <summary>True if any pixel of the RGBA32 <paramref name="pixels" /> is not fully transparent.</summary>
+    public static bool HasVisiblePixels(byte[] pixels)
+    {
+        for (var i = 3; i < pixels.Length; i += 4)
+            if (pixels[i] != 0)
+                return true;
+        return false;
+    }
+
     // An X in a square at the middle of the section's bounds, as large as their shorter side.
     private static void Cross(byte[] pixels, int width, int height, SectionArea section)
     {

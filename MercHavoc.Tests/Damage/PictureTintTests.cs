@@ -63,4 +63,11 @@ public class PictureTintTests
     }
 
     private static (byte, byte, byte, byte) Rgb((byte R, byte G, byte B) color) => (color.R, color.G, color.B, 255);
+
+    [Test]
+    public void HasVisiblePixels_IsFalseOnlyForFullyTransparentPictures()
+    {
+        PictureTint.HasVisiblePixels(Picture(255, 255, 255, 0)).Should().BeFalse();
+        PictureTint.HasVisiblePixels(Picture(0, 0, 0, 1)).Should().BeTrue();
+    }
 }
