@@ -20,13 +20,13 @@ internal sealed class AllyCommand : SideCommand
     public override string Name => "ally";
 
     public override string Usage =>
-        $"{SharedUsage} | toggle <index> | listeners | input-test [frames] | teleport <index> (<dx> <dy> | trigger) | " +
+        $"{SharedUsage} | toggle <index> | listeners | input-test [frames] | teleport <index> (<dx> <dy> [exact] | trigger) | " +
         "player-warp (<dx> <dy> | enemy [distance])";
 
     public override string Description =>
         "Spawns a player-side AI vehicle with a copy of the player's loadout (on another chassis if named), lists, orders, damages, " +
         "disables or enables player-side AI vehicles, shows their player-event subscriptions, raises the player's input to check it " +
-        "moves only the player, moves a vehicle (into a mission trigger) or the player, and removes the player-side AI vehicles.";
+        "moves only the player, moves a vehicle (to a free spot, exactly, or into a mission trigger) or the player, and removes the player-side AI vehicles.";
 
     protected override Vector2 DefaultOffset => Vector2.zero;
 
@@ -71,7 +71,7 @@ internal sealed class AllyCommand : SideCommand
     private string Teleport(IReadOnlyList<string> args)
     {
         if (args.Count < 3)
-            throw new CommandException($"Usage: {Name} teleport <index> (<dx> <dy> | trigger)");
+            throw new CommandException($"Usage: {Name} teleport <index> (<dx> <dy> [exact] | trigger)");
         var vehicle = Select(args, 1).FirstOrDefault() ?? throw new CommandException($"No player-side AI vehicle {args[1]}");
 
         if (args[2] == "trigger")
@@ -91,9 +91,10 @@ internal sealed class AllyCommand : SideCommand
         }
 
         if (args.Count < 4)
-            throw new CommandException($"Usage: {Name} teleport <index> (<dx> <dy> | trigger)");
+            throw new CommandException($"Usage: {Name} teleport <index> (<dx> <dy> [exact] | trigger)");
         var origin = PlayerUnit.Position() ?? vehicle.Position;
-        vehicle.Teleport(AiVehicles.FreeSpotNear(origin + new Vector2(Float(args[2]), Float(args[3]))));
+        var spot = origin + new Vector2(Float(args[2]), Float(args[3]));
+        vehicle.Teleport(args.Count > 4 && args[4] == "exact" ? spot : AiVehicles.FreeSpotNear(spot));
         return vehicle.Describe();
     }
 

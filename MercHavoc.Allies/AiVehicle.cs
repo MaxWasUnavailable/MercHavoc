@@ -5,9 +5,9 @@ using Combat;
 using Helper;
 using ManagerData;
 using MercHavoc.Allies.Sides;
+using MercHavoc.Common.Driving;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
-using Pathfinding;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -39,8 +39,10 @@ public sealed class AiVehicle : MonoBehaviour
 {
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
-    private const float WaypointReached = 2.5f;
-    private const float PathInterval = 0.75f;
+    private const float StuckWindow = 2f;
+    private const float StuckProgress = 1.5f;
+    private const float BackOffTime = 0.8f;
+    private const int StrikesBeforeLeader = 2;
     private const float PerceptionInterval = 0.25f;
     private const float TurretScanInterval = 1f;
 
@@ -49,8 +51,10 @@ public sealed class AiVehicle : MonoBehaviour
 
     private readonly Dictionary<PlayerWeaponHandler, int> _shots = new();
     private readonly List<Transform> _detached = [];
+    private readonly StuckWatch _stuck = new(StuckWindow, StuckProgress);
 
     private Transform _aim = null!;
+    private AiNavigator _navigator = null!;
     private Rigidbody2D _body = null!;
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
@@ -60,11 +64,8 @@ public sealed class AiVehicle : MonoBehaviour
     private Transform? _templates;
     private Collider2D? _target;
     private bool _targetVisible;
-    private ABPath? _path;
-    private List<Vector3> _waypoints = [];
-    private int _waypoint;
-    private Vector2 _pathDestination;
-    private float _nextPath;
+    private Vector2 _backOff;
+    private float _backOffUntil;
     private float _nextPerception;
     private float _nextTurretScan;
 
@@ -134,6 +135,7 @@ public sealed class AiVehicle : MonoBehaviour
         _body = GetComponentInChildren<Rigidbody2D>();
         _mover = GetComponentInChildren<P_MoveController>();
         _health = GetComponent<HealthHandler>();
+        _navigator = Navigator();
         LoadLoadout();
         SizeHealth();
         if (side == UnitSide.Enemy)
@@ -199,9 +201,25 @@ public sealed class AiVehicle : MonoBehaviour
     {
         _body.position = position;
         _body.linearVelocity = Vector2.zero;
-        _waypoints.Clear();
-        _waypoint = 0;
+        _navigator.Drop();
+        _stuck.Reset();
+        _backOffUntil = 0f;
         HoldPosition = position;
+    }
+
+    // Sized by the hull's solid colliders, spawned unrotated (its avoidance objects aside): the room it needs to turn, and
+    // its half width.
+    private AiNavigator Navigator()
+    {
+        var hull = GetComponentsInChildren<Collider2D>()
+            .Where(c => c.attachedRigidbody == _body && !c.isTrigger && !_detached.Any(c.transform.IsChildOf))
+            .ToList();
+        if (hull.Count == 0)
+            return new AiNavigator(1f, 1f);
+        var bounds = hull[0].bounds;
+        foreach (var collider in hull.Skip(1))
+            bounds.Encapsulate(collider.bounds);
+        return new AiNavigator(Mathf.Max(bounds.extents.x, bounds.extents.y), Mathf.Min(bounds.extents.x, bounds.extents.y));
     }
 
     private void LoadLoadout()
@@ -351,8 +369,13 @@ public sealed class AiVehicle : MonoBehaviour
         }
     }
 
+    // Steers along the path to where the order takes the vehicle. A vehicle that makes no progress backs off and paths
+    // again (StuckWatch).
     private Vector2 Steer()
     {
+        if (Time.time < _backOffUntil)
+            return _backOff;
+
         var position = _body.position;
         Vector2? destination = ActingOn switch
         {
@@ -362,26 +385,47 @@ public sealed class AiVehicle : MonoBehaviour
             AiOrder.Engage when Leader != null => FollowPoint(position),
             _ => null
         };
-        if (destination == null)
+        var goal = destination == null ? (Vector2?)null : _navigator.Snap(destination.Value);
+        if (goal == null || (goal.Value - position).magnitude < Arrived)
+        {
+            _stuck.Reset();
             return Vector2.zero;
+        }
 
-        var remaining = (destination.Value - position).magnitude;
-        if (remaining < Arrived)
+        var next = _navigator.Next(position, goal.Value);
+        if (next == null)
+        {
+            _stuck.Pause();
             return Vector2.zero;
+        }
 
-        RequestPath(position, destination.Value);
-        var next = NextWaypoint(position) ?? destination.Value;
-        return (next - position).normalized * Mathf.Clamp01(remaining / 6f);
+        var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f);
+        if (_stuck.Check(Time.time, position.x, position.y))
+            BackOff(move);
+        return move;
     }
 
+    // Walkers step back from where they were heading; tanks and wheeled vehicles reverse, since they turn only while moving.
+    private void BackOff(Vector2 move)
+    {
+        _backOff = _mover is P_WalkerMoveController ? -move.normalized : -(Vector2)_body.transform.right;
+        _backOffUntil = Time.time + BackOffTime;
+        _navigator.Drop();
+        AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
+    }
+
+    // A point at the follow distance on the vehicle's side of the leader, or the leader itself when an obstacle stands
+    // between the leader and that point or the vehicle got stuck twice on the way; none while the vehicle is within reach
+    // and in sight of the leader.
     private Vector2? FollowPoint(Vector2 position)
     {
         var distance = Behaviour.Tuning.FollowDistance;
         var leader = (Vector2)Leader!.position;
         var away = position - leader;
-        if (away.magnitude <= distance * 1.3f)
+        if (away.magnitude <= distance * 1.3f && _navigator.InSight(position, leader))
             return null;
-        return leader + away.normalized * distance;
+        var point = leader + away.normalized * distance;
+        return _stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point;
     }
 
     private Vector2? EngagePoint(Vector2 position)
@@ -391,36 +435,6 @@ public sealed class AiVehicle : MonoBehaviour
         if (_targetVisible && (target - position).magnitude < tuning.DetectionRadius * tuning.EngageStandoff)
             return null;
         return target;
-    }
-
-    private void RequestPath(Vector2 from, Vector2 to)
-    {
-        if (AstarPath.active == null || Time.time < _nextPath)
-            return;
-        if (_path != null && !_path.IsDone())
-            return;
-        if (_path != null && (to - _pathDestination).magnitude < 2f && Time.time < _nextPath + 2f)
-            return;
-
-        _nextPath = Time.time + PathInterval;
-        _pathDestination = to;
-        _path = ABPath.Construct(from, to, OnPathComplete);
-        AstarPath.StartPath(_path);
-    }
-
-    private void OnPathComplete(Path path)
-    {
-        if (path != _path || path.error)
-            return;
-        _waypoints = path.vectorPath.ToList();
-        _waypoint = 0;
-    }
-
-    private Vector2? NextWaypoint(Vector2 position)
-    {
-        while (_waypoint < _waypoints.Count && ((Vector2)_waypoints[_waypoint] - position).magnitude < WaypointReached)
-            _waypoint++;
-        return _waypoint < _waypoints.Count ? _waypoints[_waypoint] : null;
     }
 
     private void OnDamaged()
@@ -476,6 +490,6 @@ public sealed class AiVehicle : MonoBehaviour
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, hits taken {HitsTaken}, " +
-               $"waypoints {_waypoint}/{_waypoints.Count}, shots {shots}";
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, shots {shots}";
     }
 }

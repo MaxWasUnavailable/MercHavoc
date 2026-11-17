@@ -7,6 +7,7 @@
       "version": "0.5.2",
       "date": "unreleased",
       "highlights": [
+        "Squadmates and enemy mechs and vehicles find their way around walls, doorways and corners: they path with room for their size, as HIVE units do, and a vehicle that does get stuck backs off and tries again within a few seconds instead of grinding against the wall for the rest of the mission.",
         "Long entries in the contract details, the Unit Bay, the Hub and the squad selection's unit card wrap onto as many lines as they need: an employer such as the United Earth Empire, the standing at stake or a long loadout is shown in full instead of being cut off or running into the next line.",
         "Scrolling lists such as the Unit Bay's detail column no longer run under their scroll bar: rows and descriptions stop short of it."
       ],

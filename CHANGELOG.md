@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `pathing graphs | agents | vehicles` shows the scene's A* graphs, the graph mask and radius of the units that path on them, and the AI vehicles' hull sizes; `ally teleport <index> <dx> <dy> exact` moves a vehicle to the exact spot.
+
 ### Fixed
 - A stat card row whose name or value wraps grows to fit it, with the name level with the value's first line: in the contract details (Employer, At stake, objectives), the Unit Bay, the Hub pages and the squad selection's unit card. The contract details' rows ran their wrapped line under the next row, and the game's whole-row growth left the name centred below the value's first line. Single-line rows are unchanged.
 - A scroll list keeps its content clear of its vertical scroll bar: while the bar shows, rows, headers and text stop a gap short of it instead of running under it. This covers the Unit Bay's detail column and the scroll lists of the Hub, the squad selection, the after-action report and the mission end screen.
 - A page showing an item's stat card (the Unit Bay, the Market) is laid out only when it changes instead of every frame.
+- AI vehicles (squadmates and enemy-side vehicles) no longer get stuck on walls, doorways and corners. They path on the grid whose clearance fits their size, as the game's units do, instead of the finest grid, whose paths run along walls. They steer at the furthest waypoint in clear reach, don't drive straight at a destination behind a wall, head for the leader itself when their follow point is out of its sight, and back off and path again after 2 seconds without progress.
 
 ## [0.5.1] - 2026-11-17
 

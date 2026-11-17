@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Commands;
+using Pathfinding;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Allies.Commands;
+
+/// <summary>
+///     Shows the scene's A* graphs, the path settings of the units that path on them and the AI vehicles' sizes and
+///     positions, for checking what a vehicle paths on against the room it needs.
+/// </summary>
+internal sealed class PathingCommand : ICommand
+{
+    public string Name => "pathing";
+
+    public string Usage => "graphs | agents | vehicles";
+
+    public string Description =>
+        "Shows the scene's A* graphs (kind, size, node size, collision, erosion, tags), the graph mask, tags and radius of the units " +
+        "that path on them, and the AI vehicles' hull sizes and nearest nodes.";
+
+    public string Execute(IReadOnlyList<string> args)
+    {
+        if (AstarPath.active == null)
+            throw new CommandException("No A* graphs in this scene");
+        return (args.Count > 0 ? args[0].ToLowerInvariant() : "graphs") switch
+        {
+            "graphs" => Graphs(),
+            "agents" => Agents(),
+            "vehicles" => Vehicles(),
+            _ => throw new CommandException($"Usage: {Name} {Usage}")
+        };
+    }
+
+    private static string Graphs()
+    {
+        var tags = AstarPath.active.GetTagNames();
+        var lines = new List<string> { $"tags: {string.Join(", ", tags.Select((t, i) => $"{i}={t}"))}" };
+        var graphs = AstarPath.active.graphs;
+        for (var i = 0; i < graphs.Length; i++)
+            lines.Add($"[{i}] {Describe(graphs[i])}");
+        return string.Join("\n", lines);
+    }
+
+    private static string Describe(NavGraph? graph)
+    {
+        switch (graph)
+        {
+            case null:
+                return "none";
+            case GridGraph grid:
+            {
+                var c = grid.collision;
+                var nodes = grid.nodes ?? [];
+                var walkable = nodes.Where(n => n != null && n.Walkable).ToList();
+                var tagCounts = string.Join(" ", walkable.GroupBy(n => n.Tag).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
+                var rules = string.Join(", ", grid.rules.GetRules().Select(r => r.GetType().Name));
+                return $"{grid.GetType().Name} '{grid.name}': {grid.width}x{grid.depth} nodes of {grid.nodeSize:0.##}, center {grid.center}, " +
+                       $"rotation {grid.rotation}, neighbours {grid.neighbours}, cut corners {grid.cutCorners}; collision {c.collisionCheck} " +
+                       $"{c.type} diameter {c.diameter:0.##} mask {c.mask.value} use2D {c.use2D}; erosion {grid.erodeIterations} " +
+                       $"tags {grid.erosionUseTags} first {grid.erosionFirstTag}; rules [{rules}]; walkable {walkable.Count}/{nodes.Length}, " +
+                       $"walkable by tag {tagCounts}";
+            }
+            case RecastGraph recast:
+                return $"RecastGraph '{recast.name}': cell {recast.cellSize:0.##}, character radius {recast.characterRadius:0.##}, " +
+                       $"tiles {recast.tileXCount}x{recast.tileZCount}";
+            default:
+            {
+                var count = 0;
+                graph.GetNodes(_ => count++);
+                return $"{graph.GetType().Name} '{graph.name}': {count} nodes";
+            }
+        }
+    }
+
+    // The units that path: a Seeker's graph mask and tags, and the radius of their movement script.
+    private static string Agents()
+    {
+        var lines = new List<string>();
+        foreach (var group in Object.FindObjectsByType<Seeker>(FindObjectsSortMode.None).GroupBy(Key))
+            lines.Add($"{group.Count()}x {group.Key}");
+        foreach (var group in Object.FindObjectsByType<FollowerEntity>(FindObjectsSortMode.None).GroupBy(Key))
+            lines.Add($"{group.Count()}x {group.Key}");
+        return lines.Count == 0 ? "No pathing units in the scene" : string.Join("\n", lines);
+    }
+
+    private static string Key(Seeker seeker)
+    {
+        var ai = seeker.GetComponent<IAstarAI>();
+        var mover = ai == null ? "no mover" : $"{ai.GetType().Name} radius {ai.radius:0.##}";
+        return $"{Root(seeker)} Seeker mask {seeker.graphMask} tags {seeker.traversableTags:X}, {mover}, size {Size(seeker)}";
+    }
+
+    private static string Key(FollowerEntity follower)
+    {
+        var settings = follower.pathfindingSettings;
+        return $"{Root(follower)} FollowerEntity mask {settings.graphMask} tags {settings.traversableTags:X} radius {follower.radius:0.##}, size {Size(follower)}";
+    }
+
+    private static string Root(Component component) => component.transform.root.name.Replace("(Clone)", "").Trim();
+
+    // The extent of a unit's colliders on the unit layers, as width x height.
+    private static string Size(Component component)
+    {
+        var colliders = component.transform.root.GetComponentsInChildren<Collider2D>()
+            .Where(c => c.enabled && !c.isTrigger)
+            .ToList();
+        if (colliders.Count == 0)
+            return "no solid colliders";
+        var bounds = colliders[0].bounds;
+        foreach (var collider in colliders.Skip(1))
+            bounds.Encapsulate(collider.bounds);
+        return $"{bounds.size.x:0.#}x{bounds.size.y:0.#}";
+    }
+
+    private static string Vehicles()
+    {
+        if (AiVehicles.All.Count == 0)
+            return "No AI vehicles";
+        return string.Join("\n", AiVehicles.All.Select(vehicle =>
+        {
+            var nearest = AstarPath.active.GetNearest(vehicle.Position, NearestNodeConstraint.Walkable);
+            var node = nearest.node == null ? "none" : $"graph {nearest.node.GraphIndex} tag {nearest.node.Tag} at {(Vector2)nearest.position}";
+            return $"[{vehicle.Index}] {vehicle.name}: size {Size(vehicle)}, pos {vehicle.Position.x:0.#},{vehicle.Position.y:0.#}, nearest walkable node {node}";
+        }));
+    }
+}

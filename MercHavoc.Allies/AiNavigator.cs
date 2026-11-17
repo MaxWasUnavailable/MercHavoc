@@ -1,0 +1,154 @@
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Driving;
+using Pathfinding;
+using UnityEngine;
+
+namespace MercHavoc.Allies;
+
+/// <summary>
+///     Finds an AI vehicle's way over the scene's A* graphs. It paths on the grid whose clearance from obstacles fits the
+///     vehicle (<see cref="GraphFit" />), as the game's units each path on the grid of their size, and steers at the
+///     furthest waypoint ahead that the vehicle can reach in a straight line without touching an obstacle of that grid. A
+///     destination the grid doesn't reach is approached as far as it does. Without graphs in the scene it steers straight
+///     at the destination.
+/// </summary>
+internal sealed class AiNavigator
+{
+    private const float WaypointReached = 2.5f;
+    private const float LookAhead = 25f;
+    private const float PathInterval = 0.75f;
+    private const float CastMargin = 0.25f;
+
+    private readonly float _radius;
+    private readonly float _castRadius;
+    private readonly RaycastHit2D[] _hits = new RaycastHit2D[1];
+
+    private bool _graphChosen;
+    private GraphMask _graphMask = GraphMask.everything;
+    private ContactFilter2D _obstacles = Filter(1 << 0);
+    private string _graph = "all graphs";
+
+    private ABPath? _path;
+    private List<Vector3> _waypoints = [];
+    private int _waypoint;
+    private Vector2 _pathDestination;
+    private float _nextPath;
+
+    /// <summary>
+    ///     A navigator for a vehicle that needs <paramref name="radius" /> of room to turn and is
+    ///     <paramref name="halfWidth" /> wide on either side.
+    /// </summary>
+    public AiNavigator(float radius, float halfWidth)
+    {
+        _radius = radius;
+        _castRadius = halfWidth + CastMargin;
+    }
+
+    /// <summary>The nearest point to <paramref name="point" /> the vehicle can stand on.</summary>
+    public Vector2 Snap(Vector2 point)
+    {
+        if (!Ready())
+            return point;
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = _graphMask;
+        var nearest = AstarPath.active.GetNearest(point, constraint);
+        return nearest.node == null ? point : nearest.position;
+    }
+
+    /// <summary>True if no obstacle stands on the line between the two points.</summary>
+    public bool InSight(Vector2 from, Vector2 to) => Physics2D.Linecast(from, to, _obstacles, _hits) == 0;
+
+    /// <summary>
+    ///     The point to steer at from <paramref name="position" /> on the way to <paramref name="destination" />, or null
+    ///     to wait: no path yet and the destination isn't in reach in a straight line, or the path ends short of it.
+    /// </summary>
+    public Vector2? Next(Vector2 position, Vector2 destination)
+    {
+        if (!Ready())
+            return destination;
+
+        RequestPath(position, destination);
+        while (_waypoint < _waypoints.Count && ((Vector2)_waypoints[_waypoint] - position).magnitude < WaypointReached)
+            _waypoint++;
+        while (_waypoint + 1 < _waypoints.Count && ((Vector2)_waypoints[_waypoint + 1] - position).magnitude < LookAhead &&
+               Clear(position, _waypoints[_waypoint + 1]))
+            _waypoint++;
+
+        if (_waypoint < _waypoints.Count)
+            return _waypoints[_waypoint];
+        return Clear(position, destination) ? destination : null;
+    }
+
+    /// <summary>Drops the path, so the next step paths again from where the vehicle is.</summary>
+    public void Drop()
+    {
+        _path = null;
+        _waypoints.Clear();
+        _waypoint = 0;
+        _nextPath = 0f;
+    }
+
+    /// <summary>The graph the vehicle paths on and its progress along the path.</summary>
+    public string Describe() => $"{_graph} for radius {_radius:0.##}, waypoints {_waypoint}/{_waypoints.Count}";
+
+    private bool Ready()
+    {
+        if (AstarPath.active == null)
+            return false;
+        if (!_graphChosen)
+            ChooseGraph();
+        return true;
+    }
+
+    private void ChooseGraph()
+    {
+        _graphChosen = true;
+        var graphs = AstarPath.active.graphs;
+        var clearances = graphs.Select(Clearance).ToList();
+        if (GraphFit.Pick(clearances, _radius) is not { } index)
+            return;
+
+        var grid = (GridGraph)graphs[index];
+        _graphMask = GraphMask.FromGraph(grid);
+        _obstacles = Filter(grid.collision.mask);
+        _graph = $"graph {index} '{grid.name}' (clearance {clearances[index]:0.##})";
+    }
+
+    // A grid keeps its walkable nodes this far from the colliders on its collision mask.
+    private static float? Clearance(NavGraph? graph) =>
+        graph is GridGraph { collision.collisionCheck: true } grid ? grid.collision.diameter * grid.nodeSize / 2f : null;
+
+    private static ContactFilter2D Filter(int layers) => new() { useTriggers = false, useLayerMask = true, layerMask = layers };
+
+    private bool Clear(Vector2 from, Vector2 to)
+    {
+        var way = to - from;
+        return Physics2D.CircleCast(from, _castRadius, way.normalized, _obstacles, _hits, way.magnitude) == 0;
+    }
+
+    private void RequestPath(Vector2 from, Vector2 to)
+    {
+        if (Time.time < _nextPath)
+            return;
+        if (_path != null && !_path.IsDone())
+            return;
+        if (_path != null && (to - _pathDestination).magnitude < 2f && Time.time < _nextPath + 2f)
+            return;
+
+        _nextPath = Time.time + PathInterval;
+        _pathDestination = to;
+        var path = ABPath.Construct(from, to, OnPathComplete);
+        path.traversalConstraint.graphMask = _graphMask;
+        _path = path;
+        AstarPath.StartPath(path);
+    }
+
+    private void OnPathComplete(Path path)
+    {
+        if (path != _path || path.error)
+            return;
+        _waypoints = path.vectorPath.ToList();
+        _waypoint = 0;
+    }
+}
