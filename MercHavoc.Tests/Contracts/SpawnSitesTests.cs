@@ -58,4 +58,38 @@ public class SpawnSitesTests
 
         SpawnSites.Spread(close, Player, new Dictionary<int, int>(), _ => 0).Should().Be(1);
     }
+
+    [Test]
+    public void Spread_KeepsClearOfTheGuardedSites()
+    {
+        IReadOnlyList<Vector2> guarded = [new(0, 450)];
+
+        SpawnSites.Spread(Sites, Player, new Dictionary<int, int>(), _ => 0, guarded).Should().Be(1, "the sites of group 1 lie within reach of the guarded site");
+        SpawnSites.Nearest(Sites, Player, new Vector2(0, 450), guarded).Should().Be(1);
+    }
+
+    [Test]
+    public void Spread_KeepsTheHoldsOfASiteClearOfTheGuardedSites()
+    {
+        IReadOnlyList<SpawnSite> holding = [new(0, new Vector2(400, 0), [new Vector2(0, 300)]), new(1, new Vector2(-400, 0))];
+
+        SpawnSites.Spread(holding, Player, new Dictionary<int, int>(), _ => 0, [new Vector2(0, 350)]).Should().Be(1);
+    }
+
+    [Test]
+    public void Spread_IgnoresTheHoldsWhenNoSiteKeepsThemClear()
+    {
+        IReadOnlyList<SpawnSite> holding = [new(0, new Vector2(100, 400), [new Vector2(0, 300)]), new(1, new Vector2(-400, 0), [new Vector2(0, 300)])];
+
+        SpawnSites.Spread(holding, Player, new Dictionary<int, int>(), _ => 0, [new Vector2(0, 350)]).Should().Be(1);
+    }
+
+    [Test]
+    public void Spread_IsTheSiteFarthestFromTheGuardedSitesWhenNoneKeepsClear()
+    {
+        IReadOnlyList<SpawnSite> close = [new(0, new Vector2(200, 0)), new(1, new Vector2(300, 0)), new(2, new Vector2(100, 0))];
+
+        SpawnSites.Spread(close, Player, new Dictionary<int, int>(), _ => 0, [new Vector2(280, 100)]).Should().Be(0,
+            "site 2 is nearer the player than the game allows, and site 0 is the farthest of the others from the guarded site");
+    }
 }

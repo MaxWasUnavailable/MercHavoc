@@ -264,6 +264,8 @@ public sealed class ContractFile
             yield return "lose";
         if (o.Until != null)
             yield return "until";
+        if (o.Turrets != null)
+            yield return "turrets";
     }
 
     // Built sites (sites, place, health) or a mission objective's structures; lose any (default), all or n; until seconds or
@@ -326,8 +328,28 @@ public sealed class ContractFile
                 break;
         }
 
-        var terms = new ProtectTerms(o.Sites ?? 0, o.Structures, o.Health ?? ProtectTerms.DefaultHealth, losses, seconds, cleared);
+        var terms = new ProtectTerms(o.Sites ?? 0, o.Structures, o.Health ?? ProtectTerms.DefaultHealth, losses, seconds, cleared, Turrets(o.Turrets, problems));
         return ObjectiveSpec.Protecting(terms, place);
+    }
+
+    // turrets: a number or { "min", "max" }, from 0 to SiteTurrets.MaxTurrets, min at most max; null when left out.
+    private static IntRange? Turrets(JToken? token, List<string> problems)
+    {
+        IntRange? turrets = token switch
+        {
+            null => null,
+            { Type: JTokenType.Integer } n => new IntRange((int)n, (int)n),
+            JObject { } range when range["min"] is { Type: JTokenType.Integer } min && range["max"] is { Type: JTokenType.Integer } max && range.Count == 2 =>
+                new IntRange((int)min, (int)max),
+            _ => new IntRange(-1, -1)
+        };
+        if (turrets is { } t && (t.Min < 0 || t.Max > SiteTurrets.MaxTurrets || t.Min > t.Max))
+        {
+            problems.Add($"turrets must be a number or {{ \"min\", \"max\" }} from 0 to {SiteTurrets.MaxTurrets}, min at most max, not '{token!.ToString(Formatting.None)}'");
+            return null;
+        }
+
+        return turrets;
     }
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
@@ -402,5 +424,6 @@ public sealed class ContractFile
         public double? Health { get; set; }
         public JToken? Lose { get; set; }
         public JToken? Until { get; set; }
+        public JToken? Turrets { get; set; }
     }
 }

@@ -174,7 +174,12 @@ internal sealed partial class ForceDirector
         {
             _fieldedUnits += groups.Sum(g => EnemyUnits.In(g).Count());
             if (PlayerUnit.Position() is { } player)
-                _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(groups[0].transform.position, player):0} units from the player's unit");
+            {
+                var at = (Vector2)groups[0].transform.position;
+                var sites = ProtectTarget.StandingSites().Select(s => Vector2.Distance(s, at)).DefaultIfEmpty(float.NaN).Min();
+                _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(at, player):0} units from the player's unit" +
+                             (float.IsNaN(sites) ? "" : $", {sites:0} from the nearest protect site"));
+            }
             if (site.Area == null)
                 return;
             if (site.Area._marker != null)

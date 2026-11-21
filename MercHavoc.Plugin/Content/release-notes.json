@@ -4,6 +4,15 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.5.3",
+      "date": "unreleased",
+      "highlights": [
+        "Defence contracts can be held: your squad drops in beside the depots it defends, and the attackers come in from well away from them.",
+        "The depots get drop-pod turrets on your side at the start of a defence contract, more on harder and longer contracts. They are the contract's, not yours: you can't keep, sell or salvage them."
+      ],
+      "general": []
+    },
+    {
       "version": "0.5.2",
       "date": "2026-11-17",
       "highlights": [

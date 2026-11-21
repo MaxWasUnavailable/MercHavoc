@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `turrets` on protect objectives: the game's drop-pod turrets (HMG, MG and laser) dropped around the objective's sites at the start as mission fixtures on the player's side, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length, at most 8. They are no items and leave no salvage (D46 amended by D53). Road depot defence drops 2 to 6.
+- `merc contract places` lists the mission scene's player spawn and exit points, the extraction, the sectors' spawn and defend points and the wave areas' spawn points, each with its distance to the protect sites and the player's unit; `merc contract objective <n> protect` takes `turrets=<n>`; `dump-state` shows `protect-turrets`.
+
+### Fixed
+- Defence contracts can be held. In a contract with a required protect objective the squad drops beside the sites instead of at the map's spawn point, and every spawn of the contract's force keeps 175 units from the standing sites (a defending squad also with its sector's defend points), so the attackers no longer start next to the depots.
+
 ## [0.5.2] - 2026-11-17
 
 ### Added

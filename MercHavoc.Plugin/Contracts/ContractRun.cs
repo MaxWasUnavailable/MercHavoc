@@ -98,6 +98,7 @@ internal sealed class ContractRun : MonoBehaviour
         PlayerHealthManager.OnPlayerDeath += OnPlayerDeath;
         SceneManager.sceneLoaded += OnSceneLoaded;
         DebugState.Register("protect-sites", ProtectTarget.Status);
+        DebugState.Register("protect-turrets", SiteTurretDrop.Status);
         SquadDeployment.Reported += report =>
         {
             if (_run != null)

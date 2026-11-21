@@ -134,34 +134,39 @@ public class ContractFileTests
     {
         var json = ContractFixtures.WithObjectiveKinds.Replace(Relay, """
             { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": false, "sites": 2, "place": "sector:North",
-              "health": 400, "lose": "all", "until": 240 },
-            { "id": "radars", "kind": "protect", "label": "Protect the radars", "required": false, "structures": "Obj_Radar", "lose": 2 }
+              "health": 400, "lose": "all", "until": 240, "turrets": { "min": 2, "max": 6 } },
+            { "id": "radars", "kind": "protect", "label": "Protect the radars", "required": false, "structures": "Obj_Radar", "lose": 2, "turrets": 1 }
             """);
 
         var file = ContractFixtures.Parse(json);
 
         file.Errors.Should().BeEmpty();
         file.Content!.Template("hold-the-town")!.Objectives.Skip(2).Select(o => o.Spec).Should().Equal(
-            ObjectiveSpec.Protecting(new ProtectTerms(2, Health: 400, Losses: null, Seconds: 240), new ForcePlacement(ForcePlacementKind.Sector, "North")),
-            ObjectiveSpec.Protecting(new ProtectTerms(0, "Obj_Radar", Losses: 2)));
+            ObjectiveSpec.Protecting(new ProtectTerms(2, Health: 400, Losses: null, Seconds: 240, Turrets: new IntRange(2, 6)),
+                new ForcePlacement(ForcePlacementKind.Sector, "North")),
+            ObjectiveSpec.Protecting(new ProtectTerms(0, "Obj_Radar", Losses: 2, Turrets: new IntRange(1, 1))));
     }
 
     [Test]
     public void Parse_ReportsProtectObjectivesWithBadParameters()
     {
         var json = ContractFixtures.WithObjectiveKinds
-            .Replace("\"seconds\": 180", "\"seconds\": 180, \"sites\": 1")
+            .Replace("\"seconds\": 180", "\"seconds\": 180, \"sites\": 1, \"turrets\": 2")
             .Replace(Relay, """
-                { "id": "both", "kind": "protect", "label": "Protect", "required": true, "sites": 2, "structures": "Obj_Radar", "lose": 3, "until": 60 },
-                { "id": "own", "kind": "protect", "label": "Protect", "required": true, "structures": "Obj_Elimination", "place": "sectors", "lose": "some" }
+                { "id": "both", "kind": "protect", "label": "Protect", "required": true, "sites": 2, "structures": "Obj_Radar", "lose": 3, "until": 60,
+                  "turrets": { "min": 4, "max": 2 } },
+                { "id": "own", "kind": "protect", "label": "Protect", "required": true, "structures": "Obj_Elimination", "place": "sectors", "lose": "some",
+                  "turrets": 9 }
                 """);
 
         var file = ContractFixtures.Parse(json);
 
-        file.Errors.Should().HaveCount(7)
+        file.Errors.Should().HaveCount(9)
             .And.Contain(e => e.Contains("'hold'") && e.Contains("sites"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("either sites or structures"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("lose 3"))
+            .And.Contain(e => e.Contains("'both'") && e.Contains("turrets"))
+            .And.Contain(e => e.Contains("'own'") && e.Contains("turrets"))
             .And.Contain(e => e.Contains("'own'") && e.Contains("'Obj_Elimination'"))
             .And.Contain(e => e.Contains("'own'") && e.Contains("place"))
             .And.Contain(e => e.Contains("'own'") && e.Contains("lose"))

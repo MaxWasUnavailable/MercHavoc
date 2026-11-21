@@ -19,7 +19,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///     places <see cref="ObjectivePlaces.Sites" /> picks among its placement's candidates (without a placement, the spawn
 ///     sectors' defend points nearest the player's unit), each snapped to the walkable ground of the scene's A* graph, or
 ///     the structures of the mission objective it names (each of its selected targets' <c>Target</c>), taken out of that
-///     objective and put on the player's side. Enemies spot, target and hit them as the player's unit, since the game's
+///     objective and put on the player's side. In a contract that defends sites the sites are set up ahead of the player's
+///     unit instead (<see cref="PlaceAhead" />), so the squad drops beside them (<see cref="SquadStart" />). Once the
+///     player's unit is in the scene (or after the wait), the objective's turrets (<see cref="SiteTurrets" />) are dropped
+///     around the sites (<see cref="SiteTurretDrop" />). Enemies spot, target and hit them as the player's unit, since the game's
 ///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
 ///     collider through the <c>HitHandler</c> above it. A site is lost once it is gone, inactive or its
 ///     <c>HealthHandler</c> is dead. The objective's objects, the target's <c>Target</c>, sit at the sites' centre for the
@@ -47,6 +50,8 @@ internal sealed class ProtectTarget : ContractTarget
     private readonly List<(GameObject Site, HealthHandler? Health)> _sites = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
+    private bool _turretsPlaced;
+    private int _difficulty;
     private int _lost;
     private bool _areaSafe;
     private float _nextClearedCheck;
@@ -87,21 +92,36 @@ internal sealed class ProtectTarget : ContractTarget
     {
         base.Setup(contract, objective, type, objects);
         _terms = objective.Spec!.Protect!;
+        _difficulty = contract.Difficulty;
         Target = objects;
     }
 
     /// <inheritdoc />
     protected override ObjectiveInput? Input()
     {
-        if (!_placed && !Place())
-            return null;
+        var player = PlayerUnit.Position();
+        var waited = Time.timeSinceLevelLoad >= PlacedTarget.PlayerWait;
+        if (!_placed)
+        {
+            if (player == null && !waited)
+            {
+                Objects.SetActive(false);
+                return null;
+            }
+
+            Place(player);
+        }
+
+        if (!_turretsPlaced && (player != null || waited))
+            PlaceTurrets(player);
 
         var lost = _sites.Count(Lost);
         if (lost > _lost)
         {
             _lost = lost;
             MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': {lost} of {_sites.Count} site(s) lost at {Time.timeSinceLevelLoad:0}s; " +
-                                     $"nearest enemy unit {NearestEnemy(Objects.transform.position):0} units from the sites' centre");
+                                     $"nearest enemy unit {NearestEnemy(Objects.transform.position):0} units from the sites' centre; " +
+                                     $"turrets {SiteTurretDrop.Status()}");
             HudNotices.Show($"{Objective.Label}: site lost ({_sites.Count - lost} of {_sites.Count} left)");
         }
 
@@ -129,15 +149,37 @@ internal sealed class ProtectTarget : ContractTarget
     private static bool Lost((GameObject Site, HealthHandler? Health) site) =>
         site.Site == null || !site.Site.activeInHierarchy || (site.Health != null && site.Health.IsDead);
 
-    private bool Place()
+    /// <summary>
+    ///     Sets up the sites of the running contract's active protect objectives that haven't yet, as if the player's unit
+    ///     were at <paramref name="player" />, before it is in the scene; returns the positions of the required ones'
+    ///     sites, which the squad drops beside (<see cref="SquadStart" />).
+    /// </summary>
+    public static IReadOnlyList<Vector2> PlaceAhead(Vector2 player)
     {
-        var player = PlayerUnit.Position();
-        if (player == null && Time.timeSinceLevelLoad < PlacedTarget.PlayerWait)
-        {
-            Objects.SetActive(false);
-            return false;
-        }
+        var targets = ContractRun.Objectives()
+            .Where(o => o.State == MissionObjective.ObjectiveState.active)
+            .SelectMany(o => o.Targets ?? [])
+            .OfType<ProtectTarget>()
+            .Where(t => t != null)
+            .ToList();
+        foreach (var target in targets.Where(t => !t._placed))
+            target.Place(player);
+        return targets.Where(t => t.Objective.Required).SelectMany(t => t._sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position)).ToList();
+    }
 
+    // Drops the objective's turrets around its sites, clear of the squad's drop around the player's unit.
+    private void PlaceTurrets(Vector2? player)
+    {
+        _turretsPlaced = true;
+        var count = SiteTurrets.Count(_terms, _difficulty);
+        if (count == 0 || _sites.Count == 0)
+            return;
+        var sites = _sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position).ToList();
+        SiteTurretDrop.Drop(Objective.Id, sites, count, player, Seed);
+    }
+
+    private void Place(Vector2? player)
+    {
         var sites = _terms.Structures is { } structures ? TakeStructures(structures) : Build(player);
         _sites.AddRange(sites.Select(s => (s, (HealthHandler?)s.GetComponentInChildren<HealthHandler>())));
         if (_sites.Count > 0)
@@ -147,7 +189,6 @@ internal sealed class ProtectTarget : ContractTarget
         MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': protecting {_sites.Count} site(s) " +
                                  $"({string.Join(", ", _sites.Select(s => $"{s.Site.name} at ({s.Site.transform.position.x:0}, {s.Site.transform.position.y:0})"))})" +
                                  (player is { } unit ? $", {Vector2.Distance(unit, Objects.transform.position):0} units from the player's unit" : ""));
-        return true;
     }
 
     private List<GameObject> Build(Vector2? player)

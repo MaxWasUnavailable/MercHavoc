@@ -101,13 +101,18 @@ public sealed record ObjectiveSpec(
 /// <param name="Losses">How many lost sites fail it; null for all of them.</param>
 /// <param name="Seconds">How long to hold from when the objective activates, or null.</param>
 /// <param name="UntilCleared">True when it completes once the area is safe (<see cref="EnemyForce.AreaSafe" />).</param>
+/// <param name="Turrets">
+///     The turrets placed at its sites as mission fixtures, from difficulty 1 to 10, for a hold of
+///     <see cref="SiteTurrets.ReferenceHoldSeconds" /> (<see cref="SiteTurrets.Count" />); null for none.
+/// </param>
 public sealed record ProtectTerms(
     int Sites,
     string? Structures = null,
     double Health = ProtectTerms.DefaultHealth,
     int? Losses = 1,
     int? Seconds = null,
-    bool UntilCleared = false)
+    bool UntilCleared = false,
+    IntRange? Turrets = null)
 {
     /// <summary>The health of a built site when the content gives none.</summary>
     public const double DefaultHealth = 600;

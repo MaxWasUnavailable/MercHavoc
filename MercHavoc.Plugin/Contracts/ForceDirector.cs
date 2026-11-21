@@ -55,6 +55,7 @@ namespace MercHavoc.Plugin.Contracts;
 [Feature(FeatureName)]
 [RequiresMember(typeof(AICommand), nameof(AICommand._sectors))]
 [RequiresMember(typeof(AICommandSector), nameof(AICommandSector._sectorSpawnPoints))]
+[RequiresMember(typeof(AICommandSector), nameof(AICommandSector._sectorDefendPoints))]
 [RequiresMember(typeof(AICommandSector), nameof(AICommandSector.AssignUnitGroup))]
 [RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._spawnPoints))]
 [RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._connectedSectors))]
@@ -389,7 +390,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // coming down.
         public int SpawnCopy(ForceCopy copy)
         {
-            var site = InColumn(copy.Spawn.Order) ? RouteStart() : Site(copy.Spawn.At);
+            var site = InColumn(copy.Spawn.Order) ? RouteStart() : Site(copy.Spawn.At, copy.Spawn.Order);
             if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site) is { } dropping)
                 return dropping;
             return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true),
@@ -557,22 +558,25 @@ internal sealed partial class ForceDirector : MonoBehaviour
             }
         }
 
-        // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors.
-        private Site? Site(ForcePlacement at)
+        // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors, kept
+        // clear of the standing protect sites, a defending copy's sector defend points included.
+        private Site? Site(ForcePlacement at, ForceOrder order = ForceOrder.Defend)
         {
             var (sectorSites, waveSites) = Sites();
 
             var playerPosition = PlayerUnit.Position() is { } player ? ToVector(player) : new Numerics.Vector2(float.MaxValue, float.MaxValue);
+            var guarded = Guarded();
+            var holding = order == ForceOrder.Defend;
             Site? Nearest(IReadOnlyList<Site> sites, Vector3? anchor, string what)
             {
                 if (anchor is { } position)
-                    return sites.Count == 0 ? null : sites[SpawnSites.Nearest(Positions(sites), playerPosition, ToVector(position))];
+                    return sites.Count == 0 ? null : sites[SpawnSites.Nearest(Positions(sites, holding), playerPosition, ToVector(position), guarded)];
                 Warn($"Force '{Force.Id}': {what} not found; spawning over the sectors");
                 return Spread(sectorSites);
             }
 
             Site? Spread(IReadOnlyList<Site> sites) =>
-                sites.Count == 0 ? null : sites[SpawnSites.Spread(Positions(sites), playerPosition, _load, n => Random.Range(0, n))];
+                sites.Count == 0 ? null : sites[SpawnSites.Spread(Positions(sites, holding), playerPosition, _load, n => Random.Range(0, n), guarded)];
 
             var all = sectorSites.Concat(waveSites).ToList();
             switch (at.Kind)
@@ -640,8 +644,16 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return candidates.OrderBy(s => (s.transform.position - point.transform.position).sqrMagnitude).FirstOrDefault();
         }
 
-        private static IReadOnlyList<SpawnSite> Positions(IReadOnlyList<Site> sites) =>
-            sites.Select(s => new SpawnSite(s.Key, ToVector(s.Point.transform.position))).ToList();
+        // The sites as Core spawn sites; with holding, each with the defend points of the sector its groups join.
+        private static IReadOnlyList<SpawnSite> Positions(IReadOnlyList<Site> sites, bool holding = false) =>
+            sites.Select(s => new SpawnSite(s.Key, ToVector(s.Point.transform.position), holding ? DefendPoints(s.Sector) : null)).ToList();
+
+        private static IReadOnlyList<Numerics.Vector2> DefendPoints(AICommandSector? sector) =>
+            sector == null ? [] : (sector._sectorDefendPoints ?? []).Where(p => p != null).Select(p => ToVector(p.transform.position)).ToList();
+
+        // The standing sites of the running contract's protect objectives, which spawns keep clear of.
+        private static IReadOnlyCollection<Numerics.Vector2> Guarded() =>
+            ProtectTarget.StandingSites().Select(s => new Numerics.Vector2(s.x, s.y)).ToList();
 
         private static Numerics.Vector2 ToVector(Vector3 position) => new(position.x, position.y);
     }

@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using AI.Commanding;
 using DataManager;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using UnityEngine;
 using UnityEngine.Events;
 using Object = UnityEngine.Object;
@@ -8,8 +11,51 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>Describes the game's missions and the loaded mission scene, for authoring contract templates.</summary>
+[RequiresMember(typeof(MissionPlayerSpawner), nameof(MissionPlayerSpawner._spawnPoints))]
+[RequiresMember(typeof(MissionPlayerSpawner), nameof(MissionPlayerSpawner._exitPoints))]
+[RequiresMember(typeof(AICommand), nameof(AICommand._sectors))]
+[RequiresMember(typeof(AICommandSector), nameof(AICommandSector._sectorSpawnPoints))]
+[RequiresMember(typeof(AICommandSector), nameof(AICommandSector._sectorDefendPoints))]
+[RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._spawnPoints))]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._exitObject))]
 internal static class MissionSurvey
 {
+    /// <summary>
+    ///     The loaded scene's places with their distances to the running contract's standing protect sites (their centre)
+    ///     and to the player's unit: the player's spawn and exit points, the extraction, the sectors' spawn and defend
+    ///     points and the wave areas' spawn points.
+    /// </summary>
+    public static string Places()
+    {
+        var sites = ProtectTarget.StandingSites().ToList();
+        Vector2? centre = sites.Count == 0 ? null : sites.Aggregate(Vector2.zero, (sum, s) => sum + s) / sites.Count;
+        var player = PlayerUnit.Position();
+
+        string At(Vector2 at) =>
+            $"({at.x:0}, {at.y:0}" + (centre is { } c ? $", sites {Vector2.Distance(at, c):0}" : "") +
+            (player is { } p ? $", player {Vector2.Distance(at, p):0}" : "") + ")";
+
+        string List(IEnumerable<Component?>? points) =>
+            string.Join(" ", (points ?? []).Where(p => p != null).Select(p => At(p!.transform.position)));
+
+        var lines = new List<string>
+        {
+            $"sites: {(sites.Count == 0 ? "none" : string.Join(" ", sites.Select(At)))}",
+            $"player's unit: {(player is { } unit ? At(unit) : "none")}"
+        };
+        foreach (var spawner in Object.FindObjectsByType<MissionPlayerSpawner>(FindObjectsSortMode.None))
+            lines.Add($"'{spawner.name}': player spawn points {List(spawner._spawnPoints)}; exit points {List(spawner._exitPoints)}");
+        var handler = ContractRun.Handler();
+        if (handler != null && handler._exitObject != null)
+            lines.Add($"extraction: {At(handler._exitObject.transform.position)}");
+        var command = Object.FindAnyObjectByType<AICommand>();
+        foreach (var sector in command == null ? [] : command._sectors.Where(s => s != null))
+            lines.Add($"sector '{sector.name}': spawn {List(sector._sectorSpawnPoints)}; defend {List(sector._sectorDefendPoints)}");
+        foreach (var area in Object.FindObjectsByType<WaveSpawnArea>(FindObjectsSortMode.None))
+            lines.Add($"wave area '{area.name}': spawn {List(area._spawnPoints)}");
+        return string.Join("\n", lines);
+    }
+
     /// <summary>Every mission with its map, difficulty, enemy type and objective groups.</summary>
     public static string Missions()
     {

@@ -17,14 +17,14 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | template <n> <id> | " +
+        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | places | template <n> <id> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
         "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | recover <place> [<deliverTo>] [radius] [bonus] | " +
         $"protect {ProtectUsage} | only";
 
-    private const string ProtectUsage = "<sites|structures:<objective>> [place=<place>] [lose=any|all|<n>] [until=<seconds>|cleared] [health=<n>] [bonus] [label...]";
+    private const string ProtectUsage = "<sites|structures:<objective>> [place=<place>] [lose=any|all|<n>] [until=<seconds>|cleared] [health=<n>] [turrets=<n>] [bonus] [label...]";
 
     private const string Places = "sectors|sector:<name>|waveArea|nearObjective:<id>|nearExtraction";
 
@@ -70,6 +70,8 @@ internal static class ContractCommand
                 return MissionSurvey.Missions();
             case "scene":
                 return MissionSurvey.Scene();
+            case "places":
+                return MissionSurvey.Places();
             default:
                 throw new CommandException($"Usage: merc {Usage}");
         }
@@ -141,7 +143,7 @@ internal static class ContractCommand
         return place;
     }
 
-    // protect <sites|structures:<objective>> [place=..] [lose=..] [until=..] [health=..] [bonus] [label...]
+    // protect <sites|structures:<objective>> [place=..] [lose=..] [until=..] [health=..] [turrets=..] [bonus] [label...]
     private static ContractObjective Protecting(Contract contract, List<string> rest)
     {
         var usage = new CommandException($"Usage: merc contract objective <n> protect {ProtectUsage}");
@@ -171,6 +173,11 @@ internal static class ContractCommand
                 case "health":
                     terms = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var health) && health > 0
                         ? terms with { Health = health }
+                        : throw usage;
+                    break;
+                case "turrets":
+                    terms = int.TryParse(value, out var turrets) && turrets is >= 0 and <= SiteTurrets.MaxTurrets
+                        ? terms with { Turrets = new IntRange(turrets, turrets) }
                         : throw usage;
                     break;
                 default:
