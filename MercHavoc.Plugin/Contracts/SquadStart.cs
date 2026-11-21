@@ -5,6 +5,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.GameMode;
 using Pathfinding;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -58,14 +59,24 @@ internal static class SquadStart
             MercHavocPlugin.Log.Error("Could not pick the squad's drop beside the defended sites; it drops at the game's spawn point", e);
         }
 
-        if (drop is { } spot)
+        if (drop is not { } spot)
         {
-            var marker = new GameObject("MercHavoc squad drop point").transform;
-            marker.SetPositionAndRotation(spot, point.rotation);
-            point = marker;
+            spawner._spawner.SpawnPlayerAtPoint(point);
+            return true;
         }
 
-        spawner._spawner.SpawnPlayerAtPoint(point);
+        // The spawner reads the point only while it spawns the unit, which it does at once.
+        var marker = new GameObject("MercHavoc squad drop point").transform;
+        marker.SetPositionAndRotation(spot, point.rotation);
+        try
+        {
+            spawner._spawner.SpawnPlayerAtPoint(marker);
+        }
+        finally
+        {
+            Object.Destroy(marker.gameObject);
+        }
+
         return true;
     }
 

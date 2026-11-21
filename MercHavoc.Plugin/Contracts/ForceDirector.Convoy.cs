@@ -95,7 +95,8 @@ internal sealed partial class ForceDirector
             return _route;
         }
 
-        // Where a convoy or escort copy spawns: the spawn point nearest the route's start, else spread over the sectors.
+        // Where a convoy or escort copy spawns: the spawn point nearest the route's start, else spread over the sectors,
+        // kept clear of the standing protect sites.
         private Site? RouteStart()
         {
             var route = Route();
@@ -104,7 +105,7 @@ internal sealed partial class ForceDirector
             if (route.Count == 0 || all.Count == 0)
                 return Site(ForcePlacement.Sectors);
             var player = PlayerUnit.Position() is { } position ? ToVector(position) : new Numerics.Vector2(float.MaxValue, float.MaxValue);
-            return all[SpawnSites.Nearest(Positions(all), player, route[0])];
+            return all[SpawnSites.Nearest(Positions(all), player, route[0], Guarded())];
         }
 
         // Gives each unit of a convoy or escort copy its column behaviour and puts it in the convoy or among the escorts.

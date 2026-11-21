@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `merc contract places` lists the mission scene's player spawn and exit points, the extraction, the sectors' spawn and defend points and the wave areas' spawn points, each with its distance to the protect sites and the player's unit; `merc contract objective <n> protect` takes `turrets=<n>`; `dump-state` shows `protect-turrets`.
 
 ### Fixed
-- Defence contracts can be held. In a contract with a required protect objective the squad drops beside the sites instead of at the map's spawn point, and every spawn of the contract's force keeps 175 units from the standing sites (a defending squad also with its sector's defend points), so the attackers no longer start next to the depots.
+- Defence contracts can be held. In a contract with a required protect objective the squad drops beside the sites instead of at the map's spawn point, and the contract's force spawns at spawn points 175 units or more from the standing sites (a defending squad also with its sector's defend points), so the attackers no longer start next to the depots. Drop pods that content sends near a place still land near it.
 
 ## [0.5.2] - 2026-11-17
 

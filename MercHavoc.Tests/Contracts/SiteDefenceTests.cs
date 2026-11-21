@@ -8,11 +8,15 @@ namespace MercHavoc.Tests.Contracts;
 
 public class SiteDefenceTests
 {
+    // Three sites around a centre of (10, 5.67), the farthest 11.5 units from it.
     private static readonly IReadOnlyList<Vector2> Sites = [new(0, 0), new(20, 0), new(10, 17)];
+    private static readonly Vector2 Centre = new(10, 17 / 3f);
 
     [TestCase(1, 2)]
     [TestCase(5, 4)]
     [TestCase(10, 6)]
+    [TestCase(0, 2)]
+    [TestCase(15, 6)]
     public void TurretCount_ScalesTheRangeFromDifficulty1To10(int difficulty, int turrets) =>
         SiteTurrets.Count(new ProtectTerms(3, Seconds: 300, Turrets: new IntRange(2, 6)), difficulty).Should().Be(turrets);
 
@@ -22,8 +26,12 @@ public class SiteDefenceTests
         SiteTurrets.Count(new ProtectTerms(3, Seconds: 600, Turrets: new IntRange(2, 6)), 1).Should().Be(4);
         SiteTurrets.Count(new ProtectTerms(3, Seconds: 150, Turrets: new IntRange(2, 6)), 1).Should().Be(1);
         SiteTurrets.Count(new ProtectTerms(3, UntilCleared: true, Turrets: new IntRange(2, 6)), 1).Should().Be(2, "a hold without seconds counts as the reference hold");
-        SiteTurrets.Count(new ProtectTerms(3, Seconds: 3000, Turrets: new IntRange(6, 6)), 1).Should().Be(SiteTurrets.MaxTurrets);
+        SiteTurrets.Count(new ProtectTerms(3, Seconds: 3000, Turrets: new IntRange(6, 6)), 1).Should().Be(8);
     }
+
+    [Test]
+    public void TurretCount_RoundsHalvesUp() =>
+        SiteTurrets.Count(new ProtectTerms(3, Seconds: 750, Turrets: new IntRange(1, 1)), 1).Should().Be(3, "2.5 turrets round away from zero");
 
     [Test]
     public void TurretCount_IsNoneWithoutTurrets() =>
@@ -37,10 +45,10 @@ public class SiteDefenceTests
         var spots = SiteTurrets.Spots(Sites, 4, 0f, [avoid], 25f, _ => true);
 
         spots.Should().HaveCount(4);
-        spots.Should().OnlyContain(s => Sites.All(site => Vector2.Distance(s, site) >= SiteTurrets.Spacing) && Vector2.Distance(s, avoid) >= 25f);
-        spots.SelectMany(a => spots.Where(b => b != a), Vector2.Distance).Should().OnlyContain(d => d >= SiteTurrets.Spacing);
-        var centre = (Sites[0] + Sites[1] + Sites[2]) / 3;
-        spots.Should().OnlyContain(s => Vector2.Distance(s, centre) <= 12 + SiteTurrets.Ring * SiteTurrets.Rings);
+        Vector2.Distance(spots[0], Centre).Should().BeApproximately(23.5f, 0.1f, "the first turret takes the innermost ring, 12 units beyond the farthest site");
+        spots.Should().OnlyContain(s => Sites.All(site => Vector2.Distance(s, site) >= 10f) && Vector2.Distance(s, avoid) >= 25f);
+        spots.SelectMany(a => spots.Where(b => b != a), Vector2.Distance).Should().OnlyContain(d => d >= 10f);
+        spots.Should().OnlyContain(s => Vector2.Distance(s, Centre) <= 47.6f, "there are three rings 12 units apart");
     }
 
     [Test]
@@ -55,10 +63,11 @@ public class SiteDefenceTests
     {
         var spots = SiteDrop.Candidates(Sites, 0.5f);
 
-        spots.Should().HaveCount(SiteDrop.Rings * SiteDrop.Directions);
-        spots.Should().OnlyContain(s => Sites.All(site => Vector2.Distance(s, site) >= SiteDrop.Clearance));
-        var centre = (Sites[0] + Sites[1] + Sites[2]) / 3;
-        spots.Select(s => System.Math.Round(Vector2.Distance(s, centre), 2)).Should().BeInAscendingOrder();
-        (spots[0] - centre).X.Should().BeLessThan(0, "the first ring starts half a circle round");
+        spots.Should().HaveCount(36, "three rings of twelve spots");
+        Vector2.Distance(spots[0], Centre).Should().BeApproximately(36.5f, 0.1f, "the first ring lies 25 units beyond the farthest site");
+        Vector2.Distance(spots[^1], Centre).Should().BeApproximately(56.5f, 0.1f, "the rings are 10 units apart");
+        spots.Should().OnlyContain(s => Sites.All(site => Vector2.Distance(s, site) >= 25f));
+        spots.Select(s => System.Math.Round(Vector2.Distance(s, Centre), 2)).Should().BeInAscendingOrder();
+        (spots[0] - Centre).X.Should().BeLessThan(0, "the first ring starts half a circle round");
     }
 }
