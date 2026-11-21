@@ -1,48 +1,80 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Units;
 using UnityEngine;
 using Numerics = System.Numerics;
 
 namespace MercHavoc.Allies;
 
 /// <summary>
-///     The squads of AI vehicles: the vehicles that follow one leader, each holding the formation slot of its place in
-///     spawn order (<see cref="SquadFormation" />), and what the squad reads from its leader's movement
-///     (<see cref="SquadLead" />), shared by its members.
+///     A squad: the player-side AI vehicles following one vehicle, each holding the formation slot of its place among them
+///     in spawn order (<see cref="SquadFormation" />), and what they read from their leader's movement
+///     (<see cref="SquadLead" />). Destroyed members stay in, so every member keeps its slot.
+/// </summary>
+internal sealed class AiSquad
+{
+    private readonly Transform _leader;
+    private int _frame = -1;
+
+    public AiSquad(Transform leader, List<AiVehicle> members)
+    {
+        _leader = leader;
+        Members = members;
+        var position = (Vector2)leader.position;
+        Lead = new SquadLead(AiSquads.Numeric(position), AiSquads.Numeric(InitialHeading(position, members)));
+    }
+
+    /// <summary>The leader's movement, observed once a frame.</summary>
+    public SquadLead Lead { get; }
+
+    /// <summary>The members in spawn order, gathered once a frame.</summary>
+    public List<AiVehicle> Members { get; private set; }
+
+    /// <summary>Gathers the members and observes the leader, once a frame.</summary>
+    public void Refresh()
+    {
+        if (_frame == Time.frameCount)
+            return;
+        _frame = Time.frameCount;
+        Members = AiSquads.Following(_leader);
+        Lead.Observe(AiSquads.Numeric(_leader.position), Time.time);
+    }
+
+    // Away from the members, so their slots start on their side of the leader.
+    private static Vector2 InitialHeading(Vector2 leader, List<AiVehicle> members) =>
+        members.Count == 0 ? Vector2.zero : leader - members.Aggregate(Vector2.zero, (sum, member) => sum + member.Position) / members.Count;
+}
+
+/// <summary>
+///     The squads of player-side AI vehicles that follow a vehicle (<see cref="AiSquad" />). Vehicles following anything
+///     else, such as an enemy-side vehicle following the goal the force director moves, belong to none.
 /// </summary>
 internal static class AiSquads
 {
-    private static readonly Dictionary<Transform, SquadLead> Leads = new();
+    private static readonly Dictionary<Transform, AiSquad?> Squads = new();
 
-    /// <summary>
-    ///     The vehicles following <paramref name="leader" />, in spawn order. Destroyed ones stay in, so every member keeps
-    ///     its slot.
-    /// </summary>
-    public static List<AiVehicle> Members(Transform leader) => AiVehicles.All.Where(v => v.Leader == leader).ToList();
-
-    /// <summary>
-    ///     The movement of <paramref name="leader" />, observed now. A new leader is taken to head away from its members, or
-    ///     against the way the first of them faces when they stand on it, so their slots start on their side of it.
-    /// </summary>
-    public static SquadLead Lead(Transform leader, IReadOnlyList<AiVehicle> members)
+    /// <summary>The squad of <paramref name="vehicle" />, refreshed this frame; null if it belongs to none.</summary>
+    public static AiSquad? Of(AiVehicle vehicle)
     {
-        var position = (Vector2)leader.position;
-        if (!Leads.TryGetValue(leader, out var lead))
+        var leader = vehicle.Leader;
+        if (vehicle.Side != UnitSide.Player || leader == null)
+            return null;
+        if (!Squads.TryGetValue(leader, out var squad))
         {
-            foreach (var gone in Leads.Keys.Where(key => key == null).ToList())
-                Leads.Remove(gone);
-            var centre = members.Aggregate(Vector2.zero, (sum, member) => sum + member.Position) / members.Count;
-            var heading = position - centre;
-            if (heading.magnitude < 1f)
-                heading = -members[0].Facing;
-            lead = new SquadLead(Numeric(position), Numeric(heading));
-            Leads[leader] = lead;
+            foreach (var gone in Squads.Keys.Where(key => key == null).ToList())
+                Squads.Remove(gone);
+            squad = leader.GetComponent<Rigidbody2D>() == null ? null : new AiSquad(leader, Following(leader));
+            Squads[leader] = squad;
         }
 
-        lead.Observe(Numeric(position), Time.time);
-        return lead;
+        squad?.Refresh();
+        return squad;
     }
+
+    /// <summary>The player-side vehicles following <paramref name="leader" />, in spawn order.</summary>
+    public static List<AiVehicle> Following(Transform leader) =>
+        AiVehicles.All.Where(v => v.Side == UnitSide.Player && v.Leader == leader).ToList();
 
     public static Numerics.Vector2 Numeric(Vector2 v) => new(v.x, v.y);
 

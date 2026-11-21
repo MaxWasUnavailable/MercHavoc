@@ -41,6 +41,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const float Arrived = 3f;
     private const float ResumeDistance = 5f;
     private const float SquadSpacing = 6f;
+    private const float SpotInterval = 0.25f;
     private const float StuckWindow = 2f;
     private const float StuckProgress = 1.5f;
     private const float BackOffTime = 0.8f;
@@ -77,6 +78,8 @@ public sealed class AiVehicle : MonoBehaviour
     private int _slot;
     private int _slots;
     private int _spot = -1;
+    private float _nextSpotCheck;
+    private int? _struckOutAt;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -174,6 +177,7 @@ public sealed class AiVehicle : MonoBehaviour
         _stuck.Reset();
         _roam.Return();
         _settled = false;
+        _struckOutAt = null;
         Act(Behaviour.Decide(Order, Situation()));
     }
 
@@ -221,6 +225,7 @@ public sealed class AiVehicle : MonoBehaviour
         _stuck.Reset();
         _roam.Return();
         _settled = false;
+        _struckOutAt = null;
         _backOffUntil = 0f;
         HoldPosition = position;
     }
@@ -441,58 +446,69 @@ public sealed class AiVehicle : MonoBehaviour
             AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
     }
 
-    // The vehicle's place in its squad's formation around the leader, snapped to its grid, or none while it stands there.
-    // That is its slot (SquadFormation), or its column spot when the slot is out of reach, plus where it roams around that spot (SquadRoam) while the leader stands still and no opponent is known. It
-    // stops there and drives again once the place is ResumeDistance away. Without a spot in the leader's sight, or once
-    // the vehicle got stuck twice on the way, it heads for the leader itself (LeaderPoint).
+    // A squad member keeps its place in the formation (SquadPoint); any other follower, and a member without a spot in
+    // reach or stuck on its way, follows the leader as before (LeaderPoint).
     private Vector2? FollowPoint(Vector2 position)
     {
-        var tuning = Behaviour.Tuning;
         var leader = (Vector2)Leader!.position;
-        var members = AiSquads.Members(Leader);
-        var lead = AiSquads.Lead(Leader, members);
-        _slot = members.IndexOf(this);
-        _slots = members.Count;
-        if (_stuck.Strikes >= StrikesBeforeLeader || SquadSpot(leader, lead, tuning.FollowDistance) is not { } spot)
-        {
-            _spot = -1;
-            _roam.Return();
-            _settled = false;
-            return LeaderPoint(position, leader, tuning.FollowDistance);
-        }
+        var squad = AiSquads.Of(this);
+        if (squad == null)
+            _slots = 0;
+        else if (SquadPoint(position, leader, squad, out var goal))
+            return goal;
+        _spot = -1;
+        _roam.Return();
+        _settled = false;
+        return LeaderPoint(position, leader, Behaviour.Tuning.FollowDistance);
+    }
+
+    // The member's spot plus where it roams around it while the leader stands still and no opponent is known, snapped;
+    // none while it stands there. It stops within Arrived and drives again once the place is ResumeDistance away. False
+    // without a spot in reach, and from two stuck strikes until the leader moves on.
+    private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, out Vector2? goal)
+    {
+        goal = null;
+        var tuning = Behaviour.Tuning;
+        var lead = squad.Lead;
+        _slot = squad.Members.IndexOf(this);
+        _slots = squad.Members.Count;
+        if (_stuck.Strikes >= StrikesBeforeLeader)
+            _struckOutAt = lead.Moves;
+        if (_struckOutAt == lead.Moves || SquadSpot(leader, lead, tuning.FollowDistance) is not { } spot)
+            return false;
 
         if (!lead.IsStill(Time.time))
             _roam.Return();
         else if (_target == null)
             _roam.Step(Time.time, AiSquads.Numeric(spot), tuning.RoamRadius,
                 new SquadMover(AiSquads.Numeric(position), AiSquads.Numeric(Facing), _mover is P_WalkerMoveController), _settled,
-                point => Roamable(AiSquads.Unity(point), spot, leader, members, tuning.FollowDistance));
+                point => Roamable(AiSquads.Unity(point), spot, leader, squad.Members, tuning.FollowDistance));
 
-        var goal = _navigator.Snap(spot + AiSquads.Unity(_roam.Offset));
-        var off = (goal - position).magnitude;
+        var place = _navigator.Snap(spot + AiSquads.Unity(_roam.Offset));
+        var off = (place - position).magnitude;
         _settled = off < Arrived || _settled && off <= ResumeDistance;
-        return _settled ? null : goal;
+        goal = _settled ? null : place;
+        return true;
     }
 
-    // The first of the slot's spots in reach: in the leader's sight, and still half the follow distance from the leader
-    // once snapped to the vehicle's grid, which a spot by a wall the grid keeps its distance from may not be; null for none.
+    // The first of the slot's spots in reach, chosen every SpotInterval; null for none. A spot is in reach in the leader's
+    // sight and, snapped to the vehicle's grid, still half the follow distance from the leader (a spot by a wall snaps
+    // toward it).
     private Vector2? SquadSpot(Vector2 leader, SquadLead lead, float distance)
     {
-        _spot = 0;
-        foreach (var numeric in SquadFormation.Spots(AiSquads.Numeric(leader), lead.Heading, _slot, _slots, distance))
+        var spots = SquadFormation.Spots(AiSquads.Numeric(leader), lead.Heading, _slot, distance).Select(AiSquads.Unity).ToList();
+        if (Time.time >= _nextSpotCheck)
         {
-            var spot = AiSquads.Unity(numeric);
-            if (_navigator.InSight(leader, spot) && (_navigator.Snap(spot) - leader).magnitude >= distance * 0.5f)
-                return spot;
-            _spot++;
+            _nextSpotCheck = Time.time + SpotInterval;
+            _spot = spots.FindIndex(spot => _navigator.InSight(leader, spot) && (_navigator.Nearest(spot) - leader).magnitude >= distance * 0.5f);
         }
 
-        return null;
+        return _spot < 0 ? null : spots[_spot];
     }
 
-    // A roam point in sight of the vehicle's spot, three quarters of the follow distance from the leader, and the squad
-    // spacing from the other members and where they are heading, whose straight way from the vehicle passes the leader at
-    // half the follow distance or more.
+    // A roam point in sight of the vehicle's spot, three quarters of the follow distance from the leader, the squad spacing
+    // from the other members and where they are heading, and reached by a straight way passing the leader at half the
+    // follow distance or more.
     private bool Roamable(Vector2 point, Vector2 spot, Vector2 leader, List<AiVehicle> members, float distance) =>
         (point - leader).magnitude >= distance * 0.75f &&
         Passing(leader, Position, point) >= distance * 0.5f &&
@@ -507,13 +523,17 @@ public sealed class AiVehicle : MonoBehaviour
         return (from + way * along - point).magnitude;
     }
 
-    // The leader itself; none while the vehicle is within reach and in sight of it, or within half the follow distance of
-    // it. Sight is blocked by props as well as walls (both on Default), so the half distance keeps a vehicle that has a
-    // prop between it and the leader from closing in on it.
+    // The point at the follow distance on the vehicle's side of the leader, or the leader itself when an obstacle stands
+    // between the leader and that point or the vehicle got stuck twice on the way; none while the vehicle is within reach
+    // and in sight of the leader, or within half the follow distance of it. Sight is blocked by props as well as walls (both
+    // on Default), so the half distance keeps a vehicle that has a prop between it and the leader from closing in on it.
     private Vector2? LeaderPoint(Vector2 position, Vector2 leader, float distance)
     {
-        var away = (position - leader).magnitude;
-        return away <= distance * 0.5f || away <= distance * 1.3f && _navigator.InSight(position, leader) ? null : _navigator.Snap(leader);
+        var away = position - leader;
+        if (away.magnitude <= distance * 0.5f || away.magnitude <= distance * 1.3f && _navigator.InSight(position, leader))
+            return null;
+        var point = leader + away.normalized * distance;
+        return _navigator.Snap(_stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point);
     }
 
     private Vector2? EngagePoint(Vector2 position)

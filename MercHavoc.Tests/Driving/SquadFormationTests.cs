@@ -8,22 +8,35 @@ namespace MercHavoc.Tests.Driving;
 public class SquadFormationTests
 {
     private const float Distance = 12f;
+    private const float Side = 10.3923f; // 12 · sin 60°
     private static readonly Vector2 Leader = new(100f, 50f);
     private static readonly Vector2 North = new(0f, 1f);
 
     [Test]
-    public void Slot_PutsALoneFollowerBehindTheLeader()
+    public void Slot_PutsTheFirstMemberStraightBehindTheLeader()
     {
-        SquadFormation.Slot(Leader, North, 0, 1, Distance).Should().Be(Leader + new Vector2(0f, -Distance));
+        Offset(0, North).Should().Be(new Vector2(0f, -12f));
     }
 
-    [TestCase(2)]
-    [TestCase(3)]
-    [TestCase(4)]
-    [TestCase(8)]
-    public void Slot_SpreadsTheSquadAtLeastTheFollowDistanceApart(int slots)
+    [Test]
+    public void Slot_PutsTheNextTwoOnEitherSideOfTheFirst()
     {
-        var spots = Enumerable.Range(0, slots).Select(i => SquadFormation.Slot(Leader, North, i, slots, Distance)).ToList();
+        Close(Offset(1, North), new Vector2(-Side, -6f));
+        Close(Offset(2, North), new Vector2(Side, -6f));
+    }
+
+    [Test]
+    public void Slot_FillsARingOfFiveBeforeTheNextRingAtTwiceTheDistance()
+    {
+        Close(Offset(3, North), new Vector2(-Side, 6f));
+        Close(Offset(4, North), new Vector2(Side, 6f));
+        Close(Offset(5, North), new Vector2(0f, -24f));
+    }
+
+    [Test]
+    public void Slot_SpreadsTheSquadAtLeastTheFollowDistanceApart()
+    {
+        var spots = Enumerable.Range(0, 8).Select(i => SquadFormation.Slot(Leader, North, i, Distance)).ToList();
 
         foreach (var spot in spots)
         {
@@ -34,53 +47,46 @@ public class SquadFormationTests
     }
 
     [Test]
-    public void Slot_KeepsTheFirstRingBehindTheLeadersFlanks()
-    {
-        for (var i = 0; i < 3; i++)
-            SquadFormation.Slot(Leader, North, i, 3, Distance).Y.Should().BeLessThan(Leader.Y);
-    }
-
-    [Test]
     public void Slot_TurnsWithTheHeading()
     {
         var east = new Vector2(1f, 0f);
-        var offset = SquadFormation.Slot(Leader, North, 0, 2, Distance) - Leader;
-        var turned = SquadFormation.Slot(Leader, east, 0, 2, Distance) - Leader;
+        var offset = Offset(1, North);
+        var turned = Offset(1, east);
 
-        turned.X.Should().BeApproximately(offset.Y, 0.001f);
-        turned.Y.Should().BeApproximately(-offset.X, 0.001f);
+        Close(turned, new Vector2(offset.Y, -offset.X));
     }
 
     [Test]
     public void Slot_TakesTheMapsXAxisForNoHeading()
     {
-        SquadFormation.Slot(Leader, Vector2.Zero, 0, 1, Distance).Should().Be(Leader + new Vector2(-Distance, 0f));
+        Offset(0, Vector2.Zero).Should().Be(new Vector2(-12f, 0f));
     }
 
     [Test]
-    public void Spots_TryTheSlotThenAColumnBehindTheLeader()
+    public void Spots_TryTheSlotThenAColumnSpotBehindTheLeader()
     {
-        var slot = SquadFormation.Slot(Leader, North, 0, 3, Distance);
-
-        var spots = SquadFormation.Spots(Leader, North, 0, 3, Distance).ToList();
+        var spots = SquadFormation.Spots(Leader, North, 0, Distance).ToList();
 
         spots.Should().HaveCount(2);
-        spots[0].Should().Be(slot);
-        spots[1].X.Should().BeApproximately(Leader.X, 0.001f);
-        spots[1].Y.Should().BeLessThan(Leader.Y - Distance);
+        spots[0].Should().Be(SquadFormation.Slot(Leader, North, 0, Distance));
+        Close(spots[1] - Leader, new Vector2(0f, -18f));
     }
 
     [Test]
-    public void Spots_PutEachSlotsColumnSpotApart()
+    public void Spots_GiveEachSlotItsOwnColumnSpot()
     {
-        var columns = Enumerable.Range(0, 3).Select(i => SquadFormation.Spots(Leader, North, i, 3, Distance).Last()).ToList();
+        var columns = Enumerable.Range(0, 3).Select(i => SquadFormation.Spots(Leader, North, i, Distance).Last() - Leader).ToList();
 
-        var behind = SquadFormation.Slot(Leader, North, 1, 3, Distance);
-        foreach (var column in columns)
-        {
-            Vector2.Distance(column, behind).Should().BeGreaterThanOrEqualTo(Distance / 2f);
-            foreach (var other in columns.Where(o => o != column))
-                Vector2.Distance(column, other).Should().BeGreaterThanOrEqualTo(Distance / 2f);
-        }
+        Close(columns[0], new Vector2(0f, -18f));
+        Close(columns[1], new Vector2(0f, -24f));
+        Close(columns[2], new Vector2(0f, -30f));
+    }
+
+    private static Vector2 Offset(int slot, Vector2 heading) => SquadFormation.Slot(Leader, heading, slot, Distance) - Leader;
+
+    private static void Close(Vector2 actual, Vector2 expected)
+    {
+        actual.X.Should().BeApproximately(expected.X, 0.001f);
+        actual.Y.Should().BeApproximately(expected.Y, 0.001f);
     }
 }

@@ -51,7 +51,10 @@ internal sealed class AiNavigator
         _castRadius = halfWidth + CastMargin;
     }
 
-    /// <summary>The nearest point to <paramref name="point" /> the vehicle can stand on.</summary>
+    /// <summary>
+    ///     The nearest point to <paramref name="point" /> the vehicle can stand on, for its destination: kept for a moment
+    ///     while the destination stays put.
+    /// </summary>
     public Vector2 Snap(Vector2 point)
     {
         if (!Ready())
@@ -59,13 +62,21 @@ internal sealed class AiNavigator
         if ((point - _snapFrom).magnitude < SnapMoved && Time.time < _nextSnap)
             return _snapped;
 
+        _snapFrom = point;
+        _snapped = Nearest(point);
+        _nextSnap = Time.time + SnapInterval;
+        return _snapped;
+    }
+
+    /// <summary>The nearest point to <paramref name="point" /> the vehicle can stand on, looked up every time.</summary>
+    public Vector2 Nearest(Vector2 point)
+    {
+        if (!Ready())
+            return point;
         var constraint = NearestNodeConstraint.Walkable;
         constraint.graphMask = _graphMask;
         var nearest = AstarPath.active.GetNearest(point, constraint);
-        _snapFrom = point;
-        _snapped = nearest.node == null ? point : nearest.position;
-        _nextSnap = Time.time + SnapInterval;
-        return _snapped;
+        return nearest.node == null ? point : nearest.position;
     }
 
     /// <summary>True if no obstacle stands on the line between the two points.</summary>
