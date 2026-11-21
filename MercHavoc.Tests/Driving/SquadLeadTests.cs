@@ -48,6 +48,16 @@ public class SquadLeadTests
     }
 
     [Test]
+    public void IsStill_OnceTheLeaderStopsAfterAMove()
+    {
+        _lead.Observe(new Vector2(5f, 0f), 1f);
+        for (var second = 2; second <= 4; second++)
+            _lead.Observe(new Vector2(5f, 0f), second);
+
+        _lead.IsStill(3f).Should().BeTrue();
+    }
+
+    [Test]
     public void IsStill_WhileTheLeaderOnlyShuffles()
     {
         for (var second = 1; second <= 10; second++)
