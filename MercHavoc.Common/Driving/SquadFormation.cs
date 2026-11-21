@@ -31,14 +31,12 @@ public static class SquadFormation
     }
 
     /// <summary>
-    ///     The places to keep station at for the slot, best first: the slot itself, the slot at half the distance, and a spot
-    ///     of the slot's own in a column behind the leader, for when walls leave no room beside it.
+    ///     The places to keep station at for the slot, best first: the slot itself, and a spot of the slot's own in a column
+    ///     behind the leader, clear of the ring, for when walls leave no room beside the leader.
     /// </summary>
     public static IEnumerable<Vector2> Spots(Vector2 leader, Vector2 heading, int slot, int slots, float distance)
     {
-        var spot = Slot(leader, heading, slot, slots, distance);
-        yield return spot;
-        yield return leader + (spot - leader) / 2f;
+        yield return Slot(leader, heading, slot, slots, distance);
         yield return leader - Ahead(heading) * distance * (1.5f + 0.5f * slot);
     }
 

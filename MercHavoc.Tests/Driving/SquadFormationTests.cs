@@ -58,16 +58,16 @@ public class SquadFormationTests
     }
 
     [Test]
-    public void Spots_TryTheSlotThenCloserThenInAColumnBehindTheLeader()
+    public void Spots_TryTheSlotThenAColumnBehindTheLeader()
     {
         var slot = SquadFormation.Slot(Leader, North, 0, 3, Distance);
 
         var spots = SquadFormation.Spots(Leader, North, 0, 3, Distance).ToList();
 
+        spots.Should().HaveCount(2);
         spots[0].Should().Be(slot);
-        Vector2.Distance(spots[1], Leader).Should().BeApproximately(Distance / 2f, 0.001f);
-        spots[2].X.Should().BeApproximately(Leader.X, 0.001f);
-        spots[2].Y.Should().BeLessThan(Leader.Y - Distance);
+        spots[1].X.Should().BeApproximately(Leader.X, 0.001f);
+        spots[1].Y.Should().BeLessThan(Leader.Y - Distance);
     }
 
     [Test]

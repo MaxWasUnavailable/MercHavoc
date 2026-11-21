@@ -442,8 +442,7 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // The vehicle's place in its squad's formation around the leader, snapped to its grid, or none while it stands there.
-    // That is its slot (SquadFormation), or a closer or column spot when an obstacle stands between the leader and the
-    // slot, plus where it roams around that spot (SquadRoam) while the leader stands still and no opponent is known. It
+    // That is its slot (SquadFormation), or its column spot when the slot is out of reach, plus where it roams around that spot (SquadRoam) while the leader stands still and no opponent is known. It
     // stops there and drives again once the place is ResumeDistance away. Without a spot in the leader's sight, or once
     // the vehicle got stuck twice on the way, it heads for the leader itself (LeaderPoint).
     private Vector2? FollowPoint(Vector2 position)
@@ -475,14 +474,16 @@ public sealed class AiVehicle : MonoBehaviour
         return _settled ? null : goal;
     }
 
-    // The first of the slot's spots the leader has in sight; null for none.
+    // The first of the slot's spots in reach: in the leader's sight, and still half the follow distance from the leader
+    // once snapped to the vehicle's grid, which a spot by a wall the grid keeps its distance from may not be; null for none.
     private Vector2? SquadSpot(Vector2 leader, SquadLead lead, float distance)
     {
         _spot = 0;
-        foreach (var spot in SquadFormation.Spots(AiSquads.Numeric(leader), lead.Heading, _slot, _slots, distance))
+        foreach (var numeric in SquadFormation.Spots(AiSquads.Numeric(leader), lead.Heading, _slot, _slots, distance))
         {
-            if (_navigator.InSight(leader, AiSquads.Unity(spot)))
-                return AiSquads.Unity(spot);
+            var spot = AiSquads.Unity(numeric);
+            if (_navigator.InSight(leader, spot) && (_navigator.Snap(spot) - leader).magnitude >= distance * 0.5f)
+                return spot;
             _spot++;
         }
 
@@ -566,7 +567,7 @@ public sealed class AiVehicle : MonoBehaviour
             Destroy(Loadout);
     }
 
-    // The vehicle's formation slot, the spot it keeps (0 the slot, 1 closer, 2 in a column, or the leader) and its roam offset.
+    // The vehicle's formation slot, the spot it keeps (0 the slot, 1 the column, or the leader) and its roam offset.
     private string Squad()
     {
         if (_slots == 0)
