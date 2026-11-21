@@ -39,6 +39,8 @@ public sealed class AiVehicle : MonoBehaviour
 {
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
+    private const float ResumeDistance = 5f;
+    private const float SquadSpacing = 6f;
     private const float StuckWindow = 2f;
     private const float StuckProgress = 1.5f;
     private const float BackOffTime = 0.8f;
@@ -56,6 +58,7 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Transform _aim = null!;
     private AiNavigator _navigator = null!;
+    private SquadRoam _roam = null!;
     private Rigidbody2D _body = null!;
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
@@ -69,6 +72,11 @@ public sealed class AiVehicle : MonoBehaviour
     private float _backOffUntil;
     private float _nextPerception;
     private float _nextTurretScan;
+    private Vector2? _goal;
+    private bool _settled;
+    private int _slot;
+    private int _slots;
+    private int _spot = -1;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -102,6 +110,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>The vehicle body's position.</summary>
     public Vector2 Position => _body.position;
+
+    /// <summary>The way the vehicle's body faces.</summary>
+    public Vector2 Facing => _body.transform.right;
 
     /// <summary>The vehicle's pooled health.</summary>
     public HealthHandler Health => _health;
@@ -137,6 +148,7 @@ public sealed class AiVehicle : MonoBehaviour
         _mover = GetComponentInChildren<P_MoveController>();
         _health = GetComponent<HealthHandler>();
         _navigator = Navigator();
+        _roam = new SquadRoam(new System.Random(index));
         LoadLoadout();
         SizeHealth();
         if (side == UnitSide.Enemy)
@@ -160,6 +172,8 @@ public sealed class AiVehicle : MonoBehaviour
         if (order == AiOrder.Hold)
             HoldPosition = _body.position;
         _stuck.Reset();
+        _roam.Return();
+        _settled = false;
         Act(Behaviour.Decide(Order, Situation()));
     }
 
@@ -205,6 +219,8 @@ public sealed class AiVehicle : MonoBehaviour
         _body.linearVelocity = Vector2.zero;
         _navigator.Drop();
         _stuck.Reset();
+        _roam.Return();
+        _settled = false;
         _backOffUntil = 0f;
         HoldPosition = position;
     }
@@ -387,15 +403,15 @@ public sealed class AiVehicle : MonoBehaviour
             return _backOff;
 
         var position = _body.position;
-        Vector2? destination = ActingOn switch
+        var goal = ActingOn switch
         {
             AiOrder.Follow when Leader != null => FollowPoint(position),
-            AiOrder.Hold => HoldPosition,
-            AiOrder.Engage when _target != null => EngagePoint(position),
+            AiOrder.Hold => _navigator.Snap(HoldPosition),
+            AiOrder.Engage when _target != null => EngagePoint(position) is { } point ? _navigator.Snap(point) : null,
             AiOrder.Engage when Leader != null => FollowPoint(position),
             _ => null
         };
-        var goal = destination == null ? (Vector2?)null : _navigator.Snap(destination.Value);
+        _goal = goal;
         if (goal == null || (goal.Value - position).magnitude < Arrived)
         {
             _stuck.Reset();
@@ -425,19 +441,78 @@ public sealed class AiVehicle : MonoBehaviour
             AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
     }
 
-    // A point at the follow distance on the vehicle's side of the leader, or the leader itself when an obstacle stands
-    // between the leader and that point or the vehicle got stuck twice on the way; none while the vehicle is within reach
-    // and in sight of the leader, or within half the follow distance of it. Sight is blocked by props as well as walls (both
-    // on Default), so the half distance keeps a vehicle that has a prop between it and the leader from closing in on it.
+    // The vehicle's place in its squad's formation around the leader, snapped to its grid, or none while it stands there.
+    // That is its slot (SquadFormation), or a closer or column spot when an obstacle stands between the leader and the
+    // slot, plus where it roams around that spot (SquadRoam) while the leader stands still and no opponent is known. It
+    // stops there and drives again once the place is ResumeDistance away. Without a spot in the leader's sight, or once
+    // the vehicle got stuck twice on the way, it heads for the leader itself (LeaderPoint).
     private Vector2? FollowPoint(Vector2 position)
     {
-        var distance = Behaviour.Tuning.FollowDistance;
+        var tuning = Behaviour.Tuning;
         var leader = (Vector2)Leader!.position;
-        var away = position - leader;
-        if (away.magnitude <= distance * 0.5f || away.magnitude <= distance * 1.3f && _navigator.InSight(position, leader))
-            return null;
-        var point = leader + away.normalized * distance;
-        return _stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point;
+        var members = AiSquads.Members(Leader);
+        var lead = AiSquads.Lead(Leader, members);
+        _slot = members.IndexOf(this);
+        _slots = members.Count;
+        if (_stuck.Strikes >= StrikesBeforeLeader || SquadSpot(leader, lead, tuning.FollowDistance) is not { } spot)
+        {
+            _spot = -1;
+            _roam.Return();
+            _settled = false;
+            return LeaderPoint(position, leader, tuning.FollowDistance);
+        }
+
+        if (!lead.IsStill(Time.time))
+            _roam.Return();
+        else if (_target == null)
+            _roam.Step(Time.time, AiSquads.Numeric(spot), tuning.RoamRadius,
+                new SquadMover(AiSquads.Numeric(position), AiSquads.Numeric(Facing), _mover is P_WalkerMoveController), _settled,
+                point => Roamable(AiSquads.Unity(point), spot, leader, members, tuning.FollowDistance));
+
+        var goal = _navigator.Snap(spot + AiSquads.Unity(_roam.Offset));
+        var off = (goal - position).magnitude;
+        _settled = off < Arrived || _settled && off <= ResumeDistance;
+        return _settled ? null : goal;
+    }
+
+    // The first of the slot's spots the leader has in sight; null for none.
+    private Vector2? SquadSpot(Vector2 leader, SquadLead lead, float distance)
+    {
+        _spot = 0;
+        foreach (var spot in SquadFormation.Spots(AiSquads.Numeric(leader), lead.Heading, _slot, _slots, distance))
+        {
+            if (_navigator.InSight(leader, AiSquads.Unity(spot)))
+                return AiSquads.Unity(spot);
+            _spot++;
+        }
+
+        return null;
+    }
+
+    // A roam point in sight of the vehicle's spot, three quarters of the follow distance from the leader, and the squad
+    // spacing from the other members and where they are heading, whose straight way from the vehicle passes the leader at
+    // half the follow distance or more.
+    private bool Roamable(Vector2 point, Vector2 spot, Vector2 leader, List<AiVehicle> members, float distance) =>
+        (point - leader).magnitude >= distance * 0.75f &&
+        Passing(leader, Position, point) >= distance * 0.5f &&
+        members.All(m => m == this || (m.Position - point).magnitude >= SquadSpacing && (m._goal is not { } goal || (goal - point).magnitude >= SquadSpacing)) &&
+        _navigator.InSight(spot, point);
+
+    // How close the straight way from one point to another passes a point.
+    private static float Passing(Vector2 point, Vector2 from, Vector2 to)
+    {
+        var way = to - from;
+        var along = way.sqrMagnitude == 0f ? 0f : Mathf.Clamp01(Vector2.Dot(point - from, way) / way.sqrMagnitude);
+        return (from + way * along - point).magnitude;
+    }
+
+    // The leader itself; none while the vehicle is within reach and in sight of it, or within half the follow distance of
+    // it. Sight is blocked by props as well as walls (both on Default), so the half distance keeps a vehicle that has a
+    // prop between it and the leader from closing in on it.
+    private Vector2? LeaderPoint(Vector2 position, Vector2 leader, float distance)
+    {
+        var away = (position - leader).magnitude;
+        return away <= distance * 0.5f || away <= distance * 1.3f && _navigator.InSight(position, leader) ? null : _navigator.Snap(leader);
     }
 
     private Vector2? EngagePoint(Vector2 position)
@@ -491,17 +566,27 @@ public sealed class AiVehicle : MonoBehaviour
             Destroy(Loadout);
     }
 
+    // The vehicle's formation slot, the spot it keeps (0 the slot, 1 closer, 2 in a column, or the leader) and its roam offset.
+    private string Squad()
+    {
+        if (_slots == 0)
+            return "no squad slot";
+        var spot = _spot < 0 ? "leader" : $"spot {_spot}";
+        var goal = _goal is { } g ? $"{g.x:0.#},{g.y:0.#}" : "none";
+        return $"squad slot {_slot + 1}/{_slots} ({spot}), roam {_roam.Offset.X:0.#},{_roam.Offset.Y:0.#}, goal {goal}{(_settled ? " (settled)" : "")}";
+    }
+
     /// <summary>A line about the vehicle's side, order, position, health, target and shots, for the debug channel.</summary>
     public string Describe()
     {
         var status = Status;
-        var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#}";
+        var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#} (at {Leader.position.x:0.#},{Leader.position.y:0.#})";
         var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : "")} at {((Vector2)_target.bounds.center - Position).magnitude:0.#}";
         var shots = string.Join(", ", _shots.Select(s => $"mount {s.Key.WeaponId % WeaponIdOffset}: {s.Value}"));
         return $"[{Index}] {name} ({Side} side): {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, shots {shots}";
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, {Squad()}, shots {shots}";
     }
 }

@@ -18,13 +18,15 @@ public enum AiOrder
 /// <param name="EngageSearchRadius">How far an engaging vehicle looks for an opponent to close in on.</param>
 /// <param name="EngageStandoff">An engaging vehicle stops closing in on a visible opponent at this fraction of the detection radius.</param>
 /// <param name="FireConeDegrees">A weapon fires when the target is within this angle of its aim.</param>
-/// <param name="FollowDistance">How far behind the leader a following vehicle keeps.</param>
+/// <param name="FollowDistance">How far from the leader a following vehicle's formation slot is.</param>
+/// <param name="RoamRadius">How far from its slot a following vehicle roams while the leader stands still; 0 for not at all.</param>
 public sealed record AiTuning(
     float DetectionRadius = 60f,
     float EngageSearchRadius = 150f,
     float EngageStandoff = 0.6f,
     float FireConeDegrees = 12f,
-    float FollowDistance = 12f)
+    float FollowDistance = 12f,
+    float RoamRadius = 8f)
 {
     /// <summary>The tuning of a vehicle without a personality.</summary>
     public static AiTuning Default { get; } = new();
