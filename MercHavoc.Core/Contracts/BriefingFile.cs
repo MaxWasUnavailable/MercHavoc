@@ -8,7 +8,7 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     A parsed briefing content file: JSON with a <c>schemaVersion</c> and the briefing's parts, each a list of lines
 ///     with a <c>text</c> and optional <c>when</c> conditions. Comments are allowed and unknown fields are errors. Every
-///     placeholder must be known, every condition value must occur in the contract content, and every part needs a
+///     placeholder and form (<see cref="BriefingText" />) must be known, every condition value must occur in the contract content, and every part needs a
 ///     fallback line: one without conditions or optional placeholders, so it fits any contract.
 /// </summary>
 public sealed class BriefingFile
@@ -90,7 +90,9 @@ public sealed class BriefingFile
         else if (BriefingText.Names(dto.Text) is not { } names)
             errors.Add("a brace isn't matched; braces only enclose placeholders");
         else
-            errors.AddRange(names.Where(n => !BriefingText.Placeholders.Contains(n)).Distinct().Select(n => $"unknown placeholder {{{n}}}"));
+            errors.AddRange(names.Where(n => !BriefingText.IsKnown(n)).Distinct().Select(n => n.Contains(':')
+                ? $"{{{n}}} isn't a form: write {{employer:singular|plural}} or {{target:singular|plural}}"
+                : $"unknown placeholder {{{n}}}"));
 
         var values = new Dictionary<string, IReadOnlyList<string>>();
         IntRange? difficulty = null;

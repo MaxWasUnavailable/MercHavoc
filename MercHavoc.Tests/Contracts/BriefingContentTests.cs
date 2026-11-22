@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Factions;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -117,6 +118,32 @@ public class BriefingContentTests
 
         briefings.Write(ContractFixtures.Contract(), Content).Should().Be("Planetary Militia calls. Hit HIVE Industrial.");
         briefings.Write(ContractFixtures.Contract() with { EmployerName = "", TargetName = "" }, Content).Should().BeNull();
+    }
+
+    [Test]
+    public void Write_AgreesWithTheNumberOfTheFactionNames()
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
+        var briefings = Briefings("""{ "text": "{target} {target:holds|hold} {map}; {employer} {employer:pays|pay}." }""");
+        var contract = ContractFixtures.Contract();
+
+        briefings.Write(contract, content).Should().Be("HIVE Industrial holds Dune Gateway; Planetary Militia pays.");
+        briefings.Write(contract with { TargetId = "raiders", TargetName = "Scrap raiders" }, content)
+            .Should().Be("Scrap raiders hold Dune Gateway; Planetary Militia pays.");
+    }
+
+    [Test]
+    public void Choices_AreTheFilledLinesEachPartCanPick()
+    {
+        var briefings = Briefings(
+            """{ "text": "Generic." }, { "when": { "employer": "militia" }, "text": "A {map}." }, { "when": { "employer": "militia" }, "text": "B." }""",
+            """{ "text": "" }, { "when": { "employer": "militia" }, "text": "{timeLimit} minutes." }""",
+            """{ "when": { "employer": "broker" }, "text": "Broker." }, { "text": "Late." }""");
+
+        briefings.Choices(ContractFixtures.Contract(), Content).Should().BeEquivalentTo(new[]
+        {
+            new[] { "A Dune Gateway.", "B." }, [""], ["Late."]
+        }, o => o.WithStrictOrdering());
     }
 
     [Test]

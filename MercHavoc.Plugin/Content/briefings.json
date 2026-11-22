@@ -7,6 +7,8 @@
 // {timeLimit}. Conditions: template, type (the mission type), employer, employerKind, target, targetKind, region, map, objective, difficulty.
 // Map names read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
 // {objective} is a list of the game's objective labels ("Destroy Radar, Destroy SAM").
+// Faction names can be plural ("Dune raiders", "plural" in its faction file): where a line can name one, a verb or pronoun
+// agreeing with it is a form, {target:has|have} or {employer:its|their}, singular before the bar and plural after it.
 // The contract details list the objectives and terms beside the briefing; lines don't restate them.
 // Keep a whole briefing under about 60 words, or it runs off the details panel.
 {
@@ -15,7 +17,7 @@
     {
       "name": "opening",
       "lines": [
-        { "text": "{employer} has posted a contract for the outfit." },
+        { "text": "{employer} {employer:has|have} posted a contract for the outfit." },
         { "text": "New contract on the board from {employer}." },
 
         { "when": { "employer": "militia" }, "text": "{employer} command is stretched across too many outposts and is buying outside help again." },
@@ -34,7 +36,7 @@
     {
       "name": "task",
       "lines": [
-        { "text": "{target} holds the {map} area." },
+        { "text": "{target} {target:holds|hold} the {map} area." },
         { "text": "The job is at {map} in the {region}, against {target}." },
 
         { "when": { "template": "checkpoint-strike" }, "text": "{target} has turned the checkpoint at {map} into an air-defence nest. The SAM sites come down first." },
@@ -76,11 +78,11 @@
         { "when": { "template": "flight-recorder" }, "text": "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out." },
         { "when": { "template": "flight-recorder" }, "text": "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field." },
 
-        { "when": { "type": "duel" }, "text": "{employer} wants a score settled at {map}: your squad against a squad of {target}, nobody else." },
-        { "when": { "type": "duel" }, "text": "A match at {map}, arranged by {employer}. {target} sends a squad as big as yours." },
-        { "when": { "template": "arena-duel" }, "text": "One unit of {target} against yours at {map}. {employer} is watching, and so is the pay desk." },
+        { "when": { "type": "duel" }, "text": "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else." },
+        { "when": { "type": "duel" }, "text": "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours." },
+        { "when": { "template": "arena-duel" }, "text": "One unit of {target} against yours at {map}. {employer} {employer:is|are} watching, and so is the pay desk." },
         { "when": { "template": "arena-pairs" }, "text": "Two against two at {map}: your unit and a squadmate, against a pair from {target}." },
-        { "when": { "template": "arena-skirmish" }, "text": "Four against four at {map}. {employer} wants a full squad on the field, and {target} is bringing the same." },
+        { "when": { "template": "arena-skirmish" }, "text": "Four against four at {map}. {employer} {employer:wants|want} a full squad on the field, and {target} {target:is|are} bringing the same." },
         { "when": { "targetKind": "raiders", "type": "strike" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
         { "when": { "targetKind": "raiders", "type": "defence" }, "text": "{target} have the depots at {map} marked for a night's looting. Make sure there's nothing left to take but wrecks." },
         { "when": { "targetKind": "raiders", "type": "recovery" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },

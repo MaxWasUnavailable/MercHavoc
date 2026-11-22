@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Defence contracts can be held. In a contract with a required protect objective the squad drops beside the sites instead of at the map's spawn point, and the contract's force spawns at spawn points 175 units or more from the standing sites (a defending squad also with its sector's defend points), so the attackers no longer start next to the depots. Drop pods that content sends near a place still land near it.
+- Briefings agree with plural faction names: "Holdout settlements want a score settled", "Dune raiders send a squad". A faction file's `"plural": true` marks a name that reads as a plural (the Hauler convoys, the Holdout settlements and the Dune raiders), and a briefing line writes a verb or pronoun agreeing with a faction as a form, `{target:has|have}` or `{employer:its|their}`. A shipped-content test fails a line that follows a plural faction name with a singular verb.
 
 ## [0.5.2] - 2026-11-17
 

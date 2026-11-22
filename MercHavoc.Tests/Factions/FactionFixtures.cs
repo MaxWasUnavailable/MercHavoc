@@ -62,7 +62,7 @@ internal static class FactionFixtures
 
     public const string Raiders = """
         {
-          "schemaVersion": 1, "id": "raiders", "name": "Scrap raiders", "kind": "raiders", "drawsModdedUnits": true, "vehicleDamage": 0.4,
+          "schemaVersion": 1, "id": "raiders", "name": "Scrap raiders", "kind": "raiders", "plural": true, "drawsModdedUnits": true, "vehicleDamage": 0.4,
           "relations": { "militia": "hostile" },
           "units": [
             { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["line", "technical"] },

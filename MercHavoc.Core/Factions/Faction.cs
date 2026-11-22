@@ -115,6 +115,9 @@ public sealed record Faction(
     /// </summary>
     public double VehicleDamage { get; init; } = DefaultVehicleDamage;
 
+    /// <summary>True when its name reads as a plural, such as "Dune raiders": briefing lines agree with it in number.</summary>
+    public bool Plural { get; init; }
+
     /// <summary>True when it hires the outfit.</summary>
     public bool IsEmployer => Employment != null;
 

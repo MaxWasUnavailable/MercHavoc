@@ -85,26 +85,29 @@ public sealed class BriefingContent(IReadOnlyList<BriefingPart> parts)
     /// </summary>
     public string? Write(Contract contract, ContractContent content)
     {
+        var random = SeededRandom.From(contract.Id);
+        var lines = Choices(contract, content).Where(c => c.Count > 0).Select(random.Pick).Where(text => text != "").ToList();
+        return lines.Count == 0 ? null : string.Join(" ", lines);
+    }
+
+    /// <summary>
+    ///     Per part, in briefing order, the filled lines <see cref="Write" /> picks one of for <paramref name="contract" />:
+    ///     the most specific of those that apply and can be filled; none for a part without such a line.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<string>> Choices(Contract contract, ContractContent content)
+    {
         var facts = BriefingCondition.Facts(contract, content);
         var values = BriefingText.Values(contract);
-        var random = SeededRandom.From(contract.Id);
-        var lines = new List<string>();
-        foreach (var part in Parts)
+        var plural = BriefingText.Plural(contract, content);
+        return Parts.Select(part =>
         {
             var fitting = part.Lines
                 .Where(l => l.When.Matches(facts, contract.Difficulty))
-                .Select(l => (Specificity: l.When.Count, Text: BriefingText.Fill(l.Text, values)))
+                .Select(l => (Specificity: l.When.Count, Text: BriefingText.Fill(l.Text, values, plural)))
                 .Where(l => l.Text != null)
                 .ToList();
-            if (fitting.Count == 0)
-                continue;
-
-            var specificity = fitting.Max(l => l.Specificity);
-            var text = random.Pick(fitting.Where(l => l.Specificity == specificity).ToList()).Text!;
-            if (text != "")
-                lines.Add(text);
-        }
-
-        return lines.Count == 0 ? null : string.Join(" ", lines);
+            var specificity = fitting.Count == 0 ? 0 : fitting.Max(l => l.Specificity);
+            return (IReadOnlyList<string>)fitting.Where(l => l.Specificity == specificity).Select(l => l.Text!).ToList();
+        }).ToList();
     }
 }

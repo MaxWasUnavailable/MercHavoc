@@ -2,14 +2,17 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Text;
 
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
 ///     The text of a briefing line: words with placeholders in braces, such as <c>{employer}</c>, filled from a
-///     contract. A line is only filled when it is well-formed and every placeholder in it has a value, so a filled line
-///     never shows braces.
+///     contract, and forms that agree in number with a faction placeholder, such as <c>{target:has|have}</c>: the text
+///     before the bar for a faction whose name is singular, the text after it for one whose name is plural
+///     (<see cref="Faction.Plural" />). A line is only filled when it is well-formed and every placeholder in it has a
+///     value, so a filled line never shows braces.
 /// </summary>
 public static class BriefingText
 {
@@ -19,6 +22,17 @@ public static class BriefingText
 
     /// <summary>The placeholders a contract can lack: <c>timeLimit</c> without a time limit, <c>bonus</c> without bonus objectives.</summary>
     public static readonly IReadOnlyList<string> Optional = ["timeLimit", "bonus"];
+
+    /// <summary>The placeholders whose value is a faction name, which forms can agree with.</summary>
+    public static readonly IReadOnlyList<string> Agreeing = ["employer", "target"];
+
+    /// <summary>True if <paramref name="name" />, as written between braces, is a placeholder or a form agreeing with one.</summary>
+    public static bool IsKnown(string name) => Placeholders.Contains(name) || Form(name) != null;
+
+    /// <summary>The faction placeholders whose faction in <paramref name="content" /> has a plural name.</summary>
+    public static IReadOnlyCollection<string> Plural(Contract contract, ContractContent content) =>
+        new[] { ("employer", contract.EmployerId), ("target", contract.TargetId) }
+            .Where(p => content.Faction(p.Item2)?.Plural == true).Select(p => p.Item1).ToList();
 
     /// <summary>The placeholders' values for <paramref name="contract" />; null where it has none.</summary>
     public static IReadOnlyDictionary<string, string?> Values(Contract contract) => new Dictionary<string, string?>
@@ -66,10 +80,11 @@ public static class BriefingText
     }
 
     /// <summary>
-    ///     <paramref name="text" /> with its placeholders filled from <paramref name="values" />, or null if it is malformed
-    ///     or a placeholder has no value (unknown, null or empty).
+    ///     <paramref name="text" /> with its placeholders filled from <paramref name="values" /> and its forms agreeing
+    ///     with the placeholders in <paramref name="plural" /> as plurals and with the others as singulars, or null if it is
+    ///     malformed or a placeholder has no value (unknown, null or empty).
     /// </summary>
-    public static string? Fill(string text, IReadOnlyDictionary<string, string?> values)
+    public static string? Fill(string text, IReadOnlyDictionary<string, string?> values, IReadOnlyCollection<string>? plural = null)
     {
         if (Names(text) == null)
             return null;
@@ -79,7 +94,11 @@ public static class BriefingText
         for (var start = text.IndexOf('{'); start >= 0; start = text.IndexOf('{', position))
         {
             var end = text.IndexOf('}', start);
-            if (!values.TryGetValue(text.Substring(start + 1, end - start - 1), out var value) || string.IsNullOrEmpty(value))
+            var name = text.Substring(start + 1, end - start - 1);
+            string? value;
+            if (Form(name) is { } form)
+                value = plural?.Contains(form.Placeholder) == true ? form.Plural : form.Singular;
+            else if (!values.TryGetValue(name, out value) || string.IsNullOrEmpty(value))
                 return null;
             filled.Append(text, position, start - position).Append(value);
             position = end + 1;
@@ -87,4 +106,17 @@ public static class BriefingText
 
         return filled.Append(text, position, text.Length - position).ToString();
     }
+
+    // The form written between braces as name, such as "target:has|have"; null if it isn't one.
+    private static AgreeingForm? Form(string name)
+    {
+        var colon = name.IndexOf(':');
+        if (colon < 0)
+            return null;
+        var placeholder = name.Substring(0, colon);
+        var forms = name.Substring(colon + 1).Split('|');
+        return Agreeing.Contains(placeholder) && forms.Length == 2 ? new AgreeingForm(placeholder, forms[0], forms[1]) : null;
+    }
+
+    private sealed record AgreeingForm(string Placeholder, string Singular, string Plural);
 }

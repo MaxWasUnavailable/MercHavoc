@@ -9,7 +9,7 @@ namespace MercHavoc.Core.Factions;
 
 /// <summary>
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
-///     <c>name</c>, <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
+///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
 ///     takes from its price when left out), named <c>squads</c> with tags, <c>drawsModdedUnits</c>, and <c>vehicleDamage</c>, the
@@ -128,7 +128,8 @@ public sealed class FactionFile
         return new Faction(file.Id, file.Name, file.Kind, file.EnemyType, employment, relations, units, squads)
         {
             DrawsModdedUnits = file.DrawsModdedUnits,
-            VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage
+            VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage,
+            Plural = file.Plural
         };
     }
 
@@ -181,6 +182,7 @@ public sealed class FactionFile
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
         public string Kind { get; set; } = "";
+        public bool Plural { get; set; }
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
         public double? VehicleDamage { get; set; }

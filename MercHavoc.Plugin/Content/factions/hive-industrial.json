@@ -3,6 +3,7 @@
 // groups factions for briefing conditions (briefings.json). "enemyType" is the game's enemy type asset that fields its
 // units on a map whose own units belong to another faction. A faction with "employment" hires the outfit: its pay
 // multiplier and the standing gained for a completed and lost for a failed contract.
+// "plural": true marks a name that reads as a plural ("Dune raiders"), so briefings agree with it.
 // "relations" gives its relation toward other factions by id: hostile, neutral (the default) or allied. An employer
 // offers contracts against the factions it is hostile to, on the templates that list them as targets; only the
 // employer's own relations count, so a target's relations toward it don't matter.

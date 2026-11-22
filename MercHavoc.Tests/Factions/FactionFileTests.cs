@@ -74,6 +74,14 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsWhetherTheNameIsPlural()
+    {
+        var factions = FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!;
+
+        factions.Where(f => f.Plural).Select(f => f.Id).Should().Equal("raiders");
+    }
+
+    [Test]
     public void Parse_ReadsTheVehicleDamageFactorWithTheDefaultForFactionsWithoutOne()
     {
         var factions = FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!;

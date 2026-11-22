@@ -2,7 +2,7 @@
 // player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "raiders", "name": "Dune raiders", "kind": "raiders", "drawsModdedUnits": true, "vehicleDamage": 0.12,
+  "id": "raiders", "name": "Dune raiders", "plural": true, "kind": "raiders", "drawsModdedUnits": true, "vehicleDamage": 0.12,
   "relations": { "militia": "hostile", "uee": "hostile", "coalition": "hostile", "haulers": "hostile", "holdouts": "hostile" },
   "units": [
     { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"] },
