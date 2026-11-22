@@ -78,14 +78,6 @@ internal static class SessionFlow
         return founded;
     }
 
-    /// <summary>Founds an outfit as <see cref="Found" /> does and starts it.</summary>
-    public static FoundedOutfit NewOutfit(string name, string? scenarioId = null)
-    {
-        var founded = Found(name, scenarioId);
-        Continue(founded.Slot.Id);
-        return founded;
-    }
-
     /// <summary>
     ///     Starts the title screen's Continue load for <paramref name="slotId" />; the outfit's session starts once the
     ///     load is under way. An outfit whose company can't be read, or that has ended, can't be continued.

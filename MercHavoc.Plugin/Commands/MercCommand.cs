@@ -18,11 +18,11 @@ internal sealed class MercCommand : ICommand
     private const int RecentLedgerEntries = 10;
 
     public string Usage =>
-        "slots | scenarios | new <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
+        "slots | scenarios | new [scenario=<id>] <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
         $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
-        "Lists, founds (with the default starting scenario), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
+        "Lists, founds (with the default or the named starting scenario, as the New Game window does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
@@ -53,9 +53,7 @@ internal sealed class MercCommand : ICommand
                 case "scenarios":
                     return Scenarios();
                 case "new":
-                    var founded = SessionFlow.NewOutfit(string.Join(" ", args.Skip(1)));
-                    var drawn = founded.Picks.Count > 0 ? $"; its picks drew {string.Join(", ", founded.Picks)}" : "";
-                    return $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}){drawn}; loading";
+                    return New(args);
                 case "continue" when args.Count == 1:
                     return $"Continuing slot {SessionFlow.ContinueLatest().Id}; loading";
                 case "continue":
@@ -109,6 +107,19 @@ internal sealed class MercCommand : ICommand
         {
             throw new CommandException(e.Message);
         }
+    }
+
+    // new [scenario=<id>] <name>: founds as the New Game window does.
+    private static string New(IReadOnlyList<string> args)
+    {
+        const string scenarioPrefix = "scenario=";
+        var named = args.Count > 1 && args[1].StartsWith(scenarioPrefix, StringComparison.OrdinalIgnoreCase);
+        var scenarioId = named ? args[1].Substring(scenarioPrefix.Length) : null;
+        var founded = TitleMenu.FoundOutfit(string.Join(" ", args.Skip(named ? 2 : 1)), scenarioId);
+        return founded.Picks.Count == 0
+            ? $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); loading"
+            : $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); its picks drew {string.Join(", ", founded.Picks)}; " +
+              "shown in the Outfit founded window";
     }
 
     private static SlotId SlotArgument(IReadOnlyList<string> args) =>

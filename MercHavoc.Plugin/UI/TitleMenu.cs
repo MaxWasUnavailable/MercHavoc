@@ -55,6 +55,25 @@ internal sealed class TitleMenu : MonoBehaviour
         menu.RefreshSlots();
     }
 
+    /// <summary>
+    ///     Founds an outfit as the New Game window's "Found outfit" does: one of a scenario without picks starts at once,
+    ///     one with picks first shows what they drew in the "Outfit founded" window.
+    /// </summary>
+    public static FoundedOutfit FoundOutfit(string name, string? scenarioId)
+    {
+        var menu = _instance != null ? _instance : throw new InvalidOperationException("The title menu isn't running.");
+        var founded = SessionFlow.Found(name, scenarioId);
+        if (!founded.Scenario.HasPicks)
+        {
+            SessionFlow.Continue(founded.Slot.Id);
+            return founded;
+        }
+
+        menu.Open(Window.Founded);
+        menu._founded = founded;
+        return founded;
+    }
+
     private void Update()
     {
         if (_window != Window.None && !SessionFlow.OnTitleScreen)
@@ -161,27 +180,13 @@ internal sealed class TitleMenu : MonoBehaviour
         _newName = GUILayout.TextField(_newName, OutfitName.MaxLength, style.Field, GUILayout.Height(40));
         GUI.enabled = _scenarioId != null;
         if (MenuButton.Draw("Found outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
-            Run(Found);
+            Run(() => FoundOutfit(_newName, _scenarioId));
         GUI.enabled = true;
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8);
         if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
             Defer(Close);
-    }
-
-    // Starts an outfit founded with a fixed scenario at once; one with picks first shows what they drew.
-    private void Found()
-    {
-        var founded = SessionFlow.Found(_newName, _scenarioId);
-        if (!founded.Scenario.HasPicks)
-        {
-            SessionFlow.Continue(founded.Slot.Id);
-            return;
-        }
-
-        Open(Window.Founded);
-        _founded = founded;
     }
 
     private void DrawFounded(MenuStyle style)

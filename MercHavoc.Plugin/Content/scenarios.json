@@ -32,13 +32,13 @@
       "id": "sight-unseen",
       "name": "Sight Unseen",
       "blurb": "The founders sank most of their Scrip into a salvage lot they never inspected: a scout car that still runs, one more hull from the back of the yard, and three crates nobody opened. What the lot holds is known only once the outfit is founded.",
-      "startingFunds": 14000,
+      "startingFunds": 13000,
       "units": [
         { "name": "Tagalong", "variant": "scout-car-p1", "condition": 0.7 },
         { "pick": 1, "from": [
-          { "name": "Grab Bag", "variant": "technical-b1", "condition": 0.6, "weight": 3 },
+          { "name": "Grab Bag", "variant": "technical-b1", "condition": 0.6, "weight": 2 },
           { "name": "Odd Lot", "variant": "tuv-r1", "condition": 0.55, "weight": 3 },
-          { "name": "Mystery Box", "variant": "tt-boom-b1", "condition": 0.5, "weight": 2 },
+          { "name": "Mystery Box", "variant": "tt-boom-b1", "condition": 0.5, "weight": 3 },
           { "name": "Bargain Bin", "variant": "badger-r3", "condition": 0.45, "weight": 1 }
         ] }
       ],
@@ -52,7 +52,6 @@
           { "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "count": 2, "weight": 3 }, // Improvised Armor
           "38726261-a2f2-4483-b868-52a3b37d95f9", // Plasteel Plating I
           "4f0482d6-78a0-4507-a95b-bf48c8456ad9", // LW Structure I
-          "dd7bc028-8122-4097-8aeb-2c5980643047", // Loader I
           "cbc16917-5e9a-421f-bfbd-7277a1b34c72" // Observer I
         ] }
       ]
