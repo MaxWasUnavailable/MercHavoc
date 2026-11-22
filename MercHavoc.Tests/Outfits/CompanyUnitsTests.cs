@@ -177,11 +177,11 @@ public class CompanyUnitsTests
     public void AddUnit_NeverReusesAnId()
     {
         var found = Company.Found(Scenario);
-        var company = new Company(found.ScenarioId, found.Date, found.Units, 7, found.Stock, found.Ledger, found.Timeline, null, new Stock([]), null);
+        var company = new Company(found.ScenarioId, found.Date, found.Units, 7, found.Stock, found.Ledger, found.Timeline, null, new ChassisPieceStock([]), null);
 
         company.AddUnit("Spare", Mech).Id.Should().Be(7);
         company.NextUnitId.Should().Be(8);
-        company.Invoking(_ => new Company("broke", CalendarDate.First, found.Units, 2, found.Stock, found.Ledger, found.Timeline, null, new Stock([]), null))
+        company.Invoking(_ => new Company("broke", CalendarDate.First, found.Units, 2, found.Stock, found.Ledger, found.Timeline, null, new ChassisPieceStock([]), null))
             .Should().Throw<ArgumentException>();
     }
 

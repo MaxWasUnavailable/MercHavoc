@@ -28,7 +28,7 @@ public sealed record CoreKill(string CoreName) : Kill(CoreName)
 public sealed record VehicleKill(string Name, VehicleWreck? Wreck) : Kill(Name)
 {
     /// <summary>
-    ///     The wreck's chassis pieces (<see cref="SalvageRules.WreckPieces" />), then each of the wreck's items
+    ///     The wreck's chassis pieces (<see cref="SalvageRules.WreckPieces" />), of its variant if it has one, then each of the wreck's items
     ///     (<see cref="VehicleWreck.Items" />) that survives its roll (<see cref="LossRules.ItemSurvival" />, as an item
     ///     fitted to a totaled unit of the outfit).
     /// </summary>
@@ -36,7 +36,7 @@ public sealed record VehicleKill(string Name, VehicleWreck? Wreck) : Kill(Name)
     {
         if (Wreck == null)
             return [];
-        var pieces = Enumerable.Repeat(new Salvage(SalvageKind.ChassisPiece, Wreck.Chassis), rules.Salvage.WreckPieces);
+        var pieces = Enumerable.Repeat(new Salvage(SalvageKind.ChassisPiece, Wreck.Chassis, Wreck.Variant), rules.Salvage.WreckPieces);
         var items = Wreck.Items.Where(_ => random.Chance(rules.Losses.ItemSurvival)).Select(item => new Salvage(SalvageKind.Item, item));
         return pieces.Concat(items).ToList();
     }
@@ -46,7 +46,8 @@ public sealed record VehicleKill(string Name, VehicleWreck? Wreck) : Kill(Name)
 /// <param name="Chassis">The game's identifier of its chassis.</param>
 /// <param name="Loadout">The loadout it fought with.</param>
 /// <param name="Sections">Its weapon sections' condition; empty for a vehicle without sections.</param>
-public sealed record VehicleWreck(string Chassis, UnitLoadout Loadout, IReadOnlyList<SectionCondition> Sections)
+/// <param name="Variant">The id of the variant it was built as, or null for a plain chassis.</param>
+public sealed record VehicleWreck(string Chassis, UnitLoadout Loadout, IReadOnlyList<SectionCondition> Sections, string? Variant = null)
 {
     /// <summary>The items that can be salvaged: every fitted item but those on destroyed sections, once per item.</summary>
     public IEnumerable<string> Items =>

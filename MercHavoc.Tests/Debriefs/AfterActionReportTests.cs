@@ -8,6 +8,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Tests.Debriefs;
 
@@ -18,6 +19,7 @@ public class AfterActionReportTests
     private const string Gun = "gun-guid";
 
     private static readonly Func<string, string> Names = id => id;
+    private static readonly ChassisBuilds Builds = new(VariantBook.Empty, Names);
     private static readonly RepairRates Rates = new(1000, 200, 1, 3, 4000, 10);
 
     // Unit 1 deploys as the main unit, unit 2 as a squadmate; unit 3 stays home.
@@ -37,12 +39,12 @@ public class AfterActionReportTests
     {
         var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.Completed, 9000, 1, 2, CalendarDate.First);
         var outcome = new MissionOutcome(1, false, [new SquadmateOutcome(2, squadmateDestroyed, squadmateDestroyed ? 0 : 1, 1)], [], 0, mainHull);
-        var debrief = Debriefing.Resolve(company, record, outcome, Rules(), Names) with { SalvagePool = pool, Picks = picks };
+        var debrief = Debriefing.Resolve(company, record, outcome, Rules(), Builds) with { SalvagePool = pool, Picks = picks };
         company.Debrief = debrief;
         return debrief;
     }
 
-    private static Salvage Piece(string chassis) => new(SalvageKind.ChassisPiece, chassis);
+    private static Salvage Piece(string chassis, string? variant = null) => new(SalvageKind.ChassisPiece, chassis, variant);
 
     private static Salvage Item(string id) => new(SalvageKind.Item, id);
 
@@ -76,17 +78,42 @@ public class AfterActionReportTests
     public void Assembly_CountsPiecesInStockAndPickedPerChassisInThePool()
     {
         var company = Company.Found(Scenario);
-        company.ChassisPieces.Add(Mech, 2);
+        company.ChassisPieces.Add(new ChassisPiece(Mech), 2);
         var picks = new SalvagePicks(Debrief(company, Piece(Mech), Item(Gun), Piece(Scout), Piece(Mech)));
         picks.Toggle(0);
 
         var assembly = picks.Assembly(company, Rules().Salvage);
 
-        assembly.Should().Equal(new ChassisAssembly(Mech, 2, 1, 3), new ChassisAssembly(Scout, 0, 0, 2));
+        assembly.Should().Equal(new ChassisAssembly(new ChassisPiece(Mech), 2, 1, 3), new ChassisAssembly(new ChassisPiece(Scout), 0, 0, 2));
         assembly[0].Units.Should().Be(1);
         assembly[0].Missing.Should().Be(3);
         assembly[1].Units.Should().Be(0);
         assembly[1].Missing.Should().Be(2);
+    }
+
+    [Test]
+    public void Assembly_CountsAVariantsPiecesApartFromThoseOfItsChassis()
+    {
+        var company = Company.Found(Scenario);
+        company.ChassisPieces.Add(new ChassisPiece(Mech, "mech-g2"), 1);
+        var picks = new SalvagePicks(Debrief(company, Piece(Mech), Piece(Mech, "mech-g2"), Piece(Mech, "MECH-G2")));
+        picks.Toggle(1);
+        picks.Toggle(2);
+
+        var assembly = picks.Assembly(company, Rules().Salvage);
+
+        assembly.Should().Equal(new ChassisAssembly(new ChassisPiece(Mech), 0, 0, 3), new ChassisAssembly(new ChassisPiece(Mech, "mech-g2"), 1, 2, 3));
+        assembly[1].Units.Should().Be(1);
+    }
+
+    [Test]
+    public void ChassisBuilds_NameAVariantsPiecesByItsDesignation()
+    {
+        var variant = new Variant("mech-g2", "Mech G-2", "Rivet", Mech, UnitLoadout.Empty, [VariantAvailability.Market]);
+        var builds = new ChassisBuilds(new VariantBook([variant]), id => id == Mech ? "Mech" : id);
+
+        builds.NameOf(new ChassisPiece(Mech, "mech-g2")).Should().Be("Mech G-2");
+        builds.NameOf(new ChassisPiece(Mech)).Should().Be("Mech");
     }
 
     [Test]
@@ -98,7 +125,7 @@ public class AfterActionReportTests
 
         var assembly = picks.Assembly(company, new SalvageRules(3, new Dictionary<string, int> { [Scout] = 0 }, 0.3, [], 1));
 
-        assembly.Should().Equal(new ChassisAssembly(Scout, 0, 1, 1));
+        assembly.Should().Equal(new ChassisAssembly(new ChassisPiece(Scout), 0, 1, 1));
         assembly[0].Units.Should().Be(1);
     }
 

@@ -29,11 +29,11 @@ public static class Debriefing
     /// <summary>
     ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" /> and makes it the company's
     ///     debrief, replacing an earlier one. Returns the company's debrief unchanged if it already is this contract's.
-    ///     Every roll is made before the company changes. Units assembled from chassis pieces are named by
-    ///     <paramref name="chassisName" />.
+    ///     Every roll is made before the company changes. Units are assembled from chassis pieces as
+    ///     <paramref name="builds" /> has them.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
-    public static Debrief Resolve(Company company, ContractRecord record, MissionOutcome outcome, DebriefRules rules, Func<string, string> chassisName)
+    public static Debrief Resolve(Company company, ContractRecord record, MissionOutcome outcome, DebriefRules rules, ChassisBuilds builds)
     {
         if (company.Debrief is { } existing && existing.ContractId == record.ContractId)
             return existing;
@@ -54,7 +54,7 @@ public static class Debriefing
         }
 
         var fates = rolls.Select(roll => roll.Apply(company)).ToList();
-        var assembled = rewards.SelectMany(salvage => Grant(company, salvage, rules.Salvage, chassisName)).ToList();
+        var assembled = rewards.SelectMany(salvage => Grant(company, salvage, rules.Salvage, builds)).ToList();
         var debrief = new Debrief(record.ContractId, record.Name, record.EmployerName, record.Ending, record.Date, record.Pay, record.StandingChange,
             fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], assembled, false, record.Bonus);
         company.Debrief = debrief;
@@ -70,14 +70,14 @@ public static class Debriefing
 
     /// <summary>
     ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool) and closes the company's debrief. Units
-    ///     assembled from chassis pieces are named by <paramref name="chassisName" />. Without <paramref name="rules" />,
+    ///     are assembled from chassis pieces as <paramref name="builds" /> has them. Without <paramref name="rules" />,
     ///     only picks without chassis pieces can be claimed, so a debrief can always be closed.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     ///     The outfit has ended, there is no open debrief, the picks are more than allowed or not in the pool, or a chassis
     ///     piece is picked without salvage rules; nothing changes.
     /// </exception>
-    public static Debrief Close(Company company, IReadOnlyCollection<int> picks, SalvageRules? rules, Func<string, string> chassisName)
+    public static Debrief Close(Company company, IReadOnlyCollection<int> picks, SalvageRules? rules, ChassisBuilds builds)
     {
         company.RequireRunning();
         var debrief = company.Debrief is { Closed: false } open ? open : throw new InvalidOperationException("There is no open debrief.");
@@ -89,7 +89,7 @@ public static class Debriefing
         if (rules == null && claimed.Any(i => debrief.SalvagePool[i].Kind == SalvageKind.ChassisPiece))
             throw new InvalidOperationException("Chassis pieces can't be claimed while the salvage rules are unavailable; see the log.");
 
-        var assembled = claimed.SelectMany(i => Grant(company, debrief.SalvagePool[i], rules, chassisName)).ToList();
+        var assembled = claimed.SelectMany(i => Grant(company, debrief.SalvagePool[i], rules, builds)).ToList();
         company.Debrief = debrief with { Claimed = claimed, Assembled = debrief.Assembled.Concat(assembled).ToList(), Closed = true };
         return company.Debrief;
     }
@@ -163,7 +163,7 @@ public static class Debriefing
     }
 
     // Puts salvage into the outfit: an item into stock, a chassis piece towards a unit; returns the units assembled.
-    private static IEnumerable<string> Grant(Company company, Salvage salvage, SalvageRules? rules, Func<string, string> chassisName)
+    private static IEnumerable<string> Grant(Company company, Salvage salvage, SalvageRules? rules, ChassisBuilds builds)
     {
         if (salvage.Kind == SalvageKind.Item)
         {
@@ -171,7 +171,7 @@ public static class Debriefing
             return [];
         }
 
-        return company.AddChassisPieces(salvage.Id, 1, rules!, chassisName).Select(unit => unit.ToString()).ToList();
+        return company.AddChassisPieces(salvage.Piece, 1, rules!, builds).Select(unit => unit.ToString()).ToList();
     }
 
     // What the rolls decided for one unit, applied to the company only once every roll is made. Hull is the health a

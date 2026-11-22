@@ -116,36 +116,49 @@ internal sealed class UnitBayPage : ITabPage
             return;
         }
 
-        var shown = entries.FirstOrDefault(e => string.Equals(e.Item, _shownItem, StringComparison.OrdinalIgnoreCase)) ?? entries[0];
+        var shown = entries.FirstOrDefault(e => string.Equals(e.Key, _shownItem, StringComparison.OrdinalIgnoreCase)) ?? entries[0];
         var grid = NativeWidgets.TileGrid(tiles, Columns);
         foreach (var entry in entries)
         {
-            var tile = NativeWidgets.Tile(grid, items.Find(entry.Item), items.Name(entry.Item), () => context.Run(() => _shownItem = entry.Item))
+            var tile = NativeWidgets.Tile(grid, items.Find(entry.Item), entry.Name, () => context.Run(() => _shownItem = entry.Key))
                 .Badge(entry.Badge);
             if (entry == shown)
                 tile.Frame();
         }
 
-        NativeWidgets.Header(detail, items.Name(shown.Item));
+        NativeWidgets.Header(detail, shown.Name);
         NativeWidgets.PropertyRow(detail, shown.CountName, shown.Count);
         if (_filter == BayFilter.Pieces)
-            NativeWidgets.Label(detail, "A full set of pieces assembles a unit of the chassis.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(detail, shown.Variant
+                    ? "A full set of pieces assembles a bare unit of the variant: its locked items fitted, nothing else."
+                    : "A full set of pieces assembles a unit of the chassis.",
+                NativeWidgets.MutedColor);
         var item = items.Find(shown.Item);
         if (item != null)
             NativeWidgets.ItemProperties(detail, item);
     }
 
-    // The filter's items in stock or chassis pieces, by name, with the badge and count row each shows.
+    // The filter's items in stock or chassis pieces, by name, with the badge and count row each shows. Chassis pieces
+    // are named by their variant's designation, else their chassis's name.
     private List<Entry> Entries(Company company, GameItems items)
     {
         if (_filter == BayFilter.Pieces)
         {
             var salvage = OutfitDebrief.Rules?.Salvage;
+            var builds = OutfitDebrief.Builds();
             return company.ChassisPieces.Items
-                .OrderBy(p => items.Name(p.Item), StringComparer.OrdinalIgnoreCase)
-                .Select(p => salvage == null
-                    ? new Entry(p.Item, $"x{p.Count}", "Pieces", p.Count.ToString())
-                    : new Entry(p.Item, $"{p.Count}/{salvage.PiecesFor(p.Item)}", "Pieces", $"{p.Count} of {salvage.PiecesFor(p.Item)}"))
+                .Select(p => (Pieces: p, Name: builds.NameOf(p.Piece)))
+                .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(p =>
+                {
+                    var (piece, count) = (p.Pieces.Piece, p.Pieces.Count);
+                    var key = $"{piece.Chassis}/{piece.Variant}";
+                    var variant = builds.VariantOf(piece) != null;
+                    return salvage == null
+                        ? new Entry(key, piece.Chassis, p.Name, $"x{count}", "Pieces", count.ToString(), variant)
+                        : new Entry(key, piece.Chassis, p.Name, $"{count}/{salvage.PiecesFor(piece.Chassis)}", "Pieces",
+                            $"{count} of {salvage.PiecesFor(piece.Chassis)}", variant);
+                })
                 .ToList();
         }
 
@@ -153,17 +166,21 @@ internal sealed class UnitBayPage : ITabPage
         return company.Stock.Items
             .Where(g => (items.Find(g.Item) is ModuleItemData) == modules)
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new Entry(g.Item, $"x{g.Count}", "In stock", g.Count.ToString()))
+            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", "In stock", g.Count.ToString(), false))
             .ToList();
     }
 
-    // An item tile: its badge, and the name and value of its count row in the detail column.
-    private sealed class Entry(string item, string badge, string countName, string count)
+    // An item tile: what it is shown by (its key), its item's picture and properties, its name and badge, the name and
+    // value of its count row in the detail column, and whether it is pieces of a variant.
+    private sealed class Entry(string key, string item, string name, string badge, string countName, string count, bool variant)
     {
+        public string Key { get; } = key;
         public string Item { get; } = item;
+        public string Name { get; } = name;
         public string Badge { get; } = badge;
         public string CountName { get; } = countName;
         public string Count { get; } = count;
+        public bool Variant { get; } = variant;
     }
 }
 

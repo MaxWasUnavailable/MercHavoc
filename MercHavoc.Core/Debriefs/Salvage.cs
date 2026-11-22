@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Debriefs;
 
@@ -12,14 +13,19 @@ public enum SalvageKind
     /// <summary>An item (equipment or module) that goes into stock.</summary>
     Item,
 
-    /// <summary>A piece of a chassis; enough pieces of one chassis assemble a stripped unit.</summary>
+    /// <summary>A piece of a chassis, or of a variant of it; enough pieces of one kind assemble a stripped unit.</summary>
     ChassisPiece
 }
 
 /// <summary>One piece of salvage.</summary>
 /// <param name="Kind">What it is.</param>
 /// <param name="Id">The game's identifier of the item, or of the chassis for a chassis piece.</param>
-public sealed record Salvage(SalvageKind Kind, string Id);
+/// <param name="Variant">For a chassis piece, the id of the variant it was salvaged from, or null for the base chassis; null for an item.</param>
+public sealed record Salvage(SalvageKind Kind, string Id, string? Variant = null)
+{
+    /// <summary>What a chassis piece is of.</summary>
+    public ChassisPiece Piece => new(Id, Variant);
+}
 
 /// <summary>A weighted entry of a loot table.</summary>
 /// <param name="Drop">The salvage it drops, or null for nothing.</param>

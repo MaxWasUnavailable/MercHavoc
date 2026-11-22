@@ -2,15 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Debriefs;
 
-/// <summary>A chassis in a salvage pool: its pieces in stock and picked, and the pieces that assemble a unit.</summary>
-/// <param name="Chassis">The chassis' identifier.</param>
+/// <summary>A kind of chassis piece in a salvage pool: its pieces in stock and picked, and the pieces that assemble a unit.</summary>
+/// <param name="Piece">What the pieces are of: the chassis, and the variant or none.</param>
 /// <param name="InStock">The outfit's pieces of it.</param>
 /// <param name="Picked">The pieces of it picked from the pool.</param>
 /// <param name="Needed">The pieces that assemble a unit.</param>
-public sealed record ChassisAssembly(string Chassis, int InStock, int Picked, int Needed)
+public sealed record ChassisAssembly(ChassisPiece Piece, int InStock, int Picked, int Needed)
 {
     /// <summary>The units claiming the picks assembles.</summary>
     public int Units => (InStock + Picked) / Needed;
@@ -50,15 +51,17 @@ public sealed class SalvagePicks
         _picked.Add(index);
     }
 
-    /// <summary>Each chassis with pieces in the pool, in pool order, with what claiming the picks would assemble.</summary>
+    /// <summary>
+    ///     Each kind of chassis piece in the pool (a chassis, and the variant or none), in pool order, with what claiming
+    ///     the picks would assemble. Pieces of different kinds don't count towards each other.
+    /// </summary>
     public IReadOnlyList<ChassisAssembly> Assembly(Company company, SalvageRules rules) =>
         Debrief.SalvagePool
             .Where(salvage => salvage.Kind == SalvageKind.ChassisPiece)
-            .Select(salvage => salvage.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(chassis => new ChassisAssembly(chassis, company.ChassisPieces.Count(chassis),
-                _picked.Count(i => Debrief.SalvagePool[i] is { Kind: SalvageKind.ChassisPiece } piece &&
-                                   string.Equals(piece.Id, chassis, StringComparison.OrdinalIgnoreCase)),
-                Math.Max(1, rules.PiecesFor(chassis))))
+            .Select(salvage => salvage.Piece)
+            .Distinct()
+            .Select(piece => new ChassisAssembly(piece, company.ChassisPieces.Count(piece),
+                _picked.Count(i => Debrief.SalvagePool[i] is { Kind: SalvageKind.ChassisPiece } picked && picked.Piece == piece),
+                Math.Max(1, rules.PiecesFor(piece.Chassis))))
             .ToList();
 }

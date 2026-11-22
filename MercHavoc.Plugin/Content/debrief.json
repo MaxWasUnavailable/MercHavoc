@@ -5,7 +5,7 @@
 // Each item on a weapon section destroyed in the mission survives with "sectionItemSurvival", even on a unit that came
 // back. A wreck can't deploy until it is repaired.
 // salvage: a completed contract rolls "contractReward" once and grants its drop outright, and each destroyed enemy into
-// the salvage pool: a HIVE unit its loot table, an enemy vehicle its wreck ("wreckPieces" pieces of its chassis, and each
+// the salvage pool: a HIVE unit its loot table, an enemy vehicle its wreck ("wreckPieces" pieces of its chassis, or of its variant when it was one, and each
 // item fitted on it, but those on destroyed sections, that survives with "itemSurvival"). The contract's salvage share
 // of the pool (rounded) is how many pieces the outfit picks. "piecesPerChassis" chassis pieces (or the chassis's own
 // number in "chassisPieces") assemble a stripped unit: nothing fitted, a wreck at "strippedCondition" that needs repair

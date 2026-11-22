@@ -40,11 +40,11 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 12 holds the
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 14 holds the
 ///     calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
-///     wrecks, the next unit id, the stock and chassis pieces, the ledger (entries may reference what
-///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief and how the
+///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
+///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants) and how the
 ///     outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
@@ -53,7 +53,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 13;
+    public const int CurrentSchemaVersion = 14;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -73,8 +73,8 @@ public sealed class CompanyDocument
     /// <summary>The items in stock.</summary>
     public List<GearStock> Stock { get; set; } = [];
 
-    /// <summary>The chassis pieces in stock, by chassis identifier.</summary>
-    public List<GearStock> ChassisPieces { get; set; } = [];
+    /// <summary>The chassis pieces in stock, by chassis and variant.</summary>
+    public List<ChassisPieceDocument> ChassisPieces { get; set; } = [];
 
     /// <summary>The ledger entries, oldest first.</summary>
     public List<LedgerEntryDocument> Ledger { get; set; } = [];
@@ -96,7 +96,7 @@ public sealed class CompanyDocument
         Units = company.Units.Select(UnitDocument.From).ToList(),
         NextUnitId = company.NextUnitId,
         Stock = company.Stock.Items.ToList(),
-        ChassisPieces = company.ChassisPieces.Items.ToList(),
+        ChassisPieces = company.ChassisPieces.Items.Select(ChassisPieceDocument.From).ToList(),
         Ledger = company.Ledger.Entries
             .Select(entry => new LedgerEntryDocument { Day = entry.Date.Day, Kind = entry.Kind, Amount = entry.Amount, Description = entry.Description, Reference = entry.Reference })
             .ToList(),
@@ -137,13 +137,33 @@ public sealed class CompanyDocument
         ToLedger(Ledger),
         new Timeline(Jobs.Select(job => job.ToJob())),
         ToEnd(End),
-        new Stock(ChassisPieces),
+        new ChassisPieceStock(ChassisPieces.Select(pieces => pieces.ToCount())),
         Debrief?.ToDebrief());
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
         new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));
 
     private static OutfitEnd? ToEnd(OutfitEndDocument? end) => end == null ? null : new OutfitEnd(end.Reason, new CalendarDate(end.Day));
+}
+
+/// <summary>A stored <see cref="ChassisPieceCount" />.</summary>
+public sealed class ChassisPieceDocument
+{
+    /// <summary>Identifier of the chassis.</summary>
+    public string Chassis { get; set; } = "";
+
+    /// <summary>Id of the variant the pieces are of, or null for the base chassis; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? Variant { get; set; }
+
+    /// <summary>How many pieces there are.</summary>
+    public int Count { get; set; }
+
+    /// <summary>The document that stores <paramref name="pieces" />.</summary>
+    public static ChassisPieceDocument From(ChassisPieceCount pieces) =>
+        new() { Chassis = pieces.Piece.Chassis, Variant = pieces.Piece.Variant, Count = pieces.Count };
+
+    internal ChassisPieceCount ToCount() => new(new ChassisPiece(Chassis, Variant), Count);
 }
 
 /// <summary>A stored <see cref="UnitInstance" />.</summary>
@@ -487,8 +507,12 @@ public sealed class SalvageDocument
     /// <summary>The game's identifier of the item or chassis.</summary>
     public string Id { get; set; } = "";
 
-    /// <summary>The document that stores <paramref name="salvage" />.</summary>
-    public static SalvageDocument From(Salvage salvage) => new() { Kind = salvage.Kind, Id = salvage.Id };
+    /// <summary>For a chassis piece, id of the variant it is of, or null; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? Variant { get; set; }
 
-    internal Salvage ToSalvage() => new(Kind, Id);
+    /// <summary>The document that stores <paramref name="salvage" />.</summary>
+    public static SalvageDocument From(Salvage salvage) => new() { Kind = salvage.Kind, Id = salvage.Id, Variant = salvage.Variant };
+
+    internal Salvage ToSalvage() => new(Kind, Id, Variant);
 }

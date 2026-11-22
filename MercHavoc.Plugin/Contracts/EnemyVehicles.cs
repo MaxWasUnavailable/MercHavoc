@@ -211,8 +211,8 @@ internal static class EnemyVehicles
     }
 
     /// <summary>
-    ///     What is left of the destroyed <paramref name="vehicle" />: its chassis, the loadout it fought with and, with
-    ///     weapon sections attached, their condition. Null, with an error logged, when the vehicle can't be read, so its
+    ///     What is left of the destroyed <paramref name="vehicle" />: its chassis, the loadout it fought with, with
+    ///     weapon sections attached their condition, and the variant it was spawned as (<see cref="Spawn" />). Null, with an error logged, when the vehicle can't be read, so its
     ///     kill leaves no salvage.
     /// </summary>
     public static VehicleWreck? Wreck(AiVehicle vehicle)
@@ -227,8 +227,11 @@ internal static class EnemyVehicles
             IReadOnlyList<SectionCondition> sections = sectioned == null
                 ? []
                 : sectioned.Snapshot().Select(s => new SectionCondition(s.Section, s.Structure, s.Armor, s.Items, s.Mounts, [])).ToList();
-            var wreck = new VehicleWreck(loadout.SelectedVehicleItem.UnlockGuid, UnitLoadouts.Read(loadout), sections);
-            _logger.Info($"Enemy vehicle {vehicle.name} wrecked: chassis {loadout.SelectedVehicleItem.ItemName}, salvageable items " +
+            var mark = vehicle.GetComponent<EnemyVehicle>();
+            var variant = mark == null ? null : mark.Variant;
+            var wreck = new VehicleWreck(loadout.SelectedVehicleItem.UnlockGuid, UnitLoadouts.Read(loadout), sections, variant?.Id);
+            _logger.Info($"Enemy vehicle {vehicle.name} wrecked: chassis {loadout.SelectedVehicleItem.ItemName}, " +
+                         $"variant {variant?.Id ?? "none"}, salvageable items " +
                          $"[{string.Join(", ", wreck.Items)}], {sections.Count(s => s.Destroyed)} of {sections.Count} section(s) destroyed");
             return wreck;
         }

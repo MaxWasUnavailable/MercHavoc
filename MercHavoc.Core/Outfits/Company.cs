@@ -65,7 +65,7 @@ public sealed class Company
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
-        Ledger ledger, Timeline timeline, OutfitEnd? end, Stock chassisPieces, Debrief? debrief)
+        Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -105,8 +105,8 @@ public sealed class Company
     /// <summary>The items in stock; items fitted to units are not counted here.</summary>
     public Stock Stock { get; }
 
-    /// <summary>The chassis pieces in stock, counted per chassis identifier.</summary>
-    public Stock ChassisPieces { get; }
+    /// <summary>The chassis pieces in stock, counted per chassis and variant.</summary>
+    public ChassisPieceStock ChassisPieces { get; }
 
     /// <summary>The debrief of the last settled contract, or null before the first.</summary>
     public Debrief? Debrief { get; internal set; }
@@ -133,7 +133,7 @@ public sealed class Company
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
         var units = scenario.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
         return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(scenario.Gear), ledger,
-            new Timeline([]), null, new Stock([]), null);
+            new Timeline([]), null, new ChassisPieceStock([]), null);
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>
@@ -192,19 +192,23 @@ public sealed class Company
     }
 
     /// <summary>
-    ///     Adds <paramref name="count" /> pieces of <paramref name="chassis" /> and assembles a stripped unit, named
-    ///     <paramref name="chassisName" /> of the chassis, from each full set (<see cref="SalvageRules.PiecesFor" />).
-    ///     A stripped unit has nothing fitted and is a wreck at the rules' condition. Returns the units assembled.
+    ///     Adds <paramref name="count" /> pieces of <paramref name="piece" /> and assembles a stripped unit from each full
+    ///     set (<see cref="SalvageRules.PiecesFor" /> of its chassis), as <paramref name="builds" /> has it: a bare build of
+    ///     the pieces' variant, named after it, with its changed mounts, traits and locked items and nothing else fitted;
+    ///     else the plain chassis, named after it, with nothing fitted. A stripped unit is a wreck at the rules' condition.
+    ///     Returns the units assembled.
     /// </summary>
-    internal IReadOnlyList<UnitInstance> AddChassisPieces(string chassis, int count, SalvageRules rules, Func<string, string> chassisName)
+    internal IReadOnlyList<UnitInstance> AddChassisPieces(ChassisPiece piece, int count, SalvageRules rules, ChassisBuilds builds)
     {
-        ChassisPieces.Add(chassis, count);
-        var needed = Math.Max(1, rules.PiecesFor(chassis));
+        ChassisPieces.Add(piece, count);
+        var needed = Math.Max(1, rules.PiecesFor(piece.Chassis));
         var assembled = new List<UnitInstance>();
-        while (ChassisPieces.Count(chassis) >= needed)
+        while (ChassisPieces.Count(piece) >= needed)
         {
-            ChassisPieces.Add(chassis, -needed);
-            var unit = AddUnit(chassisName(chassis), chassis);
+            ChassisPieces.Add(piece, -needed);
+            var unit = builds.VariantOf(piece) is { } variant
+                ? AddUnit(variant.Name, variant.Chassis, variant.Changes.Locked, variant.Id, variant.Changes)
+                : AddUnit(builds.ChassisName(piece.Chassis), piece.Chassis);
             Wreck(unit.Id, rules.StrippedCondition);
             assembled.Add(unit);
         }

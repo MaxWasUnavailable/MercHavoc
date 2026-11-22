@@ -51,6 +51,8 @@ public class LockedItemsTests
 
     private static readonly Market Market = new(Items, Pricing);
 
+    private static readonly ChassisBuilds Builds = new(VariantBook.Empty, id => id);
+
     [Test]
     public void BuyVariant_GivesTheUnitTheVariantsChassisChanges()
     {
@@ -161,11 +163,11 @@ public class LockedItemsTests
             new SalvageRules(3, new Dictionary<string, int>(), 0.3, [], 1), new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>>()));
 
         var recovered = Company.Found(Scenario);
-        Debriefing.Resolve(recovered, record, outcome, Rules(1), id => id);
+        Debriefing.Resolve(recovered, record, outcome, Rules(1), Builds);
         recovered.Unit(1).Loadout.Weapons.Should().Equal(new WeaponFit(0, Railgun));
 
         var lost = Company.Found(Scenario);
-        Debriefing.Resolve(lost, record, outcome, Rules(0), id => id).Units[0].ItemsLost.Should().Equal(Gun);
+        Debriefing.Resolve(lost, record, outcome, Rules(0), Builds).Units[0].ItemsLost.Should().Equal(Gun);
         lost.Stock.Count(Railgun).Should().Be(1);
     }
 

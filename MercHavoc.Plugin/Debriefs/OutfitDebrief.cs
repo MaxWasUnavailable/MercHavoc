@@ -84,7 +84,7 @@ internal static class OutfitDebrief
         }
 
         var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()),
-            GameContent.Names());
+            Builds());
         _logger.Info($"Debrief of contract '{record.Name}': {Describe(debrief)}");
         // Losses can take the active unit or change its loadout, which the active loadout must not keep as a pending refit.
         UnitBay.SwapInActive();
@@ -98,31 +98,38 @@ internal static class OutfitDebrief
     public static Debrief Close(IReadOnlyCollection<int> picks)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-        var debrief = Debriefing.Close(company, picks, Rules?.Salvage, GameContent.Names());
+        var debrief = Debriefing.Close(company, picks, Rules?.Salvage, Builds());
         _logger.Info($"Closed the debrief of contract '{debrief.ContractName}': {Describe(debrief)}");
         ActiveOutfit.Save();
         UnitBay.FollowRoster();
         return debrief;
     }
 
+    /// <summary>
+    ///     What chassis pieces build, by the current variants (<see cref="UnitVariants.Current" />): a bare build of the
+    ///     pieces' variant, else the plain chassis.
+    /// </summary>
+    public static ChassisBuilds Builds() => new(UnitVariants.Current, GameContent.Names());
+
     /// <summary>A debrief as one line for the log and the debug channel.</summary>
     public static string Describe(Debrief debrief)
     {
-        var name = GameContent.Names();
+        var builds = Builds();
+        var name = builds.ChassisName;
         var units = string.Join("; ", debrief.Units.Select(f =>
             $"{f.Name} (#{f.UnitId}) {f.Fate.ToString().ToLowerInvariant()}" +
             (f.ItemsLost.Count == 0 ? "" : $", lost {string.Join(", ", f.ItemsLost.Select(name))}") +
             (f.ItemsKept.Count == 0 ? "" : $", kept {string.Join(", ", f.ItemsKept.Select(name))}")));
-        var pool = string.Join(", ", debrief.SalvagePool.Select((s, i) => $"{i}:{Describe(s, name)}{(debrief.Claimed.Contains(i) ? "*" : "")}"));
+        var pool = string.Join(", ", debrief.SalvagePool.Select((s, i) => $"{i}:{Describe(s, builds)}{(debrief.Claimed.Contains(i) ? "*" : "")}"));
         return $"{debrief.Ending}, {debrief.Pay} Scrip; units [{units}]; {debrief.Kills.Count} kill(s); " +
-               $"rewards [{string.Join(", ", debrief.Rewards.Select(s => Describe(s, name)))}]; " +
+               $"rewards [{string.Join(", ", debrief.Rewards.Select(s => Describe(s, builds)))}]; " +
                $"salvage {debrief.Picks} pick(s) of [{pool}]; assembled [{string.Join(", ", debrief.Assembled)}]; " +
                (debrief.Closed ? "closed" : "open");
     }
 
-    /// <summary>"MG7" or "Badger chassis piece".</summary>
-    public static string Describe(Salvage salvage, Func<string, string> name) =>
-        salvage.Kind == SalvageKind.ChassisPiece ? $"{name(salvage.Id)} chassis piece" : name(salvage.Id);
+    /// <summary>"MG7", "Badger chassis piece" or, for a piece of a variant, "Badger G-2 chassis piece".</summary>
+    public static string Describe(Salvage salvage, ChassisBuilds builds) =>
+        salvage.Kind == SalvageKind.ChassisPiece ? $"{builds.NameOf(salvage.Piece)} chassis piece" : builds.ChassisName(salvage.Id);
 
     private static string Describe() =>
         ActiveOutfit.Company?.Debrief is { } debrief ? $"'{debrief.ContractName}': {Describe(debrief)}" : "none";
