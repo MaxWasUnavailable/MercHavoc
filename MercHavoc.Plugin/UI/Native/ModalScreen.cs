@@ -111,6 +111,9 @@ internal abstract class ModalScreen : MonoBehaviour
     /// <summary>Builds what replaces a page that threw into <paramref name="root" />.</summary>
     protected abstract void BuildFallback(RectTransform root);
 
+    /// <summary>Called when not even the fallback could be built, before the screen closes; logs <paramref name="e" />.</summary>
+    protected virtual void OnBuildFailed(Exception e) => Logger.Error($"{name} failed to build; it closes", e);
+
     /// <summary>Called once the screen has closed, before it is destroyed.</summary>
     protected virtual void OnClosed()
     {
@@ -164,7 +167,7 @@ internal abstract class ModalScreen : MonoBehaviour
         catch (Exception e)
         {
             // Not even the fallback could be built: the menu is left usable rather than blocked with no way out.
-            Logger.Error($"{name} failed to build; it closes", e);
+            OnBuildFailed(e);
             Close();
         }
     }
