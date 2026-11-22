@@ -6,7 +6,7 @@ using MercHavoc.Plugin.Units;
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>Leaves removed weapon mounts out of the vehicle builder's weapon groups panel.</summary>
-[HarmonyPatch(typeof(WeaponGroupPanel), nameof(WeaponGroupPanel.BuildList))]
+[HarmonyPatch(typeof(WeaponGroupPanel), nameof(WeaponGroupPanel.BuildList), new Type[0])]
 [Feature(UnitBay.FeatureName)]
 internal static class WeaponGroupPanelPatch
 {
