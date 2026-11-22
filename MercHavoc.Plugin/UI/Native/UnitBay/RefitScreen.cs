@@ -29,8 +29,8 @@ internal sealed class RefitScreen : ModalScreen
     internal const string FeatureName = "Refit confirmation";
     private const float Spacing = 8f;
     private const float ActionWidth = 200f;
-    private static readonly Vector2 WindowMin = new(0.25f, 0.2f);
-    private static readonly Vector2 WindowMax = new(0.75f, 0.8f);
+    private static readonly Vector2 WindowMin = new(0.25f, 0.25f);
+    private static readonly Vector2 WindowMax = new(0.75f, 0.75f);
 
     private static ILogger _logger = null!;
     private static RefitScreen? _open;
@@ -182,13 +182,16 @@ internal sealed class RefitScreen : ModalScreen
             Run(Back);
     }
 
-    // A table row of three equal cells.
+    // A table row of three cells of equal width.
     private static void Cells(Transform parent, Color? color, string mount, string removed, string fitted)
     {
         var row = NativeWidgets.Row(parent, Spacing);
-        NativeWidgets.Label(row, mount, color);
-        NativeWidgets.Label(row, removed, color);
-        NativeWidgets.Label(row, fitted, color);
+        foreach (var text in new[] { mount, removed, fitted })
+        {
+            var cell = NativeWidgets.Layout(NativeWidgets.Label(row, text, color));
+            cell.preferredWidth = 0f;
+            cell.flexibleWidth = 1f;
+        }
     }
 
     // "MG7, 2x Improvised Armor".

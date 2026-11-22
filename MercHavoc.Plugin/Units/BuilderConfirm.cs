@@ -11,7 +11,7 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The vehicle builder's Confirm button, a copy of its Close button beside it: enabled while the active unit has a
+///     The vehicle builder's Confirm button, a copy of its Close button above it: enabled while the active unit has a
 ///     pending refit, it shows the refit dialogue (<see cref="RefitScreen" />) over the builder.
 /// </summary>
 [Feature(UnitBay.FeatureName)]
@@ -28,31 +28,34 @@ internal sealed class BuilderConfirm : MonoBehaviour
     private Button _button = null!;
     private float _nextCheck;
 
-    /// <summary>Adds the button beside the first Close button of <paramref name="panel" />, unless it is there already.</summary>
+    /// <summary>
+    ///     Adds the button beside each Close button of <paramref name="panel" /> (its layouts each have one), unless it is
+    ///     there already.
+    /// </summary>
     public static void Ensure(VehicleBuilderPanel panel, ILogger logger)
     {
         if (!RefitScreen.IsAvailable)
             return;
         try
         {
-            var close = panel._closeButtons is { Length: > 0 } buttons ? buttons[0] : null;
-            if (close == null)
+            var added = 0;
+            foreach (var close in panel._closeButtons ?? [])
             {
-                logger.Warn("The vehicle builder has no Close button; it gets no Confirm button");
-                return;
+                if (close == null || close.transform.parent.Find(ObjectName) != null)
+                    continue;
+
+                var copy = NativeClone.Instantiate(close.gameObject, close.transform.parent, ObjectName);
+                Place((RectTransform)copy.transform, (RectTransform)close.transform);
+                foreach (var text in copy.GetComponentsInChildren<TMP_Text>(true))
+                    text.text = Label;
+                var confirm = copy.AddComponent<BuilderConfirm>();
+                confirm._button = copy.GetComponent<Button>();
+                confirm._button.onClick.AddListener(() => BuilderPanel.AskRefit(false));
+                added++;
             }
 
-            var parent = close.transform.parent;
-            if (parent.Find(ObjectName) != null)
-                return;
-
-            var copy = NativeClone.Instantiate(close.gameObject, parent, ObjectName);
-            Place((RectTransform)copy.transform, (RectTransform)close.transform);
-            foreach (var text in copy.GetComponentsInChildren<TMP_Text>(true))
-                text.text = Label;
-            var confirm = copy.AddComponent<BuilderConfirm>();
-            confirm._button = copy.GetComponent<Button>();
-            confirm._button.onClick.AddListener(() => BuilderPanel.AskRefit(false));
+            if (added == 0 && panel.GetComponentInChildren<BuilderConfirm>(true) == null)
+                logger.Warn("The vehicle builder has no Close button; it gets no Confirm button");
         }
         catch (Exception e)
         {
@@ -60,7 +63,7 @@ internal sealed class BuilderConfirm : MonoBehaviour
         }
     }
 
-    // Left of the Close button: before it in a layout group, else its width and a gap to its left.
+    // Before the Close button in its layout group, else its width and a gap to its left.
     private static void Place(RectTransform copy, RectTransform close)
     {
         if (close.parent.GetComponent<HorizontalOrVerticalLayoutGroup>() != null)

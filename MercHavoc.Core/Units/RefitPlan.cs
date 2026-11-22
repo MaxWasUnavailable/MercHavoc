@@ -29,7 +29,10 @@ public sealed record MountChange(MountKind Kind, int Mount, int Number, IReadOnl
 ///     weapon moved to another mount on both mounts. Moves are free (<see cref="Change" /> counts items, not mounts).
 /// </summary>
 /// <param name="Mounts">The changed mounts, weapon mounts first, each kind by index.</param>
-/// <param name="WeaponGroupsChanged">True if the weapon groups differ.</param>
+/// <param name="WeaponGroupsChanged">
+///     True if the weapon groups differ: without the mounts the unit's chassis changes remove, and with no groups
+///     standing for the game's default grouping.
+/// </param>
 /// <param name="Change">The items fitted and removed overall.</param>
 /// <param name="Cost">Scrip the refit costs.</param>
 /// <param name="Days">Days the refit puts the unit in work.</param>
@@ -38,8 +41,11 @@ public sealed record RefitPlan(IReadOnlyList<MountChange> Mounts, bool WeaponGro
     /// <summary>True if the refit changes no mount and no weapon group.</summary>
     public bool IsEmpty => Mounts.Count == 0 && !WeaponGroupsChanged;
 
-    /// <summary>The refit of <paramref name="unit" /> from its loadout to <paramref name="loadout" /> at <paramref name="rates" />.</summary>
-    public static RefitPlan For(UnitInstance unit, UnitLoadout loadout, RefitRates rates)
+    /// <summary>
+    ///     The refit of <paramref name="unit" /> from its loadout to <paramref name="loadout" /> at <paramref name="rates" />;
+    ///     a loadout without weapon groups has <paramref name="defaultGroups" />, the game's default grouping for the chassis.
+    /// </summary>
+    public static RefitPlan For(UnitInstance unit, UnitLoadout loadout, RefitRates rates, IReadOnlyList<WeaponGroup>? defaultGroups = null)
     {
         var from = unit.Loadout;
         var weapons = from.Weapons.Concat(loadout.Weapons).Select(w => w.Mount).Distinct().OrderBy(m => m)
@@ -53,11 +59,19 @@ public sealed record RefitPlan(IReadOnlyList<MountChange> Mounts, bool WeaponGro
         var change = LoadoutChange.Between(from, loadout);
         return new RefitPlan(
             weapons.Concat(modules).Where(m => m.Fitted.Count > 0 || m.Removed.Count > 0).ToList(),
-            !from.SameGroupsAs(loadout),
+            !Grouped(from, unit.Changes, defaultGroups).SameGroupsAs(Grouped(loadout, unit.Changes, defaultGroups)),
             change,
             rates.CostOf(change),
             rates.DaysFor(change));
     }
+
+    // The loadout with its weapon groups as the unit fields them: the defaults if it has none, without removed mounts.
+    private static UnitLoadout Grouped(UnitLoadout loadout, ChassisChanges changes, IReadOnlyList<WeaponGroup>? defaults) => loadout with
+    {
+        WeaponGroups = (loadout.WeaponGroups.Count > 0 ? loadout.WeaponGroups : defaults ?? [])
+            .Select(g => g with { Mounts = g.Mounts.Where(m => !changes.RemovesWeaponMount(m)).ToList() })
+            .ToList()
+    };
 
     private static MountChange Mount(MountKind kind, int mount, int number, IEnumerable<string> removed, IEnumerable<string> fitted) =>
         new(kind, mount, number, Counted(fitted), Counted(removed));

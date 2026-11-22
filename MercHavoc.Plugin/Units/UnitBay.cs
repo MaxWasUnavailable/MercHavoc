@@ -36,6 +36,7 @@ namespace MercHavoc.Plugin.Units;
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
+[RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager.GetDefaultWeaponGroups))]
 internal static class UnitBay
 {
     /// <summary>The self-check feature of unit instances.</summary>
@@ -389,9 +390,13 @@ internal static class UnitBay
     {
         var unit = ActiveUnit;
         var data = LoadoutOf(unit);
-        if (unit == null || data == null || EconomyRates.Refit is not { } rates)
+        var manager = Manager();
+        if (unit == null || data == null || manager == null || EconomyRates.Refit is not { } rates)
             return null;
-        return RefitPlan.For(unit, UnitLoadouts.Read(data), rates);
+        var defaults = manager.GetDefaultWeaponGroups(data.SelectedVehicleItem)
+            .Select(group => new WeaponGroup(group.SalvoFire, (group.Weapons ?? []).ToList()))
+            .ToList();
+        return RefitPlan.For(unit, UnitLoadouts.Read(data), rates, defaults);
     }
 
     // The active loadout if it is on the chassis of unit, else null.

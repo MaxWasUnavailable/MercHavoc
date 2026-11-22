@@ -20,6 +20,9 @@ public class RefitPlanTests
         [new ModuleFit(0, 0, Plate)],
         [new WeaponGroup(false, [0, 2])]);
 
+    // Weapon mount 1 removed.
+    private static readonly ChassisChanges Stripped = new([new WeaponMountOverride(1, EquipmentMountSpec.Removed)], [], UnitLoadout.Empty);
+
     private static UnitInstance Unit(ChassisChanges? changes = null) => new(1, "Creaker", Mech, 1, Fitted, changes: changes);
 
     [Test]
@@ -66,11 +69,20 @@ public class RefitPlanTests
     }
 
     [Test]
+    public void For_AUnitOnTheDefaultGrouping_KeepsTheGroupsTheGameFillsIn()
+    {
+        var unit = new UnitInstance(1, "Creaker", Mech, 1, Fitted with { WeaponGroups = [] }, changes: Stripped);
+        WeaponGroup[] defaults = [new(false, [0, 1, 2]), new(false, [])];
+
+        var plan = RefitPlan.For(unit, Fitted with { WeaponGroups = [new(false, [0, 2]), new(false, [])] }, Rates, defaults);
+
+        plan.IsEmpty.Should().BeTrue();
+    }
+
+    [Test]
     public void For_NumbersWeaponMountsWithoutTheRemovedOnes()
     {
-        var stripped = new ChassisChanges([new WeaponMountOverride(1, EquipmentMountSpec.Removed)], [], UnitLoadout.Empty);
-
-        var plan = RefitPlan.For(Unit(stripped), Fitted with { Weapons = [new WeaponFit(0, Gun)] }, Rates);
+        var plan = RefitPlan.For(Unit(Stripped), Fitted with { Weapons = [new WeaponFit(0, Gun)] }, Rates);
 
         plan.Mounts.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Mount = 2, Number = 2 });
     }
