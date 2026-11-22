@@ -93,7 +93,7 @@ public sealed record Variant(
 
     /// <summary>
     ///     True if the variant differs from <paramref name="stock" />, a plain build of its chassis: it has traits, locked
-    ///     items or changed mounts, or its loadout fits other item types (whatever their mounts and counts).
+    ///     items or changed mounts, or its loadout fits other items (whatever their mounts and counts).
     /// </summary>
     public bool DiffersFrom(Variant stock) =>
         !IsPlain || !new HashSet<string>(Loadout.Items, StringComparer.OrdinalIgnoreCase).SetEquals(stock.Loadout.Items);
