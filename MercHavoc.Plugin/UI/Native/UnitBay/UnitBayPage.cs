@@ -19,7 +19,8 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel
 ///     with the days left (<see cref="NativeWidgets.UnitTile" />); clicking a tile shows it in the detail column and frames
 ///     it. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
-///     "Assemble", enabled while the stock holds a full set of that kind (<see cref="UnitAssembly" />).
+///     "Assemble", enabled while the stock holds a full set of that kind (<see cref="UnitAssembly" />), which shows the
+///     assembled unit under Units.
 /// </summary>
 [Feature(Bay.FeatureName)]
 internal sealed class UnitBayPage : ITabPage
@@ -132,10 +133,19 @@ internal sealed class UnitBayPage : ITabPage
         NativeWidgets.Header(detail, shown.Name);
         NativeWidgets.PropertyRow(detail, shown.CountName, shown.Count);
         if (shown.Piece is { } piece)
-            NativeWidgets.Button(detail, "Assemble", () => context.Run(() => UnitAssembly.Assemble(piece)), shown.Complete);
+            NativeWidgets.Button(detail, "Assemble", () => context.Run(() => ShowAssembled(context, piece)), shown.Complete);
         var item = items.Find(shown.Item);
         if (item != null)
             NativeWidgets.ItemProperties(detail, item);
+    }
+
+    // Assembles a unit from a full set of piece and shows it under Units.
+    private void ShowAssembled(PageContext context, ChassisPiece piece)
+    {
+        var unit = UnitAssembly.Assemble(piece);
+        Show(BayFilter.Units);
+        _shownUnit = unit.Id;
+        context.ScrollToTop();
     }
 
     // The filter's items in stock or chassis pieces, by name, with the badge and count row each shows. Chassis pieces
