@@ -294,7 +294,9 @@ internal static class UnitBay
     /// </summary>
     public static string? PendingRefusal() => ActiveUnit is { } unit && Pending() is { IsEmpty: false } ? PendingRefit(unit) : null;
 
-    private static string PendingRefit(UnitInstance unit) => $"{unit.Name} has a pending refit; close the vehicle builder or undo it.";
+    private static string PendingRefit(UnitInstance unit) => EconomyRates.Refit is { Days: > 0 } rates
+        ? $"{unit.Name} has a pending refit ({MercText.Days(rates.Days)} in work); close the vehicle builder or undo it."
+        : $"{unit.Name} has a pending refit; close the vehicle builder or undo it.";
 
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {
