@@ -57,6 +57,16 @@ public class MarketFilterTests
     }
 
     [Test]
+    public void Apply_OnlyAffordableWithASelectedValue_KeepsWhatPassesBoth()
+    {
+        var filter = new MarketFilter(2);
+        filter.Select(Type, "Ballistic");
+        filter.ToggleAffordable();
+
+        filter.Apply(Listings, l => l, 6000).Should().Equal(Rifle);
+    }
+
+    [Test]
     public void ASelectionNoListingHas_IsIgnoredButKept()
     {
         var filter = new MarketFilter(2);
