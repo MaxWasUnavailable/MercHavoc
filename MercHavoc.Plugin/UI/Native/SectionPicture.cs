@@ -134,8 +134,9 @@ internal static class SectionPicture
         {
             var section = part.Section == null ? null : damage.Section(part.Section);
             var known = part.Section == null || damage.SectionNames.Contains(part.Section);
-            var fraction = (float)(part.Section == null ? damage.Hull : section?.Structure ?? 1);
-            var destroyed = known && fraction <= 0;
+            var structure = part.Section == null ? damage.Hull : section?.Structure ?? 1;
+            var fraction = (float)structure;
+            var destroyed = known && structure <= 0;
 
             var box = Rect(root, $"MercHavoc.DollPart {part.Section ?? "hull"}");
             box.anchorMin = new Vector2((float)(part.X / layout.Width), 1f - (float)((part.Y + part.Height) / layout.Height));
@@ -145,11 +146,11 @@ internal static class SectionPicture
             {
                 var fill = Rect(box, "MercHavoc.DollFill");
                 fill.anchorMax = part.Vertical ? new Vector2(1f, fraction) : new Vector2(fraction, 1f);
-                Fill(fill, SectionColors.Fill(fraction));
+                Fill(fill, SectionColors.Fill(structure));
             }
 
             if (labels && known)
-                Label(box, part, destroyed ? "X" : Percentages.Whole(fraction));
+                Label(box, part, destroyed ? "X" : Percentages.Whole(structure));
         }
     }
 

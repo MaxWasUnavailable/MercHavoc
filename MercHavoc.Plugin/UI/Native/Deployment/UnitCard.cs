@@ -65,7 +65,7 @@ internal static class UnitCard
             NativeWidgets.Label(card, warning, NativeWidgets.RefusalColor);
 
         NativeWidgets.PropertyRow(card, "Chassis", items.Name(unit.Chassis));
-        UnitDetail.Row(card, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
+        UnitDetail.ConditionRow(card, unit);
         UnitDetail.Row(card, "State", MercText.State(company.StateOf(unit)), entry.Refusal != DeployRefusal.None);
         if (entry.Threat is { } threat)
             NativeWidgets.PropertyRow(card, "Threat", $"{threat} ({MercText.Scrip(entry.Value!.Value)})");

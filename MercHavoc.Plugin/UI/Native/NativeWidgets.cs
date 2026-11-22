@@ -190,6 +190,14 @@ internal static class NativeWidgets
         return row;
     }
 
+    /// <summary>A <see cref="PropertyRow(Transform, string, string)" /> with its value in <paramref name="valueColor" />.</summary>
+    public static ItemPropertyCardHandler PropertyRow(Transform parent, string name, string value, Color valueColor)
+    {
+        var row = PropertyRow(parent, name, value);
+        row._valueText.color = valueColor;
+        return row;
+    }
+
     /// <summary>
     ///     The stat card's rows for <paramref name="item" />, filled by the game as the Engineering card shows them: type,
     ///     size, the stats of its kind (a chassis' health, armour, speed, weight and specials; a weapon's rate of fire,

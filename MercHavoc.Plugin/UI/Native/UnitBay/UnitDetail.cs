@@ -6,6 +6,7 @@ using MercHavoc.Core.Text;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage.Core;
+using MercHavoc.Damage.Hud;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
@@ -43,7 +44,7 @@ internal static class UnitDetail
             NativeWidgets.PropertyRow(parent, "Variant", UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant);
         if (unit.Changes.Locked.Items.Any())
             NativeWidgets.PropertyRow(parent, "Locked", string.Join(", ", unit.Changes.Locked.Items.Select(items.Name)));
-        Row(parent, "Condition", $"{unit.ConditionPercent}%", unit.HasLowCondition);
+        ConditionRow(parent, unit);
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
 
         Traits(parent, unit.Changes.Traits);
@@ -99,6 +100,10 @@ internal static class UnitDetail
             problems.Add($"{unit.ConditionPercent}% condition");
         return problems.Count == 0 ? null : $"Warning: {string.Join("; ", problems)}. Repair it before it deploys.";
     }
+
+    /// <summary>The unit's condition as a property row, in the colour of its shade (<see cref="DamageShades" />).</summary>
+    public static void ConditionRow(Transform parent, UnitInstance unit) =>
+        NativeWidgets.PropertyRow(parent, "Condition", $"{unit.ConditionPercent}%", SectionHud.ColorOf(DamageShades.Of(unit.Condition)));
 
     /// <summary>A property row whose value is shown in the game's negative colour when it is a <paramref name="problem" />.</summary>
     public static void Row(Transform parent, string name, string value, bool problem)

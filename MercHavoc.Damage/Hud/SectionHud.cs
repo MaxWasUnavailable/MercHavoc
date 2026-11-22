@@ -122,11 +122,11 @@ public static class SectionHud
             }
 
             var fraction = (float)present.Structure;
-            HudPaint.Fill(rect, fraction <= 0 ? SectionColors.Destroyed : SectionColors.Empty);
-            if (fraction > 0)
+            HudPaint.Fill(rect, present.Structure <= 0 ? SectionColors.Destroyed : SectionColors.Empty);
+            if (present.Structure > 0)
                 HudPaint.Fill(part.Vertical
                     ? new Rect(rect.x, rect.yMax - rect.height * fraction, rect.width, rect.height * fraction)
-                    : new Rect(rect.x, rect.y, rect.width * fraction, rect.height), SectionColors.Fill(fraction));
+                    : new Rect(rect.x, rect.y, rect.width * fraction, rect.height), SectionColors.Fill(present.Structure));
         }
     }
 }

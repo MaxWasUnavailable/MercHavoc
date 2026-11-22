@@ -19,10 +19,10 @@ public static class SectionColors
     // The fills are darker than the line art, so the doll's labels stay legible on them.
     private const float FillBrightness = 0.8f;
 
-    /// <summary>The fill of a part with <paramref name="fraction" /> of its structure left.</summary>
-    public static Color Fill(float fraction)
+    /// <summary>The fill of a part with <paramref name="structure" /> left, as a fraction of full.</summary>
+    public static Color Fill(double structure)
     {
-        var color = SectionHud.ColorOf(DamageShades.Of(fraction)) * FillBrightness;
+        var color = SectionHud.ColorOf(DamageShades.Of(structure)) * FillBrightness;
         color.a = 1f;
         return color;
     }
