@@ -40,8 +40,8 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 14 holds the
-///     calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 15 holds the
+///     starting scenario and the seed its picks were drawn with, the calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants) and how the
@@ -53,13 +53,16 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 14;
+    public const int CurrentSchemaVersion = 15;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
     public string ScenarioId { get; set; } = "";
+
+    /// <summary>The seed the starting scenario's picks were drawn with.</summary>
+    public long FoundingSeed { get; set; }
 
     /// <summary>Today's day number on the outfit's calendar.</summary>
     public int Day { get; set; }
@@ -92,6 +95,7 @@ public sealed class CompanyDocument
     public static CompanyDocument From(Company company) => new()
     {
         ScenarioId = company.ScenarioId,
+        FoundingSeed = company.FoundingSeed,
         Day = company.Date.Day,
         Units = company.Units.Select(UnitDocument.From).ToList(),
         NextUnitId = company.NextUnitId,
@@ -138,7 +142,8 @@ public sealed class CompanyDocument
         new Timeline(Jobs.Select(job => job.ToJob())),
         ToEnd(End),
         new ChassisPieceStock(ChassisPieces.Select(pieces => pieces.ToCount())),
-        Debrief?.ToDebrief());
+        Debrief?.ToDebrief(),
+        FoundingSeed);
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
         new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));

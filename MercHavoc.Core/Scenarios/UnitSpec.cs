@@ -10,7 +10,7 @@ namespace MercHavoc.Core.Scenarios;
 public sealed record GearStock(string Item, int Count);
 
 /// <summary>A unit as data: its name, chassis, condition and fitted loadout, and the variant it is built as.</summary>
-/// <param name="Name">The unit's name.</param>
+/// <param name="Name">The unit's name; empty for a unit of a variant named after it once resolved (<see cref="Of" />).</param>
 /// <param name="Chassis">Identifier of the chassis; empty for a unit of a variant not yet resolved (<see cref="Of" />).</param>
 /// <param name="Condition">Structural integrity as a fraction of full, above 0 and at most 1.</param>
 /// <param name="Weapons">Fitted weapons by mount.</param>
@@ -34,9 +34,13 @@ public sealed record UnitSpec(
     /// <summary>The fitted weapons, and modules as a loadout, with the default weapon grouping.</summary>
     public UnitLoadout Loadout => new(Weapons, Modules, []);
 
-    /// <summary>This unit built as <paramref name="variant" />: its chassis, loadout and chassis changes, and its id.</summary>
+    /// <summary>
+    ///     This unit built as <paramref name="variant" />: its chassis, loadout and chassis changes, and its id; named after the
+    ///     variant if it has no name of its own.
+    /// </summary>
     public UnitSpec Of(Variant variant) => this with
     {
+        Name = Name == "" ? variant.Name : Name,
         Chassis = variant.Chassis,
         Weapons = variant.Loadout.Weapons,
         Modules = variant.Loadout.Modules,

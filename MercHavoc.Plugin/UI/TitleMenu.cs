@@ -13,8 +13,9 @@ namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     The title screen's game menu: Continue loads the most recently played outfit, New Game opens the founding
-///     window (starting scenario and name) and Load Game the outfit list (continue, retire, delete). The windows are
-///     IMGUI drawn on a hidden persistent GameObject; a failed Continue shows in a notice window.
+///     window (starting scenario and name) and Load Game the outfit list (continue, retire, delete). Founding with a
+///     scenario that has picks shows what they drew before the outfit starts. The windows are IMGUI drawn on a hidden
+///     persistent GameObject; a failed Continue shows in a notice window.
 /// </summary>
 [Feature(FeatureName)]
 internal sealed class TitleMenu : MonoBehaviour
@@ -29,6 +30,7 @@ internal sealed class TitleMenu : MonoBehaviour
     private IReadOnlyList<Slot> _slots = [];
     private string _newName = "";
     private string? _scenarioId;
+    private FoundedOutfit? _founded;
     private (SlotId Slot, SlotAction Action)? _pendingConfirm;
     private string? _message;
     private Action? _pending;
@@ -119,6 +121,9 @@ internal sealed class TitleMenu : MonoBehaviour
             case Window.LoadGame:
                 DrawLoadGame(style);
                 break;
+            case Window.Founded:
+                DrawFounded(style);
+                break;
             default:
                 DrawNotice(style);
                 break;
@@ -156,11 +161,48 @@ internal sealed class TitleMenu : MonoBehaviour
         _newName = GUILayout.TextField(_newName, OutfitName.MaxLength, style.Field, GUILayout.Height(40));
         GUI.enabled = _scenarioId != null;
         if (MenuButton.Draw("Found outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
-            Run(() => SessionFlow.NewOutfit(_newName, _scenarioId));
+            Run(Found);
         GUI.enabled = true;
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8);
+        if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
+            Defer(Close);
+    }
+
+    // Starts an outfit founded with a fixed scenario at once; one with picks first shows what they drew.
+    private void Found()
+    {
+        var founded = SessionFlow.Found(_newName, _scenarioId);
+        if (!founded.Scenario.HasPicks)
+        {
+            SessionFlow.Continue(founded.Slot.Id);
+            return;
+        }
+
+        Open(Window.Founded);
+        _founded = founded;
+    }
+
+    private void DrawFounded(MenuStyle style)
+    {
+        GUILayout.Label("Outfit founded", style.Title);
+        if (_message != null)
+            GUILayout.Label(_message, style.Error);
+        if (_founded is not { } founded)
+            return;
+
+        GUILayout.Space(8);
+        GUILayout.Label($"{founded.Slot.Metadata.Name} starts out as {founded.Scenario.Name}. The draw gave it:", style.Label);
+        _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
+        foreach (var line in founded.Picks)
+            GUILayout.Label(line, style.Label);
+        GUILayout.EndScrollView();
+        GUILayout.Label("The draw is final; the rest of the start is as the scenario describes.", style.Note);
+
+        GUILayout.Space(8);
+        if (MenuButton.Draw("Start", style.Button, GUILayout.Height(40)))
+            Run(() => SessionFlow.Continue(founded.Slot.Id));
         if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
             Defer(Close);
     }
@@ -244,6 +286,7 @@ internal sealed class TitleMenu : MonoBehaviour
         None,
         NewGame,
         LoadGame,
+        Founded,
         Notice
     }
 

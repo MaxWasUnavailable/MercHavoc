@@ -3,6 +3,14 @@
 // availability), which gives its chassis and loadout, or a "chassis" with its own "weapons" and "modules".
 // "condition" is a unit's structural integrity as a fraction of full: the unit deploys with that share of its health.
 // Funds are in Scrip.
+//
+// An entry of "units" or "gear" is fixed or a pick: { "pick": n, "from": [ ... ], "repeats": false } draws n of its
+// options when an outfit is founded, from a seed stored with the outfit, and founding shows what was drawn. A unit option
+// is a variant id or a unit as above, which may leave out its "name" when it names a variant (it is then named after the
+// variant); a gear option is an item id or { "item": ..., "count": ... } (count 1 when left out). Each option may set a
+// "weight" (1 when left out): an option is drawn in proportion to its weight. Without "repeats" (the default) an option
+// is drawn at most once, so "from" needs at least n options. A unit option whose "requires" names a mod that isn't
+// installed is left out of its pick; the scenario is hidden while a pick has too few options left.
 {
   "schemaVersion": 1,
   "scenarios": [
@@ -18,6 +26,35 @@
       "gear": [
         { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, // MG7
         { "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53", "count": 1 } // RPG
+      ]
+    },
+    {
+      "id": "sight-unseen",
+      "name": "Sight Unseen",
+      "blurb": "The founders sank most of their Scrip into a salvage lot they never inspected: a scout car that still runs, one more hull from the back of the yard, and three crates nobody opened. What the lot holds is known only once the outfit is founded.",
+      "startingFunds": 14000,
+      "units": [
+        { "name": "Tagalong", "variant": "scout-car-p1", "condition": 0.7 },
+        { "pick": 1, "from": [
+          { "name": "Grab Bag", "variant": "technical-b1", "condition": 0.6, "weight": 3 },
+          { "name": "Odd Lot", "variant": "tuv-r1", "condition": 0.55, "weight": 3 },
+          { "name": "Mystery Box", "variant": "tt-boom-b1", "condition": 0.5, "weight": 2 },
+          { "name": "Bargain Bin", "variant": "badger-r3", "condition": 0.45, "weight": 1 }
+        ] }
+      ],
+      "gear": [
+        { "pick": 3, "from": [
+          { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "weight": 3 }, // MG7
+          { "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53", "weight": 2 }, // RPG
+          { "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "weight": 2 }, // HMG
+          { "item": "b9094303-44af-4fbf-a6c3-c46a0513f643", "weight": 2 }, // Rocket Pod
+          "27c2da9d-a63d-4d6c-bfda-35cf7bc38118", // GL40
+          { "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "count": 2, "weight": 3 }, // Improvised Armor
+          "38726261-a2f2-4483-b868-52a3b37d95f9", // Plasteel Plating I
+          "4f0482d6-78a0-4507-a95b-bf48c8456ad9", // LW Structure I
+          "dd7bc028-8122-4097-8aeb-2c5980643047", // Loader I
+          "cbc16917-5e9a-421f-bfbd-7277a1b34c72" // Observer I
+        ] }
       ]
     }
   ]

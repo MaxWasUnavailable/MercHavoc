@@ -29,7 +29,7 @@ public class CompanyTests
 
         company.Should().BeEquivalentTo(new { ScenarioId = "broke", Date = CalendarDate.First, Funds = 7000, End = (OutfitEnd?)null });
         company.Units.Select(unit => unit.Name).Should().Equal("Creaker", "Pothole");
-        company.Stock.Items.Should().Equal(Scenario.Gear);
+        company.Stock.Items.Should().Equal(new GearStock("gun-guid", 2));
         company.Ledger.Entries.Should().ContainSingle()
             .Which.Should().Be(new LedgerEntry(CalendarDate.First, LedgerEntryKind.Founding, 7000, "Starting funds"));
     }

@@ -1,82 +1,137 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Core.Scenarios;
 
-/// <summary>How a new outfit begins: its funds in Scrip, its starter units and the gear it has in stock.</summary>
+/// <summary>
+///     How a new outfit begins: its funds in Scrip, its starter units and the gear it has in stock. Units and gear are
+///     entries that are fixed or picks (<see cref="ScenarioPick{T}" />), drawn when an outfit is founded (<see cref="Roll" />).
+/// </summary>
 /// <param name="Id">Stable identifier, recorded in the slot of an outfit founded with it.</param>
 /// <param name="Name">Display name.</param>
 /// <param name="Blurb">One or two sentences for the New Game window.</param>
 /// <param name="StartingFunds">Scrip the outfit starts with.</param>
-/// <param name="Units">Starter units; the first is the one the outfit fields first.</param>
-/// <param name="Gear">Items in stock beyond what the units carry.</param>
+/// <param name="Units">Starter unit entries; the first unit drawn is the one the outfit fields first.</param>
+/// <param name="Gear">Entries of the items in stock beyond what the units carry.</param>
 public sealed record StartingScenario(
     string Id,
     string Name,
     string Blurb,
     int StartingFunds,
-    IReadOnlyList<UnitSpec> Units,
-    IReadOnlyList<GearStock> Gear)
+    IReadOnlyList<ScenarioPick<UnitSpec>> Units,
+    IReadOnlyList<ScenarioPick<GearStock>> Gear)
 {
+    /// <summary>True if an entry of the units or gear is a pick rather than fixed.</summary>
+    public bool HasPicks => Units.Any(entry => !entry.IsFixed) || Gear.Any(entry => !entry.IsFixed);
+
     /// <summary>
-    ///     Checks the scenario's references against <paramref name="content" /> and <paramref name="variants" />: a
-    ///     unit's variant must exist, appear in scenarios and be of the unit's chassis if it names one; each item must
+    ///     Checks the scenario's references against <paramref name="content" /> and <paramref name="variants" />: every
+    ///     unit option's variant must exist, appear in scenarios and be of the unit's chassis if it names one; each item must
     ///     exist, be of the kind its place needs, and fit the chassis's mounts as the variant changes them
-    ///     (<see cref="LoadoutCheck" />). Returns the problems found.
+    ///     (<see cref="LoadoutCheck" />); stock can't name mod items. Returns the problems found.
     /// </summary>
     public IReadOnlyList<string> Validate(ContentCatalog content, VariantBook? variants = null) => Check(content, variants).Errors;
 
     /// <summary>
-    ///     <see cref="Validate" /> and whether the scenario can be offered. It can't while a fixed unit is missing: the unit
-    ///     requires a mod that isn't installed, or is built as a variant skipped for one. A unit that can't be offered isn't
-    ///     checked further.
+    ///     <see cref="Validate" /> and whether the scenario can be offered. A unit option is missing when it requires a mod
+    ///     that isn't installed, or is built as a variant skipped for one; a missing option isn't checked further. The
+    ///     scenario can't be offered while a fixed unit is missing, or a pick has too few options left to draw from; a
+    ///     pick's missing option is only left out (<see cref="ScenarioCheck.Skipped" />).
     /// </summary>
     public ScenarioCheck Check(ContentCatalog content, VariantBook? variants = null)
     {
         var errors = new List<string>();
         var unavailable = new List<string>();
+        var skipped = new List<string>();
         variants ??= VariantBook.Empty;
-        foreach (var unit in Units)
-            if (content.Missing(unit.Requires) is { Count: > 0 } missing)
-                unavailable.Add($"Scenario '{Id}', unit '{unit.Name}': requires {string.Join(", ", missing)}, which isn't installed");
-            else if (unit.Variant != null && variants.IsSkipped(unit.Variant))
-                unavailable.Add($"Scenario '{Id}', unit '{unit.Name}': its variant '{unit.Variant}' is skipped for a missing mod");
-            else
-                ValidateUnit(unit, content.Allowing(unit.Requires.Concat(VariantRequires(unit, variants)).ToList()), variants, errors);
+        foreach (var (entry, index) in Units.Select((entry, index) => (entry, index)))
+        {
+            var left = 0;
+            foreach (var option in entry.Options)
+            {
+                var where = entry.IsFixed ? $"Scenario '{Id}', unit '{option.Value.Name}'" : $"{PickWhere("unit", index)}, option '{Label(option.Value)}'";
+                if (Missing(option.Value, content, variants) is { } reason)
+                {
+                    (entry.IsFixed ? unavailable : skipped).Add($"{where}: {reason}");
+                    continue;
+                }
 
-        foreach (var stock in Gear)
-            if (!content.TryGet(stock.Item, out var item))
-                errors.Add($"Scenario '{Id}', gear: unknown item '{stock.Item}'");
-            else if (item.Kind == ContentKind.Vehicle)
-                errors.Add($"Scenario '{Id}', gear: '{stock.Item}' is a chassis, not gear");
+                left++;
+                ValidateUnit(option.Value, where, content.Allowing(option.Value.Requires.Concat(VariantRequires(option.Value, variants)).ToList()), variants,
+                    errors);
+            }
 
-        return new ScenarioCheck(errors, unavailable);
+            if (!entry.IsFixed && !entry.CanDrawFrom(left))
+                unavailable.Add($"{PickWhere("unit", index)}: {left} of its {entry.Options.Count} options are installed, too few to draw {entry.Count}");
+        }
+
+        foreach (var (entry, index) in Gear.Select((entry, index) => (entry, index)))
+        foreach (var option in entry.Options)
+            ValidateGear(option.Value.Item, entry.IsFixed ? $"Scenario '{Id}', gear" : PickWhere("gear", index), content, errors);
+
+        return new ScenarioCheck(errors, unavailable, skipped);
     }
 
     /// <summary>
-    ///     This scenario with each unit that names a variant built as it (<see cref="UnitSpec.Of" />), ready to found an
-    ///     outfit with. Check it with <see cref="Validate" /> first.
+    ///     This scenario ready to found an outfit with: each unit option that names a variant built as it
+    ///     (<see cref="UnitSpec.Of" />), and the options missing for a mod <paramref name="content" /> doesn't have left out.
+    ///     Check it with <see cref="Check" /> first.
     /// </summary>
     /// <exception cref="ArgumentException">A unit names a variant <paramref name="variants" /> doesn't have.</exception>
-    public StartingScenario Resolve(VariantBook variants) =>
+    public StartingScenario Resolve(ContentCatalog content, VariantBook variants) =>
         this with
         {
-            Units = Units.Select(unit => unit.Variant == null
-                    ? unit
-                    : unit.Of(variants.Find(unit.Variant) ?? throw new ArgumentException($"There is no variant '{unit.Variant}'", nameof(variants))))
+            Units = Units.Select(entry => entry with
+                {
+                    Options = entry.Options.Where(option => Missing(option.Value, content, variants) == null)
+                        .Select(option => option with { Value = Build(option.Value, variants) })
+                        .ToList()
+                })
                 .ToList()
         };
+
+    /// <summary>
+    ///     The units and gear an outfit founded with this scenario starts with: the entries drawn in file order, units
+    ///     first, from one random sequence seeded with <paramref name="seed" />, so the same seed gives the same start.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
+    public ScenarioRoll Roll(long seed)
+    {
+        var random = new SeededRandom(seed);
+        var units = Units.Select(entry => (entry.IsFixed, Drawn: entry.Draw(random))).ToList();
+        var gear = Gear.Select(entry => (entry.IsFixed, Drawn: entry.Draw(random))).ToList();
+        return new ScenarioRoll(seed,
+            units.SelectMany(entry => entry.Drawn).ToList(),
+            gear.SelectMany(entry => entry.Drawn).ToList(),
+            units.Where(entry => !entry.IsFixed).SelectMany(entry => entry.Drawn).ToList(),
+            gear.Where(entry => !entry.IsFixed).SelectMany(entry => entry.Drawn).ToList());
+    }
+
+    private string PickWhere(string list, int index) => $"Scenario '{Id}', {list} pick #{index + 1}";
+
+    private static string Label(UnitSpec unit) => unit.Name != "" ? unit.Name : unit.Variant ?? unit.Chassis;
+
+    // Why a unit can't be fielded with the installed mods, or null if it can.
+    private static string? Missing(UnitSpec unit, ContentCatalog content, VariantBook variants) =>
+        content.Missing(unit.Requires) is { Count: > 0 } missing ? $"requires {string.Join(", ", missing)}, which isn't installed"
+        : unit.Variant != null && variants.IsSkipped(unit.Variant) ? $"its variant '{unit.Variant}' is skipped for a missing mod"
+        : null;
+
+    private static UnitSpec Build(UnitSpec unit, VariantBook variants) =>
+        unit.Variant == null
+            ? unit
+            : unit.Of(variants.Find(unit.Variant) ?? throw new ArgumentException($"There is no variant '{unit.Variant}'", nameof(variants)));
 
     // A unit built as a variant may use what the variant requires.
     private static IReadOnlyList<string> VariantRequires(UnitSpec unit, VariantBook variants) =>
         unit.Variant == null ? [] : variants.Find(unit.Variant)?.Requires ?? [];
 
-    private void ValidateUnit(UnitSpec unit, ContentCatalog content, VariantBook variants, List<string> errors)
+    private static void ValidateUnit(UnitSpec unit, string where, ContentCatalog content, VariantBook variants, List<string> errors)
     {
-        var where = $"Scenario '{Id}', unit '{unit.Name}'";
         if (unit.Variant != null)
         {
             var variant = variants.Find(unit.Variant);
@@ -101,13 +156,40 @@ public sealed record StartingScenario(
             mounts = (unit.Changes ?? ChassisChanges.None).Apply(chassis.Mounts ?? ChassisMounts.None);
         errors.AddRange(LoadoutCheck.Problems(unit.Loadout, mounts, content, where));
     }
+
+    private static void ValidateGear(string item, string where, ContentCatalog content, List<string> errors)
+    {
+        if (ModRequirement.IsModId(item))
+            errors.Add($"{where}: '{item}' is a mod item; stock can't name mod items");
+        else if (!content.TryGet(item, out var found))
+            errors.Add($"{where}: unknown item '{item}'");
+        else if (found.Kind == ContentKind.Vehicle)
+            errors.Add($"{where}: '{item}' is a chassis, not gear");
+    }
 }
 
 /// <summary>What checking a scenario found.</summary>
 /// <param name="Errors">Problems in its references.</param>
-/// <param name="Unavailable">Why it can't be offered, when a fixed unit is missing; each is info, not an error.</param>
-public sealed record ScenarioCheck(IReadOnlyList<string> Errors, IReadOnlyList<string> Unavailable)
+/// <param name="Unavailable">Why it can't be offered, when a fixed unit is missing or a pick can't be drawn; each is info, not an error.</param>
+/// <param name="Skipped">The pick options left out because they are missing for a mod; each is info.</param>
+public sealed record ScenarioCheck(IReadOnlyList<string> Errors, IReadOnlyList<string> Unavailable, IReadOnlyList<string>? Skipped = null)
 {
-    /// <summary>True if no fixed unit is missing.</summary>
+    /// <summary>The pick options left out because they are missing for a mod.</summary>
+    public IReadOnlyList<string> Skipped { get; init; } = Skipped ?? [];
+
+    /// <summary>True if no fixed unit is missing and every pick can be drawn.</summary>
     public bool Offered => Unavailable.Count == 0;
 }
+
+/// <summary>What founding an outfit with a scenario gave it.</summary>
+/// <param name="Seed">The seed of the draw.</param>
+/// <param name="Units">Every starter unit, in the order the outfit gets them.</param>
+/// <param name="Gear">Every item in stock.</param>
+/// <param name="PickedUnits">The units of <paramref name="Units" /> that picks drew.</param>
+/// <param name="PickedGear">The items of <paramref name="Gear" /> that picks drew.</param>
+public sealed record ScenarioRoll(
+    long Seed,
+    IReadOnlyList<UnitSpec> Units,
+    IReadOnlyList<GearStock> Gear,
+    IReadOnlyList<UnitSpec> PickedUnits,
+    IReadOnlyList<GearStock> PickedGear);

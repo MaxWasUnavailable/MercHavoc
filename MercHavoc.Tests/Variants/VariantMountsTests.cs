@@ -129,6 +129,6 @@ public class VariantMountsTests
         var scenario = new StartingScenario("broke", "Broke", "", 0, [new UnitSpec("Creaker", "", 1, [], [], Variant: "mech-x")], []);
 
         scenario.Validate(Catalog, new VariantBook([variant!])).Should().BeEmpty();
-        scenario.Resolve(new VariantBook([variant!])).Units[0].Changes.Should().Be(variant!.Changes);
+        scenario.Resolve(Catalog, new VariantBook([variant!])).Roll(0).Units[0].Changes.Should().Be(variant!.Changes);
     }
 }

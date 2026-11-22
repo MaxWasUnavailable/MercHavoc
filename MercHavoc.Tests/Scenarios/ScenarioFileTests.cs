@@ -57,10 +57,12 @@ public class ScenarioFileTests
             Name = "Broke",
             Blurb = "One mech, one car, no money.",
             StartingFunds = 1500,
-            Gear = new[] { new GearStock(Gun, 2) }
+            HasPicks = false
         });
-        scenario.Units.Should().HaveCount(2);
-        scenario.Units[0].Should().BeEquivalentTo(new
+        var start = scenario.Roll(0);
+        start.Gear.Should().Equal(new GearStock(Gun, 2));
+        start.Units.Should().HaveCount(2);
+        start.Units[0].Should().BeEquivalentTo(new
         {
             Name = "Creaker",
             Chassis = Mech,
@@ -69,7 +71,7 @@ public class ScenarioFileTests
             Modules = new[] { new ModuleFit(0, 0, Plate) },
             Variant = (string?)null
         });
-        scenario.Units[1].Weapons.Should().BeEmpty();
+        start.Units[1].Weapons.Should().BeEmpty();
         scenario.Validate(Catalog).Should().BeEmpty();
     }
 
@@ -99,7 +101,7 @@ public class ScenarioFileTests
             """);
 
         scenario.Validate(Catalog, Variants).Should().BeEmpty();
-        scenario.Resolve(Variants).Units[2].Should().BeEquivalentTo(new UnitSpec("Rattler", Mech, 0.8, [new WeaponFit(0, Rocket)], [],
+        scenario.Resolve(Catalog, Variants).Roll(0).Units[2].Should().BeEquivalentTo(new UnitSpec("Rattler", Mech, 0.8, [new WeaponFit(0, Rocket)], [],
             "mech-g2", ChassisChanges.None));
     }
 
@@ -150,7 +152,9 @@ public class ScenarioFileTests
 
         file.Errors.Should().BeEmpty();
         file.Scenarios.Should().NotBeEmpty();
-        var named = file.Scenarios.SelectMany(s => s.Units).Where(u => u.Variant != null).ToList();
+        file.Scenarios.Single(s => s.Id == "scraping-by").HasPicks.Should().BeFalse();
+        file.Scenarios.Should().Contain(s => s.HasPicks);
+        var named = file.Scenarios.SelectMany(s => s.Units).SelectMany(u => u.Options).Select(o => o.Value).Where(u => u.Variant != null).ToList();
         named.Should().NotBeEmpty();
         named.Should().OnlyContain(u => variants.Find(u.Variant!) != null && variants.Find(u.Variant!)!.AppearsIn(VariantAvailability.Scenarios));
     }

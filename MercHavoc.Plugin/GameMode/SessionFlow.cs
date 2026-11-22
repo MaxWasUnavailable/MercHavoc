@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
+using MercHavoc.Core.Scenarios;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.Units;
@@ -58,9 +59,9 @@ internal static class SessionFlow
 
     /// <summary>
     ///     Creates an outfit slot founded with the starting scenario <paramref name="scenarioId" /> (the default for
-    ///     null) and starts it.
+    ///     null), its picks drawn from a new seed, without starting it. The draw is logged with its seed.
     /// </summary>
-    public static Slot NewOutfit(string name, string? scenarioId = null)
+    public static FoundedOutfit Found(string name, string? scenarioId = null)
     {
         RequireSessionStartable();
         RequireFeatures();
@@ -68,11 +69,21 @@ internal static class SessionFlow
             throw new InvalidOperationException($"Enter an outfit name of 1 to {OutfitName.MaxLength} characters.");
 
         var scenario = StartingScenarios.Resolve(scenarioId);
-        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario));
+        var seed = DateTime.UtcNow.Ticks;
+        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario, seed));
+        var founded = new FoundedOutfit(slot, scenario, scenario.Roll(seed));
 
-        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}'");
-        Continue(slot.Id);
-        return slot;
+        var drawn = scenario.HasPicks ? $"; its picks drew {string.Join(", ", founded.Picks)}" : "";
+        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}', seed {seed}{drawn}");
+        return founded;
+    }
+
+    /// <summary>Founds an outfit as <see cref="Found" /> does and starts it.</summary>
+    public static FoundedOutfit NewOutfit(string name, string? scenarioId = null)
+    {
+        var founded = Found(name, scenarioId);
+        Continue(founded.Slot.Id);
+        return founded;
     }
 
     /// <summary>
@@ -310,4 +321,15 @@ internal static class SessionFlow
         if (duplicates.Count > 0)
             _logger.Info($"Title screen reloaded; removed {duplicates.Count} duplicate opening manager root(s)");
     }
+}
+
+/// <summary>An outfit just founded: its slot, its starting scenario and what the scenario's picks drew.</summary>
+internal sealed class FoundedOutfit(Slot slot, StartingScenario scenario, ScenarioRoll roll)
+{
+    public Slot Slot { get; } = slot;
+
+    public StartingScenario Scenario { get; } = scenario;
+
+    /// <summary>What the picks drew, one line per unit or item; empty for a scenario without picks.</summary>
+    public IReadOnlyList<string> Picks { get; } = StartingScenarios.DescribePicks(roll);
 }

@@ -1,14 +1,20 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Units;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Core.Scenarios;
 
 /// <summary>
 ///     A parsed starting scenario content file: JSON with a <c>schemaVersion</c> and a list of <c>scenarios</c>. A
 ///     unit is either a <c>variant</c>, which gives its chassis and loadout, or a <c>chassis</c> with its own loadout;
-///     it may list the modded items it needs in <c>requires</c>.
+///     it may list the modded items it needs in <c>requires</c>. An entry of <c>units</c> or <c>gear</c> is fixed or a
+///     pick, <c>{ "pick": n, "from": [ ... ], "repeats": false }</c>, which draws n of its options when an outfit is
+///     founded (<see cref="ScenarioPick{T}" />): a unit option is a variant id or a unit, which may leave out its name
+///     when it names a variant; a gear option is an item id or an item with a <c>count</c> (1 when left out). Each
+///     option may set a <c>weight</c> (1 when left out); without repeats a pick needs at least n options.
 ///     Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class ScenarioFile
@@ -16,7 +22,13 @@ public sealed class ScenarioFile
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
-    private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
+    private static readonly JsonSerializer Serializer =
+        JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+
+    private static readonly JsonLoadSettings IgnoreComments = new() { CommentHandling = CommentHandling.Ignore };
+
+    // Stands in for a unit whose JSON can't be read, which is already an error.
+    private static readonly UnitSpec Unreadable = new("", "", 1, [], []);
 
     private ScenarioFile(IReadOnlyList<StartingScenario> scenarios, IReadOnlyList<string> errors)
     {
@@ -36,7 +48,7 @@ public sealed class ScenarioFile
         FileDto? file;
         try
         {
-            file = JsonConvert.DeserializeObject<FileDto>(json, Settings);
+            file = JToken.Parse(json, IgnoreComments).ToObject<FileDto>(Serializer);
         }
         catch (JsonException e)
         {
@@ -89,17 +101,78 @@ public sealed class ScenarioFile
         if (dto.Units == null || dto.Units.Count == 0)
             errors.Add($"{where}: there are no units");
 
-        var units = (dto.Units ?? []).Select((unit, i) => ToUnit(unit ?? new UnitDto(), where, i, errors)).ToList();
-        var gear = (dto.Gear ?? []).Select((stock, i) => ToGear(stock, $"{where}, gear #{i + 1}", errors)).ToList();
+        var units = (dto.Units ?? []).Select((entry, i) => IsPick(entry)
+                ? ToPick(entry!, $"{where}, unit pick #{i + 1}", errors, ToUnitOption)
+                : ScenarioPick<UnitSpec>.Fixed(ToFixedUnit(entry, where, i, errors)))
+            .ToList();
+        var gear = (dto.Gear ?? []).Select((entry, i) => IsPick(entry)
+                ? ToPick(entry!, $"{where}, gear pick #{i + 1}", errors, ToGearOption)
+                : ScenarioPick<GearStock>.Fixed(ToFixedGear(entry, $"{where}, gear #{i + 1}", errors)))
+            .ToList();
         return new StartingScenario(id, dto.Name ?? "", dto.Blurb ?? "", dto.StartingFunds, units, gear);
     }
 
-    private static UnitSpec ToUnit(UnitDto dto, string scenarioWhere, int index, List<string> errors)
+    private static bool IsPick(JToken? entry) =>
+        entry is JObject entryObject && entryObject.Properties().Any(p => string.Equals(p.Name, "pick", StringComparison.OrdinalIgnoreCase));
+
+    private static ScenarioPick<T> ToPick<T>(JToken entry, string where, List<string> errors,
+        Func<JToken?, string, int, List<string>, PickOption<T>> toOption)
     {
+        if (ToObject<PickDto>(entry, where, errors) is not { } dto)
+            return new ScenarioPick<T>(1, []);
+
+        var from = dto.From ?? [];
+        if (dto.Pick < 1)
+            errors.Add($"{where}: pick must be at least 1");
+        if (from.Count == 0)
+            errors.Add($"{where}: from has no options");
+        else if (!dto.Repeats && from.Count < dto.Pick)
+            errors.Add($"{where}: drawing {dto.Pick} without repeats needs at least {dto.Pick} options; from has {from.Count}");
+
+        var options = from.Select((option, i) => toOption(option, where, i, errors)).ToList();
+        foreach (var i in Enumerable.Range(0, options.Count).Where(i => options[i].Weight < 1))
+            errors.Add($"{where}, option #{i + 1}: weight must be at least 1");
+        return new ScenarioPick<T>(dto.Pick, options, dto.Repeats);
+    }
+
+    private static UnitSpec ToFixedUnit(JToken? entry, string scenarioWhere, int index, List<string> errors)
+    {
+        var dto = IsAbsent(entry) ? new UnitDto() : ToObject<UnitDto>(entry!, $"{scenarioWhere}, unit #{index + 1}", errors);
+        if (dto == null)
+            return Unreadable;
+
         var named = !string.IsNullOrWhiteSpace(dto.Name);
         var where = named ? $"{scenarioWhere}, unit '{dto.Name}'" : $"{scenarioWhere}, unit #{index + 1}";
         if (!named)
             errors.Add($"{where}: the name is missing");
+        return ToUnit(dto, where, errors);
+    }
+
+    // A unit option is a variant id, or a unit that may leave out its name when it names a variant.
+    private static PickOption<UnitSpec> ToUnitOption(JToken? option, string pickWhere, int index, List<string> errors)
+    {
+        if (option?.Type == JTokenType.String)
+        {
+            var variant = option.Value<string>() ?? "";
+            if (string.IsNullOrWhiteSpace(variant))
+                errors.Add($"{pickWhere}, option #{index + 1}: the variant is blank");
+            return new PickOption<UnitSpec>(new UnitSpec("", "", 1, [], [], variant));
+        }
+
+        if (option is not JObject)
+            errors.Add($"{pickWhere}, option #{index + 1}: expected a variant id or a unit");
+        if (option is not JObject || ToObject<UnitOptionDto>(option, $"{pickWhere}, option #{index + 1}", errors) is not { } dto)
+            return new PickOption<UnitSpec>(Unreadable);
+
+        var named = !string.IsNullOrWhiteSpace(dto.Name);
+        var where = named ? $"{pickWhere}, option '{dto.Name}'" : $"{pickWhere}, option #{index + 1}";
+        if (!named && dto.Variant == null)
+            errors.Add($"{where}: the name is missing; only a unit of a variant may leave it out");
+        return new PickOption<UnitSpec>(ToUnit(dto, where, errors), dto.Weight);
+    }
+
+    private static UnitSpec ToUnit(UnitDto dto, string where, List<string> errors)
+    {
         if (dto.Variant != null && string.IsNullOrWhiteSpace(dto.Variant))
             errors.Add($"{where}: the variant is blank; leave it out instead");
         if (dto.Variant == null && string.IsNullOrWhiteSpace(dto.Chassis))
@@ -115,16 +188,53 @@ public sealed class ScenarioFile
             Requires: (dto.Requires ?? []).Select(r => r ?? "").ToList());
     }
 
-    private static GearStock ToGear(GearDto? dto, string where, List<string> errors)
+    private static GearStock ToFixedGear(JToken? entry, string where, List<string> errors)
     {
-        dto ??= new GearDto();
-        if (string.IsNullOrWhiteSpace(dto.Item) || dto.Count < 1)
+        var dto = IsAbsent(entry) ? new GearDto() : ToObject<GearDto>(entry!, where, errors);
+        if (dto != null && (string.IsNullOrWhiteSpace(dto.Item) || dto.Count < 1))
             errors.Add($"{where}: each entry needs an item and a count of at least 1");
-        return new GearStock(dto.Item ?? "", dto.Count);
+        return new GearStock(dto?.Item ?? "", dto?.Count ?? 0);
+    }
+
+    // A gear option is an item id, or an item with a count.
+    private static PickOption<GearStock> ToGearOption(JToken? option, string pickWhere, int index, List<string> errors)
+    {
+        var where = $"{pickWhere}, option #{index + 1}";
+        if (option?.Type == JTokenType.String)
+        {
+            var item = option.Value<string>() ?? "";
+            if (string.IsNullOrWhiteSpace(item))
+                errors.Add($"{where}: the item is blank");
+            return new PickOption<GearStock>(new GearStock(item, 1));
+        }
+
+        var dto = option is JObject ? ToObject<GearOptionDto>(option, where, errors) : null;
+        if (option is not JObject)
+            errors.Add($"{where}: expected an item id or an item with a count");
+        else if (dto != null && (string.IsNullOrWhiteSpace(dto.Item) || dto.Count < 1))
+            errors.Add($"{where}: an option needs an item and a count of at least 1");
+        dto ??= new GearOptionDto();
+        return new PickOption<GearStock>(new GearStock(dto.Item ?? "", dto.Count), dto.Weight);
+    }
+
+    private static bool IsAbsent(JToken? token) => token == null || token.Type == JTokenType.Null;
+
+    private static T? ToObject<T>(JToken token, string where, List<string> errors) where T : class
+    {
+        try
+        {
+            return token.ToObject<T>(Serializer);
+        }
+        catch (JsonException e)
+        {
+            errors.Add($"{where}: {e.Message}");
+            return null;
+        }
     }
 
     // The file's JSON shape. Field names match case-insensitively. An omitted condition means undamaged and an omitted
-    // list is empty; the mapping above reports omitted required fields.
+    // list is empty; the mapping above reports omitted required fields. Unit and gear entries are read one by one, so
+    // each can be fixed or a pick.
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
@@ -137,11 +247,11 @@ public sealed class ScenarioFile
         public string? Name { get; set; }
         public string? Blurb { get; set; }
         public int StartingFunds { get; set; }
-        public List<UnitDto?>? Units { get; set; }
-        public List<GearDto?>? Gear { get; set; }
+        public List<JToken?>? Units { get; set; }
+        public List<JToken?>? Gear { get; set; }
     }
 
-    private sealed class UnitDto
+    private class UnitDto
     {
         public string? Name { get; set; }
         public string? Variant { get; set; }
@@ -152,9 +262,28 @@ public sealed class ScenarioFile
         public List<string?>? Requires { get; set; }
     }
 
+    private sealed class UnitOptionDto : UnitDto
+    {
+        public int Weight { get; set; } = 1;
+    }
+
     private sealed class GearDto
     {
         public string? Item { get; set; }
         public int Count { get; set; }
+    }
+
+    private sealed class GearOptionDto
+    {
+        public string? Item { get; set; }
+        public int Count { get; set; } = 1;
+        public int Weight { get; set; } = 1;
+    }
+
+    private sealed class PickDto
+    {
+        public int Pick { get; set; }
+        public List<JToken?>? From { get; set; }
+        public bool Repeats { get; set; }
     }
 }

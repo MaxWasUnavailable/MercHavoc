@@ -60,12 +60,12 @@ public sealed class Company
     /// <summary>The most units an outfit fields in one squad, the main unit included, until base upgrades set it.</summary>
     public const int DefaultSquadLimit = 4;
 
-    /// <summary>Restores a company from its parts.</summary>
+    /// <summary>Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with.</summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
-        Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief)
+        Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief, long foundingSeed = 0)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -78,6 +78,7 @@ public sealed class Company
             throw new ArgumentException($"A job holds unit #{orphan.UnitId}, which the outfit doesn't have", nameof(timeline));
 
         ScenarioId = scenarioId;
+        FoundingSeed = foundingSeed;
         Date = date;
         Stock = stock;
         Ledger = ledger;
@@ -89,6 +90,9 @@ public sealed class Company
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
     public string ScenarioId { get; }
+
+    /// <summary>The seed the starting scenario's picks were drawn with when the outfit was founded (<see cref="StartingScenario.Roll" />).</summary>
+    public long FoundingSeed { get; }
 
     /// <summary>Today's date on the outfit's calendar.</summary>
     public CalendarDate Date { get; private set; }
@@ -126,14 +130,19 @@ public sealed class Company
     /// <summary>True once the outfit is bankrupt or retired.</summary>
     public bool HasEnded => End != null;
 
-    /// <summary>The company of an outfit founded today with <paramref name="scenario" />: its starter units numbered from 1, its gear in stock.</summary>
-    public static Company Found(StartingScenario scenario)
+    /// <summary>
+    ///     The company of an outfit founded today with <paramref name="scenario" />, its picks drawn with
+    ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
+    public static Company Found(StartingScenario scenario, long seed = 0)
     {
+        var roll = scenario.Roll(seed);
         var ledger = new Ledger([]);
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
-        var units = scenario.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
-        return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(scenario.Gear), ledger,
-            new Timeline([]), null, new ChassisPieceStock([]), null);
+        var units = roll.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
+        return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(roll.Gear), ledger,
+            new Timeline([]), null, new ChassisPieceStock([]), null, seed);
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>

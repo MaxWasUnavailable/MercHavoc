@@ -13,8 +13,9 @@ namespace MercHavoc.Plugin.Scenarios;
 /// <summary>
 ///     The starting scenarios shipped as content (<see cref="FileName" /> next to the plugin, read once at startup),
 ///     and founding an outfit with one: the slot gets the outfit's company document with the starter units and their
-///     loadouts. Item and variant references are checked against the loaded game items and the variants
-///     (<see cref="UnitVariants" />) when an outfit is founded, and a unit that names a variant is built as it.
+///     loadouts, the scenario's picks drawn from a seed. Item and variant references are checked against the loaded game
+///     items and the variants (<see cref="UnitVariants" />) when an outfit is founded, and a unit that names a variant is
+///     built as it.
 /// </summary>
 [Feature(FeatureName)]
 internal static class StartingScenarios
@@ -36,7 +37,8 @@ internal static class StartingScenarios
 
     /// <summary>
     ///     The scenarios the New Game window offers: all of <see cref="All" /> but those with a fixed unit that needs a mod that
-    ///     isn't installed, each logged once as info. Empty until the game's items are loaded; rebuilt when the installed mods change.
+    ///     isn't installed or a pick left with too few options without it, each logged once as info, as is each pick option left
+    ///     out. Empty until the game's items are loaded; rebuilt when the installed mods change.
     /// </summary>
     public static IReadOnlyList<StartingScenario> Offered
     {
@@ -58,6 +60,8 @@ internal static class StartingScenarios
                     offered.Add(scenario);
                 foreach (var reason in check.Unavailable)
                     _logger.Info($"{FileName}: {reason}; the scenario isn't offered");
+                foreach (var reason in check.Skipped)
+                    _logger.Info($"{FileName}: {reason}; the option is left out");
             }
 
             return _offered = offered;
@@ -104,7 +108,8 @@ internal static class StartingScenarios
 
     /// <summary>
     ///     The scenario with id <paramref name="id" />, or the default for null, after checking its references against
-    ///     the loaded game items and the variants, with its units built as the variants they name; throws
+    ///     the loaded game items and the variants, with its units built as the variants they name and the pick options
+    ///     missing for a mod left out; throws
     ///     <see cref="InvalidOperationException" /> with a player-facing message if no scenario is available, there is no
     ///     such scenario, or it references items or variants that aren't there.
     /// </summary>
@@ -117,7 +122,8 @@ internal static class StartingScenarios
                                                                               ?? throw new InvalidOperationException($"There is no starting scenario '{id}'.");
 
         var variants = UnitVariants.Current;
-        var check = scenario.Check(GameContent.Catalog(), variants);
+        var content = GameContent.Catalog();
+        var check = scenario.Check(content, variants);
         if (!check.Offered)
             throw new InvalidOperationException($"The starting scenario '{scenario.Name}' needs a mod that isn't installed.");
         var problems = check.Errors;
@@ -128,19 +134,40 @@ internal static class StartingScenarios
             throw new InvalidOperationException($"The starting scenario '{scenario.Name}' doesn't match the game's items; see the log.");
         }
 
-        return scenario.Resolve(variants);
+        return scenario.Resolve(content, variants);
     }
 
-    /// <summary>The documents of an outfit founded with <paramref name="scenario" />, by file name.</summary>
-    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario) =>
-        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario)) };
+    /// <summary>The documents of an outfit founded with <paramref name="scenario" />, its picks drawn with <paramref name="seed" />, by file name.</summary>
+    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, long seed) =>
+        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, seed)) };
 
-    /// <summary>Units and gear as readable text, with item names where the game has the items.</summary>
-    public static string DescribeContents(IEnumerable<UnitSpec> units, IEnumerable<GearStock> gear)
+    /// <summary>A scenario's unit and gear entries as readable text, with item names where the game has the items.</summary>
+    public static string DescribeContents(StartingScenario scenario)
     {
         var name = GameContent.Names();
-        string Build(UnitSpec unit) => unit.Variant == null ? name(unit.Chassis) : UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant;
-        return $"units [{string.Join(", ", units.Select(u => $"{u.Name} ({Build(u)}, condition {u.Condition:0.##})"))}], " +
-               $"gear [{string.Join(", ", gear.Select(g => $"{g.Count}x {name(g.Item)}"))}]";
+        return $"units [{string.Join(", ", scenario.Units.Select(entry => Describe(entry, unit => Describe(unit, name))))}], " +
+               $"gear [{string.Join(", ", scenario.Gear.Select(entry => Describe(entry, stock => Describe(stock, name))))}]";
     }
+
+    /// <summary>What founding drew for a scenario's picks, one line per unit or item.</summary>
+    public static IReadOnlyList<string> DescribePicks(ScenarioRoll roll)
+    {
+        var name = GameContent.Names();
+        return roll.PickedUnits.Select(unit => Describe(unit, name)).Concat(roll.PickedGear.Select(stock => Describe(stock, name))).ToList();
+    }
+
+    private static string Describe<T>(ScenarioPick<T> entry, Func<T, string> describe) =>
+        entry.IsFixed
+            ? describe(entry.Options[0].Value)
+            : $"pick {entry.Count} of [{string.Join(", ", entry.Options.Select(o => o.Weight == 1 ? describe(o.Value) : $"{describe(o.Value)} weight {o.Weight}"))}]" +
+              (entry.Repeats ? " with repeats" : "");
+
+    private static string Describe(UnitSpec unit, Func<string, string> name)
+    {
+        var build = unit.Variant == null ? name(unit.Chassis) : UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant;
+        var condition = unit.Condition < 1 ? $", condition {unit.Condition:0.##}" : "";
+        return unit.Name == "" || unit.Name == build ? $"{build}{condition}" : $"{unit.Name} ({build}{condition})";
+    }
+
+    private static string Describe(GearStock stock, Func<string, string> name) => $"{stock.Count}x {name(stock.Item)}";
 }

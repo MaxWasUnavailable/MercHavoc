@@ -54,7 +54,8 @@ internal sealed class MercCommand : ICommand
                     return Scenarios();
                 case "new":
                     var founded = SessionFlow.NewOutfit(string.Join(" ", args.Skip(1)));
-                    return $"Founded outfit '{founded.Metadata.Name}' (slot {founded.Id}); loading";
+                    var drawn = founded.Picks.Count > 0 ? $"; its picks drew {string.Join(", ", founded.Picks)}" : "";
+                    return $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}){drawn}; loading";
                 case "continue" when args.Count == 1:
                     return $"Continuing slot {SessionFlow.ContinueLatest().Id}; loading";
                 case "continue":
@@ -157,7 +158,7 @@ internal sealed class MercCommand : ICommand
             var check = StartingScenarios.Check(s);
             var status = !check.Offered ? $"hidden: {string.Join("; ", check.Unavailable)}"
                 : check.Errors.Count == 0 ? "valid" : $"invalid: {string.Join("; ", check.Errors)}";
-            return $"{s.Id} | {s.Name} | {s.StartingFunds} Scrip | {StartingScenarios.DescribeContents(s.Units, s.Gear)} | {status}\n  {s.Blurb}";
+            return $"{s.Id} | {s.Name} | {s.StartingFunds} Scrip | {StartingScenarios.DescribeContents(s)} | {status}\n  {s.Blurb}";
         }).ToList();
         if (StartingScenarios.LoadProblem != null)
             lines.Insert(0, StartingScenarios.LoadProblem);
