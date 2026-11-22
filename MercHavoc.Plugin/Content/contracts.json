@@ -14,8 +14,9 @@
 // place (default nearExtraction), a "radius" around it (default 30) and a "deliverLabel", the HUD name once the cargo is
 // picked up; the "label" is also the pick-up prompt; and "protect" with "sites" (1 to 4 depots, placed by "place",
 // "health" each) or "structures" (a mission objective id), "lose" (any, all or a number), "until" (seconds, or
-// "cleared"), which a required one needs, and "turrets" (optional): the game's drop-pod turrets placed around its sites
-// at the start, a number or { "min", "max" } from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length.
+// "cleared"), which a required one needs, "turrets" (optional): the game's drop-pod turrets placed around its sites
+// at the start, a number or { "min", "max" } from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length, and
+// "artillery" (optional, 0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
 // "type" is the contract's mission type, shown on the board and matched by briefings: strike (fight the target's
 // forces), installations (destroy structures), assassination (destroy named units), convoy (stop a column before it
 // leaves), recovery (collect or carry something out), defence (protect sites against attackers), escort (bring the
@@ -305,7 +306,7 @@
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": true, "sites": 3, "lose": 2, "until": 300,
-          "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } }
       ],
       "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
     },

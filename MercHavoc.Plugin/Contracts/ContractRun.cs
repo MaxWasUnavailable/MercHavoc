@@ -99,6 +99,7 @@ internal sealed class ContractRun : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
         DebugState.Register("protect-sites", ProtectTarget.Status);
         DebugState.Register("protect-turrets", SiteTurretDrop.Status);
+        DebugState.Register("protect-artillery", SiteArtilleryPieces.Status);
         SquadDeployment.Reported += report =>
         {
             if (_run != null)

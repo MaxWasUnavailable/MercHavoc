@@ -142,7 +142,7 @@ public class ContractFileTests
     {
         var json = ContractFixtures.WithObjectiveKinds.Replace(Relay, """
             { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": false, "sites": 2, "place": "sector:North",
-              "health": 400, "lose": "all", "until": 240, "turrets": { "min": 2, "max": 6 } },
+              "health": 400, "lose": "all", "until": 240, "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } },
             { "id": "radars", "kind": "protect", "label": "Protect the radars", "required": false, "structures": "Obj_Radar", "lose": 2, "turrets": 1 }
             """);
 
@@ -150,7 +150,7 @@ public class ContractFileTests
 
         file.Errors.Should().BeEmpty();
         file.Content!.Template("hold-the-town")!.Objectives.Skip(2).Select(o => o.Spec).Should().Equal(
-            ObjectiveSpec.Protecting(new ProtectTerms(2, Health: 400, Losses: null, Seconds: 240, Turrets: new IntRange(2, 6)),
+            ObjectiveSpec.Protecting(new ProtectTerms(2, Health: 400, Losses: null, Seconds: 240, Turrets: new IntRange(2, 6), Artillery: new IntRange(0, 2)),
                 new ForcePlacement(ForcePlacementKind.Sector, "North")),
             ObjectiveSpec.Protecting(new ProtectTerms(0, "Obj_Radar", Losses: 2, Turrets: new IntRange(1, 1))));
     }
@@ -164,12 +164,13 @@ public class ContractFileTests
                 { "id": "both", "kind": "protect", "label": "Protect", "required": true, "sites": 2, "structures": "Obj_Radar", "lose": 3, "until": 60,
                   "turrets": { "min": 4, "max": 2 } },
                 { "id": "own", "kind": "protect", "label": "Protect", "required": true, "structures": "Obj_Elimination", "place": "sectors", "lose": "some",
-                  "turrets": 9 }
+                  "turrets": 9, "artillery": 5 }
                 """);
 
         var file = ContractFixtures.Parse(json);
 
-        file.Errors.Should().HaveCount(9)
+        file.Errors.Should().HaveCount(10)
+            .And.Contain(e => e.Contains("'own'") && e.Contains("artillery must be"))
             .And.Contain(e => e.Contains("'hold'") && e.Contains("sites"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("either sites or structures"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("lose 3"))

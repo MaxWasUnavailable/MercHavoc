@@ -45,9 +45,9 @@ internal static class SiteTurretDrop
     /// <summary>
     ///     Drops <paramref name="count" /> turrets around <paramref name="sites" />, clear of the squad around
     ///     <paramref name="player" />, their kinds and spread picked from a sequence seeded by <paramref name="seed" />;
-    ///     logs what it dropped for objective <paramref name="objective" />.
+    ///     logs what it dropped for objective <paramref name="objective" />; returns the turrets' spots.
     /// </summary>
-    public static void Drop(string objective, IReadOnlyList<Vector2> sites, int count, Vector2? player, string seed)
+    public static IReadOnlyList<Vector2> Drop(string objective, IReadOnlyList<Vector2> sites, int count, Vector2? player, string seed)
     {
         try
         {
@@ -55,7 +55,7 @@ internal static class SiteTurretDrop
             if (strikes.Count == 0)
             {
                 MercHavocPlugin.Log.Warn($"Objective '{objective}': no turret support strike is loaded; its sites get no turrets");
-                return;
+                return [];
             }
 
             var random = SeededRandom.From($"{seed}/turrets");
@@ -68,10 +68,12 @@ internal static class SiteTurretDrop
             var dropped = spots.Select(spot => Call(random.Pick(strikes), new Vector2(spot.X, spot.Y), templates.transform)).ToList();
             MercHavocPlugin.Log.Info($"Objective '{objective}': dropping {dropped.Count} of {count} turret(s) around its sites: " +
                                      string.Join(", ", dropped));
+            return spots.Select(s => new Vector2(s.X, s.Y)).ToList();
         }
         catch (Exception e)
         {
             MercHavocPlugin.Log.Error($"Objective '{objective}': could not drop its turrets", e);
+            return [];
         }
     }
 

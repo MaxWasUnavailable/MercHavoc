@@ -103,7 +103,11 @@ public sealed record ObjectiveSpec(
 /// <param name="UntilCleared">True when it completes once the area is safe (<see cref="EnemyForce.AreaSafe" />).</param>
 /// <param name="Turrets">
 ///     The turrets placed at its sites as mission fixtures, from difficulty 1 to 10, for a hold of
-///     <see cref="SiteTurrets.ReferenceHoldSeconds" /> (<see cref="SiteTurrets.Count" />); null for none.
+///     <see cref="SiteFixtures.ReferenceHoldSeconds" /> (<see cref="SiteTurrets.Count" />); null for none.
+/// </param>
+/// <param name="Artillery">
+///     The artillery pieces placed at its sites as mission fixtures, as <paramref name="Turrets" />
+///     (<see cref="SiteArtillery.Count" />); null for none.
 /// </param>
 public sealed record ProtectTerms(
     int Sites,
@@ -112,7 +116,8 @@ public sealed record ProtectTerms(
     int? Losses = 1,
     int? Seconds = null,
     bool UntilCleared = false,
-    IntRange? Turrets = null)
+    IntRange? Turrets = null,
+    IntRange? Artillery = null)
 {
     /// <summary>The health of a built site when the content gives none.</summary>
     public const double DefaultHealth = 600;

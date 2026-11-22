@@ -58,6 +58,34 @@ public class SiteDefenceTests
         SiteTurrets.Spots(Sites, 3, 0f, [], 0f, _ => false).Should().BeEmpty();
     }
 
+    [TestCase(1, 300, 0)]
+    [TestCase(5, 300, 1)]
+    [TestCase(10, 300, 2)]
+    [TestCase(10, 600, 4)]
+    [TestCase(10, 3000, 4)]
+    public void ArtilleryCount_ScalesWithDifficultyAndTheTimeHeld(int difficulty, int seconds, int pieces) =>
+        SiteArtillery.Count(new ProtectTerms(3, Seconds: seconds, Artillery: new IntRange(0, 2)), difficulty).Should().Be(pieces);
+
+    [Test]
+    public void ArtilleryCount_IsNoneWithoutArtillery() =>
+        SiteArtillery.Count(new ProtectTerms(3, Seconds: 300, Turrets: new IntRange(2, 6)), 10).Should().Be(0);
+
+    [Test]
+    public void ArtillerySpots_StandBeyondTheTurrets_ApartFromThemAndClearOfWhatToAvoid()
+    {
+        var avoid = new Vector2(10, -50);
+        var turrets = SiteTurrets.Spots(Sites, 4, 0f, [avoid], 40f, _ => true);
+
+        var spots = SiteArtillery.Spots(Sites, 3, 0f, turrets, [avoid], 40f, _ => true);
+
+        spots.Should().HaveCount(3);
+        Vector2.Distance(spots[0], Centre).Should().BeApproximately(51.5f, 0.1f, "the first piece takes the innermost ring, 40 units beyond the farthest site");
+        spots.Should().OnlyContain(s => Sites.All(site => Vector2.Distance(s, site) >= 40f) && Vector2.Distance(s, avoid) >= 40f);
+        spots.Should().OnlyContain(s => turrets.All(t => Vector2.Distance(s, t) >= 20f));
+        spots.SelectMany(a => spots.Where(b => b != a), Vector2.Distance).Should().OnlyContain(d => d >= 20f);
+        spots.Should().OnlyContain(s => Vector2.Distance(s, Centre) <= 81.6f, "there are three rings 15 units apart");
+    }
+
     [Test]
     public void DropCandidates_RingTheSitesClearOfThem()
     {

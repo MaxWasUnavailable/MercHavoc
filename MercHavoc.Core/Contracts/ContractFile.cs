@@ -266,6 +266,8 @@ public sealed class ContractFile
             yield return "until";
         if (o.Turrets != null)
             yield return "turrets";
+        if (o.Artillery != null)
+            yield return "artillery";
     }
 
     // Built sites (sites, place, health) or a mission objective's structures; lose any (default), all or n; until seconds or
@@ -328,14 +330,15 @@ public sealed class ContractFile
                 break;
         }
 
-        var terms = new ProtectTerms(o.Sites ?? 0, o.Structures, o.Health ?? ProtectTerms.DefaultHealth, losses, seconds, cleared, Turrets(o.Turrets, problems));
+        var terms = new ProtectTerms(o.Sites ?? 0, o.Structures, o.Health ?? ProtectTerms.DefaultHealth, losses, seconds, cleared,
+            Fixtures("turrets", o.Turrets, SiteTurrets.MaxTurrets, problems), Fixtures("artillery", o.Artillery, SiteArtillery.MaxArtillery, problems));
         return ObjectiveSpec.Protecting(terms, place);
     }
 
-    // turrets: a number or { "min", "max" }, from 0 to SiteTurrets.MaxTurrets, min at most max; null when left out.
-    private static IntRange? Turrets(JToken? token, List<string> problems)
+    // A fixture count (turrets, artillery): a number or { "min", "max" }, from 0 to most, min at most max; null when left out.
+    private static IntRange? Fixtures(string field, JToken? token, int most, List<string> problems)
     {
-        IntRange? turrets = token switch
+        IntRange? fixtures = token switch
         {
             null => null,
             { Type: JTokenType.Integer } n => new IntRange((int)n, (int)n),
@@ -343,13 +346,13 @@ public sealed class ContractFile
                 new IntRange((int)min, (int)max),
             _ => new IntRange(-1, -1)
         };
-        if (turrets is { } t && (t.Min < 0 || t.Max > SiteTurrets.MaxTurrets || t.Min > t.Max))
+        if (fixtures is { } f && (f.Min < 0 || f.Max > most || f.Min > f.Max))
         {
-            problems.Add($"turrets must be a number or {{ \"min\", \"max\" }} from 0 to {SiteTurrets.MaxTurrets}, min at most max, not '{token!.ToString(Formatting.None)}'");
+            problems.Add($"{field} must be a number or {{ \"min\", \"max\" }} from 0 to {most}, min at most max, not '{token!.ToString(Formatting.None)}'");
             return null;
         }
 
-        return turrets;
+        return fixtures;
     }
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
@@ -425,5 +428,6 @@ public sealed class ContractFile
         public JToken? Lose { get; set; }
         public JToken? Until { get; set; }
         public JToken? Turrets { get; set; }
+        public JToken? Artillery { get; set; }
     }
 }

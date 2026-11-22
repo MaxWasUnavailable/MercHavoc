@@ -61,6 +61,54 @@ internal sealed class SideFlip
                 FlipFields(component);
     }
 
+    /// <summary>
+    ///     Moves every object below <paramref name="root" /> on an enemy-side layer (units 9, projectiles 10) to the player
+    ///     side's (6, 7); returns how many it moved.
+    /// </summary>
+    public static int JoinPlayerSide(GameObject root)
+    {
+        var moved = 0;
+        foreach (var transform in root.GetComponentsInChildren<Transform>(true))
+        {
+            var layer = transform.gameObject.layer;
+            if (UnitSides.OfLayer(layer) != UnitSide.Enemy && layer != UnitSides.EnemyProjectileLayer)
+                continue;
+            transform.gameObject.layer = UnitSides.SwapLayer(layer);
+            moved++;
+        }
+
+        return moved;
+    }
+
+    /// <summary>
+    ///     Clears the player side's layers (6, 7) from every layer mask of the game's components below
+    ///     <paramref name="root" />, so nothing they hit, damage, destroy or detect is on the player's side; returns how many
+    ///     masks it changed.
+    /// </summary>
+    public static int SparePlayerSide(GameObject root)
+    {
+        const int playerSide = (1 << UnitSides.PlayerLayer) | (1 << UnitSides.PlayerProjectileLayer);
+        var spared = 0;
+        foreach (var component in root.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (component == null || component.GetType().Assembly != GameAssembly)
+                continue;
+            for (var type = component.GetType(); type != null && type.Assembly == GameAssembly; type = type.BaseType)
+            foreach (var field in type.GetFields(InstanceFields))
+            {
+                if (field.FieldType != typeof(LayerMask))
+                    continue;
+                var mask = ((LayerMask)field.GetValue(component)).value;
+                if ((mask & playerSide) == 0)
+                    continue;
+                field.SetValue(component, (LayerMask)(mask & ~playerSide));
+                spared++;
+            }
+        }
+
+        return spared;
+    }
+
     /// <summary>What the flip changed, for the log.</summary>
     public string Describe() =>
         $"{Layers} object layer(s), {Masks} layer mask(s), {Prefabs.Count} prefab template(s) [{string.Join(", ", Prefabs)}]";

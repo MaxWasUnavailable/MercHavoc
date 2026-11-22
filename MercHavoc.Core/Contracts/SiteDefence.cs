@@ -6,51 +6,45 @@ using System.Numerics;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     The turrets a protect objective places at its sites as mission fixtures: how many, and where around the sites.
+///     The layout of a kind of site fixture: <see cref="Rings" /> rings round the sites, the first <see cref="First" />
+///     beyond the site farthest from their centre and then <see cref="Step" /> apart, each with <see cref="Directions" />
+///     spots, and the least distance <see cref="Spacing" /> between two fixtures and between a fixture and a site.
 /// </summary>
-public static class SiteTurrets
-{
-    /// <summary>The most turrets a protect objective places.</summary>
-    public const int MaxTurrets = 8;
+public sealed record FixtureRings(float First, float Step, int Rings, int Directions, float Spacing);
 
-    /// <summary>The hold the content's turret count is for; a longer or shorter hold scales it.</summary>
+/// <summary>
+///     The mission fixtures a protect objective places at its sites (<see cref="SiteTurrets" />,
+///     <see cref="SiteArtillery" />): how many of a kind, and where around the sites.
+/// </summary>
+public static class SiteFixtures
+{
+    /// <summary>The hold a content count is for; a longer or shorter hold scales it.</summary>
     public const int ReferenceHoldSeconds = 300;
 
-    /// <summary>The least distance between two turrets, and between a turret and a site.</summary>
-    public const float Spacing = 10f;
-
-    /// <summary>The distance between the rings of turret spots, the first one beyond the site farthest from the sites' centre.</summary>
-    public const float Ring = 12f;
-
-    /// <summary>The number of rings of turret spots.</summary>
-    public const int Rings = 3;
-
-    /// <summary>The number of spots on a ring.</summary>
-    public const int Directions = 24;
-
     /// <summary>
-    ///     How many turrets <paramref name="terms" /> place at <paramref name="difficulty" />: its range scaled from its
-    ///     minimum at difficulty 1 to its maximum at 10, times the hold's seconds over <see cref="ReferenceHoldSeconds" />
-    ///     (a hold until cleared counts as the reference), rounded, at most <see cref="MaxTurrets" />.
+    ///     How many fixtures <paramref name="range" /> places for <paramref name="terms" /> at <paramref name="difficulty" />:
+    ///     the range scaled from its minimum at difficulty 1 to its maximum at 10, times the hold's seconds over
+    ///     <see cref="ReferenceHoldSeconds" /> (a hold until cleared counts as the reference), rounded, at most
+    ///     <paramref name="max" />; none without a range.
     /// </summary>
-    public static int Count(ProtectTerms terms, int difficulty)
+    public static int Count(IntRange? range, ProtectTerms terms, int difficulty, int max)
     {
-        if (terms.Turrets is not { } turrets)
+        if (range is not { } r)
             return 0;
-        var scaled = turrets.Min + (turrets.Max - turrets.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
+        var scaled = r.Min + (r.Max - r.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
         var held = (terms.Seconds ?? ReferenceHoldSeconds) / (double)ReferenceHoldSeconds;
-        return Math.Min(MaxTurrets, (int)Math.Round(scaled * held, MidpointRounding.AwayFromZero));
+        return Math.Min(max, (int)Math.Round(scaled * held, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>
-    ///     Up to <paramref name="count" /> turret spots around <paramref name="sites" />, spread round them starting
-    ///     <paramref name="turn" /> (0 to 1) of the circle from the right: each turret takes the spot nearest its direction
-    ///     on the innermost ring that is <paramref name="usable" />, <see cref="Spacing" /> from the sites and the other
-    ///     turrets and <paramref name="avoidRadius" /> from every place to <paramref name="avoid" />. Fewer when the rings
-    ///     run out of such spots.
+    ///     Up to <paramref name="count" /> fixture spots on <paramref name="rings" /> around <paramref name="sites" />, spread
+    ///     round them starting <paramref name="turn" /> (0 to 1) of the circle from the right: each fixture takes the spot
+    ///     nearest its direction on the innermost ring that is <paramref name="usable" />, the rings' spacing from the sites,
+    ///     the spots already <paramref name="taken" /> and the other fixtures, and <paramref name="avoidRadius" /> from every
+    ///     place to <paramref name="avoid" />. Fewer when the rings run out of such spots.
     /// </summary>
-    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> avoid, float avoidRadius,
-        Func<Vector2, bool> usable)
+    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, FixtureRings rings, IReadOnlyCollection<Vector2> taken,
+        IReadOnlyCollection<Vector2> avoid, float avoidRadius, Func<Vector2, bool> usable)
     {
         var spots = new List<Vector2>();
         if (sites.Count == 0 || count <= 0)
@@ -59,14 +53,15 @@ public static class SiteTurrets
         var reach = sites.Max(s => Vector2.Distance(s, centre));
 
         bool Fits(Vector2 spot) =>
-            sites.Concat(spots).All(s => Vector2.Distance(s, spot) >= Spacing) && avoid.All(a => Vector2.Distance(a, spot) >= avoidRadius) && usable(spot);
+            sites.Concat(taken).Concat(spots).All(s => Vector2.Distance(s, spot) >= rings.Spacing) &&
+            avoid.All(a => Vector2.Distance(a, spot) >= avoidRadius) && usable(spot);
 
-        for (var turret = 0; turret < count; turret++)
+        for (var fixture = 0; fixture < count; fixture++)
         {
-            var direction = (turn + (double)turret / count) * Directions;
-            var offsets = Enumerable.Range(0, Directions).Select(step => (step + 1) / 2 * (step % 2 == 0 ? 1 : -1));
-            var candidates = Enumerable.Range(1, Rings).SelectMany(ring => offsets.Select(offset =>
-                SiteDrop.OnRing(centre, reach + ring * Ring, (direction + offset) / Directions)));
+            var direction = (turn + (double)fixture / count) * rings.Directions;
+            var offsets = Enumerable.Range(0, rings.Directions).Select(step => (step + 1) / 2 * (step % 2 == 0 ? 1 : -1));
+            var candidates = Enumerable.Range(0, rings.Rings).SelectMany(ring => offsets.Select(offset =>
+                SiteDrop.OnRing(centre, reach + rings.First + ring * rings.Step, (direction + offset) / rings.Directions)));
             foreach (var spot in candidates)
             {
                 if (!Fits(spot))
@@ -78,6 +73,49 @@ public static class SiteTurrets
 
         return spots;
     }
+}
+
+/// <summary>The game's drop-pod turrets a protect objective places at its sites as mission fixtures.</summary>
+public static class SiteTurrets
+{
+    /// <summary>The most turrets a protect objective places.</summary>
+    public const int MaxTurrets = 8;
+
+    /// <summary>Three rings 12 units apart from 12 beyond the sites, 24 spots each; turrets 10 from the sites and each other.</summary>
+    public static readonly FixtureRings Layout = new(12f, 12f, 3, 24, 10f);
+
+    /// <summary>How many turrets <paramref name="terms" /> place at <paramref name="difficulty" /> (<see cref="SiteFixtures.Count" />).</summary>
+    public static int Count(ProtectTerms terms, int difficulty) => SiteFixtures.Count(terms.Turrets, terms, difficulty, MaxTurrets);
+
+    /// <summary>Up to <paramref name="count" /> turret spots on the <see cref="Layout" /> (<see cref="SiteFixtures.Spots" />).</summary>
+    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> avoid, float avoidRadius,
+        Func<Vector2, bool> usable) =>
+        SiteFixtures.Spots(sites, count, turn, Layout, [], avoid, avoidRadius, usable);
+}
+
+/// <summary>
+///     The normally hostile artillery pieces a protect objective places at its sites as mission fixtures on the player's
+///     side. They stand beyond the turrets, at least the <see cref="Layout" />'s first ring from every site, so attackers
+///     at the sites are past a piece's least firing distance.
+/// </summary>
+public static class SiteArtillery
+{
+    /// <summary>The most artillery pieces a protect objective places.</summary>
+    public const int MaxArtillery = 4;
+
+    /// <summary>Three rings 15 units apart from 40 beyond the sites, 24 spots each; pieces 20 from the sites, the turrets and each other.</summary>
+    public static readonly FixtureRings Layout = new(40f, 15f, 3, 24, 20f);
+
+    /// <summary>How many pieces <paramref name="terms" /> place at <paramref name="difficulty" /> (<see cref="SiteFixtures.Count" />).</summary>
+    public static int Count(ProtectTerms terms, int difficulty) => SiteFixtures.Count(terms.Artillery, terms, difficulty, MaxArtillery);
+
+    /// <summary>
+    ///     Up to <paramref name="count" /> spots for pieces on the <see cref="Layout" />, clear of the
+    ///     <paramref name="turrets" /> (<see cref="SiteFixtures.Spots" />).
+    /// </summary>
+    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> turrets,
+        IReadOnlyCollection<Vector2> avoid, float avoidRadius, Func<Vector2, bool> usable) =>
+        SiteFixtures.Spots(sites, count, turn, Layout, turrets, avoid, avoidRadius, usable);
 }
 
 /// <summary>

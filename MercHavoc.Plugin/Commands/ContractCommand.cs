@@ -24,7 +24,7 @@ internal static class ContractCommand
         "survive <seconds> [bonus] [label...] | reach <place> [radius] [bonus] [label...] | recover <place> [<deliverTo>] [radius] [bonus] | " +
         $"protect {ProtectUsage} | only";
 
-    private const string ProtectUsage = "<sites|structures:<objective>> [place=<place>] [lose=any|all|<n>] [until=<seconds>|cleared] [health=<n>] [turrets=<n>] [bonus] [label...]";
+    private const string ProtectUsage = "<sites|structures:<objective>> [place=<place>] [lose=any|all|<n>] [until=<seconds>|cleared] [health=<n>] [turrets=<n>] [artillery=<n>] [bonus] [label...]";
 
     private const string Places = "sectors|sector:<name>|waveArea|nearObjective:<id>|nearExtraction";
 
@@ -178,6 +178,11 @@ internal static class ContractCommand
                 case "turrets":
                     terms = int.TryParse(value, out var turrets) && turrets is >= 0 and <= SiteTurrets.MaxTurrets
                         ? terms with { Turrets = new IntRange(turrets, turrets) }
+                        : throw usage;
+                    break;
+                case "artillery":
+                    terms = int.TryParse(value, out var artillery) && artillery is >= 0 and <= SiteArtillery.MaxArtillery
+                        ? terms with { Artillery = new IntRange(artillery, artillery) }
                         : throw usage;
                     break;
                 default:

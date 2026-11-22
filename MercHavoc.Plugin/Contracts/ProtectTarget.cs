@@ -22,7 +22,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     objective and put on the player's side. In a contract that defends sites the sites are set up ahead of the player's
 ///     unit instead (<see cref="PlaceAhead" />), so the squad drops beside them (<see cref="SquadStart" />). Once the
 ///     player's unit is in the scene (or after the wait), the objective's turrets (<see cref="SiteTurrets" />) are dropped
-///     around the sites (<see cref="SiteTurretDrop" />). Enemies spot, target and hit them as the player's unit, since the game's
+///     around the sites (<see cref="SiteTurretDrop" />) and its artillery pieces (<see cref="SiteArtillery" />) placed beyond
+///     them (<see cref="SiteArtilleryPieces" />). Enemies spot, target and hit them as the player's unit, since the game's
 ///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
 ///     collider through the <c>HitHandler</c> above it. A site is lost once it is gone, inactive or its
 ///     <c>HealthHandler</c> is dead. The objective's objects, the target's <c>Target</c>, sit at the sites' centre for the
@@ -49,7 +50,7 @@ internal sealed class ProtectTarget : ContractTarget
     private readonly List<(GameObject Site, HealthHandler? Health)> _sites = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
-    private bool _turretsPlaced;
+    private bool _fixturesPlaced;
     private int _difficulty;
     private int _lost;
     private bool _areaSafe;
@@ -111,8 +112,8 @@ internal sealed class ProtectTarget : ContractTarget
             Place(player);
         }
 
-        if (!_turretsPlaced && (player != null || waited))
-            PlaceTurrets(player);
+        if (!_fixturesPlaced && (player != null || waited))
+            PlaceFixtures(player);
 
         var lost = _sites.Count(Lost);
         if (lost > _lost)
@@ -120,7 +121,7 @@ internal sealed class ProtectTarget : ContractTarget
             _lost = lost;
             MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': {lost} of {_sites.Count} site(s) lost at {Time.timeSinceLevelLoad:0}s; " +
                                      $"nearest enemy unit {NearestEnemy(Objects.transform.position):0} units from the sites' centre; " +
-                                     $"turrets {SiteTurretDrop.Status()}");
+                                     $"turrets {SiteTurretDrop.Status()}; artillery {SiteArtilleryPieces.Status()}");
             HudNotices.Show($"{Objective.Label}: site lost ({_sites.Count - lost} of {_sites.Count} left)");
         }
 
@@ -162,15 +163,19 @@ internal sealed class ProtectTarget : ContractTarget
         return targets.Where(t => t.Objective.Required).SelectMany(t => t._sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position)).ToList();
     }
 
-    // Drops the objective's turrets around its sites, clear of the squad's drop around the player's unit.
-    private void PlaceTurrets(Vector2? player)
+    // Drops the objective's turrets around its sites and places its artillery pieces beyond them, clear of the squad's
+    // drop around the player's unit.
+    private void PlaceFixtures(Vector2? player)
     {
-        _turretsPlaced = true;
-        var count = SiteTurrets.Count(_terms, _difficulty);
-        if (count == 0 || _sites.Count == 0)
+        _fixturesPlaced = true;
+        var turrets = SiteTurrets.Count(_terms, _difficulty);
+        var artillery = SiteArtillery.Count(_terms, _difficulty);
+        if (turrets + artillery == 0 || _sites.Count == 0)
             return;
         var sites = _sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position).ToList();
-        SiteTurretDrop.Drop(Objective.Id, sites, count, player, Seed);
+        var turretSpots = turrets > 0 ? SiteTurretDrop.Drop(Objective.Id, sites, turrets, player, Seed) : [];
+        if (artillery > 0)
+            SiteArtilleryPieces.Place(Objective.Id, sites, artillery, player, turretSpots, Seed);
     }
 
     private void Place(Vector2? player)
