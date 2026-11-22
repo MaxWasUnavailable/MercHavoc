@@ -248,20 +248,22 @@ internal sealed partial class ForceDirector
             lines.AddRange(_schedule.Waiting.Select(r => $"  reinforcement '{r.Spawn.Squad}' waits for {Describe(r.When)}"));
             if (player is { } unit)
                 lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>
-                    $"  #{c.Id} '{c.Spawn.Squad}' hunting: {Distance(c.Id, unit):0} from the player's unit"));
+                    $"  #{c.Id} '{c.Spawn.Squad}' hunting: {Distance(c, unit):0} from the player's unit"));
             var sites = ProtectTarget.StandingSites().ToList();
             lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault && _groups.ContainsKey(c.Id)).Select(c =>
                 sites.Count > 0
-                    ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: {sites.Min(s => Distance(c.Id, s)):0} from the nearest protect site"
+                    ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: {sites.Min(s => Distance(c, s)):0} from the nearest protect site"
                     : $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; hunting"));
             return lines;
         }
 
-        // The distance from the copy's nearest unit to the position. A unit moves as the object of its UnitPosition, below
-        // the object carrying its Unit and CoreComponent.
-        private float Distance(int copy, Vector2 position) =>
-            _groups[copy].Where(Alive).SelectMany(g => g.GetComponentsInChildren<Unit>()).Where(u => u._unitPosition != null)
-                .Select(u => Vector2.Distance(u._unitPosition.transform.position, position))
+        // The distance from the copy's nearest unit or vehicle to the position. A unit moves as the object of its
+        // UnitPosition, below the object carrying its Unit and CoreComponent.
+        private float Distance(ForceCopy copy, Vector2 position) =>
+            _groups[copy.Id].Where(Alive).SelectMany(g => g.GetComponentsInChildren<Unit>()).Where(u => u._unitPosition != null)
+                .Select(u => (Vector2)u._unitPosition.transform.position)
+                .Concat(Vehicles(copy).Select(v => v.Position))
+                .Select(p => Vector2.Distance(p, position))
                 .DefaultIfEmpty(float.NaN).Min();
 
         private static string Describe(ForceTrigger when) =>
