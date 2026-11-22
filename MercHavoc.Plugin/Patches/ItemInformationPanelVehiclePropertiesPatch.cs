@@ -4,7 +4,7 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Hides the reward multiplier from a chassis' item stats (the Unit Bay's and the market's chassis details) in merc mode.</summary>
+/// <summary>Hides the reward multiplier from a chassis' item stats (the Unit Bay's and the market's chassis details).</summary>
 [HarmonyPatch(typeof(ItemInformationPanel_VehicleProperties), nameof(ItemInformationPanel_VehicleProperties.BuildVehicleList))]
 [RequiresMember(typeof(ItemInformationPanel_VehicleProperties), nameof(ItemInformationPanel_VehicleProperties._specialRewardMultiplierProperty))]
 [RequiresMember(typeof(ItemInformationPanel_VehicleProperties), nameof(ItemInformationPanel_VehicleProperties._specialSubheader))]

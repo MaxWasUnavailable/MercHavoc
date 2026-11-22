@@ -20,8 +20,8 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     Drives a mission through the game's own flow: select and load, finish (end screen), exit (after-mission
-///     handlers), the player's unit or enemy units destroyed, and an enemy-side vehicle of a variant spawned. Merc mode only, since loading and exiting a mission
-///     write the active save. <c>start</c> loads the mission without a contract, past merc mode's contract-only rule
+///     handlers), the player's unit or enemy units destroyed, and an enemy-side vehicle of a variant spawned. Only with a loaded outfit, since loading and exiting a
+///     mission write the outfit's save. <c>start</c> loads the mission without a contract, past the contract-only rule
 ///     (<see cref="ContractOnlyMissions" />).
 /// </summary>
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
@@ -47,12 +47,12 @@ internal sealed class MissionCommand : ICommand
         "enemy units alive as force, objective target, left or from a map spawner, with remove taking the nearest ones (one " +
         "by default) off the map without their death, or spawns an enemy-side vehicle of a variant 60 units ahead of the " +
         "player's unit unless an offset is given, dealing the default damage factor of enemy-side vehicles, a faction's or one given as x<factor> " +
-        "(merc mode only).";
+        "(with a loaded outfit).";
 
     public string Execute(IReadOnlyList<string> args)
     {
-        if (!MercMode.State.IsActive)
-            throw new CommandException($"{Name} runs only in merc mode");
+        if (!OutfitSession.IsActive)
+            throw new CommandException($"{Name} needs a loaded outfit");
 
         switch (args.Count > 0 ? args[0].ToLowerInvariant() : "")
         {

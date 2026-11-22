@@ -15,7 +15,7 @@ internal sealed class GuiCommand : ICommand
     public string Usage => "list | click <label> [n]";
 
     public string Description =>
-        "Lists the merc-mode IMGUI buttons drawn last frame (label and its index among buttons with that label), " +
+        "Lists the MercHavoc IMGUI buttons drawn last frame (label and its index among buttons with that label), " +
         "or presses the nth one (default 0) with that label, or starting with it if none matches exactly. " +
         "The press happens on the next frame; ui covers the game's own buttons.";
 

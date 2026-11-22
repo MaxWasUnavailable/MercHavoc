@@ -12,12 +12,12 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     Merc mode's rule that missions run only as contracts. A mission loads only as the accepted contract's mission
+///     The rule that missions run only as contracts. A mission loads only as the accepted contract's mission
 ///     (<see cref="ContractRun.Active" />) or through <see cref="LoadUncontracted" />, a debug aid. The strategic map
 ///     lists contracts instead of missions (<see cref="UI.Native.Contracts.ContractBoardMap" />); a mission picked there
 ///     anyway points the player to the map's contracts, and a replay returns to base instead, since the contract settles
 ///     as its mission is left; the end screen's replay buttons are labelled
-///     <see cref="ReplayLabel" />. The rule holds while contracts are available.
+///     <see cref="ReplayLabel" />. The rule holds while an outfit is loaded and contracts are available.
 /// </summary>
 [Feature(ContractRun.FeatureName)]
 [RequiresMember(typeof(MissionSelector), nameof(MissionSelector.OnMissionSelected))]
@@ -26,12 +26,12 @@ namespace MercHavoc.Plugin.Contracts;
 internal static class ContractOnlyMissions
 {
     /// <summary>Why a mission without a contract doesn't launch.</summary>
-    public const string LaunchRefusal = "In merc mode missions run as contracts: accept one on the Strategic Map.";
+    public const string LaunchRefusal = "Missions run as contracts: accept one on the Strategic Map.";
 
     /// <summary>Why a replay returned to base.</summary>
     public const string ReplayRefusal = "A contract's mission can't be replayed: accept the next contract on the Strategic Map.";
 
-    /// <summary>The label of the end screen's replay buttons in merc mode.</summary>
+    /// <summary>The label of the end screen's replay buttons.</summary>
     public const string ReplayLabel = "To Base";
 
     private const string ReplayMethod = nameof(SceneLoadHandler.ReplayMissionScene);
@@ -39,8 +39,8 @@ internal static class ContractOnlyMissions
     private static ILogger _logger = null!;
     private static bool _uncontracted;
 
-    /// <summary>True while the rule holds: an outfit is being played in merc mode and contracts are available.</summary>
-    public static bool Applies => MercMode.State.IsActive && ActiveOutfit.Company != null && ContractRun.Available;
+    /// <summary>True while the rule holds: an outfit is being played and contracts are available.</summary>
+    public static bool Applies => ActiveOutfit.Company != null && ContractRun.Available;
 
     internal static void Initialize(ILogger logger)
     {
@@ -71,7 +71,7 @@ internal static class ContractOnlyMissions
     /// <summary>Leaves the mission through the game's exit flow, as the end screen's "Return to Base" does.</summary>
     public static void ReturnToBase()
     {
-        _logger.Info("Replay refused in merc mode; returning to base");
+        _logger.Info("Replay refused; returning to base");
         Notices.Show(ReplayRefusal);
         Time.timeScale = 1f;
         PlayerExitHandler.ExitMission();

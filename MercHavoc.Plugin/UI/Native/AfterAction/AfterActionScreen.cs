@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native.AfterAction;
 
 /// <summary>
-///     The after-action report: a modal window over the main game menu in merc mode, opened on every arrival there while
+///     The after-action report: a modal window over the main game menu, opened on every arrival there while
 ///     the outfit's debrief is open, so it follows each contract and comes back after a restart until it is resolved.
 ///     A dimmed layer under it takes every pointer press, and the tabs take no input meanwhile
 ///     (<see cref="MenuTabs.Blocked" />); Escape and Back do nothing, as the screen is in the block list of the menu's
@@ -77,7 +77,7 @@ internal sealed class AfterActionScreen : MonoBehaviour
     internal static string? Unavailable(Debrief debrief)
     {
         var reason = !Features.IsEnabled(typeof(AfterActionScreen)) ? $"feature '{FeatureName}' is disabled"
-            : !MenuTabs.IsInstalled ? "the merc-mode menu tabs are not installed"
+            : !MenuTabs.IsInstalled ? "the merc menu tabs are not installed"
             : _failure;
         if (reason != null && _warnedContract != debrief.ContractId)
         {
@@ -90,7 +90,7 @@ internal sealed class AfterActionScreen : MonoBehaviour
 
     // The debrief the report is for: the running outfit's open one.
     private static Debrief? OpenDebrief() =>
-        MercMode.State.IsActive && ActiveOutfit.Company is { HasEnded: false, Debrief: { Closed: false } debrief } ? debrief : null;
+        ActiveOutfit.Company is { HasEnded: false, Debrief: { Closed: false } debrief } ? debrief : null;
 
     // Opens the report over the freshly installed tabs while the debrief is open; a failure leaves the menu usable.
     private static void Open()

@@ -16,7 +16,7 @@ internal sealed class ProgressionCommand : ICommand
 
     public string Description =>
         "Shows unlocked items and missions, resources and reward rows. 'reward' gives the selected (or first) " +
-        "mission's reward; 'credit' runs the after-mission resource crediting (both merc mode only).";
+        "mission's reward; 'credit' runs the after-mission resource crediting (both with a loaded outfit).";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -33,8 +33,8 @@ internal sealed class ProgressionCommand : ICommand
 
     private static string GiveMissionReward()
     {
-        if (!MercMode.State.IsActive)
-            throw new CommandException("'reward' runs only in merc mode");
+        if (!OutfitSession.IsActive)
+            throw new CommandException("'reward' needs a loaded outfit");
 
         var missions = Find<MissionDataManager>()._missionData;
         var mission = missions.SelectedMission != null && missions.SelectedMission.Reward != null
@@ -49,9 +49,8 @@ internal sealed class ProgressionCommand : ICommand
 
     private static string CreditResources()
     {
-        // Outside merc mode the crediting step writes the vanilla save.
-        if (!MercMode.State.IsActive)
-            throw new CommandException("'credit' runs only in merc mode");
+        if (!OutfitSession.IsActive)
+            throw new CommandException("'credit' needs a loaded outfit");
 
         Find<PlayerInventoryDataManager>().HandleMissionReward();
         return "ran the after-mission resource crediting\n";

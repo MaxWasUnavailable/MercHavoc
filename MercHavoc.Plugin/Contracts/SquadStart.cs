@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
-using MercHavoc.Plugin.GameMode;
 using Pathfinding;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -35,7 +34,7 @@ internal static class SquadStart
 
     /// <summary>True when the running contract defends sites: it has a required protect objective.</summary>
     public static bool Applies =>
-        MercMode.State.IsActive && ContractRun.Contract is { } contract && Features.IsEnabled(typeof(ProtectTarget)) &&
+        ContractRun.Contract is { } contract && Features.IsEnabled(typeof(ProtectTarget)) &&
         contract.Objectives.Any(o => o.Required && o.Spec?.Protect != null);
 
     /// <summary>

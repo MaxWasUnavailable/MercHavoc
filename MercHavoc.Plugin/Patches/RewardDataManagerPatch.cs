@@ -9,7 +9,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
-///     Strips vanilla resources from mission rewards in merc mode. Reward rows keep their type and count (the mission
+///     Strips vanilla resources from mission rewards. Reward rows keep their type and count (the mission
 ///     end banner depends on the mission row), but carry no resources.
 /// </summary>
 [Feature(VanillaProgression.RewardsFeature)]
@@ -21,8 +21,7 @@ internal static class RewardDataManagerPatch
     [HarmonyPrefix]
     private static void AddRewardPrefix(ref RewardData rewardData)
     {
-        if (!MercMode.State.IsActive || rewardData == null || rewardData.ResourceRewards == null ||
-            rewardData.ResourceRewards.Count == 0)
+        if (rewardData == null || rewardData.ResourceRewards == null || rewardData.ResourceRewards.Count == 0)
             return;
 
         try

@@ -23,8 +23,8 @@ internal sealed class MenuOverlay : MonoBehaviour
     private string? _failure;
     private bool _blocking;
 
-    // The running outfit's company while in the main game menu in merc mode, else null.
-    private static Company? MenuCompany => SessionFlow.InHub && MercMode.State.IsActive ? ActiveOutfit.Company : null;
+    // The running outfit's company while in the main game menu, else null.
+    private static Company? MenuCompany => SessionFlow.InHub ? ActiveOutfit.Company : null;
 
     public static void Create(ILogger logger)
     {

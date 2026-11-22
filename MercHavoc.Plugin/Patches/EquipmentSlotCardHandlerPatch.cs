@@ -1,7 +1,6 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 using UI.VehicleBuilder;
 
@@ -16,9 +15,6 @@ internal static class EquipmentSlotCardHandlerPatch
     [HarmonyPostfix]
     private static void SetSlotInformationPostfix(EquipmentSlotCardHandler __instance)
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
-            return;
-
         try
         {
             BuilderLocks.Show(__instance);
@@ -34,9 +30,6 @@ internal static class EquipmentSlotCardHandlerPatch
     [HarmonyPrefix]
     private static bool SelectPrefix(EquipmentSlotCardHandler __instance)
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
-            return true;
-
         try
         {
             return !BuilderLocks.Locks(__instance);

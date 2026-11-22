@@ -1,7 +1,6 @@
 using System.Linq;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
 
 namespace MercHavoc.Plugin.Patches;
@@ -28,5 +27,5 @@ internal static class PlayerInputControllerDropPatch
     [HarmonyPrefix]
     private static bool CheckShootingGroupsPrefix() => Admits();
 
-    private static bool Admits() => !MercMode.State.IsActive || !SquadDrop.HoldsInput;
+    private static bool Admits() => !SquadDrop.HoldsInput;
 }

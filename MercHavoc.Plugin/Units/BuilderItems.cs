@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ManagerData;
-using MercHavoc.Plugin.GameMode;
 
 namespace MercHavoc.Plugin.Units;
 
@@ -14,7 +13,7 @@ internal static class BuilderItems
 {
     public static List<ItemData>? Narrow(ItemsData? itemsData)
     {
-        if (!MercMode.State.IsActive || itemsData == null || itemsData.UnlockedItems == null)
+        if (itemsData == null || itemsData.UnlockedItems == null)
             return null;
 
         try

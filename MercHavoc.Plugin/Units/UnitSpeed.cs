@@ -9,7 +9,6 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -62,9 +61,6 @@ internal static class UnitSpeed
 
     private static void OnPlayerSpawned(GameObject vehicle)
     {
-        if (!MercMode.State.IsActive)
-            return;
-
         try
         {
             var unit = UnitBay.ActiveUnit;

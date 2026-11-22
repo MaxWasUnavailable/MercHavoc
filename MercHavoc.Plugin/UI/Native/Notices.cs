@@ -16,7 +16,7 @@ internal static class Notices
 
     internal static void Initialize() => SceneManager.sceneLoaded += (scene, _) =>
     {
-        if (scene.name == SessionFlow.TitleScene || !MercMode.State.IsActive)
+        if (scene.name == SessionFlow.TitleScene)
             _pending = null;
     };
 

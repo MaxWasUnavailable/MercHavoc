@@ -47,7 +47,7 @@ internal static class GameContent
     };
 
     /// <summary>
-    ///     The test for the game's support items, which merc mode keeps out of the market, salvage and the vehicle
+    ///     The test for the game's support items, which MercHavoc keeps out of the market, salvage and the vehicle
     ///     builder: equipment of a type no chassis's weapon mount takes.
     /// </summary>
     public static Func<ItemData, bool> IsSupport()

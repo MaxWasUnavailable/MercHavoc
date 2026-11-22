@@ -9,7 +9,7 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.UI;
 
-/// <summary>How merc mode writes dates, amounts, timeline events, contract endings and unit states for the player.</summary>
+/// <summary>How MercHavoc writes dates, amounts, timeline events, contract endings and unit states for the player.</summary>
 internal static class MercText
 {
     /// <summary>"Day 37 (month 2)".</summary>

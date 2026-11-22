@@ -8,9 +8,9 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
-///     Lifts the vanilla unlock gating in merc mode: every item is listed in the vehicle builder and every mission is
-///     selectable. Hooks the events the game raises after each unlock check, so the lists stay complete whenever the
-///     game rebuilds them.
+///     Lifts the vanilla unlock gating: every item is listed in the vehicle builder and every mission is selectable.
+///     Hooks the events the game raises after each unlock check, so the lists stay complete whenever the game rebuilds
+///     them.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(ItemDataManager), nameof(ItemDataManager.OnItemsChanged))]
@@ -28,7 +28,7 @@ internal static class VanillaUnlocks
         _logger = logger;
         if (!Features.IsEnabled(typeof(VanillaUnlocks)))
         {
-            logger.Warn($"Feature '{FeatureName}' is disabled; merc mode keeps the vanilla unlock gating");
+            logger.Warn($"Feature '{FeatureName}' is disabled; the vanilla unlock gating stays");
             return;
         }
 
@@ -39,9 +39,6 @@ internal static class VanillaUnlocks
 
     private static void UnlockAllItems()
     {
-        if (!MercMode.State.IsActive)
-            return;
-
         try
         {
             var manager = Object.FindAnyObjectByType<ItemDataManager>();
@@ -62,9 +59,6 @@ internal static class VanillaUnlocks
 
     private static void UnlockAllMissions()
     {
-        if (!MercMode.State.IsActive)
-            return;
-
         try
         {
             var manager = Object.FindAnyObjectByType<MissionDataManager>();
@@ -75,8 +69,7 @@ internal static class VanillaUnlocks
                 return;
             }
 
-            // Overwrites Completed and Special too. The vanilla states come back on the game's next unlock check
-            // (UnlockDataManager.OnUnlockUpdate), which runs when the managers load outside merc mode.
+            // Overwrites Completed and Special too: contracts, not the vanilla campaign, decide what is played.
             var missions = missionsData.Missions.Where(mission => mission != null).Distinct().ToList();
             foreach (var mission in missions)
                 mission.MissionStatus = MissionData.Status.Available;

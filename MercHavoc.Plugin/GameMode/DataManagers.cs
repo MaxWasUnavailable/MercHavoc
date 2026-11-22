@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.GameMode;
 ///     <c>DontDestroyOnLoad</c> root, and they read their documents from the save root once, in Awake and Start.
 ///     Tearing them down and running the loader again is how the game reloads them from another save root.
 /// </summary>
-[Feature(MercMode.FeatureName)]
+[Feature(OutfitSession.FeatureName)]
 [RequiresMember(typeof(UnlockDataManager), nameof(UnlockDataManager.SerializeUnlocks))]
 [RequiresMember(typeof(PlayerInventoryDataManager), nameof(PlayerInventoryDataManager.SerializeInventory))]
 [RequiresMember(typeof(ItemDataManager), nameof(ItemDataManager.SerializeFavorites))]

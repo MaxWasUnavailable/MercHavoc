@@ -8,7 +8,6 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -21,8 +20,7 @@ namespace MercHavoc.Plugin.Squads;
 ///     always does; each is hidden there (<see cref="PodCargo" />) while one of the game's support pod strikes comes
 ///     down on its spot (<see cref="PodDrop" />), and is out once its pod has opened, in the order and at the times of
 ///     the <see cref="DropPlan" />. Until then the player's move and fire input is held
-///     (<see cref="PlayerInputControllerDropPatch" />) and a squadmate's driver is off. In merc mode only, while a
-///     contract runs.
+///     (<see cref="PlayerInputControllerDropPatch" />) and a squadmate's driver is off. Only while a contract runs.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
@@ -57,7 +55,7 @@ internal static class SquadDrop
         DebugState.Register("drop", () => $"input held {HoldsInput}; drops [{string.Join("; ", Drops)}]");
     }
 
-    private static bool DropsNow => MercMode.State.IsActive && ContractRun.Active;
+    private static bool DropsNow => ContractRun.Active;
 
     private static void OnPlayerSpawned(GameObject vehicle)
     {

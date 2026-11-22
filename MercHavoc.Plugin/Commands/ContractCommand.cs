@@ -32,8 +32,8 @@ internal static class ContractCommand
 
     public static string Execute(IReadOnlyList<string> args)
     {
-        if (!MercMode.State.IsActive)
-            throw new CommandException("Contracts exist only in merc mode");
+        if (!OutfitSession.IsActive)
+            throw new CommandException("Contracts need a loaded outfit");
 
         switch (args.Count > 0 ? args[0].ToLowerInvariant() : "list")
         {

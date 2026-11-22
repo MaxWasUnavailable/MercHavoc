@@ -1,7 +1,6 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
@@ -16,7 +15,7 @@ internal static class VehicleBuilderPreviewPatch
     [HarmonyPostfix]
     private static void Postfix(VehicleBuilderPreview __instance)
     {
-        if (!MercMode.State.IsActive || _failed)
+        if (_failed)
             return;
 
         try

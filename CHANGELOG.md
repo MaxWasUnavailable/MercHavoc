@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `merc contract places` lists the mission scene's player spawn and exit points, the extraction, the sectors' spawn and defend points and the wave areas' spawn points, each with its distance to the protect sites and the player's unit; `merc contract objective <n> protect` takes `turrets=<n>`; `dump-state` shows `protect-turrets`.
 
 ### Changed
+- `dump-state` shows `outfit-session` (the loaded slot, or `none`) in place of `merc-mode`, and the startup self-check lists the save root redirect and the session flow under the feature "Outfit sessions".
 - Squadmates on Follow keep a rough formation around the leader instead of bunching up behind it: each holds its own slot on an arc behind the leader's heading, spread one follow distance apart, and keeps it for the mission. Where walls leave no room at a slot, the squadmate keeps station in a column behind the leader. While the leader stands still and no opponent is near, squadmates roam between reachable points near their slots, apart from each other; they close up to their slots when the leader moves off, and engage and hold as before. Tanks and wheeled vehicles roam to points ahead of them. `AiTuning.RoamRadius` (8) sets how far a vehicle roams; the `ally` status line shows each vehicle's slot, roam offset and goal. Enemy-side vehicles follow their goals as before.
 
 ### Fixed

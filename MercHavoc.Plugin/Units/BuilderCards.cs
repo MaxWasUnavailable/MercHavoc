@@ -1,6 +1,5 @@
 using System;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,10 +18,10 @@ internal static class BuilderCards
     private const string LabelName = "MercHavoc.StockCount";
     private const float LabelRightEdge = 0.8f;
 
-    /// <summary>Labels the cards <paramref name="list" /> holds; does nothing outside merc mode.</summary>
+    /// <summary>Labels the cards <paramref name="list" /> holds; does nothing without an outfit.</summary>
     public static void Label(EquipmentItemListBuilder list)
     {
-        if (!MercMode.State.IsActive || list == null || list.ContentList == null)
+        if (list == null || list.ContentList == null)
             return;
 
         try
@@ -46,11 +45,11 @@ internal static class BuilderCards
 
     /// <summary>
     ///     Hides each category header of <paramref name="list" /> that no item card follows before the next header or the
-    ///     end; does nothing outside merc mode. The list's previous rows, destroyed at the end of the frame, come first.
+    ///     end. The list's previous rows, destroyed at the end of the frame, come first.
     /// </summary>
     public static void HideEmptyHeaders(EquipmentItemListBuilder list)
     {
-        if (!MercMode.State.IsActive || list == null || list.ContentList == null)
+        if (list == null || list.ContentList == null)
             return;
 
         try

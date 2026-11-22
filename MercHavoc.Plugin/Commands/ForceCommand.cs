@@ -32,12 +32,12 @@ internal sealed class ForceCommand : ICommand
         "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, fields copies " +
         "of a squad through the force director, destroys the force's units (all, or a number) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
-        "reinforcement to it (merc mode only).";
+        "reinforcement to it (with a loaded outfit).";
 
     public string Execute(IReadOnlyList<string> args)
     {
-        if (!MercMode.State.IsActive)
-            throw new CommandException($"{Name} runs only in merc mode");
+        if (!OutfitSession.IsActive)
+            throw new CommandException($"{Name} needs a loaded outfit");
 
         try
         {

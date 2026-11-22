@@ -129,7 +129,7 @@ internal sealed class TabRoot : MonoBehaviour
         _notice.gameObject.SetActive(_refusal != null);
 
         var company = ActiveOutfit.Company;
-        if (!MercMode.State.IsActive || company == null)
+        if (company == null)
             return;
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(_frame);

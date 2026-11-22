@@ -5,7 +5,7 @@ using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Core.Text;
 
-/// <summary>How merc mode writes amounts and dates for the player, the same on every screen.</summary>
+/// <summary>How MercHavoc writes amounts and dates for the player, the same on every screen.</summary>
 public static class Formats
 {
     /// <summary>"21,450".</summary>

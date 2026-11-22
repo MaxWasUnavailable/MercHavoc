@@ -3,7 +3,6 @@ using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.GameMode;
 using Units.ComponentSystem;
 
 namespace MercHavoc.Plugin.Patches;
@@ -24,7 +23,7 @@ internal static class CoreComponentPatch
     [HarmonyPostfix]
     private static void CoreDeathPostfix(CoreComponent __instance)
     {
-        if (!MercMode.State.IsActive || !ContractRun.Active)
+        if (!ContractRun.Active)
             return;
 
         try

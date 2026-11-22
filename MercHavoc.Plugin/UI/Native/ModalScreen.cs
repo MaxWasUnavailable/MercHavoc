@@ -49,7 +49,7 @@ internal abstract class ModalScreen : MonoBehaviour
     /// <exception cref="InvalidOperationException">The tabs aren't installed, or the screen couldn't be built; nothing is left open.</exception>
     protected static T Open<T>(string name, Vector2 min, Vector2 max, ILogger logger, Action<T> setUp) where T : ModalScreen
     {
-        var canvas = MenuTabs.Canvas ?? throw new InvalidOperationException("The merc-mode menu tabs are not installed.");
+        var canvas = MenuTabs.Canvas ?? throw new InvalidOperationException("The merc menu tabs are not installed.");
         var host = new GameObject(name, typeof(RectTransform));
         try
         {

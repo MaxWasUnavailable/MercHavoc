@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The look shared by the merc-mode IMGUI menus: opaque dark panels and 20-pixel text in the game's pixel font, laid out
+///     The look shared by the mod's IMGUI menus: opaque dark panels and 20-pixel text in the game's pixel font, laid out
 ///     on a reference screen 1080 pixels high and scaled to the real one. Styles can only be built inside <c>OnGUI</c>, so
 ///     <see cref="Begin" /> builds them on first use.
 /// </summary>

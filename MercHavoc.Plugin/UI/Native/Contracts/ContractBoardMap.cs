@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     The Strategic Map as the contract board in merc mode, while missions run only as contracts
+///     The Strategic Map as the contract board, while missions run only as contracts
 ///     (<see cref="ContractOnlyMissions.Applies" />): each region note (<see cref="LocationNote" />) shows how many
 ///     contracts are played on its missions and is dimmed and unclickable without any, and each map with contracts gets
 ///     a pin with their count (<see cref="ContractMapView" />). A region's popup lists its contracts
@@ -40,7 +40,7 @@ internal static class ContractBoardMap
         DebugState.Register("contract-map", Describe);
         if (!Features.IsEnabled(typeof(ContractBoardMap)))
         {
-            logger.Warn($"Feature '{FeatureName}' is unavailable; merc mode's strategic map lists the game's missions, which don't launch");
+            logger.Warn($"Feature '{FeatureName}' is unavailable; the strategic map lists the game's missions, which don't launch");
             return;
         }
 

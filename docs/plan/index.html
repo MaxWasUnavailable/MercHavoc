@@ -114,7 +114,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
   <h2>Roadmap</h2>
   <div class="phases">
     <div class="phase"><span class="tag">P0 · Foundation</span><h3>Boot &amp; harness</h3>
-      <ul><li>BepInEx smoke test on Unity 6</li><li>Common and DevTools plugins</li><li>Debug channel, dumps, screenshots</li><li>Startup self-check</li><li>Save root redirect, merc-mode entry, vanilla progression off</li></ul>
+      <ul><li>BepInEx smoke test on Unity 6</li><li>Common and DevTools plugins</li><li>Debug channel, dumps, screenshots</li><li>Startup self-check</li><li>Save root redirect, outfit sessions, vanilla progression off</li></ul>
       <div class="exit">Exit: the game can be driven unattended; Save1 untouched.</div></div>
     <div class="phase"><span class="tag">P1 · MVP</span><h3>Company, damage, contracts</h3>
       <ul><li>Company, slots, calendar, upkeep</li><li>Unit instances, stock, timed refits</li><li>Per-section damage</li><li>Contracts with objectives and failure conditions</li><li>Repair, permadeath, salvage, chassis assembly</li><li>One market; IMGUI hub</li></ul>
@@ -142,7 +142,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
     <thead><tr><th>Area</th><th>Size</th><th>Key finding</th><th>Phase</th></tr></thead>
     <tbody>
       <tr><td><a href="00-foundation.md">00 Foundation</a></td><td><span class="pill S">S–M</span></td><td>Core/Plugin/Tests split, publicized game references, per-class patching.</td><td>P0</td></tr>
-      <tr><td><a href="01-merc-mode-company-saves.md">01 Merc mode &amp; saves</a></td><td><span class="pill M">M</span></td><td>Redirect <code>DocumentSerializer.GetPath</code> per slot; neutralise unlocks, research and resources.</td><td>P0–P1</td></tr>
+      <tr><td><a href="01-merc-mode-company-saves.md">01 Outfit sessions &amp; saves</a></td><td><span class="pill M">M</span></td><td>Redirect <code>DocumentSerializer.GetPath</code> per slot; neutralise unlocks, research and resources.</td><td>P0–P1</td></tr>
       <tr><td><a href="02-ownership-and-inventory.md">02 Ownership</a></td><td><span class="pill M">M–L</span></td><td>Builder reads <code>ItemsData.UnlockedItems</code>; one global <code>PlayerLoadoutData</code>, so instances swap their loadout in and out.</td><td>P1</td></tr>
       <tr><td><a href="03-component-damage.md">03 Component damage</a></td><td><span class="pill L">L</span></td><td>Feasible: arm hitboxes with the game's <code>UnitComponent</code>, pooled HP kept for death; turrets inside the hull outline need hit sharing.</td><td>P1</td></tr>
       <tr><td><a href="04-repair-loss-salvage-assembly.md">04 Repair &amp; loss</a></td><td><span class="pill M">M</span></td><td>Permadeath with recovery roll; N pieces build a stripped chassis.</td><td>P1</td></tr>

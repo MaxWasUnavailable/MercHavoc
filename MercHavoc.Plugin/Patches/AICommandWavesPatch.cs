@@ -3,7 +3,6 @@ using AI.Commanding;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.GameMode;
 
 namespace MercHavoc.Plugin.Patches;
 
@@ -25,7 +24,7 @@ internal static class AICommandWavesPatch
     {
         try
         {
-            if (!MercMode.State.IsActive || !ForceDirector.ReplacesMapSpawning)
+            if (!ForceDirector.ReplacesMapSpawning)
                 return;
             if (!canSpawnWaves)
             {

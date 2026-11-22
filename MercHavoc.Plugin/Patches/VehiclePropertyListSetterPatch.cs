@@ -4,7 +4,7 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Hides the reward multiplier from the vehicle builder's stats in merc mode.</summary>
+/// <summary>Hides the reward multiplier from the vehicle builder's stats.</summary>
 [HarmonyPatch(typeof(VehiclePropertyListSetter), nameof(VehiclePropertyListSetter.SetProperties))]
 [RequiresMember(typeof(VehiclePropertyListSetter), nameof(VehiclePropertyListSetter._specialRewardMultiplierProperty))]
 [RequiresMember(typeof(VehiclePropertyListSetter), nameof(VehiclePropertyListSetter._specialSubheader))]

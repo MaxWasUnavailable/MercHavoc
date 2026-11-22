@@ -1,7 +1,6 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
@@ -20,9 +19,6 @@ internal static class PlayerHealthHandlerPatch
     [HarmonyPostfix]
     private static void SetupHealthHandlerPostfix(PlayerHealthHandler __instance)
     {
-        if (!MercMode.State.IsActive)
-            return;
-
         try
         {
             UnitHull.OnPlayerHealthSetUp(__instance._healthHandler, __instance._playerLoadoutData);

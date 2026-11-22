@@ -30,7 +30,7 @@ docs/                        decisions, plan, spec
 1. **BepInEx.** Version 5.4.23.6 (x64) loads the plugins on Unity 6000.0.59.
 2. **Debug command channel.** DevTools polls `BepInEx/config/MercHavoc/commands.txt` and runs commands from the registry in Common: `help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and the content dumps `dump-items`, `dump-vehicles` (prefab hierarchies: colliders, `HitHandler`s, weapon mounts), `dump-enemies` and `dump-prefabs <component type>` (every loaded prefab or scene object carrying the component, with all serialized fields of its game components, persistent UnityEvent listeners and effect subtrees). Each feature registers its own commands (`merc`, `merc-mission`, `sections`, `damage`, `ally`, ...). `DebugButtons` events are reused where they help.
 3. **Startup self-check.** `Patcher` checks each feature's patch targets and `[RequiresMember]` declarations before patching, logs one report with the game build, and skips the patch classes of a feature with a missing member.
-4. **Save isolation and the merc-mode boot path** (see [01](01-merc-mode-company-saves.md)).
+4. **Save isolation and the outfit session's boot path** (see [01](01-merc-mode-company-saves.md)).
 
 ## In-game verification
 Build → deploy → launch the exe → tail `BepInEx\LogOutput.log` + `Player.log` → drive the game through the debug channel → screenshot → inspect. Domain logic is verified with unit tests (TDD). Feel and balance are the maintainer's job (playtesting).

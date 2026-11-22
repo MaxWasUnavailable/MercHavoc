@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 
 /// <summary>
-///     The game's mission end screen (<see cref="RewardPanelHandler" />) as the contract's debrief in merc mode. When the
+///     The game's mission end screen (<see cref="RewardPanelHandler" />) as the contract's debrief. When the
 ///     screen shows for a contract's mission, the run is concluded (<see cref="ContractRun.Conclude" />) and what it
 ///     settles with is shown in place of the vanilla Rewards list (<see cref="MissionDebrief" />): the pay and standing
 ///     the book would settle (<see cref="ContractBook.Preview" />) and the units' fates the debrief would resolve
@@ -48,8 +48,8 @@ internal static class MissionEndScreen
     private static ILogger _logger = null!;
     private static string _status = "not shown";
 
-    /// <summary>True while a contract's mission end screen is the debrief: in merc mode, while a contract's mission runs.</summary>
-    public static bool Applies => MercMode.State.IsActive && ContractRun.Active && Features.IsEnabled(typeof(MissionEndScreen));
+    /// <summary>True while a contract's mission end screen is the debrief: while a contract's mission runs.</summary>
+    public static bool Applies => ContractRun.Active && Features.IsEnabled(typeof(MissionEndScreen));
 
     internal static void Initialize(ILogger logger)
     {
@@ -146,7 +146,7 @@ internal static class MissionEndScreen
                 line.gameObject.SetActive(false);
     }
 
-    // The replay buttons return to base in merc mode (see ContractOnlyMissions), beside the screen's own Return to Base.
+    // The replay buttons return to base (see ContractOnlyMissions), beside the screen's own Return to Base.
     private static void HideReplayButtons(RewardPanelHandler panel)
     {
         var buttons = panel.GetComponentsInChildren<Button>(true);

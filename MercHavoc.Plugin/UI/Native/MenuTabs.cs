@@ -14,11 +14,11 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
-///     The main game menu's tabs in merc mode: the Strategic Map, Tech Tree and Engineering tabs relabelled as the
+///     The main game menu's merc tabs: the Strategic Map, Tech Tree and Engineering tabs relabelled as the
 ///     contract board, the hub and the unit bay, the latter two with a mod root (<see cref="TabRoot" />) that their
 ///     <see cref="ITabPage" /> fills. <see cref="VanillaProgressionUi" /> hides those two tabs' toggles and vanilla
 ///     content first; they are shown again only once everything is installed. Installed each time the main game menu
-///     loads in merc mode; when a template (<see cref="NativeTemplates" />) or a tab is missing, or installing throws,
+///     loads with an outfit; when a template (<see cref="NativeTemplates" />) or a tab is missing, or installing throws,
 ///     it is logged and the two tabs stay hidden for that visit.
 /// </summary>
 [Feature(FeatureName)]
@@ -48,7 +48,7 @@ internal static class MenuTabs
     /// </summary>
     public static event Action? Installed;
 
-    /// <summary>True while the main game menu shows the merc-mode tabs.</summary>
+    /// <summary>True while the main game menu shows the merc tabs.</summary>
     public static bool IsInstalled => _toggles != null && Roots.Count == RootedTabs.Length && Roots.Values.All(r => r != null);
 
     /// <summary>
@@ -106,14 +106,14 @@ internal static class MenuTabs
         if (!Features.IsEnabled(typeof(MenuTabs)) || !Features.IsEnabled(typeof(VanillaProgressionUi)))
         {
             _status = "disabled";
-            logger.Warn($"Feature '{FeatureName}' is unavailable; merc mode hides the Tech Tree and Engineering tabs");
+            logger.Warn($"Feature '{FeatureName}' is unavailable; the Tech Tree and Engineering tabs stay hidden");
             return;
         }
 
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    /// <summary>The merc-mode title of <paramref name="tab" />.</summary>
+    /// <summary>The merc title of <paramref name="tab" />.</summary>
     public static string Title(MenuTab tab) => Labels[tab].Title;
 
     /// <summary>
@@ -124,7 +124,7 @@ internal static class MenuTabs
     public static void Select(MenuTab tab, string? subPage = null)
     {
         if (!IsInstalled)
-            throw new InvalidOperationException($"The merc-mode menu tabs are not installed ({_status}).");
+            throw new InvalidOperationException($"The merc menu tabs are not installed ({_status}).");
 
         if (subPage != null)
         {
@@ -172,7 +172,7 @@ internal static class MenuTabs
         Roots.Clear();
         _status = "not installed";
         _blocked = false;
-        if (scene.name != SessionFlow.HubScene || !MercMode.State.IsActive)
+        if (scene.name != SessionFlow.HubScene || !OutfitSession.IsActive)
             return;
 
         try
@@ -182,7 +182,7 @@ internal static class MenuTabs
         catch (Exception e)
         {
             _status = "failed";
-            _logger.Error("Failed to install the merc-mode menu tabs", e);
+            _logger.Error("Failed to install the merc menu tabs", e);
             _toggles = null;
             Roots.Clear();
             NativeTemplates.Clear();
@@ -199,7 +199,7 @@ internal static class MenuTabs
         if (missing.Count > 0)
         {
             _status = $"disabled for this visit, missing {string.Join(", ", missing)}";
-            _logger.Warn($"The merc-mode menu tabs are disabled for this visit to the main game menu; missing {string.Join(", ", missing)}");
+            _logger.Warn($"The merc menu tabs are disabled for this visit to the main game menu; missing {string.Join(", ", missing)}");
             return;
         }
 
@@ -228,7 +228,7 @@ internal static class MenuTabs
 
         _toggles = toggles;
         _status = "installed";
-        _logger.Info("Installed the merc-mode menu tabs");
+        _logger.Info("Installed the merc menu tabs");
         RaiseInstalled();
     }
 

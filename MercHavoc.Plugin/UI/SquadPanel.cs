@@ -23,11 +23,11 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The squad strip of the mission HUD in merc mode, docked to the bottom left without a panel
+///     The squad strip of the mission HUD, docked to the bottom left without a panel
 ///     (<see cref="SquadStripLayout" />): the player's unit with its live chassis picture and the readout of its hull
-///     and sections (<see cref="SectionHud" />, which leaves the Damage plugin's own corner panel out while merc mode is
-///     active), then, while squadmates are deployed, the game isn't paused and the mission hasn't ended for the player
-///     (the squadmates stand down then), the "Squad" header with the "All" toggle, a card per squadmate with its
+///     and sections (<see cref="SectionHud" />, hosted here in place of the Damage plugin's own corner panel), then,
+///     while squadmates are deployed, the game isn't paused and the mission hasn't ended for the player (the
+///     squadmates stand down then), the "Squad" header with the "All" toggle, a card per squadmate with its
 ///     picture, order and condition, or that it was destroyed, and the follow / engage / hold buttons. Pressing a
 ///     squadmate's card addresses orders to it alone, pressing it again or "All" to all of them. The squad keys
 ///     (<see cref="SquadKeys" />, rebound in the game's key rebinding page) give the same orders, and the buttons show
@@ -63,15 +63,15 @@ internal sealed class SquadPanel : MonoBehaviour
         DontDestroyOnLoad(host);
         var panel = host.AddComponent<SquadPanel>();
         DebugState.Register("squad-panel-shoot-frames-skipped", () => _shootFramesSkipped);
-        SectionHud.HostedWhile = () => MercMode.State.IsActive;
+        SectionHud.HostedWhile = () => true;
         panel._logger = logger;
         panel._guard = new GuiGuard(logger, "the squad strip", panel.Draw);
         panel._shown = config.Bind("Squad", "OrderPanel", true,
             "Show the squadmates and their order buttons in the mission HUD's squad strip. The order keys work either way.");
     }
 
-    // Squadmates take orders while deployed in merc mode, the game runs (a paused game is in a menu) and they haven't stood down.
-    private static bool Active => MercMode.State.IsActive && Time.timeScale > 0f && SquadDeployment.Deployed.Any(d => !d.Ally.IsStoodDown);
+    // Squadmates take orders while deployed, the game runs (a paused game is in a menu) and they haven't stood down.
+    private static bool Active => Time.timeScale > 0f && SquadDeployment.Deployed.Any(d => !d.Ally.IsStoodDown);
 
     /// <summary>
     ///     True while the mouse pointer is over the squad part of the strip, or the left button was pressed there and is
@@ -122,7 +122,7 @@ internal sealed class SquadPanel : MonoBehaviour
 
     private void Draw()
     {
-        var player = MercMode.State.IsActive && SectionHud.Shown ? PlayerView.Current() : null;
+        var player = SectionHud.Shown ? PlayerView.Current() : null;
         var squad = _shown.Value && Active && Features.IsEnabled(typeof(SquadPanel)) ? SquadDeployment.Deployed.ToList() : [];
         if (player == null && squad.Count == 0)
         {

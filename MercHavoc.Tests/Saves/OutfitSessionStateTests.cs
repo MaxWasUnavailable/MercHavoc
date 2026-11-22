@@ -5,16 +5,16 @@ using MercHavoc.Core.Saves;
 
 namespace MercHavoc.Tests.Saves;
 
-public class MercModeStateTests
+public class OutfitSessionStateTests
 {
     private const string PersistentDataPath = "data";
 
     [Test]
-    public void Enter_ActivatesTheSlotRootUnderTheModSaveFolder()
+    public void Start_UsesTheSlotRootUnderTheModSaveFolder()
     {
-        var state = new MercModeState();
+        var state = new OutfitSessionState();
 
-        state.Enter(Slot("slot-1"), PersistentDataPath);
+        state.Start(Slot("slot-1"), PersistentDataPath);
 
         state.IsActive.Should().BeTrue();
         state.Slot!.Value.Should().Be("slot-1");
@@ -22,12 +22,12 @@ public class MercModeStateTests
     }
 
     [Test]
-    public void Exit_RestoresTheInactiveState()
+    public void End_LeavesNoSlotOrSaveRoot()
     {
-        var state = new MercModeState();
-        state.Enter(Slot("slot-1"), PersistentDataPath);
+        var state = new OutfitSessionState();
+        state.Start(Slot("slot-1"), PersistentDataPath);
 
-        state.Exit();
+        state.End();
 
         state.IsActive.Should().BeFalse();
         state.Slot.Should().BeNull();
@@ -35,18 +35,18 @@ public class MercModeStateTests
     }
 
     [Test]
-    public void RequireSaveRoot_IsTheActiveSlotsRoot()
+    public void RequireSaveRoot_IsTheLoadedSlotsRoot()
     {
-        var state = new MercModeState();
-        state.Enter(Slot("slot-1"), PersistentDataPath);
+        var state = new OutfitSessionState();
+        state.Start(Slot("slot-1"), PersistentDataPath);
 
         state.RequireSaveRoot().Should().Be(state.SaveRoot);
     }
 
     [Test]
-    public void RequireSaveRoot_WithoutAnActiveSlot_Refuses()
+    public void RequireSaveRoot_WithoutASession_Refuses()
     {
-        var require = () => new MercModeState().RequireSaveRoot();
+        var require = () => new OutfitSessionState().RequireSaveRoot();
 
         require.Should().Throw<InvalidOperationException>();
     }

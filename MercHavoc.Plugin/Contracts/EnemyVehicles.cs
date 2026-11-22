@@ -13,7 +13,6 @@ using MercHavoc.Core.Factions;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 using MercHavoc.Damage;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UI.TacRadar;
@@ -39,7 +38,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     </list>
 ///     At its death (<see cref="AiVehicles.Destroyed" />, raised from its health's <see cref="HealthHandler.OnDeath" />) the
 ///     radar marker and the lights that were on go off, the kill feed shows "[name] Destroyed" as for a core
-///     (<see cref="HudCombatLogHandler.HandleCoreDestroyed" />), and in merc mode the running contract counts the kill
+///     (<see cref="HudCombatLogHandler.HandleCoreDestroyed" />), and the running contract counts the kill
 ///     (<see cref="ContractRun.RecordKill" />) with its wreck (<see cref="Wreck" />), which its salvage is rolled from, and
 ///     the game gets the elimination score
 ///     (<see cref="EliminationScoringHandler.Score()" />), which elimination objectives and the AI command's threat level add
@@ -202,9 +201,6 @@ internal static class EnemyVehicles
             foreach (var feed in Object.FindObjectsByType<HudCombatLogHandler>(FindObjectsSortMode.None).Where(f => f.isActiveAndEnabled))
                 feed.HandleCoreDestroyed(name);
         });
-        if (!MercMode.State.IsActive)
-            return;
-
         Step(vehicle, "count the kill", () => ContractRun.RecordKill(new VehicleKill(name, Wreck(vehicle))));
         Step(vehicle, "score the elimination", () =>
         {

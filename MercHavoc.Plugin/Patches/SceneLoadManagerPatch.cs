@@ -2,15 +2,14 @@ using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
-///     Keeps a mission from launching in merc mode without a contract (<see cref="ContractOnlyMissions.Refusal" />) or
-///     while the outfit's active unit can't deploy (<see cref="UnitBay.DeployRefusal" />).
+///     Keeps a mission from launching without a contract (<see cref="ContractOnlyMissions.Refusal" />) or while the
+///     outfit's active unit can't deploy (<see cref="UnitBay.DeployRefusal" />).
 /// </summary>
 [HarmonyPatch(typeof(SceneLoadManager), nameof(SceneLoadManager.LoadMissionScene))]
 [Feature(UnitBay.FeatureName)]
@@ -20,9 +19,6 @@ internal static class SceneLoadManagerPatch
     [HarmonyPrefix]
     private static bool LoadMissionScenePrefix()
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
-            return true;
-
         try
         {
             var refusal = ContractOnlyMissions.Refusal() ?? UnitBay.DeployRefusal();

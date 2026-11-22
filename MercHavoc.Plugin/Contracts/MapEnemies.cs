@@ -5,7 +5,6 @@ using AI.Commanding;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
-using MercHavoc.Plugin.GameMode;
 using Units.ComponentSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -131,7 +130,7 @@ internal static class MapEnemies
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (mode != LoadSceneMode.Single || !MercMode.State.IsActive || !ContractRun.IsLoading(scene) || ContractRun.Contract is not { } contract)
+        if (mode != LoadSceneMode.Single || !ContractRun.IsLoading(scene) || ContractRun.Contract is not { } contract)
             return;
 
         try

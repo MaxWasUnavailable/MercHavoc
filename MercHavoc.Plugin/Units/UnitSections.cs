@@ -19,7 +19,7 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     Per-section damage on the outfit's units. In merc mode the player's spawned vehicle and each deployed squadmate
+///     Per-section damage on the outfit's units. The player's spawned vehicle and each deployed squadmate
 ///     get weapon sections in the condition their unit came back in from its last mission, and every hit on a section
 ///     records the sections' condition on the unit, so the company saved when the mission is left holds it. Only damaged sections are kept;
 ///     a destroyed section keeps the items it carried for the debrief's loss rolls. The unit's section pass-through traits
@@ -71,9 +71,6 @@ internal static class UnitSections
     private static void OnPlayerSpawned(GameObject vehicle)
     {
         Unsectioned = null;
-        if (!MercMode.State.IsActive)
-            return;
-
         try
         {
             var company = ActiveOutfit.Company;

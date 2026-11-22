@@ -5,7 +5,7 @@ using MercHavoc.Plugin.Contracts;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Turns a replay in merc mode into a return to base (see <see cref="ContractOnlyMissions" />).</summary>
+/// <summary>Turns a replay into a return to base (see <see cref="ContractOnlyMissions" />).</summary>
 [HarmonyPatch(typeof(SceneLoadManager), nameof(SceneLoadManager.ReplayMission))]
 [Feature(ContractRun.FeatureName)]
 internal static class SceneLoadManagerReplayPatch

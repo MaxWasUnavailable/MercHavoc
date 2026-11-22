@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The button of the merc-mode IMGUI menus. It behaves like <c>GUILayout.Button</c> and additionally reports itself
+///     The button of the mod's IMGUI menus. It behaves like <c>GUILayout.Button</c> and additionally reports itself
 ///     to <see cref="SyntheticClicks" />, so the debug channel can press it. A synthetic press is taken on the repaint
 ///     pass, after layout, and fires once.
 /// </summary>

@@ -93,7 +93,7 @@ internal static class BuilderPanel
     public static void OnClosed()
     {
         ShowLaunchButtons();
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
+        if (ActiveOutfit.Company == null)
             return;
 
         UnitBay.CommitSafely();
@@ -119,7 +119,7 @@ internal static class BuilderPanel
     // Reloads each shown item list for the mount or module slot its selector last loaded it for.
     private static void RefreshOpenList()
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
+        if (ActiveOutfit.Company == null)
             return;
 
         try

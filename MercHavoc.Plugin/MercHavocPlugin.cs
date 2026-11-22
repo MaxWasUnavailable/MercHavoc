@@ -48,7 +48,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
 
         var failures = Patcher.ApplyPatches(typeof(MercHavocPlugin).Assembly, Harmony, Log);
         CommandRegistry.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
-        MercMode.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
+        OutfitSession.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
         UnitTraits.Initialize(Log, Path.Combine(contentFolder, UnitTraits.FileName));
@@ -58,7 +58,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
         OutfitDebrief.Initialize(Log, Path.Combine(contentFolder, OutfitDebrief.FileName));
-        var slots = new SlotStore(MercModeState.SlotsRoot(Application.persistentDataPath), Log);
+        var slots = new SlotStore(OutfitSessionState.SlotsRoot(Application.persistentDataPath), Log);
         ActiveOutfit.Initialize(Log, slots);
         OutfitSquad.Initialize(Log, slots);
         // Before the autosave, so a refit committed as a mission loads is saved with it.

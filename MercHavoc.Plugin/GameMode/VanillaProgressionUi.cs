@@ -11,9 +11,9 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
-///     Hides the vanilla research and resource UI in merc mode: the resource bar of the base menu, its Tech Tree and
-///     Engineering tab toggles (recognised by type and by name) and those tabs' content, the mission HUD's resource
-///     tracker, and the resource columns of the mission end panel. <see cref="MenuTabs" /> shows the two toggles again
+///     Hides the vanilla research and resource UI wherever a scene loads it: the resource bar of the base menu, its
+///     Tech Tree and Engineering tab toggles (recognised by type and by name) and those tabs' content, the mission HUD's
+///     resource tracker, and the resource columns of the mission end panel. <see cref="MenuTabs" /> shows the two toggles again
 ///     once it has installed the merc tabs. Elements are found by component type, falling back to their names; missing
 ///     ones are logged and skipped. Objects of the mod (named <c>MercHavoc.*</c>) are left alone.
 /// </summary>
@@ -35,14 +35,14 @@ internal static class VanillaProgressionUi
         _logger = logger;
         if (!Features.IsEnabled(typeof(VanillaProgressionUi)))
         {
-            logger.Warn($"Feature '{FeatureName}' is disabled; merc mode shows the vanilla research and resource UI");
+            logger.Warn($"Feature '{FeatureName}' is disabled; the vanilla research and resource UI shows");
             return;
         }
 
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    /// <summary>The elements hidden per scene, as of each scene's last load in merc mode, or "disabled".</summary>
+    /// <summary>The elements hidden per scene, as of each scene's last load, or "disabled".</summary>
     internal static string Describe()
     {
         if (!Features.IsEnabled(typeof(VanillaProgressionUi)))
@@ -55,9 +55,6 @@ internal static class VanillaProgressionUi
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!MercMode.State.IsActive)
-            return;
-
         try
         {
             HideIn(scene);

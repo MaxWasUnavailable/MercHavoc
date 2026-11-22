@@ -6,8 +6,7 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Hides the escape menu's "Report a Problem" and "Feedback Form" buttons, which send reports to the game's developer:
-///     a game running MercHavoc is a modded game, so its reports don't belong there. Applies wherever the mod is loaded,
-///     not only in merc mode.
+///     a game running MercHavoc is a modded game, so its reports don't belong there, in any scene.
 /// </summary>
 [HarmonyPatch(typeof(UiEscapeMenuManager), nameof(UiEscapeMenuManager.Start))]
 [Feature("Hide report buttons")]

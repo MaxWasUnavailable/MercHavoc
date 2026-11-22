@@ -3,7 +3,6 @@ using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.GameMode;
 
 namespace MercHavoc.Plugin.Patches;
 
@@ -46,7 +45,7 @@ internal static class EliminationTargetPatch
     {
         try
         {
-            return MercMode.State.IsActive ? ForceDirector.Targets : null;
+            return ForceDirector.Targets;
         }
         catch (Exception e)
         {

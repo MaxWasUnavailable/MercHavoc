@@ -12,7 +12,7 @@ The one MercHavoc version is `<Version>` in `Directory.Build.props`. Every plugi
 4. Tests are green: `just test`.
 
 ## In-game smoke run
-On `main`, in merc mode, through `tools/game.ps1` (it deploys the build, DevTools included, and holds the game lock):
+On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, and holds the game lock):
 
 1. Record the vanilla save hashes with the game stopped:
    ```
@@ -54,4 +54,4 @@ BepInEx/plugins/MaxWasUnavailable.MercHavoc/           (with Core and the game m
 BepInEx/plugins/MaxWasUnavailable.MercHavoc/variants/  (the variant content files, one per chassis)
 ```
 
-Each folder also holds `README.md`, `CHANGELOG.md` and `LICENSE`. DevTools is a developer plugin and is not packaged; the player plugins need nothing from it (merc-mode Steam stats are guarded by the game mode itself).
+Each folder also holds `README.md`, `CHANGELOG.md` and `LICENSE`. DevTools is a developer plugin and is not packaged; the player plugins need nothing from it (Steam stats are guarded by the game mode itself).

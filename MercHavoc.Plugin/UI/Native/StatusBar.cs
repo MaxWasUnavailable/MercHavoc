@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
-///     The merc-mode status bar in the main game menu's header, right of the tab toggles where the game's resource
+///     The outfit's status bar in the main game menu's header, right of the tab toggles where the game's resource
 ///     counters were: the outfit, the date, the funds, the next upkeep and the next job when it comes first
 ///     (<see cref="OutfitStatus" />), each a value over a caption in the game's font, behind a thin rule, the value and
 ///     caption coloured by their <see cref="StatusTone" />. Installed with the menu tabs, it follows the outfit a few

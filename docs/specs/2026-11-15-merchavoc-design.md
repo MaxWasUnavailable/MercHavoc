@@ -19,7 +19,7 @@ MercHavoc is a total conversion of MechHavoc (D41) in which the player runs an i
 
 The outfit's mobile base is a custom eight-legged walker, far larger than any fieldable chassis, with a launch platform that catapults units into the area of operations. The walker grows with the outfit: upgrades add storage, more and better catapults, better engineering bays and better intel.
 
-The vanilla campaign can't be reached with the mod installed, the research tree and the four vanilla resources don't exist, the vanilla save is never touched, and merc-mode play doesn't count toward vanilla Steam stats or achievements. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
+The vanilla campaign can't be reached with the mod installed, the research tree and the four vanilla resources don't exist, the vanilla save is never touched, and MercHavoc play doesn't count toward vanilla Steam stats or achievements. Terminology stays distinct from established mech franchises: the currency is **Scrip**, the company an **outfit**, a job a **contract**, a group of deployed units a **squad**, and a multi-contract arc an **operation**.
 
 ## 2. Gameplay
 
@@ -45,7 +45,7 @@ All enemy unit groups in the game are HIVE (Industrial and Haven). Contracts aga
 ### MVP (first playable version)
 | Area | Contents |
 |---|---|
-| Merc mode | The title screen's Continue, New Game and Load Game (continue / retire / delete) are MercHavoc's; the vanilla campaign is unreachable. Multiple company slots on their own save root. |
+| Outfit sessions | The title screen's Continue, New Game and Load Game (continue / retire / delete) are MercHavoc's; the vanilla campaign is unreachable. Multiple company slots on their own save root. |
 | Company | Funds, ledger, calendar (travel, missions, repairs and refits take days), monthly upkeep, bankruptcy. Data-defined starting scenarios, starting with a down-on-their-luck band (one shabby small mech and a scout vehicle). |
 | Contracts | Generated contracts on vanilla maps; 2–3 objective types the game supports; time limits and failure conditions; difficulty-scaled enemy mix and pay. Employers from the main and opposing factions with flat standing. |
 | Units | Owned instances with own loadout and damage; counted stock; refit in the vanilla builder, filtered by stock, taking days. |
@@ -115,7 +115,7 @@ Domain logic: lean unit tests on primary success and failure paths. In-game: che
 ## 5. Roadmap
 | Phase | Contents | Exit |
 |---|---|---|
-| P0 Foundation | Plugin split (Common, DevTools), debug channel and dumps, self-check, save root redirect, merc-mode entry with vanilla progression off | The game can be driven unattended; a merc-mode session leaves the vanilla save untouched. |
+| P0 Foundation | Plugin split (Common, DevTools), debug channel and dumps, self-check, save root redirect, outfit sessions with vanilla progression off | The game can be driven unattended; an outfit's session leaves the vanilla save untouched. |
 | P1 MVP | Company and calendar; unit instances, stock and refit; Damage; contracts with objectives and failure conditions; debrief with repair, loss, salvage and chassis assembly; market; IMGUI hub. Alongside: squadmates, pilotable enemy prefabs, lore. | A multi-month company run where damage, money and losses matter. |
 | P2 Depth | Base walker upgrades, reputation tiers, regional markets, world events and news, minor factions, squadmates with orders, player-type enemies; extract Missions | Contracts and the market react to the world and the company's standing. |
 | P3 Crew and campaigns | Pilots with skills, injuries, experience and personality-driven behaviour; mini-campaigns | A company's story carries across multi-contract arcs. |

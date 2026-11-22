@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     <see cref="NativeClone" />, in the game's font, colours and button sounds, laid out by the kit's own
 ///     <see cref="Column" />, <see cref="Row" />, <see cref="ScrollList" /> and <see cref="TileGrid" /> containers.
 ///     Widgets take their height from the part they copy and the width their container gives them; adjust either
-///     through <see cref="Layout" />. Usable once the main game menu has resolved the templates in merc mode, there and in
+///     through <see cref="Layout" />. Usable once the main game menu has resolved the templates, there and in
 ///     the scenes loaded after it (a mission's end screen).
 /// </summary>
 [Feature(MenuTabs.FeatureName)]

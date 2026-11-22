@@ -4,7 +4,6 @@ using System.Linq;
 using ManagerData;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Units;
-using MercHavoc.Plugin.GameMode;
 using UI.VehicleBuilder;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -54,8 +53,6 @@ internal static class BuilderLocks
     // The active unit's chassis changes while the active loadout is on its chassis; null otherwise or without locks.
     private static ChassisChanges? Changes()
     {
-        if (!MercMode.State.IsActive)
-            return null;
         var unit = UnitBay.ActiveUnit;
         var vehicle = UnitBay.ActiveChassis();
         return unit != null && vehicle != null && vehicle.UnlockGuid == unit.Chassis && unit.Changes.Locked.Items.Any() ? unit.Changes : null;

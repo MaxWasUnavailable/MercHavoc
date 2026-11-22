@@ -30,7 +30,7 @@ internal static class UiEscapeMenuManagerTitlePatch
     {
         try
         {
-            if (!MercMode.State.IsActive || __instance.gameObject.scene.name != SessionFlow.HubScene)
+            if (__instance.gameObject.scene.name != SessionFlow.HubScene)
                 return;
             if (__instance._exitButton == null)
             {

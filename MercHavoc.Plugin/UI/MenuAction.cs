@@ -24,7 +24,7 @@ internal static class MenuAction
         }
         catch (Exception e)
         {
-            logger.Error("Merc-mode menu action failed", e);
+            logger.Error("Menu action failed", e);
             return $"Something went wrong: {e.Message}";
         }
     }

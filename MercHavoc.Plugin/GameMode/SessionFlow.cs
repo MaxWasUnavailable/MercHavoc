@@ -16,14 +16,15 @@ namespace MercHavoc.Plugin.GameMode;
 
 /// <summary>
 ///     Moves between the title screen and an outfit's session. A session starts from the title screen through the
-///     game's own Continue loader, which shows the loading scene before the scene that creates the data managers. Merc
-///     mode is entered for the outfit's slot once that load is under way, before any manager exists, and the load is
-///     turned back to the title if it can't be. The session ends when the title screen loads, however it was left
-///     (Exit to Title, the ended-outfit window or <c>merc title</c>, all through <see cref="ReturnToTitle" />): the outfit is saved, the managers are torn down and merc
-///     mode is left, so the next session loads them afresh from its own slot.
+///     game's own Continue loader, which shows the loading scene before the scene that creates the data managers. The
+///     outfit's session (<see cref="OutfitSession" />) starts once that load is under way, before any manager exists,
+///     and the load is turned back to the title if it can't. The session ends when the title screen loads, however it
+///     was left (Exit to Title, the ended-outfit window or <c>merc title</c>, all through <see cref="ReturnToTitle" />):
+///     the outfit is saved, the managers are torn down and the session ends, so the next session loads them afresh from
+///     its own slot.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
-[Feature(MercMode.FeatureName)]
+[Feature(OutfitSession.FeatureName)]
 [RequiresMember(typeof(OpeningScreenButtonPanel), nameof(OpeningScreenButtonPanel.loader))]
 [RequiresMember(typeof(OpeningScreenButtonPanel), nameof(OpeningScreenButtonPanel._continueButton))]
 internal static class SessionFlow
@@ -75,8 +76,8 @@ internal static class SessionFlow
     }
 
     /// <summary>
-    ///     Starts the title screen's Continue load for <paramref name="slotId" />; merc mode is entered once the load is
-    ///     under way. An outfit whose company can't be read, or that has ended, can't be continued.
+    ///     Starts the title screen's Continue load for <paramref name="slotId" />; the outfit's session starts once the
+    ///     load is under way. An outfit whose company can't be read, or that has ended, can't be continued.
     /// </summary>
     public static void Continue(SlotId slotId)
     {
@@ -133,7 +134,7 @@ internal static class SessionFlow
             throw new InvalidOperationException("Outfits can only be deleted from the title screen.");
         if (_pendingSlot != null)
             throw new InvalidOperationException("An outfit is loading; outfits can't be deleted now.");
-        if (MercMode.State.Slot == slotId)
+        if (OutfitSession.Slot == slotId)
             throw new InvalidOperationException($"Slot '{slotId}' is active and can't be deleted.");
         if (!_store.Delete(slotId))
             throw new InvalidOperationException($"There is no outfit slot '{slotId}'.");
@@ -170,8 +171,8 @@ internal static class SessionFlow
     // An outfit is founded or continued only while the features it can't be played without are enabled.
     private static void RequireFeatures()
     {
-        if (!MercMode.IsAvailable)
-            throw new InvalidOperationException("Merc mode is unavailable; see the log.");
+        if (!OutfitSession.IsAvailable)
+            throw new InvalidOperationException("Outfits can't be loaded; see the log.");
         if (!UnitBay.IsAvailable)
             throw new InvalidOperationException("Unit instances are unavailable; see the log.");
     }
@@ -215,7 +216,7 @@ internal static class SessionFlow
     }
 
     // Runs when the first scene of a Continue load has loaded. In the vanilla flow that is the loading scene, so no
-    // data manager exists yet and all of them will load from the slot. If merc mode can't be entered, the managers must
+    // data manager exists yet and all of them will load from the slot. If the session can't start, the managers must
     // not load at all: the pending scene switch is cancelled and the game returns to the title.
     private static void EnterPendingSlot()
     {
@@ -224,9 +225,9 @@ internal static class SessionFlow
         _pendingSlot = null;
         _pendingCompany = null;
 
-        if (!MercMode.TryEnter(slot.Id.Value))
+        if (!OutfitSession.TryStart(slot.Id.Value))
         {
-            _logger.Error($"Could not enter merc mode for outfit '{slot.Metadata.Name}'; returning to the title screen");
+            _logger.Error($"Could not start the session of outfit '{slot.Metadata.Name}'; returning to the title screen");
             var sceneLoadManager = Object.FindAnyObjectByType<SceneLoadManager>();
             if (sceneLoadManager != null)
                 sceneLoadManager.CancelInvoke();
@@ -239,14 +240,14 @@ internal static class SessionFlow
     }
 
     // Ends the outfit's session as the title screen loads, before its buttons are set up: saves the session while the
-    // managers and the slot root are still there, then tears the managers down and leaves merc mode, so the next
-    // session can start even when the save failed.
+    // managers and the slot root are still there, then tears the managers down and ends the session, so the next
+    // session can start even when the save failed. The first title load at startup has no session to end.
     private static void EndSession()
     {
         SaveSession();
         var roots = DataManagers.TearDown();
-        if (!MercMode.TryExit())
-            _logger.Error("Merc mode could not be left; no outfit can be started until the game is restarted");
+        if (!OutfitSession.TryEnd())
+            _logger.Error("The outfit session could not be ended; no outfit can be started until the game is restarted");
         ActiveOutfit.Stop();
         NativeTemplates.Clear();
         if (roots > 0)
@@ -262,10 +263,10 @@ internal static class SessionFlow
     }
 
     // Commits the active unit's fit and saves the session's documents and the company into the slot. Nothing is saved
-    // without an active slot, as there is no save root; a failure is logged, never thrown.
+    // without a session, as there is no save root; a failure is logged, never thrown.
     private static void SaveSession()
     {
-        if (!MercMode.State.IsActive)
+        if (!OutfitSession.IsActive)
             return;
 
         try

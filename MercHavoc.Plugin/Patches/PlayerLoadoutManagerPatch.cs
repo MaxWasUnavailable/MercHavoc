@@ -2,7 +2,6 @@ using System;
 using DataManager;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
@@ -15,9 +14,6 @@ internal static class PlayerLoadoutManagerPatch
     [HarmonyPostfix]
     private static void StartPostfix(PlayerLoadoutManager __instance)
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
-            return;
-
         try
         {
             UnitBay.SwapInActive(__instance);

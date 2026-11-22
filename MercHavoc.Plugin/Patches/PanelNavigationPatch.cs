@@ -1,7 +1,6 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
@@ -20,7 +19,7 @@ internal static class PanelNavigationPatch
         __state = false;
         try
         {
-            __state = MercMode.State.IsActive && BuilderPanel.IsOpen();
+            __state = BuilderPanel.IsOpen();
         }
         catch (Exception e)
         {

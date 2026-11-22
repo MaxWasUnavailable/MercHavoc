@@ -131,7 +131,7 @@ internal static class SquadDeployment
     private static void Deploy(GameObject player)
     {
         var company = ActiveOutfit.Company;
-        if (!MercMode.State.IsActive || company == null || company.HasEnded || ContractRun.Deployed is not { } squad)
+        if (company == null || company.HasEnded || ContractRun.Deployed is not { } squad)
             return;
         SquadOrders.Address(null);
         foreach (var refused in squad.Squadmates.Where(id => Squad.Refusal(company, id) != DeployRefusal.None))

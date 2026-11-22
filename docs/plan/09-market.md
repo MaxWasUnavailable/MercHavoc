@@ -6,7 +6,7 @@
 - Items have no price. Usable signals: vanilla `ResearchNoteData.ResourceCost` (a list of `PlayerResource { ResourceData, Amount }`, the research cost of a note) and `ResearchNoteData.Unlocks` (the items the note unlocks), `VehicleDto` cost fields for JSON vehicles, and stats (size, weight, slot cost, HP/armor/shield, mounts).
 - The four resources are `ResourceData` assets named Salvage, Plasteel, Red Mercury and Computronium. Most items are unlocked by one note; a few by two (e.g. a workshop variant). A handful of items (debug and enemy-only weapons, the empty placeholders) have no note.
 - The research notes are not loaded on the title screen; they are once the main game menu has loaded (`ResearchDataManager`, `DontDestroyOnLoad`). The game's item list is `ItemsData.Items`; other `ItemData` assets are enemy-only or placeholders.
-- Research and resources are disabled in merc mode (D4), but their *data* is still a useful input for prices.
+- Research and resources are disabled (D4), but their *data* is still a useful input for prices.
 
 ## Design
 - **Prices** (Core `Economy/Market`, rules from `market.json`): an item's price is its research value, the resource cost of the most expensive note that unlocks it with each resource worth `resourceValues` Scrip per unit, times its kind's factor (`kindFactors`: vehicle, equipment, module), rounded to a multiple of `roundTo`. `prices` fixes an item's price by its identifier; 0 takes it off the market. An item with neither a research cost nor a fixed price isn't traded. Only items in the game's item list are offered. Prices are derived when the market first opens, so no market state is saved.

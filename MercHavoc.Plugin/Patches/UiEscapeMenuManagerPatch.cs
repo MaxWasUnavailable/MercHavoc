@@ -1,13 +1,12 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Plugin.Contracts;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
-///     The escape menu's Exit during a contract's mission in merc mode records the Exit's ending
+///     The escape menu's Exit during a contract's mission records the Exit's ending
 ///     (<see cref="ContractRun.RecordExit" />), then ends the mission through its end screen (<see cref="MissionAbandon" />)
 ///     when that feature is available. Its own feature, so the ending is recorded also when the end screen's is disabled.
 /// </summary>
@@ -22,7 +21,7 @@ internal static class UiEscapeMenuManagerPatch
     {
         try
         {
-            if (!MercMode.State.IsActive || !ContractRun.Playing)
+            if (!ContractRun.Playing)
                 return true;
             ContractRun.RecordExit();
             return !MissionAbandon.Applies || !MissionAbandon.Show(__instance);

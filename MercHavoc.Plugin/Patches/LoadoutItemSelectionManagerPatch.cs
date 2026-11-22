@@ -1,7 +1,6 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 using UI.VehicleBuilder;
 
@@ -24,9 +23,6 @@ internal static class LoadoutItemSelectionManagerPatch
     [HarmonyPrefix]
     private static bool HandleVehicleSelectionPrefix(ref VehicleItemData vehicleItem)
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
-            return true;
-
         try
         {
             var vehicle = UnitBay.SwitchToChassis(vehicleItem);
@@ -46,9 +42,6 @@ internal static class LoadoutItemSelectionManagerPatch
     [HarmonyPostfix]
     private static void HandleVehicleSelectionPostfix()
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null)
-            return;
-
         try
         {
             BuilderSupports.Hide();
@@ -64,7 +57,7 @@ internal static class LoadoutItemSelectionManagerPatch
     [HarmonyPrefix]
     private static bool HandleModuleItemSelectedPrefix(LoadoutItemSelectionManager __instance, ModuleItemData moduleData)
     {
-        if (!MercMode.State.IsActive || ActiveOutfit.Company == null || __instance._loadoutData == null)
+        if (__instance._loadoutData == null)
             return true;
 
         try

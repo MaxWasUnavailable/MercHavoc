@@ -1,7 +1,6 @@
 using System;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI;
 
 namespace MercHavoc.Plugin.Patches;
@@ -21,7 +20,7 @@ internal static class PlayerInputControllerPatch
     {
         try
         {
-            return !MercMode.State.IsActive || __instance._playerInput == null ||
+            return __instance._playerInput == null ||
                    __instance._playerInput.currentControlScheme != MouseScheme || !SquadPanel.HoldsPointer();
         }
         catch (Exception e)

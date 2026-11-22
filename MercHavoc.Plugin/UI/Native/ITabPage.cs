@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
-///     The merc-mode content of a main game menu tab that has a mod root (<see cref="MenuTab.Hub" />,
+///     The mod's content of a main game menu tab that has a mod root (<see cref="MenuTab.Hub" />,
 ///     <see cref="MenuTab.Bay" />). A class implementing it with a parameterless constructor anywhere in the plugin
 ///     assembly is registered at startup (<see cref="TabPages" />), one per tab; one marked with a <c>[Feature]</c> the
 ///     self-check disabled is left out. The page is built from scratch each time the tab is shown, after each of its

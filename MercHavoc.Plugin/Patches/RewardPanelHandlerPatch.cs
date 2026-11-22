@@ -5,7 +5,7 @@ using MercHavoc.Plugin.UI.Native.MissionEnd;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Turns the mission end screen into the contract's debrief in merc mode (<see cref="MissionEndScreen.Show" />).</summary>
+/// <summary>Turns the mission end screen into the contract's debrief (<see cref="MissionEndScreen.Show" />).</summary>
 [HarmonyPatch(typeof(RewardPanelHandler), nameof(RewardPanelHandler.LoadRewardsPanel))]
 [Feature(MissionEndScreen.FeatureName)]
 [RequiresMember(typeof(RewardPanelHandler), nameof(RewardPanelHandler._rewardPanelLoaded))]
