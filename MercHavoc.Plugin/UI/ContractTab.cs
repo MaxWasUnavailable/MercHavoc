@@ -51,7 +51,7 @@ internal static class ContractTab
 
     private static Color ClockColor(TimeUrgency urgency) => urgency switch
     {
-        TimeUrgency.Critical => Mathf.Repeat(Time.unscaledTime, 2 * FlashSeconds) < FlashSeconds ? SectionHud.ColorOf(DamageShade.Destroyed) : Color.white,
+        TimeUrgency.Critical => Mathf.Repeat(Time.unscaledTime, 2 * FlashSeconds) < FlashSeconds ? SectionHud.ColorOf(DamageShade.Critical) : Color.white,
         TimeUrgency.Low => SectionHud.ColorOf(DamageShade.Damaged),
         _ => Color.white
     };

@@ -4,6 +4,7 @@ using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage;
 using MercHavoc.Damage.Core;
+using MercHavoc.Damage.Hud;
 using MercHavoc.Damage.Pictures;
 using MercHavoc.Plugin.Scenarios;
 using TMPro;
@@ -42,12 +43,12 @@ internal sealed class UnitDamage(string chassis, double hull, IReadOnlyList<Sect
 }
 
 /// <summary>
-///     A unit's chassis picture with each section's line art, and the hull's, in the colour of its state (green, amber
-///     below half, red when destroyed; see <see cref="SectionPictures" />). The small form uses the tile icon (unit tiles,
-///     debrief rows); the large form the vehicle builder's drawing, with an X over each destroyed section and the hull's
-///     and each section's condition and lost weapons listed beside it. A chassis without a mask that fits its picture
-///     shows the schematic doll of the mission HUD instead (<see cref="DollLayout" />, <see cref="SectionColors" />). An
-///     undamaged unit shows the picture as the game draws it.
+///     A unit's chassis picture with each section's line art, and the hull's, in the colour of its state (green while
+///     healthy, through yellow, amber and orange to red, grey when destroyed; see <see cref="DamageShades" />). The
+///     small form uses the tile icon (unit tiles, debrief rows); the large form the vehicle builder's drawing, with an
+///     X over each destroyed section and the hull's and each section's condition and lost weapons listed beside it. A
+///     chassis without a mask that fits its picture shows the schematic doll of the mission HUD instead
+///     (<see cref="DollLayout" />, <see cref="SectionColors" />). An undamaged unit shows the picture as the game draws it.
 /// </summary>
 internal static class SectionPicture
 {
@@ -91,7 +92,7 @@ internal static class SectionPicture
 
         var list = NativeWidgets.Column(row, 2f);
         NativeWidgets.Layout(list).flexibleWidth = 1f;
-        NativeWidgets.Label(list, $"Hull: {Percentages.Whole(damage.Hull)}", Color(DamageShades.Of(damage.Hull)));
+        NativeWidgets.Label(list, $"Hull: {Percentages.Whole(damage.Hull)}", SectionHud.ColorOf(DamageShades.Of(damage.Hull)));
         foreach (var name in damage.SectionNames)
         {
             var section = damage.Section(name);
@@ -99,7 +100,7 @@ internal static class SectionPicture
             var state = section is { Destroyed: true }
                 ? $"destroyed{(section.Items.Count == 0 ? "" : $" ({string.Join(", ", section.Items.Select(items.Name))})")}"
                 : Percentages.Whole(structure);
-            NativeWidgets.Label(list, $"{Formats.Capitalised(Damage.Core.SectionNames.Display(name))}: {state}", Color(DamageShades.Of(structure)));
+            NativeWidgets.Label(list, $"{Formats.Capitalised(Damage.Core.SectionNames.Display(name))}: {state}", SectionHud.ColorOf(DamageShades.Of(structure)));
         }
 
         return row;
@@ -194,11 +195,5 @@ internal static class SectionPicture
         var image = rect.gameObject.AddComponent<Image>();
         image.color = color;
         image.raycastTarget = false;
-    }
-
-    private static Color Color(DamageShade shade)
-    {
-        var (r, g, b) = PictureTint.LineColor(shade);
-        return new Color32(r, g, b, 255);
     }
 }

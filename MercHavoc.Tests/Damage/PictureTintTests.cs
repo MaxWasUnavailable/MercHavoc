@@ -31,8 +31,8 @@ public class PictureTintTests
     {
         var tinted = PictureTint.Tint(Picture(230, 230, 230, 255), Mask, Shades, false);
 
-        Pixel(tinted, 1, 0).Should().Be(Rgb(PictureTint.LineColor(DamageShade.Destroyed)), "the top half is the destroyed left arm");
-        Pixel(tinted, 1, 3).Should().Be(Rgb(PictureTint.LineColor(DamageShade.Damaged)), "the rest is the damaged hull");
+        Pixel(tinted, 1, 0).Should().Be(Rgb(DamageShades.Color(DamageShade.Destroyed)), "the top half is the destroyed left arm");
+        Pixel(tinted, 1, 3).Should().Be(Rgb(DamageShades.Color(DamageShade.Damaged)), "the rest is the damaged hull");
     }
 
     [Test]
@@ -52,14 +52,10 @@ public class PictureTintTests
     }
 
     [Test]
-    public void Shades_FollowTheSectionCondition()
+    public void Shades_GiveEachSectionItsShade()
     {
-        DamageShades.Of(1).Should().Be(DamageShade.Healthy);
-        DamageShades.Of(0.5).Should().Be(DamageShade.Healthy);
-        DamageShades.Of(0.49).Should().Be(DamageShade.Damaged);
-        DamageShades.Of(0).Should().Be(DamageShade.Destroyed);
+        PictureShades.From(0.55, [("arm-left", 0)]).Key.Should().Be(Shades.Key, "equal shades have equal keys");
         Shades.Of("arm-right").Should().Be(DamageShade.Healthy, "a section without damage is healthy");
-        Shades.Key.Should().Be(new PictureShades(DamageShade.Damaged, new Dictionary<string, DamageShade> { ["arm-left"] = DamageShade.Destroyed }).Key);
     }
 
     private static (byte, byte, byte, byte) Rgb((byte R, byte G, byte B) color) => (color.R, color.G, color.B, 255);

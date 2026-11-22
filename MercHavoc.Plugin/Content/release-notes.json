@@ -9,7 +9,8 @@
       "highlights": [
         "Defence contracts can be held: your squad drops in beside the depots it defends, and the attackers come in from well away from them.",
         "The depots get drop-pod turrets on your side at the start of a defence contract, more on harder and longer contracts. They are the contract's, not yours: you can't keep, sell or salvage them.",
-        "Squadmates keep a loose formation instead of piling up behind you: each takes its own spot in an arc behind you and keeps it. While you stand still they move about near their spots, and they close up again as soon as you move off."
+        "Squadmates keep a loose formation instead of piling up behind you: each takes its own spot in an arc behind you and keeps it. While you stand still they move about near their spots, and they close up again as soon as you move off.",
+        "Damage colours show how hurt a unit is: its picture and percentages go from green through yellow, amber and orange to red as it loses structure, and a destroyed part turns grey. A unit at 55% no longer looks untouched."
       ],
       "general": []
     },

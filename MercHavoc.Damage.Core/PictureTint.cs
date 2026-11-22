@@ -5,8 +5,8 @@ namespace MercHavoc.Damage.Core;
 
 /// <summary>
 ///     Tints a chassis picture by section: the light line-art pixels in each section's area, and the hull's elsewhere,
-///     take the colour of its shade, keeping their brightness and alpha; the dark fill and transparent pixels stay, so
-///     the picture keeps its look. Optionally crosses out each destroyed section.
+///     take the colour of its shade (<see cref="DamageShades.Color" />), keeping their brightness and alpha; the dark
+///     fill and transparent pixels stay, so the picture keeps its look. Optionally crosses out each destroyed section.
 /// </summary>
 public static class PictureTint
 {
@@ -18,14 +18,6 @@ public static class PictureTint
 
     // A line at this brightness takes its shade's colour as it is; darker ones a darker colour.
     private const double FullBrightness = 230;
-
-    /// <summary>The colour a part's line art takes in <paramref name="shade" />.</summary>
-    public static (byte R, byte G, byte B) LineColor(DamageShade shade) => shade switch
-    {
-        DamageShade.Destroyed => (226, 64, 48),
-        DamageShade.Damaged => (230, 172, 40),
-        _ => (122, 190, 110)
-    };
 
     /// <summary>
     ///     A tinted copy of <paramref name="pixels" />: RGBA32 pixels of a picture of the mask's size, row by row from the
@@ -48,7 +40,7 @@ public static class PictureTint
             var brightness = 0.3 * tinted[i] + 0.59 * tinted[i + 1] + 0.11 * tinted[i + 2];
             if (brightness < LineBrightness)
                 continue;
-            var color = LineColor(shades.Of(mask.SectionAt(x, height - 1 - row)));
+            var color = DamageShades.Color(shades.Of(mask.SectionAt(x, height - 1 - row)));
             var k = Math.Min(1, brightness / FullBrightness);
             tinted[i] = (byte)Math.Round(color.R * k);
             tinted[i + 1] = (byte)Math.Round(color.G * k);

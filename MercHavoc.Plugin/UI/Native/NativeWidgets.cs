@@ -3,6 +3,8 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
+using MercHavoc.Damage.Hud;
 using MercHavoc.Plugin.Scenarios;
 using TMPro;
 using UnityEngine;
@@ -251,13 +253,14 @@ internal static class NativeWidgets
 
     /// <summary>
     ///     A unit's tile: its chassis picture tinted by its damage (<see cref="SectionPicture.OnTile" />), its
-    ///     <see cref="UnitLabel" /> as the caption, its condition in whole percent as the badge and, while it is in work,
-    ///     the Unit Bay's cogwheel with the days left.
+    ///     <see cref="UnitLabel" /> as the caption, its condition in whole percent as the badge in the colour of its shade
+    ///     (<see cref="DamageShades" />) and, while it is in work, the Unit Bay's cogwheel with the days left.
     /// </summary>
     public static NativeTile UnitTile(Transform parent, Company company, UnitInstance unit, GameItems items, Action onClick)
     {
         var chassis = items.Find(unit.Chassis);
-        var tile = Tile(parent, chassis, UnitLabel(unit), onClick).Badge($"{unit.ConditionPercent}%");
+        var tile = Tile(parent, chassis, UnitLabel(unit), onClick)
+            .Badge($"{unit.ConditionPercent}%", SectionHud.ColorOf(DamageShades.Of(unit.Condition)));
         SectionPicture.OnTile(tile, chassis, UnitDamage.Of(unit));
         if (MenuTabs.BayIcon is { } workIcon && company.StateOf(unit).DaysLeft(company.Date) is { } days)
             tile.Work(workIcon, MercText.Days(days));

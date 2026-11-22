@@ -47,6 +47,7 @@ internal sealed class NativeTile
     private readonly Image? _selection;
     private readonly Color _highlight;
     private readonly TMP_Text _badge;
+    private readonly Color _badgeColor;
     private readonly NativeTemplates _templates;
     private readonly Transform _face;
 
@@ -60,6 +61,7 @@ internal sealed class NativeTile
         Button = button;
         Caption = caption;
         _badge = badge;
+        _badgeColor = badge.color;
         _selection = selection;
         _highlight = highlight;
     }
@@ -76,10 +78,14 @@ internal sealed class NativeTile
     /// <summary>The image showing the item's preview, filling the card above the caption's strip; null if the card has none.</summary>
     public Image? Preview { get; }
 
-    /// <summary>Shows <paramref name="text" /> (a count, a condition) at the right of the type colour strip, or nothing for null.</summary>
-    public NativeTile Badge(string? text)
+    /// <summary>
+    ///     Shows <paramref name="text" /> (a count, a condition) at the right of the type colour strip, in
+    ///     <paramref name="color" /> or else the tile's text colour, or nothing for null.
+    /// </summary>
+    public NativeTile Badge(string? text, Color? color = null)
     {
         _badge.text = text ?? "";
+        _badge.color = color ?? _badgeColor;
         _badge.gameObject.SetActive(!string.IsNullOrEmpty(text));
         return this;
     }

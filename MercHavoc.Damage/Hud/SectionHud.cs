@@ -44,10 +44,10 @@ public static class SectionHud
     /// <summary>The hull's and each section's condition, as the HUD lists them beside the picture.</summary>
     public static IReadOnlyList<ReadoutLine> Readout(SectionedVehicle vehicle) => SectionReadout.Of(Hull(vehicle), vehicle.Snapshot());
 
-    /// <summary>The colour of <paramref name="shade" />, as the chassis pictures draw it.</summary>
+    /// <summary>The colour of <paramref name="shade" /> (<see cref="DamageShades.Color" />), as the chassis pictures and readouts draw it.</summary>
     public static Color ColorOf(DamageShade shade)
     {
-        var (r, g, b) = PictureTint.LineColor(shade);
+        var (r, g, b) = DamageShades.Color(shade);
         return new Color32(r, g, b, 255);
     }
 

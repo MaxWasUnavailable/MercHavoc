@@ -3,28 +3,65 @@ using System.Linq;
 
 namespace MercHavoc.Damage.Core;
 
-/// <summary>How a chassis picture shows the state of a section or the hull.</summary>
+/// <summary>How a chassis picture and a damage readout show the state of a section or the hull, graded by the structure left.</summary>
 public enum DamageShade
 {
-    /// <summary>At least half its structure left.</summary>
+    /// <summary>At least 85% of its structure left.</summary>
     Healthy,
 
-    /// <summary>Less than half its structure left.</summary>
+    /// <summary>65% to 84% of its structure left.</summary>
+    LightlyDamaged,
+
+    /// <summary>40% to 64% of its structure left.</summary>
     Damaged,
+
+    /// <summary>20% to 39% of its structure left.</summary>
+    HeavilyDamaged,
+
+    /// <summary>Some structure left, less than 20%.</summary>
+    Critical,
 
     /// <summary>No structure left.</summary>
     Destroyed
 }
 
-/// <summary>The shade of a condition.</summary>
+/// <summary>
+///     The shade of a condition and its colour: green while healthy, through yellow, amber and orange to red near zero,
+///     and grey when destroyed. The grade follows the whole percentage the player reads (<see cref="Percentages.Whole" />).
+/// </summary>
 public static class DamageShades
 {
-    /// <summary>Below this share of its structure a part is damaged, as the HUD doll turns it amber.</summary>
-    public const double DamagedBelow = 0.5;
+    // The least whole percentage of each shade above critical.
+    private static readonly (int From, DamageShade Shade)[] Grades =
+    [
+        (85, DamageShade.Healthy),
+        (65, DamageShade.LightlyDamaged),
+        (40, DamageShade.Damaged),
+        (20, DamageShade.HeavilyDamaged)
+    ];
 
     /// <summary>The shade of a part with <paramref name="structure" /> left, as a fraction of full.</summary>
-    public static DamageShade Of(double structure) =>
-        structure <= 0 ? DamageShade.Destroyed : structure < DamagedBelow ? DamageShade.Damaged : DamageShade.Healthy;
+    public static DamageShade Of(double structure)
+    {
+        if (structure <= 0)
+            return DamageShade.Destroyed;
+        var percent = Percentages.WholeOf(structure);
+        foreach (var (from, shade) in Grades)
+            if (percent >= from)
+                return shade;
+        return DamageShade.Critical;
+    }
+
+    /// <summary>The colour of <paramref name="shade" />: of a part's line art on a chassis picture and of its condition in text.</summary>
+    public static (byte R, byte G, byte B) Color(DamageShade shade) => shade switch
+    {
+        DamageShade.Healthy => (122, 190, 110),
+        DamageShade.LightlyDamaged => (214, 208, 84),
+        DamageShade.Damaged => (236, 164, 40),
+        DamageShade.HeavilyDamaged => (240, 116, 44),
+        DamageShade.Critical => (226, 64, 48),
+        _ => (140, 140, 140)
+    };
 }
 
 /// <summary>The shades a chassis picture is tinted with: the hull's and each damaged section's; other sections are healthy.</summary>
