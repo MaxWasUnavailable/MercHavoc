@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Helper;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -30,15 +32,25 @@ internal sealed class UnitStats(int health, float armor, float shield, float spe
     ///     loaded weight times the body's linear damping) scaled by its speed traits, which the builder doesn't show but
     ///     the spawned unit has (<see cref="UnitSpeed" />). Null when the game lacks its chassis.
     /// </summary>
-    public static UnitStats? Of(UnitInstance unit, GameItems items)
+    public static UnitStats? Of(UnitInstance unit, GameItems items) =>
+        items.Find(unit.Chassis) is VehicleItemData chassis ? Of(chassis, UnitVehicles.For(unit, chassis), unit.Loadout, unit.Changes.Traits, items) : null;
+
+    /// <summary>
+    ///     The stats of a unit built as <paramref name="variant" />, with its loadout on its vehicle data, as
+    ///     <see cref="Of(UnitInstance, GameItems)" />. Null when the game lacks its chassis.
+    /// </summary>
+    public static UnitStats? Of(Variant variant, GameItems items) =>
+        items.Find(variant.Chassis) is VehicleItemData chassis ? Of(chassis, UnitVehicles.For(variant, chassis), variant.Loadout, variant.Changes.Traits, items) : null;
+
+    private static UnitStats? Of(VehicleItemData chassis, VehicleItemData vehicle, UnitLoadout fitted, IReadOnlyList<Trait> traits, GameItems items)
     {
-        if (items.Find(unit.Chassis) is not VehicleItemData chassis || chassis.ItemPrefab == null)
+        if (chassis.ItemPrefab == null)
             return null;
 
-        var loadout = UnitLoadouts.Build(UnitVehicles.For(unit, chassis), unit.Loadout, items.All);
+        var loadout = UnitLoadouts.Build(vehicle, fitted, items.All);
         try
         {
-            var speed = TopSpeed(chassis.ItemPrefab, loadout.TotalWeight) * TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.Speed);
+            var speed = TopSpeed(chassis.ItemPrefab, loadout.TotalWeight) * TraitRules.Factor(traits, TraitEffectKind.Speed);
             return new UnitStats(ModifierHelperClass.CalculateMaxHealth(loadout), ModifierHelperClass.CalculateMaxArmor(loadout),
                 ModifierHelperClass.CalculateMaxShield(loadout), (float)Math.Round(speed, 1));
         }

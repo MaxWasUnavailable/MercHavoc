@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons, modules) and for the
 ///     outfit's units and stock; for a kind for sale, a row of filter buttons per facet of the kind
 ///     (<see cref="MarketFacets" />) and "Affordable" under them; the number of entries shown; a tile per entry with its
-///     price, condition or count; and beside them the selected entry with its prices, its buy or sell button and the
+///     price, condition or count and its <see cref="HoverCard" /> (<see cref="StatCards" />); and beside them the selected entry with its prices, its buy or sell button and the
 ///     game's stats of the item. The chassis view lists each chassis followed by its variants; a variant shows its traits
 ///     and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a variant a unit with the
 ///     variant's loadout fitted; selling a unit returns its fitted items to stock. A unit in work can't be sold, and a buy
@@ -131,10 +131,13 @@ internal sealed class MarketPage : IHubPage
         context.ScrollToTop();
     }
 
-    private NativeTile Tile(Transform grid, PageContext context, Entry entry) =>
-        NativeWidgets.Tile(grid, _items!.Find(entry.Item), entry.Caption, () => context.Run(() => _selected = entry.Id))
+    private void Tile(Transform grid, PageContext context, Entry entry)
+    {
+        var tile = NativeWidgets.Tile(grid, _items!.Find(entry.Item), entry.Caption, () => context.Run(() => _selected = entry.Id))
             .Badge(entry.Badge)
             .Selected(entry.Id == _selected);
+        entry.Card(tile);
+    }
 
     // A row of filter buttons per facet the listings have values to choose from, its "All" button first, then
     // "Affordable" ending the last row.
@@ -178,8 +181,10 @@ internal sealed class MarketPage : IHubPage
     // The view's tiles; the kinds for sale with what their filter tests.
     private List<Entry> Entries(Company company, Market market) => _view switch
     {
-        View.Units => company.Units.Select(u => new Entry(u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%")).ToList(),
-        View.Stock => company.Stock.Items.Select(g => new Entry(g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}")).ToList(),
+        View.Units => company.Units.Select(u => new Entry(u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%",
+            tile => StatCards.OfUnit(tile, company, u, _items!))).ToList(),
+        View.Stock => company.Stock.Items.Select(g => new Entry(g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}",
+            tile => StatCards.OfItem(tile, _items!, g.Item))).ToList(),
         View.Chassis => ChassisEntries(market),
         _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(ForSale).ToList()
     };
@@ -200,12 +205,13 @@ internal sealed class MarketPage : IHubPage
     }
 
     private Entry ForSale(MarketItem item) =>
-        new(item.Item, item.Item, item.Name, Formats.Amount(item.Price), new FilterListing(_facets!.Of(_items!.Find(item.Item)), item.Price));
+        new(item.Item, item.Item, item.Name, Formats.Amount(item.Price), tile => StatCards.OfItem(tile, _items!, item.Item),
+            new FilterListing(_facets!.Of(_items!.Find(item.Item)), item.Price));
 
     // A variant has the facets of its chassis.
     private Entry ForSale(MarketVariant offer) =>
         new(VariantPrefix + offer.Variant.Id, offer.Variant.Chassis, offer.Variant.Name, Formats.Amount(offer.Price),
-            new FilterListing(_facets!.Of(_items!.Find(offer.Variant.Chassis)), offer.Price));
+            tile => StatCards.OfVariant(tile, offer.Variant, _items!), new FilterListing(_facets!.Of(_items!.Find(offer.Variant.Chassis)), offer.Price));
 
     // The selected tile's entry, or the funds when none is selected or it is gone.
     private void BuildDetails(Transform column, PageContext context, Market market)
@@ -328,14 +334,15 @@ internal sealed class MarketPage : IHubPage
         _ => ContentKind.Module
     };
 
-    // A tile of the list: the id the selection holds, the item shown, its caption and badge, and for a kind for sale
-    // what its filter tests.
-    private sealed class Entry(string id, string item, string caption, string badge, FilterListing? listing = null)
+    // A tile of the list: the id the selection holds, the item shown, its caption and badge, what attaches its hover
+    // card, and for a kind for sale what its filter tests.
+    private sealed class Entry(string id, string item, string caption, string badge, Action<NativeTile> card, FilterListing? listing = null)
     {
         public string Id { get; } = id;
         public string Item { get; } = item;
         public string Caption { get; } = caption;
         public string Badge { get; } = badge;
+        public Action<NativeTile> Card { get; } = card;
         public FilterListing? Listing { get; } = listing;
     }
 }

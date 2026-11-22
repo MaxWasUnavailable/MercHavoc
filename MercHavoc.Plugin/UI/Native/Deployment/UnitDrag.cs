@@ -6,13 +6,13 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Deployment;
 
 /// <summary>
-///     The pointer on a squad selection card, a roster unit or a slot: hovering it shows the unit's card, and a unit that
-///     can be dragged follows the pointer as a faded copy of its picture. Released over a slot (a card of this kind with a
+///     The pointer on a squad selection card, a roster unit or a slot: a unit that can be dragged follows the pointer as a
+///     faded copy of its picture, its <see cref="HoverCard" /> hidden. Released over a slot (a card of this kind with a
 ///     <see cref="Slot" />), the drop goes to the screen; released anywhere else, the drag is cancelled. It sits on the
 ///     card's root, above the card's button, so once a drag begins the button's click is cancelled. A copy of the picture
 ///     takes no raycasts, so the slot under the pointer receives the release.
 /// </summary>
-internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler
+internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     private const float GhostSize = 96f;
     private const float GhostAlpha = 0.75f;
@@ -26,7 +26,7 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
     /// <summary>What this card drags, or null when it can't be dragged (an empty slot, a unit that can't deploy).</summary>
     public DragSource? Source { get; private set; }
 
-    /// <summary>The unit whose card hovering shows, or null.</summary>
+    /// <summary>The unit on this card, or null for an empty slot.</summary>
     public int? UnitId { get; private set; }
 
     /// <summary>Makes <paramref name="card" /> a squad selection card of <paramref name="screen" />.</summary>
@@ -48,7 +48,7 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
             return;
         }
 
-        _screen.HideCard();
+        HoverCard.Hide();
         _ghost = Ghost();
         Follow(eventData);
     }
@@ -68,14 +68,6 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
         var card = target == null ? null : target.GetComponentInParent<UnitDrag>();
         _screen.Drop(Source, card == null ? null : card.Slot);
     }
-
-    public void OnPointerEnter(PointerEventData eventData)
-    {
-        if (UnitId is { } unitId && !eventData.dragging)
-            _screen.ShowCard(unitId, (RectTransform)transform);
-    }
-
-    public void OnPointerExit(PointerEventData eventData) => _screen.HideCard((RectTransform)transform);
 
     private void OnDestroy() => DestroyGhost();
 

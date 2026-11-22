@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Debriefs;
@@ -17,8 +18,8 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     The Unit Bay tab: the outfit's units, stock and chassis pieces as tiles under the filters Units, Weapons, Modules
 ///     and Pieces (its sub-pages), and a detail column for the tile shown. A unit tile shows the chassis picture tinted by
 ///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel
-///     with the days left (<see cref="NativeWidgets.UnitTile" />); clicking a tile shows it in the detail column and frames
-///     it. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
+///     with the days left (<see cref="NativeWidgets.UnitTile" />); hovering a tile shows its <see cref="HoverCard" />
+///     (<see cref="StatCards" />), and clicking it shows it in the detail column and frames it. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
 ///     "Assemble", enabled while the stock holds a full set of that kind (<see cref="UnitAssembly" />), which shows the
 ///     assembled unit under Units.
 /// </summary>
@@ -106,6 +107,7 @@ internal sealed class UnitBayPage : ITabPage
             var tile = NativeWidgets.UnitTile(grid, company, unit, items, () => context.Run(() => _shownUnit = unit.Id));
             if (unit == shown)
                 tile.Frame();
+            StatCards.OfUnit(tile, company, unit, items);
         }
 
         UnitDetail.Build(context, detail, shown, items);
@@ -122,12 +124,17 @@ internal sealed class UnitBayPage : ITabPage
 
         var shown = entries.FirstOrDefault(e => string.Equals(e.Key, _shownItem, StringComparison.OrdinalIgnoreCase)) ?? entries[0];
         var grid = NativeWidgets.TileGrid(tiles, Columns);
+        ChassisBuilds? builds = null;
         foreach (var entry in entries)
         {
             var tile = NativeWidgets.Tile(grid, items.Find(entry.Item), entry.Name, () => context.Run(() => _shownItem = entry.Key))
                 .Badge(entry.Badge);
             if (entry == shown)
                 tile.Frame();
+            if (entry.Piece is { } pieces)
+                StatCards.OfPiece(tile, items, builds ??= OutfitDebrief.Builds(), pieces, entry.Name);
+            else
+                StatCards.OfItem(tile, items, entry.Item);
         }
 
         NativeWidgets.Header(detail, shown.Name);

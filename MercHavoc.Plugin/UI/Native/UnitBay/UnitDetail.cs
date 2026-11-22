@@ -65,8 +65,11 @@ internal static class UnitDetail
         }
     }
 
-    /// <summary>A "Traits" sub-header with each of <paramref name="traits" />: its name, its effects and its description; nothing without traits.</summary>
-    public static void Traits(Transform parent, IReadOnlyList<Trait> traits)
+    /// <summary>
+    ///     A "Traits" sub-header with each of <paramref name="traits" />: its name, its effects and, with
+    ///     <paramref name="descriptions" />, its description; nothing without traits.
+    /// </summary>
+    public static void Traits(Transform parent, IReadOnlyList<Trait> traits, bool descriptions = true)
     {
         if (traits.Count == 0)
             return;
@@ -74,7 +77,8 @@ internal static class UnitDetail
         foreach (var trait in traits)
         {
             NativeWidgets.PropertyRow(parent, trait.Name, Formats.Capitalised(trait.Summary));
-            NativeWidgets.Label(parent, trait.Description, NativeWidgets.MutedColor);
+            if (descriptions)
+                NativeWidgets.Label(parent, trait.Description, NativeWidgets.MutedColor);
         }
     }
 

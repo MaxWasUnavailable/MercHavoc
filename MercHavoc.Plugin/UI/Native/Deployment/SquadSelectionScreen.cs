@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.Hub;
@@ -18,7 +19,8 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 ///     days left, or "Wreck") and on its card; one already in a slot is tinted and framed. Clicking a roster unit fills
 ///     the first empty slot, clicking a filled slot empties it; a roster unit dragged onto a slot goes there (swapping with
 ///     its own slot if it is in one), a slot dragged onto another swaps them (<see cref="UnitDrag" />). Hovering a unit
-///     shows its <see cref="UnitCard" />. Cancel, Escape and Back close it and leave the contract on the board.
+///     shows its <see cref="HoverCard" /> (<see cref="StatCards.Unit" />, with why it can't deploy and its threat).
+///     Cancel, Escape and Back close it and leave the contract on the board.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
@@ -37,14 +39,13 @@ internal sealed class SquadSelectionScreen : ModalScreen
 
     private SquadSelection _selection = null!;
     private GameItems? _items;
-    private RectTransform? _card;
-    private RectTransform? _cardAnchor;
 
     /// <summary>The open screen, or null.</summary>
     public static SquadSelectionScreen? Current => _open == null ? null : _open;
 
     /// <summary>The unit whose card shows, or null.</summary>
-    public int? CardUnit { get; private set; }
+    public int? CardUnit =>
+        HoverCard.Shown is { } shown && shown.transform.IsChildOf(transform) && shown.GetComponent<UnitDrag>() is { } card ? card.UnitId : null;
 
     internal static void Initialize(ILogger logger) => _logger = logger;
 
@@ -71,38 +72,6 @@ internal sealed class SquadSelectionScreen : ModalScreen
         }
     }
 
-    /// <summary>Shows the card of the unit <paramref name="unitId" /> beside <paramref name="anchor" />, replacing any other.</summary>
-    public void ShowCard(int unitId, RectTransform anchor)
-    {
-        HideCard();
-        var company = GameMode.ActiveOutfit.Company;
-        if (company == null || _selection.Entry(unitId, Items) is not { } entry)
-            return;
-        try
-        {
-            _card = UnitCard.Show((RectTransform)transform, anchor, company, entry, Items);
-            _cardAnchor = anchor;
-            CardUnit = unitId;
-        }
-        catch (Exception e)
-        {
-            _logger.Error($"Could not show the card of unit #{unitId}", e);
-            HideCard();
-        }
-    }
-
-    /// <summary>Hides the card shown for <paramref name="anchor" />, or any card without one.</summary>
-    public void HideCard(RectTransform? anchor = null)
-    {
-        if (anchor != null && anchor != _cardAnchor)
-            return;
-        if (_card != null)
-            Destroy(_card.gameObject);
-        _card = null;
-        _cardAnchor = null;
-        CardUnit = null;
-    }
-
     /// <summary>
     ///     Shows the card of the unit <paramref name="unitId" /> as hovering its roster card would, or its slot's card when
     ///     the roster's filter hides it; false when neither is shown.
@@ -112,8 +81,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         var cards = GetComponentsInChildren<UnitDrag>().Where(c => c.UnitId == unitId).OrderBy(c => c.Slot != null).ToList();
         if (cards.Count == 0)
             return false;
-        ShowCard(unitId, (RectTransform)cards[0].transform);
-        return CardUnit == unitId;
+        return cards[0].GetComponent<HoverCard>() is { } card && card.Show();
     }
 
     /// <summary>Drops a drag on <paramref name="slot" /> (null outside any slot) through <see cref="SquadSelection.Drop" />.</summary>
@@ -121,7 +89,6 @@ internal sealed class SquadSelectionScreen : ModalScreen
 
     protected override void Build(PageContext context)
     {
-        HideCard();
         _items ??= GameItems.Load();
         var company = context.Company;
         var slots = _selection.Slots;
@@ -182,16 +149,11 @@ internal sealed class SquadSelectionScreen : ModalScreen
             return;
         }
 
-        if (_card != null && _cardAnchor == null)
-            HideCard();
-        else if (_card != null)
-            UnitCard.Place(_card, (RectTransform)transform, _cardAnchor!);
         base.LateUpdate();
     }
 
     protected override void OnClosed()
     {
-        HideCard();
         _selection.Changed -= Rebuild;
         if (_open == this)
             _open = null;
@@ -234,6 +196,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         }
 
         UnitDrag.Attach(tile.GameObject, this, unit.Id, null, entry.Refusal == DeployRefusal.None ? DragSource.Roster(unit.Id) : null);
+        Card(tile, company, entry);
     }
 
     private void SlotTile(Transform row, PageContext context, int slot)
@@ -261,5 +224,14 @@ internal sealed class SquadSelectionScreen : ModalScreen
         cellLayout.preferredHeight = size.y;
         cellLayout.preferredWidth = size.x;
         UnitDrag.Attach(tile.GameObject, this, unit?.Id, slot, unit == null ? null : DragSource.FromSlot(slot));
+        if (unit != null && _selection.Entry(unit.Id, Items) is { } entry)
+            Card(tile, company, entry);
+    }
+
+    private void Card(NativeTile tile, Company company, RosterEntry entry)
+    {
+        var refused = entry.Refusal != DeployRefusal.None;
+        var threat = entry.Threat is { } t ? $"{t} ({MercText.Scrip(entry.Value!.Value)})" : null;
+        HoverCard.Attach(tile.GameObject, entry.Unit.ToString(), card => StatCards.Unit(card, company, entry.Unit, Items, refused, threat));
     }
 }

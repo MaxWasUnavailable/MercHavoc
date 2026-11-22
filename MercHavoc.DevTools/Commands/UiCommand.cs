@@ -8,6 +8,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -19,12 +20,16 @@ internal sealed class UiCommand : ICommand
 
     private const int DefaultTreeDepth = 3;
 
-    public string Usage => "list [text] | click <index> | click <label> [n] | escape | back | graphics [text] | fonts | tree <path> [depth] | scroll [<index> <position>]";
+    private static readonly List<GameObject> Hovered = [];
+
+    public string Usage => "list [text] | click <index> | click <label> [n] | hover <index> | hover <label> [n] | leave | escape | back | graphics [text] | fonts | " +
+                           "tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
         "Lists the active, interactable UI buttons and toggles in hierarchy order (index, path, label; toggles marked [on] or [off]), " +
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
-        "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
+        "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on. " +
+        "'hover' picks one the same way and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
         "'tree' writes the hierarchy under every object whose path ('<scene>:<root>/.../<name>') ends with <path> to dumps/ui-tree.txt: " +
@@ -65,6 +70,14 @@ internal sealed class UiCommand : ICommand
                 else if (target is Toggle toggle)
                     toggle.isOn = true;
                 return $"Clicked {Describe(target)}";
+            case "hover":
+                var hovered = Target(controls, args.Skip(1).ToList());
+                Hover(hovered);
+                return $"Hovering {Describe(hovered)}";
+            case "leave":
+                var left = Hovered.Count;
+                Leave();
+                return left == 0 ? "Nothing hovered" : "Left the hovered control";
             case "tree":
                 return Tree(args);
             case "scroll":
@@ -96,6 +109,34 @@ internal sealed class UiCommand : ICommand
         if (n >= matches.Count)
             throw new CommandException($"Buttons and toggles '{label}' have indices 0..{matches.Count - 1}");
         return controls[matches[n]];
+    }
+
+    // Sends the control and each of its parents pointer enter, as the event system does when the pointer moves onto it
+    // from outside the window, after pointer exit to what was hovered before.
+    private static void Hover(Selectable control)
+    {
+        Leave();
+        var rect = (RectTransform)control.transform;
+        var data = new PointerEventData(EventSystem.current)
+        {
+            pointerEnter = control.gameObject,
+            position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+        };
+        for (var target = control.transform; target != null; target = target.parent)
+        {
+            Hovered.Add(target.gameObject);
+            ExecuteEvents.Execute(target.gameObject, data, ExecuteEvents.pointerEnterHandler);
+        }
+    }
+
+    // Sends pointer exit to what Hover entered.
+    private static void Leave()
+    {
+        var data = new PointerEventData(EventSystem.current);
+        foreach (var target in Hovered)
+            if (target != null)
+                ExecuteEvents.Execute(target, data, ExecuteEvents.pointerExitHandler);
+        Hovered.Clear();
     }
 
     // Lists the active scroll views with their vertical position, or sets the nth one's.

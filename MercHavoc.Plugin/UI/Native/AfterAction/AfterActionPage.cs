@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.UI.Native.AfterAction;
 ///     The after-action report's content for one open debrief. On the left the outfit's funds and next upkeep, and each
 ///     deployed unit that came back damaged or as a wreck with its chassis picture tinted by its damage, its repair quote
 ///     per part and a repair button, or its job once repaired. On the right the contract's reward and the salvage pool
-///     as tiles to pick up to the share, with each kind of chassis piece's count against a full set once the picks are claimed.
+///     as tiles to pick up to the share, each with its <see cref="HoverCard" /> (<see cref="StatCards" />), with each kind of chassis piece's count against a full set once the picks are claimed.
 ///     Chassis pieces of a variant are named by its designation (<see cref="ChassisBuilds.NameOf" />).
 ///     Under both, the button that claims the picks and closes the debrief.
 /// </summary>
@@ -159,10 +159,15 @@ internal sealed class AfterActionPage
         {
             var index = i;
             var salvage = debrief.SalvagePool[i];
-            var name = salvage.Kind == SalvageKind.ChassisPiece ? builds.NameOf(salvage.Piece) : _items.Name(salvage.Id);
-            NativeWidgets.Tile(grid, _items.Find(salvage.Id), name, () => context.Run(() => _picks.Toggle(index)))
-                .Badge(salvage.Kind == SalvageKind.ChassisPiece ? "Piece" : null)
+            var piece = salvage.Kind == SalvageKind.ChassisPiece;
+            var name = piece ? builds.NameOf(salvage.Piece) : _items.Name(salvage.Id);
+            var tile = NativeWidgets.Tile(grid, _items.Find(salvage.Id), name, () => context.Run(() => _picks.Toggle(index)))
+                .Badge(piece ? "Piece" : null)
                 .Selected(_picks.Contains(index));
+            if (piece)
+                StatCards.OfPiece(tile, _items, builds, salvage.Piece, name);
+            else
+                StatCards.OfItem(tile, _items, salvage.Id);
         }
     }
 }

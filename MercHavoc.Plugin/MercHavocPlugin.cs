@@ -90,6 +90,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         TabPages.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         // After VanillaProgression, which hides the vanilla content of the tabs this fills.
         MenuTabs.Initialize(Log);
+        HoverCard.Initialize(Log);
         AfterActionScreen.Initialize(Log);
         SquadSelection.Initialize(Log);
         SquadSelectionScreen.Initialize(Log);

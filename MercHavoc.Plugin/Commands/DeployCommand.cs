@@ -6,6 +6,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.UI.Native.Deployment;
 
 namespace MercHavoc.Plugin.Commands;
@@ -58,8 +59,7 @@ internal static class DeployCommand
                     throw new CommandException($"Unit #{unitId} has no card on the squad selection screen");
                 return $"Showing the card of unit #{unitId}";
             case "leave":
-                if (SquadSelectionScreen.Current is { } open)
-                    open.HideCard();
+                HoverCard.Hide();
                 return "Hid the unit card";
             case "escape":
                 var escape = (Delegate?)AccessTools.Field(typeof(PlayerInputController), nameof(PlayerInputController.OnEscape)).GetValue(null);
