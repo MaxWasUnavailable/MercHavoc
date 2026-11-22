@@ -87,6 +87,28 @@ public class SiteDefenceTests
     }
 
     [Test]
+    public void ArtillerySpots_MoveOffATurretOnTheirSpot()
+    {
+        var innermost = new Vector2(Centre.X + 51.5f, Centre.Y);
+        var free = SiteArtillery.Spots(Sites, 1, 0f, [], [], 0f, _ => true).Should().ContainSingle().Subject;
+        Vector2.Distance(free, innermost).Should().BeLessThan(0.1f, "without a turret the piece takes the innermost spot of its direction");
+
+        var spot = SiteArtillery.Spots(Sites, 1, 0f, [innermost], [], 0f, _ => true).Should().ContainSingle().Subject;
+
+        Vector2.Distance(spot, innermost).Should().BeGreaterThanOrEqualTo(20f, "a piece keeps 20 units from the turrets");
+    }
+
+    [Test]
+    public void ArtillerySpots_KeepPiecesApart_WhereOnlyANarrowStripIsUsable()
+    {
+        // Only the three spots nearest the right of the innermost ring (13.4 units apart) and a few on the outer rings are usable.
+        var spots = SiteArtillery.Spots(Sites, 2, 0f, [], [], 0f, s => s.X > 58f);
+
+        spots.Should().HaveCount(2);
+        Vector2.Distance(spots[0], spots[1]).Should().BeGreaterThanOrEqualTo(20f, "pieces keep 20 units from each other");
+    }
+
+    [Test]
     public void DropCandidates_RingTheSitesClearOfThem()
     {
         var spots = SiteDrop.Candidates(Sites, 0.5f);

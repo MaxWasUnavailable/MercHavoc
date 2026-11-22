@@ -74,10 +74,16 @@ internal static class SiteArtilleryPieces
                 spot => GroundSpots.Clear(new Vector2(spot.X, spot.Y), SpotClearance));
             var holder = new GameObject($"{PieceName} holder");
             holder.SetActive(false);
-            var placed = spots.Select(spot => Spawn(prefab, new Vector2(spot.X, spot.Y), holder.transform)).ToList();
-            Object.Destroy(holder);
-            MercHavocPlugin.Log.Info($"Objective '{objective}': placed {placed.Count} of {count} artillery piece(s) beyond its turrets: " +
-                                     string.Join("; ", placed));
+            try
+            {
+                var placed = spots.Select(spot => Spawn(prefab, new Vector2(spot.X, spot.Y), random.Range(0, 359), holder.transform)).ToList();
+                MercHavocPlugin.Log.Info($"Objective '{objective}': placed {placed.Count} of {count} artillery piece(s) beyond its turrets: " +
+                                         string.Join("; ", placed));
+            }
+            finally
+            {
+                Object.Destroy(holder);
+            }
         }
         catch (Exception e)
         {
@@ -106,11 +112,11 @@ internal static class SiteArtilleryPieces
         return $"{state} at ({piece.Spot.x:0}, {piece.Spot.y:0}), moved {moved:0}, {piece.Shots} artillery shot(s)";
     }
 
-    // Spawns a copy of the group under the inactive holder, moves it to the player's side and makes it a fixture before it
-    // wakes; returns how it reads in the log.
-    private static string Spawn(GameObject prefab, Vector2 spot, Transform holder)
+    // Spawns a copy of the group under the inactive holder, turned by angle degrees, moves it to the player's side and makes
+    // it a fixture before it wakes; returns how it reads in the log.
+    private static string Spawn(GameObject prefab, Vector2 spot, float angle, Transform holder)
     {
-        var unit = Object.Instantiate(prefab, spot, Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f)), holder);
+        var unit = Object.Instantiate(prefab, spot, Quaternion.Euler(0f, 0f, angle), holder);
         unit.name = $"{PieceName} {prefab.name}";
         var flip = UnitFlip.ToPlayerSide(unit);
 
