@@ -156,6 +156,16 @@ internal static class StartingScenarios
         return roll.PickedUnits.Select(unit => Describe(unit, name)).Concat(roll.PickedGear.Select(stock => Describe(stock, name))).ToList();
     }
 
+    /// <summary>A starter unit as a line of its name, build and condition, the build left out when the unit is named after it.</summary>
+    public static string StartLine(UnitSpec unit)
+    {
+        var build = Build(unit, GameContent.Names());
+        return unit.Name == "" || unit.Name == build ? $"{build}, {unit.Condition:0%}" : $"{unit.Name}, {build}, {unit.Condition:0%}";
+    }
+
+    /// <summary>An item in stock as a line of its count and name.</summary>
+    public static string StartLine(GearStock stock) => Describe(stock, GameContent.Names());
+
     private static string Describe<T>(ScenarioPick<T> entry, Func<T, string> describe) =>
         entry.IsFixed
             ? describe(entry.Options[0].Value)
@@ -164,10 +174,13 @@ internal static class StartingScenarios
 
     private static string Describe(UnitSpec unit, Func<string, string> name)
     {
-        var build = unit.Variant == null ? name(unit.Chassis) : UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant;
+        var build = Build(unit, name);
         var condition = unit.Condition < 1 ? $", condition {unit.Condition:0.##}" : "";
         return unit.Name == "" || unit.Name == build ? $"{build}{condition}" : $"{unit.Name} ({build}{condition})";
     }
+
+    private static string Build(UnitSpec unit, Func<string, string> name) =>
+        unit.Variant == null ? name(unit.Chassis) : UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant;
 
     private static string Describe(GearStock stock, Func<string, string> name) => $"{stock.Count}x {name(stock.Item)}";
 }

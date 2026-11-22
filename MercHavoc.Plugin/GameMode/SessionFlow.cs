@@ -315,12 +315,18 @@ internal static class SessionFlow
     }
 }
 
-/// <summary>An outfit just founded: its slot, its starting scenario and what the scenario's picks drew.</summary>
+/// <summary>An outfit just founded: its slot, its starting scenario and its start as drawn.</summary>
 internal sealed class FoundedOutfit(Slot slot, StartingScenario scenario, ScenarioRoll roll)
 {
     public Slot Slot { get; } = slot;
 
     public StartingScenario Scenario { get; } = scenario;
+
+    /// <summary>Every starter unit, one line each (<see cref="StartingScenarios.StartLine(UnitSpec)" />).</summary>
+    public IReadOnlyList<string> Units { get; } = roll.Units.Select(StartingScenarios.StartLine).ToList();
+
+    /// <summary>Every item in stock, one line each.</summary>
+    public IReadOnlyList<string> Stock { get; } = roll.Gear.Select(StartingScenarios.StartLine).ToList();
 
     /// <summary>What the picks drew, one line per unit or item; empty for a scenario without picks.</summary>
     public IReadOnlyList<string> Picks { get; } = StartingScenarios.DescribePicks(roll);

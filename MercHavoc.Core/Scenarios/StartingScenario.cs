@@ -53,7 +53,7 @@ public sealed record StartingScenario(
             var left = 0;
             foreach (var option in entry.Options)
             {
-                var where = entry.IsFixed ? $"Scenario '{Id}', unit '{option.Value.Name}'" : $"{PickWhere("unit", index)}, option '{Label(option.Value)}'";
+                var where = entry.IsFixed ? $"Scenario '{Id}', unit '{Label(option.Value)}'" : $"{PickWhere("unit", index)}, option '{Label(option.Value)}'";
                 if (Missing(option.Value, content, variants) is { } reason)
                 {
                     (entry.IsFixed ? unavailable : skipped).Add($"{where}: {reason}");

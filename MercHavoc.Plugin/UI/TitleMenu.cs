@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     The title screen's game menu: Continue loads the most recently played outfit, New Game opens the founding
 ///     window (starting scenario and name) and Load Game the outfit list (continue, retire, delete). Founding with a
-///     scenario that has picks shows what they drew before the outfit starts. The windows are IMGUI drawn on a hidden
+///     scenario that has picks shows the outfit's start (funds, units and stock) before the outfit starts. The windows are IMGUI drawn on a hidden
 ///     persistent GameObject; a failed Continue shows in a notice window.
 /// </summary>
 [Feature(FeatureName)]
@@ -57,7 +57,7 @@ internal sealed class TitleMenu : MonoBehaviour
 
     /// <summary>
     ///     Founds an outfit as the New Game window's "Found outfit" does: one of a scenario without picks starts at once,
-    ///     one with picks first shows what they drew in the "Outfit founded" window.
+    ///     one with picks first shows its start in the "Outfit founded" window.
     /// </summary>
     public static FoundedOutfit FoundOutfit(string name, string? scenarioId)
     {
@@ -198,18 +198,29 @@ internal sealed class TitleMenu : MonoBehaviour
             return;
 
         GUILayout.Space(8);
-        GUILayout.Label($"{founded.Slot.Metadata.Name} starts out as {founded.Scenario.Name}. The draw gave it:", style.Label);
         _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
-        foreach (var line in founded.Picks)
-            GUILayout.Label(line, style.Label);
+        GUILayout.Label("Funds", style.Label);
+        GUILayout.Label(MercText.Scrip(founded.Scenario.StartingFunds), style.Note);
+        DrawList(style, "Units", founded.Units);
+        DrawList(style, "Stock", founded.Stock);
         GUILayout.EndScrollView();
-        GUILayout.Label("The draw is final; the rest of the start is as the scenario describes.", style.Note);
 
         GUILayout.Space(8);
         if (MenuButton.Draw("Start", style.Button, GUILayout.Height(40)))
             Run(() => SessionFlow.Continue(founded.Slot.Id));
         if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
             Defer(Close);
+    }
+
+    private static void DrawList(MenuStyle style, string title, IReadOnlyList<string> lines)
+    {
+        if (lines.Count == 0)
+            return;
+
+        GUILayout.Space(8);
+        GUILayout.Label(title, style.Label);
+        foreach (var line in lines)
+            GUILayout.Label(line, style.Note);
     }
 
     private void DrawLoadGame(MenuStyle style)

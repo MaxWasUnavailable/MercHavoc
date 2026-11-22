@@ -106,6 +106,20 @@ public class ScenarioFileTests
     }
 
     [Test]
+    public void Parse_NamesAUnitOfAVariantWithoutANameAfterTheVariant()
+    {
+        var scenario = Scenario("""
+            , { "variant": "mech-g2" }
+            """);
+
+        scenario.Validate(Catalog, Variants).Should().BeEmpty();
+        scenario.Resolve(Catalog, Variants).Roll(0).Units[2].Name.Should().Be("Mech G-2");
+        ScenarioFile.Parse(File(extraUnit: $$"""
+            , { "chassis": "{{Scout}}" }
+            """)).Errors.Should().Equal("Scenario 'broke', unit #3: the name is missing; only a unit of a variant may leave it out");
+    }
+
+    [Test]
     public void Validate_ReportsAVariantThatIsUnknownNotForScenariosOrOfAnotherChassis()
     {
         var scenario = Scenario($$"""

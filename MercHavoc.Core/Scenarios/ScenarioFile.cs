@@ -10,10 +10,9 @@ namespace MercHavoc.Core.Scenarios;
 /// <summary>
 ///     A parsed starting scenario content file: JSON with a <c>schemaVersion</c> and a list of <c>scenarios</c>. A
 ///     unit is either a <c>variant</c>, which gives its chassis and loadout, or a <c>chassis</c> with its own loadout;
-///     it may list the modded items it needs in <c>requires</c>. An entry of <c>units</c> or <c>gear</c> is fixed or a
+///     it may list the modded items it needs in <c>requires</c>, and may leave out its name when it names a variant. An entry of <c>units</c> or <c>gear</c> is fixed or a
 ///     pick, <c>{ "pick": n, "from": [ ... ], "repeats": false }</c>, which draws n of its options when an outfit is
-///     founded (<see cref="ScenarioPick{T}" />): a unit option is a variant id or a unit, which may leave out its name
-///     when it names a variant; a gear option is an item id or an item with a <c>count</c> (1 when left out). Each
+///     founded (<see cref="ScenarioPick{T}" />): a unit option is a variant id or a unit; a gear option is an item id or an item with a <c>count</c> (1 when left out). Each
 ///     option may set a <c>weight</c> (1 when left out); without repeats a pick needs at least n options.
 ///     Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
@@ -141,10 +140,7 @@ public sealed class ScenarioFile
         if (dto == null)
             return Unreadable;
 
-        var named = !string.IsNullOrWhiteSpace(dto.Name);
-        var where = named ? $"{scenarioWhere}, unit '{dto.Name}'" : $"{scenarioWhere}, unit #{index + 1}";
-        if (!named)
-            errors.Add($"{where}: the name is missing");
+        var where = !string.IsNullOrWhiteSpace(dto.Name) ? $"{scenarioWhere}, unit '{dto.Name}'" : $"{scenarioWhere}, unit #{index + 1}";
         return ToUnit(dto, where, errors);
     }
 
@@ -164,15 +160,15 @@ public sealed class ScenarioFile
         if (option is not JObject || ToObject<UnitOptionDto>(option, $"{pickWhere}, option #{index + 1}", errors) is not { } dto)
             return new PickOption<UnitSpec>(Unreadable);
 
-        var named = !string.IsNullOrWhiteSpace(dto.Name);
-        var where = named ? $"{pickWhere}, option '{dto.Name}'" : $"{pickWhere}, option #{index + 1}";
-        if (!named && dto.Variant == null)
-            errors.Add($"{where}: the name is missing; only a unit of a variant may leave it out");
+        var where = !string.IsNullOrWhiteSpace(dto.Name) ? $"{pickWhere}, option '{dto.Name}'" : $"{pickWhere}, option #{index + 1}";
         return new PickOption<UnitSpec>(ToUnit(dto, where, errors), dto.Weight);
     }
 
+    // A unit may leave out its name when it names a variant; it is then named after the variant.
     private static UnitSpec ToUnit(UnitDto dto, string where, List<string> errors)
     {
+        if (string.IsNullOrWhiteSpace(dto.Name) && dto.Variant == null)
+            errors.Add($"{where}: the name is missing; only a unit of a variant may leave it out");
         if (dto.Variant != null && string.IsNullOrWhiteSpace(dto.Variant))
             errors.Add($"{where}: the variant is blank; leave it out instead");
         if (dto.Variant == null && string.IsNullOrWhiteSpace(dto.Chassis))
