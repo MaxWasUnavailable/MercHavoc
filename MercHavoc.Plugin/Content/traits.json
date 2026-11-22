@@ -94,6 +94,15 @@
       ]
     },
     {
+      "id": "worn-parts",
+      "name": "Worn parts",
+      "description": "Long past their service life: the feeds jam and parts wear out between repairs.",
+      "effects": [
+        { "kind": "vehicleModifier", "modifier": "ReloadSpeed", "amount": -0.15 },
+        { "kind": "repairCost", "percent": 10 }
+      ]
+    },
+    {
       "id": "field-conversion",
       "name": "Field conversion",
       "description": "Non-standard parts throughout: every repair needs custom work.",

@@ -16,6 +16,17 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "tuv-r0",
+      "designation": "T.U.V. R-0",
+      "nickname": "Plodder",
+      "availability": [ "market" ],
+      "price": 9500,
+      "traits": [ "sluggish-drive", "worn-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ]
     }
   ]
 }

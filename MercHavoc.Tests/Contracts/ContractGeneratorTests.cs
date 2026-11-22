@@ -348,6 +348,24 @@ public class ContractGeneratorTests
         board.Where(c => c.Force?.Origin?.Recipe == "endless-waves").Should().NotBeEmpty().And.OnlyContain(c => !c.Force!.IsFinite);
     }
 
+    [Test]
+    public void ShippedContent_FieldsMoreUnitsAtLowDifficultyWithTheBudgetVariants()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var forces = new ForceGenerator(recipes);
+        var garrison = recipes.Recipe("garrison")!;
+        string[] budget = ["tt-boom-b0", "tuv-r0", "scout-car-h0"];
+        var human = contracts.Factions.Where(f => f.FieldsVariants).ToList();
+
+        human.Should().OnlyContain(f => f.Units.Any(u => budget.Contains(u.Variant) && u.Tier == 1));
+        foreach (var faction in human)
+        {
+            var without = faction.Fielding(id => !budget.Contains(id), _ => null, [], out _);
+            double Units(Faction f) => Enumerable.Range(0, 200).Average(seed => forces.Generate(garrison, f, 1, new SeededRandom(seed))!.Origin!.StartUnits);
+            Units(faction).Should().BeGreaterThan(Units(without), $"{faction.Id} fields more units with its budget variants");
+        }
+    }
+
     private static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, ContractGenerator Generator) Shipped()
     {
         var contracts = ContractFixtures.Shipped().Content!;

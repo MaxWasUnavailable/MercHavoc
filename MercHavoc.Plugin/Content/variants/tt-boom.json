@@ -16,6 +16,17 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "tt-boom-b0",
+      "designation": "TT-Boom B-0",
+      "nickname": "Rattletrap",
+      "availability": [ "market" ],
+      "price": 8500,
+      "traits": [ "patchwork-frame", "worn-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "4283f0eb-349b-4951-ade8-97aaef95b999" } // AC-20-HB
+      ]
     }
   ]
 }

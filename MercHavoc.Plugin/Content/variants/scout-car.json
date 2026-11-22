@@ -28,6 +28,17 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "scout-car-h0",
+      "designation": "Scout Car H-0",
+      "nickname": "Jalopy",
+      "availability": [ "market" ],
+      "price": 14500,
+      "traits": [ "patchwork-frame", "worn-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+      ]
     }
   ]
 }

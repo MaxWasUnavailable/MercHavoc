@@ -87,6 +87,7 @@ internal static class FactionFixtures
     /// <summary>The market prices of the variants the shipped factions field, as the game's market sells them.</summary>
     public static readonly IReadOnlyDictionary<string, int> ShippedPrices = new Dictionary<string, int>
     {
+        ["tt-boom-b0"] = 8500, ["tuv-r0"] = 9500, ["scout-car-h0"] = 14500,
         ["tt-boom-b1"] = 22350, ["tuv-r1"] = 24450, ["scout-car-h2"] = 31800, ["badger-g2"] = 39500, ["technical-b1"] = 39550,
         ["badger-pm-r1"] = 47700, ["cs-gunner-b1"] = 49300, ["c-truck-g1"] = 52100, ["badger-r3"] = 56700, ["raider-lt-b1"] = 68200,
         ["hev-e-s1"] = 82300, ["ht-e28-e1"] = 88800, ["uhlan-r1"] = 92900, ["uhlan-bl-b1"] = 104700, ["jackrabbit-r1"] = 109200,

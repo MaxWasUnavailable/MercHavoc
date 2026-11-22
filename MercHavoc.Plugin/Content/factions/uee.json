@@ -7,6 +7,8 @@
   "units": [
     { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"] },
     { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"] },
+    { "id": "tuv-r0", "variant": "tuv-r0", "tier": 1, "roles": ["fire-support", "line"] },
+    { "id": "scout-car-h0", "variant": "scout-car-h0", "tier": 1, "roles": ["scout"] },
     { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"] },
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"] },
     { "id": "ht-e28", "variant": "ht-e28-e1", "tier": 2, "roles": ["assault", "line"] },

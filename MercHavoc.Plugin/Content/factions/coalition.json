@@ -7,6 +7,8 @@
   "units": [
     { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"] },
     { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"] },
+    { "id": "tt-boom-b0", "variant": "tt-boom-b0", "tier": 1, "roles": ["line", "technical"] },
+    { "id": "scout-car-h0", "variant": "scout-car-h0", "tier": 1, "roles": ["scout"] },
     { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["technical", "line"] },
     { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"] },
     { "id": "badger-pm", "variant": "badger-pm-r1", "tier": 1, "roles": ["fire-support"] },
