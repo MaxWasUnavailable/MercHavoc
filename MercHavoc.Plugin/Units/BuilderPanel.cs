@@ -117,7 +117,7 @@ internal static class BuilderPanel
 
     /// <summary>
     ///     Shows the refit dialogue for the active unit's pending refit; with <paramref name="reopenBuilder" />, its Back
-    ///     opens the builder again. A dialogue that can't be shown cancels the refit, so nothing is refitted unconfirmed.
+    ///     opens the builder again. A dialogue that can't be shown cancels the refit.
     /// </summary>
     public static void AskRefit(bool reopenBuilder)
     {

@@ -45,6 +45,7 @@ internal static class UnitBay
     private static ILogger _logger = null!;
     private static Company? _activeCompany;
     private static int? _activeId;
+    private static PlayerLoadoutManager? _manager;
 
     /// <summary>True if the self-check left the feature enabled.</summary>
     public static bool IsAvailable => Features.IsEnabled(typeof(UnitBay));
@@ -249,7 +250,7 @@ internal static class UnitBay
     {
         var company = ActiveOutfit.Company;
         var unit = ActiveUnit;
-        var data = LoadoutOf(unit);
+        var data = LoadoutOf(unit, Manager());
         if (company == null || company.HasEnded || unit == null || data == null)
             return null;
 
@@ -389,8 +390,8 @@ internal static class UnitBay
     public static RefitPlan? PendingPlan()
     {
         var unit = ActiveUnit;
-        var data = LoadoutOf(unit);
         var manager = Manager();
+        var data = LoadoutOf(unit, manager);
         if (unit == null || data == null || manager == null || EconomyRates.Refit is not { } rates)
             return null;
         var defaults = manager.GetDefaultWeaponGroups(data.SelectedVehicleItem)
@@ -399,10 +400,9 @@ internal static class UnitBay
         return RefitPlan.For(unit, UnitLoadouts.Read(data), rates, defaults);
     }
 
-    // The active loadout if it is on the chassis of unit, else null.
-    private static PlayerLoadoutData? LoadoutOf(UnitInstance? unit)
+    // The active loadout of manager if it is on the chassis of unit, else null.
+    private static PlayerLoadoutData? LoadoutOf(UnitInstance? unit, PlayerLoadoutManager? manager)
     {
-        var manager = Manager();
         var data = manager == null ? null : manager._playerLoadoutData;
         return unit == null || data == null || data.SelectedVehicleItem == null || data.SelectedVehicleItem.UnlockGuid != unit.Chassis ? null : data;
     }
@@ -429,10 +429,12 @@ internal static class UnitBay
         return company;
     }
 
+    // The loaded loadout manager, looked up again once the one found last is destroyed or inactive.
     private static PlayerLoadoutManager? Manager()
     {
-        var manager = Object.FindAnyObjectByType<PlayerLoadoutManager>();
-        return manager == null ? null : manager;
+        if (_manager == null || !_manager.isActiveAndEnabled)
+            _manager = Object.FindAnyObjectByType<PlayerLoadoutManager>();
+        return _manager == null ? null : _manager;
     }
 
     /// <summary>The vehicle data of the active loadout, or null without a loaded loadout manager or chassis.</summary>
