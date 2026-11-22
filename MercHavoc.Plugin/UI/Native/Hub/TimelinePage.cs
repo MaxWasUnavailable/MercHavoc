@@ -2,17 +2,16 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab's timeline: today's date, a warning when the funds don't cover the next upkeep, "Wait until next
-///     event" with the next event and what the last wait resolved, and the events ahead with their day, days left and
+///     The Hub tab's timeline: today's date, the shortfall when the funds don't cover the next upkeep, "Wait Until Next
+///     Event" with the next event and what the last wait resolved, and the events ahead with their day, days left and
 ///     description. A wait that reaches an upkeep the funds don't cover asks first: the button gives way to "Cancel" and
-///     "Wait and go bankrupt" beside the upkeep that ends the outfit.
+///     "Wait and Go Bankrupt".
 /// </summary>
 internal sealed class TimelinePage : IHubPage
 {
@@ -41,21 +40,18 @@ internal sealed class TimelinePage : IHubPage
         NativeWidgets.Header(column, $"Today: {MercText.Date(company.Date)}");
         if (EconomyRates.Upkeep is not { } upkeep)
         {
-            NativeWidgets.Label(column, "The timeline is unknown: the economy rates are unavailable; see the log.", NativeWidgets.RefusalColor);
+            NativeWidgets.Label(column, "Economy rates unavailable; see the log.", NativeWidgets.RefusalColor);
             return;
         }
 
         var upcoming = company.Upcoming(upkeep);
         if (upcoming.OfType<UpkeepDue>().FirstOrDefault() is { Upkeep.WouldBankrupt: true } due)
-            NativeWidgets.Label(column, $"The funds don't cover the upkeep of {MercText.Scrip(due.Upkeep.Amount)} due {MercText.DaysLeft(company.Date, due.Date)}: " +
-                                        $"the outfit goes bankrupt on {MercText.Date(due.Date)} unless it earns {MercText.Scrip(-due.Upkeep.FundsAfter)} first.",
-                NativeWidgets.RefusalColor);
+            NativeWidgets.Label(column, MercText.Shortfall(-due.Upkeep.FundsAfter, due.Date), NativeWidgets.RefusalColor);
 
         var bankrupting = company.BankruptingUpkeep(company.DaysUntilNextEvent(upkeep), upkeep);
         _confirming &= bankrupting != null;
         var wait = NativeWidgets.Row(column, 16f, false);
         wait.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-        TMP_Text line;
         if (_confirming)
         {
             // Cancel takes the wait button's place, so a second click there doesn't confirm.
@@ -64,17 +60,15 @@ internal sealed class TimelinePage : IHubPage
                 _confirming = false;
                 context.Rebuild();
             })).preferredWidth = ConfirmButtonWidth;
-            NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait and go bankrupt", () => context.Run(() =>
+            NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait and Go Bankrupt", () => context.Run(() =>
             {
                 _confirming = false;
                 Wait(context);
             }))).preferredWidth = ConfirmButtonWidth;
-            line = NativeWidgets.Label(wait, $"The upkeep of {MercText.Scrip(bankrupting!.Amount)} on {MercText.Date(bankrupting.Due)} will bankrupt the outfit. Wait anyway?",
-                NativeWidgets.RefusalColor);
         }
         else
         {
-            NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait until next event", () =>
+            NativeWidgets.Layout(NativeWidgets.Button(wait, "Wait Until Next Event", () =>
             {
                 if (bankrupting == null)
                 {
@@ -85,10 +79,10 @@ internal sealed class TimelinePage : IHubPage
                 _confirming = true;
                 context.Rebuild();
             })).preferredWidth = WaitButtonWidth;
-            line = NativeWidgets.Label(wait, $"Next: {MercText.Event(company, upcoming[0], false)}, {MercText.DaysLeft(company.Date, upcoming[0].Date)}");
+            var next = NativeWidgets.Label(wait, $"Next: {MercText.Event(company, upcoming[0], false)}, {MercText.DaysLeft(company.Date, upcoming[0].Date)}");
+            NativeWidgets.Layout(next).flexibleWidth = 1f;
         }
 
-        NativeWidgets.Layout(line).flexibleWidth = 1f;
         if (_lastWait != null)
             NativeWidgets.Label(column, _lastWait, NativeWidgets.MutedColor);
 
@@ -102,12 +96,12 @@ internal sealed class TimelinePage : IHubPage
 
     private void Wait(PageContext context) => _lastWait = Describe(context.Company, ActiveOutfit.WaitUntilNextEvent());
 
-    // "Waited until Day 3 (month 1): Refit of #1 Creaker done." for the events the wait resolved.
+    // "Day 3 (month 1): Refit of #1 Creaker done" for the events the wait resolved.
     private static string Describe(Company company, CalendarAdvance advance)
     {
         var happened = new List<string>();
         happened.AddRange(advance.Completed.Select(job => MercText.Event(company, new JobCompletion(job), false)));
         happened.AddRange(advance.Charges.Select(charge => $"{charge.Description} ({MercText.Signed(charge.Amount)})"));
-        return $"Waited until {MercText.Date(advance.To)}: {string.Join("; ", happened)}.";
+        return $"{MercText.Date(advance.To)}: {string.Join("; ", happened)}";
     }
 }

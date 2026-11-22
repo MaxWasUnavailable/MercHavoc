@@ -56,8 +56,8 @@ internal sealed class TitleMenu : MonoBehaviour
     }
 
     /// <summary>
-    ///     Founds an outfit as the New Game window's "Found outfit" does: one of a scenario without picks starts at once,
-    ///     one with picks first shows its start in the "Outfit founded" window.
+    ///     Founds an outfit as the New Game window's "Found Outfit" does: one of a scenario without picks starts at once,
+    ///     one with picks first shows its start in the "Outfit Founded" window.
     /// </summary>
     public static FoundedOutfit FoundOutfit(string name, string? scenarioId)
     {
@@ -159,7 +159,7 @@ internal sealed class TitleMenu : MonoBehaviour
             GUILayout.Label(_message, style.Error);
 
         GUILayout.Space(8);
-        GUILayout.Label("Starting scenario", style.Label);
+        GUILayout.Label("Starting Scenario", style.Label);
         if (StartingScenarios.LoadProblem != null)
             GUILayout.Label(StartingScenarios.LoadProblem, style.Error);
         _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
@@ -175,11 +175,11 @@ internal sealed class TitleMenu : MonoBehaviour
         GUILayout.EndScrollView();
 
         GUILayout.Space(8);
-        GUILayout.Label("Outfit name", style.Label);
+        GUILayout.Label("Outfit Name", style.Label);
         GUILayout.BeginHorizontal();
         _newName = GUILayout.TextField(_newName, OutfitName.MaxLength, style.Field, GUILayout.Height(40));
         GUI.enabled = _scenarioId != null;
-        if (MenuButton.Draw("Found outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
+        if (MenuButton.Draw("Found Outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
             Run(() => FoundOutfit(_newName, _scenarioId));
         GUI.enabled = true;
         GUILayout.EndHorizontal();
@@ -191,7 +191,7 @@ internal sealed class TitleMenu : MonoBehaviour
 
     private void DrawFounded(MenuStyle style)
     {
-        GUILayout.Label("Outfit founded", style.Title);
+        GUILayout.Label("Outfit Founded", style.Title);
         if (_message != null)
             GUILayout.Label(_message, style.Error);
         if (_founded is not { } founded)
@@ -256,7 +256,7 @@ internal sealed class TitleMenu : MonoBehaviour
         if (_pendingConfirm is { } pending && pending.Slot == slot.Id)
         {
             var retire = pending.Action == SlotAction.Retire;
-            if (MenuButton.Draw(retire ? "Confirm retire" : "Confirm delete", style.Button, GUILayout.Width(180), GUILayout.Height(48)))
+            if (MenuButton.Draw(retire ? "Confirm Retire" : "Confirm Delete", style.Button, GUILayout.Width(180), GUILayout.Height(48)))
                 Run(() =>
                 {
                     if (retire)

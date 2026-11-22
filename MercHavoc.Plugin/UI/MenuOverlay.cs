@@ -1,5 +1,6 @@
 using System;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -70,14 +71,11 @@ internal sealed class MenuOverlay : MonoBehaviour
         GUILayout.BeginArea(MenuStyle.Centered(screenWidth, WindowWidth, WindowHeight), style.Panel);
         GUILayout.Label(ActiveOutfit.Name, style.Title);
         GUILayout.Space(8);
-        var end = company.End!;
-        var reason = end.Reason == OutfitEndReason.Bankrupt ? "went bankrupt" : "was retired";
-        GUILayout.Label($"The outfit {reason} on {MercText.Date(end.Date)} with {MercText.Scrip(company.Funds)}.", style.Error);
-        GUILayout.Label("An ended outfit can't be played on. It stays listed on the title screen.", style.Label);
+        GUILayout.Label(Slot.Describe(company.End!), style.Error);
         if (_failure != null)
             GUILayout.Label(_failure, style.Error);
         GUILayout.Space(12);
-        GUILayout.Label("Last ledger entries", style.Heading);
+        GUILayout.Label("Ledger", style.Heading);
         foreach (var entry in company.Ledger.Recent(EndedLedgerEntries))
         {
             GUILayout.BeginHorizontal();
@@ -89,7 +87,7 @@ internal sealed class MenuOverlay : MonoBehaviour
         }
 
         GUILayout.FlexibleSpace();
-        if (MenuButton.Draw("Title screen", style.Button, GUILayout.Height(48)))
+        if (MenuButton.Draw("Title Screen", style.Button, GUILayout.Height(48)))
             _pending = SessionFlow.ReturnToTitle;
         GUILayout.EndArea();
     }

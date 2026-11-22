@@ -15,10 +15,10 @@ using Bay = MercHavoc.Plugin.Units.UnitBay;
 namespace MercHavoc.Plugin.UI.Native.UnitBay;
 
 /// <summary>
-///     The unit bay's detail column for a unit: "Open vehicle builder" on it (with why nothing can be fitted on a unit in
-///     work), a warning for a destroyed weapon section or low condition, the chassis picture tinted by section damage with
-///     each section's condition (<see cref="SectionPicture" />), the unit's chassis, variant, condition and state, its
-///     traits, its loadout, its repair quote per part with "Repair", and the chassis' stats.
+///     The unit bay's detail column for a unit: "Open Vehicle Builder" on it, a warning for a destroyed weapon section or
+///     low condition, the chassis picture tinted by section damage with each section's condition
+///     (<see cref="SectionPicture" />), the unit's chassis, variant, condition and state, its traits, its loadout, its
+///     repair quote per part with "Repair", and the chassis' stats.
 /// </summary>
 internal static class UnitDetail
 {
@@ -28,10 +28,7 @@ internal static class UnitDetail
         var state = company.StateOf(unit);
 
         NativeWidgets.Header(parent, NativeWidgets.UnitLabel(unit));
-        NativeWidgets.Button(parent, "Open vehicle builder", () => context.Run(() => Bay.OpenBuilder(unit.Id)));
-        if (state.Readiness == UnitReadiness.InWork)
-            NativeWidgets.Label(parent, $"{MercText.State(state)}: the vehicle builder shows its loadout, but nothing can be fitted on it until then.",
-                NativeWidgets.MutedColor);
+        NativeWidgets.Button(parent, "Open Vehicle Builder", () => context.Run(() => Bay.OpenBuilder(unit.Id)));
         if (Warning(unit) is { } warning)
             NativeWidgets.Label(parent, warning, NativeWidgets.RefusalColor);
 
@@ -95,16 +92,16 @@ internal static class UnitDetail
         NativeWidgets.PropertyRow(parent, "Modules", Counted(loadout.Modules.Select(m => m.Item), items));
     }
 
-    /// <summary>A destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired; null without.</summary>
+    /// <summary>"Left arm destroyed; low condition": a destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired; null without.</summary>
     public static string? Warning(UnitInstance unit)
     {
         var problems = new List<string>();
         var destroyed = unit.DestroyedSections.Select(SectionNames.Display).ToList();
         if (destroyed.Count > 0)
-            problems.Add($"{string.Join(", ", destroyed)} destroyed, {(destroyed.Count == 1 ? "its" : "their")} weapons offline");
+            problems.Add($"{string.Join(", ", destroyed)} destroyed");
         if (unit.HasLowCondition)
-            problems.Add($"{unit.ConditionPercent}% condition");
-        return problems.Count == 0 ? null : $"Warning: {string.Join("; ", problems)}. Repair it before it deploys.";
+            problems.Add("low condition");
+        return problems.Count == 0 ? null : Formats.Capitalised(string.Join("; ", problems));
     }
 
     /// <summary>The unit's condition as a property row, in the colour of its shade (<see cref="DamageShades" />).</summary>

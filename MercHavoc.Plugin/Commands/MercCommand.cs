@@ -119,7 +119,7 @@ internal sealed class MercCommand : ICommand
         return founded.Picks.Count == 0
             ? $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); loading"
             : $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); its picks drew {string.Join(", ", founded.Picks)}; " +
-              "shown in the Outfit founded window";
+              "shown in the Outfit Founded window";
     }
 
     private static SlotId SlotArgument(IReadOnlyList<string> args) =>

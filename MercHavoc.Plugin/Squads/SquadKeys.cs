@@ -56,7 +56,7 @@ internal static class SquadKeys
         Engage = Add(map, "Squad engage", "<Keyboard>/x", "98d00633-afef-461c-b6fd-775cabe76619");
         Hold = Add(map, "Squad hold", "<Keyboard>/c", "b4e509b5-ac35-4c77-9fef-18ac484f01d8");
         AddressNext = Add(map, "Address next squadmate", "<Keyboard>/v", "a97b5917-3e38-4846-96fa-15838620a9b0");
-        Rows = [(Follow, "Follow"), (Engage, "Engage"), (Hold, "Hold"), (AddressNext, "Address next squadmate")];
+        Rows = [(Follow, "Follow"), (Engage, "Engage"), (Hold, "Hold"), (AddressNext, "Next Squadmate")];
         Asset = asset;
         Load();
         asset.Enable();

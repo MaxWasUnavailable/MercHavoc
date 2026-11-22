@@ -67,8 +67,8 @@ internal static class OutfitDebrief
         if (company.Debrief is not { Closed: false } open)
             return null;
         return AfterActionScreen.Unavailable(open) == null
-            ? $"The after-action report of contract '{open.ContractName}' is still open: claim its salvage and continue first."
-            : $"The after-action report of contract '{open.ContractName}' can't be shown; see the log.";
+            ? $"Close the after-action report of '{open.ContractName}' first."
+            : $"The after-action report of '{open.ContractName}' can't be shown; see the log.";
     }
 
     /// <summary>

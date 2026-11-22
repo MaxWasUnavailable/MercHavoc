@@ -6,7 +6,8 @@
 // Placeholders: {contract} {employer} {target} {map} {region} {objective} {difficulty} {days} {pay} {bonus} {salvage}
 // {timeLimit}. Conditions: template, type (the mission type), employer, employerKind, target, targetKind, region, map, objective, difficulty.
 // Map names read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
-// {objective} is a list of the game's objective labels ("Destroy Radar, Destroy SAM"): use it after "Objectives:".
+// {objective} is a list of the game's objective labels ("Destroy Radar, Destroy SAM").
+// The contract details list the objectives and terms beside the briefing; lines don't restate them.
 // Keep a whole briefing under about 60 words, or it runs off the details panel.
 {
   "schemaVersion": 1,
@@ -33,8 +34,8 @@
     {
       "name": "task",
       "lines": [
-        { "text": "{target} holds the {map} area. Objectives: {objective}." },
-        { "text": "The job is at {map} in the {region}, against {target}. Objectives: {objective}." },
+        { "text": "{target} holds the {map} area." },
+        { "text": "The job is at {map} in the {region}, against {target}." },
 
         { "when": { "template": "checkpoint-strike" }, "text": "{target} has turned the checkpoint at {map} into an air-defence nest. The SAM sites come down first." },
         { "when": { "template": "checkpoint-strike" }, "text": "Nothing gets past {map} since {target} took the checkpoint. Clear its SAM cover." },
@@ -44,7 +45,7 @@
         { "when": { "template": "road-sabotage" }, "text": "A supply road at {map} feeds {target} production. Sabotage the machines along it." },
         { "when": { "template": "factory-salvage" }, "text": "The {map} area is full of usable material, and {target} is sitting on it. Collect what you can." },
         { "when": { "template": "factory-salvage" }, "text": "Salvage run at {map}: recover materials from under the noses of {target}." },
-        { "when": { "template": "frozen-outpost-raid" }, "text": "{target} keeps a listening outpost at {map}. Burn it out before the next storm hides it. Objectives: {objective}." },
+        { "when": { "template": "frozen-outpost-raid" }, "text": "{target} keeps a listening outpost at {map}. Burn it out before the next storm hides it." },
         { "when": { "template": "mill-artillery" }, "text": "{target} guns at {map} are shelling the valley. Silence them." },
         { "when": { "template": "mill-artillery" }, "text": "The guns in the {map} area have to go: {target} has them zeroed on the nearest settlement." },
         { "when": { "template": "convoy-escort" }, "text": "A Tortoise transport has to get through the {map} area in one piece, and {target} knows the route." },
@@ -52,19 +53,19 @@
         { "when": { "template": "mill-cleanup" }, "text": "{target} has overrun the {map} area. Clear it out, sector by sector." },
         { "when": { "template": "mill-cleanup" }, "text": "Clean-up at {map}: thin out {target} until the place is safe to work again." },
         { "when": { "template": "depot-demolition" }, "text": "{target} stockpiles ordnance at {map}. Blow it before it gets used." },
-        { "when": { "template": "gateway-raid" }, "text": "{target} watches the dunes from {map}, and the client wants it blind. Objectives: {objective}." },
+        { "when": { "template": "gateway-raid" }, "text": "{target} watches the dunes from {map}, and the client wants it blind." },
         { "when": { "template": "prototype-retrieval" }, "text": "A {target} prototype has been sighted at {map}. Bring it down; the client will collect the pieces." },
-        { "when": { "template": "barbican-assault" }, "text": "{target} has fortified the {map} area. Objectives: {objective}." },
+        { "when": { "template": "barbican-assault" }, "text": "{target} has fortified the {map} area." },
         { "when": { "template": "pass-convoy" }, "text": "A Tortoise has to cross the pass at {map} under the guns of {target}. Get it through." },
         { "when": { "template": "scavenger-hunt" }, "text": "{target} scavengers are stripping wrecks around {map}. Hunt them down before they haul it home." },
-        { "when": { "template": "outskirt-diversion" }, "text": "Somebody needs {target} looking the wrong way. Make noise at {map}. Objectives: {objective}." },
+        { "when": { "template": "outskirt-diversion" }, "text": "Somebody needs {target} looking the wrong way. Make noise at {map}." },
         { "when": { "template": "compound-strike" }, "text": "{target} keeps an ordnance store at {map}. Destroy it." },
-        { "when": { "template": "field-sabotage" }, "text": "{target} runs its supplies by air through {map}. Cut the line. Objectives: {objective}." },
-        { "when": { "template": "respite-relief" }, "text": "The people sheltering at {map} are under {target} siege. Break it. Objectives: {objective}." },
+        { "when": { "template": "field-sabotage" }, "text": "{target} runs its supplies by air through {map}. Cut the line." },
+        { "when": { "template": "respite-relief" }, "text": "The people sheltering at {map} are under {target} siege. Break it." },
         { "when": { "template": "crossing-escort" }, "text": "A Tortoise has to make the crossing at {map}, and {target} holds the high ground." },
         { "when": { "template": "respite-escort" }, "text": "Evacuation from {map}: one Tortoise full of people, and {target} on every road out." },
-        { "when": { "template": "zwinger-artillery" }, "text": "{target} has dug its guns in at {map}. Objectives: {objective}." },
-        { "when": { "template": "city-gates" }, "text": "{target} holds the city gates at {map} with police-pattern units. Objectives: {objective}." },
+        { "when": { "template": "zwinger-artillery" }, "text": "{target} has dug its guns in at {map}." },
+        { "when": { "template": "city-gates" }, "text": "{target} holds the city gates at {map} with police-pattern units." },
         { "when": { "template": "signal-jam" }, "text": "{target} jammers at {map} are blinding the whole district. Knock them out." },
         { "when": { "template": "foreman-hit" }, "text": "A {target} foreman runs the works at {map}. Take it out; the client wants it quiet, so bring one squadmate at most." },
         { "when": { "template": "foreman-hit" }, "text": "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad." },
@@ -82,11 +83,11 @@
         { "when": { "template": "arena-skirmish" }, "text": "Four against four at {map}. {employer} wants a full squad on the field, and {target} is bringing the same." },
         { "when": { "targetKind": "raiders", "type": "strike" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
         { "when": { "targetKind": "raiders", "type": "defence" }, "text": "{target} have the depots at {map} marked for a night's looting. Make sure there's nothing left to take but wrecks." },
-        { "when": { "targetKind": "raiders", "type": "recovery" }, "text": "{target} pick over everything that falls in the {map} area. Get there first. Objectives: {objective}." },
+        { "when": { "targetKind": "raiders", "type": "recovery" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
         { "when": { "targetKind": ["military", "insurgent"], "type": "strike" }, "text": "A {target} column has dug in around {map}. {employer} wants it broken, and no questions about who did it." },
         { "when": { "targetKind": ["military", "insurgent"], "type": "defence" }, "text": "{target} means to take the depots at {map} intact. Deny them." },
-        { "when": { "targetKind": ["military", "insurgent"], "type": "recovery" }, "text": "{target} patrols are combing the {map} area for the same thing. Objectives: {objective}." },
-        { "when": { "targetKind": ["military", "insurgent"], "type": "installations" }, "text": "{target} has set up shop at {map}. Take it apart. Objectives: {objective}." }
+        { "when": { "targetKind": ["military", "insurgent"], "type": "recovery" }, "text": "{target} patrols are combing the {map} area for the same thing." },
+        { "when": { "targetKind": ["military", "insurgent"], "type": "installations" }, "text": "{target} has set up shop at {map}. Take it apart." }
       ]
     },
     {
@@ -107,17 +108,13 @@
         { "when": { "type": "recovery" }, "text": "Recover what the client is paying for; the rest is noise." },
         { "when": { "type": "defence" }, "text": "The sites have to be standing when the clock runs out." },
         { "when": { "type": "escort" }, "text": "The transport is the job. Keep it whole." },
-        { "when": { "type": "duel" }, "text": "The other side comes straight at you. Nothing else arrives for either side." },
-        { "when": { "type": "duel" }, "text": "Lose your unit or run out the clock and the contract is lost." }
+        { "when": { "type": "duel" }, "text": "The other side comes straight at you. Nothing else arrives for either side." }
       ]
     },
     {
       "name": "closing",
       "lines": [
-        { "text": "Pay is {pay}, with {days} days on the calendar." },
-        { "text": "{pay} on completion, plus {salvage} of whatever is left standing." },
-        { "text": "Once the squad is launched, the window is {timeLimit} minutes." },
-        { "text": "Every bonus objective adds {bonus}." },
+        { "text": "" },
 
         { "when": { "difficulty": { "max": 2 } }, "text": "Light resistance expected. Good work for a green outfit." },
         { "when": { "difficulty": { "max": 2 } }, "text": "Should be a quiet one. Estimates have been wrong before." },

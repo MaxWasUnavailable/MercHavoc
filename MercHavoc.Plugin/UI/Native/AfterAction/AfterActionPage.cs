@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
@@ -50,7 +49,7 @@ internal sealed class AfterActionPage
     {
         var debrief = _picks.Debrief;
         var column = NativeWidgets.Column(context.Root, 12f);
-        NativeWidgets.Header(column, $"After action: {debrief.ContractName} for {debrief.EmployerName}, {MercText.Outcome(debrief.Ending)}");
+        NativeWidgets.Header(column, $"After Action: {debrief.ContractName} for {debrief.EmployerName}, {MercText.Outcome(debrief.Ending)}");
         var row = NativeWidgets.Row(column, PaneSpacing);
         NativeWidgets.Layout(row).flexibleHeight = 1f;
         var repairs = HubRows.Pane(row, 1f, true);
@@ -58,7 +57,7 @@ internal sealed class AfterActionPage
 
         var confirm = NativeWidgets.Row(column, 0f, false);
         confirm.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperRight;
-        var label = _picks.Picked.Count == 0 ? "Continue" : $"Claim {_picks.Picked.Count} and continue";
+        var label = _picks.Picked.Count == 0 ? "Continue" : $"Claim {_picks.Picked.Count} and Continue";
         NativeWidgets.Layout(NativeWidgets.Button(confirm, label, () => context.Run(() => OutfitDebrief.Close(_picks.Picked.ToList()))))
             .preferredWidth = ActionWidth;
 
@@ -90,30 +89,29 @@ internal sealed class AfterActionPage
         if (EconomyRates.Upkeep is { } upkeepRates)
         {
             var upkeep = company.NextUpkeep(upkeepRates);
-            NativeWidgets.PropertyRow(pane, "Next upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
+            NativeWidgets.PropertyRow(pane, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
             if (upkeep.WouldBankrupt)
-                NativeWidgets.Label(pane, $"The funds don't cover it: the outfit goes bankrupt unless it earns {MercText.Scrip(-upkeep.FundsAfter)} first.",
-                    NativeWidgets.RefusalColor);
+                NativeWidgets.Label(pane, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);
         }
 
         var list = NativeWidgets.ScrollList(pane);
         if (EconomyRates.Repair is not { } rates)
         {
-            NativeWidgets.Label(list, "Repairs are unavailable: the economy rates are unavailable; see the log.", NativeWidgets.RefusalColor);
+            NativeWidgets.Label(list, "Economy rates unavailable; see the log.", NativeWidgets.RefusalColor);
             return;
         }
 
         var repairs = AfterActionReport.Repairs(company, company.Debrief!, rates, OutfitMarket.ItemPrice);
         if (repairs.Count == 0)
-            NativeWidgets.Label(list, "No unit came back damaged.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(list, "None", NativeWidgets.MutedColor);
         foreach (var repair in repairs)
         {
             var wreck = repair.Fate == UnitFateKind.Recovered;
-            NativeWidgets.Label(list, $"{repair.Unit}: {(wreck ? MercText.Fate(repair.Fate) : "came back damaged")}", wreck ? NativeWidgets.RefusalColor : null);
+            NativeWidgets.Label(list, $"{repair.Unit}: {(wreck ? MercText.Fate(repair.Fate) : "damaged")}", wreck ? NativeWidgets.RefusalColor : null);
             SectionPicture.Large(list, _items, UnitDamage.Of(repair.Unit));
             if (repair.Job != null)
             {
-                NativeWidgets.Label(list, $"{MercText.State(company.StateOf(repair.Unit))}.", NativeWidgets.MutedColor);
+                NativeWidgets.Label(list, MercText.State(company.StateOf(repair.Unit)), NativeWidgets.MutedColor);
             }
             else
             {
@@ -141,19 +139,17 @@ internal sealed class AfterActionPage
         var pool = debrief.SalvagePool.Count;
         if (pool == 0)
         {
-            NativeWidgets.Label(pane, debrief.Ending == ContractEnding.Completed ? "The destroyed enemies left nothing worth salvaging." : "No salvage from a failed contract.",
-                NativeWidgets.MutedColor);
+            NativeWidgets.Label(pane, "Nothing to salvage", NativeWidgets.MutedColor);
             return;
         }
 
         if (debrief.Picks == 0)
         {
-            NativeWidgets.Label(pane, $"No salvage share in this contract: the employer takes all {Pieces(pool)}.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(pane, "No salvage share", NativeWidgets.MutedColor);
             return;
         }
 
-        NativeWidgets.Label(pane, $"Your share is {debrief.Picks} of {Pieces(pool)}; the rest goes to the employer. " +
-                                  $"Picked {_picks.Picked.Count} of {debrief.Picks}: press a piece to pick or drop it.");
+        NativeWidgets.Label(pane, $"Picked {_picks.Picked.Count}/{debrief.Picks}");
         if (OutfitDebrief.Rules?.Salvage is { } rules)
             foreach (var chassis in _picks.Assembly(context.Company, rules))
                 NativeWidgets.Label(pane, $"{builds.NameOf(chassis.Piece)} {chassis.Total}/{chassis.Needed}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
@@ -169,6 +165,4 @@ internal sealed class AfterActionPage
                 .Selected(_picks.Contains(index));
         }
     }
-
-    private static string Pieces(int count) => count == 1 ? "1 piece" : $"{count} pieces";
 }

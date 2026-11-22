@@ -95,7 +95,7 @@ internal sealed class UnitBayPage : ITabPage
         var company = context.Company;
         if (company.Units.Count == 0)
         {
-            NativeWidgets.Label(tiles, "The outfit has no units.");
+            NativeWidgets.Label(tiles, "No units");
             return;
         }
 
@@ -116,7 +116,7 @@ internal sealed class UnitBayPage : ITabPage
         var entries = Entries(context.Company, items);
         if (entries.Count == 0)
         {
-            NativeWidgets.Label(tiles, _filter == BayFilter.Pieces ? "The outfit has no chassis pieces." : "Nothing in stock.");
+            NativeWidgets.Label(tiles, _filter == BayFilter.Pieces ? "No chassis pieces" : "Nothing in stock");
             return;
         }
 
@@ -173,7 +173,7 @@ internal sealed class UnitBayPage : ITabPage
         return company.Stock.Items
             .Where(g => (items.Find(g.Item) is ModuleItemData) == modules)
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", "In stock", g.Count.ToString(), null, false))
+            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", "In Stock", g.Count.ToString(), null, false))
             .ToList();
     }
 

@@ -38,19 +38,18 @@ internal sealed class LedgerPage : IHubPage
         if (EconomyRates.Upkeep is { } rates)
         {
             var upkeep = company.NextUpkeep(rates);
-            NativeWidgets.PropertyRow(column, "Next upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Date(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
-            NativeWidgets.PropertyRow(column, "Upkeep for", upkeep.Breakdown);
+            NativeWidgets.PropertyRow(column, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Date(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
+            NativeWidgets.PropertyRow(column, "Breakdown", upkeep.Breakdown);
             if (upkeep.WouldBankrupt)
-                NativeWidgets.Label(column, $"The funds don't cover it: the outfit goes bankrupt unless it earns {MercText.Scrip(-upkeep.FundsAfter)} first.",
-                    NativeWidgets.RefusalColor);
+                NativeWidgets.Label(column, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);
         }
         else
         {
-            NativeWidgets.Label(column, "Upkeep due: unknown, the economy rates are unavailable; see the log.", NativeWidgets.RefusalColor);
+            NativeWidgets.Label(column, "Economy rates unavailable; see the log.", NativeWidgets.RefusalColor);
         }
 
         NativeWidgets.Spacer(column, 8f);
-        NativeWidgets.SubHeader(column, "Recent entries");
+        NativeWidgets.SubHeader(column, "Recent Entries");
         var list = NativeWidgets.ScrollList(column);
         foreach (var entry in company.Ledger.Recent(RecentEntries))
             HubRows.Line(list, entry.Description, null,
@@ -75,15 +74,15 @@ internal sealed class LedgerPage : IHubPage
         NativeWidgets.Header(column, "Standing");
         var standing = EmployerStanding.Of(book);
         if (standing.Count == 0)
-            NativeWidgets.Label(column, "No standing with any employer yet.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(column, "None", NativeWidgets.MutedColor);
         foreach (var employer in standing)
             HubRows.Line(column, employer.Name, null,
                 new HubRows.Cell(MercText.Signed(employer.Standing), StandingWidth, HubRows.AmountColor(employer.Standing), true));
 
         NativeWidgets.Spacer(column, 8f);
-        NativeWidgets.Header(column, "Recently settled");
+        NativeWidgets.Header(column, "Recently Settled");
         if (book.History.Count == 0)
-            NativeWidgets.Label(column, "No contracts settled yet.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(column, "None", NativeWidgets.MutedColor);
         foreach (var record in book.History.Reverse().Take(RecentContracts))
             HubRows.Line(column,
                 $"{record.Name} for {record.EmployerName}: {MercText.Ending(record.Ending)}, {MercText.Scrip(record.Pay)}, standing {MercText.Signed(record.StandingChange)}",

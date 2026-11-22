@@ -127,16 +127,16 @@ internal static class ContractDetails
         Header(list, "Objectives", list._missionObjectivesHeaderType);
         foreach (var objective in MissionTemplates.ObjectiveLines(contract))
             Row(list, objective.Required ? "Objective" : "Bonus", objective.Text);
-        Row(list, "Time limit", contract.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "None");
-        Row(list, "Fails on", string.Join(", ", contract.FailureConditions().Select(MercText.Ending)));
+        Row(list, "Time Limit", contract.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "None");
+        Row(list, "Fails On", string.Join(", ", contract.FailureConditions().Select(MercText.Ending)));
         Spacer(list);
 
         Header(list, "Terms", list._genericHeaderType);
         Row(list, "Pay", MercText.Scrip(contract.Pay));
-        Row(list, "Per bonus", $"+{MercText.Scrip(contract.BonusPerObjective)}");
-        Row(list, "Salvage share", $"{contract.SalvageSharePercent}%");
+        Row(list, "Per Bonus", $"+{MercText.Scrip(contract.BonusPerObjective)}");
+        Row(list, "Salvage Share", $"{contract.SalvageSharePercent}%");
         Row(list, "Standing", MercText.Signed(standing));
-        Row(list, "At stake", $"+{contract.StandingGain} on completion, -{contract.StandingLoss} on failure");
+        Row(list, "At Stake", $"+{contract.StandingGain} on completion, -{contract.StandingLoss} on failure");
         Spacer(list);
     }
 

@@ -56,7 +56,7 @@ public class AfterActionReportTests
         picks.Toggle(2);
         var pickPastTheShare = () => picks.Toggle(1);
 
-        pickPastTheShare.Should().Throw<InvalidOperationException>().WithMessage("Your share is 2 pieces; drop one before picking another.");
+        pickPastTheShare.Should().Throw<InvalidOperationException>().WithMessage("No picks left.");
         picks.Picked.Should().Equal(0, 2);
         picks.Toggle(0);
         picks.Picked.Should().Equal(2);

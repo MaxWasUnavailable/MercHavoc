@@ -31,7 +31,7 @@ internal static class MenuTabs
     {
         [MenuTab.Map] = ("Strategic Map", "Contracts"),
         [MenuTab.Hub] = ("Hub", "Outfit"),
-        [MenuTab.Bay] = ("Unit Bay", "Units and stock")
+        [MenuTab.Bay] = ("Unit Bay", "Units and Stock")
     };
 
     private static readonly MenuTab[] RootedTabs = [MenuTab.Hub, MenuTab.Bay];

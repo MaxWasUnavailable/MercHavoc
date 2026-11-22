@@ -47,7 +47,7 @@ public sealed class SalvagePicks
         if (_picked.Remove(index))
             return;
         if (_picked.Count >= Debrief.Picks)
-            throw new InvalidOperationException($"Your share is {Debrief.Picks} piece{(Debrief.Picks == 1 ? "" : "s")}; drop one before picking another.");
+            throw new InvalidOperationException("No picks left.");
         _picked.Add(index);
     }
 

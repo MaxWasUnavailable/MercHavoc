@@ -129,8 +129,6 @@ internal sealed class SquadSelectionScreen : ModalScreen
         var column = NativeWidgets.Column(context.Root, Spacing);
 
         NativeWidgets.Header(column, $"Squad for {contract.Name}");
-        NativeWidgets.Label(column, "Click a unit to add it, drag it onto a slot to place it, click a slot to empty it.", NativeWidgets.MutedColor)
-            .fontStyle |= TMPro.FontStyles.Italic;
 
         var controls = NativeWidgets.Row(column, Spacing);
         foreach (var filter in (RosterFilter[])Enum.GetValues(typeof(RosterFilter)))
@@ -139,14 +137,14 @@ internal sealed class SquadSelectionScreen : ModalScreen
                 _selection.Show(filter);
                 context.ScrollToTop();
             }), filter == _selection.Filter);
-        NativeWidgets.Label(controls, "Sort by").alignment = TMPro.TextAlignmentOptions.MidlineRight;
+        NativeWidgets.Label(controls, "Sort By").alignment = TMPro.TextAlignmentOptions.MidlineRight;
         foreach (var sort in (RosterSort[])Enum.GetValues(typeof(RosterSort)))
             NativeWidgets.FilterButton(controls, sort.ToString(), () => context.Run(() => _selection.Order(sort)), sort == _selection.Sort);
 
         var roster = _selection.Roster(Items);
         var list = NativeWidgets.ScrollList(column);
         if (roster.Count == 0)
-            NativeWidgets.Label(list, company.Units.Count == 0 ? "The outfit has no units." : "No unit of this kind.");
+            NativeWidgets.Label(list, company.Units.Count == 0 ? "No units" : "None");
         else
         {
             NativeWidgets.LayOut(context.Root);
@@ -161,17 +159,17 @@ internal sealed class SquadSelectionScreen : ModalScreen
             SlotTile(slotRow, context, slot);
 
         var actions = NativeWidgets.Row(column, Spacing, false);
-        NativeWidgets.Layout(NativeWidgets.Button(actions, slots.CanDeploy ? $"Deploy {slots.Units.Count(u => u != null)} unit(s)" : "Deploy",
+        NativeWidgets.Layout(NativeWidgets.Button(actions, "Deploy",
             () => context.Run(_selection.Deploy), slots.CanDeploy)).preferredWidth = ActionWidth;
         NativeWidgets.Layout(NativeWidgets.Button(actions, "Cancel", () => context.Run(_selection.Cancel))).preferredWidth = ActionWidth;
         if (!slots.CanDeploy)
-            NativeWidgets.Label(column, "Choose the main unit for the first slot to deploy.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(column, "No main unit", NativeWidgets.MutedColor);
     }
 
     protected override void BuildFallback(RectTransform root)
     {
         var column = NativeWidgets.Column(root);
-        NativeWidgets.Label(column, "The squad selection failed to build; see the log. Cancel leaves the contract on the board.", NativeWidgets.RefusalColor);
+        NativeWidgets.Label(column, "Squad selection failed to build; see the log.", NativeWidgets.RefusalColor);
         NativeWidgets.Layout(NativeWidgets.Button(NativeWidgets.Row(column, expandWidth: false), "Cancel", () => Run(_selection.Cancel)))
             .preferredWidth = ActionWidth;
     }
@@ -246,7 +244,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         var layout = NativeWidgets.Layout(cell);
         layout.preferredWidth = size.x;
         layout.flexibleWidth = 0f;
-        NativeWidgets.Label(cell, slot == 0 ? "Main unit" : $"Squadmate {slot}", slot == 0 ? NativeWidgets.SelectedColor : NativeWidgets.MutedColor);
+        NativeWidgets.Label(cell, slot == 0 ? "Main Unit" : $"Squadmate {slot}", slot == 0 ? NativeWidgets.SelectedColor : NativeWidgets.MutedColor);
         var holder = NativeWidgets.TileGrid(cell, 1);
         var unitId = _selection.Slots.Units[slot];
         var unit = unitId is { } id ? company.Units.FirstOrDefault(u => u.Id == id) : null;

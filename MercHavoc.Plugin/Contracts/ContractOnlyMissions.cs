@@ -26,10 +26,10 @@ namespace MercHavoc.Plugin.Contracts;
 internal static class ContractOnlyMissions
 {
     /// <summary>Why a mission without a contract doesn't launch.</summary>
-    public const string LaunchRefusal = "Missions run as contracts: accept one on the Strategic Map.";
+    public const string LaunchRefusal = "Missions run as contracts.";
 
     /// <summary>Why a replay returned to base.</summary>
-    public const string ReplayRefusal = "A contract's mission can't be replayed: accept the next contract on the Strategic Map.";
+    public const string ReplayRefusal = "Contract missions can't be replayed.";
 
     /// <summary>The label of the end screen's replay buttons.</summary>
     public const string ReplayLabel = "To Base";

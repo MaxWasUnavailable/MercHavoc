@@ -249,7 +249,7 @@ internal static class UnitBay
             var refusal = RefusalMessage(company, outcome);
             _logger.Warn($"Refit of unit {unit} refused: {refusal}");
             SwapInActive(manager!);
-            Notices.Show($"{refusal} Its loadout was put back.");
+            Notices.Show($"{refusal} Refit cancelled.");
         }
         else if (!outcome.Change.IsEmpty)
         {
@@ -271,23 +271,20 @@ internal static class UnitBay
         if (company == null || company.HasEnded)
             return null;
         if (company.Units.Count == 0)
-            return "The outfit has no units to deploy. Buy one in the Hub's Market.";
+            return "No units to deploy.";
         var unit = ActiveUnit;
         if (unit == null)
-            return "No unit is in the active loadout: choose the squad again.";
+            return "No unit in the active loadout; choose the squad again.";
 
         var state = company.StateOf(unit);
         if (state.Readiness == UnitReadiness.InWork)
-            return $"{unit.Name} is in work until {MercText.Date(state.Job!.Completes)} and can't deploy. " +
-                   "Choose another main unit, or wait on the Hub's Timeline.";
+            return $"{unit.Name} is in work until {MercText.Date(state.Job!.Completes)}.";
         if (state.Readiness == UnitReadiness.Wreck)
-            return $"{unit.Name} is a wreck and can't deploy until it is repaired. Repair it in the Unit Bay, or choose another main unit.";
+            return $"{unit.Name} is a wreck.";
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
-            return $"{unit.Name} can't deploy: the active loadout is on a {GameItems.DisplayName(active)} chassis, not on its {GameContent.Names()(unit.Chassis)}. " +
-                   "Choose the squad again to swap it in.";
-        if (Pending() is { IsEmpty: false } change && EconomyRates.Refit is { Days: > 0 } rates)
-            return $"{unit.Name} has a pending refit ({Describe(change)}) that puts it in work for {rates.Days} day(s). " +
-                   "Close the vehicle builder to start the refit, or undo the changes to deploy.";
+            return $"The active loadout is on a {GameItems.DisplayName(active)}, not {unit.Name}'s {GameContent.Names()(unit.Chassis)}; choose the squad again.";
+        if (Pending() is { IsEmpty: false } && EconomyRates.Refit is { Days: > 0 })
+            return PendingRefit(unit);
         return null;
     }
 
@@ -295,23 +292,22 @@ internal static class UnitBay
     ///     Why a squad can't deploy while the active loadout holds a pending refit of the active unit, or null: deploying
     ///     swaps the main unit in, which would commit that refit (Scrip, and possibly days in work) as a side effect.
     /// </summary>
-    public static string? PendingRefusal() => ActiveUnit is { } unit && Pending() is { IsEmpty: false } change
-        ? $"{unit.Name} has a pending refit in the vehicle builder ({Describe(change)}). Close the builder to start it, or undo the changes, before deploying."
-        : null;
+    public static string? PendingRefusal() => ActiveUnit is { } unit && Pending() is { IsEmpty: false } ? PendingRefit(unit) : null;
+
+    private static string PendingRefit(UnitInstance unit) => $"{unit.Name} has a pending refit; close the vehicle builder or undo it.";
 
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {
         RefitRefusal.UnitInWork =>
-            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be refitted.",
+            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
         RefitRefusal.StockShortfall =>
-            $"The stock lacks {string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {GameContent.Names()(item.Item)}"))} " +
-            $"to refit {outcome.Unit.Name}.",
+            $"Not in stock: {string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {GameContent.Names()(item.Item)}"))}.",
         RefitRefusal.InsufficientFunds =>
-            $"The refit of {outcome.Unit.Name} costs {MercText.Scrip(outcome.Cost)}; the outfit has {MercText.Scrip(company.Funds)}.",
-        RefitRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be refitted now.",
+            $"Refit costs {MercText.Scrip(outcome.Cost)}; funds {MercText.Scrip(company.Funds)}.",
+        RefitRefusal.BaysBusy => $"Engineering bay busy ({company.Timeline.Jobs.Count} jobs).",
         RefitRefusal.LockedItems =>
-            $"{outcome.Unit.Name}'s locked {string.Join(", ", outcome.Unit.Changes.Locked.Items.Distinct().Select(GameContent.Names()))} can't be removed, replaced or moved.",
-        RefitRefusal.RemovedMount => $"{outcome.Unit.Name} can't take a weapon on a removed mount.",
+            $"Locked: {string.Join(", ", outcome.Unit.Changes.Locked.Items.Distinct().Select(GameContent.Names()))}.",
+        RefitRefusal.RemovedMount => "No weapon on a removed mount.",
         _ => $"The refit of {outcome.Unit.Name} was refused."
     };
 

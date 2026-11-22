@@ -58,10 +58,10 @@ internal static class UnitRepairs
         RepairRefusal.NothingToRepair => $"{outcome.Unit.Name} has nothing to repair.",
         RepairRefusal.ItemsAtRisk => $"The weapons on {outcome.Unit.Name}'s destroyed sections can't be checked while the debrief rules are unavailable; see the log.",
         RepairRefusal.UnitInWork =>
-            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)} and can't be repaired now.",
+            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
         RepairRefusal.InsufficientFunds =>
-            $"The repair of {outcome.Unit.Name} costs {MercText.Scrip(outcome.Quote.Cost)}; the outfit has {MercText.Scrip(company.Funds)}.",
-        RepairRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be repaired now.",
+            $"Repair costs {MercText.Scrip(outcome.Quote.Cost)}; funds {MercText.Scrip(company.Funds)}.",
+        RepairRefusal.BaysBusy => $"Engineering bay busy ({company.Timeline.Jobs.Count} jobs).",
         _ => $"The repair of {outcome.Unit.Name} was refused."
     };
 }

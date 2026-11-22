@@ -36,7 +36,7 @@ internal static class MissionDebrief
     {
         NativeWidgets.Header(pane, $"{record.Name} for {record.EmployerName}");
         var list = NativeWidgets.ScrollList(pane);
-        NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending, run.ExitReason)}.", record.Success ? null : NativeWidgets.RefusalColor);
+        NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending, run.ExitReason)}", record.Success ? null : NativeWidgets.RefusalColor);
 
         NativeWidgets.SubHeader(list, "Objectives");
         foreach (var objective in ObjectiveLabels.Numbered(MissionTemplates.HudObjectives(run.Contract).OrderBy(o => o.Required ? 0 : 1).ToList()))
@@ -53,12 +53,12 @@ internal static class MissionDebrief
         NativeWidgets.SubHeader(list, "Pay");
         Line(list, "Pay", MercText.Scrip(record.Pay), HubRows.AmountColor(record.Pay));
         if (run.Contract.Objectives.Any(o => !o.Required))
-            Line(list, "Bonus earned", MercText.Scrip(record.Bonus), HubRows.AmountColor(record.Bonus));
-        Line(list, $"Standing with {record.EmployerName}", MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
+            Line(list, "Bonus", MercText.Scrip(record.Bonus), HubRows.AmountColor(record.Bonus));
+        Line(list, "Standing", MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
 
         var kills = run.Outcome.Kills;
-        NativeWidgets.SubHeader(list, "Enemies destroyed");
-        NativeWidgets.Label(list, kills.Count == 0 ? "None." : $"{Counted(kills.Select(kill => kill.Name), name => name)}.", kills.Count == 0 ? NativeWidgets.MutedColor : null);
+        NativeWidgets.SubHeader(list, "Enemies Destroyed");
+        NativeWidgets.Label(list, kills.Count == 0 ? "None" : Counted(kills.Select(kill => kill.Name), name => name), kills.Count == 0 ? NativeWidgets.MutedColor : null);
     }
 
     private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)
@@ -66,7 +66,7 @@ internal static class MissionDebrief
         NativeWidgets.Header(pane, "Units");
         var list = NativeWidgets.ScrollList(pane);
         if (fates.Count == 0)
-            NativeWidgets.Label(list, "No unit report.", NativeWidgets.MutedColor);
+            NativeWidgets.Label(list, "None", NativeWidgets.MutedColor);
 
         foreach (var fate in fates)
         {
@@ -88,11 +88,11 @@ internal static class MissionDebrief
             if (unit != null)
                 damage.AddRange(unit.Sections.Where(s => s.Structure < 1).Select(Section));
             if (damage.Count > 0)
-                NativeWidgets.Label(lines, Phrases(damage.Select((phrase, i) => i == 0 ? Formats.Capitalised(phrase) : phrase)) + ".", NativeWidgets.MutedColor);
+                NativeWidgets.Label(lines, Phrases(damage.Select((phrase, i) => i == 0 ? Formats.Capitalised(phrase) : phrase)), NativeWidgets.MutedColor);
             if (fate.ItemsLost.Count > 0)
-                NativeWidgets.Label(lines, $"Lost: {Counted(fate.ItemsLost, items.Name)}.", NativeWidgets.RefusalColor);
+                NativeWidgets.Label(lines, $"Lost: {Counted(fate.ItemsLost, items.Name)}", NativeWidgets.RefusalColor);
             if (fate.Fate == UnitFateKind.Lost && fate.ItemsKept.Count > 0)
-                NativeWidgets.Label(lines, $"Saved to stock: {Counted(fate.ItemsKept, items.Name)}.", NativeWidgets.MutedColor);
+                NativeWidgets.Label(lines, $"Kept: {Counted(fate.ItemsKept, items.Name)}", NativeWidgets.MutedColor);
             NativeWidgets.Spacer(list, 8f);
         }
     }

@@ -102,7 +102,7 @@ internal sealed class ReleaseNotesWindow : MonoBehaviour
 
     private void Draw(MenuStyle style)
     {
-        GUILayout.Label("Release notes", style.Title);
+        GUILayout.Label("Release Notes", style.Title);
         GUILayout.Space(8);
         _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
         foreach (var release in _releases)

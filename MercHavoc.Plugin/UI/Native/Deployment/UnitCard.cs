@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Deployment;
 
 /// <summary>
-///     The card hovering a squad selection card shows: the unit's label, why it can't deploy, its warning (a destroyed
+///     The card hovering a squad selection card shows: the unit's label, "Can't deploy" for a unit that can't, its warning (a destroyed
 ///     weapon section, low condition), its chassis, condition, state and threat, its health, armor, shield and top speed
 ///     as fitted (<see cref="UnitStats" />), its loadout and its traits, in the Unit Bay detail's rows. It floats beside
 ///     the hovered card inside the screen, in the Engineering tab's window, and takes no pointer input, so it never blocks
@@ -60,7 +60,7 @@ internal static class UnitCard
         var unit = entry.Unit;
         NativeWidgets.Header(card, NativeWidgets.UnitLabel(unit));
         if (entry.Refusal != DeployRefusal.None)
-            NativeWidgets.Label(card, $"Can't deploy. {SquadSelection.Reason(company, unit)}.", NativeWidgets.RefusalColor);
+            NativeWidgets.Label(card, "Can't deploy", NativeWidgets.RefusalColor);
         if (UnitDetail.Warning(unit) is { } warning)
             NativeWidgets.Label(card, warning, NativeWidgets.RefusalColor);
 
@@ -78,7 +78,7 @@ internal static class UnitCard
                 NativeWidgets.PropertyRow(card, "Armor", stats.Armor.ToString("0.#", CultureInfo.InvariantCulture));
             if (stats.Shield > 0f)
                 NativeWidgets.PropertyRow(card, "Shield", stats.Shield.ToString("0.#", CultureInfo.InvariantCulture));
-            NativeWidgets.PropertyRow(card, "Top speed", $"{stats.Speed.ToString("0.0", CultureInfo.InvariantCulture)} km/h");
+            NativeWidgets.PropertyRow(card, "Top Speed", $"{stats.Speed.ToString("0.0", CultureInfo.InvariantCulture)} km/h");
         }
 
         UnitDetail.Loadout(card, unit.Loadout, unit.Chassis, unit.Changes, items);

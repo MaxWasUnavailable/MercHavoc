@@ -2,7 +2,8 @@
 // ("traits": [ "<id>" ]); a variant naming a trait that isn't here fails its check and isn't offered. A unit keeps the
 // traits it was built with, effects included, even if this file changes later.
 //
-// A trait has an "id", a "name" and a "description" for the player, and one or more "effects". Each effect has a "kind":
+// A trait has an "id", a "name" and a "description" for the player (what the part is; its effects show beside it),
+// and one or more "effects". Each effect has a "kind":
 // - "chassisStat": "stat" (health, armor, shield, healthRegeneration, armorRegeneration or shieldRegeneration) changed
 //   by "percent", or by an "amount" added after the percentages, on the unit's own copy of the chassis data. Many
 //   chassis have no armor or shield of their own, so a percentage of those changes nothing.
@@ -24,7 +25,7 @@
     {
       "id": "reinforced-plating",
       "name": "Reinforced plating",
-      "description": "Extra plates bolted over the hull. The weight costs a little speed.",
+      "description": "Extra plates bolted over the hull.",
       "effects": [
         { "kind": "chassisStat", "stat": "armor", "amount": 40 },
         { "kind": "speed", "percent": -5 }
@@ -45,49 +46,49 @@
     {
       "id": "quick-loaders",
       "name": "Quick loaders",
-      "description": "Reworked feeds reload every weapon faster.",
+      "description": "Reworked ammunition feeds.",
       "effects": [ { "kind": "vehicleModifier", "modifier": "ReloadSpeed", "amount": 0.1 } ]
     },
     {
       "id": "long-range-radar",
       "name": "Long-range radar",
-      "description": "A stronger radar set that sees farther.",
+      "description": "A stronger radar set.",
       "effects": [ { "kind": "vehicleModifier", "modifier": "RadarRange", "amount": 25 } ]
     },
     {
       "id": "braced-mounts",
       "name": "Braced mounts",
-      "description": "Bracing on the weapon mounts soaks up recoil.",
+      "description": "Cross-braced weapon mounts.",
       "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 0.75 } ]
     },
     {
       "id": "shock-mounted-weapons",
       "name": "Shock-mounted weapons",
-      "description": "Damped weapon mounts pass more of a hit on to the hull, sparing the weapons.",
+      "description": "Damped weapon mounts.",
       "effects": [ { "kind": "sectionPassThrough", "percent": 50 } ]
     },
     {
       "id": "patchwork-frame",
       "name": "Patchwork frame",
-      "description": "Welded together from several wrecks; the structure is weaker than it looks.",
+      "description": "Welded together from several wrecks.",
       "effects": [ { "kind": "chassisStat", "stat": "health", "percent": -10 } ]
     },
     {
       "id": "common-parts",
       "name": "Common parts",
-      "description": "Built from parts every scrapyard stocks, so repairs come cheap.",
+      "description": "Built from parts every scrapyard stocks.",
       "effects": [ { "kind": "repairCost", "percent": -15 } ]
     },
     {
       "id": "cheap-to-run",
       "name": "Cheap to run",
-      "description": "Simple systems keep the monthly running costs down.",
+      "description": "Simple, sturdy systems.",
       "effects": [ { "kind": "upkeep", "percent": -10 } ]
     },
     {
       "id": "fussy-systems",
       "name": "Fussy systems",
-      "description": "Finicky systems need constant attention and costly parts.",
+      "description": "Finicky systems that need constant attention.",
       "effects": [
         { "kind": "upkeep", "percent": 10 },
         { "kind": "repairCost", "percent": 10 }
@@ -96,7 +97,7 @@
     {
       "id": "worn-parts",
       "name": "Worn parts",
-      "description": "Long past their service life: the feeds jam and parts wear out between repairs.",
+      "description": "Long past their service life.",
       "effects": [
         { "kind": "vehicleModifier", "modifier": "ReloadSpeed", "amount": -0.15 },
         { "kind": "repairCost", "percent": 10 }
@@ -105,13 +106,13 @@
     {
       "id": "field-conversion",
       "name": "Field conversion",
-      "description": "Non-standard parts throughout: every repair needs custom work.",
+      "description": "Non-standard parts throughout.",
       "effects": [ { "kind": "repairCost", "percent": 15 } ]
     },
     {
       "id": "heavy-frame",
       "name": "Heavy frame",
-      "description": "A heavier frame that takes more punishment, at some cost in speed.",
+      "description": "A heavier, tougher frame.",
       "effects": [
         { "kind": "chassisStat", "stat": "health", "percent": 10 },
         { "kind": "speed", "percent": -5 }
@@ -120,7 +121,7 @@
     {
       "id": "loose-mounts",
       "name": "Loose mounts",
-      "description": "Worn mount bearings let every weapon kick harder.",
+      "description": "Worn mount bearings.",
       "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 1.25 } ]
     },
     {

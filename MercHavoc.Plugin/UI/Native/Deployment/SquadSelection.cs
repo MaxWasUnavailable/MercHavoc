@@ -225,7 +225,7 @@ internal sealed class SquadSelection
         End();
     }
 
-    /// <summary>Why <paramref name="unit" /> can't deploy, for the player: "In work until Day 6 (month 1)" or "Wreck: repair it to deploy".</summary>
+    /// <summary>Why <paramref name="unit" /> can't deploy, for the player: "In work until Day 6 (month 1)" or "Wreck".</summary>
     public static string Reason(Company company, UnitInstance unit) => MercText.State(company.StateOf(unit));
 
     /// <summary>The slots and the roster as text, for the log and the debug channel.</summary>
@@ -270,7 +270,7 @@ internal sealed class SquadSelection
             SlotRefusal.CantDeploy when unit != null => new InvalidOperationException($"{name} can't deploy: {OutfitSquad.Describe(Slots.Refusal(unit.Id))}."),
             SlotRefusal.CantDeploy => new InvalidOperationException($"The outfit has no unit {name}."),
             SlotRefusal.AlreadyInSquad => new InvalidOperationException($"{name} is already in slot {Slots.SlotOf(unitId!.Value) + 1}."),
-            SlotRefusal.SquadFull => new InvalidOperationException("Every slot is filled: empty one first, or drag the unit onto a slot."),
+            SlotRefusal.SquadFull => new InvalidOperationException("Every slot is filled."),
             _ => new InvalidOperationException($"The squad has {Slots.Count} slot(s).")
         };
     }

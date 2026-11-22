@@ -13,10 +13,10 @@ public class EndingTextTests
         EndingText.Outcome(ending).Should().Be(outcome);
     }
 
-    [TestCase(ExitReason.EnemiesStillArriving, "abandoned: enemies are still arriving")]
+    [TestCase(ExitReason.EnemiesStillArriving, "abandoned: enemies still arriving")]
     [TestCase(ExitReason.ObjectivesNotDone, "abandoned: objectives not done")]
     [TestCase(ExitReason.EnemiesRemain, "abandoned: enemies remain")]
-    [TestCase(ExitReason.ExtractionRequired, "abandoned: this contract ends at the extraction")]
+    [TestCase(ExitReason.ExtractionRequired, "abandoned: extraction required")]
     public void Outcome_SaysWhyAnExitAbandoned(ExitReason reason, string outcome)
     {
         EndingText.Outcome(ContractEnding.Withdrawn, reason).Should().Be(outcome);

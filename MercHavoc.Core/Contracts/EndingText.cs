@@ -16,7 +16,7 @@ public static class EndingText
 
     /// <summary>
     ///     "completed", "abandoned", or "failed, " and the ending ("failed, time ran out"); an abandonment by the escape
-    ///     menu's Exit says why (<paramref name="exitReason" />: "abandoned: enemies are still arriving").
+    ///     menu's Exit says why (<paramref name="exitReason" />: "abandoned: enemies still arriving").
     /// </summary>
     public static string Outcome(ContractEnding ending, ExitReason? exitReason = null) => ending switch
     {
@@ -28,9 +28,9 @@ public static class EndingText
     private static string Reason(ExitReason reason) => reason switch
     {
         ExitReason.ObjectivesNotDone => "objectives not done",
-        ExitReason.EnemiesStillArriving => "enemies are still arriving",
+        ExitReason.EnemiesStillArriving => "enemies still arriving",
         ExitReason.EnemiesRemain => "enemies remain",
-        ExitReason.ExtractionRequired => "this contract ends at the extraction",
+        ExitReason.ExtractionRequired => "extraction required",
         _ => reason.ToString()
     };
 }

@@ -56,20 +56,23 @@ internal static class MercText
     /// </summary>
     public static string Outcome(ContractEnding ending, ExitReason? exitReason = null) => EndingText.Outcome(ending, exitReason);
 
-    /// <summary>"came back", "totaled, recovered as a wreck" or "totaled and lost".</summary>
+    /// <summary>"returned", "recovered as a wreck" or "lost".</summary>
     public static string Fate(UnitFateKind fate) => fate switch
     {
-        UnitFateKind.Returned => "came back",
-        UnitFateKind.Recovered => "totaled, recovered as a wreck",
-        UnitFateKind.Lost => "totaled and lost",
+        UnitFateKind.Returned => "returned",
+        UnitFateKind.Recovered => "recovered as a wreck",
+        UnitFateKind.Lost => "lost",
         _ => fate.ToString()
     };
 
-    /// <summary>"Ready", "In work until Day 6 (month 1)" or "Wreck: repair it to deploy".</summary>
+    /// <summary>"Ready", "In work until Day 6 (month 1)" or "Wreck".</summary>
     public static string State(UnitState state) => state.Readiness switch
     {
         UnitReadiness.InWork => $"In work until {Date(state.Job!.Completes)}",
-        UnitReadiness.Wreck => "Wreck: repair it to deploy",
+        UnitReadiness.Wreck => "Wreck",
         _ => "Ready"
     };
+
+    /// <summary>"Short 3,500 Scrip: bankrupt on Day 31 (month 2)", for an upkeep the funds don't cover.</summary>
+    public static string Shortfall(int shortBy, CalendarDate due) => $"Short {Scrip(shortBy)}: bankrupt on {Date(due)}";
 }

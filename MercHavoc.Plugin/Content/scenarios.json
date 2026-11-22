@@ -32,7 +32,7 @@
     {
       "id": "sight-unseen",
       "name": "Sight Unseen",
-      "blurb": "The founders sank most of their Scrip into a salvage lot they never inspected: a scout car that still runs, one more hull from the back of the yard, and three crates nobody opened. What the lot holds is known only once the outfit is founded.",
+      "blurb": "The founders sank most of their Scrip into a salvage lot they never inspected: a scout car that still runs, one more hull from the back of the yard, and three crates nobody opened.",
       "startingFunds": 13000,
       "units": [
         { "name": "Tagalong", "variant": "scout-car-p1", "condition": 0.7 },

@@ -54,9 +54,9 @@ internal static class OutfitSquad
     /// <summary>Why a unit can't deploy, for the player.</summary>
     public static string Describe(DeployRefusal refusal) => refusal switch
     {
-        DeployRefusal.NoSuchUnit => "the outfit has no such unit",
-        DeployRefusal.InWork => "it is in work",
-        DeployRefusal.Wrecked => "it is a wreck waiting for repair",
+        DeployRefusal.NoSuchUnit => "no such unit",
+        DeployRefusal.InWork => "in work",
+        DeployRefusal.Wrecked => "wreck",
         _ => refusal.ToString()
     };
 

@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The squad order rows of the game's key rebinding page (Options, Key bindings): a "Squad orders" sub-header and a row
+///     The squad order rows of the game's key rebinding page (Options, Key bindings): a "Squad Orders" sub-header and a row
 ///     per squad action (<see cref="SquadKeys" />) under the game's rows, copied from its last row with the game's
 ///     <see cref="RebindActionUI" />, so they rebind, reset and report duplicates as the game's rows do
 ///     (<see cref="Patches.RebindActionUIPatch" /> keeps their overrides out of the game's saved bindings). The game's rows
@@ -99,7 +99,7 @@ internal static class SquadKeyRows
         if (spacer != null)
             NativeClone.Place(NativeClone.Stage(spacer.gameObject, "SettingSpacerItem_MercHavocSquad"), stack);
         var title = NativeClone.Stage(header.gameObject, HeaderName);
-        SetLabel(title, "Squad orders");
+        SetLabel(title, "Squad Orders");
         NativeClone.Place(title, stack);
 
         foreach (var (action, label) in SquadKeys.Rows)
