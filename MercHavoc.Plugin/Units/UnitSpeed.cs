@@ -126,6 +126,27 @@ internal static class UnitSpeed
     /// <summary>The engine force of <paramref name="vehicle" />'s move controller, or null without one the speed traits know.</summary>
     public static float? EngineForce(GameObject vehicle) => EngineForce(Mover(vehicle));
 
+    /// <summary>
+    ///     The drive of <paramref name="prefab" />, a chassis's vehicle prefab, as the vehicle builder reads it: its move
+    ///     controller's engine force and its body's linear damping; null without a move controller the speed traits know.
+    /// </summary>
+    public static Drive? ChassisDrive(GameObject prefab)
+    {
+        var walker = prefab.GetComponentInChildren<P_WalkerMoveController>(true);
+        var tank = prefab.GetComponentInChildren<P_TankMoveController>(true);
+        var wheeled = prefab.GetComponentInChildren<P_WheeledMoveController>(true);
+        float? force = walker != null ? walker.EngineForce : tank != null ? tank.Acceleration : wheeled != null ? wheeled.Acceleration : null;
+        if (force == null)
+            return null;
+
+        var mover = prefab.GetComponentInChildren<P_MoveController>(true);
+        var body = mover != null && mover.Rb != null ? mover.Rb : prefab.GetComponentInChildren<Rigidbody2D>(true);
+        return new Drive(force.Value, body == null ? 0f : body.linearDamping);
+    }
+
+    /// <summary><paramref name="drive" /> with the speed traits among <paramref name="traits" />, as a vehicle with them spawns; the drive itself while the feature is disabled.</summary>
+    public static Drive Of(IReadOnlyList<Trait> traits, Drive drive) => Features.IsEnabled(typeof(UnitSpeed)) ? drive.With(traits) : drive;
+
     private static P_MoveController? Mover(GameObject vehicle)
     {
         var mover = vehicle.GetComponentInChildren<P_MoveController>();
