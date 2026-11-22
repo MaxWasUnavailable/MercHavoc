@@ -27,11 +27,12 @@ namespace MercHavoc.Plugin.Units;
 ///     (<see cref="Load" />), and when the builder switches to its chassis. When the loadout manager starts, or the
 ///     active unit has left the roster, the active unit is swapped in again, or another: the main unit of the last
 ///     deployed squad, else the first unit; without units, the active loadout keeps its chassis with nothing fitted. What
-///     the builder fitted is read back as a refit of the active unit when the builder closes, when a mission loads, and
-///     before another unit is swapped in. While the builder is open, its lists offer only the outfit's chassis and the
-///     items that can still be fitted, and nothing to fit on a unit in work. A mission doesn't launch without an active
-///     unit, while the active loadout isn't on its chassis, or while it is in work, a wreck, or has a pending refit that
-///     would put it in work (<see cref="DeployRefusal" />).
+///     the builder fitted is the active unit's pending refit (<see cref="PendingPlan" />): it is carried out only when the
+///     player confirms it (<see cref="Confirm" />), and cancelling it puts the unit's own loadout back
+///     (<see cref="Revert" />), as do a mission load and leaving the session. No other unit is swapped in while a refit
+///     is pending. While the builder is open, its lists offer only the outfit's chassis and the items that can still be
+///     fitted, and nothing to fit on a unit in work. A mission doesn't launch without an active unit, while the active
+///     loadout isn't on its chassis, or while it is in work, a wreck, or has a pending refit (<see cref="DeployRefusal" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(SceneLoadManager), nameof(SceneLoadManager.OnMissionSceneLoaded))]
@@ -58,7 +59,7 @@ internal static class UnitBay
 
         UnitVehicles.Initialize(logger);
         DebugState.Register("loadout", DescribeLoadout);
-        SceneLoadManager.OnMissionSceneLoaded += CommitSafely;
+        SceneLoadManager.OnMissionSceneLoaded += RevertSafely;
         BuilderPanel.Initialize(logger);
     }
 
@@ -119,15 +120,16 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Refits the active unit with what is fitted now, then swaps the unit <paramref name="unitId" /> into the active
-    ///     loadout. An open vehicle builder switches to it as if its chassis card had been picked.
+    ///     Swaps the unit <paramref name="unitId" /> into the active loadout. An open vehicle builder switches to it as if
+    ///     its chassis card had been picked.
     /// </summary>
-    /// <exception cref="InvalidOperationException">No running outfit, or it has no such unit.</exception>
+    /// <exception cref="InvalidOperationException">No running outfit, no such unit, or the active unit has a pending refit.</exception>
     public static UnitInstance Load(int unitId)
     {
         var company = RunningCompany();
         var unit = company.Units.FirstOrDefault(u => u.Id == unitId) ?? throw new InvalidOperationException($"The outfit has no unit #{unitId}.");
-        Commit();
+        if (PendingRefusal() is { } pending)
+            throw new InvalidOperationException(pending);
         MakeActive(company, unit);
         SwapInAndShow();
         return unit;
@@ -165,11 +167,13 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Opens the vehicle builder on the unit <paramref name="unitId" />, without a mission to launch: the active unit is
-    ///     refitted with what is fitted now and the unit swapped in, unless it is the active unit on its own vehicle data
-    ///     already. For a unit in work the builder's lists offer nothing to fit.
+    ///     Opens the vehicle builder on the unit <paramref name="unitId" />, without a mission to launch: the unit is swapped
+    ///     in, unless it is the active unit on its own vehicle data already. For a unit in work the builder's lists offer
+    ///     nothing to fit.
     /// </summary>
-    /// <exception cref="InvalidOperationException">No running outfit, no such unit, or not in the main game menu.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     No running outfit, no such unit, not in the main game menu, or another unit has a pending refit.
+    /// </exception>
     public static void OpenBuilder(int unitId)
     {
         var company = RunningCompany();
@@ -186,19 +190,26 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: refits the active unit with what is fitted
-    ///     now, makes the outfit's unit of that chassis the active one (the active unit if it has it), and stages its
-    ///     loadout on its vehicle data (<see cref="UnitVehicles" />). Returns the vehicle data to switch to, or null if the
-    ///     outfit has no unit of that chassis, so the switch must not happen.
+    ///     Prepares the vehicle builder's switch to <paramref name="vehicle" />: makes the outfit's unit of that chassis the
+    ///     active one (the active unit if it has it), and stages its loadout on its vehicle data
+    ///     (<see cref="UnitVehicles" />). Returns the vehicle data to switch to, or null if the switch must not happen: the
+    ///     outfit has no unit of that chassis, or the active unit has a pending refit, for which <paramref name="ask" /> is
+    ///     called, so the player confirms or cancels it first.
     /// </summary>
-    public static VehicleItemData? SwitchToChassis(VehicleItemData vehicle)
+    public static VehicleItemData? SwitchToChassis(VehicleItemData vehicle, Action ask)
     {
         var company = ActiveOutfit.Company;
         var manager = Manager();
         if (company == null || manager == null || vehicle == null)
             return vehicle;
 
-        Commit();
+        if (PendingPlan() is { IsEmpty: false })
+        {
+            _logger.Info("Chassis switch held back: the active unit has a pending refit");
+            ask();
+            return null;
+        }
+
         var unit = ActiveUnit is { } active && active.Chassis == vehicle.UnlockGuid
             ? active
             : company.Units.FirstOrDefault(u => u.Chassis == vehicle.UnlockGuid);
@@ -228,19 +239,17 @@ internal static class UnitBay
     }
 
     /// <summary>
-    ///     Refits the active unit with what is fitted in the active loadout, if that loadout is on the unit's chassis
-    ///     and differs from it, saving the company (<see cref="ActiveOutfit.Refit" />). A refused refit swaps the unit's
-    ///     loadout back in and tells the player why.
-    ///     Returns the refit, or null if there was nothing to refit.
+    ///     Carries out the active unit's pending refit: refits it with what is fitted in the active loadout, if that
+    ///     loadout is on the unit's chassis, saving the company if its loadout changed (<see cref="ActiveOutfit.Refit" />).
+    ///     Returns why the refit was refused, for the player, or null if it was carried out or there was nothing to refit.
+    ///     A refused refit changes nothing; the active loadout keeps what the builder fitted.
     /// </summary>
-    public static RefitOutcome? Commit()
+    public static string? Confirm()
     {
         var company = ActiveOutfit.Company;
         var unit = ActiveUnit;
-        var manager = Manager();
-        var data = manager == null ? null : manager._playerLoadoutData;
-        if (company == null || company.HasEnded || unit == null || data == null || data.SelectedVehicleItem == null ||
-            data.SelectedVehicleItem.UnlockGuid != unit.Chassis)
+        var data = LoadoutOf(unit);
+        if (company == null || company.HasEnded || unit == null || data == null)
             return null;
 
         var outcome = ActiveOutfit.Refit(unit.Id, UnitLoadouts.Read(data));
@@ -248,16 +257,38 @@ internal static class UnitBay
         {
             var refusal = RefusalMessage(company, outcome);
             _logger.Warn($"Refit of unit {unit} refused: {refusal}");
-            SwapInActive(manager!);
-            Notices.Show($"{refusal} Refit cancelled.");
-        }
-        else if (!outcome.Change.IsEmpty)
-        {
-            _logger.Info($"Refitted unit {unit}: {Describe(outcome.Change)}; {outcome.Cost} Scrip" +
-                         (outcome.Job == null ? "" : $", in work until day {outcome.Job.Completes.Day}"));
+            return refusal;
         }
 
-        return outcome;
+        _logger.Info($"Refitted unit {unit}: {Describe(outcome.Change)}; {outcome.Cost} Scrip" +
+                     (outcome.Job == null ? "" : $", in work until day {outcome.Job.Completes.Day}"));
+        return null;
+    }
+
+    /// <summary>
+    ///     Cancels the active unit's pending refit: swaps the unit's own loadout back into the active loadout, and an open
+    ///     vehicle builder shows it. Does nothing without a pending refit.
+    /// </summary>
+    public static void Revert()
+    {
+        if (PendingPlan() is not { IsEmpty: false })
+            return;
+
+        _logger.Info($"Cancelled the pending refit of unit {ActiveUnit}");
+        SwapInAndShow();
+    }
+
+    /// <summary>Like <see cref="Revert" />, but logs a failure instead of throwing it.</summary>
+    public static void RevertSafely()
+    {
+        try
+        {
+            Revert();
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not put the active unit's loadout back", e);
+        }
     }
 
     /// <summary>
@@ -283,20 +314,15 @@ internal static class UnitBay
             return $"{unit.Name} is a wreck.";
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
             return $"The active loadout is on a {GameItems.DisplayName(active)}, not {unit.Name}'s {GameContent.Names()(unit.Chassis)}; choose the squad again.";
-        if (Pending() is { IsEmpty: false } && EconomyRates.Refit is { Days: > 0 })
-            return PendingRefit(unit);
-        return null;
+        return PendingRefusal();
     }
 
     /// <summary>
-    ///     Why a squad can't deploy while the active loadout holds a pending refit of the active unit, or null: deploying
-    ///     swaps the main unit in, which would commit that refit (Scrip, and possibly days in work) as a side effect.
+    ///     Why another unit can't be swapped in, or a squad deploy, while the active unit has a pending refit, or null:
+    ///     the refit is confirmed or cancelled first.
     /// </summary>
-    public static string? PendingRefusal() => ActiveUnit is { } unit && Pending() is { IsEmpty: false } ? PendingRefit(unit) : null;
-
-    private static string PendingRefit(UnitInstance unit) => EconomyRates.Refit is { Days: > 0 } rates
-        ? $"{unit.Name} has a pending refit ({MercText.Days(rates.Days)} in work); close the vehicle builder or undo it."
-        : $"{unit.Name} has a pending refit; close the vehicle builder or undo it.";
+    public static string? PendingRefusal() =>
+        ActiveUnit is { } unit && PendingPlan() is { IsEmpty: false } ? $"{unit.Name} has a pending refit; confirm or cancel it." : null;
 
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {
@@ -312,19 +338,6 @@ internal static class UnitBay
         RefitRefusal.RemovedMount => "No weapon on a removed mount.",
         _ => $"The refit of {outcome.Unit.Name} was refused."
     };
-
-    /// <summary>Like <see cref="Commit" />, but logs a failure instead of throwing it.</summary>
-    public static void CommitSafely()
-    {
-        try
-        {
-            Commit();
-        }
-        catch (Exception e)
-        {
-            _logger.Error("Could not refit the active unit from the active loadout", e);
-        }
-    }
 
     /// <summary>
     ///     The test for what the vehicle builder's lists offer while an outfit is played: chassis the outfit has a unit
@@ -368,15 +381,25 @@ internal static class UnitBay
         return item => unit != null && fitting != null ? company.Available(unit.Id, fitting, item) : company.Stock.Count(item);
     }
 
-    /// <summary>The pending refit of the active unit: the change from its loadout to the active one, or null if not on its chassis.</summary>
-    public static LoadoutChange? Pending()
+    /// <summary>
+    ///     The pending refit of the active unit: the change from its loadout to the active one at the refit rates, or null
+    ///     without an active unit, while the active loadout isn't on its chassis, or without the rates.
+    /// </summary>
+    public static RefitPlan? PendingPlan()
     {
         var unit = ActiveUnit;
+        var data = LoadoutOf(unit);
+        if (unit == null || data == null || EconomyRates.Refit is not { } rates)
+            return null;
+        return RefitPlan.For(unit, UnitLoadouts.Read(data), rates);
+    }
+
+    // The active loadout if it is on the chassis of unit, else null.
+    private static PlayerLoadoutData? LoadoutOf(UnitInstance? unit)
+    {
         var manager = Manager();
         var data = manager == null ? null : manager._playerLoadoutData;
-        if (unit == null || data == null || data.SelectedVehicleItem == null || data.SelectedVehicleItem.UnlockGuid != unit.Chassis)
-            return null;
-        return LoadoutChange.Between(unit.Loadout, UnitLoadouts.Read(data));
+        return unit == null || data == null || data.SelectedVehicleItem == null || data.SelectedVehicleItem.UnlockGuid != unit.Chassis ? null : data;
     }
 
     /// <summary>A change as readable text ("fits 1x MG7; removes 2x Improvised Armor"), with item names where the game has the items.</summary>

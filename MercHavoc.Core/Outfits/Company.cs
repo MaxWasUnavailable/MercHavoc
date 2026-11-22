@@ -284,7 +284,7 @@ public sealed class Company
             return new RefitOutcome(unit, change, RefitRefusal.None, [], 0, null);
         }
 
-        var cost = rates.CostPerItem * change.ItemCount;
+        var cost = rates.CostOf(change);
         var shortfall = change.Fitted
             .Where(item => item.Count > Stock.Count(item.Item))
             .Select(item => item with { Count = item.Count - Stock.Count(item.Item) })

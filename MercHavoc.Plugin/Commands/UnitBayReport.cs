@@ -101,18 +101,20 @@ internal static class UnitBayReport
             : string.Join("\n", pieces.Select(p => $"{UnitAssembly.Key(p.Piece)} | {builds.NameOf(p.Piece)} | {p.Count}/{UnitAssembly.Needed(p.Piece)?.ToString() ?? "?"}")));
     }
 
-    /// <summary>Shows what the active unit's refit would fit and remove if the vehicle builder closed now, and what it would take.</summary>
+    /// <summary>Shows what the active unit's pending refit fits and removes on each mount, and what confirming it would take.</summary>
     public static string Refit()
     {
         Company();
         var unit = UnitBay.ActiveUnit ?? throw new CommandException("No unit is in the active loadout");
-        var change = UnitBay.Pending() ?? throw new CommandException($"The active loadout isn't on unit {unit}'s chassis");
-        if (change.IsEmpty)
+        var plan = UnitBay.PendingPlan() ?? throw new CommandException($"The active loadout isn't on unit {unit}'s chassis, or the refit rates aren't loaded");
+        if (plan.IsEmpty)
             return $"No refit pending for unit {unit}";
 
-        var rates = EconomyRates.Refit;
-        var takes = rates == null ? "" : $"; it would cost {rates.CostPerItem * change.ItemCount} Scrip and put the unit in work for {rates.Days} day(s)";
-        return $"Pending refit of unit {unit}: {UnitBay.Describe(change)}{takes}";
+        var name = GameContent.Names();
+        string Items(IEnumerable<GearStock> items) => string.Join(", ", items.Select(item => $"{item.Count}x {name(item.Item)}"));
+        var mounts = plan.Mounts.Select(m => $"{m.Kind.ToString().ToLowerInvariant()} {m.Number}: -[{Items(m.Removed)}] +[{Items(m.Fitted)}]");
+        return $"Pending refit of unit {unit}: {UnitBay.Describe(plan.Change)}; {string.Join("; ", mounts)}" +
+               $"{(plan.WeaponGroupsChanged ? "; weapon groups changed" : "")}; it would cost {plan.Cost} Scrip and put the unit in work for {plan.Days} day(s)";
     }
 
     // The game's identifier of the loaded item with identifier guid, which must be of one of the kinds and not a support item.

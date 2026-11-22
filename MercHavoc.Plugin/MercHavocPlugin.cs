@@ -93,6 +93,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         AfterActionScreen.Initialize(Log);
         SquadSelection.Initialize(Log);
         SquadSelectionScreen.Initialize(Log);
+        UI.Native.UnitBay.RefitScreen.Initialize(Log);
         StatusBar.Initialize();
         if (SquadDeployment.IsAvailable)
             SquadKeys.Initialize(Log, Path.Combine(Paths.ConfigPath, "MercHavoc", SquadKeys.FileName));

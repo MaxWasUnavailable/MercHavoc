@@ -38,7 +38,10 @@ public sealed record UnitLoadout(
 
     /// <summary>True if <paramref name="other" /> fits the same items on the same mounts and slots, with the same weapon groups.</summary>
     public bool SameAs(UnitLoadout other) =>
-        Weapons.SequenceEqual(other.Weapons) && Modules.SequenceEqual(other.Modules)&&
+        Weapons.SequenceEqual(other.Weapons) && Modules.SequenceEqual(other.Modules) && SameGroupsAs(other);
+
+    /// <summary>True if <paramref name="other" /> has the same weapon groups, in the same order.</summary>
+    public bool SameGroupsAs(UnitLoadout other) =>
         WeaponGroups.Count == other.WeaponGroups.Count &&
         WeaponGroups.Zip(other.WeaponGroups, (group, otherGroup) => group.Salvo == otherGroup.Salvo && group.Mounts.SequenceEqual(otherGroup.Mounts))
             .All(same => same);

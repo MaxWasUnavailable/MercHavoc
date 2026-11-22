@@ -265,7 +265,7 @@ internal static class SessionFlow
             SaveSession();
     }
 
-    // Commits the active unit's fit and saves the session's documents and the company into the slot. Nothing is saved
+    // Cancels a pending refit and saves the session's documents and the company into the slot. Nothing is saved
     // without a session, as there is no save root; a failure is logged, never thrown.
     private static void SaveSession()
     {
@@ -274,7 +274,7 @@ internal static class SessionFlow
 
         try
         {
-            UnitBay.CommitSafely();
+            UnitBay.RevertSafely();
             DataManagers.SaveDocuments();
             ActiveOutfit.Save();
         }

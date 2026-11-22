@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native;
+using MercHavoc.Plugin.UI.Native.UnitBay;
 using UI.VehicleBuilder;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +16,9 @@ namespace MercHavoc.Plugin.Units;
 ///     The vehicle builder panel of the main game menu as the unit bay uses it. It opens on the active unit without a
 ///     mission, so its mission launch buttons are hidden until it closes or a mission is picked on the map. Another
 ///     unit is shown through the builder's own chassis selection, so its slot cards, lists and stats follow. After each
-///     pick, the shown item list is reloaded, so it offers and counts what is left to fit.
+///     pick, the shown item list is reloaded, so it offers and counts what is left to fit. What the builder fits is the
+///     active unit's pending refit: the builder's Confirm button (<see cref="BuilderConfirm" />) and closing the builder
+///     with a refit pending show the refit dialogue (<see cref="RefitScreen" />).
 /// </summary>
 [Feature(UnitBay.FeatureName)]
 [RequiresMember(typeof(VehicleBuilderPanel), nameof(VehicleBuilderPanel._content))]
@@ -42,7 +45,16 @@ internal static class BuilderPanel
         _logger = logger;
         LoadoutItemSelectionManager.OnEquipmentSelected += (_, _, _) => RefreshOpenList();
         LoadoutItemSelectionManager.OnModuleSlotsUpdated += (_, _) => RefreshOpenList();
-        MissionSelector.OnMissionSelected += _ => ShowLaunchButtons();
+        MissionSelector.OnMissionSelected += _ => OnMissionPicked();
+    }
+
+    // A mission picked on the map opens the builder too, with its launch buttons.
+    private static void OnMissionPicked()
+    {
+        ShowLaunchButtons();
+        var panel = ActiveOutfit.Company == null ? null : Object.FindAnyObjectByType<VehicleBuilderPanel>();
+        if (panel != null)
+            BuilderConfirm.Ensure(panel, _logger);
     }
 
     /// <summary>Opens the builder panel with its mission launch buttons hidden.</summary>
@@ -55,6 +67,7 @@ internal static class BuilderPanel
 
         panel.EnablePanel(true);
         BuilderSupports.Hide();
+        BuilderConfirm.Ensure(panel, _logger);
         if (panel._content == null)
             return;
 
@@ -88,7 +101,8 @@ internal static class BuilderPanel
 
     /// <summary>
     ///     What happens when the builder closes, by its Close button or by Escape/Back: shows the launch buttons
-    ///     <see cref="Open" /> hid, refits the active unit with what was fitted and rebuilds the menu tab shown.
+    ///     <see cref="Open" /> hid, asks about a pending refit of the active unit (<see cref="AskRefit" />, whose Back opens
+    ///     the builder again) and rebuilds the menu tab shown.
     /// </summary>
     public static void OnClosed()
     {
@@ -96,8 +110,22 @@ internal static class BuilderPanel
         if (ActiveOutfit.Company == null)
             return;
 
-        UnitBay.CommitSafely();
+        if (UnitBay.PendingPlan() is { IsEmpty: false })
+            AskRefit(true);
         MenuTabs.Refresh();
+    }
+
+    /// <summary>
+    ///     Shows the refit dialogue for the active unit's pending refit; with <paramref name="reopenBuilder" />, its Back
+    ///     opens the builder again. A dialogue that can't be shown cancels the refit, so nothing is refitted unconfirmed.
+    /// </summary>
+    public static void AskRefit(bool reopenBuilder)
+    {
+        if (RefitScreen.Show(reopenBuilder) is not { } failure)
+            return;
+
+        _logger.Warn($"The refit dialogue can't be shown ({failure}); the pending refit is cancelled");
+        UnitBay.RevertSafely();
     }
 
     /// <summary>
@@ -116,8 +144,11 @@ internal static class BuilderPanel
             stats.SetProperties(vehicle);
     }
 
-    // Reloads each shown item list for the mount or module slot its selector last loaded it for.
-    private static void RefreshOpenList()
+    /// <summary>
+    ///     Reloads each shown item list for the mount or module slot its selector last loaded it for, so it offers and
+    ///     counts what is left to fit now.
+    /// </summary>
+    public static void RefreshOpenList()
     {
         if (ActiveOutfit.Company == null)
             return;

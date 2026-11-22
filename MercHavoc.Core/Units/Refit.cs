@@ -9,7 +9,14 @@ namespace MercHavoc.Core.Units;
 /// <summary>What a refit costs: the days it takes and the Scrip per item fitted or removed.</summary>
 /// <param name="Days">Days the unit is in work when a refit fits or removes any item.</param>
 /// <param name="CostPerItem">Scrip per item fitted or removed.</param>
-public sealed record RefitRates(int Days, int CostPerItem);
+public sealed record RefitRates(int Days, int CostPerItem)
+{
+    /// <summary>Scrip a refit making <paramref name="change" /> costs.</summary>
+    public int CostOf(LoadoutChange change) => CostPerItem * change.ItemCount;
+
+    /// <summary>Days a refit making <paramref name="change" /> puts the unit in work: none when it fits and removes nothing.</summary>
+    public int DaysFor(LoadoutChange change) => change.IsEmpty ? 0 : Days;
+}
 
 /// <summary>The items a refit fits and removes, counted per item. Moving an item to another mount changes neither.</summary>
 /// <param name="Fitted">Items taken from stock.</param>
