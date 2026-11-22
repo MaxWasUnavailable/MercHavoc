@@ -5,6 +5,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
@@ -13,12 +14,13 @@ using MercHavoc.Plugin.Units;
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The <c>merc units</c>, <c>merc stock</c> and <c>merc refit</c> subcommands: the active outfit's units, stock and
-///     pending refit. <c>add</c> puts a bare unit or items into the outfit and saves it, as a development aid.
+///     The <c>merc units</c>, <c>merc stock</c>, <c>merc pieces</c> and <c>merc refit</c> subcommands: the active outfit's
+///     units, stock, chassis pieces and pending refit. <c>add</c> puts a bare unit or items into the outfit and saves it,
+///     as a development aid; <c>pieces assemble</c> assembles a unit as the Unit Bay's "Assemble" does.
 /// </summary>
 internal static class UnitBayReport
 {
-    public const string Usage = "units [add <chassis-guid> <name>] | stock [add <item-guid> <count>] | refit";
+    public const string Usage = "units [add <chassis-guid> <name>] | stock [add <item-guid> <count>] | pieces [assemble <chassis-guid>/[<variant>]] | refit";
 
     /// <summary>Lists the units, the one in the active loadout marked with <c>*</c>, after adding one if asked.</summary>
     public static string Units(IReadOnlyList<string> args)
@@ -73,6 +75,28 @@ internal static class UnitBayReport
         var name = GameContent.Names();
         var items = company.Stock.Items;
         return items.Count == 0 ? "Nothing in stock" : string.Join("\n", items.Select(item => $"{item.Count}x {name(item.Item)} ({item.Item})"));
+    }
+
+    /// <summary>
+    ///     Lists the chassis pieces by key (<see cref="UnitAssembly.Key" />), name and count against a full set, after
+    ///     assembling a unit from the pieces of a key if asked.
+    /// </summary>
+    public static string Pieces(IReadOnlyList<string> args)
+    {
+        var company = Company();
+        var assembled = "";
+        if (args.Count > 1)
+        {
+            if (args[1].ToLowerInvariant() != "assemble" || args.Count != 3)
+                throw new CommandException("Usage: merc pieces [assemble <chassis-guid>/[<variant>]]");
+            assembled = $"Assembled unit {UnitAssembly.Assemble(UnitAssembly.Parse(args[2]))}\n";
+        }
+
+        var builds = OutfitDebrief.Builds();
+        var pieces = company.ChassisPieces.Items;
+        return assembled + (pieces.Count == 0
+            ? "No chassis pieces"
+            : string.Join("\n", pieces.Select(p => $"{UnitAssembly.Key(p.Piece)} | {builds.NameOf(p.Piece)} | {p.Count}/{UnitAssembly.Needed(p.Piece)?.ToString() ?? "?"}")));
     }
 
     /// <summary>Shows what the active unit's refit would fit and remove if the vehicle builder closed now, and what it would take.</summary>

@@ -12,7 +12,7 @@
         "Squadmates keep a loose formation instead of piling up behind you: each takes its own spot in an arc behind you and keeps it. While you stand still they move about near their spots, and they close up again as soon as you move off.",
         "Damage colours show how hurt a unit is: its picture and percentages go from green through yellow, amber and orange to red as it loses structure, and a destroyed part turns grey. A unit at 55% no longer looks untouched.",
         "Human factions bring out their old stock: worn, lightly armed TT-Booms, T.U.V.s and Scout Cars with a single weapon fill out their squads, so easy contracts against them face more vehicles that each hit less hard. The market sells these budget builds cheaply too, worn parts and all.",
-        "Chassis pieces salvaged from an enemy variant are pieces of that variant: enough of them assemble a bare build of it, with its traits, its mount changes and its locked weapons and modules, ready to repair and fit. Pieces from HIVE units and contract rewards still build the plain chassis, and pieces of different variants don't add up. The after-action report and the Unit Bay show pieces by variant. Outfits saved by earlier versions can't be continued."
+        "Salvaged chassis pieces wait in the Unit Bay until you assemble them: once you have a full set, press Assemble on its tile. Pieces salvaged from an enemy variant are pieces of that variant and assemble a bare build of it, with its traits, its mount changes and its locked weapons and modules, ready to repair and fit. Pieces from HIVE units and contract rewards build the plain chassis, and pieces of different variants don't add up. Outfits saved by earlier versions can't be continued."
       ],
       "general": []
     },

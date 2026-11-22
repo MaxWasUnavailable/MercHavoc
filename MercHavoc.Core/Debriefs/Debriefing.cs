@@ -22,18 +22,17 @@ namespace MercHavoc.Core.Debriefs;
 ///     the hull health it had left as its condition, when known. Losing units never ends the outfit.
 ///     A completed contract rolls its reward, granted outright, and each destroyed enemy's salvage into the pool
 ///     (<see cref="Kill.RollSalvage" />: a HIVE unit's loot table, an enemy vehicle's wreck), from which the salvage share
-///     sets the picks. Chassis pieces assemble stripped units as soon as there are enough.
+///     sets the picks. Claimed chassis pieces go to stock, where the outfit assembles them (<see cref="Company.Assemble" />).
 /// </remarks>
 public static class Debriefing
 {
     /// <summary>
     ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" /> and makes it the company's
     ///     debrief, replacing an earlier one. Returns the company's debrief unchanged if it already is this contract's.
-    ///     Every roll is made before the company changes. Units are assembled from chassis pieces as
-    ///     <paramref name="builds" /> has them.
+    ///     Every roll is made before the company changes.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
-    public static Debrief Resolve(Company company, ContractRecord record, MissionOutcome outcome, DebriefRules rules, ChassisBuilds builds)
+    public static Debrief Resolve(Company company, ContractRecord record, MissionOutcome outcome, DebriefRules rules)
     {
         if (company.Debrief is { } existing && existing.ContractId == record.ContractId)
             return existing;
@@ -54,9 +53,10 @@ public static class Debriefing
         }
 
         var fates = rolls.Select(roll => roll.Apply(company)).ToList();
-        var assembled = rewards.SelectMany(salvage => Grant(company, salvage, rules.Salvage, builds)).ToList();
+        foreach (var reward in rewards)
+            Grant(company, reward);
         var debrief = new Debrief(record.ContractId, record.Name, record.EmployerName, record.Ending, record.Date, record.Pay, record.StandingChange,
-            fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], assembled, false, record.Bonus);
+            fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], false, record.Bonus);
         company.Debrief = debrief;
         return debrief;
     }
@@ -69,15 +69,12 @@ public static class Debriefing
         RollUnits(company, record, outcome, losses, SeededRandom.From(record.ContractId)).Select(roll => roll.Fate).ToList();
 
     /// <summary>
-    ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool) and closes the company's debrief. Units
-    ///     are assembled from chassis pieces as <paramref name="builds" /> has them. Without <paramref name="rules" />,
-    ///     only picks without chassis pieces can be claimed, so a debrief can always be closed.
+    ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool) into stock and closes the company's debrief.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    ///     The outfit has ended, there is no open debrief, the picks are more than allowed or not in the pool, or a chassis
-    ///     piece is picked without salvage rules; nothing changes.
+    ///     The outfit has ended, there is no open debrief, or the picks are more than allowed or not in the pool; nothing changes.
     /// </exception>
-    public static Debrief Close(Company company, IReadOnlyCollection<int> picks, SalvageRules? rules, ChassisBuilds builds)
+    public static Debrief Close(Company company, IReadOnlyCollection<int> picks)
     {
         company.RequireRunning();
         var debrief = company.Debrief is { Closed: false } open ? open : throw new InvalidOperationException("There is no open debrief.");
@@ -86,11 +83,10 @@ public static class Debriefing
             throw new InvalidOperationException($"The salvage share allows {debrief.Picks} pick{(debrief.Picks == 1 ? "" : "s")}, not {claimed.Count}.");
         if (claimed.Any(i => i < 0 || i >= debrief.SalvagePool.Count))
             throw new InvalidOperationException($"Pick salvage from 0 to {debrief.SalvagePool.Count - 1}.");
-        if (rules == null && claimed.Any(i => debrief.SalvagePool[i].Kind == SalvageKind.ChassisPiece))
-            throw new InvalidOperationException("Chassis pieces can't be claimed while the salvage rules are unavailable; see the log.");
 
-        var assembled = claimed.SelectMany(i => Grant(company, debrief.SalvagePool[i], rules, builds)).ToList();
-        company.Debrief = debrief with { Claimed = claimed, Assembled = debrief.Assembled.Concat(assembled).ToList(), Closed = true };
+        foreach (var i in claimed)
+            Grant(company, debrief.SalvagePool[i]);
+        company.Debrief = debrief with { Claimed = claimed, Closed = true };
         return company.Debrief;
     }
 
@@ -162,16 +158,13 @@ public static class Debriefing
         return (lost, kept);
     }
 
-    // Puts salvage into the outfit: an item into stock, a chassis piece towards a unit; returns the units assembled.
-    private static IEnumerable<string> Grant(Company company, Salvage salvage, SalvageRules? rules, ChassisBuilds builds)
+    // Puts salvage into stock: an item, or a chassis piece.
+    private static void Grant(Company company, Salvage salvage)
     {
         if (salvage.Kind == SalvageKind.Item)
-        {
             company.Stock.Add(salvage.Id, 1);
-            return [];
-        }
-
-        return company.AddChassisPieces(salvage.Piece, 1, rules!, builds).Select(unit => unit.ToString()).ToList();
+        else
+            company.ChassisPieces.Add(salvage.Piece, 1);
     }
 
     // What the rolls decided for one unit, applied to the company only once every roll is made. Hull is the health a

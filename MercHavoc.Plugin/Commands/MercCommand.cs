@@ -24,7 +24,7 @@ internal sealed class MercCommand : ICommand
     public string Description =>
         "Lists, founds (with the default starting scenario), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
-        "lists or adds its units, lists or adds to its stock, shows the active unit's pending refit, " +
+        "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
         "confirms or cancels the squad selection opened by accepting a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
@@ -75,6 +75,8 @@ internal sealed class MercCommand : ICommand
                     return UnitBayReport.Units(args);
                 case "stock":
                     return UnitBayReport.Stock(args);
+                case "pieces":
+                    return UnitBayReport.Pieces(args);
                 case "refit":
                     return UnitBayReport.Refit();
                 case "squad":

@@ -437,9 +437,6 @@ public sealed class DebriefDocument
     /// <summary>The indexes in the pool that were claimed.</summary>
     public List<int> Claimed { get; set; } = [];
 
-    /// <summary>The units assembled from chassis pieces.</summary>
-    public List<string> Assembled { get; set; } = [];
-
     /// <summary>True once the picks are claimed.</summary>
     public bool Closed { get; set; }
 
@@ -460,13 +457,12 @@ public sealed class DebriefDocument
         SalvagePool = debrief.SalvagePool.Select(SalvageDocument.From).ToList(),
         Picks = debrief.Picks,
         Claimed = debrief.Claimed.ToList(),
-        Assembled = debrief.Assembled.ToList(),
         Closed = debrief.Closed
     };
 
     internal Debrief ToDebrief() => new(ContractId, ContractName, EmployerName, Ending, new CalendarDate(Day), Pay, StandingChange,
         Units.Select(fate => fate.ToFate()).ToList(), Kills, Rewards.Select(salvage => salvage.ToSalvage()).ToList(),
-        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Assembled, Closed, Bonus);
+        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Closed, Bonus);
 }
 
 /// <summary>A stored <see cref="UnitFate" />.</summary>

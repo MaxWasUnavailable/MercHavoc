@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.UI;
 using Bay = MercHavoc.Plugin.Units.UnitBay;
@@ -16,7 +18,8 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     and Pieces (its sub-pages), and a detail column for the tile shown. A unit tile shows the chassis picture tinted by
 ///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel
 ///     with the days left (<see cref="NativeWidgets.UnitTile" />); clicking a tile shows it in the detail column and frames
-///     it. Without a tile shown, the detail column shows the filter's first entry.
+///     it. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
+///     "Assemble", enabled while the stock holds a full set of that kind (<see cref="UnitAssembly" />).
 /// </summary>
 [Feature(Bay.FeatureName)]
 internal sealed class UnitBayPage : ITabPage
@@ -128,11 +131,8 @@ internal sealed class UnitBayPage : ITabPage
 
         NativeWidgets.Header(detail, shown.Name);
         NativeWidgets.PropertyRow(detail, shown.CountName, shown.Count);
-        if (_filter == BayFilter.Pieces)
-            NativeWidgets.Label(detail, shown.Variant
-                    ? "A full set of pieces assembles a bare unit of the variant: its locked items fitted, nothing else."
-                    : "A full set of pieces assembles a unit of the chassis.",
-                NativeWidgets.MutedColor);
+        if (shown.Piece is { } piece)
+            NativeWidgets.Button(detail, "Assemble", () => context.Run(() => UnitAssembly.Assemble(piece)), shown.Complete);
         var item = items.Find(shown.Item);
         if (item != null)
             NativeWidgets.ItemProperties(detail, item);
@@ -144,7 +144,6 @@ internal sealed class UnitBayPage : ITabPage
     {
         if (_filter == BayFilter.Pieces)
         {
-            var salvage = OutfitDebrief.Rules?.Salvage;
             var builds = OutfitDebrief.Builds();
             return company.ChassisPieces.Items
                 .Select(p => (Pieces: p, Name: builds.NameOf(p.Piece)))
@@ -152,12 +151,10 @@ internal sealed class UnitBayPage : ITabPage
                 .Select(p =>
                 {
                     var (piece, count) = (p.Pieces.Piece, p.Pieces.Count);
-                    var key = $"{piece.Chassis}/{piece.Variant}";
-                    var variant = builds.VariantOf(piece) != null;
-                    return salvage == null
-                        ? new Entry(key, piece.Chassis, p.Name, $"x{count}", "Pieces", count.ToString(), variant)
-                        : new Entry(key, piece.Chassis, p.Name, $"{count}/{salvage.PiecesFor(piece.Chassis)}", "Pieces",
-                            $"{count} of {salvage.PiecesFor(piece.Chassis)}", variant);
+                    var key = UnitAssembly.Key(piece);
+                    return UnitAssembly.Needed(piece) is { } needed
+                        ? new Entry(key, piece.Chassis, p.Name, $"{count}/{needed}", "Pieces", $"{count} of {needed}", piece, count >= needed)
+                        : new Entry(key, piece.Chassis, p.Name, $"x{count}", "Pieces", count.ToString(), piece, false);
                 })
                 .ToList();
         }
@@ -166,13 +163,13 @@ internal sealed class UnitBayPage : ITabPage
         return company.Stock.Items
             .Where(g => (items.Find(g.Item) is ModuleItemData) == modules)
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", "In stock", g.Count.ToString(), false))
+            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", "In stock", g.Count.ToString(), null, false))
             .ToList();
     }
 
     // An item tile: what it is shown by (its key), its item's picture and properties, its name and badge, the name and
-    // value of its count row in the detail column, and whether it is pieces of a variant.
-    private sealed class Entry(string key, string item, string name, string badge, string countName, string count, bool variant)
+    // value of its count row in the detail column, and for chassis pieces what they are of and whether they make a full set.
+    private sealed class Entry(string key, string item, string name, string badge, string countName, string count, ChassisPiece? piece, bool complete)
     {
         public string Key { get; } = key;
         public string Item { get; } = item;
@@ -180,7 +177,8 @@ internal sealed class UnitBayPage : ITabPage
         public string Badge { get; } = badge;
         public string CountName { get; } = countName;
         public string Count { get; } = count;
-        public bool Variant { get; } = variant;
+        public ChassisPiece? Piece { get; } = piece;
+        public bool Complete { get; } = complete;
     }
 }
 

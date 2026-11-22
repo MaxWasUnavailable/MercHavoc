@@ -19,8 +19,8 @@ namespace MercHavoc.Plugin.UI.Native.AfterAction;
 /// <summary>
 ///     The after-action report's content for one open debrief. On the left the outfit's funds and next upkeep, and each
 ///     deployed unit that came back damaged or as a wreck with its chassis picture tinted by its damage, its repair quote
-///     per part and a repair button, or its job once repaired. On the right the contract's reward, the units it
-///     assembled, and the salvage pool as tiles to pick up to the share, with what the picked chassis pieces assemble.
+///     per part and a repair button, or its job once repaired. On the right the contract's reward and the salvage pool
+///     as tiles to pick up to the share, with each kind of chassis piece's count against a full set once the picks are claimed.
 ///     Chassis pieces of a variant are named by its designation (<see cref="ChassisBuilds.NameOf" />).
 ///     Under both, the button that claims the picks and closes the debrief.
 /// </summary>
@@ -137,9 +137,6 @@ internal sealed class AfterActionPage
         NativeWidgets.SubHeader(pane, "Salvage");
         if (debrief.Rewards.Count > 0)
             NativeWidgets.Label(pane, $"Contract reward: {string.Join(", ", debrief.Rewards.Select(s => OutfitDebrief.Describe(s, builds)))}");
-        if (debrief.Assembled.Count > 0)
-            NativeWidgets.Label(pane, $"Assembled from chassis pieces: {string.Join(", ", debrief.Assembled)} (stripped wrecks: repair and fit them in the Unit Bay)",
-                HubRows.IncomeColor);
 
         var pool = debrief.SalvagePool.Count;
         if (pool == 0)
@@ -159,7 +156,7 @@ internal sealed class AfterActionPage
                                   $"Picked {_picks.Picked.Count} of {debrief.Picks}: press a piece to pick or drop it.");
         if (OutfitDebrief.Rules?.Salvage is { } rules)
             foreach (var chassis in _picks.Assembly(context.Company, rules))
-                NativeWidgets.Label(pane, Describe(chassis, builds), chassis.Units > 0 ? HubRows.IncomeColor : NativeWidgets.MutedColor);
+                NativeWidgets.Label(pane, $"{builds.NameOf(chassis.Piece)} {chassis.Total}/{chassis.Needed}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
 
         var grid = NativeWidgets.TileGrid(NativeWidgets.ScrollList(pane), HubRows.TileColumns(context.Root, 0.5f, PaneSpacing));
         for (var i = 0; i < pool; i++)
@@ -172,11 +169,6 @@ internal sealed class AfterActionPage
                 .Selected(_picks.Contains(index));
         }
     }
-
-    // "Badger G-2 pieces: 1 in stock and 2 picked, 3 make a unit: claiming assembles 1 unit."
-    private static string Describe(ChassisAssembly chassis, ChassisBuilds builds) =>
-        $"{builds.NameOf(chassis.Piece)} pieces: {chassis.InStock} in stock and {chassis.Picked} picked, {chassis.Needed} make a unit: " +
-        (chassis.Units > 0 ? $"claiming assembles {chassis.Units} unit{(chassis.Units == 1 ? "" : "s")}." : $"{chassis.Missing} more needed.");
 
     private static string Pieces(int count) => count == 1 ? "1 piece" : $"{count} pieces";
 }

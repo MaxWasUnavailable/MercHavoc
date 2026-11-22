@@ -49,11 +49,10 @@ public class CompanyDocumentTests
         var rules = new DebriefRules(new LossRules(1, 1, 0.1, 0, 1), new SalvageRules(2, new Dictionary<string, int>(), 0.3, [piece], 1),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { ["Hound"] = [piece] }));
         var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.UnitLost, 2000, -1, 2, CalendarDate.First, 500);
-        var builds = new ChassisBuilds(VariantBook.Empty, id => id);
-        Debriefing.Resolve(company, record, new MissionOutcome(1, false, [], [new CoreKill("Hound")], 100), rules, builds);
+        Debriefing.Resolve(company, record, new MissionOutcome(1, false, [], [new CoreKill("Hound")], 100), rules);
         company.Debrief = company.Debrief! with { SalvagePool = [new Salvage(SalvageKind.ChassisPiece, "car-guid", "car-x")] };
-        company.AddChassisPieces(new ChassisPiece("car-guid"), 1, rules.Salvage, builds);
-        company.AddChassisPieces(new ChassisPiece("car-guid", "car-x"), 1, rules.Salvage, builds);
+        company.ChassisPieces.Add(new ChassisPiece("car-guid"), 1);
+        company.ChassisPieces.Add(new ChassisPiece("car-guid", "car-x"), 1);
         company.AddUnit("Spare", "mech-guid");
         company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
         company.Repair(2, new RepairRates(100, 0, 2, 3, 0, 0), new EngineeringBay(1));

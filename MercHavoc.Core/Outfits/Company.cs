@@ -192,28 +192,27 @@ public sealed class Company
     }
 
     /// <summary>
-    ///     Adds <paramref name="count" /> pieces of <paramref name="piece" /> and assembles a stripped unit from each full
-    ///     set (<see cref="SalvageRules.PiecesFor" /> of its chassis), as <paramref name="builds" /> has it: a bare build of
-    ///     the pieces' variant, named after it, with its changed mounts, traits and locked items and nothing else fitted;
-    ///     else the plain chassis, named after it, with nothing fitted. A stripped unit is a wreck at the rules' condition.
-    ///     Returns the units assembled.
+    ///     Assembles a stripped unit from one full set of the pieces of <paramref name="piece" /> in stock
+    ///     (<see cref="SalvageRules.PiecesFor" /> of its chassis), as <paramref name="builds" /> has it: a bare build of the
+    ///     pieces' variant, named after it, with its changed mounts, traits and locked items and nothing else fitted; else
+    ///     the plain chassis, named after it, with nothing fitted. A stripped unit is a wreck at the rules' condition.
+    ///     Assembly is free and immediate; it is refused, changing nothing, while the stock holds less than a full set.
     /// </summary>
-    internal IReadOnlyList<UnitInstance> AddChassisPieces(ChassisPiece piece, int count, SalvageRules rules, ChassisBuilds builds)
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    public AssemblyOutcome Assemble(ChassisPiece piece, SalvageRules rules, ChassisBuilds builds)
     {
-        ChassisPieces.Add(piece, count);
-        var needed = Math.Max(1, rules.PiecesFor(piece.Chassis));
-        var assembled = new List<UnitInstance>();
-        while (ChassisPieces.Count(piece) >= needed)
-        {
-            ChassisPieces.Add(piece, -needed);
-            var unit = builds.VariantOf(piece) is { } variant
-                ? AddUnit(variant.Name, variant.Chassis, variant.Changes.Locked, variant.Id, variant.Changes)
-                : AddUnit(builds.ChassisName(piece.Chassis), piece.Chassis);
-            Wreck(unit.Id, rules.StrippedCondition);
-            assembled.Add(unit);
-        }
+        RequireRunning();
+        var needed = rules.PiecesFor(piece.Chassis);
+        var inStock = ChassisPieces.Count(piece);
+        if (inStock < needed)
+            return new AssemblyOutcome(piece, inStock, needed, null);
 
-        return assembled;
+        ChassisPieces.Add(piece, -needed);
+        var unit = builds.VariantOf(piece) is { } variant
+            ? AddUnit(variant.Name, variant.Chassis, variant.Changes.Locked, variant.Id, variant.Changes)
+            : AddUnit(builds.ChassisName(piece.Chassis), piece.Chassis);
+        Wreck(unit.Id, rules.StrippedCondition);
+        return new AssemblyOutcome(piece, inStock, needed, unit);
     }
 
     /// <summary>Puts <paramref name="count" /> of <paramref name="item" /> in stock.</summary>

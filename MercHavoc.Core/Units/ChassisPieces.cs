@@ -27,6 +27,17 @@ public sealed record ChassisPiece(string Chassis, string? Variant = null)
 /// <param name="Count">How many there are.</param>
 public sealed record ChassisPieceCount(ChassisPiece Piece, int Count);
 
+/// <summary>The outcome of assembling a unit from chassis pieces. A refused assembly changes nothing.</summary>
+/// <param name="Piece">What the pieces are of.</param>
+/// <param name="InStock">The pieces of it in stock before assembling.</param>
+/// <param name="Needed">The pieces that assemble a unit.</param>
+/// <param name="Unit">The unit assembled, or null if the stock held less than a full set.</param>
+public sealed record AssemblyOutcome(ChassisPiece Piece, int InStock, int Needed, UnitInstance? Unit)
+{
+    /// <summary>True if the unit was assembled.</summary>
+    public bool Succeeded => Unit != null;
+}
+
 /// <summary>The chassis pieces an outfit keeps, counted per chassis and variant.</summary>
 public sealed class ChassisPieceStock
 {

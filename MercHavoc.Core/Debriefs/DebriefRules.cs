@@ -33,8 +33,8 @@ public sealed record SalvageRules(
 {
     private readonly Dictionary<string, int> _pieces = new(ChassisPieces.ToDictionary(p => p.Key, p => p.Value), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The pieces that assemble a unit of <paramref name="chassis" />.</summary>
-    public int PiecesFor(string chassis) => _pieces.TryGetValue(chassis, out var pieces) ? pieces : PiecesPerChassis;
+    /// <summary>The pieces that assemble a unit of <paramref name="chassis" />, at least one.</summary>
+    public int PiecesFor(string chassis) => Math.Max(1, _pieces.TryGetValue(chassis, out var pieces) ? pieces : PiecesPerChassis);
 }
 
 /// <summary>Everything a debrief is resolved by.</summary>

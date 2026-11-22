@@ -83,25 +83,22 @@ internal static class OutfitDebrief
             return;
         }
 
-        var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()),
-            Builds());
+        var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()));
         _logger.Info($"Debrief of contract '{record.Name}': {Describe(debrief)}");
         // Losses can take the active unit or change its loadout, which the active loadout must not keep as a pending refit.
         UnitBay.SwapInActive();
     }
 
     /// <summary>
-    ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool), closes the debrief and saves the company.
-    ///     A unit assembled into an outfit without an active unit is swapped in. Without debrief rules, it still closes with picks
-    ///     that aren't chassis pieces.
+    ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool) into stock, closes the debrief and saves
+    ///     the company.
     /// </summary>
     public static Debrief Close(IReadOnlyCollection<int> picks)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-        var debrief = Debriefing.Close(company, picks, Rules?.Salvage, Builds());
+        var debrief = Debriefing.Close(company, picks);
         _logger.Info($"Closed the debrief of contract '{debrief.ContractName}': {Describe(debrief)}");
         ActiveOutfit.Save();
-        UnitBay.FollowRoster();
         return debrief;
     }
 
@@ -123,7 +120,7 @@ internal static class OutfitDebrief
         var pool = string.Join(", ", debrief.SalvagePool.Select((s, i) => $"{i}:{Describe(s, builds)}{(debrief.Claimed.Contains(i) ? "*" : "")}"));
         return $"{debrief.Ending}, {debrief.Pay} Scrip; units [{units}]; {debrief.Kills.Count} kill(s); " +
                $"rewards [{string.Join(", ", debrief.Rewards.Select(s => Describe(s, builds)))}]; " +
-               $"salvage {debrief.Picks} pick(s) of [{pool}]; assembled [{string.Join(", ", debrief.Assembled)}]; " +
+               $"salvage {debrief.Picks} pick(s) of [{pool}]; " +
                (debrief.Closed ? "closed" : "open");
     }
 

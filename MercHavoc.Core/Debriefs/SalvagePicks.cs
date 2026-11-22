@@ -13,11 +13,11 @@ namespace MercHavoc.Core.Debriefs;
 /// <param name="Needed">The pieces that assemble a unit.</param>
 public sealed record ChassisAssembly(ChassisPiece Piece, int InStock, int Picked, int Needed)
 {
-    /// <summary>The units claiming the picks assembles.</summary>
-    public int Units => (InStock + Picked) / Needed;
+    /// <summary>The pieces of it the outfit has once the picks are claimed.</summary>
+    public int Total => InStock + Picked;
 
-    /// <summary>The pieces still missing for the next unit after the picks.</summary>
-    public int Missing => Needed - (InStock + Picked) % Needed;
+    /// <summary>True if the pieces once claimed are enough to assemble a unit.</summary>
+    public bool Complete => Total >= Needed;
 }
 
 /// <summary>The salvage the player picks from an open debrief's pool, up to the share, before claiming it.</summary>
@@ -52,8 +52,8 @@ public sealed class SalvagePicks
     }
 
     /// <summary>
-    ///     Each kind of chassis piece in the pool (a chassis, and the variant or none), in pool order, with what claiming
-    ///     the picks would assemble. Pieces of different kinds don't count towards each other.
+    ///     Each kind of chassis piece in the pool (a chassis, and the variant or none), in pool order, with what the
+    ///     outfit's pieces of it add up to once the picks are claimed. Pieces of different kinds don't count towards each other.
     /// </summary>
     public IReadOnlyList<ChassisAssembly> Assembly(Company company, SalvageRules rules) =>
         Debrief.SalvagePool
@@ -62,6 +62,6 @@ public sealed class SalvagePicks
             .Distinct()
             .Select(piece => new ChassisAssembly(piece, company.ChassisPieces.Count(piece),
                 _picked.Count(i => Debrief.SalvagePool[i] is { Kind: SalvageKind.ChassisPiece } picked && picked.Piece == piece),
-                Math.Max(1, rules.PiecesFor(piece.Chassis))))
+                rules.PiecesFor(piece.Chassis)))
             .ToList();
 }

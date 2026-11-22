@@ -23,9 +23,6 @@ public class DebriefingTests
     private const string Cannon = "cannon-guid";
     private const string Hound = "Hound";
 
-    private static readonly Func<string, string> Names = id => id == Mech ? "Badger" : id;
-    private static readonly ChassisBuilds Builds = new(VariantBook.Empty, Names);
-
     // Unit 1 deploys as the main unit, unit 2 as a squadmate; unit 3 stays home.
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 5000,
         [
@@ -62,18 +59,11 @@ public class DebriefingTests
 
     private static Salvage Piece(string chassis, string? variant = null) => new(SalvageKind.ChassisPiece, chassis, variant);
 
-    // A Badger G-2 "Rivet": a cannon locked on its retyped mount 1, a gun on mount 0 and a plate that come off, and a trait.
+    // A Badger G-2 "Rivet" with a gun, a cannon and a plate.
     private static readonly Variant Rivet = new("badger-g2", "Badger G-2", "Rivet", Mech,
-        new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], []), [VariantAvailability.Market])
-    {
-        Changes = new ChassisChanges([new WeaponMountOverride(1, new EquipmentMountSpec(["Heavy"], ["Ballistic"]))], [],
-            UnitLoadout.Empty with { Weapons = [new WeaponFit(1, Cannon)] },
-            [new Trait("patchwork-frame", "Patchwork frame", "Bolted together from wrecks.", [new TraitEffect(TraitEffectKind.Speed, -5)])])
-    };
+        new UnitLoadout([new WeaponFit(0, Gun), new WeaponFit(1, Cannon)], [new ModuleFit(0, 0, Plate)], []), [VariantAvailability.Market]);
 
     private static readonly Variant Scrapper = new("badger-g3", "Badger G-3", null, Mech, UnitLoadout.Empty, [VariantAvailability.Market]);
-
-    private static readonly ChassisBuilds VariantBuilds = new(new VariantBook([Rivet, Scrapper]), Names);
 
     // A destroyed enemy unit of the variant.
     private static VehicleKill VariantFoe(Variant variant) => new(variant.Name, new VehicleWreck(Mech, variant.Loadout, [], variant.Id));
@@ -83,7 +73,7 @@ public class DebriefingTests
     {
         var company = Company.Found(Scenario);
 
-        var debrief = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Builds);
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules());
 
         company.Units.Should().NotContain(unit => unit.Id == 1);
         company.Stock.Count(Gun).Should().Be(1);
@@ -97,7 +87,7 @@ public class DebriefingTests
     {
         var company = Company.Found(Scenario);
 
-        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainDestroyed: true), Rules(), Builds);
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainDestroyed: true), Rules());
 
         company.Units.Should().NotContain(unit => unit.Id == 1);
         debrief.Should().BeEquivalentTo(new { Ending = ContractEnding.Completed, Pay = 9000, Bonus = 1000 });
@@ -109,8 +99,7 @@ public class DebriefingTests
     {
         var company = Company.Found(Scenario);
 
-        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(squadmateDestroyed: true), Rules(recovery: 1, itemSurvival: 0),
-            Builds);
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(squadmateDestroyed: true), Rules(recovery: 1, itemSurvival: 0));
 
         company.Unit(2).Should().BeEquivalentTo(new { Wrecked = true, Condition = 0.1, Loadout = UnitLoadout.Empty });
         company.Stock.Count(Gun).Should().Be(0);
@@ -122,7 +111,7 @@ public class DebriefingTests
     {
         var company = Company.Found(Scenario);
 
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: 0.42f, squadmateHealth: 0.7), Rules(), Builds);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: 0.42f, squadmateHealth: 0.7), Rules());
 
         company.Units.Select(unit => unit.Condition).Should().Equal(0.42, 0.7, 1);
     }
@@ -133,7 +122,7 @@ public class DebriefingTests
         var company = Company.Found(Scenario);
         company.Unit(1).Condition = 0.55;
 
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(), Builds);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules());
 
         company.Unit(1).Condition.Should().Be(0.55);
     }
@@ -144,7 +133,7 @@ public class DebriefingTests
         var company = Company.Found(Scenario);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [Gun], [0], [])]);
 
-        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0), Builds);
+        var debrief = Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0));
 
         company.Unit(1).Loadout.Weapons.Should().BeEmpty();
         company.Unit(1).Sections.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Destroyed = true, Items = Array.Empty<string>() });
@@ -158,7 +147,7 @@ public class DebriefingTests
         company.Unit(1).Loadout = company.Unit(1).Loadout with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] };
         company.RecordSections(1, [new SectionCondition("arm-right", 0, 0, [Gun], [1], [])]);
 
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0), Builds);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(), Rules(sectionItemSurvival: 0));
 
         company.Unit(1).Loadout.Weapons.Should().Equal(new WeaponFit(0, Gun));
     }
@@ -169,7 +158,7 @@ public class DebriefingTests
         var company = new Company("broke", CalendarDate.First, [new UnitInstance(1, "Creaker", Mech, 1, UnitLoadout.Empty)], 2,
             new Stock([]), new Core.Economy.Ledger([]), new Timeline([]), null, new ChassisPieceStock([]), null);
 
-        Debriefing.Resolve(company, Record(ContractEnding.UnitLost), new MissionOutcome(1, false, [], [], 0), Rules(), Builds);
+        Debriefing.Resolve(company, Record(ContractEnding.UnitLost), new MissionOutcome(1, false, [], [], 0), Rules());
 
         company.Units.Should().BeEmpty();
         company.HasEnded.Should().BeFalse();
@@ -178,8 +167,8 @@ public class DebriefingTests
     [Test]
     public void Resolve_OffersTheKillsSalvageWithPicksByTheShare_OnlyOnCompletion()
     {
-        var completed = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome(kills: 5, share: 40), Rules(), Builds);
-        var failed = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Withdrawn), Outcome(kills: 5, share: 40), Rules(), Builds);
+        var completed = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome(kills: 5, share: 40), Rules());
+        var failed = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Withdrawn), Outcome(kills: 5, share: 40), Rules());
 
         completed.SalvagePool.Should().HaveCount(5).And.AllBeEquivalentTo(new Salvage(SalvageKind.Item, Gun));
         completed.Picks.Should().Be(2);
@@ -191,7 +180,7 @@ public class DebriefingTests
     [Test]
     public void Resolve_PoolsADestroyedEnemyVehiclesChassisPiecesAndItems()
     {
-        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(wreckPieces: 2), Builds);
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(wreckPieces: 2));
 
         debrief.SalvagePool.Should().Equal(Piece(Mech), Piece(Mech), Item(Gun), Item(Gun), Item(Plate));
         debrief.Picks.Should().Be(5);
@@ -202,7 +191,7 @@ public class DebriefingTests
     public void Resolve_PoolsPiecesOfADestroyedEnemyVariantAsPiecesOfItsVariant()
     {
         var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([VariantFoe(Rivet)]),
-            Rules(itemSurvival: 0, wreckPieces: 2), VariantBuilds);
+            Rules(itemSurvival: 0, wreckPieces: 2));
 
         debrief.SalvagePool.Should().Equal(Piece(Mech, Rivet.Id), Piece(Mech, Rivet.Id));
     }
@@ -212,7 +201,7 @@ public class DebriefingTests
     {
         var foe = Foe(sections: [new SectionCondition("arm-right", 0, 0, [Gun], [1], []), new SectionCondition("arm-left", 0.5, 1, [Gun], [0], [])]);
 
-        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules(), Builds);
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules());
 
         debrief.SalvagePool.Should().Equal(Piece(Mech), Item(Gun), Item(Plate));
     }
@@ -224,7 +213,7 @@ public class DebriefingTests
         var foe = new VehicleKill("Badger G-2", new VehicleWreck(Mech, loadout,
             [new SectionCondition("arm-left", 0, 0, [Gun], [0], []), new SectionCondition("arm-right", 0.5, 1, [Cannon], [1], [])]));
 
-        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules(), Builds);
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([foe]), Rules());
 
         debrief.SalvagePool.Should().Equal(Piece(Mech), Item(Cannon), Item(Plate));
     }
@@ -232,7 +221,7 @@ public class DebriefingTests
     [Test]
     public void Resolve_LeavesNoChassisPiecesOfAnEnemyVehicle_WithoutWreckPieces()
     {
-        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(wreckPieces: 0), Builds);
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(wreckPieces: 0));
 
         debrief.SalvagePool.Should().Equal(Item(Gun), Item(Gun), Item(Plate));
     }
@@ -240,7 +229,7 @@ public class DebriefingTests
     [Test]
     public void Resolve_RollsEachOfAnEnemyVehiclesItemsForSurvival()
     {
-        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(itemSurvival: 0), Builds);
+        var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome([Foe()]), Rules(itemSurvival: 0));
 
         debrief.SalvagePool.Should().Equal(Piece(Mech));
     }
@@ -251,7 +240,7 @@ public class DebriefingTests
         var kills = new Kill[] { new VehicleKill(Hound, null), Foe(Hound), new CoreKill(Hound) };
 
         var debrief = Debriefing.Resolve(Company.Found(Scenario), Record(ContractEnding.Completed), Outcome(kills),
-            Rules(hound: [new LootEntry(Item(Plate), 1)]), Builds);
+            Rules(hound: [new LootEntry(Item(Plate), 1)]));
 
         debrief.SalvagePool.Should().Equal(Piece(Mech), Item(Gun), Item(Gun), Item(Plate), Item(Plate));
         debrief.Kills.Should().Equal(Hound, Hound, Hound);
@@ -261,47 +250,27 @@ public class DebriefingTests
     public void Resolve_HappensOncePerContract()
     {
         var company = Company.Found(Scenario);
-        var first = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Builds);
+        var first = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules());
 
-        var second = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules(), Builds);
+        var second = Debriefing.Resolve(company, Record(ContractEnding.UnitLost), Outcome(), Rules());
 
         second.Should().BeSameAs(first);
         company.Stock.Count(Gun).Should().Be(1);
     }
 
     [Test]
-    public void Close_ClaimsThePicksAndAssemblesAStrippedUnitFromEnoughChassisPieces()
+    public void Close_ClaimsThePicksIntoStock_NeverAssemblingAUnitFromAFullSetOfPieces()
     {
         var company = Company.Found(Scenario);
         var piece = new LootEntry(new Salvage(SalvageKind.ChassisPiece, Mech), 1);
         var rules = Rules(hound: [piece], reward: [piece]);
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4, share: 50), rules, Builds);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4, share: 50), rules);
 
-        var debrief = Debriefing.Close(company, [0, 3], rules.Salvage, Builds);
+        var debrief = Debriefing.Close(company, [0, 3]);
 
-        var assembled = company.Units[^1];
-        assembled.Should().BeEquivalentTo(new
-            { Id = 4, Name = "Badger", Chassis = Mech, Variant = (string?)null, Condition = 0.3, Wrecked = true, Loadout = UnitLoadout.Empty });
-        company.ChassisPieces.Count(new ChassisPiece(Mech)).Should().Be(0);
-        debrief.Should().BeEquivalentTo(new { Closed = true, Claimed = new[] { 0, 3 }, Assembled = new[] { "#4 Badger" } });
-    }
-
-    [Test]
-    public void Close_AssemblesABareBuildOfAVariantFromEnoughOfItsPieces()
-    {
-        var company = Company.Found(Scenario);
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome([VariantFoe(Rivet)]), Rules(itemSurvival: 0, wreckPieces: 3), VariantBuilds);
-
-        var debrief = Debriefing.Close(company, [0, 1, 2], Rules().Salvage, VariantBuilds);
-
-        var assembled = company.Units[^1];
-        assembled.Should().BeEquivalentTo(new
-        {
-            Id = 4, Name = "Badger G-2 \"Rivet\"", Chassis = Mech, Variant = Rivet.Id, Changes = Rivet.Changes, Condition = 0.3, Wrecked = true,
-            Loadout = UnitLoadout.Empty with { Weapons = [new WeaponFit(1, Cannon)] }
-        });
-        company.ChassisPieces.Items.Should().BeEmpty();
-        debrief.Assembled.Should().Equal("#4 Badger G-2 \"Rivet\"");
+        debrief.Should().BeEquivalentTo(new { Closed = true, Claimed = new[] { 0, 3 } });
+        company.Units.Should().HaveCount(3);
+        company.ChassisPieces.Count(new ChassisPiece(Mech)).Should().Be(3);
     }
 
     [Test]
@@ -312,11 +281,10 @@ public class DebriefingTests
             company.ChassisPieces.Add(piece, 1);
         var plainFoe = new VehicleKill("Badger", new VehicleWreck(Mech, UnitLoadout.Empty, []));
         Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome([VariantFoe(Rivet), VariantFoe(Scrapper), plainFoe]),
-            Rules(itemSurvival: 0), VariantBuilds);
+            Rules(itemSurvival: 0));
 
-        var debrief = Debriefing.Close(company, [0, 1, 2], Rules().Salvage, VariantBuilds);
+        Debriefing.Close(company, [0, 1, 2]);
 
-        debrief.Assembled.Should().BeEmpty();
         company.Units.Should().HaveCount(3);
         company.ChassisPieces.Items.Should().BeEquivalentTo(new[]
         {
@@ -329,21 +297,12 @@ public class DebriefingTests
     public void Close_RefusesMorePicksThanTheShareAllows()
     {
         var company = Company.Found(Scenario);
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4, share: 25), Rules(), Builds);
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4, share: 25), Rules());
 
-        var close = () => Debriefing.Close(company, [0, 1], Rules().Salvage, Builds);
+        var close = () => Debriefing.Close(company, [0, 1]);
 
         close.Should().Throw<InvalidOperationException>();
         company.Debrief!.Closed.Should().BeFalse();
-    }
-
-    [Test]
-    public void Close_WithoutSalvageRules_ClosesWithoutPicks()
-    {
-        var company = Company.Found(Scenario);
-        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(kills: 4), Rules(), Builds);
-
-        Debriefing.Close(company, [], null, Builds).Closed.Should().BeTrue();
     }
 
     [TestCase(ContractEnding.Completed, false)]
@@ -359,6 +318,6 @@ public class DebriefingTests
         var fates = Debriefing.Preview(company, Record(ending), outcome, rules.Losses);
 
         JsonConvert.SerializeObject(CompanyDocument.From(company)).Should().Be(before);
-        fates.Should().BeEquivalentTo(Debriefing.Resolve(company, Record(ending), outcome, rules, Builds).Units, o => o.WithStrictOrdering());
+        fates.Should().BeEquivalentTo(Debriefing.Resolve(company, Record(ending), outcome, rules).Units, o => o.WithStrictOrdering());
     }
 }

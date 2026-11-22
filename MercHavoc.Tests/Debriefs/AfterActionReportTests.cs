@@ -19,7 +19,6 @@ public class AfterActionReportTests
     private const string Gun = "gun-guid";
 
     private static readonly Func<string, string> Names = id => id;
-    private static readonly ChassisBuilds Builds = new(VariantBook.Empty, Names);
     private static readonly RepairRates Rates = new(1000, 200, 1, 3, 4000, 10);
 
     // Unit 1 deploys as the main unit, unit 2 as a squadmate; unit 3 stays home.
@@ -39,7 +38,7 @@ public class AfterActionReportTests
     {
         var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.Completed, 9000, 1, 2, CalendarDate.First);
         var outcome = new MissionOutcome(1, false, [new SquadmateOutcome(2, squadmateDestroyed, squadmateDestroyed ? 0 : 1, 1)], [], 0, mainHull);
-        var debrief = Debriefing.Resolve(company, record, outcome, Rules(), Builds) with { SalvagePool = pool, Picks = picks };
+        var debrief = Debriefing.Resolve(company, record, outcome, Rules()) with { SalvagePool = pool, Picks = picks };
         company.Debrief = debrief;
         return debrief;
     }
@@ -85,10 +84,7 @@ public class AfterActionReportTests
         var assembly = picks.Assembly(company, Rules().Salvage);
 
         assembly.Should().Equal(new ChassisAssembly(new ChassisPiece(Mech), 2, 1, 3), new ChassisAssembly(new ChassisPiece(Scout), 0, 0, 2));
-        assembly[0].Units.Should().Be(1);
-        assembly[0].Missing.Should().Be(3);
-        assembly[1].Units.Should().Be(0);
-        assembly[1].Missing.Should().Be(2);
+        assembly.Select(a => (a.Total, a.Complete)).Should().Equal((3, true), (0, false));
     }
 
     [Test]
@@ -103,7 +99,7 @@ public class AfterActionReportTests
         var assembly = picks.Assembly(company, Rules().Salvage);
 
         assembly.Should().Equal(new ChassisAssembly(new ChassisPiece(Mech), 0, 0, 3), new ChassisAssembly(new ChassisPiece(Mech, "mech-g2"), 1, 2, 3));
-        assembly[1].Units.Should().Be(1);
+        assembly[1].Complete.Should().BeTrue();
     }
 
     [Test]
@@ -126,7 +122,7 @@ public class AfterActionReportTests
         var assembly = picks.Assembly(company, new SalvageRules(3, new Dictionary<string, int> { [Scout] = 0 }, 0.3, [], 1));
 
         assembly.Should().Equal(new ChassisAssembly(new ChassisPiece(Scout), 0, 1, 1));
-        assembly[0].Units.Should().Be(1);
+        assembly[0].Complete.Should().BeTrue();
     }
 
     [Test]
