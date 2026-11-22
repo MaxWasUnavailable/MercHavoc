@@ -64,14 +64,14 @@ internal sealed class UiCommand : ICommand
                 navigation.ClosePanel(args[0].ToLowerInvariant() == "escape");
                 return $"Sent {args[0].ToLowerInvariant()} to the panel navigation";
             case "click":
-                var target = Target(controls, args.Skip(1).ToList());
+                var target = Target(controls, "click", args.Skip(1).ToList());
                 if (target is Button button)
                     button.onClick.Invoke();
                 else if (target is Toggle toggle)
                     toggle.isOn = true;
                 return $"Clicked {Describe(target)}";
             case "hover":
-                var hovered = Target(controls, args.Skip(1).ToList());
+                var hovered = Target(controls, "hover", args.Skip(1).ToList());
                 Hover(hovered);
                 return $"Hovering {Describe(hovered)}";
             case "leave":
@@ -88,10 +88,10 @@ internal sealed class UiCommand : ICommand
     }
 
     // A control by its index, or by its label with an optional index among the controls with matching labels.
-    private Selectable Target(IReadOnlyList<Selectable> controls, List<string> args)
+    private Selectable Target(IReadOnlyList<Selectable> controls, string verb, List<string> args)
     {
         if (args.Count == 1 && int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var index))
-            return index < controls.Count ? controls[index] : throw new CommandException($"Usage: {Name} click <0..{controls.Count - 1}>");
+            return index < controls.Count ? controls[index] : throw new CommandException($"Usage: {Name} {verb} <0..{controls.Count - 1}>");
 
         var n = 0;
         if (args.Count > 1 && int.TryParse(args[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var nth))
@@ -101,7 +101,7 @@ internal sealed class UiCommand : ICommand
         }
 
         if (args.Count == 0)
-            throw new CommandException($"Usage: {Name} click <index> | click <label> [n]");
+            throw new CommandException($"Usage: {Name} {verb} <index> | {verb} <label> [n]");
         var label = string.Join(" ", args);
         var matches = LabelMatch.Find(controls.Select(Label).ToList(), label);
         if (matches.Count == 0)
