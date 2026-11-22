@@ -7,8 +7,9 @@
 // ("forces" in contracts.json); a contract fields one of those of its target's faction, ahead of a generated force
 // (force-recipes.json).
 // Spawn fields: "squad", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
-// (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>; default sectors), "order"
-// (defend, reinforce, hunt, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
+// (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>, objectives: each copy at a
+// post near the objective the fewest copies hold; default sectors), "order" (defend, reinforce, hunt, guard: hold a post
+// near an objective, patrol: walk a route through posts near the objectives, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
 // convoy's lead and hunt once the convoy is gone; default defend; convoy and escort spawns enter at the route's start, so
 // they take no "at", and take a "speed" factor, above 0 and at most 2), "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once
 // all of its units are destroyed), "target" (its units count for the contract's elimination objectives; default true

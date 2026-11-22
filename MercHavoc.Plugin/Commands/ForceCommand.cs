@@ -26,10 +26,11 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | contest | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
-        "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, fields copies " +
+        "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, shows how " +
+        "near the force's units are to each objective's place, fields copies " +
         "of a squad through the force director, destroys the force's units (all, or a number) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
         "reinforcement to it (with a loaded outfit).";
@@ -47,6 +48,8 @@ internal sealed class ForceCommand : ICommand
                     return ForceDirector.Status();
                 case "check":
                     return Check();
+                case "contest":
+                    return ObjectiveSpots.Report();
                 case "spawn":
                     return Spawn(args);
                 case "kill":

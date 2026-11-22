@@ -21,6 +21,12 @@ internal abstract class PlacedTarget : ContractTarget
 
     private bool _placed;
 
+    /// <summary>True once the objective's objects are at their place.</summary>
+    public bool IsPlaced => _placed;
+
+    /// <summary>Where the objective's objects are: its place once placed, a recover objective's delivery point once its cargo is carried.</summary>
+    public Vector2 Spot => Objects.transform.position;
+
     /// <inheritdoc />
     public override void Setup(Contract contract, ContractObjective objective, ObjectiveTypeData type, GameObject objects)
     {

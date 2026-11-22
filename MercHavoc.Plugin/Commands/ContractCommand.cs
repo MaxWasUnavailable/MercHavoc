@@ -137,7 +137,7 @@ internal static class ContractCommand
     private static ForcePlacement? TakePlace(List<string> rest)
     {
         var place = rest.Count == 0 ? null : ForcePlacement.Parse(rest[0]);
-        if (place == null || place.Kind == ForcePlacementKind.NearPlayer)
+        if (place == null || place.Kind is ForcePlacementKind.NearPlayer or ForcePlacementKind.Objectives)
             return null;
         rest.RemoveAt(0);
         return place;

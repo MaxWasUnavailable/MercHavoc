@@ -71,6 +71,20 @@ public class ForceRecipeFileTests
     }
 
     [Test]
+    public void Parse_TakesGuardAndPatrolSpawnsNearTheObjectives()
+    {
+        var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(
+            "\"start\": [ { \"pattern\": \"patrol\", \"share\": 0.6 }, { \"pattern\": [\"firebase\", \"patrol\"], \"share\": 0.4 } ]",
+            "\"start\": [ { \"pattern\": \"patrol\", \"share\": 0.6, \"at\": \"objectives\", \"order\": \"guard\" }, " +
+            "{ \"pattern\": [\"firebase\", \"patrol\"], \"share\": 0.4, \"order\": \"patrol\" } ]"));
+
+        file.Errors.Should().BeEmpty();
+        var start = file.Content!.Recipe("garrison")!.Start;
+        start[0].Should().BeEquivalentTo(new { Order = ForceOrder.Guard, At = new ForcePlacement(ForcePlacementKind.Objectives) });
+        start[1].Order.Should().Be(ForceOrder.Patrol);
+    }
+
+    [Test]
     public void Parse_ReadsAPerRecipeStartUnitCount()
     {
         var file = ForceRecipeFixtures.Parse(contracts: ContractFixtures.WithDuels);

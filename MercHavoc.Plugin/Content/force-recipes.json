@@ -19,7 +19,8 @@
 // instead of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its share
 // buys, up to "maxCopies". "minDifficulty" and "chance" make a spawn conditional. A spawn the faction can't fill is left
 // out if it is "optional" or has a chance; otherwise the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range { "min", "max" } from difficulty 1 to 10. Recipes name objectives only as
-// "required" or "any".
+// "required" or "any", and place spawns at them only as "objectives"; their orders are defend, reinforce, hunt, assault,
+// guard and patrol.
 {
   "schemaVersion": 1,
   "budget": { "base": 70, "perDifficulty": 20 },
@@ -51,7 +52,8 @@
       { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] },
     { "id": "wave", "slots": [ { "role": ["swarm", "line"] }, { "role": ["swarm", "line"] }, { "role": "fire-support", "optional": true } ] }
   ],
-  // Default recipes per mission type: garrison, ambush and endless waves for strikes and installations, garrison for
+  // Default recipes per mission type: garrison (squads guarding the objectives and patrolling between them), ambush and
+// endless waves for strikes and installations, garrison for
   // recoveries and assassinations, ambush for escorts and waves of assaulting squads for defences. Convoys field their
   // templates' hand-written forces. Duels have a recipe per size, named by their templates: one squad of that many
   // single-unit entries that hunts the player, with nothing else in the mission.
@@ -59,8 +61,8 @@
     {
       "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike", "installations", "recovery", "assassination"], "weight": 6,
       "start": [
-        { "pattern": ["patrol", "picket"], "share": 0.6 },
-        { "pattern": ["firebase", "strike", "patrol"], "share": 0.4 }
+        { "pattern": ["patrol", "picket"], "share": 0.6, "at": "objectives", "order": "guard" },
+        { "pattern": ["firebase", "strike", "patrol"], "share": 0.4, "order": "patrol" }
       ],
       "reinforcements": [
         { "pattern": "patrol", "share": 0.26, "when": { "extractionAvailable": true }, "at": "nearExtraction", "delaySeconds": 10 },

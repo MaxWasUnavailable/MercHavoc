@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Squads;
-using Pathfinding;
+using MercHavoc.Plugin.Contracts;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.Squads;
@@ -26,9 +26,6 @@ internal sealed class PodStrike
 {
     // The support pod strike drops come down with; any other pod strike stands in if it is missing.
     private const string PreferredStrike = "SingleDropPod_Turret_HMGTurret";
-
-    // How far a spot may lie from the A* graph's nearest walkable point and still count as walkable ground.
-    private const float WalkableTolerance = 1f;
 
     private PodStrike(StrikeHandler strike, DropPodHandler pod)
     {
@@ -95,15 +92,5 @@ internal sealed class PodStrike
     ///     True when a pod can land on <paramref name="spot" />: walkable ground on the scene's A* graph, with nothing the
     ///     pod's open check looks for (<see cref="DropPodHandler._collisionLayers" />) within <paramref name="clearance" />.
     /// </summary>
-    public bool CanLand(Vector2 spot, float clearance)
-    {
-        if (AstarPath.active != null)
-        {
-            var nearest = AstarPath.active.GetNearest(spot, NearestNodeConstraint.Walkable);
-            if (nearest.node == null || Vector2.Distance(nearest.position, spot) > WalkableTolerance)
-                return false;
-        }
-
-        return Physics2D.OverlapCircle(spot, clearance, Pod._collisionLayers) == null;
-    }
+    public bool CanLand(Vector2 spot, float clearance) => GroundSpots.Clear(spot, clearance, Pod._collisionLayers);
 }

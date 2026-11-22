@@ -114,6 +114,14 @@ public class ContractFileTests
     }
 
     [Test]
+    public void Parse_ReportsAnObjectivePlacedNearTheObjectives()
+    {
+        var file = ContractFixtures.Parse(ContractFixtures.WithObjectiveKinds.Replace("\"place\": \"sector:North\"", "\"place\": \"objectives\""));
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'relay'").And.Contain("objectives");
+    }
+
+    [Test]
     public void Parse_ReportsAKindWithoutLabelAndAPlaceAtASurviveObjective()
     {
         var json = ContractFixtures.WithObjectiveKinds

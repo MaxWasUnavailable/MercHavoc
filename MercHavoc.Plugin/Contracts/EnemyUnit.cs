@@ -1,4 +1,5 @@
 using System.Linq;
+using AI.Commanding;
 using MercHavoc.Allies;
 using MercHavoc.Common.Requirements;
 using Units.ComponentSystem;
@@ -15,6 +16,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._coreName))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._essentialComponents))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
+[RequiresMember(typeof(Unit), nameof(Unit._unitPosition))]
 internal sealed class EnemyUnit
 {
     private EnemyUnit(CoreComponent? core, AiVehicle? vehicle, int id)
@@ -45,8 +47,20 @@ internal sealed class EnemyUnit
     /// <summary>The object of the unit's core or vehicle; null once it is gone.</summary>
     public GameObject? GameObject => Core != null ? Core.gameObject : Vehicle != null ? Vehicle.gameObject : null;
 
-    /// <summary>Where the unit is: its core's object, or the vehicle's body, which moves apart from its root.</summary>
-    public Vector2 Position => Core != null ? Core.transform.position : Vehicle != null ? Vehicle.Position : Vector2.zero;
+    /// <summary>
+    ///     Where the unit is: the object of its <see cref="Unit" />'s <see cref="Unit._unitPosition" />, which a game unit
+    ///     moves as and its core may not be on, else its core's object; or the vehicle's body, which moves apart from its root.
+    /// </summary>
+    public Vector2 Position
+    {
+        get
+        {
+            if (Core == null)
+                return Vehicle != null ? Vehicle.Position : Vector2.zero;
+            var unit = Core.GetComponentInParent<Unit>();
+            return unit != null && unit._unitPosition != null ? unit._unitPosition.transform.position : Core.transform.position;
+        }
+    }
 
     /// <summary>The unit of <paramref name="core" />.</summary>
     public static EnemyUnit Of(CoreComponent core) => new(core, null, core.GetInstanceID());

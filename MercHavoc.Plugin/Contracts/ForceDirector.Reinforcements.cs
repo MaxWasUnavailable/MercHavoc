@@ -102,6 +102,7 @@ internal sealed partial class ForceDirector
                 _nextHunt = now + HuntInterval;
                 Hunt();
                 Assault();
+                HoldPosts();
             }
 
             Steer(now);
@@ -112,7 +113,9 @@ internal sealed partial class ForceDirector
         {
             if (_schedule == null)
                 return;
-            var tick = _schedule.Tick(Snapshot());
+            var snapshot = Snapshot();
+            LogCompletions(snapshot.Objectives);
+            var tick = _schedule.Tick(snapshot);
             foreach (var held in tick.NewlyHeld)
                 LogHeld($"reinforcement '{held.Spawn.Squad}'", SpawnUnits(held.Spawn));
             foreach (var fired in tick.Fired)

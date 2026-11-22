@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
-using Pathfinding;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
@@ -27,10 +26,8 @@ internal static class SquadStart
     /// <summary>The self-check feature of the squad's start beside the defended sites.</summary>
     public const string FeatureName = "Squad start at the sites";
 
-    // The colliders a spot must have clear around it (Default, the player's side, the enemy side), and how far.
-    private const int BlockingLayers = 577;
+    // How far a spot must have clear of the map's and the units' colliders.
     private const float SpotClearance = 6f;
-    private const float WalkableTolerance = 1f;
 
     /// <summary>True when the running contract defends sites: it has a required protect objective.</summary>
     public static bool Applies =>
@@ -92,7 +89,7 @@ internal static class SquadStart
         foreach (var candidate in SiteDrop.Candidates(sites.Select(ScenePlaces.ToVector).ToList(), Random.value))
         {
             var spot = new Vector2(candidate.X, candidate.Y);
-            if (!Usable(spot))
+            if (!GroundSpots.Clear(spot, SpotClearance))
                 continue;
             var centre = sites.Aggregate(Vector2.zero, (sum, s) => sum + s) / sites.Count;
             MercHavocPlugin.Log.Info($"The squad drops at ({spot.x:0}, {spot.y:0}), {Vector2.Distance(spot, centre):0} units from the defended sites' centre " +
@@ -102,18 +99,5 @@ internal static class SquadStart
 
         MercHavocPlugin.Log.Warn("No clear spot beside the defended sites; the squad drops at the game's spawn point");
         return null;
-    }
-
-    // Walkable ground on the scene's A* graph with no collider of either side or the map close by.
-    private static bool Usable(Vector2 spot)
-    {
-        if (AstarPath.active != null)
-        {
-            var nearest = AstarPath.active.GetNearest(spot, NearestNodeConstraint.Walkable);
-            if (nearest.node == null || Vector2.Distance(nearest.position, spot) > WalkableTolerance)
-                return false;
-        }
-
-        return Physics2D.OverlapCircle(spot, SpotClearance, BlockingLayers) == null;
     }
 }

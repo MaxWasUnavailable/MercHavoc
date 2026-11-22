@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
-using Pathfinding;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -37,9 +36,8 @@ internal static class SiteTurretDrop
     // How far from the player's unit turrets keep, clear of the squadmates spawning around it.
     private const float SquadClearance = 40f;
 
-    // The radius a turret's spot must have clear of colliders, and how far it may lie from walkable ground.
+    // The radius a turret's spot must have clear of colliders.
     private const float SpotClearance = 3f;
-    private const float WalkableTolerance = 1f;
 
     // Seconds the strike templates are kept for the strikes to instantiate their pods from.
     private const float TemplateSeconds = 10f;
@@ -63,7 +61,7 @@ internal static class SiteTurretDrop
             var random = SeededRandom.From($"{seed}/turrets");
             var layers = strikes.Select(s => (int)s.Pod._collisionLayers).Aggregate(0, (all, l) => all | l);
             var spots = SiteTurrets.Spots(sites.Select(ScenePlaces.ToVector).ToList(), count, random.Range(0, 99) / 100f,
-                player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance, spot => Usable(new Vector2(spot.X, spot.Y), layers));
+                player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance, spot => GroundSpots.Clear(new Vector2(spot.X, spot.Y), SpotClearance, layers));
             var templates = new GameObject("MercHavoc site turret templates");
             templates.SetActive(false);
             Object.Destroy(templates, TemplateSeconds);
@@ -89,19 +87,6 @@ internal static class SiteTurretDrop
         var standing = turrets.Count(h => h != null && h.gameObject.activeInHierarchy && !h.IsDead);
         return $"{standing} of {turrets.Count} standing [" +
                string.Join(", ", turrets.Select(h => h == null ? "gone" : h.IsDead ? "destroyed" : $"{h._currentHealth:0}/{h._maxHealth:0}")) + "]";
-    }
-
-    // Walkable ground on the scene's A* graph with nothing a pod's open check looks for close by.
-    private static bool Usable(Vector2 spot, int layers)
-    {
-        if (AstarPath.active != null)
-        {
-            var nearest = AstarPath.active.GetNearest(spot, NearestNodeConstraint.Walkable);
-            if (nearest.node == null || Vector2.Distance(nearest.position, spot) > WalkableTolerance)
-                return false;
-        }
-
-        return Physics2D.OverlapCircle(spot, SpotClearance, layers) == null;
     }
 
     // Calls a copy of the strike on spot, its pod's turret taking no collision damage; returns how it reads in the log.

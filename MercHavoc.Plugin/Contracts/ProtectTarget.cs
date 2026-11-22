@@ -41,7 +41,6 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._canTakeCollisionDamage))]
 [RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._callOnDisable))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
-[RequiresMember(typeof(Unit), nameof(Unit._unitPosition))]
 internal sealed class ProtectTarget : ContractTarget
 {
     // Seconds between checks of whether the area is safe.
@@ -135,14 +134,10 @@ internal sealed class ProtectTarget : ContractTarget
         };
     }
 
-    // The distance from a position to the nearest living enemy unit, for the log; NaN when none is alive. A game unit moves
-    // as the object of its UnitPosition, which its core may not be on.
+    // The distance from a position to the nearest living enemy unit, for the log; NaN when none is alive.
     private static float NearestEnemy(Vector2 position) =>
         EnemyUnits.Living()
-            .Select(enemy => enemy.Core != null && enemy.Core.GetComponentInParent<Unit>() is { } unit && unit != null && unit._unitPosition != null
-                ? (Vector2)unit._unitPosition.transform.position
-                : enemy.Position)
-            .Select(at => Vector2.Distance(at, position))
+            .Select(enemy => Vector2.Distance(enemy.Position, position))
             .DefaultIfEmpty(float.NaN)
             .Min();
 

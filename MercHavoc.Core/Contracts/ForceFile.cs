@@ -180,7 +180,7 @@ public sealed class ForceFile
             return ForcePlacement.Sectors;
         if (ForcePlacement.Parse(at) is { } placement)
             return placement;
-        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer or sector:<name>");
+        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, sector:<name> or objectives");
         return ForcePlacement.Sectors;
     }
 
@@ -200,8 +200,12 @@ public sealed class ForceFile
                 return ForceOrder.Escort;
             case "assault":
                 return ForceOrder.Assault;
+            case "guard":
+                return ForceOrder.Guard;
+            case "patrol":
+                return ForceOrder.Patrol;
             default:
-                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort or assault");
+                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort, assault, guard or patrol");
                 return ForceOrder.Defend;
         }
     }

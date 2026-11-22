@@ -123,6 +123,19 @@ public class ForceFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheGuardAndPatrolOrdersAndTheObjectivesPlacement()
+    {
+        var guard = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"order\": \"hunt\"", "\"order\": \"guard\""));
+        var patrol = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"at\": \"nearObjective:Obj_Radar\", \"order\": \"hunt\"",
+            "\"at\": \"objectives\", \"order\": \"patrol\""));
+
+        guard.Content!.Force("haven-garrison")!.Reinforcements[0].Spawn.Order.Should().Be(ForceOrder.Guard);
+        patrol.Errors.Should().BeEmpty();
+        patrol.Content!.Force("haven-garrison")!.Reinforcements[0].Spawn.Should().BeEquivalentTo(new
+            { Order = ForceOrder.Patrol, At = new ForcePlacement(ForcePlacementKind.Objectives) });
+    }
+
+    [Test]
     public void Parse_ReadsTheAssaultOrder()
     {
         var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"order\": \"hunt\"", "\"order\": \"assault\""));

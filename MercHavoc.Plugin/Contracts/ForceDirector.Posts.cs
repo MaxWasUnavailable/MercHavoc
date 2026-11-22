@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using System.Linq;
+using AI.Commanding;
+using MercHavoc.Allies;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
+using MercHavoc.Core.Contracts;
+using UnityEngine;
+using Numerics = System.Numerics;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace MercHavoc.Plugin.Contracts;
+
+/// <summary>
+///     The force's guards and patrols (<see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Patrol" />) at the contract's
+///     objectives (<see cref="ObjectiveSpots" />).
+/// </summary>
+/// <remarks>
+///     <para>
+///         The objectives' open spots are gathered into anchors (<see cref="GuardPosts.Anchors" />). A copy placed at the
+///         objectives (<see cref="ForcePlacementKind.Objectives" />) takes the anchor the fewest copies hold
+///         (<see cref="GuardPosts.Least" />) and a post on the first clear spot of the band around it
+///         (<see cref="GuardPosts.Candidates" />, <see cref="GroundSpots" />): it enters on its post when that is out of the
+///         player's reach (<see cref="GuardPosts.CanEnter" />), else at the spawn point nearest the post, or by pod near
+///         the post. Without an anchor with a clear post it enters over the sectors.
+///     </para>
+///     <para>
+///         A guarding or patrolling copy holds a post: an object at the scene's root with a <see cref="SectorPoint" /> that
+///         its unit groups are assigned to (<see cref="UnitGroup.AssignSectorPoint" />), which sends their units there and
+///         keeps them about it as a sector's defend point does, and that its vehicles' goals stand around. A guard's post is
+///         its placement's, else one at the anchor nearest where it entered. A patrol's post moves along its route
+///         (<see cref="PatrolRoute" />) every two seconds: a post at each anchor (its placement's at that anchor), from the
+///         one nearest where it entered; four posts round a lone anchor; the sectors' first defend points without one. A
+///         patrol counts as engaged while the player's unit or a squadmate is within <see cref="PatrolRoute.EngageRange" />
+///         of its units' centre. A group a sector assigns elsewhere (<see cref="AICommandSector.ReassignUnitGroup" />) is
+///         assigned to its post again. A guard with no post holds its sector as a defending copy does.
+///     </para>
+///     <para>Each objective's completion is logged with how near the force's units were to its spots.</para>
+/// </remarks>
+[RequiresMember(typeof(UnitGroup), nameof(UnitGroup.AssignSectorPoint))]
+[RequiresMember(typeof(UnitGroup), nameof(UnitGroup.AssignedSectorPoint))]
+[RequiresMember(typeof(SectorPoint), nameof(SectorPoint.Radius))]
+internal sealed partial class ForceDirector
+{
+    // The radius of a post, within which a group's units are sent.
+    private const float PostRadius = 5f;
+
+    // How far a post must have clear of the map's and the units' colliders.
+    private const float PostClearance = 6f;
+
+    // How far from its post a copy's groups spawn when it enters there, and how far apart its vehicles stand.
+    private const float EntrySpread = 4f;
+    private const float VehicleSpacing = 8f;
+
+    // The posts round a lone anchor a patrol walks between.
+    private const int LoopPosts = 4;
+
+    private sealed partial class Field
+    {
+        private readonly Dictionary<int, CopyPost> _posts = new();
+        private readonly HashSet<string> _completed = [];
+
+        // The anchor and post of the next copy placed at the objectives; null when no anchor has a clear post.
+        private PostPlan? PlanPost()
+        {
+            var anchors = Anchors().ToList();
+            var guarded = Guarded();
+            while (anchors.Count > 0)
+            {
+                var load = anchors.Select(a => _posts.Values.Count(p => p.Anchor is { } at && Vector2.Distance(at, ToUnity(a.Position)) < GuardPosts.Inner)).ToList();
+                var pick = GuardPosts.Least(anchors, load);
+                if (PostAt(anchors[pick].Position, guarded) is { } post)
+                    return new PostPlan(ToUnity(anchors[pick].Position), post);
+                anchors.RemoveAt(pick);
+            }
+
+            Warn($"Force '{Force.Id}': no objective has a clear post; spawning over the sectors");
+            return null;
+        }
+
+        private static IReadOnlyList<GuardAnchor> Anchors() =>
+            GuardPosts.Anchors(ObjectiveSpots.All().Select(s => (s.Objective, ToVector(s.Position))).ToList());
+
+        // The first clear spot of the band round an anchor, from turn (random when null); null when none is clear.
+        private static Vector2? PostAt(Numerics.Vector2 anchor, IReadOnlyCollection<Numerics.Vector2> guarded, float? turn = null) =>
+            GuardPosts.Candidates(anchor, turn ?? Random.value, guarded).Select(ToUnity).Cast<Vector2?>()
+                .FirstOrDefault(spot => GroundSpots.Clear(spot!.Value, PostClearance));
+
+        // Gives a guarding or patrolling copy its post once its groups have entered at entered.
+        private void Post(ForceCopy copy, Vector2 entered, PostPlan? plan)
+        {
+            var order = copy.Spawn.Order;
+            if (order is not (ForceOrder.Guard or ForceOrder.Patrol))
+                return;
+            RemovePost(copy.Id);
+            var guarded = Guarded();
+            var anchor = plan?.Anchor;
+            PatrolRoute? route = null;
+            Vector2? post = plan?.Post;
+            if (order == ForceOrder.Guard && plan == null && Anchors().OrderBy(a => Vector2.Distance(ToUnity(a.Position), entered)).FirstOrDefault() is { } nearest)
+            {
+                anchor = ToUnity(nearest.Position);
+                post = PostAt(nearest.Position, guarded);
+            }
+            else if (order == ForceOrder.Patrol && PatrolPosts(plan, guarded) is { Count: > 0 } posts)
+            {
+                route = PatrolRoute.Through(posts.Select(ScenePlaces.ToVector).ToList(), ScenePlaces.ToVector(entered));
+                post = ToUnity(route.Current);
+            }
+
+            if (post is not { } at)
+            {
+                Warn($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' has no post to {(order == ForceOrder.Guard ? "guard" : "patrol")}; it holds its sector");
+                return;
+            }
+
+            var point = new GameObject($"MercHavoc force post #{copy.Id}").AddComponent<SectorPoint>();
+            point.transform.position = at;
+            point.Radius = PostRadius;
+            _posts[copy.Id] = new CopyPost(point, anchor, route);
+            Hold(copy, _posts[copy.Id]);
+            _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} " +
+                         (route == null ? $"guards ({at.x:0}, {at.y:0})" : $"patrols {route.Points.Count} post(s) from ({at.x:0}, {at.y:0})") +
+                         (anchor is { } place ? $", {Vector2.Distance(at, place):0} from the objective place ({place.x:0}, {place.y:0})" : "") +
+                         $", {Vector2.Distance(at, entered):0} from where it entered");
+        }
+
+        // A patrol's posts: one at each anchor, the placement's at its own; posts round a lone anchor; the sectors' first
+        // defend points without one.
+        private List<Vector2> PatrolPosts(PostPlan? plan, IReadOnlyCollection<Numerics.Vector2> guarded)
+        {
+            var anchors = Anchors();
+            IEnumerable<Vector2?> posts = anchors.Count switch
+            {
+                0 => FirstDefendPoints().Where(p => guarded.All(g => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), g) >= SpawnSites.MinSiteDistance))
+                    .Select(p => (Vector2?)p),
+                1 => Enumerable.Range(0, LoopPosts).Select(i => PostAt(anchors[0].Position, guarded, (float)i / LoopPosts)),
+                _ => anchors.Select(a => plan is { } own && Vector2.Distance(own.Anchor, ToUnity(a.Position)) < GuardPosts.Inner ? own.Post : PostAt(a.Position, guarded))
+            };
+            var distinct = new List<Vector2>();
+            foreach (var post in posts)
+                if (post is { } at && distinct.All(d => Vector2.Distance(d, at) >= PostRadius * 2))
+                    distinct.Add(at);
+            return distinct;
+        }
+
+        private static IEnumerable<Vector2> FirstDefendPoints()
+        {
+            var command = Object.FindAnyObjectByType<AICommand>();
+            return command == null ? [] : command._sectors.Where(s => s != null).SelectMany(s => DefendPoints(s).Take(1)).Select(ToUnity);
+        }
+
+        // Moves the patrols' posts along their routes and keeps every guarding and patrolling copy on its post.
+        private void HoldPosts()
+        {
+            foreach (var id in _posts.Keys.ToList())
+            {
+                var copy = Roster.Alive.FirstOrDefault(c => c.Id == id);
+                if (copy == null || !_groups.ContainsKey(id))
+                {
+                    RemovePost(id);
+                    continue;
+                }
+
+                var post = _posts[id];
+                if (post.Route is { } route && Centre(id) is { } centre)
+                    post.Point.transform.position = ToUnity(route.Step(ScenePlaces.ToVector(centre), Time.timeSinceLevelLoad, Engaged(centre)));
+                Hold(copy, post);
+            }
+        }
+
+        // Assigns the copy's groups to its post where a sector moved them, and stands its vehicles' goals round it.
+        private void Hold(ForceCopy copy, CopyPost post)
+        {
+            foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
+                if (group.TryGetComponent<UnitGroup>(out var unitGroup) && unitGroup.AssignedSectorPoint != post.Point)
+                    unitGroup.AssignSectorPoint(post.Point);
+            Vector2 at = post.Point.transform.position;
+            var slot = 0;
+            foreach (var vehicle in Vehicles(copy))
+                if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
+                    goal.position = at + (slot++ == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, 60f * slot) * Vector2.right * VehicleSpacing));
+        }
+
+        // The centre of the copy's living units; null when none is left.
+        private Vector2? Centre(int copy)
+        {
+            var units = _groups[copy].Where(Alive).SelectMany(EnemyUnits.In).Select(u => u.Position).ToList();
+            return units.Count == 0 ? null : units.Aggregate(Vector2.zero, (sum, p) => sum + p) / units.Count;
+        }
+
+        // True while the player's unit or a squadmate is within the engage range of at.
+        private static bool Engaged(Vector2 at) =>
+            PlayerUnit.Position() is { } player && Vector2.Distance(player, at) <= PatrolRoute.EngageRange ||
+            AiVehicles.OnSide(UnitSide.Player).Any(v => !v.IsDestroyed && Vector2.Distance(v.Position, at) <= PatrolRoute.EngageRange);
+
+        private void RemovePost(int copy)
+        {
+            if (!_posts.TryGetValue(copy, out var post))
+                return;
+            if (post.Point != null)
+                Object.Destroy(post.Point.gameObject);
+            _posts.Remove(copy);
+        }
+
+        // Removes every post, when the force stops being fielded.
+        private void DropPosts()
+        {
+            foreach (var copy in _posts.Keys.ToList())
+                RemovePost(copy);
+        }
+
+        private IEnumerable<string> PostStatus() =>
+            _posts.Where(p => _groups.ContainsKey(p.Key) && p.Value.Point != null).Select(p =>
+            {
+                Vector2 at = p.Value.Point.transform.position;
+                var from = Centre(p.Key) is { } centre ? $"{Vector2.Distance(centre, at):0}" : "?";
+                var what = p.Value.Route is { } route ? $"patrolling post {route.Index + 1}/{route.Points.Count}" : "guarding";
+                return $"  #{p.Key} {what} at ({at.x:0}, {at.y:0}): units {from} from it" +
+                       (p.Value.Anchor is { } anchor ? $", post {Vector2.Distance(at, anchor):0} from its objective place" : "");
+            });
+
+        // Logs the objectives completed since the last tick with the force's units near their spots.
+        private void LogCompletions(IReadOnlyList<ObjectiveStatus> objectives)
+        {
+            foreach (var objective in objectives)
+                if (objective.Progress == ObjectiveProgress.Completed && _completed.Add(objective.Id))
+                    _logger.Info($"Force '{Force.Id}': objective '{objective.Id}' completed; {ObjectiveSpots.Describe(objective.Id)}");
+        }
+    }
+
+    // Where a copy placed at the objectives goes: the anchor it takes and its post there.
+    private sealed class PostPlan(Vector2 anchor, Vector2 post)
+    {
+        public Vector2 Anchor { get; } = anchor;
+        public Vector2 Post { get; } = post;
+    }
+
+    // A guarding or patrolling copy's post, the anchor it guards (none for a patrol through the sectors), and a patrol's route.
+    private sealed class CopyPost(SectorPoint point, Vector2? anchor, PatrolRoute? route)
+    {
+        public SectorPoint Point { get; } = point;
+        public Vector2? Anchor { get; } = anchor;
+        public PatrolRoute? Route { get; } = route;
+    }
+}

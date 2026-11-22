@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+
+namespace MercHavoc.Tests.Contracts;
+
+public class ObjectivePostsTests
+{
+    private static readonly Vector2 Objective = new(500, 0);
+
+    [Test]
+    public void Contest_IsTheNearestEnemyAndTheEnemiesWithinTheRadius()
+    {
+        var contest = ObjectiveContest.Of(Objective, [new Vector2(560, 0), new Vector2(500, 79), new Vector2(500, 81), new Vector2(0, 0)]);
+
+        contest.Should().Be(new ObjectiveContest(60, 2));
+        contest.Contested.Should().BeTrue();
+    }
+
+    [Test]
+    public void Contest_HasNoNearestEnemyWithoutEnemies()
+    {
+        var contest = ObjectiveContest.Of(Objective, []);
+
+        contest.Should().Be(new ObjectiveContest(null, 0));
+        contest.Contested.Should().BeFalse();
+    }
+
+    [Test]
+    public void Candidates_LieInTheBandAroundTheObjective_InnerRingFirst()
+    {
+        var candidates = GuardPosts.Candidates(Objective, 0f, []);
+
+        candidates.Should().HaveCount(36);
+        candidates.Should().OnlyContain(c => Vector2.Distance(c, Objective) >= 29.99f && Vector2.Distance(c, Objective) <= 60.01f);
+        candidates[0].X.Should().BeApproximately(530, 0.01f);
+        candidates[0].Y.Should().BeApproximately(0, 0.01f);
+        candidates.Take(12).Should().OnlyContain(c => System.Math.Abs(Vector2.Distance(c, Objective) - 30) < 0.01f);
+        candidates.Skip(24).Should().OnlyContain(c => System.Math.Abs(Vector2.Distance(c, Objective) - 60) < 0.01f);
+    }
+
+    [Test]
+    public void Candidates_KeepClearOfTheGuardedPlaces()
+    {
+        var site = new Vector2(500, -200);
+
+        var candidates = GuardPosts.Candidates(Objective, 0.25f, [site]);
+
+        candidates.Should().NotBeEmpty().And.OnlyContain(c => Vector2.Distance(c, site) >= 175);
+        candidates[0].Y.Should().BeApproximately(30, 0.01f, "the first spot is a quarter turn round");
+        GuardPosts.Candidates(Objective, 0f, [Objective]).Should().BeEmpty();
+    }
+
+    [Test]
+    public void CanEnter_KeepsTheGamesSpawnDistanceFromThePlayer()
+    {
+        GuardPosts.CanEnter(new Vector2(175, 0), Vector2.Zero).Should().BeTrue();
+        GuardPosts.CanEnter(new Vector2(174.9f, 0), Vector2.Zero).Should().BeFalse();
+        GuardPosts.CanEnter(new Vector2(10, 0), null).Should().BeTrue();
+    }
+
+    [Test]
+    public void Anchors_GatherTheSpotsNearTheFirstOfEach()
+    {
+        var anchors = GuardPosts.Anchors([("sam", new Vector2(0, 0)), ("cargo", new Vector2(40, 0)), ("sam", new Vector2(300, 0)), ("sam", new Vector2(100, 0))]);
+
+        anchors.Select(a => a.Position).Should().Equal(new Vector2(20, 0), new Vector2(300, 0), new Vector2(100, 0));
+        anchors.Select(a => a.Objectives).Should().BeEquivalentTo(new[] { new[] { "sam", "cargo" }, ["sam"], ["sam"] }, o => o.WithStrictOrdering());
+    }
+
+    [Test]
+    public void Least_SpreadsTheGuardsOverTheObjectivesFirst()
+    {
+        IReadOnlyList<GuardAnchor> anchors = [new(new Vector2(0, 0), ["sam"]), new(new Vector2(300, 0), ["sam"]), new(new Vector2(600, 0), ["radar"])];
+
+        GuardPosts.Least(anchors, [0, 0, 0]).Should().Be(0);
+        GuardPosts.Least(anchors, [1, 0, 0]).Should().Be(2, "the radar has no guard yet");
+        GuardPosts.Least(anchors, [1, 0, 1]).Should().Be(1);
+        GuardPosts.Least(anchors, [1, 1, 1]).Should().Be(2, "the radar's one guard is fewer than the two at the SAM sites");
+    }
+
+    [Test]
+    public void Route_VisitsThePostsNearestFirstFromTheStart()
+    {
+        IReadOnlyList<Vector2> posts = [new(0, 0), new(400, 0), new(100, 0), new(450, 200)];
+
+        var route = PatrolRoute.Through(posts, new Vector2(380, 0));
+
+        route.Points.Should().Equal(new Vector2(400, 0), new Vector2(450, 200), new Vector2(100, 0), new Vector2(0, 0));
+        route.Current.Should().Be(new Vector2(400, 0));
+    }
+
+    [Test]
+    public void Step_MovesOnAfterDwellingAtAPost_AndLoops()
+    {
+        var route = PatrolRoute.Through([new(0, 0), new(200, 0)], new Vector2(10, 0));
+
+        route.Step(new Vector2(5, 0), 0, false).Should().Be(new Vector2(0, 0));
+        route.Step(new Vector2(5, 0), PatrolRoute.DwellSeconds - 0.1, false).Should().Be(new Vector2(0, 0));
+        route.Step(new Vector2(5, 0), PatrolRoute.DwellSeconds, false).Should().Be(new Vector2(200, 0));
+        route.Step(new Vector2(190, 0), 60, false).Should().Be(new Vector2(200, 0));
+        route.Step(new Vector2(190, 0), 60 + PatrolRoute.DwellSeconds, false).Should().Be(new Vector2(0, 0), "the route loops");
+    }
+
+    [Test]
+    public void Step_CountsTheSquadThereWithin25Units()
+    {
+        var near = PatrolRoute.Through([new(0, 0), new(200, 0)], new Vector2(0, 0));
+        var away = PatrolRoute.Through([new(0, 0), new(200, 0)], new Vector2(0, 0));
+
+        near.Step(new Vector2(0, 24.9f), 0, false);
+        near.Step(new Vector2(0, 24.9f), 8, false).Should().Be(new Vector2(200, 0));
+        away.Step(new Vector2(0, 25.1f), 0, false);
+        away.Step(new Vector2(0, 25.1f), 8, false).Should().Be(new Vector2(0, 0));
+    }
+
+    [Test]
+    public void Step_MovesOnWhenStuckOnTheWay()
+    {
+        var route = PatrolRoute.Through([new(0, 0), new(300, 0)], new Vector2(0, 0));
+        route.Step(new Vector2(0, 0), 0, false);
+        route.Step(new Vector2(0, 0), PatrolRoute.DwellSeconds, false).Should().Be(new Vector2(300, 0));
+
+        route.Step(new Vector2(100, 0), 20, false);
+        route.Step(new Vector2(104, 0), 20 + PatrolRoute.StuckSeconds - 1, false).Should().Be(new Vector2(300, 0), "it got closer, but not by much");
+        route.Step(new Vector2(150, 0), 20 + PatrolRoute.StuckSeconds + 10, false).Should().Be(new Vector2(300, 0), "progress resets the wait");
+        route.Step(new Vector2(150, 0), 20 + 2 * PatrolRoute.StuckSeconds + 10, false).Should().Be(new Vector2(0, 0));
+    }
+
+    [Test]
+    public void Step_HoldsItsPostWhileEngaged()
+    {
+        var route = PatrolRoute.Through([new(0, 0), new(300, 0)], new Vector2(0, 0));
+        route.Step(new Vector2(0, 0), 0, false);
+
+        route.Step(new Vector2(0, 0), 100, true).Should().Be(new Vector2(0, 0));
+        route.Step(new Vector2(0, 0), 100 + PatrolRoute.DwellSeconds - 0.1, false).Should().Be(new Vector2(0, 0), "the dwell restarts after the fight");
+        route.Step(new Vector2(0, 0), 100 + PatrolRoute.DwellSeconds, false).Should().Be(new Vector2(300, 0));
+    }
+}

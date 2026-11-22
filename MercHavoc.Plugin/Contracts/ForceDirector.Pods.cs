@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     A copy that enters by pod has one of the game's support pod strikes (<see cref="PodStrike" />) come down for it as
 ///     the squad's drop does (<see cref="PodDrop" />), scaled to its largest unit. Near an objective, the extraction or the
-///     player's unit the pod lands on the first spot of <see cref="PodLanding" /> that is walkable and clear
+///     player's unit, or the copy's post at the objectives (the posts part), the pod lands on the first spot of <see cref="PodLanding" /> that is walkable and clear
 ///     (<see cref="PodStrike.CanLand" />) and away from the pods still landing, in the player's view; for the other placements, or without such a spot, it
 ///     lands on the placement's spawn point. Once the pod has opened, the copy's groups are spawned on its spot and handed
 ///     to the spawn point's sector as any other copy's. Until then the copy is landing: it isn't destroyed, and
@@ -50,7 +50,7 @@ internal sealed partial class ForceDirector
 
         // Drops the copy's groups in a pod near the site's placement; returns the number of groups it carries, or null when
         // no pod can come down, so the copy enters by the ground.
-        private int? DropCopy(ForceCopy copy, Site site)
+        private int? DropCopy(ForceCopy copy, Site site, PostPlan? post)
         {
             if (!Features.IsEnabled(typeof(PodStrike)))
             {
@@ -71,12 +71,12 @@ internal sealed partial class ForceDirector
 
             var size = PodStrike.CargoSize(prefabs.Select(p => p!));
             var clearance = pods.Clearance(DropPlan.PodScale(size, pods.PodSize()), size);
-            var spot = LandingSpot(copy.Spawn.At, site, pods, clearance);
+            var spot = LandingSpot(post?.Post ?? Anchor(copy.Spawn.At), copy.Spawn.At, site, pods, clearance);
             var plan = pods.Plan;
             _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance, CopyUnits(copy));
             try
             {
-                PodDrop.Begin(SceneManager.GetSceneByName(scene), spot, size, pods, 0f, plan.InPodSeconds, () => Landed(copy, site, spot), _logger);
+                PodDrop.Begin(SceneManager.GetSceneByName(scene), spot, size, pods, 0f, plan.InPodSeconds, () => Landed(copy, site, spot, post), _logger);
             }
             catch
             {
@@ -91,12 +91,12 @@ internal sealed partial class ForceDirector
             return prefabs.Count;
         }
 
-        // The first walkable, clear spot near the placement's place, away from the pods still landing, else the site's spawn
-        // point.
-        private Vector2 LandingSpot(ForcePlacement at, Site site, PodStrike pods, float clearance)
+        // The first walkable, clear spot near the place (the placement's, or the copy's post), away from the pods still
+        // landing, else the site's spawn point.
+        private Vector2 LandingSpot(Vector3? near, ForcePlacement at, Site site, PodStrike pods, float clearance)
         {
             Vector2 point = site.Point.transform.position;
-            if (Anchor(at) is not { } anchor)
+            if (near is not { } anchor)
                 return point;
 
             var playerPosition = PlayerUnit.Position() is { } player ? ToVector(player) : new System.Numerics.Vector2(float.MaxValue, float.MaxValue);
@@ -112,13 +112,13 @@ internal sealed partial class ForceDirector
         }
 
         // Spawns the copy's groups on the pod's spot once it has opened, while its contract still runs.
-        private void Landed(ForceCopy copy, Site site, Vector2 spot)
+        private void Landed(ForceCopy copy, Site site, Vector2 spot, PostPlan? post)
         {
             _landing.Remove(copy.Id);
             if (_field != this || !ContractRun.Playing)
                 return;
             Enter(copy, site, prefab => Object.Instantiate(prefab, spot + Random.insideUnitCircle * LandingSpread, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))),
-                spot);
+                spot, post);
             if (_startTargetsUnchecked && _landing.Count == 0)
             {
                 _startTargetsUnchecked = false;

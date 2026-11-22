@@ -25,7 +25,13 @@ public enum ForcePlacementKind
     NearPlayer,
 
     /// <summary>The spawn sector named <see cref="ForcePlacement.Target" />.</summary>
-    Sector
+    Sector,
+
+    /// <summary>
+    ///     Near the contract's objectives that have a place, each copy near the one with the fewest copies so far, in the
+    ///     band of <see cref="GuardPosts" />.
+    /// </summary>
+    Objectives
 }
 
 /// <summary>Where spawned groups enter the map.</summary>
@@ -38,7 +44,8 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
 
     /// <summary>
     ///     The placement written as <paramref name="at" /> in the force content (<c>sectors</c>, <c>waveArea</c>,
-    ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>sector:&lt;name&gt;</c>), or null if it is none of them.
+    ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>sector:&lt;name&gt;</c>,
+    ///     <c>objectives</c>), or null if it is none of them.
     /// </summary>
     public static ForcePlacement? Parse(string at)
     {
@@ -52,6 +59,7 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
             "nearExtraction" => ForcePlacementKind.NearExtraction,
             "nearPlayer" => ForcePlacementKind.NearPlayer,
             "sector" => ForcePlacementKind.Sector,
+            "objectives" => ForcePlacementKind.Objectives,
             _ => null
         };
         var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector;
@@ -85,7 +93,19 @@ public enum ForceOrder
     Escort,
 
     /// <summary>Attack the sites of the contract's active protect objectives; close on the player's unit when none stands.</summary>
-    Assault
+    Assault,
+
+    /// <summary>
+    ///     Hold a post near one of the contract's objectives (<see cref="GuardPosts" />): the one the copy entered near, else
+    ///     the one nearest where it entered; hold their sector as <see cref="Defend" /> when no objective has a place.
+    /// </summary>
+    Guard,
+
+    /// <summary>
+    ///     Walk a route through posts near the contract's objectives (<see cref="PatrolRoute" />), engaging what they meet; through
+    ///     the sectors' defend points when no objective has a place.
+    /// </summary>
+    Patrol
 }
 
 /// <summary>How spawned groups enter the map.</summary>

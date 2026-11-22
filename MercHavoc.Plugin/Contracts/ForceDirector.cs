@@ -386,21 +386,27 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private void LogHeld(string what, int size) =>
             _logger.Info($"Force '{Force.Id}': {what} ({size} unit(s)) is held, living {Living()}/{Cap.Max}");
 
-        // Spawns one copy's groups at one site, or drops them in a pod near it; returns the number of groups spawned or
-        // coming down.
+        // Spawns one copy's groups at one site, on its post at the objectives, or drops them in a pod near either; returns
+        // the number of groups spawned or coming down.
         public int SpawnCopy(ForceCopy copy)
         {
-            var site = InColumn(copy.Spawn.Order) ? RouteStart() : Site(copy.Spawn.At, copy.Spawn.Order);
-            if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site) is { } dropping)
+            var column = InColumn(copy.Spawn.Order);
+            var plan = !column && copy.Spawn.At.Kind == ForcePlacementKind.Objectives ? PlanPost() : null;
+            var site = column ? RouteStart() : Site(copy.Spawn.At, copy.Spawn.Order, plan?.Post);
+            if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site, plan) is { } dropping)
                 return dropping;
+            var player = PlayerUnit.Position() is { } unit ? ScenePlaces.ToVector(unit) : (Numerics.Vector2?)null;
+            if (site != null && plan != null && GuardPosts.CanEnter(ScenePlaces.ToVector(plan.Post), player))
+                return Enter(copy, site, prefab => Object.Instantiate(prefab, plan.Post + Random.insideUnitCircle * EntrySpread,
+                    Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))), plan.Post, plan);
             return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true),
-                site == null ? Vector2.zero : site.Point.transform.position);
+                site == null ? Vector2.zero : site.Point.transform.position, plan);
         }
 
-        // Spawns one copy's groups with spawn, and its variants near at, and hands the groups to the site's sector; returns
-        // the number of groups and vehicles spawned. A copy that spawns nothing is withdrawn, so it neither counts as
-        // destroyed nor respawns.
-        private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn, Vector2 at)
+        // Spawns one copy's groups with spawn, and its variants near at, hands the groups to the site's sector and gives a
+        // guarding or patrolling copy its post (the posts part); returns the number of groups and vehicles spawned. A copy
+        // that spawns nothing is withdrawn, so it neither counts as destroyed nor respawns.
+        private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn, Vector2 at, PostPlan? plan)
         {
             var missed = copy.Spawn.Groups.Count(g => ForceUnit.Variant(g) != null);
             var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn, at, out missed);
@@ -418,6 +424,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             _groups[copy.Id] = spawned;
             TrackTargets(copy, spawned);
             FormColumn(copy, spawned);
+            Post(copy, at, plan);
             CopySpawned(spawned, site!);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
@@ -451,7 +458,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 if (group.TryGetComponent<UnitGroup>(out var unitGroup) && site.Sector != null)
                 {
                     unitGroup.UnitValue = data.UnitCost;
-                    unitGroup.UnitGroupType = copy.Spawn.Order == ForceOrder.Defend ? UnitGroupType.Defense : UnitGroupType.Attack;
+                    unitGroup.UnitGroupType = Holds(copy.Spawn.Order) ? UnitGroupType.Defense : UnitGroupType.Attack;
                     site.Sector.AssignUnitGroup(unitGroup);
                 }
             }
@@ -479,6 +486,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 $"  #{c.Id} '{c.Spawn.Squad}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Squad}' respawns at {p.At:0}s"));
             lines.AddRange(Landings().Select(l => $"  {l}"));
+            lines.AddRange(PostStatus());
             lines.Add(HeldStatus());
             lines.AddRange(ConvoyStatus());
             lines.AddRange(ScheduleStatus());
@@ -532,15 +540,11 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 _logger.Warn($"Force '{Force.Id}': none of its '{tag}' spawns was fielded and none can be; their destroy objectives fail");
         }
 
-        // The position of a living unit counted for tag: where it moves, as the object of a core's UnitPosition or a
-        // vehicle's body.
+        // The position of a living unit counted for tag (EnemyUnit.Position).
         public Vector3? TargetPosition(string? tag)
         {
             var unit = _targetUnits.Values.FirstOrDefault(u => u.Spawn.Counts(tag) && u.Unit.Alive).Unit;
-            if (unit is not { Alive: true })
-                return null;
-            var moving = unit.Core == null ? null : unit.Core.GetComponent<Unit>();
-            return moving != null && moving._unitPosition != null ? moving._unitPosition.transform.position : unit.Position;
+            return unit is { Alive: true } ? unit.Position : null;
         }
 
         public string TargetStatus()
@@ -558,15 +562,16 @@ internal sealed partial class ForceDirector : MonoBehaviour
             }
         }
 
-        // Where a copy spawns: the sites of the placement, with the nearest one to its anchor or spread over sectors, kept
-        // clear of the standing protect sites, a defending copy's sector defend points included.
-        private Site? Site(ForcePlacement at, ForceOrder order = ForceOrder.Defend)
+        // Where a copy spawns: the sites of the placement, with the nearest one to its anchor (for a copy placed at the
+        // objectives, its post) or spread over sectors, kept clear of the standing protect sites, a holding copy's sector
+        // defend points included.
+        private Site? Site(ForcePlacement at, ForceOrder order = ForceOrder.Defend, Vector2? post = null)
         {
             var (sectorSites, waveSites) = Sites();
 
             var playerPosition = PlayerUnit.Position() is { } player ? ToVector(player) : new Numerics.Vector2(float.MaxValue, float.MaxValue);
             var guarded = Guarded();
-            var holding = order == ForceOrder.Defend;
+            var holding = Holds(order);
             Site? Nearest(IReadOnlyList<Site> sites, Vector3? anchor, string what)
             {
                 if (anchor is { } position)
@@ -598,10 +603,15 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return Nearest(all, Anchor(at), "the extraction");
                 case ForcePlacementKind.NearPlayer:
                     return Nearest(all, Anchor(at), "the player's unit");
+                case ForcePlacementKind.Objectives when post is { } near:
+                    return Nearest(all, near, "the objectives");
                 default:
                     return Spread(sectorSites);
             }
         }
+
+        // True for the orders whose groups hold a place, which sectors keep as they keep their defending groups.
+        private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol;
 
         // The place a placement is near: its objective, the extraction or the player's unit; null for the others, or
         // when the place isn't found.
