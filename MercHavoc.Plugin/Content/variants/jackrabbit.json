@@ -16,6 +16,42 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "jackrabbit-r2",
+      "designation": "Jackrabbit R-2",
+      "nickname": "Bramble",
+      "availability": [ "market" ],
+      "traits": [ "quick-loaders" ],
+      "weapons": [
+        { "mount": 0, "item": "ca3fad42-9cbd-44ac-b096-108420d7f05f" }, // MML8
+        { "mount": 1, "item": "ca3fad42-9cbd-44ac-b096-108420d7f05f" }, // MML8
+        { "mount": 2, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 3, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" } // Missile Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      "id": "jackrabbit-q3",
+      "designation": "Jackrabbit Q-3",
+      "nickname": "Short Fuse",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "tuned-drive", "patchwork-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "f37bcda4-e740-499e-a0a7-558accb83119" }, // QL-Missile
+        { "mount": 1, "item": "f37bcda4-e740-499e-a0a7-558accb83119" }, // QL-Missile
+        { "mount": 2, "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e" }, // AC-20-Canister
+        { "mount": 3, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" } // Seek-R
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ]
     }
   ]
 }

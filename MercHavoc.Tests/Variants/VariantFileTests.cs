@@ -93,6 +93,40 @@ public class VariantFileTests
     }
 
     [Test]
+    public void Stock_IsTheChassissFirstVariantWithoutTraitsLocksOrMountChanges()
+    {
+        var book = Book(File(), $$"""
+            { "schemaVersion": 1, "chassis": "{{Scout}}", "variants": [
+              { "id": "scout-t1", "designation": "Scout T-1", "availability": [ "market" ], "traits": [ "tuned" ] },
+              { "id": "scout-s1", "designation": "Scout S-1", "availability": [ "market" ] }
+            ] }
+            """);
+
+        book.Stock(Mech.ToUpperInvariant())!.Id.Should().Be("mech-g2");
+        book.Stock(Scout)!.Id.Should().Be("scout-s1");
+        book.Stock("other-chassis").Should().BeNull();
+    }
+
+    [Test]
+    public void SameAsStock_ListsTheVariantsWithTheStockItemTypesAndNoTraitsLocksOrMountChanges()
+    {
+        var items = $$"""
+            "weapons": [ { "mount": 0, "item": "{{Cannon}}" }, { "mount": 1, "item": "{{Rocket}}" } ], "modules": [ { "mount": 0, "slot": 0, "item": "{{Plate}}" } ]
+            """;
+        var book = Book(File($$"""
+            ,
+            { "id": "mech-g3", "designation": "Mech G-3", "availability": [ "market" ], {{items}} },
+            { "id": "mech-t3", "designation": "Mech T-3", "availability": [ "market" ], "traits": [ "tuned" ], {{items}} },
+            { "id": "mech-l3", "designation": "Mech L-3", "availability": [ "market" ],
+              "weapons": [ { "mount": 0, "item": "{{Cannon}}", "locked": true }, { "mount": 1, "item": "{{Rocket}}" } ], "modules": [ { "mount": 0, "slot": 0, "item": "{{Plate}}" } ] },
+            { "id": "mech-m3", "designation": "Mech M-3", "availability": [ "market" ], {{items}}, "mounts": { "modules": [ { "mount": 0, "slots": 2 } ] } },
+            { "id": "mech-r3", "designation": "Mech R-3", "availability": [ "market" ], "weapons": [ { "mount": 0, "item": "{{Rocket}}" } ] }
+            """));
+
+        book.SameAsStock().Select(v => v.Id).Should().Equal("mech-g3");
+    }
+
+    [Test]
     public void Checked_LeavesOutVariantsWhoseLoadoutDoesntFitTheChassis()
     {
         var book = Book(File($$"""
@@ -121,5 +155,20 @@ public class VariantFileTests
         book.Errors.Should().BeEmpty();
         files.Should().OnlyContain(file => VariantFile.Parse(file.Item2, file.Item1).Variants.Count > 0, "every file holds at least one variant");
         book.In(VariantAvailability.Market).Should().NotBeEmpty();
+    }
+
+    [Test]
+    public void ShippedVariants_DifferFromTheirChassissStockBuild()
+    {
+        var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "variants");
+        var book = VariantBook.Parse(Directory.GetFiles(folder, "*.json").OrderBy(path => path).Select(path => (Path.GetFileName(path), System.IO.File.ReadAllText(path))));
+
+        foreach (var chassis in book.All.GroupBy(variant => variant.Chassis))
+        {
+            book.Stock(chassis.Key).Should().NotBeNull($"chassis {chassis.Key} has a stock variant");
+            chassis.Count().Should().BeInRange(3, 4, $"chassis {chassis.Key} has two or three variants besides its stock build");
+        }
+
+        book.SameAsStock().Select(variant => variant.Id).Should().BeEmpty("every other variant differs from its chassis's stock build");
     }
 }

@@ -4,6 +4,19 @@
   "chassis": "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
   "variants": [
     {
+      "id": "scout-car-s1",
+      "designation": "Scout Car S-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+        { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
       "id": "scout-car-p1",
       "designation": "Scout Car P-1",
       "nickname": "Runabout",

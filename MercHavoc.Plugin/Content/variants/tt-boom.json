@@ -27,6 +27,23 @@
       "weapons": [
         { "mount": 0, "item": "4283f0eb-349b-4951-ade8-97aaef95b999" } // AC-20-HB
       ]
+    },
+    {
+      "id": "tt-boom-r2",
+      "designation": "TT-Boom R-2",
+      "nickname": "Sparkler",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "quick-loaders", "patchwork-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e" }, // AC-20-Canister
+        { "mount": 1, "item": "c9383fea-389c-4641-a454-fd17e75f3460" }, // GL40-AB
+        { "mount": 2, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
+        { "mount": 3, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
     }
   ]
 }

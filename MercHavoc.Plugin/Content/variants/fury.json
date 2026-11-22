@@ -18,6 +18,44 @@
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "fury-g2",
+      "designation": "Fury G-2",
+      "nickname": "Haymaker",
+      "availability": [ "market" ],
+      "traits": [ "heavy-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "82045173-900b-4fbe-8f1c-dc1c86f4fbdb" }, // Hammerhead
+        { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" } // MRL10
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 3, "slot": 0, "item": "c3db9663-804f-48db-8e0b-49d18029f327" } // AMT-MG
+      ]
+    },
+    {
+      // A rail cannon built into the main mount, fed by three loaders.
+      "id": "fury-e3",
+      "designation": "Fury E-3",
+      "nickname": "Overtime",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "field-conversion" ],
+      "weapons": [
+        { "mount": 0, "item": "929024c0-37d1-4d3a-b592-4fbefa380465", "locked": true }, // Rail Cannon
+        { "mount": 1, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" } // AC-20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 2, "slot": 1, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 2, "slot": 2, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
     }
   ]
 }

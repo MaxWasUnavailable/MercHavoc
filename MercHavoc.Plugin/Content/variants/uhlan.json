@@ -17,6 +17,41 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
       ]
+    },
+    {
+      "id": "uhlan-r2",
+      "designation": "Uhlan R-2",
+      "nickname": "Starling",
+      "availability": [ "market" ],
+      "traits": [ "long-range-radar" ],
+      "weapons": [
+        { "mount": 0, "item": "169af54d-b858-480a-8e8c-63caad60396c" }, // QL-Launcher
+        { "mount": 1, "item": "169af54d-b858-480a-8e8c-63caad60396c" }, // QL-Launcher
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" } // Seek-R
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      "id": "uhlan-a3",
+      "designation": "Uhlan A-3",
+      "nickname": "Sandpiper",
+      "availability": [ "scenarios" ],
+      "traits": [ "tuned-drive", "patchwork-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "b3fa3f55-d9ed-455b-8b9a-ee18331eabbc" }, // AB-Rocket
+        { "mount": 1, "item": "b3fa3f55-d9ed-455b-8b9a-ee18331eabbc" }, // AB-Rocket
+        { "mount": 2, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" }, // AMR
+        { "mount": 3, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ]
     }
   ]
 }

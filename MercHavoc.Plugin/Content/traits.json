@@ -107,6 +107,21 @@
       "name": "Field conversion",
       "description": "Non-standard parts throughout: every repair needs custom work.",
       "effects": [ { "kind": "repairCost", "percent": 15 } ]
+    },
+    {
+      "id": "heavy-frame",
+      "name": "Heavy frame",
+      "description": "A heavier frame that takes more punishment, at some cost in speed.",
+      "effects": [
+        { "kind": "chassisStat", "stat": "health", "percent": 10 },
+        { "kind": "speed", "percent": -5 }
+      ]
+    },
+    {
+      "id": "loose-mounts",
+      "name": "Loose mounts",
+      "description": "Worn mount bearings let every weapon kick harder.",
+      "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 1.25 } ]
     }
   ]
 }

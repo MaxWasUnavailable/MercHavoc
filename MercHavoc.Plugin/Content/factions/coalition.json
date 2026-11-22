@@ -9,13 +9,20 @@
     { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"] },
     { "id": "tt-boom-b0", "variant": "tt-boom-b0", "tier": 1, "roles": ["line", "technical"] },
     { "id": "scout-car-h0", "variant": "scout-car-h0", "tier": 1, "roles": ["scout"] },
+    { "id": "scout-car-s1", "variant": "scout-car-s1", "tier": 1, "roles": ["scout"] },
     { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["technical", "line"] },
     { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"] },
     { "id": "badger-pm", "variant": "badger-pm-r1", "tier": 1, "roles": ["fire-support"] },
+    { "id": "technical-r2", "variant": "technical-r2", "tier": 1, "roles": ["fire-support", "technical"], "minDifficulty": 2 },
+    { "id": "badger-pm-e3", "variant": "badger-pm-e3", "tier": 1, "roles": ["line"], "minDifficulty": 2 },
+    { "id": "tt-boom-r2", "variant": "tt-boom-r2", "tier": 1, "roles": ["line", "technical"] },
     { "id": "uhlan-bl", "variant": "uhlan-bl-b1", "tier": 2, "roles": ["assault", "line"] },
     { "id": "jackrabbit", "variant": "jackrabbit-r1", "tier": 2, "roles": ["fire-support"] },
     { "id": "lancer", "variant": "lancer-b1", "tier": 2, "roles": ["line", "assault"] },
+    { "id": "uhlan-bl-k3", "variant": "uhlan-bl-k3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },
+    { "id": "jackrabbit-q3", "variant": "jackrabbit-q3", "tier": 2, "roles": ["fire-support"], "minDifficulty": 3 },
     { "id": "buster-x", "variant": "buster-h1-x", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
-    { "id": "fury", "variant": "fury-g1", "tier": 3, "roles": ["assault", "scout"], "minDifficulty": 5 }
+    { "id": "fury", "variant": "fury-g1", "tier": 3, "roles": ["assault", "scout"], "minDifficulty": 5 },
+    { "id": "fury-g2", "variant": "fury-g2", "tier": 3, "roles": ["assault"], "minDifficulty": 5 }
   ]
 }

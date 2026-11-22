@@ -17,6 +17,41 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
       ]
+    },
+    {
+      "id": "ht-c32-p2",
+      "designation": "HT C32 P-2",
+      "nickname": "Hotplate",
+      "availability": [ "market" ],
+      "traits": [ "tuned-drive" ],
+      "weapons": [
+        { "mount": 0, "item": "c754663e-0efd-441d-9f07-46d2d1b877f6" }, // PL-S-Repeater
+        { "mount": 1, "item": "c754663e-0efd-441d-9f07-46d2d1b877f6" }, // PL-S-Repeater
+        { "mount": 2, "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5" }, // PL-L
+        { "mount": 3, "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5" } // PL-L
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
+    },
+    {
+      "id": "ht-c32-b3",
+      "designation": "HT C32 B-3",
+      "nickname": "Skimmer",
+      "availability": [ "scenarios" ],
+      "traits": [ "cheap-to-run", "loose-mounts" ],
+      "weapons": [
+        { "mount": 0, "item": "3948ab38-4e70-48a7-956c-7affd207e775" }, // L-8x2
+        { "mount": 1, "item": "3948ab38-4e70-48a7-956c-7affd207e775" }, // L-8x2
+        { "mount": 2, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" }, // AMR
+        { "mount": 3, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" } // AMR
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
+      ]
     }
   ]
 }

@@ -17,6 +17,41 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "raider-lt-b2",
+      "designation": "Raider-LT B-2",
+      "nickname": "Bricklayer",
+      "availability": [ "market" ],
+      "traits": [ "heavy-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "7b4e42d1-c78d-4dc0-8484-ca183a652da5" }, // Dual AC-20
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 3, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
+      "id": "raider-lt-k3",
+      "designation": "Raider-LT K-3",
+      "nickname": "Scrapper",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "patchwork-frame", "common-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e" }, // AC-20-Canister
+        { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
+        { "mount": 2, "item": "3f3aad1d-1cf3-4a51-aca9-6555cd5275f1" }, // GL20
+        { "mount": 3, "item": "3f3aad1d-1cf3-4a51-aca9-6555cd5275f1" } // GL20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }

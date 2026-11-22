@@ -15,6 +15,41 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "c-truck-g2",
+      "designation": "C Truck G-2",
+      "nickname": "Tailgate",
+      "availability": [ "market" ],
+      "traits": [ "reinforced-plating" ],
+      "weapons": [
+        { "mount": 0, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
+        { "mount": 1, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" } // AC-20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      // A grenade truck with a second body slot for a spotter.
+      "id": "c-truck-k3",
+      "designation": "C Truck K-3",
+      "nickname": "Hailstone",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "cheap-to-run" ],
+      "weapons": [
+        { "mount": 0, "item": "4308b9ae-38e1-4daa-bd09-a0091a06b748" }, // AGL Thumper
+        { "mount": 1, "item": "27c2da9d-a63d-4d6c-bfda-35cf7bc38118" } // GL40
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ],
+      "mounts": {
+        "modules": [ { "mount": 0, "slots": 2 } ]
+      }
     }
   ]
 }

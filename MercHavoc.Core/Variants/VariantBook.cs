@@ -77,6 +77,20 @@ public sealed class VariantBook
         return chassis.Where(guid => !covered.Contains(guid)).ToList();
     }
 
+    /// <summary>
+    ///     The stock variant of the chassis <paramref name="chassis" />: its first variant in load order that is a plain build
+    ///     (<see cref="Variant.IsPlain" />), or null if it has none.
+    /// </summary>
+    public Variant? Stock(string chassis) =>
+        All.FirstOrDefault(variant => variant.IsPlain && string.Equals(variant.Chassis, chassis, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    ///     The variants, stock variants aside, that don't differ from their chassis's stock variant
+    ///     (<see cref="Variant.DiffersFrom" />), in load order.
+    /// </summary>
+    public IReadOnlyList<Variant> SameAsStock() =>
+        All.Where(variant => Stock(variant.Chassis) is { } stock && !ReferenceEquals(stock, variant) && !variant.DiffersFrom(stock)).ToList();
+
     /// <summary>The variants that appear in <paramref name="place" />.</summary>
     public IEnumerable<Variant> In(VariantAvailability place) => All.Where(variant => variant.AppearsIn(place));
 

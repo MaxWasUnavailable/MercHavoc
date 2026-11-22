@@ -17,6 +17,46 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
       ]
+    },
+    {
+      "id": "ht-e28-b2",
+      "designation": "HT E28 B-2",
+      "nickname": "Skiff",
+      "availability": [ "market" ],
+      "traits": [ "common-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" }, // BEAM
+        { "mount": 1, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 3, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      // The utility mount rewired for a second light energy weapon.
+      "id": "ht-e28-l3",
+      "designation": "HT E28 L-3",
+      "nickname": "Glint",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "tuned-drive" ],
+      "weapons": [
+        { "mount": 0, "item": "3948ab38-4e70-48a7-956c-7affd207e775" }, // L-8x2
+        { "mount": 1, "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8" }, // Plasma Cutter
+        { "mount": 2, "item": "09e4dc04-48bc-4f64-8ffe-6d0fdf65a6d0" }, // L-Focus
+        { "mount": 3, "item": "09e4dc04-48bc-4f64-8ffe-6d0fdf65a6d0" } // L-Focus
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
+        { "mount": 2, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 1, "sizes": [ "Portable", "Light" ], "types": [ "Experimental" ] } ]
+      }
     }
   ]
 }

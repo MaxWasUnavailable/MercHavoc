@@ -18,6 +18,53 @@
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
         { "mount": 4, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
       ]
+    },
+    {
+      "id": "rex-r2",
+      "designation": "REX R-2",
+      "nickname": "Stampede",
+      "availability": [ "market" ],
+      "traits": [ "braced-mounts" ],
+      "weapons": [
+        { "mount": 0, "item": "ffda51df-1943-4a39-b813-524596363f6a" }, // Dragon
+        { "mount": 1, "item": "ffda51df-1943-4a39-b813-524596363f6a" }, // Dragon
+        { "mount": 2, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" }, // Seek-R
+        { "mount": 3, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" } // Seek-R
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "a3021d99-0be8-4b4a-bc73-32edf77ca850" }, // AMT-Seek-R
+        { "mount": 3, "slot": 0, "item": "c188693e-9ccc-414a-aa61-560bd04a4fe9" }, // M-LAPS
+        { "mount": 4, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 4, "slot": 1, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
+        { "mount": 4, "slot": 2, "item": "35c21470-24fc-4960-a1c2-9237b2296873" } // Amplifier II
+      ]
+    },
+    {
+      // The two portable mounts widened for light launchers.
+      "id": "rex-r3",
+      "designation": "REX R-3",
+      "nickname": "Hailstorm",
+      "availability": [ "scenarios" ],
+      "traits": [ "quick-loaders", "fussy-systems" ],
+      "weapons": [
+        { "mount": 0, "item": "ec744d90-3a2d-4fb9-aea0-c6e12863546a" }, // Swarm-Rs
+        { "mount": 1, "item": "ec744d90-3a2d-4fb9-aea0-c6e12863546a" }, // Swarm-Rs
+        { "mount": 2, "item": "ca3fad42-9cbd-44ac-b096-108420d7f05f" }, // MML8
+        { "mount": 3, "item": "ca3fad42-9cbd-44ac-b096-108420d7f05f" } // MML8
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "c3db9663-804f-48db-8e0b-49d18029f327" }, // AMT-MG
+        { "mount": 4, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 2, "sizes": [ "Portable", "Light" ] }, { "mount": 3, "sizes": [ "Portable", "Light" ] } ]
+      }
     }
   ]
 }

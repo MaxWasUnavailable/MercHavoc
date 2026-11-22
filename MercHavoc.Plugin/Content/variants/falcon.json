@@ -17,6 +17,44 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
       ]
+    },
+    {
+      "id": "falcon-e2",
+      "designation": "Falcon E-2",
+      "nickname": "Sunspot",
+      "availability": [ "market" ],
+      "traits": [ "tuned-drive" ],
+      "weapons": [
+        { "mount": 0, "item": "218ac5fb-3c41-4a49-8d0c-667ecef8edb4" }, // PL-S-Catapult
+        { "mount": 1, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" }, // Seek-R
+        { "mount": 2, "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8" }, // Plasma Cutter
+        { "mount": 3, "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8" } // Plasma Cutter
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
+        { "mount": 2, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 3, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      "id": "falcon-s3",
+      "designation": "Falcon S-3",
+      "nickname": "Lookout",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "long-range-radar", "patchwork-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "f0c10dc7-ca9b-485c-b28b-029cf70e163f" }, // EXOR Railgun
+        { "mount": 1, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" }, // Missile Pod
+        { "mount": 2, "item": "3948ab38-4e70-48a7-956c-7affd207e775" }, // L-8x2
+        { "mount": 3, "item": "3948ab38-4e70-48a7-956c-7affd207e775" } // L-8x2
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 1, "slot": 0, "item": "57d67f4c-3e9b-4977-8eef-c6a896236733" }, // LW Structure II
+        { "mount": 2, "slot": 0, "item": "35c21470-24fc-4960-a1c2-9237b2296873" } // Amplifier II
+      ]
     }
   ]
 }

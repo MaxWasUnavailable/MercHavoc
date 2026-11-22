@@ -11,14 +11,22 @@
     { "id": "tt-boom-b0", "variant": "tt-boom-b0", "tier": 1, "roles": ["line", "technical"] },
     { "id": "tuv-r0", "variant": "tuv-r0", "tier": 1, "roles": ["fire-support", "line"] },
     { "id": "scout-car-h0", "variant": "scout-car-h0", "tier": 1, "roles": ["scout"] },
+    { "id": "scout-car-s1", "variant": "scout-car-s1", "tier": 1, "roles": ["scout"] },
     { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"] },
     { "id": "cs-gunner", "variant": "cs-gunner-b1", "tier": 1, "roles": ["line"] },
     { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"] },
+    { "id": "badger-pm-b2", "variant": "badger-pm-b2", "tier": 1, "roles": ["line"] },
+    { "id": "tuv-r2", "variant": "tuv-r2", "tier": 1, "roles": ["fire-support", "line"] },
+    { "id": "tt-boom-r2", "variant": "tt-boom-r2", "tier": 1, "roles": ["line", "technical"] },
     { "id": "raider-lt", "variant": "raider-lt-b1", "tier": 2, "roles": ["line", "assault"] },
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"] },
     { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"] },
+    { "id": "raider-lt-b2", "variant": "raider-lt-b2", "tier": 2, "roles": ["line", "assault"], "minDifficulty": 3 },
+    { "id": "uhlan-a3", "variant": "uhlan-a3", "tier": 2, "roles": ["assault"], "minDifficulty": 3 },
     { "id": "mathilde-h", "variant": "mathilde-h-t1", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
     { "id": "mathilde", "variant": "mathilde-t1", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
-    { "id": "l1a1", "variant": "l1a1-b1", "tier": 3, "roles": ["assault"], "minDifficulty": 5 }
+    { "id": "mathilde-t2", "variant": "mathilde-t2", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
+    { "id": "l1a1", "variant": "l1a1-b1", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
+    { "id": "l1a1-r3", "variant": "l1a1-r3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 5 }
   ]
 }

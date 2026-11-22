@@ -16,6 +16,42 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "uhlan-bl-b2",
+      "designation": "Uhlan-BL B-2",
+      "nickname": "Picket",
+      "availability": [ "market" ],
+      "traits": [ "braced-mounts" ],
+      "weapons": [
+        { "mount": 0, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      // A rocket launcher welded onto the first gun mount.
+      "id": "uhlan-bl-k3",
+      "designation": "Uhlan-BL K-3",
+      "nickname": "Thornbush",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "reinforced-plating" ],
+      "weapons": [
+        { "mount": 0, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "locked": true }, // MRL10
+        { "mount": 1, "item": "4e726cf4-94e6-481e-a645-cb7d11acf5e6" }, // RCL
+        { "mount": 2, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" }, // Missile Pod
+        { "mount": 3, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" } // Missile Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" } // Reinf. Structure I
+      ]
     }
   ]
 }

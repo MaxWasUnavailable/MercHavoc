@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
@@ -86,6 +87,16 @@ public sealed record Variant(
 
     /// <summary>True if the variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(VariantAvailability place) => Availability.Contains(place);
+
+    /// <summary>True for a plain build of its chassis: no traits, no locked items and no changed mounts.</summary>
+    public bool IsPlain => Traits.Count == 0 && !Locked.Items.Any() && Mounts.Weapons.Count == 0 && Mounts.Modules.Count == 0;
+
+    /// <summary>
+    ///     True if the variant differs from <paramref name="stock" />, a plain build of its chassis: it has traits, locked
+    ///     items or changed mounts, or its loadout fits other item types (whatever their mounts and counts).
+    /// </summary>
+    public bool DiffersFrom(Variant stock) =>
+        !IsPlain || !new HashSet<string>(Loadout.Items, StringComparer.OrdinalIgnoreCase).SetEquals(stock.Loadout.Items);
 
     /// <summary>
     ///     Checks the variant against <paramref name="content" /> and works out its <see cref="Changes" />. The chassis

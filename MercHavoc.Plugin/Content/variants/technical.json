@@ -16,6 +16,39 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "technical-r2",
+      "designation": "Technical R-2",
+      "nickname": "Pinwheel",
+      "availability": [ "market" ],
+      "traits": [ "loose-mounts" ],
+      "weapons": [
+        { "mount": 0, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 1, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
+      "id": "technical-e3",
+      "designation": "Technical E-3",
+      "nickname": "Hot Wire",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "cheap-to-run" ],
+      "weapons": [
+        { "mount": 0, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
+        { "mount": 1, "item": "a31ccc1e-3769-436e-bb9d-fbea5f5c61e9" } // PL-L Scatter
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
+        { "mount": 2, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
     }
   ]
 }

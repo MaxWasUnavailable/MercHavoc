@@ -16,6 +16,44 @@
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
         { "mount": 3, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
       ]
+    },
+    {
+      "id": "photon-e2",
+      "designation": "Photon E-2",
+      "nickname": "Lighthouse",
+      "availability": [ "market" ],
+      "traits": [ "long-range-radar" ],
+      "weapons": [
+        { "mount": 0, "item": "af1f70f2-dc3d-4b19-9889-1c8a02c3a5ae" }, // RC-Large
+        { "mount": 1, "item": "6055a9f5-0efc-4319-b290-e437cc18ce86" } // Coilgun
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "c188693e-9ccc-414a-aa61-560bd04a4fe9" }, // M-LAPS
+        { "mount": 3, "slot": 0, "item": "35c21470-24fc-4960-a1c2-9237b2296873" }, // Amplifier II
+        { "mount": 3, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 4, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      // A troop carrier with its turret gun fixed in the hull mount.
+      "id": "photon-p3",
+      "designation": "Photon P-3",
+      "nickname": "Kindling",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "tuned-drive", "worn-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "4d0624ea-83a2-45b3-a023-871c808101ef" }, // Plasma Jet
+        { "mount": 1, "item": "5aa5e38b-f132-4ae5-9115-b963869c34bc" } // PL-Grenadier
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "c3db9663-804f-48db-8e0b-49d18029f327", "locked": true }, // AMT-MG
+        { "mount": 4, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 4, "slot": 1, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
     }
   ]
 }

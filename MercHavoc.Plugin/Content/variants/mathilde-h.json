@@ -18,6 +18,52 @@
         { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 3, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
       ]
+    },
+    {
+      "id": "mathilde-h-r2",
+      "designation": "Mathilde-H R-2",
+      "nickname": "Downhill",
+      "availability": [ "market" ],
+      "traits": [ "long-range-radar" ],
+      "weapons": [
+        { "mount": 0, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
+        { "mount": 1, "item": "ffda51df-1943-4a39-b813-524596363f6a" }, // Dragon
+        { "mount": 2, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 3, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 3, "slot": 1, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
+      ]
+    },
+    {
+      // The systems bay plated over as a second armour mount.
+      "id": "mathilde-h-t3",
+      "designation": "Mathilde-H T-3",
+      "nickname": "Roadblock",
+      "availability": [ "scenarios" ],
+      "traits": [ "heavy-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "82045173-900b-4fbe-8f1c-dc1c86f4fbdb" }, // Hammerhead
+        { "mount": 1, "item": "3b2db141-7513-41d8-9243-1958c8fd09d2" }, // MRL20
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 2, "slot": 1, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ],
+      "mounts": {
+        "modules": [ { "mount": 3, "type": "Armor" } ]
+      }
     }
   ]
 }

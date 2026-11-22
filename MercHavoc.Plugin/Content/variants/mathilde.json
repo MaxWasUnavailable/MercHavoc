@@ -19,6 +19,49 @@
         { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "mathilde-t2",
+      "designation": "Mathilde T-2",
+      "nickname": "Groundbreaker",
+      "availability": [ "market" ],
+      "traits": [ "reinforced-plating" ],
+      "weapons": [
+        { "mount": 0, "item": "831d4dac-a988-4e7b-aee1-a50f630397a9" }, // Combat Cannon
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 2, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
+        { "mount": 3, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 2, "slot": 1, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 2, "slot": 2, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" } // Plasteel Plating I
+      ]
+    },
+    {
+      // A plasma jet built into the main mount in place of the cannon.
+      "id": "mathilde-e3",
+      "designation": "Mathilde E-3",
+      "nickname": "Furnace",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "field-conversion" ],
+      "weapons": [
+        { "mount": 0, "item": "4d0624ea-83a2-45b3-a023-871c808101ef", "locked": true }, // Plasma Jet
+        { "mount": 1, "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e" }, // AC-20-Canister
+        { "mount": 2, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 3, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 2, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }

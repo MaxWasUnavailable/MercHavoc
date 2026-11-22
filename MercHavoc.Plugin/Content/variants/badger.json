@@ -21,10 +21,25 @@
 // number of "slots". A variant can't add weapon mounts (the chassis's model has a fixed number). "traits" lists the ids of the variant's traits, defined in
 // traits.json; a variant naming an unknown trait fails its check and isn't offered. A unit keeps the mounts, locked items
 // and traits it was built with, even if its variant or the traits change later.
+// A chassis's stock variant is its first variant without traits, locked items or mount changes, its plain build; its
+// other variants differ from it in traits, locked items, mounts or the item types they fit.
 {
   "schemaVersion": 1,
   "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
   "variants": [
+    {
+      "id": "badger-b1",
+      "designation": "Badger B-1",
+      "availability": [ "market", "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" } // AC-20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
+      ]
+    },
     {
       "id": "badger-s1",
       "designation": "Badger S-1",

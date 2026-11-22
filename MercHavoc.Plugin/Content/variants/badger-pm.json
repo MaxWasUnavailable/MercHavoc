@@ -16,6 +16,38 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" } // LW Structure I
       ]
+    },
+    {
+      "id": "badger-pm-b2",
+      "designation": "Badger-PM B-2",
+      "nickname": "Tin Can",
+      "availability": [ "market" ],
+      "traits": [ "reinforced-plating" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
+      "id": "badger-pm-e3",
+      "designation": "Badger-PM E-3",
+      "nickname": "Sparkplug",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "tuned-drive", "patchwork-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
+        { "mount": 1, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
+        { "mount": 2, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
     }
   ]
 }

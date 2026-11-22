@@ -9,15 +9,22 @@
     { "id": "scout-car", "variant": "scout-car-h2", "tier": 1, "roles": ["scout"] },
     { "id": "tuv-r0", "variant": "tuv-r0", "tier": 1, "roles": ["fire-support", "line"] },
     { "id": "scout-car-h0", "variant": "scout-car-h0", "tier": 1, "roles": ["scout"] },
+    { "id": "scout-car-s1", "variant": "scout-car-s1", "tier": 1, "roles": ["scout"] },
     { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"] },
+    { "id": "cs-gunner-e2", "variant": "cs-gunner-e2", "tier": 1, "roles": ["line"], "minDifficulty": 2 },
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"] },
     { "id": "ht-e28", "variant": "ht-e28-e1", "tier": 2, "roles": ["assault", "line"] },
     { "id": "photon", "variant": "photon-e1", "tier": 2, "roles": ["transport"] },
     { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"] },
+    { "id": "hev-e-s3", "variant": "hev-e-s3", "tier": 2, "roles": ["line"], "minDifficulty": 3 },
+    { "id": "ht-e28-l3", "variant": "ht-e28-l3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },
     { "id": "arachne", "variant": "arachne-e1", "tier": 3, "roles": ["fire-support", "line"], "minDifficulty": 4 },
     { "id": "falcon", "variant": "falcon-e1", "tier": 3, "roles": ["assault"], "minDifficulty": 4 },
+    { "id": "arachne-l3", "variant": "arachne-l3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
+    { "id": "falcon-s3", "variant": "falcon-s3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
     { "id": "buster-s", "variant": "buster-h1-overwatch", "tier": 3, "roles": ["fire-support", "line"], "minDifficulty": 5 },
     { "id": "valkyr", "variant": "valkyr-e1", "tier": 3, "roles": ["assault"], "minDifficulty": 7 },
+    { "id": "valkyr-l3", "variant": "valkyr-l3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 7 },
     { "id": "marauder", "variant": "marauder-h1", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

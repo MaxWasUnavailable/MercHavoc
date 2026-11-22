@@ -18,6 +18,47 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 2, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
       ]
+    },
+    {
+      "id": "hev-e-p2",
+      "designation": "HEV-E P-2",
+      "nickname": "Kettle",
+      "availability": [ "market" ],
+      "traits": [ "heavy-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "d8c5d3ba-65a1-4209-91f8-f3b45d3a42a1" }, // PL-Slingshot
+        { "mount": 1, "item": "5aa5e38b-f132-4ae5-9115-b963869c34bc" }, // PL-Grenadier
+        { "mount": 2, "item": "a31ccc1e-3769-436e-bb9d-fbea5f5c61e9" }, // PL-L Scatter
+        { "mount": 3, "item": "a31ccc1e-3769-436e-bb9d-fbea5f5c61e9" } // PL-L Scatter
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
+    },
+    {
+      // A survey frame: a second body slot and a full sensor fit.
+      "id": "hev-e-s3",
+      "designation": "HEV-E S-3",
+      "nickname": "Survey",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "long-range-radar" ],
+      "weapons": [
+        { "mount": 0, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" }, // BEAM
+        { "mount": 1, "item": "09e4dc04-48bc-4f64-8ffe-6d0fdf65a6d0" }, // L-Focus
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
+        { "mount": 2, "slot": 1, "item": "35c21470-24fc-4960-a1c2-9237b2296873" } // Amplifier II
+      ],
+      "mounts": {
+        "modules": [ { "mount": 0, "slots": 2 } ]
+      }
     }
   ]
 }

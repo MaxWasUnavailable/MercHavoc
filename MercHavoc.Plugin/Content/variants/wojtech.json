@@ -19,6 +19,49 @@
         { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "wojtech-r2",
+      "designation": "Wojtech R-2",
+      "nickname": "Cloudburst",
+      "availability": [ "market" ],
+      "traits": [ "quick-loaders" ],
+      "weapons": [
+        { "mount": 0, "item": "f37bcda4-e740-499e-a0a7-558accb83119" }, // QL-Missile
+        { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 2, "item": "3b2db141-7513-41d8-9243-1958c8fd09d2" }, // MRL20
+        { "mount": 3, "item": "3b2db141-7513-41d8-9243-1958c8fd09d2" } // MRL20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 0, "slot": 2, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
+    },
+    {
+      // A line refit with a fourth body slot for extra armour.
+      "id": "wojtech-b3",
+      "designation": "Wojtech B-3",
+      "nickname": "Rush Hour",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "common-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
+        { "mount": 2, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" }, // Seek-R
+        { "mount": 3, "item": "7b4e42d1-c78d-4dc0-8484-ca183a652da5" } // Dual AC-20
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 2, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 3, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" } // Reinf. Structure I
+      ],
+      "mounts": {
+        "modules": [ { "mount": 0, "slots": 4 } ]
+      }
     }
   ]
 }
