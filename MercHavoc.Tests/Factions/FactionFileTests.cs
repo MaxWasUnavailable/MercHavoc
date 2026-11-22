@@ -140,22 +140,38 @@ public class FactionFileTests
     }
 
     [Test]
-    public void ShippedFactions_TakeEveryVariantThreatFromThePrice()
+    public void ShippedFactions_TakeEveryVariantThreatTheySetNoneForFromThePrice()
     {
         var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
 
         foreach (var faction in parsed.Where(f => f.FieldsVariants))
         {
-            faction.Units.Should().OnlyContain(u => u.Threat == 0, $"{faction.Id} sets no threat by hand");
-            var fielded = faction.Fielding(_ => true, FactionFixtures.PriceOf(FactionFixtures.ShippedPrices), [], out var notes);
-            notes.Should().BeEmpty();
-            fielded.Units.Should().OnlyContain(u => u.Threat == PriceThreat.Of(FactionFixtures.ShippedPrices[u.Variant!]));
+            var priced = faction.Units.Where(u => u.Threat == 0).Select(u => u.Id).ToList();
+            var fielded = faction.Fielding(_ => true, FactionFixtures.PriceOf(FactionFixtures.ShippedPrices), [], out _);
+            fielded.Units.Where(u => priced.Contains(u.Id))
+                .Should().OnlyContain(u => u.Threat == PriceThreat.Of(FactionFixtures.ShippedPrices[u.Variant!]));
         }
     }
 
-    private static IReadOnlyCollection<string> ShippedVariants() =>
+    [Test]
+    public void ShippedFactions_FieldEveryEntry_ItsVariantOnTheMarketOrItsThreatSet()
+    {
+        var market = ShippedBook().All.Where(v => v.AppearsIn(VariantAvailability.Market)).Select(v => v.Id).ToList();
+        var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
+
+        FactionFixtures.ShippedPrices.Keys.Should().OnlyContain(id => market.Contains(id), "the market prices only the variants it sells");
+        foreach (var faction in parsed.Where(f => f.FieldsVariants))
+        {
+            faction.Fielding(_ => true, FactionFixtures.PriceOf(FactionFixtures.ShippedPrices), [], out var notes);
+            notes.Should().BeEmpty($"{faction.Id} fields every entry");
+        }
+    }
+
+    private static VariantBook ShippedBook() =>
         VariantBook.Parse(Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "variants"), "*.json")
-            .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))).All.Select(v => v.Id).ToList();
+            .Select(path => (Path.GetFileName(path), File.ReadAllText(path))));
+
+    private static IReadOnlyCollection<string> ShippedVariants() => ShippedBook().All.Select(v => v.Id).ToList();
 
     [Test]
     public void ShippedFiles_ParseAndLeaveTheMisleadingGroupsOut()

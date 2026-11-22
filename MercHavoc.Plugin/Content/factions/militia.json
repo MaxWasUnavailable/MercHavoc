@@ -23,12 +23,12 @@
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"] },
     { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"] },
     { "id": "raider-lt-b2", "variant": "raider-lt-b2", "tier": 2, "roles": ["line", "assault"], "minDifficulty": 3 },
-    { "id": "uhlan-a3", "variant": "uhlan-a3", "tier": 2, "roles": ["assault"], "minDifficulty": 3 },
+    { "id": "uhlan-a3", "variant": "uhlan-a3", "tier": 2, "roles": ["assault"], "threat": 39, "minDifficulty": 3 },
     { "id": "mathilde-h", "variant": "mathilde-h-t1", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
     { "id": "mathilde", "variant": "mathilde-t1", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
     { "id": "mathilde-t2", "variant": "mathilde-t2", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
     { "id": "l1a1", "variant": "l1a1-b1", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
-    { "id": "l1a1-r3", "variant": "l1a1-r3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 5 },
+    { "id": "l1a1-r3", "variant": "l1a1-r3", "tier": 3, "roles": ["fire-support"], "threat": 66, "minDifficulty": 5 },
     { "id": "conqueror-hbt-s4", "variant": "conqueror-hbt-s4", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }
