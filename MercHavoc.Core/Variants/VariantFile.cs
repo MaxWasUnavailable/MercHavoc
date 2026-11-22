@@ -12,7 +12,8 @@ namespace MercHavoc.Core.Variants;
 ///     a list of <c>variants</c>, each with an <c>id</c>, a <c>designation</c>, an optional <c>nickname</c>, its
 ///     <c>availability</c> (<c>market</c>, <c>scenarios</c>), an optional fixed <c>price</c>, its loadout
 ///     (<c>weapons</c>, <c>modules</c>, each entry optionally <c>locked</c>) and optional
-///     <c>mounts</c> changes (<c>weapons</c> with <c>mount</c>, <c>sizes</c>, <c>types</c>, <c>modifiers</c>;
+///     <c>mounts</c> changes (<c>weapons</c> with <c>mount</c>, <c>sizes</c>, <c>types</c>, <c>modifiers</c> or
+///     <c>removed</c>;
 ///     <c>modules</c> with <c>mount</c>, <c>type</c>, <c>slots</c>), <c>traits</c> (trait ids) and <c>requires</c> (the
 ///     <c>mod:&lt;id&gt;</c> items it needs, which must include its chassis if that is a modded one). Comments are allowed
 ///     and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
@@ -121,8 +122,11 @@ public sealed class VariantFile
         {
             if (weapon.Mount < 0)
                 errors.Add($"{where}: each changed weapon mount needs a mount");
-            if (weapon.Sizes == null && weapon.Types == null && weapon.Modifiers == null)
-                errors.Add($"{where}: weapon mount {weapon.Mount} changes nothing; give sizes, types or modifiers");
+            var changesWhatItTakes = weapon.Sizes != null || weapon.Types != null || weapon.Modifiers != null;
+            if (weapon.Removed && changesWhatItTakes)
+                errors.Add($"{where}: weapon mount {weapon.Mount} is removed; it takes no sizes, types or modifiers");
+            else if (!weapon.Removed && !changesWhatItTakes)
+                errors.Add($"{where}: weapon mount {weapon.Mount} changes nothing; give sizes, types or modifiers, or remove it");
             if (weapon.Sizes is { Count: 0 } || weapon.Types is { Count: 0 })
                 errors.Add($"{where}: weapon mount {weapon.Mount} needs at least one size and type");
             if ((weapon.Modifiers ?? []).Any(modifier => string.IsNullOrWhiteSpace(modifier?.Type)))
@@ -147,7 +151,7 @@ public sealed class VariantFile
 
         return new MountChanges(
             weapons.Select(w => new WeaponMountChange(w.Mount, w.Sizes, w.Types,
-                w.Modifiers?.Select(m => new MountModifierSpec(m?.Type ?? "", m?.Amount ?? 0)).ToList())).ToList(),
+                w.Modifiers?.Select(m => new MountModifierSpec(m?.Type ?? "", m?.Amount ?? 0)).ToList(), w.Removed)).ToList(),
             modules.Select(m => new ModuleMountChange(m.Mount, m.Type, m.Slots)).ToList());
     }
 
@@ -185,6 +189,7 @@ public sealed class VariantFile
         public List<string>? Sizes { get; set; }
         public List<string>? Types { get; set; }
         public List<ModifierDto?>? Modifiers { get; set; }
+        public bool Removed { get; set; }
     }
 
     private sealed class ModifierDto

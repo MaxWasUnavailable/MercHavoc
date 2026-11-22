@@ -7,8 +7,8 @@ namespace MercHavoc.Core.Units;
 
 /// <summary>
 ///     Checks a loadout against the mounts it is fitted to, the way the game's vehicle builder places items: a weapon
-///     must be of a size and type its mount takes, and a module of a type its mount takes, within the
-///     mount's slots and clear of the other modules there.
+///     must be of a size and type its mount takes (a removed mount takes none), and a module of a type its mount takes,
+///     within the mount's slots and clear of the other modules there.
 /// </summary>
 public static class LoadoutCheck
 {
@@ -52,7 +52,9 @@ public static class LoadoutCheck
         }
 
         var mount = mounts[index];
-        if (!Takes(mount.Types, item.Type))
+        if (mount.IsRemoved)
+            errors.Add($"{where}: {mountName} {index} is removed and takes no weapon");
+        else if (!Takes(mount.Types, item.Type))
             errors.Add($"{where}: {mountName} {index} takes {Either(mount.Types)} items, not '{guid}' ({item.Type})");
         else if (!Takes(mount.Sizes, item.Size))
             errors.Add($"{where}: {mountName} {index} takes {Either(mount.Sizes)} items, not '{guid}' ({item.Size})");

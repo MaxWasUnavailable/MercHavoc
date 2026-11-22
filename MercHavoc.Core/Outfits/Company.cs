@@ -263,7 +263,7 @@ public sealed class Company
     ///     Refits the unit <paramref name="unitId" /> to <paramref name="loadout" />: fitted items are taken from stock and
     ///     removed ones returned to it. If any item is fitted or removed, the refit costs Scrip per item and the unit is
     ///     in work for the refit's days, as a job on the timeline. Moving items between mounts is free and takes no time.
-    ///     A refit that doesn't keep the unit's locked items on their mounts is refused. A refit that fits or removes
+    ///     A refit that doesn't keep the unit's locked items on their mounts, or fits a weapon on a removed mount, is refused. A refit that fits or removes
     ///     items is also refused while the unit is in work, when the stock lacks items, when the funds don't cover it, or
     ///     when the engineering bay has no room for another job. A refused refit changes nothing.
     /// </summary>
@@ -276,6 +276,8 @@ public sealed class Company
         var change = LoadoutChange.Between(unit.Loadout, loadout);
         if (!unit.Changes.Keeps(loadout))
             return new RefitOutcome(unit, change, RefitRefusal.LockedItems, [], 0, null);
+        if (unit.Changes.FillsRemovedMount(loadout))
+            return new RefitOutcome(unit, change, RefitRefusal.RemovedMount, [], 0, null);
         if (change.IsEmpty)
         {
             unit.Loadout = loadout;

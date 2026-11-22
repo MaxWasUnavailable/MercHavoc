@@ -1,5 +1,6 @@
 using System;
 using HarmonyLib;
+using ManagerData;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.Units;
 using UI.VehicleBuilder;
@@ -8,7 +9,8 @@ namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
 ///     Turns picking a chassis in the vehicle builder into selecting the outfit's unit of that chassis, on the unit's
-///     own vehicle data, and keeps module picks from taking the active unit's locked items off.
+///     own vehicle data, keeps module picks from taking the active unit's locked items off, and leaves removed weapon
+///     mounts out of the empty weapon slot warning.
 /// </summary>
 [HarmonyPatch(typeof(LoadoutItemSelectionManager))]
 [Feature(UnitBay.FeatureName)]
@@ -49,6 +51,20 @@ internal static class LoadoutItemSelectionManagerPatch
         catch (Exception e)
         {
             MercHavocPlugin.Log.Error("Failed to hide the support slots of the vehicle builder", e);
+        }
+    }
+
+    [HarmonyPatch(nameof(LoadoutItemSelectionManager.CheckLoadoutValidity))]
+    [HarmonyPostfix]
+    private static void CheckLoadoutValidityPostfix(LoadoutItemSelectionManager __instance, PlayerLoadoutData loadoutData, ref bool __result)
+    {
+        try
+        {
+            __result = BuilderMounts.Validity(__instance, loadoutData, __result);
+        }
+        catch (Exception e)
+        {
+            MercHavocPlugin.Log.Error("Failed to leave removed weapon mounts out of the vehicle builder's loadout warnings", e);
         }
     }
 

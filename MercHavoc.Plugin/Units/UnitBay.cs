@@ -311,6 +311,7 @@ internal static class UnitBay
         RefitRefusal.BaysBusy => $"The engineering bay is busy with {company.Timeline.Jobs.Count} job(s); {outcome.Unit.Name} can't be refitted now.",
         RefitRefusal.LockedItems =>
             $"{outcome.Unit.Name}'s locked {string.Join(", ", outcome.Unit.Changes.Locked.Items.Distinct().Select(GameContent.Names()))} can't be removed, replaced or moved.",
+        RefitRefusal.RemovedMount => $"{outcome.Unit.Name} can't take a weapon on a removed mount.",
         _ => $"The refit of {outcome.Unit.Name} was refused."
     };
 

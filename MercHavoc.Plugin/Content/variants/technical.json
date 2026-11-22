@@ -49,6 +49,24 @@
         { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
         { "mount": 2, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
       ]
+    },
+    {
+      // The rear gun ring plated over: one gun, more armour.
+      "id": "technical-c4",
+      "designation": "Technical C-4",
+      "nickname": "One-Gun",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "sealed-mount" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 1, "removed": true } ]
+      }
     }
   ]
 }

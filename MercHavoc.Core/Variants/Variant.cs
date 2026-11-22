@@ -17,12 +17,18 @@ public enum VariantAvailability
     Scenarios
 }
 
-/// <summary>A weapon mount a variant changes; what it leaves out stays as the chassis has it.</summary>
+/// <summary>A weapon mount a variant changes or removes; what it leaves out stays as the chassis has it.</summary>
 /// <param name="Mount">Index of the chassis's weapon mount.</param>
 /// <param name="Sizes">The item sizes it takes instead, or null.</param>
 /// <param name="Types">The item types it takes instead, or null.</param>
 /// <param name="Modifiers">The modifiers it applies instead, or null.</param>
-public sealed record WeaponMountChange(int Mount, IReadOnlyList<string>? Sizes, IReadOnlyList<string>? Types, IReadOnlyList<MountModifierSpec>? Modifiers);
+/// <param name="Removed">True if the variant removes the mount: it takes nothing (<see cref="EquipmentMountSpec.Removed" />).</param>
+public sealed record WeaponMountChange(
+    int Mount,
+    IReadOnlyList<string>? Sizes,
+    IReadOnlyList<string>? Types,
+    IReadOnlyList<MountModifierSpec>? Modifiers,
+    bool Removed = false);
 
 /// <summary>A module mount a variant changes; what it leaves out stays as the chassis has it.</summary>
 /// <param name="Mount">Index of the chassis's module mount.</param>
@@ -101,9 +107,10 @@ public sealed record Variant(
     /// <summary>
     ///     Checks the variant against <paramref name="content" /> and works out its <see cref="Changes" />. The chassis
     ///     must exist and be a chassis; each changed mount must be one the chassis has, with sizes, types, modifiers and
-    ///     mount types the game knows; and the loadout must fit the changed mounts (<see cref="LoadoutCheck" />). A
-    ///     locked weapon makes its mount take only weapons of its size and type, so it may differ from what the chassis's
-    ///     mount takes; locked modules fit their mounts like any other. Each trait must be in
+    ///     mount types the game knows; at least one weapon mount must remain; and the loadout must fit the changed mounts
+    ///     (<see cref="LoadoutCheck" />), so a removed mount carries nothing. A locked weapon makes its mount take only
+    ///     weapons of its size and type, so it may differ from what the chassis's mount takes; locked modules fit their
+    ///     mounts like any other. Each trait must be in
     ///     <paramref name="traits" />, and a trait's mount modifiers must name weapon mounts the chassis has. Returns the
     ///     variant with its changes, its traits included, and its identifiers spelt as the game spells them (they match
     ///     case-insensitively), or null with the problems found.
@@ -132,8 +139,12 @@ public sealed record Variant(
             if (content.TryGet(locked.Item, out var item) && item.Kind == ContentKind.Equipment && locked.Mount >= 0 && locked.Mount < stock.Weapons.Count)
             {
                 var mount = weapons.TryGetValue(locked.Mount, out var changed) ? changed.Spec : stock.Weapons[locked.Mount];
-                weapons[locked.Mount] = new WeaponMountOverride(locked.Mount, mount with { Sizes = [item.Size], Types = [item.Type] });
+                if (!mount.IsRemoved)
+                    weapons[locked.Mount] = new WeaponMountOverride(locked.Mount, mount with { Sizes = [item.Size], Types = [item.Type] });
             }
+
+        if (stock.Weapons.Count > 0 && weapons.Values.Count(mount => mount.Spec.IsRemoved) >= stock.Weapons.Count)
+            errors.Add($"{where}: every weapon mount is removed; at least one must remain");
 
         var modules = Mounts.Modules
             .Select(change => ModuleMount(change, stock, content, where, errors))
@@ -189,6 +200,8 @@ public sealed record Variant(
         if (errors.Count > count)
             return null;
 
+        if (change.Removed)
+            return new WeaponMountOverride(change.Mount, EquipmentMountSpec.Removed);
         var mount = stock.Weapons[change.Mount];
         return new WeaponMountOverride(change.Mount, new EquipmentMountSpec(change.Sizes ?? mount.Sizes, change.Types ?? mount.Types, change.Modifiers ?? mount.Modifiers));
     }

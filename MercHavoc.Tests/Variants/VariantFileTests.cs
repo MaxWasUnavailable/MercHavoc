@@ -120,6 +120,7 @@ public class VariantFileTests
             { "id": "mech-l3", "designation": "Mech L-3", "availability": [ "market" ],
               "weapons": [ { "mount": 0, "item": "{{Cannon}}", "locked": true }, { "mount": 1, "item": "{{Rocket}}" } ], "modules": [ { "mount": 0, "slot": 0, "item": "{{Plate}}" } ] },
             { "id": "mech-m3", "designation": "Mech M-3", "availability": [ "market" ], {{items}}, "mounts": { "modules": [ { "mount": 0, "slots": 2 } ] } },
+            { "id": "mech-w3", "designation": "Mech W-3", "availability": [ "market" ], {{items}}, "mounts": { "weapons": [ { "mount": 2, "removed": true } ] } },
             { "id": "mech-r3", "designation": "Mech R-3", "availability": [ "market" ], "weapons": [ { "mount": 0, "item": "{{Rocket}}" } ] }
             """));
 

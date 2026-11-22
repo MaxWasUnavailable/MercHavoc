@@ -76,6 +76,7 @@ internal static class UnitLoadouts
         selection.WeaponGroups = loadout.WeaponGroups.Count == 0
             ? null
             : loadout.WeaponGroups.Select(group => new PlayerLoadoutData.WeaponGroup { SalvoFire = group.Salvo, Weapons = group.Mounts.ToList() }).ToList();
+        RemovedMounts.Strip(selection.WeaponGroups, vehicle);
 
         var moduleMounts = vehicle.ModulesMounts == null ? 0 : vehicle.ModulesMounts.Count;
         selection.ModuleGroups = Enumerable.Range(0, moduleMounts)
@@ -101,7 +102,7 @@ internal static class UnitLoadouts
     /// <summary>
     ///     A new runtime loadout of <paramref name="loadout" /> on <paramref name="vehicle" />, with items looked up in
     ///     <paramref name="items" />; the game's active loadout is untouched. Weapon groups stay the game's default when
-    ///     the unit has none.
+    ///     the unit has none, without the vehicle's removed weapon mounts (<see cref="RemovedMounts" />).
     /// </summary>
     public static PlayerLoadoutData Build(VehicleItemData vehicle, UnitLoadout loadout, IEnumerable<ItemData> items)
     {
@@ -117,6 +118,7 @@ internal static class UnitLoadouts
             data.WeaponGroups = loadout.WeaponGroups
                 .Select(group => new PlayerLoadoutData.WeaponGroup { SalvoFire = group.Salvo, Weapons = group.Mounts.ToList() })
                 .ToList();
+        RemovedMounts.Strip(data.WeaponGroups, vehicle);
         data.CalculateWeight();
         return data;
     }

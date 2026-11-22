@@ -6,7 +6,9 @@ using UI.VehicleBuilder;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Shows the active unit's locked weapon mounts as locked and keeps them from being picked.</summary>
+/// <summary>
+///     Shows the active unit's locked weapon mounts as locked and hides removed ones, and keeps both from being picked.
+/// </summary>
 [HarmonyPatch(typeof(EquipmentSlotCardHandler))]
 [Feature(UnitBay.FeatureName)]
 internal static class EquipmentSlotCardHandlerPatch
@@ -18,25 +20,27 @@ internal static class EquipmentSlotCardHandlerPatch
         try
         {
             BuilderLocks.Show(__instance);
+            BuilderMounts.Show(__instance);
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to show a locked slot in the vehicle builder", e);
+            MercHavocPlugin.Log.Error("Failed to show a locked or removed slot in the vehicle builder", e);
         }
     }
 
-    // Skips picking a locked slot: picking opens the slot's item list, from which its item could be replaced or removed.
+    // Skips picking a locked or removed slot: picking opens the slot's item list, from which its item could be replaced
+    // or removed, or an item fitted to a removed mount.
     [HarmonyPatch(nameof(EquipmentSlotCardHandler.Select))]
     [HarmonyPrefix]
     private static bool SelectPrefix(EquipmentSlotCardHandler __instance)
     {
         try
         {
-            return !BuilderLocks.Locks(__instance);
+            return !BuilderLocks.Locks(__instance) && !BuilderMounts.Removes(__instance);
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to check a vehicle builder slot for a locked item; it can be picked", e);
+            MercHavocPlugin.Log.Error("Failed to check a vehicle builder slot for a locked item or a removed mount; it can be picked", e);
             return true;
         }
     }

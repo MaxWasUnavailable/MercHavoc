@@ -54,7 +54,10 @@ public enum RefitRefusal
     BaysBusy,
 
     /// <summary>The loadout removes, replaces or moves a locked item.</summary>
-    LockedItems
+    LockedItems,
+
+    /// <summary>The loadout fits a weapon on a removed weapon mount.</summary>
+    RemovedMount
 }
 
 /// <summary>The outcome of refitting a unit. A refused refit changes nothing.</summary>

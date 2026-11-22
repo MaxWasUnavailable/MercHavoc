@@ -110,6 +110,52 @@ public class VariantMountsTests
     }
 
     [Test]
+    public void Checked_ARemovedWeaponMountTakesNothing()
+    {
+        var variant = Check($$"""
+            "weapons": [ { "mount": 0, "item": "{{Gun}}" } ],
+            "mounts": { "weapons": [ { "mount": 1, "removed": true } ] }
+            """, out var problems);
+
+        problems.Should().BeEmpty();
+        variant!.Mounts.Weapons.Should().Equal(new WeaponMountChange(1, null, null, null, Removed: true));
+        variant.Changes.WeaponMounts.Should().Equal(new WeaponMountOverride(1, EquipmentMountSpec.Removed));
+        variant.Changes.RemovesWeaponMount(1).Should().BeTrue();
+        variant.IsPlain.Should().BeFalse();
+
+        var mounts = variant.Changes.Apply(MechMounts);
+        mounts.Weapons[1].IsRemoved.Should().BeTrue();
+        LoadoutCheck.Problems(UnitLoadout.Empty with { Weapons = [new WeaponFit(1, Gun)] }, mounts, Catalog, "Unit")
+            .Should().Equal("Unit: weapon mount 1 is removed and takes no weapon");
+    }
+
+    [Test]
+    public void Checked_RefusesItemsOnARemovedMountAndRemovingEveryMount()
+    {
+        Check($$"""
+            "weapons": [ { "mount": 0, "item": "{{Gun}}" }, { "mount": 1, "item": "{{Railgun}}", "locked": true } ],
+            "mounts": { "weapons": [ { "mount": 1, "removed": true } ] }
+            """, out var onRemoved).Should().BeNull();
+        Check("""
+            "mounts": { "weapons": [ { "mount": 0, "removed": true }, { "mount": 1, "removed": true } ] }
+            """, out var everyMount).Should().BeNull();
+
+        onRemoved.Should().Equal("Variant 'mech-x': weapon mount 1 is removed and takes no weapon");
+        everyMount.Should().Equal("Variant 'mech-x': every weapon mount is removed; at least one must remain");
+    }
+
+    [Test]
+    public void Parse_RefusesARemovedMountThatAlsoChangesWhatItTakes()
+    {
+        var file = VariantFile.Parse($$"""
+            { "schemaVersion": 1, "chassis": "{{Mech}}", "variants": [ { "id": "mech-x", "designation": "Mech X", "availability": [ "market" ],
+              "mounts": { "weapons": [ { "mount": 1, "removed": true, "types": [ "Ballistic" ] } ] } } ] }
+            """, "mech.json");
+
+        file.Errors.Should().Equal("mech.json, variant 'mech-x': weapon mount 1 is removed; it takes no sizes, types or modifiers");
+    }
+
+    [Test]
     public void ScenarioUnits_CantLockItems()
     {
         var file = ScenarioFile.Parse($$"""

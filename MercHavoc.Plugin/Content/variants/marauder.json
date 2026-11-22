@@ -77,6 +77,32 @@
       "mounts": {
         "modules": [ { "mount": 2, "slots": 4 } ]
       }
+    },
+    {
+      // One light mount plated over.
+      "id": "marauder-s4",
+      "designation": "Marauder S-4",
+      "nickname": "Lopsided",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "sealed-mount" ],
+      "weapons": [
+        { "mount": 0, "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0" }, // Buckshot Cannon
+        { "mount": 1, "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0" }, // Buckshot Cannon
+        { "mount": 2, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 2, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 4, "slot": 0, "item": "c3db9663-804f-48db-8e0b-49d18029f327" } // AMT-MG
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 3, "removed": true } ]
+      }
     }
   ]
 }

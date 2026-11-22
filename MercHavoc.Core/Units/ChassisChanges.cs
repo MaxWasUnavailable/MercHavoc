@@ -5,7 +5,7 @@ using MercHavoc.Core.Traits;
 
 namespace MercHavoc.Core.Units;
 
-/// <summary>A weapon mount that takes other items than the chassis's.</summary>
+/// <summary>A weapon mount that takes other items than the chassis's, or none when it is removed.</summary>
 /// <param name="Mount">Index of the chassis's weapon mount.</param>
 /// <param name="Spec">What the mount takes instead.</param>
 public sealed record WeaponMountOverride(int Mount, EquipmentMountSpec Spec);
@@ -16,8 +16,8 @@ public sealed record WeaponMountOverride(int Mount, EquipmentMountSpec Spec);
 public sealed record ModuleMountOverride(int Mount, ModuleMountSpec Spec);
 
 /// <summary>
-///     How a unit's chassis differs from the stock chassis: mounts that take other items, items locked on its mounts, and
-///     traits. A locked item is a permanent part of the unit: no refit removes, replaces or moves it, it is sold with the
+///     How a unit's chassis differs from the stock chassis: mounts that take other items or are removed, items locked on its
+///     mounts, and traits. A removed weapon mount takes nothing, so the unit fields no weapon there. A locked item is a permanent part of the unit: no refit removes, replaces or moves it, it is sold with the
 ///     unit, and it never risks loss with a destroyed section, which repairs restore it with. A unit built as a variant
 ///     keeps a copy of its variant's changes, its traits' effects included, so later content changes don't alter it.
 /// </summary>
@@ -55,6 +55,12 @@ public sealed record ChassisChanges(
         Weapons = mounts.Weapons.Select((mount, index) => WeaponMounts.FirstOrDefault(o => o.Mount == index)?.Spec ?? mount).ToList(),
         Modules = mounts.Modules.Select((mount, index) => ModuleMounts.FirstOrDefault(o => o.Mount == index)?.Spec ?? mount).ToList()
     };
+
+    /// <summary>True if the weapon mount <paramref name="mount" /> is removed.</summary>
+    public bool RemovesWeaponMount(int mount) => WeaponMounts.Any(o => o.Mount == mount && o.Spec.IsRemoved);
+
+    /// <summary>True if <paramref name="loadout" /> fits a weapon on a removed weapon mount.</summary>
+    public bool FillsRemovedMount(UnitLoadout loadout) => loadout.Weapons.Any(weapon => RemovesWeaponMount(weapon.Mount));
 
     /// <summary>True if a weapon is locked on the weapon mount <paramref name="mount" />.</summary>
     public bool LocksWeaponMount(int mount) => Locked.Weapons.Any(weapon => weapon.Mount == mount);

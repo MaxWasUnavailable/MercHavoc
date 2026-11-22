@@ -54,8 +54,10 @@ internal static class UnitBayReport
         var name = GameContent.Names();
         var locked = changes.Locked.Weapons.Select(w => $"{w.Mount}:{name(w.Item)}")
             .Concat(changes.Locked.Modules.Select(m => $"{m.Mount}.{m.Slot}:{name(m.Item)}"));
-        var mounts = changes.WeaponMounts.Select(m => $"weapon {m.Mount}: {string.Join("/", m.Spec.Sizes)} {string.Join("/", m.Spec.Types)}" +
-                                                       string.Concat(m.Spec.Modifiers.Select(x => $" {x.Type} {x.Amount:0.##}")))
+        var mounts = changes.WeaponMounts.Select(m => m.Spec.IsRemoved
+                ? $"weapon {m.Mount}: removed"
+                : $"weapon {m.Mount}: {string.Join("/", m.Spec.Sizes)} {string.Join("/", m.Spec.Types)}" +
+                  string.Concat(m.Spec.Modifiers.Select(x => $" {x.Type} {x.Amount:0.##}")))
             .Concat(changes.ModuleMounts.Select(m => $"module {m.Mount}: {m.Spec.MountType} x{m.Spec.Slots}"));
         return $"locked [{string.Join(", ", locked)}] | mounts [{string.Join(", ", mounts)}] | {Describe(changes.Traits)}";
     }

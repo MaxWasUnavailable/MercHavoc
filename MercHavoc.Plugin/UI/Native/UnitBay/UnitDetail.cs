@@ -48,7 +48,7 @@ internal static class UnitDetail
         Row(parent, "State", MercText.State(state), state.Readiness == UnitReadiness.Wreck);
 
         Traits(parent, unit.Changes.Traits);
-        Loadout(parent, unit.Loadout, items);
+        Loadout(parent, unit.Loadout, unit.Chassis, unit.Changes, items);
 
         if (UnitRepairs.Quote(unit) is { IsEmpty: false } quote)
         {
@@ -81,10 +81,16 @@ internal static class UnitDetail
         }
     }
 
-    /// <summary>A "Loadout" sub-header with the weapons and modules of <paramref name="loadout" />, counted by name.</summary>
-    public static void Loadout(Transform parent, UnitLoadout loadout, GameItems items)
+    /// <summary>
+    ///     A "Loadout" sub-header with the weapons and modules of <paramref name="loadout" />, counted by name, after the
+    ///     weapon mounts left of the <paramref name="chassis" />'s when <paramref name="changes" /> removes any.
+    /// </summary>
+    public static void Loadout(Transform parent, UnitLoadout loadout, string chassis, ChassisChanges changes, GameItems items)
     {
         NativeWidgets.SubHeader(parent, "Loadout");
+        var removed = changes.WeaponMounts.Count(mount => mount.Spec.IsRemoved);
+        if (removed > 0 && items.Find(chassis) is VehicleItemData vehicle && vehicle.WeaponMounts is { } mounts)
+            NativeWidgets.PropertyRow(parent, "Weapon mounts", $"{mounts.Count - removed} of {mounts.Count}");
         NativeWidgets.PropertyRow(parent, "Weapons", Counted(loadout.Weapons.Select(w => w.Item), items));
         NativeWidgets.PropertyRow(parent, "Modules", Counted(loadout.Modules.Select(m => m.Item), items));
     }

@@ -122,6 +122,12 @@
       "name": "Loose mounts",
       "description": "Worn mount bearings let every weapon kick harder.",
       "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 1.25 } ]
+    },
+    {
+      "id": "sealed-mount",
+      "name": "Sealed mount",
+      "description": "A weapon mount welded shut and plated over; the plating adds armour.",
+      "effects": [ { "kind": "chassisStat", "stat": "armor", "amount": 25 } ]
     }
   ]
 }

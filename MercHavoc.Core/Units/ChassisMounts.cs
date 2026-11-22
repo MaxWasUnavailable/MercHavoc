@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Units;
 
@@ -7,14 +8,24 @@ namespace MercHavoc.Core.Units;
 /// <param name="Amount">The modifier's amount.</param>
 public sealed record MountModifierSpec(string Type, double Amount);
 
-/// <summary>A weapon mount: the item sizes and types it takes, and the modifiers it applies.</summary>
+/// <summary>
+///     A weapon mount: the item sizes and types it takes, and the modifiers it applies. A mount that takes no size or no
+///     type is removed: it takes nothing, so the unit fields no weapon there.
+/// </summary>
 /// <param name="Sizes">The item sizes it takes, by the game's size name.</param>
 /// <param name="Types">The item types it takes, by the game's type name.</param>
 /// <param name="Modifiers">The modifiers it applies to its weapon; null for none.</param>
 public sealed record EquipmentMountSpec(IReadOnlyList<string> Sizes, IReadOnlyList<string> Types, IReadOnlyList<MountModifierSpec>? Modifiers = null)
 {
+    /// <summary>A removed mount, which takes nothing.</summary>
+    public static EquipmentMountSpec Removed { get; } = new([], []);
+
     /// <summary>The modifiers it applies to its weapon.</summary>
     public IReadOnlyList<MountModifierSpec> Modifiers { get; init; } = Modifiers ?? [];
+
+    /// <summary>True if the mount is removed: it takes no size or no type, so nothing fits it.</summary>
+    [JsonIgnore]
+    public bool IsRemoved => Sizes.Count == 0 || Types.Count == 0;
 }
 
 /// <summary>A module mount: its type, its number of slots and the module types it takes.</summary>

@@ -192,7 +192,7 @@ internal sealed class MarketPage : IHubPage
             NativeWidgets.Label(column, "The funds don't cover it.", NativeWidgets.MutedColor);
         NativeWidgets.Label(column, "Comes with its loadout fitted.", NativeWidgets.MutedColor);
         UnitDetail.Traits(column, variant.Changes.Traits);
-        UnitDetail.Loadout(column, variant.Loadout, _items!);
+        UnitDetail.Loadout(column, variant.Loadout, variant.Chassis, variant.Changes, _items!);
         Properties(column, variant.Chassis);
     }
 

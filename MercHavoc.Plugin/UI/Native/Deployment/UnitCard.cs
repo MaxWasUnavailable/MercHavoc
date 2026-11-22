@@ -81,7 +81,7 @@ internal static class UnitCard
             NativeWidgets.PropertyRow(card, "Top speed", $"{stats.Speed.ToString("0.0", CultureInfo.InvariantCulture)} km/h");
         }
 
-        UnitDetail.Loadout(card, unit.Loadout, items);
+        UnitDetail.Loadout(card, unit.Loadout, unit.Chassis, unit.Changes, items);
         UnitDetail.Traits(card, unit.Changes.Traits);
     }
 
