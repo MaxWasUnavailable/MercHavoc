@@ -8,7 +8,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     A site artillery piece's root: the spot it was placed on and its artillery's shots so far. It holds the piece on
 ///     its spot: a <see cref="UnitBrain" /> reads its pathing speed into <see cref="UnitBrain._defaultMoveSpeed" /> in its
 ///     <c>Start</c> and stops its follower while that speed, times its move behaviours' modifiers, is 0.5 or less, so the
-///     speed is set to 0 once its brains have started; and its bodies' positions are frozen, so its own recoil and the hits it takes don't push it.
+///     speed is kept at 0; and its bodies' positions are frozen, so its own recoil and the hits it takes don't push it.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 [RequiresMember(typeof(UnitBrain), nameof(UnitBrain._defaultMoveSpeed))]
@@ -34,12 +34,10 @@ internal sealed class SiteArtilleryPiece : MonoBehaviour
     /// <summary>Counts one shot of its artillery.</summary>
     public void CountShot() => Shots++;
 
-    // On the piece's first frame, after its brains' Start (every Start of an activation runs before its first Update).
     private void Update()
     {
         foreach (var brain in _brains)
-            if (brain != null)
+            if (brain != null && brain._defaultMoveSpeed > 0f)
                 brain._defaultMoveSpeed = 0f;
-        _brains = [];
     }
 }
