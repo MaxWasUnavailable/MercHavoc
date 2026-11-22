@@ -14,6 +14,7 @@ public class DriveTests
     public void TopSpeed_IsEngineForceOverWeightTimesDamping_InKilometresPerHour()
     {
         Stock.TopSpeed(25f).Should().Be(72f);
+        Stock.TopSpeed(23f).Should().Be(78.3f, "the game rounds to one decimal");
         Stock.WeightChange(25f, 20f).Should().Be(-18f);
         new Drive(1000f, 0f).TopSpeed(25f).Should().Be(0f);
     }
