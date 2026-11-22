@@ -14,6 +14,7 @@
     { "id": "badger", "variant": "badger-g2", "tier": 1, "roles": ["line"] },
     { "id": "badger-pm", "variant": "badger-pm-r1", "tier": 1, "roles": ["fire-support"] },
     { "id": "technical-r2", "variant": "technical-r2", "tier": 1, "roles": ["fire-support", "technical"], "minDifficulty": 2 },
+    { "id": "technical-c4", "variant": "technical-c4", "tier": 1, "roles": ["technical", "line"] },
     { "id": "badger-pm-e3", "variant": "badger-pm-e3", "tier": 1, "roles": ["line"], "minDifficulty": 2 },
     { "id": "tt-boom-r2", "variant": "tt-boom-r2", "tier": 1, "roles": ["line", "technical"] },
     { "id": "uhlan-bl", "variant": "uhlan-bl-b1", "tier": 2, "roles": ["assault", "line"] },

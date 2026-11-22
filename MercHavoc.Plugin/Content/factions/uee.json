@@ -25,6 +25,7 @@
     { "id": "buster-s", "variant": "buster-h1-overwatch", "tier": 3, "roles": ["fire-support", "line"], "minDifficulty": 5 },
     { "id": "valkyr", "variant": "valkyr-e1", "tier": 3, "roles": ["assault"], "minDifficulty": 7 },
     { "id": "valkyr-l3", "variant": "valkyr-l3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 7 },
-    { "id": "marauder", "variant": "marauder-h1", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
+    { "id": "marauder", "variant": "marauder-h1", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 },
+    { "id": "marauder-s4", "variant": "marauder-s4", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

@@ -18,6 +18,7 @@
     { "id": "badger-pm-b2", "variant": "badger-pm-b2", "tier": 1, "roles": ["line"] },
     { "id": "tuv-r2", "variant": "tuv-r2", "tier": 1, "roles": ["fire-support", "line"] },
     { "id": "tt-boom-r2", "variant": "tt-boom-r2", "tier": 1, "roles": ["line", "technical"] },
+    { "id": "badger-pm-s4", "variant": "badger-pm-s4", "tier": 1, "roles": ["line"], "minDifficulty": 2 },
     { "id": "raider-lt", "variant": "raider-lt-b1", "tier": 2, "roles": ["line", "assault"] },
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line"] },
     { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"] },
@@ -27,6 +28,7 @@
     { "id": "mathilde", "variant": "mathilde-t1", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
     { "id": "mathilde-t2", "variant": "mathilde-t2", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 4 },
     { "id": "l1a1", "variant": "l1a1-b1", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
-    { "id": "l1a1-r3", "variant": "l1a1-r3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 5 }
+    { "id": "l1a1-r3", "variant": "l1a1-r3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 5 },
+    { "id": "conqueror-hbt-s4", "variant": "conqueror-hbt-s4", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

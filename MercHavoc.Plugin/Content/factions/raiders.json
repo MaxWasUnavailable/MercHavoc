@@ -13,6 +13,7 @@
     { "id": "scout-car-h0", "variant": "scout-car-h0", "tier": 1, "roles": ["scout"] },
     { "id": "scout-car-s1", "variant": "scout-car-s1", "tier": 1, "roles": ["scout"] },
     { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["technical", "line"] },
+    { "id": "technical-c4", "variant": "technical-c4", "tier": 1, "roles": ["technical", "line"] },
     { "id": "c-truck", "variant": "c-truck-g1", "tier": 1, "roles": ["transport", "line"] },
     { "id": "tt-boom-r2", "variant": "tt-boom-r2", "tier": 1, "roles": ["line", "technical"] },
     { "id": "c-truck-g2", "variant": "c-truck-g2", "tier": 1, "roles": ["technical", "line"], "minDifficulty": 2 },

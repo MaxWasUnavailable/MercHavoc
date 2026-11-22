@@ -88,16 +88,16 @@ internal static class FactionFixtures
     public static readonly IReadOnlyDictionary<string, int> ShippedPrices = new Dictionary<string, int>
     {
         ["tt-boom-b0"] = 8500, ["tuv-r0"] = 9500, ["scout-car-h0"] = 14500,
-        ["tt-boom-b1"] = 22350, ["tuv-r1"] = 24450, ["scout-car-s1"] = 25750, ["scout-car-h2"] = 31800, ["tt-boom-r2"] = 35300, ["badger-g2"] = 39500, ["technical-b1"] = 39550,
+        ["tt-boom-b1"] = 22350, ["tuv-r1"] = 24450, ["scout-car-s1"] = 25750, ["scout-car-h2"] = 31800, ["technical-c4"] = 35050, ["tt-boom-r2"] = 35300, ["badger-g2"] = 39500, ["technical-b1"] = 39550,
         ["tuv-r2"] = 40850, ["badger-pm-b2"] = 41850, ["badger-pm-r1"] = 47700, ["technical-r2"] = 47850, ["cs-gunner-b1"] = 49300,
-        ["badger-pm-e3"] = 52000, ["c-truck-g1"] = 52100, ["cs-gunner-e2"] = 53750, ["badger-r3"] = 56700, ["raider-lt-k3"] = 58300,
+        ["badger-pm-e3"] = 52000, ["c-truck-g1"] = 52100, ["cs-gunner-e2"] = 53750, ["badger-r3"] = 56700, ["raider-lt-k3"] = 58300, ["badger-pm-s4"] = 66050,
         ["raider-lt-b1"] = 68200, ["c-truck-g2"] = 70950, ["hev-e-s1"] = 82300, ["ht-e28-e1"] = 88800, ["uhlan-r1"] = 92900, ["raider-lt-b2"] = 95950,
         ["ht-e28-l3"] = 101600, ["uhlan-bl-b1"] = 104700, ["hev-e-s3"] = 108800, ["jackrabbit-r1"] = 109200, ["uhlan-a3"] = 116300,
         ["jackrabbit-q3"] = 123200, ["uhlan-bl-k3"] = 123550, ["jackrabbit-r2"] = 125050, ["mr-riggs-b1"] = 142400, ["lancer-b1"] = 145700,
         ["photon-e1"] = 147350, ["mathilde-h-t1"] = 151650, ["mathilde-t1"] = 156400, ["arachne-e1"] = 161350, ["mr-riggs-b3"] = 161700,
         ["l1a1-b1"] = 172600, ["falcon-e1"] = 181100, ["buster-h1-overwatch"] = 197800, ["l1a1-r3"] = 197900, ["arachne-l3"] = 205350,
         ["mathilde-t2"] = 205650, ["falcon-s3"] = 221500, ["buster-h1-x"] = 240450, ["fury-g1"] = 262500, ["fury-g2"] = 313250,
-        ["valkyr-e1"] = 447450, ["marauder-h1"] = 492350, ["valkyr-l3"] = 508400
+        ["conqueror-hbt-s4"] = 420300, ["valkyr-e1"] = 447450, ["marauder-s4"] = 487400, ["marauder-h1"] = 492350, ["valkyr-l3"] = 508400
     };
 
     public static IReadOnlyList<(string Source, string Json)> Files(Func<string, string>? edit = null) =>
