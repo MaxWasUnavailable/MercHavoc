@@ -172,8 +172,8 @@ internal sealed partial class ForceDirector
             return states.Contains(MissionObjective.ObjectiveState.active) ? ObjectiveProgress.Active : ObjectiveProgress.Inactive;
         }
 
-        // Counts a spawned copy's units and switches its wave area's markers on.
-        private void CopySpawned(IReadOnlyList<GameObject> groups, Site site)
+        // Counts a spawned copy's units and switches the markers of the wave area it entered at, if any, on.
+        private void CopySpawned(IReadOnlyList<GameObject> groups, WaveSpawnArea? area)
         {
             _fieldedUnits += groups.Sum(g => EnemyUnits.In(g).Count());
             if (PlayerUnit.Position() is { } player)
@@ -183,13 +183,13 @@ internal sealed partial class ForceDirector
                 _logger.Info($"Force '{Force.Id}': groups spawned {Vector2.Distance(at, player):0} units from the player's unit" +
                              (float.IsNaN(sites) ? "" : $", {sites:0} from the nearest protect site"));
             }
-            if (site.Area == null)
+            if (area == null)
                 return;
-            if (site.Area._marker != null)
-                site.Area._marker.Enabled = true;
-            if (site.Area._radarMarker != null)
-                site.Area._radarMarker.gameObject.SetActive(true);
-            _markers[site.Area] = Time.time + MarkerSeconds;
+            if (area._marker != null)
+                area._marker.Enabled = true;
+            if (area._radarMarker != null)
+                area._radarMarker.gameObject.SetActive(true);
+            _markers[area] = Time.time + MarkerSeconds;
         }
 
         private void HideMarkers(float now)

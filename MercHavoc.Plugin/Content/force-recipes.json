@@ -53,8 +53,8 @@
     { "id": "wave", "slots": [ { "role": ["swarm", "line"] }, { "role": ["swarm", "line"] }, { "role": "fire-support", "optional": true } ] }
   ],
   // Default recipes per mission type: garrison (squads guarding the objectives and patrolling between them), ambush and
-// endless waves for strikes and installations, garrison for
-  // recoveries and assassinations, ambush for escorts and waves of assaulting squads for defences. Convoys field their
+  // endless waves for strikes and installations, garrison for recoveries and assassinations, ambush for escorts and waves
+  // of assaulting squads for defences. Convoys field their
   // templates' hand-written forces. Duels have a recipe per size, named by their templates: one squad of that many
   // single-unit entries that hunts the player, with nothing else in the mission.
   "recipes": [

@@ -161,7 +161,7 @@ internal static class ContractCommand
             switch (key)
             {
                 case "place":
-                    place = ForcePlacement.Parse(value) is { Kind: not ForcePlacementKind.NearPlayer } parsed ? parsed : throw usage;
+                    place = ForcePlacement.Parse(value) is { Kind: not (ForcePlacementKind.NearPlayer or ForcePlacementKind.Objectives) } parsed ? parsed : throw usage;
                     break;
                 case "lose":
                     terms = terms with { Losses = value == "all" ? null : value == "any" ? 1 : int.TryParse(value, out var n) && n >= 1 ? n : throw usage };

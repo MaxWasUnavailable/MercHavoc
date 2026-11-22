@@ -130,6 +130,51 @@ public class ObjectivePostsTests
     }
 
     [Test]
+    public void Route_GoesOnFromTheLastPostVisited()
+    {
+        var route = PatrolRoute.Through([new(-120, 0), new(100, 150), new(100, 0)], Vector2.Zero);
+
+        route.Points.Should().Equal(new Vector2(100, 0), new Vector2(100, 150), new Vector2(-120, 0));
+    }
+
+    [Test]
+    public void Step_CountsProgressOnlyWhen5UnitsCloser()
+    {
+        var route = PatrolRoute.Through([new(0, 0), new(300, 0)], Vector2.Zero);
+        route.Step(Vector2.Zero, 0, false);
+        route.Step(Vector2.Zero, PatrolRoute.DwellSeconds, false);
+        route.Step(new Vector2(100, 0), 20, false);
+
+        route.Step(new Vector2(104.9f, 0), 21, false);
+        route.Step(new Vector2(104.9f, 0), 20 + PatrolRoute.StuckSeconds, false).Should().Be(Vector2.Zero, "4.9 units closer isn't progress");
+    }
+
+    [Test]
+    public void Step_RestartsTheStuckWaitAfterAFightAwayFromThePost()
+    {
+        var route = PatrolRoute.Through([new(0, 0), new(300, 0)], Vector2.Zero);
+        route.Step(Vector2.Zero, 0, false);
+        route.Step(Vector2.Zero, PatrolRoute.DwellSeconds, false);
+        route.Step(new Vector2(100, 0), 10, false);
+
+        route.Step(new Vector2(100, 0), 10 + PatrolRoute.StuckSeconds + 5, true).Should().Be(new Vector2(300, 0));
+        route.Step(new Vector2(100, 0), 10 + PatrolRoute.StuckSeconds + 6, false).Should().Be(new Vector2(300, 0));
+    }
+
+    [Test]
+    public void Step_MeasuresProgressAfreshForEachPost()
+    {
+        var route = PatrolRoute.Through([new(0, 0), new(300, 0), new(900, 0)], Vector2.Zero);
+        route.Step(Vector2.Zero, 0, false);
+        route.Step(Vector2.Zero, PatrolRoute.DwellSeconds, false);
+        route.Step(new Vector2(270, 0), 10, false);
+        route.Step(new Vector2(270, 0), 10 + PatrolRoute.StuckSeconds, false).Should().Be(new Vector2(900, 0));
+
+        route.Step(new Vector2(400, 0), 10 + PatrolRoute.StuckSeconds + 20, false);
+        route.Step(new Vector2(420, 0), 10 + 2 * PatrolRoute.StuckSeconds + 5, false).Should().Be(new Vector2(900, 0), "500 and 480 from it are progress");
+    }
+
+    [Test]
     public void Step_HoldsItsPostWhileEngaged()
     {
         var route = PatrolRoute.Through([new(0, 0), new(300, 0)], new Vector2(0, 0));

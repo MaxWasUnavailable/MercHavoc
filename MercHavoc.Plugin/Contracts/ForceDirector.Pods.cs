@@ -71,9 +71,9 @@ internal sealed partial class ForceDirector
 
             var size = PodStrike.CargoSize(prefabs.Select(p => p!));
             var clearance = pods.Clearance(DropPlan.PodScale(size, pods.PodSize()), size);
-            var spot = LandingSpot(post?.Post ?? Anchor(copy.Spawn.At), copy.Spawn.At, site, pods, clearance);
+            var spot = LandingSpot(post?.Post ?? Anchor(copy.Spawn.At), copy.Spawn.At, site, pods, clearance, post == null ? [] : Guarded());
             var plan = pods.Plan;
-            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance, CopyUnits(copy));
+            _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance, CopyUnits(copy), post?.Anchor);
             try
             {
                 PodDrop.Begin(SceneManager.GetSceneByName(scene), spot, size, pods, 0f, plan.InPodSeconds, () => Landed(copy, site, spot, post), _logger);
@@ -92,8 +92,9 @@ internal sealed partial class ForceDirector
         }
 
         // The first walkable, clear spot near the place (the placement's, or the copy's post), away from the pods still
-        // landing, else the site's spawn point.
-        private Vector2 LandingSpot(Vector3? near, ForcePlacement at, Site site, PodStrike pods, float clearance)
+        // landing and at least SpawnSites.MinSiteDistance from the guarded places, else the site's spawn point.
+        private Vector2 LandingSpot(Vector3? near, ForcePlacement at, Site site, PodStrike pods, float clearance,
+            IReadOnlyCollection<System.Numerics.Vector2> guarded)
         {
             Vector2 point = site.Point.transform.position;
             if (near is not { } anchor)
@@ -103,7 +104,8 @@ internal sealed partial class ForceDirector
             foreach (var spot in PodLanding.Candidates(ToVector(anchor), playerPosition, Random.value))
             {
                 var candidate = new Vector2(spot.X, spot.Y);
-                if (_landing.Values.All(l => Vector2.Distance(l.Spot, candidate) > l.Clearance + clearance) && pods.CanLand(candidate, clearance))
+                if (_landing.Values.All(l => Vector2.Distance(l.Spot, candidate) > l.Clearance + clearance) &&
+                    guarded.All(g => System.Numerics.Vector2.Distance(spot, g) >= SpawnSites.MinSiteDistance) && pods.CanLand(candidate, clearance))
                     return candidate;
             }
 
@@ -127,9 +129,11 @@ internal sealed partial class ForceDirector
         }
     }
 
-    // A pod coming down: the squad it carries and its units, where it lands and the radius it needs clear.
-    private sealed class PodLandingSite(string squad, Vector2 spot, float clearance, int units)
+    // A pod coming down: the squad it carries and its units, where it lands, the radius it needs clear and the objective
+    // anchor of the post it carries its squad to, if any.
+    private sealed class PodLandingSite(string squad, Vector2 spot, float clearance, int units, Vector2? anchor)
     {
+        public Vector2? Anchor { get; } = anchor;
         public string Squad { get; } = squad;
         public Vector2 Spot { get; } = spot;
         public float Clearance { get; } = clearance;

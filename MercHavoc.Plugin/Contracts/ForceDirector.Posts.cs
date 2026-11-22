@@ -23,7 +23,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="GuardPosts.Least" />) and a post on the first clear spot of the band around it
 ///         (<see cref="GuardPosts.Candidates" />, <see cref="GroundSpots" />): it enters on its post when that is out of the
 ///         player's reach (<see cref="GuardPosts.CanEnter" />), else at the spawn point nearest the post, or by pod near
-///         the post. Without an anchor with a clear post it enters over the sectors.
+///         the post, clear of standing protect sites as the post is. Copies still coming down in pods count toward their
+///         anchors. Without an anchor with a clear post it enters over the sectors.
 ///     </para>
 ///     <para>
 ///         A guarding or patrolling copy holds a post: an object at the scene's root with a <see cref="SectorPoint" /> that
@@ -68,7 +69,8 @@ internal sealed partial class ForceDirector
             var guarded = Guarded();
             while (anchors.Count > 0)
             {
-                var load = anchors.Select(a => _posts.Values.Count(p => p.Anchor is { } at && Vector2.Distance(at, ToUnity(a.Position)) < GuardPosts.Inner)).ToList();
+                var load = anchors.Select(a => _posts.Values.Select(p => p.Anchor).Concat(_landing.Values.Select(l => l.Anchor))
+                    .Count(at => at is { } place && Vector2.Distance(place, ToUnity(a.Position)) < GuardPosts.Inner)).ToList();
                 var pick = GuardPosts.Least(anchors, load);
                 if (PostAt(anchors[pick].Position, guarded) is { } post)
                     return new PostPlan(ToUnity(anchors[pick].Position), post);
@@ -164,17 +166,31 @@ internal sealed partial class ForceDirector
                 }
 
                 var post = _posts[id];
+                if (post.Point == null)
+                {
+                    RemovePost(id);
+                    continue;
+                }
+
+                var moved = false;
                 if (post.Route is { } route && Centre(id) is { } centre)
-                    post.Point.transform.position = ToUnity(route.Step(ScenePlaces.ToVector(centre), Time.timeSinceLevelLoad, Engaged(centre)));
-                Hold(copy, post);
+                {
+                    var next = ToUnity(route.Step(ScenePlaces.ToVector(centre), Time.timeSinceLevelLoad, Engaged(centre)));
+                    moved = next != (Vector2)post.Point.transform.position;
+                    post.Point.transform.position = next;
+                }
+
+                Hold(copy, post, moved);
             }
         }
 
-        // Assigns the copy's groups to its post where a sector moved them, and stands its vehicles' goals round it.
-        private void Hold(ForceCopy copy, CopyPost post)
+        // Assigns the copy's groups to its post where a sector moved them, and all of them once the post has moved, and
+        // stands its vehicles' goals round it. A group whose point moves more than 10 units from where it was assigned
+        // sends its units to new spots every frame (UnitGroup.UpdateGroupPositions) until it is assigned again.
+        private void Hold(ForceCopy copy, CopyPost post, bool moved = false)
         {
             foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
-                if (group.TryGetComponent<UnitGroup>(out var unitGroup) && unitGroup.AssignedSectorPoint != post.Point)
+                if (group.TryGetComponent<UnitGroup>(out var unitGroup) && (moved || unitGroup.AssignedSectorPoint != post.Point))
                     unitGroup.AssignSectorPoint(post.Point);
             Vector2 at = post.Point.transform.position;
             var slot = 0;

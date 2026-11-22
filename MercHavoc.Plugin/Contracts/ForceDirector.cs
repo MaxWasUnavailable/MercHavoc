@@ -425,7 +425,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             TrackTargets(copy, spawned);
             FormColumn(copy, spawned);
             Post(copy, at, plan);
-            CopySpawned(spawned, site!);
+            CopySpawned(spawned, plan == null || at == (Vector2)site!.Point.transform.position ? site!.Area : null);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
             _logger.Info($"Force '{Force.Id}': spawned squad '{copy.Spawn.Squad}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
