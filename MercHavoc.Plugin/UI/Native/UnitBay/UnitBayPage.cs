@@ -139,7 +139,7 @@ internal sealed class UnitBayPage : ITabPage
             NativeWidgets.ItemProperties(detail, item);
     }
 
-    // Assembles a unit from a full set of piece and shows it under Units.
+    // Assembles a unit from a full set of the piece's kind and shows it under Units.
     private void ShowAssembled(PageContext context, ChassisPiece piece)
     {
         var unit = UnitAssembly.Assemble(piece);
