@@ -14,7 +14,7 @@
 // pattern's "minDifficulty" (optional) is the lowest difficulty a spawn picks it at.
 // "startUnits" (optional) makes a recipe field exactly that many units in its start, in place of the guardrails' minimum;
 // it has no reinforcements and isn't ambient, and a template that names it sets "maxSquadmates" to one less.
-// "recipes": a "label" (the force kind), the "missionTypes" it is a default of, its "weight" among them, a
+// "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it), its "weight" among them, a
 // "payMultiplier" on the contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and
 // "reinforcements" in the spawn grammar of forces.json, with a "pattern" (or a list to pick from) or a faction "squadTag"
 // instead of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its share

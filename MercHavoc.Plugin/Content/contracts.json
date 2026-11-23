@@ -19,7 +19,7 @@
 // "artillery" (optional, 0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
 // "type" is the contract's mission type, shown on the board and matched by briefings: strike (fight the target's
 // forces), installations (destroy structures), assassination (destroy named units), convoy (stop a column before it
-// leaves), recovery (collect or carry something out), defence (protect sites against attackers), escort (bring the
+// leaves), recovery (collect or carry something out, or scan places), defence (protect sites against attackers), escort (bring the
 // game's Tortoise through) or duel (fight a squad of the target's, as large as the player's own: the template's
 // "maxSquadmates" is its size minus 1, and its "recipe" is the duel recipe of that size, which the recipes file checks).
 // "maxSquadmates" (0 to 3, optional) caps the squadmates that deploy beside the main unit on the template's contracts.
@@ -41,7 +41,7 @@
   "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 },
   "templates": [
     {
-      "id": "checkpoint-strike", "name": "Checkpoint strike", "mission": "OS_CanyonCheckpoint", "region": "Outskirts", "map": "Canyon Checkpoint", "type": "installations",
+      "id": "checkpoint-strike", "name": "Checkpoint strike", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CanyonCheckpoint_SAM", "label": "Destroy SAM", "required": true },
@@ -389,6 +389,111 @@
           "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7000
+    },
+    {
+      "id": "town-clearance", "name": "Town clearance", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+      "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "Obj_TownTurmoil_Elimination", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000
+    },
+    {
+      "id": "canyon-cargo", "name": "Canyon cargo", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "installations",
+      "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia", "uee"],
+      "objectives": [
+        { "id": "Obj_CanyonCargo_Cargo", "label": "Destroy Cargo", "required": true }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000
+    },
+    {
+      "id": "stolen-strongbox", "name": "Stolen strongbox", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "strongbox", "kind": "recover", "label": "Recover the strongbox", "deliverLabel": "Deliver the strongbox", "required": true,
+          "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500
+    },
+    {
+      "id": "relief-stores", "name": "Relief stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
+      "objectives": [
+        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500
+    },
+    {
+      "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
+      "native": "hive-industrial", "employers": ["militia"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 210 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000
+    },
+    {
+      "id": "path-blockade", "name": "Path blockade", "mission": "OS_Distraction2", "region": "Outskirts", "map": "Outskirt Path", "type": "installations",
+      "native": "hive-industrial", "employers": ["coalition", "uee"], "targets": ["militia", "uee", "coalition"],
+      "objectives": [
+        { "id": "OBJ_Distraction2_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "OBJ_Distraction2_Radar", "label": "Destroy Radar", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
+    },
+    {
+      "id": "cold-haul", "name": "Cold haul", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery",
+      "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
+      "objectives": [
+        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true },
+        { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
+      ],
+      "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 4000
+    },
+    {
+      "id": "ridge-survey", "name": "Ridge survey", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["militia", "uee", "coalition"],
+      "objectives": [
+        { "id": "scan-east", "kind": "reach", "label": "Scan the east ridge", "required": true, "place": "sector:Sector_East", "radius": 35 },
+        { "id": "scan-base", "kind": "reach", "label": "Scan the base", "required": true, "place": "sector:Sector_MainBase", "radius": 35 },
+        { "id": "scan-west", "kind": "reach", "label": "Scan the west ridge", "required": true, "place": "sector:Sector_West", "radius": 35 }
+      ],
+      "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 4000
+    },
+    {
+      "id": "shelter-defence", "name": "Shelter defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
+      "native": "hive-industrial", "employers": ["holdouts", "coalition"], "targets": ["raiders", "militia", "uee"],
+      "objectives": [
+        { "id": "shelters", "kind": "protect", "label": "Hold the shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
+      ],
+      "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
+    },
+    {
+      "id": "crossing-stores", "name": "Crossing stores", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_Respite_Main_Collection", "label": "Collect Materials", "required": true },
+        { "id": "Obj_Respite_Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 4, "basePay": 4000
+    },
+    {
+      "id": "grid-sweep", "name": "Grid sweep", "mission": "MC_Sweep", "region": "Megacity", "map": "Grid", "type": "strike",
+      "native": "hive-haven", "employers": ["coalition"], "targets": ["uee", "militia"],
+      "objectives": [
+        { "id": "Obj_Sweep_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000
+    },
+    {
+      "id": "zwinger-seizure", "name": "Zwinger seizure", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["uee", "coalition"],
+      "objectives": [
+        { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
+        { "id": "Obj_FieldTest_ExtraMain_4_Collection", "label": "Collect Materials", "required": true }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
     }
   ]
 }

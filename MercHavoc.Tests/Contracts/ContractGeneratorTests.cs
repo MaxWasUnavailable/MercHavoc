@@ -521,6 +521,19 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_PostsEveryHumanTargetBesidesDuelsAtEachDifficultyUpTo5()
+    {
+        var (contracts, _, _, generator) = Shipped();
+        var human = contracts.Factions.Where(f => f.FieldsVariants).Select(f => f.Id).ToList();
+
+        var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Type != "duel").ToList();
+
+        foreach (var difficulty in Enumerable.Range(1, 5))
+            board.Where(c => c.Difficulty == difficulty).Select(c => c.TargetId).Should().Contain(human, $"human targets are posted at difficulty {difficulty}");
+        board.Where(c => c.Difficulty == 1 && human.Contains(c.TargetId)).Select(c => c.TemplateId).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
+    }
+
+    [Test]
     public void ShippedContent_FieldsMoreUnitsAtLowDifficultyWithTheBudgetVariants()
     {
         var (contracts, _, recipes, _) = Shipped();

@@ -91,23 +91,23 @@ A contract posted against a faction with standing -20 or lower gets extra reinfo
 At 40 or higher a faction's market stock opens to the outfit. Reputation answers one query, `Reputation.HasMarketAccess(factionId)`. The market's gating is [09](09-market.md)'s: stock that belongs to a faction is listed when the query holds, at the one place in Core that decides what is listed. Nothing in this plan builds stock.
 
 ## Simulated
-*(The draw above on the shipped templates including those of difficulty 6 to 8 and, where said, four assumed templates of difficulty 1 to 5 against human targets; a flat 85 % success at every difficulty; contracts picked at random unless said; half a bonus objective's pay per completed contract, upkeep and repairs left out; 1200 outfits each. Not playtest data.)*
+*(The draw above on the shipped templates; a flat 85 % success at every difficulty; contracts picked at random unless said; half a bonus objective's pay per completed contract, upkeep and repairs left out; 1200 outfits for the table, the ceilings, the new outfit's pay and the share at -20, 300 or 600 for the rest, 5000 boards for a share of a board. Not playtest data.)*
 
 | Contracts settled | 0 | 5 | 10 | 20 | 40 | 80 |
 |---|---|---|---|---|---|---|
-| Notoriety | 0 | 12 | 22 | 41 | 77 | 99 |
-| Mean difficulty offered | 1.6 | 2.5 | 3.1 | 4.0 | 5.7 | 6.5 |
-| Offers at difficulty 6+ | 0 % | 0 % | 0 % | 16 % | 66 % | 80 % |
-| Easiest offer on the board | 1.0 | 1.3 | 1.4 | 1.7 | 2.6 | 3.0 |
+| Notoriety | 0 | 12 | 22 | 40 | 75 | 99 |
+| Mean difficulty offered | 1.5 | 2.5 | 3.0 | 4.0 | 5.5 | 6.4 |
+| Offers at difficulty 6+ | 0 % | 0 % | 0 % | 14 % | 62 % | 80 % |
+| Easiest offer on the board | 1.0 | 1.2 | 1.2 | 1.7 | 2.6 | 3.0 |
 
-- **Ceilings** 3 / 4 / 5 / 6 / 7 / 8 after 2 / 5 / 12 / 22 / 32 / 43 contracts (median).
-- **New outfit.** A first board is 1.6 on average (4.4 without the ramp). Ten contracts earn 73,000 Scrip (113,000 without), 107,000 when the best paid is always taken (with the assumed templates). Duels are 28 % of a first board, 20 % with the assumed templates, since only four shipped templates reach difficulty 1.
-- **Established.** Every board keeps one easy contract; from notoriety 90, succeeding 40 % of the time brings the ceiling from 8 to 7.4 after 5 contracts, 6.4 after 20 and 4.9 after 40.
-- **Specialist.** Taking one employer's contracts first, with the assumed templates: the Militia 16 / 31 / 48 after 10 / 20 / 40 contracts, the Coalition 11 / 21 / 39, the Haulers 11 / 20 / 39. Favoured comes after about 25 contracts for the Militia and 40 for the others. The Militia specialist is at -19 with the Coalition and -17 with the raiders after 40 contracts, -45 and -39 after 80; someone who goes after the raiders is at -20 after 7 contracts and -40 after 15. An outfit that picks at random is at -20 or lower with someone in 49 % of the runs after 40, in 11 % without the assumed templates: the shipped boards hold under 20 % human targets up to ceiling 5, so the effects stay rare until more human contracts ship.
-- **Failing.** At 70 % the ceiling is 4.2 after 20 contracts and 5.3 after 40. At 50 % notoriety settles around 10 (ceiling 3) and stays there, and employers with a high loss turn Cold (the UEE -16, the HIVE broker -13 after 80). At 40 % for one employer the ceiling stays at 2 or 3. An employer at -30 worked for at 85 % is Neutral or better after about 20 contracts.
-- **An employer's offers** at ceiling 5 (Militia, mean difficulty and pay): Hunted 3.0, 4,300; Hostile 3.3, 6,800; Cold 3.9, 10,200; Neutral 4.3, 10,800; Trusted 4.7, 11,500; Favoured 4.9, 11,800.
+- **Ceilings** 3 / 4 / 5 / 6 / 7 / 8 after 2 / 5 / 12 / 22 / 34 / 45 contracts (median).
+- **New outfit.** A first board is 1.5 on average (4.1 without the ramp). Ten contracts earn 72,000 Scrip (109,000 without), 107,000 when the best paid is always taken. Duels are 21 % of a first board: nine templates reach difficulty 1, one of them a duel, and another eleven reach 2, one of them a duel.
+- **Established.** Every board keeps one easy contract; from notoriety 90, succeeding 40 % of the time brings the ceiling from 8 to 7.4 after 5 contracts, 6.4 after 20 and 4.7 after 40.
+- **Specialist.** Taking one employer's contracts first: the Militia 16 / 30 / 48 after 10 / 20 / 40 contracts, the Coalition 13 / 25 / 44, the Haulers 9 / 18 / 35. Favoured comes after about 26 contracts for the Militia, 31 for the Coalition and 45 for the Haulers. The Militia specialist is at -23 with the Coalition and -20 with the raiders after 40 contracts, -46 and -41 after 80, the Coalition specialist at -22 with the Militia and -30 with the UEE after 40; someone who goes after the raiders is at -20 after 8 contracts and -40 after 16. An outfit that picks at random is at -20 or lower with someone in 41 % of the runs after 40.
+- **Failing.** At 70 % the ceiling is 4.2 after 20 contracts and 5.1 after 40. At 50 % notoriety settles around 9 (ceiling 3) and stays there, the employers that are also targets turn Hostile (the Coalition -24, the UEE -22 after 80) and the HIVE broker Cold (-10). At 40 % for one employer the ceiling stays at 2 or 3. An employer at -30 worked for at 85 % is Neutral or better after about 16 contracts (the Militia), 19 (the Coalition) or 39 (the UEE).
+- **An employer's offers** at ceiling 5 (Militia, mean difficulty and pay): Hunted 3.0, 4,300; Hostile 3.3, 6,900; Cold 3.9, 10,300; Neutral 4.3, 11,000; Trusted 4.7, 11,700; Favoured 4.8, 12,100.
 
-Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 / 68 / 45 % one below, at, one above and two above a strength of 2.5 + 0.1 per contract, ceiling 8 comes after 49 contracts instead of 44 (with the assumed templates).
+Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 / 68 / 45 % one below, at, one above and two above a strength of 2.5 + 0.1 per contract, ceiling 8 comes after 46 contracts instead of 45.
 
 ## UI
 [11](11-ui.md) names the widgets. Words and bars only, no explaining text.

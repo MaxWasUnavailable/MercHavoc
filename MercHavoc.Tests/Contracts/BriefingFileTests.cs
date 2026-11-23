@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Forces;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -160,7 +161,7 @@ public class BriefingFileTests
         file.Content!.Parts.SelectMany(p => p.Lines).SelectMany(l => l.When.Values.TryGetValue("type", out var types) ? types : []).Distinct()
             .Should().BeEquivalentTo(contracts.Content!.Templates.Select(t => t.Type).Distinct(), "every mission type has its own lines");
 
-        var generator = new ContractGenerator(contracts.Content!, contracts.Content!.Templates);
+        var generator = new ContractGenerator(contracts.Content!, contracts.Content!.Templates, recipes: ForceRecipeFixtures.Shipped(contracts.Content!).Content!);
         foreach (var contract in Enumerable.Range(0, 3000).SelectMany(seed => generator.Generate(seed, 5)))
         {
             var briefing = file.Content!.Write(contract, contracts.Content);
@@ -183,7 +184,7 @@ public class BriefingFileTests
 
         // One generated contract per template, posted by each of its employers against each target that employer is
         // hostile to, at both ends of its difficulty range.
-        var generator = new ContractGenerator(contracts, contracts.Templates);
+        var generator = new ContractGenerator(contracts, contracts.Templates, recipes: ForceRecipeFixtures.Shipped(contracts).Content!);
         var samples = Enumerable.Range(0, 200).SelectMany(seed => generator.Generate(seed, 5)).GroupBy(c => c.TemplateId).Select(g => g.First()).ToList();
         samples.Select(c => c.TemplateId).Should().BeEquivalentTo(contracts.Templates.Select(t => t.Id));
         var plural = (from sample in samples
