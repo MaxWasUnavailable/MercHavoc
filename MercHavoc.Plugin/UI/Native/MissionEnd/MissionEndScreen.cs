@@ -86,7 +86,8 @@ internal static class MissionEndScreen
             var record = OutfitContracts.Preview(run.Report);
             var fates = Fates(run, record);
             Build(panel, run, record, fates);
-            _status = $"shown for '{record.Name}': {record.Ending}, pay {record.Pay} (bonus {record.Bonus}), standing {record.StandingChange:+0;-0;0}; " +
+            _status = $"shown for '{record.Name}': {record.Ending}, pay {record.Pay} (bonus {record.Bonus}), standing {record.StandingChange:+0;-0;0}, " +
+                      $"notoriety {record.NotorietyChange:+0;-0;0}{(record.Opposition is { } opposition ? $", {opposition.Name} {opposition.Change:+0;-0;0}" : "")}; " +
                       $"units [{string.Join("; ", fates.Select(f => $"#{f.UnitId} {f.Fate}"))}]";
             _logger.Info($"Mission end debrief {_status}");
         }

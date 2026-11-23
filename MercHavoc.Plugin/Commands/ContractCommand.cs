@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc contract</c> actions: list the board, accept a contract (opening its squad selection, see
-///     <see cref="DeployCommand" />), report standing and settled contracts, and testing aids for a running contract's
+///     <see cref="DeployCommand" />), report reputation and settled contracts, and testing aids for a running contract's
 ///     mission and for authoring templates.
 /// </summary>
 internal static class ContractCommand
@@ -206,7 +206,7 @@ internal static class ContractCommand
         var lines = new List<string>();
         if (book.Accepted is { } accepted)
             lines.Add($"Accepted: {accepted.Name} for {accepted.EmployerName}{(ContractRun.Active ? " (mission running)" : "")}");
-        lines.AddRange(board.Select((c, i) => $"{i}: {Describe(c)} | standing {book.StandingWith(c.EmployerId):+0;-0;0}"));
+        lines.AddRange(board.Select((c, i) => $"{i}: {Describe(c)} | standing {book.Reputation.StandingWith(c.EmployerId):+0;-0;0}"));
         return lines.Count == 0 ? "No contracts on the board" : string.Join("\n", lines);
     }
 
@@ -218,11 +218,14 @@ internal static class ContractCommand
         var failures = string.Join(", ", c.FailureConditions());
         return $"{c.Name} | {c.Type ?? "no type"} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map} ({c.Mission}) | difficulty {c.Difficulty} | " +
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
-               $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | " +
+               $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | {DescribeStakes(c.Stakes)} | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +
                $"force {DescribeForce(c.Force)} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | " +
                $"briefing: {c.Briefing ?? "none"}";
     }
+
+    private static string DescribeStakes(ContractStakes s) =>
+        $"stakes: standing +{s.StandingGain}/-{s.StandingLoss}, notoriety +{s.NotorietyGain}/-{s.NotorietyLoss}, target -{s.OppositionLoss}/-{s.FailedOppositionLoss}";
 
     private static string DescribeForce(ContractForce? force)
     {
@@ -244,11 +247,15 @@ internal static class ContractCommand
         {
             $"{ActiveOutfit.Name} | {company.Date} | {company.Funds} Scrip",
             $"Accepted: {(book.Accepted == null ? "none" : Describe(book.Accepted))}",
-            "Standing: " + (book.Standing.Count == 0 ? "none" : string.Join(", ", book.Standing.Select(s => $"{s.Key} {s.Value:+0;-0;0}"))),
+            $"Notoriety: {book.Reputation.Notoriety}, ceiling {book.Reputation.Ceiling}",
+            "Standing: " + (book.Reputation.Standings.Count == 0
+                ? "none"
+                : string.Join(", ", book.Reputation.Standings.Select(s => $"{s.Key} {s.Value:+0;-0;0}"))),
             $"Settled ({book.History.Count}, newest first):"
         };
         lines.AddRange(book.History.Reverse().Take(RecentContracts).Select(r =>
-            $"  day {r.Date.Day} | {r.Name} for {r.EmployerId} | {r.Ending} | {r.Pay} Scrip | standing {r.StandingChange:+0;-0;0}"));
+            $"  day {r.Date.Day} | {r.Name} for {r.EmployerId} | {r.Ending} | {r.Pay} Scrip | standing {r.StandingChange:+0;-0;0} | " +
+            $"notoriety {r.NotorietyChange:+0;-0;0}{(r.Opposition is { } o ? $" | {o.FactionId} {o.Change:+0;-0;0}" : "")}"));
         return string.Join("\n", lines);
     }
 }

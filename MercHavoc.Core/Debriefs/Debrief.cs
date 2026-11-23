@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Squads;
 
 namespace MercHavoc.Core.Debriefs;
@@ -64,6 +65,8 @@ public sealed record UnitFate(int UnitId, string Name, UnitFateKind Fate, IReadO
 /// <param name="Claimed">The indexes in the pool the outfit claimed.</param>
 /// <param name="Closed">True once the picks are claimed.</param>
 /// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives.</param>
+/// <param name="NotorietyChange">The change in notoriety.</param>
+/// <param name="Opposition">The change in standing with the target faction, or null for none.</param>
 public sealed record Debrief(
     string ContractId,
     string ContractName,
@@ -79,4 +82,6 @@ public sealed record Debrief(
     int Picks,
     IReadOnlyList<int> Claimed,
     bool Closed,
-    int Bonus = 0);
+    int Bonus = 0,
+    int NotorietyChange = 0,
+    OppositionChange? Opposition = null);

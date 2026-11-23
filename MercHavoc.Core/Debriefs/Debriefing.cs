@@ -56,7 +56,8 @@ public static class Debriefing
         foreach (var reward in rewards)
             Grant(company, reward);
         var debrief = new Debrief(record.ContractId, record.Name, record.EmployerName, record.Ending, record.Date, record.Pay, record.StandingChange,
-            fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], false, record.Bonus);
+            fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], false, record.Bonus,
+            record.NotorietyChange, record.Opposition);
         company.Debrief = debrief;
         return debrief;
     }

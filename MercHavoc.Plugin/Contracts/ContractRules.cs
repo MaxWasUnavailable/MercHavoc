@@ -6,13 +6,15 @@ using MercHavoc.Common.Logging;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Scenarios;
 
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The contract content shipped as data next to the plugin, read once at startup: the factions in
-///     <see cref="FactionsFolderName" />, the templates in <see cref="FileName" />, the briefings in
+///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the templates in
+///     <see cref="FileName" />, the briefings in
 ///     <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" /> and the force
 ///     recipes in <see cref="RecipesFileName" />.
 /// </summary>
@@ -20,6 +22,9 @@ internal static class ContractRules
 {
     /// <summary>The contract content file's name.</summary>
     public const string FileName = "contracts.json";
+
+    /// <summary>The reputation content file's name.</summary>
+    public const string ReputationFileName = "reputation.json";
 
     /// <summary>The briefing content file's name.</summary>
     public const string BriefingsFileName = "briefings.json";
@@ -33,7 +38,10 @@ internal static class ContractRules
     /// <summary>The faction folder's name; every <c>*.json</c> file in it is a faction.</summary>
     public const string FactionsFolderName = "factions";
 
-    /// <summary>The contract content, or null if the file couldn't be loaded.</summary>
+    /// <summary>The reputation content, or null if it or the factions couldn't be loaded; contracts are then unavailable.</summary>
+    public static ReputationRules? Reputation { get; private set; }
+
+    /// <summary>The contract content, or null if it or the reputation content couldn't be loaded.</summary>
     public static ContractContent? Content { get; private set; }
 
     /// <summary>The briefing content, or null if it or the contract content couldn't be loaded.</summary>
@@ -47,7 +55,15 @@ internal static class ContractRules
 
     internal static void Initialize(ILogger logger, string folder)
     {
-        if (LoadFactions(logger, Path.Combine(folder, FactionsFolderName)) is not { } factions || Read(logger, Path.Combine(folder, FileName)) is not { } json)
+        if (LoadFactions(logger, Path.Combine(folder, FactionsFolderName)) is not { } factions ||
+            LoadReputation(logger, Path.Combine(folder, ReputationFileName), factions) is not { } reputation)
+        {
+            logger.Error("No contracts are offered");
+            return;
+        }
+
+        Reputation = reputation;
+        if (Read(logger, Path.Combine(folder, FileName)) is not { } json)
         {
             logger.Error("No contracts are offered");
             return;
@@ -79,6 +95,20 @@ internal static class ContractRules
         foreach (var error in file.Errors)
             logger.Error($"{FactionsFolderName}: {error}");
         return file.Factions;
+    }
+
+    private static ReputationRules? LoadReputation(ILogger logger, string path, IReadOnlyList<Faction> factions)
+    {
+        if (Read(logger, path) is not { } json)
+            return null;
+
+        var file = ReputationFile.Parse(json, factions);
+        foreach (var error in file.Errors)
+            logger.Error($"{ReputationFileName}: {error}");
+        if (file.Rules is { } rules)
+            logger.Info($"Loaded reputation content: {rules.Notoriety.Ceilings.Count} ceiling(s), {rules.Standing.Bands.Count} standing band(s), " +
+                        $"{factions.Count(f => f.Opposition != null)} faction(s) keeping standing as opposition");
+        return file.Rules;
     }
 
     private static void LoadRecipes(ILogger logger, string path, ContractContent content)

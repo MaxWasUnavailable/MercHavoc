@@ -5,8 +5,10 @@ using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Reputations;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Contracts;
@@ -18,7 +20,7 @@ public class ContractBookTests
 
     private static ContractBook BookWithAccepted(Contract contract)
     {
-        var book = new ContractBook(7, [contract], null, new Dictionary<string, int>(), []);
+        var book = new ContractBook(7, [contract], null, Reputation.New(ReputationFixtures.Rules), []);
         book.Accept(contract.Id);
         return book;
     }
@@ -26,20 +28,20 @@ public class ContractBookTests
     [Test]
     public void PostBoard_FillsAnEmptyBoardOnce()
     {
-        var book = ContractBook.New(7);
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
 
         book.PostBoard(Generator, Content.BoardSize).Should().BeTrue();
         var board = book.Board.ToList();
         book.PostBoard(Generator, Content.BoardSize).Should().BeFalse();
 
-        board.Should().HaveCount(4);
+        board.Should().HaveCount(4).And.OnlyContain(c => c.Stakes == book.Reputation.StakesOf(c));
         book.Board.Should().Equal(board);
     }
 
     [Test]
     public void Accept_TakesTheContractOffTheBoard()
     {
-        var book = ContractBook.New(7);
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
         book.PostBoard(Generator, Content.BoardSize);
         var chosen = book.Board[1];
 
@@ -53,7 +55,7 @@ public class ContractBookTests
     [Test]
     public void AttachForce_ReplacesTheForceOfABoardContract()
     {
-        var book = ContractBook.New(7);
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
         book.PostBoard(Generator, Content.BoardSize);
         var chosen = book.Board[1];
         var force = ForceFixtures.Force();
@@ -69,13 +71,13 @@ public class ContractBookTests
     [Test]
     public void Replace_PutsAContractInPlaceOfABoardContract()
     {
-        var book = ContractBook.New(7);
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
         book.PostBoard(Generator, Content.BoardSize);
         var replacement = Generator.Generate(8, 1)[0] with { Id = "new" };
 
         book.Replace(book.Board[1].Id, replacement);
 
-        book.Board[1].Should().Be(replacement);
+        book.Board[1].Should().Be(replacement with { Stakes = book.Reputation.StakesOf(replacement) });
         book.Invoking(b => b.Replace(b.Board[0].Id, replacement)).Should().Throw<InvalidOperationException>();
     }
 
@@ -90,7 +92,7 @@ public class ContractBookTests
 
         record.Should().BeEquivalentTo(new { ContractId = "c-1", Ending = ContractEnding.Completed, Pay = 7500, Bonus = 500, StandingChange = 3, Days = 3 });
         book.History.Should().ContainSingle().Which.Should().Be(record);
-        book.StandingWith("militia").Should().Be(3);
+        book.Reputation.StandingWith("militia").Should().Be(3);
         book.Accepted.Should().BeNull();
         book.Board.Should().BeEmpty();
         company.Ledger.Entries.Last().Should().BeEquivalentTo(new
@@ -112,7 +114,7 @@ public class ContractBookTests
         book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
 
         record.Should().BeEquivalentTo(new { Pay = 0, Bonus = 0, StandingChange = -2 });
-        book.StandingWith("militia").Should().Be(-2);
+        book.Reputation.StandingWith("militia").Should().Be(-2);
         company.Funds.Should().Be(10000);
         company.Ledger.Entries.Last().Should().BeEquivalentTo(new
         {
@@ -133,7 +135,7 @@ public class ContractBookTests
 
         book.Accepted.Should().NotBeNull();
         book.History.Should().BeEmpty();
-        book.StandingWith("militia").Should().Be(0);
+        book.Reputation.StandingWith("militia").Should().Be(0);
         book.Settle(report, CalendarDate.First).Should().Be(preview);
     }
 
@@ -177,7 +179,7 @@ public class ContractBookTests
         book.ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().NotBeNull();
 
         company.Should().BeEquivalentTo(new { Funds = 17000, Date = new CalendarDate(4) });
-        ContractBook.New(1).ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().BeNull();
+        ContractBook.New(1, ReputationFixtures.Rules).ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().BeNull();
     }
 
     [Test]
@@ -189,14 +191,45 @@ public class ContractBookTests
         book.PostBoard(Generator, Content.BoardSize);
 
         book.Seed.Should().NotBe(7);
-        book.Board.Should().BeEquivalentTo(Generator.Generate(book.Seed, Content.BoardSize));
+        book.Board.Should().BeEquivalentTo(Generator.Generate(book.Seed, Content.BoardSize), o => o.Excluding(c => c.Stakes));
+    }
+
+    [Test]
+    public void ClearBoard_MovesToTheNextBoardUnlessAContractIsAccepted()
+    {
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
+        book.PostBoard(Generator, Content.BoardSize);
+
+        book.ClearBoard();
+
+        book.Board.Should().BeEmpty();
+        book.Seed.Should().NotBe(7);
+        BookWithAccepted(ContractFixtures.Contract()).Invoking(b => b.ClearBoard()).Should().Throw<InvalidOperationException>();
+    }
+
+    [TestCase(ContractEnding.Completed, 3, 4)]
+    [TestCase(ContractEnding.Withdrawn, -2, -3)]
+    public void Settle_ChangesTheReputationOnce_AlsoAfterARestart(ContractEnding ending, int standing, int notoriety)
+    {
+        var book = Restarted(new ContractBook(7, [], ContractFixtures.Contract(), ReputationFixtures.Reputation(10), []));
+
+        book.Settle(new MissionReport(ending, 0), CalendarDate.First);
+        book = Restarted(book);
+        book.ApplyLastTo(ContractFixtures.Company(), ContractFixtures.NoUpkeep).Should().NotBeNull();
+
+        book.Reputation.Should().BeEquivalentTo(new { Notoriety = 10 + notoriety, Standings = new Dictionary<string, int> { ["militia"] = standing } });
+        book.History.Should().ContainSingle().Which.Should().BeEquivalentTo(new { StandingChange = standing, NotorietyChange = notoriety });
+        book.Invoking(b => b.Settle(new MissionReport(ending, 0), CalendarDate.First)).Should().Throw<InvalidOperationException>();
+
+        static ContractBook Restarted(ContractBook saved) =>
+            ContractsDocument.Read(JsonConvert.SerializeObject(ContractsDocument.From(saved)), ReputationFixtures.Rules).Book!;
     }
 
     [Test]
     public void Brief_WritesMissingBriefingsOnly()
     {
         var book = new ContractBook(7, [ContractFixtures.Contract() with { Id = "c-2" }, ContractFixtures.Contract() with { Id = "c-3", Briefing = "Kept." }],
-            null, new Dictionary<string, int>(), []);
+            null, Reputation.New(ReputationFixtures.Rules), []);
         book.Accept("c-2");
         book.CancelAcceptance();
         book.Accept("c-3");
@@ -206,7 +239,7 @@ public class ContractBookTests
         book.Board.Single().Briefing.Should().Be("Briefing of c-2.");
         book.Accepted!.Briefing.Should().Be("Kept.");
         book.Brief(_ => "Again.").Should().BeFalse();
-        ContractBook.New(1).Brief(_ => null).Should().BeFalse();
+        ContractBook.New(1, ReputationFixtures.Rules).Brief(_ => null).Should().BeFalse();
     }
 
     [Test]

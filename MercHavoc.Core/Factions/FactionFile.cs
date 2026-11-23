@@ -10,6 +10,7 @@ namespace MercHavoc.Core.Factions;
 /// <summary>
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
 ///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
+///     <c>opposition</c> terms if it keeps standing as the opposing force, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
 ///     takes from its price when left out), named <c>squads</c> with tags, <c>drawsModdedUnits</c>, and <c>vehicleDamage</c>, the
@@ -102,6 +103,14 @@ public sealed class FactionFile
                 problems.Add("employment: payMultiplier must be positive and standing changes can't be negative");
         }
 
+        FactionOpposition? opposition = null;
+        if (file.Opposition is { } against)
+        {
+            opposition = new FactionOpposition(against.StandingLoss, against.FailedStandingLoss, against.RecoveryDays);
+            if (against.StandingLoss < 0 || against.FailedStandingLoss < 0 || against.RecoveryDays is < 1)
+                problems.Add("opposition: standing losses can't be negative and recoveryDays must be at least 1");
+        }
+
         var relations = new Dictionary<string, FactionRelation>();
         foreach (var pair in file.Relations ?? new Dictionary<string, string>())
             if (pair.Key == file.Id)
@@ -129,7 +138,8 @@ public sealed class FactionFile
         {
             DrawsModdedUnits = file.DrawsModdedUnits,
             VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage,
-            Plural = file.Plural
+            Plural = file.Plural,
+            Opposition = opposition
         };
     }
 
@@ -187,6 +197,7 @@ public sealed class FactionFile
         public bool DrawsModdedUnits { get; set; }
         public double? VehicleDamage { get; set; }
         public EmploymentDto? Employment { get; set; }
+        public OppositionDto? Opposition { get; set; }
         public Dictionary<string, string>? Relations { get; set; }
         public List<UnitDto>? Units { get; set; }
         public List<SquadDto>? Squads { get; set; }
@@ -197,6 +208,13 @@ public sealed class FactionFile
         public double PayMultiplier { get; set; } = 1;
         public int StandingGain { get; set; }
         public int StandingLoss { get; set; }
+    }
+
+    private sealed class OppositionDto
+    {
+        public int StandingLoss { get; set; }
+        public int FailedStandingLoss { get; set; }
+        public int? RecoveryDays { get; set; }
     }
 
     private sealed class UnitDto

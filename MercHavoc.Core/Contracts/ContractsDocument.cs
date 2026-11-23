@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
@@ -37,7 +38,7 @@ public sealed class ContractsDocument
     public const string FileName = "Contracts.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -51,8 +52,14 @@ public sealed class ContractsDocument
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; set; }
 
-    /// <summary>Standing per employer id.</summary>
+    /// <summary>The outfit's notoriety.</summary>
+    public int Notoriety { get; set; }
+
+    /// <summary>Standing per faction id.</summary>
     public Dictionary<string, int> Standing { get; set; } = new();
+
+    /// <summary>The day up to which standing has recovered.</summary>
+    public int RecoveredDay { get; set; }
 
     /// <summary>Settled contracts, oldest first.</summary>
     public List<ContractRecordDocument> History { get; set; } = [];
@@ -63,16 +70,22 @@ public sealed class ContractsDocument
         Seed = book.Seed,
         Board = book.Board.ToList(),
         Accepted = book.Accepted,
-        Standing = book.Standing.ToDictionary(pair => pair.Key, pair => pair.Value),
+        Notoriety = book.Reputation.Notoriety,
+        Standing = book.Reputation.Standings.ToDictionary(pair => pair.Key, pair => pair.Value),
+        RecoveredDay = book.Reputation.Recovered.Day,
         History = book.History.Select(r => new ContractRecordDocument
         {
             ContractId = r.ContractId, Name = r.Name, EmployerId = r.EmployerId, EmployerName = r.EmployerName, Ending = r.Ending,
-            Pay = r.Pay, Bonus = r.Bonus, StandingChange = r.StandingChange, Days = r.Days, Day = r.Date.Day
+            Pay = r.Pay, Bonus = r.Bonus, StandingChange = r.StandingChange, NotorietyChange = r.NotorietyChange, Opposition = r.Opposition,
+            Days = r.Days, Day = r.Date.Day
         }).ToList()
     };
 
-    /// <summary>Reads contracts from the JSON of a contracts document; null JSON means missing.</summary>
-    public static ContractsRead Read(string? json)
+    /// <summary>
+    ///     Reads contracts from the JSON of a contracts document, with a reputation by <paramref name="rules" />; null JSON
+    ///     means missing.
+    /// </summary>
+    public static ContractsRead Read(string? json, ReputationRules rules)
     {
         if (json == null)
             return new ContractsRead(null, ContractsReadFailure.Missing, $"There is no {FileName}");
@@ -88,9 +101,10 @@ public sealed class ContractsDocument
                     $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
 
             var stored = document.ToObject<ContractsDocument>()!;
-            var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, stored.Standing,
+            var reputation = new Reputation(rules, stored.Notoriety, stored.Standing, new CalendarDate(stored.RecoveredDay));
+            var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, reputation,
                 stored.History.Select(r => new ContractRecord(r.ContractId, r.Name, r.EmployerId, r.EmployerName, r.Ending, r.Pay,
-                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus)));
+                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition)));
             return new ContractsRead(book, ContractsReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)
@@ -127,6 +141,12 @@ public sealed class ContractRecordDocument
 
     /// <summary>The change in standing with the employer.</summary>
     public int StandingChange { get; set; }
+
+    /// <summary>The change in notoriety.</summary>
+    public int NotorietyChange { get; set; }
+
+    /// <summary>The change in standing with the target faction, or null for none.</summary>
+    public OppositionChange? Opposition { get; set; }
 
     /// <summary>Days the contract takes on the outfit's calendar.</summary>
     public int Days { get; set; }

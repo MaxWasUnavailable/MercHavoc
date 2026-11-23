@@ -3,6 +3,7 @@
   "schemaVersion": 1,
   "id": "coalition", "name": "Free Systems Coalition", "kind": "insurgent", "drawsModdedUnits": true, "vehicleDamage": 0.14,
   "employment": { "payMultiplier": 1.2, "standingGain": 3, "standingLoss": 3 },
+  "opposition": { "standingLoss": 5 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "militia": "hostile", "uee": "hostile", "raiders": "hostile" },
   "units": [
     { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"] },

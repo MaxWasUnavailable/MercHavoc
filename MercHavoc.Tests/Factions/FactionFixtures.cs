@@ -47,7 +47,7 @@ internal static class FactionFixtures
     public const string Militia = """
         {
           "schemaVersion": 1, "id": "militia", "name": "Planetary Militia", "kind": "military",
-          "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 },
+          "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 }, "opposition": { "standingLoss": 4 },
           "relations": { "industrial": "hostile", "haven": "hostile" }
         }
         """;
@@ -63,6 +63,7 @@ internal static class FactionFixtures
     public const string Raiders = """
         {
           "schemaVersion": 1, "id": "raiders", "name": "Scrap raiders", "kind": "raiders", "plural": true, "drawsModdedUnits": true, "vehicleDamage": 0.4,
+          "opposition": { "standingLoss": 5, "failedStandingLoss": 1, "recoveryDays": 10 },
           "relations": { "militia": "hostile" },
           "units": [
             { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["line", "technical"] },

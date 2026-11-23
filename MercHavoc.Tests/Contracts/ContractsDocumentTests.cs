@@ -1,8 +1,8 @@
-using System.Collections.Generic;
-using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
+using MercHavoc.Tests.Reputations;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Contracts;
@@ -10,7 +10,7 @@ namespace MercHavoc.Tests.Contracts;
 public class ContractsDocumentTests
 {
     [Test]
-    public void RoundTrip_KeepsBoardAcceptedStandingAndHistory()
+    public void RoundTrip_KeepsBoardAcceptedReputationAndHistory()
     {
         var accepted = ContractFixtures.Contract(600) with
         {
@@ -28,14 +28,15 @@ public class ContractsDocumentTests
             Objectives = [new ContractObjective("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad"))]
         };
         var book = new ContractBook(-5, [board], accepted,
-            new Dictionary<string, int> { ["militia"] = 4 },
+            ReputationFixtures.Reputation(21, 12, ("militia", 4), ("raiders", -9)),
             [
                 new ContractRecord("c-0", "Town sweep", "militia", "Planetary Militia", ContractEnding.UnitLost, 0, -2, 2, new CalendarDate(3)),
-                new ContractRecord("c-1", "Gateway raid", "militia", "Planetary Militia", ContractEnding.Completed, 7500, 3, 3, new CalendarDate(6), 500)
+                new ContractRecord("c-1", "Gateway raid", "militia", "Planetary Militia", ContractEnding.Completed, 7500, 3, 3, new CalendarDate(6), 500, 4,
+                    new OppositionChange("raiders", "Scrap raiders", -5))
             ]);
 
         var json = JsonConvert.SerializeObject(ContractsDocument.From(book));
-        var read = ContractsDocument.Read(json);
+        var read = ContractsDocument.Read(json, ReputationFixtures.Rules);
 
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book.Should().BeEquivalentTo(book);
@@ -43,16 +44,15 @@ public class ContractsDocumentTests
     }
 
     [TestCase(1)]
-    [TestCase(5)]
+    [TestCase(6)]
     [TestCase(99)]
     public void Read_RefusesAnotherSchemaVersion(int version)
     {
-        var json = JsonConvert.SerializeObject(ContractsDocument.From(new ContractBook(1, [ContractFixtures.Contract()], null,
-            new Dictionary<string, int>(), [])));
+        var json = JsonConvert.SerializeObject(ContractsDocument.From(ContractBook.New(1, ReputationFixtures.Rules)));
         var other = Newtonsoft.Json.Linq.JObject.Parse(json);
         other["SchemaVersion"] = version;
 
-        var read = ContractsDocument.Read(other.ToString());
+        var read = ContractsDocument.Read(other.ToString(), ReputationFixtures.Rules);
 
         read.Failure.Should().Be(ContractsReadFailure.UnsupportedVersion);
         read.Detail.Should().Contain($"schema version {version}").And.Contain($"version {ContractsDocument.CurrentSchemaVersion}");
@@ -61,7 +61,7 @@ public class ContractsDocumentTests
     [Test]
     public void Read_ReportsMissingAndMalformedDocuments()
     {
-        ContractsDocument.Read(null).Failure.Should().Be(ContractsReadFailure.Missing);
-        ContractsDocument.Read("[]").Failure.Should().Be(ContractsReadFailure.Malformed);
+        ContractsDocument.Read(null, ReputationFixtures.Rules).Failure.Should().Be(ContractsReadFailure.Missing);
+        ContractsDocument.Read("[]", ReputationFixtures.Rules).Failure.Should().Be(ContractsReadFailure.Malformed);
     }
 }

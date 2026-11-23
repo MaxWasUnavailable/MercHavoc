@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The Hub tab's ledger: the balance, today's date, the next upkeep charge and the latest ledger entries, and beside
-///     them the standing per employer and the latest settled contracts.
+///     them the standing per faction and the latest settled contracts.
 /// </summary>
 internal sealed class LedgerPage : IHubPage
 {
@@ -72,12 +73,12 @@ internal sealed class LedgerPage : IHubPage
         }
 
         NativeWidgets.Header(column, "Standing");
-        var standing = EmployerStanding.Of(book);
+        var standing = FactionStanding.Of(book.Reputation);
         if (standing.Count == 0)
             NativeWidgets.Label(column, "None", NativeWidgets.MutedColor);
-        foreach (var employer in standing)
-            HubRows.Line(column, employer.Name, null,
-                new HubRows.Cell(MercText.Signed(employer.Standing), StandingWidth, HubRows.AmountColor(employer.Standing), true));
+        foreach (var faction in standing)
+            HubRows.Line(column, faction.Name, null,
+                new HubRows.Cell(MercText.Signed(faction.Standing), StandingWidth, HubRows.AmountColor(faction.Standing), true));
 
         NativeWidgets.Spacer(column, 8f);
         NativeWidgets.Header(column, "Recently Settled");

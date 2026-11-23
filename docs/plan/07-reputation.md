@@ -59,8 +59,8 @@ Drawing the difficulty before the template keeps added templates from shifting t
 
 ### Opposing factions
 - **Who keeps standing as an opposing force** *(default, question 1)*: a faction whose file has an `opposition` block, shipped for the Militia, the UEE, the Coalition and the Dune raiders. The HIVE strains have none: nobody can work for them and most contracts are against them, so every outfit would end up hunted for good (at the raiders' loss, -20 after about 11 contracts and -40 after about 22). The HIVE broker, the Haulers and the Holdouts are never targets; their standing only decides their offers.
-- **How it falls** *(default, question 2)*: completing a contract against such a faction costs `opposition.standingLoss` (5) with it. Failing one costs nothing with it.
-- **How it recovers** *(default, question 3)*: an employer by working for it; a faction that hires no one (the raiders) by 1 every 10 days of the calendar while it is below 0.
+- **How it falls** *(default, question 2)*: completing a contract against such a faction costs `opposition.standingLoss` (5) with it. Failing one costs `opposition.failedStandingLoss` (0).
+- **How it recovers** *(default, question 3)*: an employer by working for it; a faction that hires no one (the raiders) by 1 every 10 days of the calendar while it is below 0 (`opposition.recoveryDays`, counted from the founding day: day 11, 21 and so on).
 
 A faction that is both employer and target has one standing: an outfit hunted by the Militia still gets its cheap work.
 
@@ -72,13 +72,14 @@ A contract posted against a faction with standing -20 or lower gets extra reinfo
   { "id": "kill-squad", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" }, { "role": ["assault", "fire-support", "line"], "tier": "ceiling" }, { "role": "scout", "optional": true } ] }
 ],
 "hostility": [
-  { "standing": -20, "pattern": ["strike", "patrol"], "share": 0.3, "maxCopies": 2, "when": { "afterSeconds": 90 },
+  { "levels": ["reinforcements", "kill-squad"], "pattern": ["strike", "patrol"], "share": 0.3, "maxCopies": 2, "when": { "afterSeconds": 90 },
     "at": "sectors", "order": "assault", "notice": "Reinforcements inbound." },
-  { "standing": -40, "pattern": "kill-squad", "share": 0.8, "maxCopies": 1, "when": { "afterSeconds": 150 },
+  { "levels": ["kill-squad"], "pattern": "kill-squad", "share": 0.8, "maxCopies": 1, "when": { "afterSeconds": 150 },
     "at": "sectors", "order": "hunt", "notice": "Kill squad inbound." }
 ]
 ```
 
+- **By hostility level**: a contract stores its target's level (`Reputation.HostilityOf`, the `hostility` of the standing's band in `reputation.json`), and an entry is fielded at the levels it lists, so the thresholds are in one file.
 - **Fielded by the target faction** from its own catalogue, at the contract's difficulty and budget, on top of the contract's force, whichever recipe or hand-written force it is. They are drawn from a sequence of their own, so the rest of the force is what it would have been, and stored with the contract. A spawn the catalogue can't fill is left out.
 - **The squads** *(as garrison reinforcements with the shipped catalogues, 500 seeds per faction and difficulty 1 to 10, every one filled)*: the human factions' reinforcements are 2 to 3 vehicles, mostly of tier 1 and 2, up to difficulty 8. Their kill squad is two tier-2 vehicles up to difficulty 3 (one of them tier 1 for the Coalition at 1; often with a scout at 2 and 3), up to two of tier 3 at 4 and two of tier 3 from 5. At share 0.6 the Militia, the UEE and the Coalition field at most one tier-3 vehicle up to 6; at 1.0 the Militia's has a boss in it at 8 in every draw.
 - **Not the boss pattern.** A kill squad is for every faction from difficulty 1; the Coalition and the raiders have no boss, and the human bosses come in at difficulty 8 (D57). A garrison's own heavy and boss drops are rolled as ever, on top.
@@ -119,11 +120,11 @@ Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 
 - **Mission HUD:** the spawns' notices, nothing more.
 
 ## Implementation
-- **Core** (`Reputation/`): `ReputationFile` parses `Content/reputation.json` (cap, ceilings, notoriety changes, bands, easy slot, market access, recovery) into `ReputationRules`; `Reputation` holds notoriety, standings and the last day of recovery, and answers `Ceiling`, `BandWith(faction)`, `HostilityOf(faction)` and `HasMarketAccess(faction)`. `ContractBook` owns it. A contract keeps its stakes as posted (standing gain and loss, notoriety gain and loss, the target's standing loss) and its hostility; a record keeps what actually changed.
-- **Saved** in `Contracts.json` (schema 7) and the debrief document.
-- **Generator**: takes the reputation beside the content; the same seed and reputation give the same board. `merc contract repost` and contracts generated for testing take any difficulty of their template.
-- **Plugin**: shows it, and calls the recovery when the outfit's contracts are used ([05](05-contracts.md), Settlement).
-- **Debug:** `merc reputation` lists notoriety, ceiling, standings and bands; `merc reputation notoriety|standing ...` sets them, and posts a new board.
+- **Core** (`Reputations/`): `ReputationFile` parses `Content/reputation.json` (the notoriety's maximum, ceilings and stakes; the standing's cap, market access and bands, each with its offers, pay factor and hostility; the easy slot) into `ReputationRules`, with the factions, whose files hold `employment` and `opposition`. `Reputation` holds notoriety, standings and the day up to which standing has recovered, and answers `Ceiling`, `BandWith(faction)`, `HostilityOf(faction)` (none for a faction without `opposition`) and `HasMarketAccess(faction)`, for any faction. `ContractBook` owns it. `StakesOf(contract, easy)` gives a contract's stakes (`ContractStakes`: standing, notoriety and the target's standing, each for completion and failure), which the book stores with a contract when it posts it, so a later change of notoriety doesn't move them; a contract above the ceiling has the stakes of one at it. `Settle` applies them and returns what actually changed, which the record keeps (`Preview` gives the same without changing it); `Recover(today)` is the calendar's part, the same however often it is called. The book's `ClearBoard` makes way for a new board. The offers, pay factors, hostility and easy slot are read and checked but not yet in play.
+- **Saved** in `Contracts.json` (schema 7) and the debrief in `Company.json` (schema 16).
+- **Generator** (planned): takes the reputation beside the content; the same seed and reputation give the same board. `merc contract repost` and contracts generated for testing take any difficulty of their template.
+- **Plugin**: `ContractRules` reads the file (without it contracts are unavailable), `OutfitContracts` calls the recovery when the outfit's contracts are used ([05](05-contracts.md), Settlement), and the mission end debrief shows the changes ([11](11-ui.md)). Planned: the rest of UI above.
+- **Debug:** `merc reputation` lists notoriety, ceiling and, per faction, whether it is an employer and an opposition, its standing, band, hostility and market access; `merc reputation notoriety <n>` and `merc reputation standing <faction> <n>` set them and post a new board. `merc contract list` shows each contract's stakes, and `merc contract report` each settled one's changes.
 
 ## Verification
 Core: file checks; the ceiling and the notoriety change per difficulty, ending and easy slot; clamping and what the record keeps; bands at their edges; the draw (never above the ceiling, the easy slot from ceiling 4, no template twice, never a short board, every employer at every ceiling it can serve, on many seeds and reputations); pay factors; target loss and recovery; hostility per threshold and recipe, none on duels, base force unchanged; every human catalogue fills both spawns at every difficulty; a schema 7 round trip. In game: a board at notoriety 0 and at 90; a Hostile and a Hunted target's contract fields its squads with their notices; the row, details, Ledger and debrief.
@@ -137,7 +138,7 @@ Each has the default used above.
 | # | Question | Default |
 |---|---|---|
 | 1 | Which factions hold grudges as an opposing force? | Militia, UEE, Coalition and raiders; the HIVE strains don't |
-| 2 | What lowers a target's standing, and by how much? | completing a contract against it, -5; failing costs nothing with it |
+| 2 | What lowers a target's standing, and by how much? | completing a contract against it, -5; failing costs nothing with it (`failedStandingLoss`) |
 | 3 | How does it recover with the raiders, who hire no one? | +1 every 10 days while below 0; employers only by working for them |
 | 4 | Is the kill squad added to the -20 reinforcements, or instead of them? And does it walk in (after 150 s, 175 units away) or drop next to the player? | added; walks in |
 | 5 | What stock does +40 open: only factions with a catalogue of their own, or every employer? | decided with the market's stock design; the query answers for any employer |

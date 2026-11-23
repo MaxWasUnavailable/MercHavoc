@@ -136,7 +136,7 @@ internal static class ContractDetails
         Row(list, "Per Bonus", $"+{MercText.Scrip(contract.BonusPerObjective)}");
         Row(list, "Salvage Share", $"{contract.SalvageSharePercent}%");
         Row(list, "Standing", MercText.Signed(standing));
-        Row(list, "At Stake", $"+{contract.StandingGain} on completion, -{contract.StandingLoss} on failure");
+        Row(list, "At Stake", $"+{contract.Stakes.StandingGain} on completion, -{contract.Stakes.StandingLoss} on failure");
         Spacer(list);
     }
 

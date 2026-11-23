@@ -20,9 +20,11 @@ public class FactionFileTests
         factions.Select(f => f.Id).Should().Equal("industrial", "haven", "militia", "broker");
         var militia = factions.Single(f => f.Id == "militia");
         militia.Employment.Should().Be(new FactionEmployment(1.0, 3, 2));
+        militia.Opposition.Should().Be(new FactionOpposition(4, 0, null));
         militia.IsHostileTo("haven").Should().BeTrue();
         var industrial = factions.Single(f => f.Id == "industrial");
         industrial.IsEmployer.Should().BeFalse();
+        industrial.Opposition.Should().BeNull();
         industrial.IsHostileTo("haven").Should().BeFalse();
         industrial.Relations["haven"].Should().Be(FactionRelation.Allied);
         industrial.Unit("workhands").Should().BeEquivalentTo(new CatalogueUnit("workhands", "Industrial_Defense_Workhand_Small", 3, 1, ["swarm"], 24));
@@ -38,10 +40,12 @@ public class FactionFileTests
             .Replace("\"tier\": 4", "\"tier\": 5")
             .Replace("[\"slagger\", \"bastion\", \"lifter\"]", "[\"slagger\", \"auger\"]")
             .Replace("\"broker\": \"hostile\"", "\"broker\": \"friendly\"")
+            .Replace("{ \"standingLoss\": 4 }", "{ \"standingLoss\": 4, \"recoveryDays\": 0 }")
             .Replace("\"haven\": \"hostile\" }", "\"pirates\": \"hostile\" }")));
 
         file.Factions.Should().BeNull();
-        file.Errors.Should().HaveCount(6)
+        file.Errors.Should().HaveCount(7)
+            .And.Contain(e => e.Contains("'militia'") && e.Contains("recoveryDays"))
             .And.Contain(e => e.Contains("'swarf'") && e.Contains("sniper"))
             .And.Contain(e => e.Contains("'scavenger'") && e.Contains("tier"))
             .And.Contain(e => e.Contains("duel-pair") && e.Contains("auger"))

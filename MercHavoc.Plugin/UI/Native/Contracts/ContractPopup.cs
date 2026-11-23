@@ -153,7 +153,7 @@ internal static class ContractPopup
 
         try
         {
-            ContractDetails.Show(_details, row.Contract, OutfitContracts.Book().StandingWith(row.Contract.EmployerId));
+            ContractDetails.Show(_details, row.Contract, OutfitContracts.Book().Reputation.StandingWith(row.Contract.EmployerId));
         }
         catch (Exception e)
         {

@@ -119,7 +119,7 @@ public class ContractGeneratorTests
 
         // Gateway raid: (4000 base + 1000 per difficulty) x the employer's 1.0 or 1.5, rounded to 50.
         var militia = contracts.First(c => c is { TemplateId: "gateway-raid", EmployerId: "militia", Difficulty: 3 });
-        militia.Should().BeEquivalentTo(new { Pay = 7000, BonusPerObjective = 500, StandingGain = 3, StandingLoss = 2 });
+        militia.Should().BeEquivalentTo(new { Pay = 7000, BonusPerObjective = 500 });
         militia.Enemies.Should().BeEquivalentTo(new { SpawnModifier = 1.2, PointLimitModifier = 1.1 });
         contracts.First(c => c is { TemplateId: "gateway-raid", EmployerId: "broker", Difficulty: 3 })
             .Should().BeEquivalentTo(new { Pay = 10500, BonusPerObjective = 750 });

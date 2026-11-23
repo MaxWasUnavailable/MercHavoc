@@ -19,7 +19,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new [scenario=<id>] <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default or the named starting scenario, as the New Game window does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
@@ -31,8 +31,8 @@ internal sealed class MercCommand : ICommand
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
         "lists the installed modded chassis with their derived tier, roles, threat, price and stock build, " +
-        "returns to the title screen, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
-        "the contract board, accepts a contract (opening its squad selection), reports standing and settled contracts, completes or " +
+        "returns to the title screen, lists or sets the outfit's notoriety and standings (setting posts a new board), or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
+        "the contract board, accepts a contract (opening its squad selection), reports reputation and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
         "the game mode adds, and describes the game's missions and the loaded scene's places for authoring templates.";
 
@@ -97,6 +97,8 @@ internal sealed class MercCommand : ICommand
                     return "Returning to the title screen";
                 case "tab":
                     return TabCommand.Execute(args);
+                case "reputation":
+                    return ReputationCommand.Execute(args);
                 case "contract":
                     return ContractCommand.Execute(args.Skip(1).ToList());
                 default:

@@ -7,6 +7,7 @@ using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.Debriefs;
@@ -53,11 +54,13 @@ internal static class OutfitContracts
         };
     }
 
-    /// <summary>The active outfit's contracts, reconciled with its company.</summary>
+    /// <summary>The active outfit's contracts, with standing recovered up to today, reconciled with its company.</summary>
     public static ContractBook Book()
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         var book = Load(company);
+        if (book.Reputation.Recover(company.Date))
+            Save(book);
         Reconcile(book, company);
         return book;
     }
@@ -68,11 +71,12 @@ internal static class OutfitContracts
         if (_book != null && _bookCompany == company)
             return _book;
 
-        var read = ContractsDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, ContractsDocument.FileName));
+        var rules = ContractRules.Reputation ?? throw new InvalidOperationException("The reputation content is unavailable; see the log.");
+        var read = ContractsDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, ContractsDocument.FileName), rules);
         _book = read.Failure switch
         {
             ContractsReadFailure.None => read.Book!,
-            ContractsReadFailure.Missing => ContractBook.New(DateTime.UtcNow.Ticks),
+            ContractsReadFailure.Missing => ContractBook.New(DateTime.UtcNow.Ticks, rules),
             _ => throw Unreadable(read)
         };
         _bookCompany = company;
@@ -145,6 +149,19 @@ internal static class OutfitContracts
         if (changed)
             Save(book);
         return book.Board;
+    }
+
+    /// <summary>
+    ///     Changes the outfit's reputation by <paramref name="change" /> and posts a new board, whose stakes depend on it,
+    ///     for testing.
+    /// </summary>
+    public static void ChangeReputation(Action<Reputation> change)
+    {
+        var book = Book();
+        book.ClearBoard();
+        change(book.Reputation);
+        Save(book);
+        Board();
     }
 
     /// <summary>Gives the board's contract at <paramref name="index" /> <paramref name="force" /> (null for none), for testing; returns it.</summary>
@@ -332,7 +349,8 @@ internal static class OutfitContracts
         var record = book.Settle(report, company.Date);
         Save(book);
         _logger.Info($"Settled contract '{record.Name}': {record.Ending}, {record.Pay} Scrip, " +
-                     $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}");
+                     $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}, notoriety {record.NotorietyChange:+0;-0;0}" +
+                     (record.Opposition is { } opposition ? $", standing with {opposition.Name} {opposition.Change:+0;-0;0}" : ""));
 
         if (!company.Ledger.HasReference(record.ContractId))
         {
@@ -436,8 +454,10 @@ internal static class OutfitContracts
         try
         {
             var book = Book();
-            var standing = book.Standing.Count == 0 ? "none" : string.Join(", ", book.Standing.Select(s => $"{s.Key} {s.Value:+0;-0;0}"));
-            return $"board {book.Board.Count}, accepted {book.Accepted?.Name ?? "none"}, settled {book.History.Count}, standing {standing}" +
+            var standings = book.Reputation.Standings;
+            var standing = standings.Count == 0 ? "none" : string.Join(", ", standings.Select(s => $"{s.Key} {s.Value:+0;-0;0}"));
+            return $"board {book.Board.Count}, accepted {book.Accepted?.Name ?? "none"}, settled {book.History.Count}, " +
+                   $"notoriety {book.Reputation.Notoriety} (ceiling {book.Reputation.Ceiling}), standing {standing}" +
                    $"{(ContractRun.Active ? ", mission running" : "")}";
         }
         catch (InvalidOperationException e)

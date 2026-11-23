@@ -25,6 +25,12 @@ public enum FactionRelation
 /// <param name="StandingLoss">Standing lost with it for a failed contract.</param>
 public sealed record FactionEmployment(double PayMultiplier, int StandingGain, int StandingLoss);
 
+/// <summary>The terms of a faction that keeps standing as the opposing force of contracts.</summary>
+/// <param name="StandingLoss">Standing lost with it for a contract completed against it.</param>
+/// <param name="FailedStandingLoss">Standing lost with it for a contract against it that failed.</param>
+/// <param name="RecoveryDays">The days in which standing below 0 rises by 1, or null if it doesn't by itself.</param>
+public sealed record FactionOpposition(int StandingLoss, int FailedStandingLoss, int? RecoveryDays);
+
 /// <summary>
 ///     A unit a faction fields in generated forces: one of the game's unit groups, or a variant, which spawns as an
 ///     enemy-side player vehicle.
@@ -79,7 +85,7 @@ public static class UnitRoles
 ///     A party of the setting: it may hire the outfit (<see cref="Employment" />), be fought (its <see cref="Units" /> and
 ///     <see cref="Squads" /> make up generated forces), or both. Its relations decide whom it hires the outfit against.
 /// </summary>
-/// <param name="Id">Content id; standing is kept per employer id.</param>
+/// <param name="Id">Content id; standing is kept per faction id.</param>
 /// <param name="Name">Name for the player.</param>
 /// <param name="Kind">What sort of faction it is, for briefings; empty if not set.</param>
 /// <param name="EnemyType">
@@ -117,6 +123,9 @@ public sealed record Faction(
 
     /// <summary>True when its name reads as a plural, such as "Dune raiders": briefing lines agree with it in number.</summary>
     public bool Plural { get; init; }
+
+    /// <summary>Its terms as the opposing force of contracts; null if it keeps no standing as one.</summary>
+    public FactionOpposition? Opposition { get; init; }
 
     /// <summary>True when it hires the outfit.</summary>
     public bool IsEmployer => Employment != null;

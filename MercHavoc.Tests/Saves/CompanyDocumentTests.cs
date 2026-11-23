@@ -5,6 +5,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
@@ -48,7 +49,8 @@ public class CompanyDocumentTests
         var piece = new LootEntry(new Salvage(SalvageKind.ChassisPiece, "car-guid"), 1);
         var rules = new DebriefRules(new LossRules(1, 1, 0.1, 0, 1), new SalvageRules(2, new Dictionary<string, int>(), 0.3, [piece], 1),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { ["Hound"] = [piece] }));
-        var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.UnitLost, 2000, -1, 2, CalendarDate.First, 500);
+        var record = new ContractRecord("c1", "Raid", "militia", "Militia", ContractEnding.UnitLost, 2000, -1, 2, CalendarDate.First, 500, -4,
+            new OppositionChange("raiders", "Dune raiders", -5));
         Debriefing.Resolve(company, record, new MissionOutcome(1, false, [], [new CoreKill("Hound")], 100), rules);
         company.Debrief = company.Debrief! with { SalvagePool = [new Salvage(SalvageKind.ChassisPiece, "car-guid", "car-x")] };
         company.ChassisPieces.Add(new ChassisPiece("car-guid"), 1);
@@ -68,13 +70,13 @@ public class CompanyDocumentTests
     }
 
     [TestCase(null, CompanyReadFailure.Missing)]
-    [TestCase("{ \"SchemaVersion\": 16 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 14 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 17 }", CompanyReadFailure.UnsupportedVersion)]
+    [TestCase("{ \"SchemaVersion\": 15 }", CompanyReadFailure.UnsupportedVersion)]
     [TestCase("{ \"Day\": 1 }", CompanyReadFailure.UnsupportedVersion)]
-    [TestCase("{ \"SchemaVersion\": 15, \"Day\": ", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 15, \"Day\": 0 }", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 15, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
-    [TestCase("{ \"SchemaVersion\": 15, \"Day\": 1, \"Jobs\": [ { \"Kind\": \"Refit\", \"Unit\": 9, \"StartDay\": 1, \"CompletesDay\": 3 } ] }",
+    [TestCase("{ \"SchemaVersion\": 16, \"Day\": ", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 16, \"Day\": 0 }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 16, \"Day\": 1, \"Units\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", CompanyReadFailure.Malformed)]
+    [TestCase("{ \"SchemaVersion\": 16, \"Day\": 1, \"Jobs\": [ { \"Kind\": \"Refit\", \"Unit\": 9, \"StartDay\": 1, \"CompletesDay\": 3 } ] }",
         CompanyReadFailure.Malformed)]
     [TestCase("[]", CompanyReadFailure.Malformed)]
     public void Read_RefusesWhatItCantRead(string? json, CompanyReadFailure failure)

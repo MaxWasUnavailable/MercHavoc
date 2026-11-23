@@ -5,6 +5,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
@@ -53,7 +54,7 @@ public sealed class CompanyDocument
     public const string FileName = "Company.json";
 
     /// <summary>The current <see cref="SchemaVersion" />.</summary>
-    public const int CurrentSchemaVersion = 15;
+    public const int CurrentSchemaVersion = 16;
 
     /// <summary>Format version of the stored document.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -424,6 +425,12 @@ public sealed class DebriefDocument
     /// <summary>The change in standing with the employer.</summary>
     public int StandingChange { get; set; }
 
+    /// <summary>The change in notoriety.</summary>
+    public int NotorietyChange { get; set; }
+
+    /// <summary>The change in standing with the target faction, or null for none.</summary>
+    public OppositionChange? Opposition { get; set; }
+
     /// <summary>The units that deployed and what became of them.</summary>
     public List<UnitFateDocument> Units { get; set; } = [];
 
@@ -456,6 +463,8 @@ public sealed class DebriefDocument
         Pay = debrief.Pay,
         Bonus = debrief.Bonus,
         StandingChange = debrief.StandingChange,
+        NotorietyChange = debrief.NotorietyChange,
+        Opposition = debrief.Opposition,
         Units = debrief.Units.Select(UnitFateDocument.From).ToList(),
         Kills = debrief.Kills.ToList(),
         Rewards = debrief.Rewards.Select(SalvageDocument.From).ToList(),
@@ -467,7 +476,8 @@ public sealed class DebriefDocument
 
     internal Debrief ToDebrief() => new(ContractId, ContractName, EmployerName, Ending, new CalendarDate(Day), Pay, StandingChange,
         Units.Select(fate => fate.ToFate()).ToList(), Kills, Rewards.Select(salvage => salvage.ToSalvage()).ToList(),
-        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Closed, Bonus);
+        SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Closed, Bonus,
+        NotorietyChange, Opposition);
 }
 
 /// <summary>A stored <see cref="UnitFate" />.</summary>

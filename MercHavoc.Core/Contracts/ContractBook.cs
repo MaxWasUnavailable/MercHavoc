@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -13,10 +14,12 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="EmployerName">The employer's name.</param>
 /// <param name="Ending">How its mission ended.</param>
 /// <param name="Pay">Scrip earned, bonuses included; 0 on failure.</param>
-/// <param name="StandingChange">The change in standing with the employer.</param>
+/// <param name="StandingChange">The change in standing with the employer, within its cap.</param>
 /// <param name="Days">Days the contract takes on the outfit's calendar.</param>
 /// <param name="Date">The day its mission ended.</param>
 /// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives.</param>
+/// <param name="NotorietyChange">The change in notoriety, within its range.</param>
+/// <param name="Opposition">The change in standing with the target faction, within its cap, or null for none.</param>
 public sealed record ContractRecord(
     string ContractId,
     string Name,
@@ -27,30 +30,31 @@ public sealed record ContractRecord(
     int StandingChange,
     int Days,
     CalendarDate Date,
-    int Bonus = 0)
+    int Bonus = 0,
+    int NotorietyChange = 0,
+    OppositionChange? Opposition = null)
 {
     /// <summary>True if the contract was completed.</summary>
     public bool Success => Ending == ContractEnding.Completed;
 }
 
 /// <summary>
-///     An outfit's contracts: the board of offered contracts, the accepted one, standing per employer and the settled
-///     ones. A board is posted from a seed; settling a contract clears the board and moves to the next seed, so the next
-///     board is new.
+///     An outfit's contracts: the board of offered contracts, the accepted one, the outfit's reputation and the settled
+///     contracts. A board is posted from a seed, each contract with its stakes; settling a contract clears the board and
+///     moves to the next seed, so the next board is new.
 /// </summary>
 public sealed class ContractBook
 {
     private readonly List<Contract> _board;
-    private readonly Dictionary<string, int> _standing;
     private readonly List<ContractRecord> _history;
 
     /// <summary>Restores a book from its parts.</summary>
-    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, IReadOnlyDictionary<string, int> standing, IEnumerable<ContractRecord> history)
+    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history)
     {
         Seed = seed;
         _board = board.ToList();
         Accepted = accepted;
-        _standing = standing.ToDictionary(pair => pair.Key, pair => pair.Value);
+        Reputation = reputation;
         _history = history.ToList();
     }
 
@@ -63,17 +67,14 @@ public sealed class ContractBook
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; private set; }
 
-    /// <summary>Standing per employer id; an employer not listed has 0.</summary>
-    public IReadOnlyDictionary<string, int> Standing => _standing;
+    /// <summary>The outfit's reputation, which settling contracts changes.</summary>
+    public Reputation Reputation { get; }
 
     /// <summary>Settled contracts, oldest first.</summary>
     public IReadOnlyList<ContractRecord> History => _history;
 
-    /// <summary>An empty book whose first board comes from <paramref name="seed" />.</summary>
-    public static ContractBook New(long seed) => new(seed, [], null, new Dictionary<string, int>(), []);
-
-    /// <summary>The outfit's standing with <paramref name="employerId" />.</summary>
-    public int StandingWith(string employerId) => _standing.TryGetValue(employerId, out var standing) ? standing : 0;
+    /// <summary>An empty book of a new outfit whose first board comes from <paramref name="seed" />.</summary>
+    public static ContractBook New(long seed, ReputationRules rules) => new(seed, [], null, Reputation.New(rules), []);
 
     /// <summary>Posts a board of <paramref name="size" /> contracts if the board is empty and none is accepted; returns true if it did.</summary>
     public bool PostBoard(ContractGenerator generator, int size)
@@ -81,9 +82,21 @@ public sealed class ContractBook
         if (_board.Count > 0 || Accepted != null)
             return false;
 
-        _board.AddRange(generator.Generate(Seed, size));
+        _board.AddRange(generator.Generate(Seed, size).Select(Post));
         return true;
     }
+
+    /// <summary>Clears the board and moves to the next seed, so the next board is new.</summary>
+    /// <exception cref="InvalidOperationException">A contract is accepted.</exception>
+    public void ClearBoard()
+    {
+        if (Accepted != null)
+            throw new InvalidOperationException($"Contract '{Accepted.Name}' is accepted");
+        _board.Clear();
+        Seed = unchecked((long)new SeededRandom(Seed).NextULong());
+    }
+
+    private Contract Post(Contract contract) => contract with { Stakes = Reputation.StakesOf(contract) };
 
     /// <summary>
     ///     Gives the board's and the accepted contract a briefing from <paramref name="write" /> where they have none and it
@@ -137,7 +150,7 @@ public sealed class ContractBook
         return _board[index];
     }
 
-    /// <summary>Puts <paramref name="contract" /> on the board in place of the contract <paramref name="id" />, for testing; returns it.</summary>
+    /// <summary>Posts <paramref name="contract" /> in place of the contract <paramref name="id" />, for testing; returns it.</summary>
     /// <exception cref="InvalidOperationException">There is no such contract on the board, or the new one's id is on it.</exception>
     public Contract Replace(string id, Contract contract)
     {
@@ -146,8 +159,7 @@ public sealed class ContractBook
             throw new InvalidOperationException($"There is no contract '{id}' on the board");
         if (contract.Id != id && _board.Any(c => c.Id == contract.Id))
             throw new InvalidOperationException($"Contract '{contract.Id}' is already on the board");
-        _board[index] = contract;
-        return contract;
+        return _board[index] = Post(contract);
     }
 
     /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="objectives" />, for testing; returns it.</summary>
@@ -174,8 +186,8 @@ public sealed class ContractBook
 
     /// <summary>
     ///     Settles the accepted contract by its mission's <paramref name="report" />: on completion it earns its pay and
-    ///     bonuses and standing with the employer rises; otherwise it earns nothing and standing falls. The board is
-    ///     cleared for the next seed. The company's side follows with <see cref="ApplyLastTo" />.
+    ///     bonuses; otherwise it earns nothing. The reputation changes by its stakes, and the board is cleared for the
+    ///     next seed. The company's side follows with <see cref="ApplyLastTo" />.
     /// </summary>
     /// <param name="report">How the mission went.</param>
     /// <param name="today">The day the mission ended.</param>
@@ -183,17 +195,16 @@ public sealed class ContractBook
     public ContractRecord Settle(MissionReport report, CalendarDate today)
     {
         var record = Preview(report, today);
-        _standing[record.EmployerId] = StandingWith(record.EmployerId) + record.StandingChange;
+        Reputation.Settle(Accepted!, record.Success);
         _history.Add(record);
         Accepted = null;
-        _board.Clear();
-        Seed = unchecked((long)new SeededRandom(Seed).NextULong());
+        ClearBoard();
         return record;
     }
 
     /// <summary>
     ///     The record <see cref="Settle" /> would book for the accepted contract by <paramref name="report" />: its pay,
-    ///     the bonus part of it and the change in standing. The book doesn't change.
+    ///     the bonus part of it and the changes in reputation. The book doesn't change.
     /// </summary>
     /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
     public ContractRecord Preview(MissionReport report, CalendarDate today)
@@ -204,9 +215,9 @@ public sealed class ContractBook
         var bonuses = Math.Min(report.BonusObjectivesCompleted, contract.Objectives.Count(o => !o.Required));
         var bonus = success ? contract.BonusPerObjective * bonuses : 0;
         var pay = success ? contract.Pay + bonus : 0;
-        var standingChange = success ? contract.StandingGain : -contract.StandingLoss;
+        var change = Reputation.Preview(contract, success);
         return new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,
-            standingChange, contract.Days, today, bonus);
+            change.Standing, contract.Days, today, bonus, change.Notoriety, change.Opposition);
     }
 
     /// <summary>

@@ -1,0 +1,48 @@
+// The outfit's reputation: notoriety, and standing with the factions. Placeholder values, to be tuned in playtesting.
+// What a contract changes about standing is in the faction files: "employment" (standingGain, standingLoss) of the
+// faction that hires the outfit and "opposition" of the one it is fought against (factions/hive-industrial.json).
+{
+  "schemaVersion": 1,
+  "notoriety": {
+    // The highest notoriety; the lowest is 0, where a new outfit starts.
+    "max": 100,
+    // The highest difficulty offered, from each notoriety up.
+    "ceilings": [
+      { "from": 0, "difficulty": 2 },
+      { "from": 6, "difficulty": 3 },
+      { "from": 13, "difficulty": 4 },
+      { "from": 27, "difficulty": 5 },
+      { "from": 45, "difficulty": 6 },
+      { "from": 65, "difficulty": 7 },
+      { "from": 86, "difficulty": 8 }
+    ],
+    // What a contract adds when completed and takes when failed: at (or above) the ceiling it was posted under, one
+    // below it and so on; the last entry covers every contract further below.
+    "stakes": [
+      { "completed": 4, "failed": 3 },
+      { "completed": 3, "failed": 4 },
+      { "completed": 2, "failed": 5 }
+    ]
+  },
+  "standing": {
+    // Standing goes from -cap to cap.
+    "cap": 50,
+    // The standing that opens a faction's own market stock.
+    "marketAccess": 40,
+    // "from" is a band's lowest standing. "offers" weighs the difficulties an employer offers: the ceiling, one below it
+    // and so on. "pay" is the factor on its pay and bonuses, 1 when left out. "hostility" is what the faction sends as
+    // the opposing force of a contract when it keeps standing as one: "reinforcements", or the higher "kill-squad".
+    "bands": [
+      { "name": "Hunted", "from": -50, "offers": [0, 0, 100], "pay": 0.5, "hostility": "kill-squad" },
+      { "name": "Hostile", "from": -39, "offers": [0, 30, 70], "pay": 0.75, "hostility": "reinforcements" },
+      { "name": "Cold", "from": -19, "offers": [20, 50, 30] },
+      { "name": "Neutral", "from": -4, "offers": [45, 35, 20] },
+      { "name": "Friendly", "from": 5, "offers": [60, 30, 10] },
+      { "name": "Trusted", "from": 20, "offers": [70, 25, 5] },
+      { "name": "Favoured", "from": 40, "offers": [85, 15, 0] }
+    ]
+  },
+  // The board's one easy contract: from which ceiling, how far below the ceiling its highest difficulty is, the
+  // notoriety it adds or takes, and the most standing it gains.
+  "easySlot": { "fromCeiling": 4, "belowCeiling": 3, "notoriety": { "completed": 1, "failed": 5 }, "maxStandingGain": 1 }
+}

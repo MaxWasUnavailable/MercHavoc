@@ -36,6 +36,19 @@ public sealed record ContractObjective(string Id, string Label, bool Required, O
 /// <param name="PointLimitModifier">The mission's spawn point limit modifier.</param>
 public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double PointLimitModifier);
 
+/// <summary>What a contract changes about the outfit's reputation, as posted.</summary>
+/// <param name="StandingGain">Standing gained with the employer on completion.</param>
+/// <param name="StandingLoss">Standing lost with the employer on failure.</param>
+/// <param name="NotorietyGain">Notoriety gained on completion.</param>
+/// <param name="NotorietyLoss">Notoriety lost on failure.</param>
+/// <param name="OppositionLoss">Standing lost with the target faction on completion.</param>
+/// <param name="FailedOppositionLoss">Standing lost with the target faction on failure.</param>
+public sealed record ContractStakes(int StandingGain, int StandingLoss, int NotorietyGain, int NotorietyLoss, int OppositionLoss, int FailedOppositionLoss)
+{
+    /// <summary>The stakes of a contract that isn't posted.</summary>
+    public static ContractStakes None { get; } = new(0, 0, 0, 0, 0, 0);
+}
+
 /// <summary>A job offered to the outfit: a mission of the game with the contract's objectives, enemies and terms.</summary>
 /// <param name="Id">Unique id on the outfit's boards.</param>
 /// <param name="TemplateId">The template it was generated from.</param>
@@ -55,8 +68,7 @@ public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double Po
 /// <param name="Pay">Scrip paid on completion.</param>
 /// <param name="BonusPerObjective">Scrip added per completed bonus objective.</param>
 /// <param name="SalvageSharePercent">The outfit's share of the salvage.</param>
-/// <param name="StandingGain">Standing gained with the employer on completion.</param>
-/// <param name="StandingLoss">Standing lost with the employer on failure.</param>
+/// <param name="Stakes">What it changes about the outfit's reputation; none until it is posted (<see cref="ContractBook" />).</param>
 /// <param name="Briefing">The briefing for the player (<see cref="BriefingContent" />), or null if none is written yet.</param>
 /// <param name="Force">The enemy force the contract fields, or null for the map's own spawning.</param>
 /// <param name="MaxSquadmates">The most squadmates that deploy beside the main unit, or null for the squad's own size.</param>
@@ -80,8 +92,7 @@ public sealed record Contract(
     int Pay,
     int BonusPerObjective,
     int SalvageSharePercent,
-    int StandingGain,
-    int StandingLoss,
+    ContractStakes Stakes,
     string? Briefing,
     ContractForce? Force,
     int? MaxSquadmates,
