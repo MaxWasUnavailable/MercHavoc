@@ -21,7 +21,7 @@ internal static class VariantReport
         if (content.Count == 0)
             throw new CommandException("The game's items aren't loaded yet");
 
-        var variants = UnitVariants.Parsed.Checked(content, UnitTraits.Book);
+        var variants = UnitVariants.Parsed.Checked(content, TraitContent.Book);
         var chassis = GameContent.VanillaChassis();
         var uncovered = new HashSet<string>(variants.WithoutVariants(chassis.Select(vehicle => vehicle.UnlockGuid)));
         var lines = new List<string>
@@ -30,7 +30,7 @@ internal static class VariantReport
             $"({variants.Skipped.Count} skipped for a required mod); " +
             $"{chassis.Count - uncovered.Count} of {chassis.Count} vanilla chassis have a variant"
         };
-        lines.AddRange(UnitTraits.Book.Errors.Select(error => $"  problem: {UnitTraits.FolderName}: {error}"));
+        lines.AddRange(TraitContent.Book.Errors.Select(error => $"  problem: {TraitContent.FolderName}: {error}"));
         lines.AddRange(variants.Errors.Select(error => $"  problem: {error}"));
         lines.AddRange(chassis.Where(vehicle => uncovered.Contains(vehicle.UnlockGuid))
             .Select(vehicle => $"  without a variant: {GameItems.DisplayName(vehicle)} | {vehicle.UnlockGuid}"));

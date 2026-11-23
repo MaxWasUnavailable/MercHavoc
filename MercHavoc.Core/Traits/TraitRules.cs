@@ -5,8 +5,8 @@ using System.Linq;
 namespace MercHavoc.Core.Traits;
 
 /// <summary>
-///     How a unit's traits combine. The percentages of one kind (and one stat) add up, and the result scales the value
-///     it changes, never below <see cref="MinFactor" /> of it; a chassis stat's added amounts are added after scaling.
+///     How the traits of a unit or an item variant combine. The percentages of one kind (and one stat) add up, and the
+///     result scales the value it changes, never below <see cref="MinFactor" /> of it; added amounts are added after scaling.
 /// </summary>
 public static class TraitRules
 {
@@ -30,9 +30,16 @@ public static class TraitRules
         return Math.Max(MinFactor, 1 + percent / 100);
     }
 
-    /// <summary>What the chassis stat effects of <paramref name="traits" /> that add an amount add to <paramref name="stat" />, after scaling.</summary>
-    public static double Added(IEnumerable<Trait> traits, ChassisStat stat) =>
-        Effects(traits, TraitEffectKind.ChassisStat).Where(effect => effect.Added && effect.Stat == stat).Sum(effect => effect.Amount);
+    /// <summary>
+    ///     What the effects of <paramref name="traits" /> of kind <paramref name="kind" /> that add an amount add, after scaling
+    ///     (to <paramref name="stat" /> for chassis stat effects).
+    /// </summary>
+    public static double Added(IEnumerable<Trait> traits, TraitEffectKind kind, ChassisStat? stat = null) =>
+        Effects(traits, kind).Where(effect => effect.Added && effect.Stat == stat).Sum(effect => effect.Amount);
+
+    /// <summary>A weapon's magazine of <paramref name="rounds" /> with the magazine effects of <paramref name="traits" />: at least 1 round.</summary>
+    public static int Magazine(IReadOnlyCollection<Trait> traits, int rounds) =>
+        Math.Max(1, (int)Math.Round(rounds * Factor(traits, TraitEffectKind.Magazine) + Added(traits, TraitEffectKind.Magazine), MidpointRounding.AwayFromZero));
 
     /// <summary>
     ///     The share of a hit on a weapon section that passes through to the hull, from the section's own

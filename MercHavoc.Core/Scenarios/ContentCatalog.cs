@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Scenarios;
@@ -26,6 +27,7 @@ public enum ContentKind
 /// <param name="SlotCost">For a module, the number of module slots it fills.</param>
 /// <param name="Mounts">For a vehicle, what it can fit; null means nothing.</param>
 /// <param name="Modded">True for an item of a JSON vehicle mod; content may name it only with <c>requires</c> (<see cref="ModRequirement" />).</param>
+/// <param name="Base">For an item variant (<see cref="ItemVariant" />), the identifier of its base item; null otherwise.</param>
 public sealed record ContentItem(
     string Guid,
     ContentKind Kind,
@@ -33,7 +35,8 @@ public sealed record ContentItem(
     string Size = "",
     int SlotCost = 1,
     ChassisMounts? Mounts = null,
-    bool Modded = false);
+    bool Modded = false,
+    string? Base = null);
 
 /// <summary>The game items that content files can reference, looked up by identifier.</summary>
 public sealed class ContentCatalog
@@ -104,6 +107,13 @@ public sealed class ContentCatalog
             return this;
         return requires.Count == 0 ? _unmarked ??= Without(requires) : Without(requires);
     }
+
+    /// <summary>
+    ///     The catalog with <paramref name="itemVariants" />, checked against it, added under their keys, each as what its
+    ///     base item is, so it fits where that fits.
+    /// </summary>
+    public ContentCatalog With(IEnumerable<ItemVariant> itemVariants) =>
+        new(_items.Values.Concat(itemVariants.Select(itemVariant => itemVariant.AsContent(_items[itemVariant.Item]))), _mountModifierTypes);
 
     private ContentCatalog Without(IReadOnlyCollection<string> requires) =>
         new(_items.Values.Where(item => !ModRequirement.IsExcluded(item.Modded, item.Guid, requires)), _mountModifierTypes);

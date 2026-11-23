@@ -1,5 +1,9 @@
 // Module traits: named differences of a module's item variant from its stock item, for better or worse. A trait has an
-// "id" (used once across the files of this folder), a "name" and one or more "effects" of the kinds a module takes.
+// "id" (used once across the files of this folder), a "name" and one or more "effects". Each
+// effect has a "kind" and a "percent" above -100 that changes the module:
+// - "strength": the amount of every modifier the module has.
+// - "weight": its weight.
+// Percentages of one kind add up and leave at least a tenth of the value.
 {
   "schemaVersion": 1,
   "target": "module",

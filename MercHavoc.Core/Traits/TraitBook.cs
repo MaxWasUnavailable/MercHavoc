@@ -13,9 +13,9 @@ namespace MercHavoc.Core.Traits;
 ///     its <c>kind</c>, one that applies to the file's target, and gives what that kind takes: <c>chassisStat</c> a
 ///     <c>stat</c> and a <c>percent</c> or an <c>amount</c> to add; <c>vehicleModifier</c> a <c>modifier</c> and an
 ///     <c>amount</c>; <c>mountModifier</c> a <c>modifier</c>, an <c>amount</c> and optionally the weapon <c>mounts</c>
-///     (every one if left out); <c>speed</c>, <c>repairCost</c>, <c>upkeep</c> and <c>sectionPassThrough</c> a
-///     <c>percent</c>. Comments are allowed; unknown fields, kinds and fields a kind doesn't take are errors, so a
-///     misspelt field doesn't silently change nothing. A trait with problems is left out.
+///     (every one if left out); <c>magazine</c> a <c>percent</c>, an <c>amount</c> of rounds to add or both, read as an
+///     effect each; every other kind a <c>percent</c>. Comments are allowed; unknown fields, kinds and fields a kind
+///     doesn't take are errors, so a misspelt field doesn't silently change nothing. A trait with problems is left out.
 /// </summary>
 public sealed class TraitBook
 {
@@ -33,28 +33,17 @@ public sealed class TraitBook
     private static readonly Dictionary<string, ChassisStat> Stats = Enum.GetValues(typeof(ChassisStat)).Cast<ChassisStat>()
         .ToDictionary(stat => stat.ToString(), stat => stat, StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<string, Trait> _traits = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Trait> _traits;
 
-    /// <summary>Creates a book of <paramref name="traits" />; a trait whose id is taken is reported in <see cref="Errors" />.</summary>
-    public TraitBook(IEnumerable<Trait> traits, IEnumerable<string>? errors = null)
+    private TraitBook(IReadOnlyList<Trait> traits, IReadOnlyList<string> errors)
     {
-        var problems = (errors ?? []).ToList();
-        var all = new List<Trait>();
-        foreach (var trait in traits)
-            if (_traits.ContainsKey(trait.Id))
-                problems.Add($"Trait '{trait.Id}': the id is used by another trait");
-            else
-            {
-                _traits.Add(trait.Id, trait);
-                all.Add(trait);
-            }
-
-        All = all;
-        Errors = problems;
+        All = traits;
+        Errors = errors;
+        _traits = traits.ToDictionary(trait => trait.Id, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>A book without traits.</summary>
-    public static TraitBook Empty { get; } = new([]);
+    public static TraitBook Empty { get; } = new([], []);
 
     /// <summary>The traits, in load order.</summary>
     public IReadOnlyList<Trait> All { get; }
@@ -66,13 +55,50 @@ public sealed class TraitBook
     public Trait? Find(string id) => _traits.TryGetValue(id, out var trait) ? trait : null;
 
     /// <summary>
+    ///     The trait with id <paramref name="id" />, which must be one for <paramref name="target" />; otherwise null, with the
+    ///     problem added to <paramref name="errors" />. <paramref name="owner" /> is what names the trait, such as "chassis
+    ///     variant".
+    /// </summary>
+    internal Trait? Find(string id, TraitTarget target, string owner, string where, List<string> errors)
+    {
+        if (Find(id) is not { } trait)
+            errors.Add($"{where}: unknown trait '{id}'");
+        else if (trait.Target != target)
+            errors.Add($"{where}: trait '{id}' is a {trait.Target.Name()} trait; a {owner} takes {target.Name()} traits");
+        else
+            return trait;
+        return null;
+    }
+
+    /// <summary>The problems with a content entry's list of trait ids, each starting with <paramref name="where" />: blank and repeated ids.</summary>
+    internal static IEnumerable<string> ListProblems(IReadOnlyCollection<string?> ids, string where)
+    {
+        var named = ids.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+        if (named.Count < ids.Count)
+            yield return $"{where}: a trait id is blank";
+        foreach (var repeated in named.GroupBy(id => id!, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+            yield return $"{where}: trait '{repeated.Key}' is listed more than once";
+    }
+
+    /// <summary>
     ///     The book of the trait files <paramref name="files" />, as (name, JSON) pairs read in the order given. Problems
     ///     are reported in <see cref="Errors" />, never thrown.
     /// </summary>
     public static TraitBook Parse(IEnumerable<(string Source, string Json)> files)
     {
         var errors = new List<string>();
-        var traits = files.SelectMany(file => ParseFile(file.Source, file.Json, errors)).ToList();
+        var traits = new List<Trait>();
+        var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (source, json) in files)
+        foreach (var trait in ParseFile(source, json, errors))
+            if (sources.TryGetValue(trait.Id, out var taken))
+                errors.Add($"{source}, trait '{trait.Id}': the id is used by another trait in {taken}");
+            else
+            {
+                sources.Add(trait.Id, source);
+                traits.Add(trait);
+            }
+
         return new TraitBook(traits, errors);
     }
 
@@ -129,22 +155,23 @@ public sealed class TraitBook
         if (dto.Effects == null || dto.Effects.Count == 0)
             errors.Add($"{where}: it has no effects");
 
-        var effects = (dto.Effects ?? []).Select((effect, i) => ToEffect(effect ?? new EffectDto(), target, $"{where}, effect {i + 1}", errors)).ToList();
-        return new Trait(id, dto.Name ?? "", dto.Description ?? "", effects.Where(effect => effect != null).Select(effect => effect!).ToList(), target);
+        var effects = (dto.Effects ?? []).SelectMany((effect, i) => ToEffects(effect ?? new EffectDto(), target, $"{where}, effect {i + 1}", errors)).ToList();
+        return new Trait(id, dto.Name ?? "", dto.Description ?? "", effects, target);
     }
 
-    private static TraitEffect? ToEffect(EffectDto dto, TraitTarget target, string where, List<string> errors)
+    private static IReadOnlyList<TraitEffect> ToEffects(EffectDto dto, TraitTarget target, string where, List<string> errors)
     {
         if (dto.Kind == null || !Kinds.TryGetValue(dto.Kind, out var kind))
         {
-            errors.Add($"{where}: {(dto.Kind == null ? "the kind is missing" : $"unknown effect kind '{dto.Kind}'")}; expected {string.Join(", ", Kinds.Keys)}");
-            return null;
+            errors.Add($"{where}: {(dto.Kind == null ? "the kind is missing" : $"unknown effect kind '{dto.Kind}'")}; expected " +
+                       string.Join(", ", Kinds.Where(known => known.Value.AppliesTo(target)).Select(known => known.Key)));
+            return [];
         }
 
         if (!kind.AppliesTo(target))
         {
             errors.Add($"{where}: a {target.Name()} trait doesn't take the effect kind '{dto.Kind}'");
-            return null;
+            return [];
         }
 
         var count = errors.Count;
@@ -152,8 +179,8 @@ public sealed class TraitBook
         Unexpected(dto.Stat != null && kind != TraitEffectKind.ChassisStat, "stat");
         Unexpected(dto.Modifier != null && !modifierKind, "modifier");
         Unexpected(dto.Mounts != null && kind != TraitEffectKind.MountModifier, "mounts");
-        var added = kind == TraitEffectKind.ChassisStat && dto.Amount != null;
-        Unexpected(dto.Amount != null && !modifierKind && kind != TraitEffectKind.ChassisStat, "amount");
+        var addingKind = kind is TraitEffectKind.ChassisStat or TraitEffectKind.Magazine;
+        Unexpected(dto.Amount != null && !modifierKind && !addingKind, "amount");
         Unexpected(dto.Percent != null && modifierKind, "percent");
 
         ChassisStat? stat = null;
@@ -179,15 +206,24 @@ public sealed class TraitBook
             if (dto.Mounts is { Count: 0 } || (dto.Mounts ?? []).Any(mount => mount < 0) || (dto.Mounts ?? []).Distinct().Count() != (dto.Mounts?.Count ?? 0))
                 errors.Add($"{where}: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount");
         }
-        else if (added)
+        else if (kind == TraitEffectKind.ChassisStat && dto.Amount != null)
         {
             if (dto.Percent != null || dto.Amount == 0)
                 errors.Add($"{where}: a chassis stat effect takes either a percent or an amount other than 0");
         }
-        else if (dto.Percent is null or 0 || dto.Percent <= -100)
+        else if (kind == TraitEffectKind.Magazine && dto.Amount != null && (dto.Amount == 0 || dto.Amount % 1 != 0))
+            errors.Add($"{where}: the amount must be a whole number of rounds other than 0");
+        else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && (dto.Percent is null or 0 || dto.Percent <= -100))
             errors.Add($"{where}: the percent is missing or 0, or isn't above -100");
 
-        return errors.Count > count ? null : new TraitEffect(kind, (modifierKind || added ? dto.Amount : dto.Percent) ?? 0, stat, modifier, dto.Mounts, added);
+        if (errors.Count > count)
+            return [];
+        var effects = new List<TraitEffect>();
+        if (dto.Percent != null)
+            effects.Add(new TraitEffect(kind, dto.Percent.Value, stat));
+        if (dto.Amount != null)
+            effects.Add(new TraitEffect(kind, dto.Amount.Value, stat, modifier, dto.Mounts, addingKind));
+        return effects;
 
         void Unexpected(bool present, string field)
         {

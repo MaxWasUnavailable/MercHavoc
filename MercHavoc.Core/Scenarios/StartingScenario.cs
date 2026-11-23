@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 
@@ -32,7 +33,8 @@ public sealed record StartingScenario(
     ///     Checks the scenario's references against <paramref name="content" /> and <paramref name="variants" />: every
     ///     unit option's variant must exist, appear in scenarios and be of the unit's chassis if it names one; each item must
     ///     exist, be of the kind its place needs, and fit the chassis's mounts as the variant changes them
-    ///     (<see cref="LoadoutCheck" />); stock can't name mod items. Returns the problems found.
+    ///     (<see cref="LoadoutCheck" />); stock can't name mod items, and neither stock nor a unit's own loadout item variants.
+    ///     Returns the problems found.
     /// </summary>
     public IReadOnlyList<string> Validate(ContentCatalog content, VariantBook? variants = null) => Check(content, variants).Errors;
 
@@ -155,12 +157,18 @@ public sealed record StartingScenario(
         else
             mounts = (unit.Changes ?? ChassisChanges.None).Apply(chassis.Mounts ?? ChassisMounts.None);
         errors.AddRange(LoadoutCheck.Problems(unit.Loadout, mounts, content, where));
+        if (unit.Variant == null)
+            errors.AddRange(unit.Loadout.Items.Where(ItemKey.IsKey).Select(item => ItemVariantProblem(item, where)));
     }
+
+    private static string ItemVariantProblem(string item, string where) => $"{where}: '{item}' is an item variant; a scenario can't name item variants";
 
     private static void ValidateGear(string item, string where, ContentCatalog content, List<string> errors)
     {
         if (ModRequirement.IsModId(item))
             errors.Add($"{where}: '{item}' is a mod item; stock can't name mod items");
+        else if (ItemKey.IsKey(item))
+            errors.Add(ItemVariantProblem(item, where));
         else if (!content.TryGet(item, out var found))
             errors.Add($"{where}: unknown item '{item}'");
         else if (found.Kind == ContentKind.Vehicle)

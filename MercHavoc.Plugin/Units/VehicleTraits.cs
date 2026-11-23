@@ -38,7 +38,7 @@ internal static class VehicleTraits
         foreach (var stat in Stats.Where(stat => TraitRules.Effects(traits, TraitEffectKind.ChassisStat).Any(effect => effect.Stat == stat)))
         {
             var factor = (float)TraitRules.Factor(traits, TraitEffectKind.ChassisStat, stat);
-            var added = (float)TraitRules.Added(traits, stat);
+            var added = (float)TraitRules.Added(traits, TraitEffectKind.ChassisStat, stat);
             Try(copy, $"{stat} {factor:0.###}x {added:+0.#;-0.#;+0}", logger, () => Change(copy, stat, factor, added));
         }
 

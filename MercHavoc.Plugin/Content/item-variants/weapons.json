@@ -1,0 +1,18 @@
+// Item variants of weapons: named builds of a stock weapon with traits, good or bad, each an item of its own. Every file
+// in this folder is read.
+//
+// An item variant has an "id" and a "name", each used once across all files, its base "item" (a weapon or module by the
+// game's identifier, the "guid" field in the dump-items output; no support item), and its "traits", at least one: ids
+// from traits/weapons.json for a weapon or traits/modules.json for a module. It is placed as its base item, by size and
+// type or slot cost.
+// "availability" (required) lists where it appears: "market", or nothing ([]) for one that only comes from wrecks.
+// Its price is either a "price" in Scrip or a "priceFactor", which multiplies the base item's market price.
+// Other content names an item variant by its key, "item:<id>". Starting scenarios, loot tables and the contract reward
+// don't take one. Changing an item variant here changes every one an outfit has; removing it makes them unknown items.
+//
+// { "id": "ac20-long-barrel", "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110", "name": "AC-20 Long Barrel",
+//   "traits": [ "long-barrel" ], "priceFactor": 1.15, "availability": [ "market" ] }
+{
+  "schemaVersion": 1,
+  "itemVariants": []
+}

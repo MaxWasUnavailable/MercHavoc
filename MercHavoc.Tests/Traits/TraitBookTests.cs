@@ -61,7 +61,59 @@ public class TraitBookTests
         var book = Parse(File(Trait("cloaked", """{ "kind": "invisibility", "percent": 100 }""")));
 
         book.All.Should().BeEmpty();
-        book.Errors.Should().ContainSingle().Which.Should().StartWith("units.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected chassisStat, ");
+        book.Errors.Should().ContainSingle().Which.Should()
+            .StartWith("units.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected chassisStat, ").And.EndWith(", sectionPassThrough");
+        TraitBook.Parse([("modules.json", File("""{ "id": "cloaked", "name": "Cloaked", "effects": [ { "kind": "invisibility", "percent": 100 } ] }""", "module"))])
+            .Errors.Should().Equal("modules.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected strength, weight");
+    }
+
+    [Test]
+    public void EveryEffectKind_AppliesToATarget() =>
+        Enum.GetValues<TraitEffectKind>().Should().OnlyContain(kind => Enum.GetValues<TraitTarget>().Any(target => kind.AppliesTo(target)));
+
+    [Test]
+    public void Parse_ReadsEveryItemEffectKind()
+    {
+        var book = TraitBook.Parse([
+            ("modules.json", File("""
+                { "id": "thick", "name": "Thick", "effects": [ { "kind": "strength", "percent": 20 }, { "kind": "weight", "percent": 10 } ] }
+                """, "module")),
+            ("weapons.json", File("""
+                { "id": "everything", "name": "Everything", "effects": [
+                  { "kind": "reloadTime", "percent": -15 }, { "kind": "magazine", "percent": 20, "amount": -2 }, { "kind": "magazine", "amount": 5 },
+                  { "kind": "fireRate", "percent": 10 }, { "kind": "spread", "percent": -25 }, { "kind": "recoil", "percent": 12.5 }
+                ] }
+                """, "weapon"))
+        ]);
+
+        book.Errors.Should().BeEmpty();
+        book.Find("everything")!.Effects.Should().Equal(
+            new TraitEffect(TraitEffectKind.ReloadTime, -15),
+            new TraitEffect(TraitEffectKind.Magazine, 20),
+            new TraitEffect(TraitEffectKind.Magazine, -2, Added: true),
+            new TraitEffect(TraitEffectKind.Magazine, 5, Added: true),
+            new TraitEffect(TraitEffectKind.FireRate, 10),
+            new TraitEffect(TraitEffectKind.Spread, -25),
+            new TraitEffect(TraitEffectKind.Recoil, 12.5));
+        book.Find("everything")!.Summary.Should().Be("Reload time -15%, magazine +20%, magazine -2, magazine +5, fire rate +10%, spread -25%, recoil +12.5%");
+        book.Find("thick")!.Summary.Should().Be("Strength +20%, weight +10%");
+    }
+
+    [Test]
+    public void Parse_RejectsMalformedItemEffects()
+    {
+        var book = TraitBook.Parse([("weapons.json", File("""
+            { "id": "bad", "name": "Bad", "effects": [
+              { "kind": "magazine" }, { "kind": "magazine", "percent": -100, "amount": 5 }, { "kind": "magazine", "amount": 2.5 }, { "kind": "spread", "amount": 2, "percent": 5 }
+            ] }
+            """, "weapon"))]);
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().Equal(
+            "weapons.json, trait 'bad', effect 1: the percent is missing or 0, or isn't above -100",
+            "weapons.json, trait 'bad', effect 2: the percent is missing or 0, or isn't above -100",
+            "weapons.json, trait 'bad', effect 3: the amount must be a whole number of rounds other than 0",
+            "weapons.json, trait 'bad', effect 4: a spread effect doesn't take 'amount'");
     }
 
     [Test]
@@ -100,7 +152,7 @@ public class TraitBookTests
             "units.json, trait 'modifiers', effect 2: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount",
             "units.json, trait 'modifiers', effect 3: a recoil amount multiplies the recoil and must be above 0",
             "units.json, trait 'wrecked', effect 1: the percent is missing or 0, or isn't above -100",
-            "Trait 'fine': the id is used by another trait");
+            "units.json, trait 'fine': the id is used by another trait in units.json");
     }
 
     [Test]
@@ -123,7 +175,7 @@ public class TraitBookTests
 
         book.All.Select(trait => (trait.Id, trait.Target)).Should().Equal(("tuned", TraitTarget.Unit), ("sluggish", TraitTarget.Unit));
         book.Find("tuned")!.Effects.Single().Amount.Should().Be(5);
-        book.Errors.Should().Equal("Trait 'tuned': the id is used by another trait");
+        book.Errors.Should().Equal("units.json, trait 'tuned': the id is used by another trait in more.json");
     }
 
     [Test]

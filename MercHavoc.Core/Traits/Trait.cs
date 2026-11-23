@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -42,7 +43,28 @@ public enum TraitEffectKind
     Upkeep,
 
     /// <summary>Changes the share of a hit on a weapon section that passes through to the hull by a percentage.</summary>
-    SectionPassThrough
+    SectionPassThrough,
+
+    /// <summary>Changes a weapon's reload time by a percentage.</summary>
+    ReloadTime,
+
+    /// <summary>Changes a weapon's magazine by a percentage or a number of rounds.</summary>
+    Magazine,
+
+    /// <summary>Changes a weapon's shots per second by a percentage.</summary>
+    FireRate,
+
+    /// <summary>Changes a weapon's spread by a percentage.</summary>
+    Spread,
+
+    /// <summary>Changes a weapon's recoil by a percentage.</summary>
+    Recoil,
+
+    /// <summary>Changes the amount of every modifier of a module by a percentage.</summary>
+    Strength,
+
+    /// <summary>Changes a module's weight by a percentage.</summary>
+    Weight
 }
 
 /// <summary>The trait targets' names and effect kinds.</summary>
@@ -56,7 +78,14 @@ public static class TraitTargets
         [TraitEffectKind.Speed] = [TraitTarget.Unit],
         [TraitEffectKind.RepairCost] = [TraitTarget.Unit],
         [TraitEffectKind.Upkeep] = [TraitTarget.Unit],
-        [TraitEffectKind.SectionPassThrough] = [TraitTarget.Unit]
+        [TraitEffectKind.SectionPassThrough] = [TraitTarget.Unit],
+        [TraitEffectKind.ReloadTime] = [TraitTarget.Weapon],
+        [TraitEffectKind.Magazine] = [TraitTarget.Weapon],
+        [TraitEffectKind.FireRate] = [TraitTarget.Weapon],
+        [TraitEffectKind.Spread] = [TraitTarget.Weapon],
+        [TraitEffectKind.Recoil] = [TraitTarget.Weapon],
+        [TraitEffectKind.Strength] = [TraitTarget.Module],
+        [TraitEffectKind.Weight] = [TraitTarget.Module]
     };
 
     /// <summary>True if a trait of <paramref name="target" /> can have an effect of this kind.</summary>
@@ -92,13 +121,13 @@ public enum ChassisStat
 /// <summary>One effect of a trait.</summary>
 /// <param name="Kind">What the effect changes.</param>
 /// <param name="Amount">
-///     The change: a percentage for the percentage kinds (speed, repair cost, upkeep, section pass-through) and for a
-///     chassis stat unless <paramref name="Added" />, the game's modifier amount for vehicle and mount modifiers.
+///     The change: the game's modifier amount for vehicle and mount modifiers, an amount if <paramref name="Added" />, and a
+///     percentage otherwise.
 /// </param>
 /// <param name="Stat">The chassis stat of a chassis stat effect; null otherwise.</param>
 /// <param name="Modifier">The game's name of the modifier of a vehicle or mount modifier effect; null otherwise.</param>
 /// <param name="Mounts">The weapon mounts a mount modifier applies to; null for every weapon mount.</param>
-/// <param name="Added">True for a chassis stat effect that adds <paramref name="Amount" /> to the stat rather than a percentage of it.</param>
+/// <param name="Added">True for a chassis stat or magazine effect that adds <paramref name="Amount" /> rather than a percentage.</param>
 public sealed record TraitEffect(
     TraitEffectKind Kind,
     double Amount,
@@ -126,7 +155,7 @@ public sealed record TraitEffect(
     [JsonIgnore]
     public string Summary => Kind switch
     {
-        TraitEffectKind.ChassisStat => $"{StatName(Stat)} {(Added ? Signed(Amount) : Percent(Amount))}",
+        TraitEffectKind.ChassisStat => $"{StatName(Stat)} {Change()}",
         TraitEffectKind.VehicleModifier when Modifier == "RadarRange" => $"radar range {Signed(Amount)}",
         TraitEffectKind.VehicleModifier => $"{ModifierName(Modifier)} {Percent(Amount * 100)}",
         TraitEffectKind.MountModifier when Modifier == "RecoilModifier" => $"recoil {Percent((Amount - 1) * 100)}{OnMounts()}",
@@ -134,8 +163,18 @@ public sealed record TraitEffect(
         TraitEffectKind.Speed => $"top speed {Percent(Amount)}",
         TraitEffectKind.RepairCost => $"repair cost {Percent(Amount)}",
         TraitEffectKind.Upkeep => $"upkeep {Percent(Amount)}",
-        _ => $"hits passed from weapon sections to the hull {Percent(Amount)}"
+        TraitEffectKind.SectionPassThrough => $"hits passed from weapon sections to the hull {Percent(Amount)}",
+        TraitEffectKind.ReloadTime => $"reload time {Percent(Amount)}",
+        TraitEffectKind.Magazine => $"magazine {Change()}",
+        TraitEffectKind.FireRate => $"fire rate {Percent(Amount)}",
+        TraitEffectKind.Spread => $"spread {Percent(Amount)}",
+        TraitEffectKind.Recoil => $"recoil {Percent(Amount)}",
+        TraitEffectKind.Strength => $"strength {Percent(Amount)}",
+        TraitEffectKind.Weight => $"weight {Percent(Amount)}",
+        _ => throw new InvalidOperationException($"The effect kind {Kind} has no summary")
     };
+
+    private string Change() => Added ? Signed(Amount) : Percent(Amount);
 
     private string OnMounts() => Mounts == null ? "" : $" on weapon mount{(Mounts.Count == 1 ? "" : "s")} {string.Join(", ", Mounts.Select(m => m + 1))}";
 
@@ -171,7 +210,14 @@ public sealed record Trait(
     IReadOnlyList<TraitEffect> Effects,
     [property: JsonIgnore] TraitTarget Target = TraitTarget.Unit)
 {
-    /// <summary>The effects for the player, such as "armor +15%, top speed -10%".</summary>
+    /// <summary>The effects for the player, such as "armor +15%, top speed -10%"; an item trait's, a row of its own, are capitalised: "Reload time -15%".</summary>
     [JsonIgnore]
-    public string Summary => string.Join(", ", Effects.Select(effect => effect.Summary));
+    public string Summary
+    {
+        get
+        {
+            var summary = string.Join(", ", Effects.Select(effect => effect.Summary));
+            return Target == TraitTarget.Unit ? summary : char.ToUpperInvariant(summary[0]) + summary.Substring(1);
+        }
+    }
 }

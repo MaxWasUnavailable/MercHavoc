@@ -19,12 +19,12 @@ public sealed record StockItem(ContentItem Item, int Price);
 public static class StockBuild
 {
     /// <summary>
-    ///     The loadout for <paramref name="mounts" /> from <paramref name="items" />. A mount nothing fits stays empty;
-    ///     weapons are not grouped, so the game's default grouping applies.
+    ///     The loadout for <paramref name="mounts" /> from <paramref name="items" />, item variants left out. A mount nothing
+    ///     fits stays empty; weapons are not grouped, so the game's default grouping applies.
     /// </summary>
     public static UnitLoadout Generate(ChassisMounts mounts, IEnumerable<StockItem> items)
     {
-        var cheapest = items.OrderBy(item => item.Price).ThenBy(item => item.Item.Guid, StringComparer.Ordinal).Select(item => item.Item).ToList();
+        var cheapest = items.Where(item => item.Item.Base == null).OrderBy(item => item.Price).ThenBy(item => item.Item.Guid, StringComparer.Ordinal).Select(item => item.Item).ToList();
         var weapons = cheapest.Where(item => item.Kind == ContentKind.Equipment).ToList();
         var modules = cheapest.Where(item => item.Kind == ContentKind.Module).ToList();
 

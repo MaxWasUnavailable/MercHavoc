@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Traits;
+
+namespace MercHavoc.Core.Items;
+
+/// <summary>Where an item variant appears.</summary>
+public enum ItemVariantAvailability
+{
+    /// <summary>The market sells it.</summary>
+    Market
+}
+
+/// <summary>A named build of a stock weapon or module: its base item with traits, as an item of its own.</summary>
+/// <param name="Id">Stable identifier; its <see cref="Key" /> is what stock and loadouts hold.</param>
+/// <param name="Item">Identifier of the base item.</param>
+/// <param name="Name">The display name.</param>
+/// <param name="TraitIds">The ids of its traits, defined in the trait files; at least one.</param>
+/// <param name="Availability">Where it appears; none for an item variant that only comes from wrecks.</param>
+/// <param name="Price">Its fixed market price in Scrip, or null for one by <paramref name="PriceFactor" />.</param>
+/// <param name="PriceFactor">What the base item's market price is multiplied by, or null for a fixed <paramref name="Price" />.</param>
+public sealed record ItemVariant(
+    string Id,
+    string Item,
+    string Name,
+    IReadOnlyList<string> TraitIds,
+    IReadOnlyCollection<ItemVariantAvailability> Availability,
+    int? Price,
+    double? PriceFactor)
+{
+    /// <summary>The identifier it has as an item.</summary>
+    public string Key => ItemKey.Of(Id);
+
+    /// <summary>Its traits, looked up by <see cref="Checked" />; none until then.</summary>
+    public IReadOnlyList<Trait> Traits { get; init; } = [];
+
+    /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
+    public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);
+
+    /// <summary>The item variant as a game item: what <paramref name="baseItem" /> is, under its own <see cref="Key" />.</summary>
+    public ContentItem AsContent(ContentItem baseItem) => baseItem with { Guid = Key, Base = baseItem.Guid };
+
+    /// <summary>
+    ///     Checks the item variant against <paramref name="content" />: its base must be a weapon or module that isn't a
+    ///     support item (<paramref name="isSupport" />, by identifier), and each of its traits one in
+    ///     <paramref name="traits" /> for what the base is. Returns the item variant with its <see cref="Traits" /> and its
+    ///     base's identifier spelt as the game spells it, or null with the problems found.
+    /// </summary>
+    public ItemVariant? Checked(ContentCatalog content, TraitBook traits, Func<string, bool> isSupport, out IReadOnlyList<string> problems)
+    {
+        var where = $"Item variant '{Id}'";
+        var errors = new List<string>();
+        problems = errors;
+        if (!content.TryGet(Item, out var item))
+            errors.Add($"{where}: unknown item '{Item}'");
+        else if (item.Kind is not (ContentKind.Equipment or ContentKind.Module))
+            errors.Add($"{where}: '{item.Guid}' is not a weapon or module");
+        else if (isSupport(item.Guid))
+            errors.Add($"{where}: '{item.Guid}' is a support item");
+        if (errors.Count > 0)
+            return null;
+
+        var target = item.Kind == ContentKind.Equipment ? TraitTarget.Weapon : TraitTarget.Module;
+        var resolved = TraitIds.Select(id => traits.Find(id, target, $"{target.Name()} variant", where, errors)).ToList();
+        return errors.Count == 0 ? this with { Item = item.Guid, Traits = resolved.Select(trait => trait!).ToList() } : null;
+    }
+}

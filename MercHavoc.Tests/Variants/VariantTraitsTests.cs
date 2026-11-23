@@ -58,7 +58,9 @@ public class VariantTraitsTests
     [Test]
     public void Checked_FailsAVariantNamingAWeaponTrait()
     {
-        var traits = new TraitBook([new Trait("long-barrel", "Long barrel", "", [new TraitEffect(TraitEffectKind.Speed, 5)], TraitTarget.Weapon)]);
+        var traits = TraitBook.Parse([("weapons.json", """
+            { "schemaVersion": 1, "target": "weapon", "traits": [ { "id": "long-barrel", "name": "Long barrel", "effects": [ { "kind": "spread", "percent": -20 } ] } ] }
+            """)]);
 
         Parse("""[ "long-barrel" ]""").Checked(Catalog, traits, out var problems).Should().BeNull();
 

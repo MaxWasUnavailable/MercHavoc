@@ -1,0 +1,5 @@
+// Item variants of modules; weapons.json describes the format. Their "traits" are ids from traits/modules.json.
+{
+  "schemaVersion": 1,
+  "itemVariants": []
+}

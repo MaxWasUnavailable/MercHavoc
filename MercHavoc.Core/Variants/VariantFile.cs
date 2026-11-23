@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 
@@ -104,10 +105,7 @@ public sealed class VariantFile
                 errors.Add($"{where}: availability '{place}' isn't a place; expected market or scenarios");
 
         var traits = dto.Traits ?? [];
-        if (traits.Any(trait => string.IsNullOrWhiteSpace(trait)))
-            errors.Add($"{where}: a trait id is blank");
-        foreach (var trait in traits.Where(trait => !string.IsNullOrWhiteSpace(trait)).GroupBy(trait => trait!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
-            errors.Add($"{where}: trait '{trait.Key}' is listed more than once");
+        errors.AddRange(TraitBook.ListProblems(traits, where));
 
         var (loadout, locked) = LoadoutJson.ToLoadout(dto.Weapons, dto.Modules, where, errors, lockable: true);
         errors.AddRange(ModRequirement.Problems(dto.Requires, where, chassis));

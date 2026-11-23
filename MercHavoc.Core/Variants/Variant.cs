@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
@@ -94,12 +95,13 @@ public sealed record Variant(
     /// <summary>True if the variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(VariantAvailability place) => Availability.Contains(place);
 
-    /// <summary>True for a plain build of its chassis: no traits, no locked items and no changed mounts.</summary>
-    public bool IsPlain => Traits.Count == 0 && !Locked.Items.Any() && Mounts.Weapons.Count == 0 && Mounts.Modules.Count == 0;
+    /// <summary>True for a plain build of its chassis: no traits, no locked items, no changed mounts and no item variants.</summary>
+    public bool IsPlain =>
+        Traits.Count == 0 && !Locked.Items.Any() && Mounts.Weapons.Count == 0 && Mounts.Modules.Count == 0 && !Loadout.Items.Any(ItemKey.IsKey);
 
     /// <summary>
     ///     True if the variant differs from <paramref name="stock" />, a plain build of its chassis: it has traits, locked
-    ///     items or changed mounts, or its loadout fits other items (whatever their mounts and counts).
+    ///     items, changed mounts or item variants, or its loadout fits other items (whatever their mounts and counts).
     /// </summary>
     public bool DiffersFrom(Variant stock) =>
         !IsPlain || !new HashSet<string>(Loadout.Items, StringComparer.OrdinalIgnoreCase).SetEquals(stock.Loadout.Items);
@@ -169,17 +171,8 @@ public sealed record Variant(
 
     private static Trait? ResolveTrait(string id, TraitBook traits, ChassisMounts stock, string where, List<string> errors)
     {
-        if (traits.Find(id) is not { } trait)
-        {
-            errors.Add($"{where}: unknown trait '{id}'");
+        if (traits.Find(id, TraitTarget.Unit, "chassis variant", where, errors) is not { } trait)
             return null;
-        }
-
-        if (trait.Target != TraitTarget.Unit)
-        {
-            errors.Add($"{where}: trait '{id}' is a {trait.Target.Name()} trait; a chassis variant takes unit traits");
-            return null;
-        }
 
         var missing = TraitRules.Effects([trait], TraitEffectKind.MountModifier)
             .SelectMany(effect => effect.Mounts ?? [])

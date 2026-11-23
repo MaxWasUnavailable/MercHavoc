@@ -67,10 +67,23 @@ public class TraitRulesTests
         TraitRules.Factor(traits, TraitEffectKind.ChassisStat, ChassisStat.Health).Should().BeApproximately(0.8, 1e-9);
         TraitRules.Factor(traits, TraitEffectKind.ChassisStat, ChassisStat.Shield).Should().Be(1);
         TraitRules.Factor(traits, TraitEffectKind.Speed).Should().BeApproximately(0.9, 1e-9);
-        TraitRules.Added([..traits, Trait("bolted", new TraitEffect(TraitEffectKind.ChassisStat, 40, ChassisStat.Armor, Added: true))], ChassisStat.Armor).Should().Be(40);
+        TraitRules.Added([..traits, Trait("bolted", new TraitEffect(TraitEffectKind.ChassisStat, 40, ChassisStat.Armor, Added: true))], TraitEffectKind.ChassisStat, ChassisStat.Armor)
+            .Should().Be(40);
         TraitRules.Factor([Trait("bolted", new TraitEffect(TraitEffectKind.ChassisStat, 40, ChassisStat.Armor, Added: true))], TraitEffectKind.ChassisStat, ChassisStat.Armor)
             .Should().Be(1);
         TraitRules.Factor([Trait("ruin", new TraitEffect(TraitEffectKind.Speed, -95))], TraitEffectKind.Speed).Should().Be(TraitRules.MinFactor);
+    }
+
+    [Test]
+    public void Magazine_ScalesThenAddsAndKeepsARound()
+    {
+        var drum = Trait("drum", new TraitEffect(TraitEffectKind.Magazine, 30), new TraitEffect(TraitEffectKind.Magazine, 4, Added: true));
+        var trimmed = Trait("trimmed", new TraitEffect(TraitEffectKind.Magazine, -5), new TraitEffect(TraitEffectKind.Magazine, -2, Added: true));
+
+        TraitRules.Magazine([drum], 10).Should().Be(17);
+        TraitRules.Magazine([drum, trimmed], 10).Should().Be(15);
+        TraitRules.Magazine([Trait("stub", new TraitEffect(TraitEffectKind.Magazine, -99))], 50).Should().Be(5);
+        TraitRules.Magazine([trimmed], 2).Should().Be(1);
     }
 
     [Test]

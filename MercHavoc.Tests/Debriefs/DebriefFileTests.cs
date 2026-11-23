@@ -38,6 +38,7 @@ public class DebriefFileTests
 
     [TestCase("""{ "item": "gun-guid", "chassisPiece": "mech-guid", "weight": 1 }""", "both")]
     [TestCase("""{ "item": "gun-guid", "weight": 0 }""", "weight")]
+    [TestCase("""{ "item": "item:gun-long", "weight": 1 }""", "lootTables 'Hound' entry 0: 'item:gun-long' is an item variant")]
     public void Parse_RejectsBadLootEntries(string entry, string error)
     {
         var file = DebriefFile.Parse(File(entry));
@@ -55,6 +56,11 @@ public class DebriefFileTests
         file.Rules.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain(error);
     }
+
+    [Test]
+    public void Parse_RejectsAnItemVariantAsTheContractReward() =>
+        DebriefFile.Parse(File().Replace("[ { \"weight\": 1 } ]", "[ { \"item\": \"item:gun-long\", \"weight\": 1 } ]"))
+            .Errors.Should().Equal("salvage.contractReward entry 0: 'item:gun-long' is an item variant; loot can't name item variants");
 
     [Test]
     public void Parse_RejectsMissingSections() =>

@@ -72,16 +72,8 @@ internal static class ContractRules
 
     private static IReadOnlyList<Faction>? LoadFactions(ILogger logger, string folder)
     {
-        IReadOnlyList<(string, string)> files;
-        try
-        {
-            files = ContentFolder.Read(folder);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            logger.Error($"Could not read the factions from {folder}: {e.Message}");
+        if (ContentFolder.Read(folder, "factions", logger) is not { } files)
             return null;
-        }
 
         var file = FactionFile.Parse(files, UnitVariants.Parsed.All.Select(variant => variant.Id).ToList());
         foreach (var error in file.Errors)

@@ -46,7 +46,7 @@ function Get-PackageReadme {
 }
 
 # The game mode's content folders, one JSON file per entry.
-$contentFolders = @('traits', 'variants', 'factions')
+$contentFolders = @('traits', 'item-variants', 'variants', 'factions')
 
 function Test-Package {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)

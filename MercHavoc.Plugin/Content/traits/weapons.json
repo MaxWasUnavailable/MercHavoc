@@ -1,5 +1,13 @@
 // Weapon traits: named differences of a weapon's item variant from its stock item, for better or worse. A trait has an
-// "id" (used once across the files of this folder), a "name" and one or more "effects" of the kinds a weapon takes.
+// "id" (used once across the files of this folder), a "name" and one or more "effects". Each
+// effect has a "kind" and a "percent" above -100 that changes the weapon's stat:
+// - "reloadTime": the reload time (-15 is 15% shorter).
+// - "magazine": the rounds in the magazine, by "percent", by an "amount" of rounds added after the percentages, or both;
+//   at least 1 round is left.
+// - "fireRate": the shots per second.
+// - "spread": the spread (-20 is 20% tighter).
+// - "recoil": the recoil.
+// Percentages of one kind add up and leave at least a tenth of the stat.
 {
   "schemaVersion": 1,
   "target": "weapon",

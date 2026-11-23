@@ -51,7 +51,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         OutfitSession.Initialize(Log, DocumentSerializerPatch.IsApplied(Harmony));
         VanillaProgression.Initialize(Log);
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
-        UnitTraits.Initialize(Log, Path.Combine(contentFolder, UnitTraits.FolderName));
+        TraitContent.Initialize(Log, Path.Combine(contentFolder, TraitContent.FolderName));
+        ItemVariantContent.Initialize(Log, Path.Combine(contentFolder, ItemVariantContent.FolderName));
         ModdedUnits.Initialize(Log, Config);
         UnitVariants.Initialize(Log, Path.Combine(contentFolder, UnitVariants.FolderName));
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));

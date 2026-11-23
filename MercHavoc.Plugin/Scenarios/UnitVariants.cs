@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Variants;
 
@@ -9,7 +6,7 @@ namespace MercHavoc.Plugin.Scenarios;
 /// <summary>
 ///     The variants shipped as content: every <c>*.json</c> file in the <see cref="FolderName" /> folder next to the
 ///     plugin, read in file-name order once at startup. Their item references are checked against the loaded game items,
-///     and their traits against <see cref="UnitTraits" />, when they are first used; variants with problems are left
+///     and their traits against <see cref="TraitContent" />, when they are first used; variants with problems are left
 ///     out, with the problems logged. A variant that requires a mod that isn't installed is left out with an info line;
 ///     the book is rebuilt when the installed mods change.
 /// </summary>
@@ -26,16 +23,8 @@ internal static class UnitVariants
     {
         _logger = logger;
         ModRefresh.Refreshed += () => _checked = null;
-        IReadOnlyList<(string, string)> files;
-        try
-        {
-            files = ContentFolder.Read(folder);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            logger.Error($"Could not read the variants from {folder}: {e.Message}");
+        if (ContentFolder.Read(folder, "variants", logger) is not { } files)
             return;
-        }
 
         _parsed = VariantBook.Parse(files);
         foreach (var error in _parsed.Errors)
@@ -65,7 +54,7 @@ internal static class UnitVariants
             if (content.Count == 0)
                 return VariantBook.Empty;
 
-            _checked = _parsed.Checked(content, UnitTraits.Book);
+            _checked = _parsed.Checked(content, TraitContent.Book);
             foreach (var error in _checked.Errors)
                 _logger.Error($"{FolderName}: {error}");
             foreach (var note in _checked.Notes)
