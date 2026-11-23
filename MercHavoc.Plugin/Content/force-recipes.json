@@ -88,7 +88,7 @@
       "start": [ { "pattern": ["picket", "patrol"], "share": 0.55 } ],
       "reinforcements": [
         { "pattern": "wave", "share": 0.3, "when": { "everySeconds": 75 }, "times": { "min": 3, "max": 6 }, "at": "waveArea", "order": "assault" },
-        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." }
       ]
     },
