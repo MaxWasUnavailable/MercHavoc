@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using MercHavoc.Core.Factions;
@@ -34,7 +35,7 @@ public class FactionReportTests
 
         var factionDirectory = Variable(FactionsVariable);
         var recipePath = Variable(RecipesVariable);
-        var seeds = Variable(SeedsVariable) is { } count ? int.Parse(count) : DefaultSeeds;
+        var seeds = Variable(SeedsVariable) is { } count ? int.Parse(count, CultureInfo.InvariantCulture) : DefaultSeeds;
         var dump = DumpedMarket.PathFromEnvironment();
         var variantFiles = VariantFixtures.ShippedFiles();
         var book = VariantBook.Parse(variantFiles);
@@ -56,8 +57,8 @@ public class FactionReportTests
 
         string[] header =
         [
-            $"Factions: {factionDirectory ?? "shipped"}; recipes: {recipePath ?? "shipped"}",
-            $"Variant prices: {(dump == null ? "FactionFixtures.ShippedPrices" : "the market of " + dump)}"
+            $"Factions: {Path.GetFileName(factionDirectory) ?? "shipped"}; recipes: {Path.GetFileName(recipePath) ?? "shipped"}",
+            $"Variant prices: {(dump == null ? "FactionFixtures.ShippedPrices" : "the market of " + Path.GetFileName(dump))}"
         ];
         File.WriteAllText(output!, new FactionReport(recipeFile.Content!, variantFiles, seeds).Write(factions, header, problems));
         TestContext.Out.WriteLine($"Wrote the faction report to {output}");

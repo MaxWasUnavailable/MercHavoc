@@ -225,7 +225,13 @@ internal sealed class FactionReport
         private IEnumerable<(SquadSlot Slot, CatalogueUnit Unit)> SlotUnits() =>
             Forces.SelectMany(StartSquads)
                 .Where(s => _report._recipes.Pattern(s.Squad) != null)
-                .SelectMany(s => s.Groups.Select((group, i) => (_report._recipes.Pattern(s.Squad)!.Slots[i], Unit(group))));
+                .SelectMany(s => s.Groups.Select((group, i) => (Slots(_report._recipes.Pattern(s.Squad)!)[i], Unit(group))));
+
+        // The pattern's slots by the position of the squad's groups, which an unfilled slot before the last would shift.
+        private static IReadOnlyList<SquadSlot> Slots(SquadPattern pattern) =>
+            pattern.Slots.SkipLast(1).Any(s => s.Optional)
+                ? throw new InvalidOperationException($"Pattern '{pattern.Id}' has an optional slot before its last: its groups don't tell which slots they fill.")
+                : pattern.Slots;
 
         private static string Label(SquadSlot slot) =>
             (slot.Optional ? "opt-" : "") + string.Join("/", slot.Roles) +
