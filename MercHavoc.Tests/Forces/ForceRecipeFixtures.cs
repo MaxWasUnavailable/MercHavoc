@@ -83,7 +83,7 @@ internal static class ForceRecipeFixtures
 
     public static ForceRecipes Content() => Parse().Content!;
 
-    /// <summary>The shipped force recipe file, read against the shipped contracts.</summary>
-    public static ForceRecipeFile Shipped(ContractContent contracts) =>
-        ForceRecipeFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "force-recipes.json")), contracts);
+    /// <summary>The shipped force recipe file, or the one at <paramref name="path" />, read against <paramref name="contracts" />.</summary>
+    public static ForceRecipeFile Shipped(ContractContent contracts, string? path = null) =>
+        ForceRecipeFile.Parse(File.ReadAllText(path ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "force-recipes.json")), contracts);
 }

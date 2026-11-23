@@ -131,8 +131,11 @@ internal static class FactionFixtures
         factions.Select(f => f.Fielding(_ => true, PriceOf(prices), [], out _)).ToList();
 
     /// <summary>The shipped faction files.</summary>
-    public static IReadOnlyList<(string Source, string Json)> ShippedFiles() =>
-        Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "factions"), "*.json")
+    public static IReadOnlyList<(string Source, string Json)> ShippedFiles() => FilesIn(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "factions"));
+
+    /// <summary>The faction files in <paramref name="directory" />, by name.</summary>
+    public static IReadOnlyList<(string Source, string Json)> FilesIn(string directory) =>
+        Directory.GetFiles(directory, "*.json")
             .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
             .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))
             .ToList();
