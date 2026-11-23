@@ -22,7 +22,8 @@
 // "drawsModdedUnits": true also fields the units derived for installed modded chassis while the [Content]
 // UseModdedUnits setting is on. "vehicleDamage" is the factor on the damage its variant units deal (default 0.14):
 // they fire the player's own weapons, which would otherwise kill a unit in seconds. HIVE units keep the game's damage.
-// Left out: Industrial_Defense_Scavenger-RK, whose prefab has no UnitGroup root, so it can't be given orders.
+// Industrial_Defense_Scavenger-RK's prefab is a bare unit without a UnitGroup root, which no sector can be handed: it is a
+// boss only, since the boss spawn's hunt order steers units directly.
 {
   "schemaVersion": 1,
   "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive",
@@ -51,6 +52,7 @@
     { "id": "auger", "group": "Industrial_Defense_Auger", "tier": 3, "roles": ["assault"], "threat": 83, "minDifficulty": 2 },
     { "id": "bastion", "group": "Industrial_Defense_Bastion", "tier": 3, "roles": ["line"], "threat": 78 },
     { "id": "auger-rk", "group": "Industrial_Defense_Auger-RK", "tier": 3, "roles": ["fire-support"], "threat": 78 },
-    { "id": "scavenger", "group": "Industrial_Reinforcement_Scavenger", "tier": 4, "roles": ["boss"], "threat": 200, "minDifficulty": 7, "maxPerForce": 1 }
+    { "id": "scavenger", "group": "Industrial_Reinforcement_Scavenger", "tier": 4, "roles": ["boss"], "threat": 200, "minDifficulty": 7, "maxPerForce": 1 },
+    { "id": "scavenger-rk", "group": "Industrial_Defense_Scavenger-RK", "tier": 4, "roles": ["boss"], "threat": 248, "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

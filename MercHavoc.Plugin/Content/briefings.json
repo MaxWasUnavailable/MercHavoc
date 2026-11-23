@@ -78,6 +78,15 @@
         { "when": { "template": "flight-recorder" }, "text": "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out." },
         { "when": { "template": "flight-recorder" }, "text": "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field." },
 
+        { "when": { "template": "compound-siege" }, "text": "{target} {target:has|have} massed at {map} with ordnance for a campaign. Take the place apart." },
+        { "when": { "template": "compound-siege" }, "text": "The ordnance at {map} arms everything {target} {target:fields|field} in the dunes. It goes up, whatever is parked on it." },
+        { "when": { "template": "outpost-offensive" }, "text": "{target} {target:runs|run} the air picture over the wastes from {map}. Put it out for good." },
+        { "when": { "template": "outpost-offensive" }, "text": "The outpost at {map} is dug in, heavily crewed and held by {target}. Break it." },
+        { "when": { "template": "pass-breakthrough" }, "text": "{target} {target:holds|hold} the pass at {map} shut. Knock out the SAM cover and open it." },
+        { "when": { "template": "pass-breakthrough" }, "text": "Nothing flies past {map} while {target} {target:keeps|keep} the SAMs there. They go first." },
+        { "when": { "template": "data-core" }, "text": "A data core went missing in the {map} area, with {target} in force around it. Bring it out." },
+        { "when": { "template": "data-core" }, "text": "{target} {target:has|have} a brigade's worth of crews searching {map} for a data core. Find it first." },
+
         { "when": { "type": "duel" }, "text": "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else." },
         { "when": { "type": "duel" }, "text": "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours." },
         { "when": { "template": "arena-duel" }, "text": "One unit of {target} against yours at {map}. {employer} {employer:is|are} watching, and so is the pay desk." },

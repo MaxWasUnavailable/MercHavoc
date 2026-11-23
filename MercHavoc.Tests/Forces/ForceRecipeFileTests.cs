@@ -60,6 +60,21 @@ public class ForceRecipeFileTests
     }
 
     [Test]
+    public void Parse_TakesAReinforcementShareOverTheBudget()
+    {
+        const string boss = "\"pattern\": \"boss\", \"share\": 1.0";
+
+        var over = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(boss, "\"pattern\": \"boss\", \"share\": 2"));
+        var tooMuch = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(boss, "\"pattern\": \"boss\", \"share\": 2.1"));
+        var start = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"share\": 0.6", "\"share\": 1.2"));
+
+        over.Errors.Should().BeEmpty();
+        over.Content!.Recipe("garrison")!.Reinforcements.Should().Contain(r => r.Spawn.Share == 2);
+        tooMuch.Errors.Should().ContainSingle().Which.Should().Contain("'garrison'").And.Contain("at most 2");
+        start.Errors.Should().Contain(e => e.Contains("start 1") && e.Contains("at most 1"));
+    }
+
+    [Test]
     public void Parse_LeavesTheColumnOrdersToHandWrittenForcesAndTakesAssault()
     {
         var convoy = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"order\": \"hunt\" }", "\"order\": \"convoy\" }"));

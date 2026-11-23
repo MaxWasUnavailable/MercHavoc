@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
@@ -346,6 +347,30 @@ public class ContractGeneratorTests
         var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
         board.Should().OnlyContain(c => c.Force != null);
         board.Where(c => c.Force?.Origin?.Recipe == "endless-waves").Should().NotBeEmpty().And.OnlyContain(c => !c.Force!.IsFinite);
+    }
+
+    [Test]
+    public void ShippedContent_OffersEveryTargetGarrisonsUpToDifficulty8ThatFieldItsBosses()
+    {
+        var (contracts, _, recipes, generator) = Shipped();
+        var forces = new ForceGenerator(recipes);
+        var garrison = recipes.Recipe("garrison")!;
+
+        foreach (var faction in contracts.Factions.Where(f => f.Units.Count > 0))
+        {
+            var garrisoned = contracts.Templates.Where(t => t.Targets.Contains(faction.Id) && recipes.For(t).Contains(garrison)).ToList();
+            foreach (var difficulty in new[] { 6, 7, 8 })
+                garrisoned.Should().Contain(t => t.Difficulty.Min <= difficulty && t.Difficulty.Max >= difficulty, $"{faction.Id} is a target at difficulty {difficulty}");
+
+            List<string> Bosses(int difficulty) => Enumerable.Range(0, 300)
+                .SelectMany(seed => forces.Generate(garrison, faction, difficulty, new SeededRandom(seed))!.Reinforcements)
+                .Where(r => r.Spawn.Squad == "boss").SelectMany(r => r.Spawn.Groups).Distinct().ToList();
+            Bosses(6).Should().BeEmpty();
+            Bosses(8).Should().BeEquivalentTo(faction.Units.Where(u => u.Tier == 4).Select(u => u.Group), $"{faction.Id}'s bosses are fielded at difficulty 8");
+        }
+
+        var hard = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Difficulty >= 7).ToList();
+        hard.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(contracts.Factions.Where(f => f.IsEmployer).Select(f => f.Id));
     }
 
     [Test]

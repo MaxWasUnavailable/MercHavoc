@@ -24,6 +24,9 @@ public sealed class ForceRecipeFile
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
+    // The highest budget share of a reinforcement, whose threat comes on top of the start's.
+    private const int MaxReinforcementShare = 2;
+
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
     private ForceRecipeFile(ForceRecipes? content, IReadOnlyList<string> errors)
@@ -200,8 +203,9 @@ public sealed class ForceRecipeFile
         if (dto.SquadTag == "")
             problems.Add($"{entry}: squadTag can't be empty");
         problems.AddRange(names.Where(n => patterns.All(p => p.Id != n)).Select(n => $"{entry}: unknown squad pattern '{n}'"));
-        if (dto.Share is not (> 0 and <= 1))
-            problems.Add($"{entry}: share must be above 0 and at most 1");
+        var maxShare = start ? 1 : MaxReinforcementShare;
+        if (!(dto.Share > 0 && dto.Share <= maxShare))
+            problems.Add($"{entry}: share must be above 0 and at most {maxShare}");
         if (dto.MinDifficulty is < 1 or > 10)
             problems.Add($"{entry}: minDifficulty must be from 1 to 10");
         if (dto.Chance is not (> 0 and <= 1))

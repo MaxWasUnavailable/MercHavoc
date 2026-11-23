@@ -347,6 +347,47 @@
           "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
+    },
+    {
+      "id": "compound-siege", "name": "Compound siege", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "hive-broker"], "targets": ["hive-industrial", "raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7000
+    },
+    {
+      "id": "outpost-offensive", "name": "Outpost offensive", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "installations",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "hive-broker"], "targets": ["hive-industrial", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "Obj_FrozenFire_Radar", "label": "Destroy Radar", "required": true },
+        { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 6, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000
+    },
+    {
+      "id": "pass-breakthrough", "name": "Pass breakthrough", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "installations",
+      "native": "hive-industrial", "employers": ["haulers", "holdouts", "militia", "uee"], "targets": ["hive-industrial", "raiders", "coalition"],
+      "objectives": [
+        { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false },
+        { "id": "Obj_Barbican_SAM", "label": "Destroy SAM", "required": true }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000
+    },
+    {
+      "id": "data-core", "name": "Data core recovery", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_DuneGateway_SAM", "label": "Destroy SAM", "required": false },
+        { "id": "Obj_DuneGateway_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "core", "kind": "recover", "label": "Recover the data core", "deliverLabel": "Deliver the data core", "required": true,
+          "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7000
     }
   ]
 }

@@ -177,7 +177,8 @@ public class FactionFileTests
         file.Errors.Should().BeEmpty();
         var factions = file.Factions!;
         var groups = factions.SelectMany(f => f.Units).Where(u => u.Variant == null).Select(u => u.Group).ToList();
-        groups.Should().OnlyHaveUniqueItems().And.NotContain(["Haven_Defense_Warden", "Industrial_Defense_Scavenger-RK"]);
+        groups.Should().OnlyHaveUniqueItems().And.NotContain("Haven_Defense_Warden");
+        factions.Single(f => f.Id == "hive-industrial").Unit("scavenger-rk")!.Roles.Should().Equal("boss");
         factions.Single(f => f.Id == "hive-haven").Unit("warden")!.Group.Should().Be("Haven_Reinforcement_Warden");
         factions.Where(f => f.Units.Count > 0 && !f.FieldsVariants).Select(f => f.Id).Should().BeEquivalentTo("hive-industrial", "hive-haven");
         factions.Where(f => f.FieldsVariants).Should().OnlyContain(f => f.Units.All(u => u.Variant != null) && f.DrawsModdedUnits)
