@@ -80,12 +80,14 @@ public class ForceRecipeFileTests
         const string heavy = "\"id\": \"heavy\",";
 
         var gated = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(heavy, heavy + " \"minDifficulty\": 4,"));
+        var tooLow = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(heavy, heavy + " \"minDifficulty\": 0,"));
         var tooHigh = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(heavy, heavy + " \"minDifficulty\": 11,"));
 
         gated.Errors.Should().BeEmpty();
         gated.Content!.Pattern("heavy")!.MinDifficulty.Should().Be(4);
         gated.Content.Pattern("patrol")!.MinDifficulty.Should().Be(1);
-        tooHigh.Errors.Should().ContainSingle().Which.Should().Contain("'heavy'").And.Contain("minDifficulty");
+        foreach (var outside in new[] { tooLow, tooHigh })
+            outside.Errors.Should().ContainSingle().Which.Should().Contain("'heavy'").And.Contain("minDifficulty");
     }
 
     [Test]
