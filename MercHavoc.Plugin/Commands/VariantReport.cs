@@ -7,7 +7,7 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc variants</c> subcommand: the shipped variants and starting scenarios checked against the game's own
-///     items alone, without JSON-modded ones, and the shipped traits; the trait file's problems; and the vanilla chassis
+///     items alone, without JSON-modded ones, and the shipped traits; the trait files' problems; and the vanilla chassis
 ///     no variant is built on.
 /// </summary>
 internal static class VariantReport
@@ -30,7 +30,7 @@ internal static class VariantReport
             $"({variants.Skipped.Count} skipped for a required mod); " +
             $"{chassis.Count - uncovered.Count} of {chassis.Count} vanilla chassis have a variant"
         };
-        lines.AddRange(UnitTraits.Book.Errors.Select(error => $"  problem: {UnitTraits.FileName}: {error}"));
+        lines.AddRange(UnitTraits.Book.Errors.Select(error => $"  problem: {UnitTraits.FolderName}: {error}"));
         lines.AddRange(variants.Errors.Select(error => $"  problem: {error}"));
         lines.AddRange(chassis.Where(vehicle => uncovered.Contains(vehicle.UnlockGuid))
             .Select(vehicle => $"  without a variant: {GameItems.DisplayName(vehicle)} | {vehicle.UnlockGuid}"));

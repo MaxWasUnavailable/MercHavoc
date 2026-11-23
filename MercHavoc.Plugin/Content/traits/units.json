@@ -1,6 +1,9 @@
-// Traits: named differences of a variant from its stock chassis, for better or worse. Variant files list trait ids
-// ("traits": [ "<id>" ]); a variant naming a trait that isn't here fails its check and isn't offered. A unit keeps the
-// traits it was built with, effects included, even if this file changes later.
+// Unit traits: named differences of a chassis variant from its stock chassis, for better or worse. Variant files list
+// trait ids ("traits": [ "<id>" ]); a variant naming a trait that isn't a unit trait fails its check and isn't offered.
+// A unit keeps the traits it was built with, effects included, even if this file changes later.
+//
+// Every file in this folder is read. A file's "target" is what its traits are for (unit, weapon or module) and decides
+// the effect kinds they take; a trait id is used once across all files.
 //
 // A trait has an "id", a "name" and a "description" for the player (what the part is; its effects show beside it),
 // and one or more "effects". Each effect has a "kind":
@@ -21,6 +24,7 @@
 // Economy effects are placeholders for balancing, so their percentages are kept small.
 {
   "schemaVersion": 1,
+  "target": "unit",
   "traits": [
     {
       "id": "reinforced-plating",

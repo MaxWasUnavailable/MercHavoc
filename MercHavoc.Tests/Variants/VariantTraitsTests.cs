@@ -15,8 +15,8 @@ namespace MercHavoc.Tests.Variants;
 
 public class VariantTraitsTests
 {
-    private static readonly TraitBook Traits = TraitBook.Parse("""
-        { "schemaVersion": 1, "traits": [
+    private static readonly TraitBook Traits = TraitBook.Parse([("units.json", """
+        { "schemaVersion": 1, "target": "unit", "traits": [
           { "id": "heavy-plating", "name": "Heavy plating", "description": "Extra armour plates.",
             "effects": [ { "kind": "chassisStat", "stat": "armor", "percent": 15 }, { "kind": "speed", "percent": -10 } ] },
           { "id": "quick-loaders", "name": "Quick loaders", "description": "Faster autoloaders.",
@@ -24,7 +24,7 @@ public class VariantTraitsTests
           { "id": "steady-third", "name": "Steady third mount", "description": "A braced third mount.",
             "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 0.5, "mounts": [ 2 ] } ] }
         ] }
-        """);
+        """)]);
 
     private static Variant Parse(string traits)
     {
@@ -53,6 +53,16 @@ public class VariantTraitsTests
         problems.Should().BeEquivalentTo(
             "Variant 'mech-x': unknown trait 'gold-plating'",
             "Variant 'mech-x': trait 'steady-third' changes weapon mount 2, which the chassis doesn't have; it has 2");
+    }
+
+    [Test]
+    public void Checked_FailsAVariantNamingAWeaponTrait()
+    {
+        var traits = new TraitBook([new Trait("long-barrel", "Long barrel", "", [new TraitEffect(TraitEffectKind.Speed, 5)], TraitTarget.Weapon)]);
+
+        Parse("""[ "long-barrel" ]""").Checked(Catalog, traits, out var problems).Should().BeNull();
+
+        problems.Should().Equal("Variant 'mech-x': trait 'long-barrel' is a weapon trait; a chassis variant takes unit traits");
     }
 
     [Test]

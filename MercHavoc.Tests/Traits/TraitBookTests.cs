@@ -1,17 +1,19 @@
+using System;
 using System.IO;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Traits;
-using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Variants;
 
 namespace MercHavoc.Tests.Traits;
 
 public class TraitBookTests
 {
-    private static string File(string traits) => $$"""
+    private static string File(string traits, string target = "unit") => $$"""
         {
           // Comments are allowed.
           "schemaVersion": 1,
+          "target": "{{target}}",
           "traits": [ {{traits}} ]
         }
         """;
@@ -19,10 +21,12 @@ public class TraitBookTests
     private static string Trait(string id, string effects) =>
         $$"""{ "id": "{{id}}", "name": "Name", "description": "What it is.", "effects": [ {{effects}} ] }""";
 
+    private static TraitBook Parse(string json) => TraitBook.Parse([("units.json", json)]);
+
     [Test]
     public void Parse_ReadsEveryEffectKind()
     {
-        var book = TraitBook.Parse(File(Trait("everything", """
+        var book = Parse(File(Trait("everything", """
             { "kind": "chassisStat", "stat": "armorRegeneration", "percent": 15 },
             { "kind": "chassisStat", "stat": "Armor", "amount": 40 },
             { "kind": "vehicleModifier", "modifier": "reloadspeed", "amount": 0.1 },
@@ -54,16 +58,16 @@ public class TraitBookTests
     [Test]
     public void Parse_RejectsAnUnknownEffectKind()
     {
-        var book = TraitBook.Parse(File(Trait("cloaked", """{ "kind": "invisibility", "percent": 100 }""")));
+        var book = Parse(File(Trait("cloaked", """{ "kind": "invisibility", "percent": 100 }""")));
 
         book.All.Should().BeEmpty();
-        book.Errors.Should().ContainSingle().Which.Should().StartWith("Trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected chassisStat, ");
+        book.Errors.Should().ContainSingle().Which.Should().StartWith("units.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected chassisStat, ");
     }
 
     [Test]
     public void Parse_LeavesOutMalformedTraits()
     {
-        var book = TraitBook.Parse(File(string.Join(",",
+        var book = Parse(File(string.Join(",",
             Trait("fine", """{ "kind": "speed", "percent": 5 }"""),
             """{ "id": "Bad Id", "effects": [] }""",
             Trait("mixed", """
@@ -81,40 +85,75 @@ public class TraitBookTests
         book.All.Select(t => t.Id).Should().Equal("fine");
         book.Find("fine")!.Effects.Single().Amount.Should().Be(5);
         book.Errors.Should().BeEquivalentTo(
-            "Trait 'Bad Id': the id must be lowercase letters and digits separated by single '-'",
-            "Trait 'Bad Id': the name is missing",
-            "Trait 'Bad Id': the description is missing",
-            "Trait 'Bad Id': it has no effects",
-            "Trait 'mixed', effect 1: a speed effect doesn't take 'stat'",
-            "Trait 'mixed', effect 2: 'speed' isn't a chassis stat; expected health, armor, shield, healthRegeneration, armorRegeneration, shieldRegeneration",
-            "Trait 'mixed', effect 3: a chassis stat effect takes either a percent or an amount other than 0",
-            "Trait 'mixed', effect 4: a speed effect doesn't take 'amount'",
-            "Trait 'mixed', effect 4: the percent is missing or 0, or isn't above -100",
-            "Trait 'modifiers', effect 1: 'AblativeArmor' isn't a modifier a trait can add; expected ReloadSpeed, RadarRange",
-            "Trait 'modifiers', effect 2: a mountModifier effect doesn't take 'percent'",
-            "Trait 'modifiers', effect 2: the amount is missing or 0",
-            "Trait 'modifiers', effect 2: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount",
-            "Trait 'modifiers', effect 3: a recoil amount multiplies the recoil and must be above 0",
-            "Trait 'wrecked', effect 1: the percent is missing or 0, or isn't above -100",
-            "Trait 'fine': the id is used more than once");
+            "units.json, trait 'Bad Id': the id must be lowercase letters and digits separated by single '-'",
+            "units.json, trait 'Bad Id': the name is missing",
+            "units.json, trait 'Bad Id': the description is missing",
+            "units.json, trait 'Bad Id': it has no effects",
+            "units.json, trait 'mixed', effect 1: a speed effect doesn't take 'stat'",
+            "units.json, trait 'mixed', effect 2: 'speed' isn't a chassis stat; expected health, armor, shield, healthRegeneration, armorRegeneration, shieldRegeneration",
+            "units.json, trait 'mixed', effect 3: a chassis stat effect takes either a percent or an amount other than 0",
+            "units.json, trait 'mixed', effect 4: a speed effect doesn't take 'amount'",
+            "units.json, trait 'mixed', effect 4: the percent is missing or 0, or isn't above -100",
+            "units.json, trait 'modifiers', effect 1: 'AblativeArmor' isn't a modifier a trait can add; expected ReloadSpeed, RadarRange",
+            "units.json, trait 'modifiers', effect 2: a mountModifier effect doesn't take 'percent'",
+            "units.json, trait 'modifiers', effect 2: the amount is missing or 0",
+            "units.json, trait 'modifiers', effect 2: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount",
+            "units.json, trait 'modifiers', effect 3: a recoil amount multiplies the recoil and must be above 0",
+            "units.json, trait 'wrecked', effect 1: the percent is missing or 0, or isn't above -100",
+            "Trait 'fine': the id is used by another trait");
     }
 
     [Test]
     public void Parse_ReportsAMalformedFileInsteadOfThrowing()
     {
-        TraitBook.Parse("""{ "schemaVersion": 1, "traits": """).Errors.Should().ContainSingle().Which.Should().StartWith("Invalid trait file:");
-        TraitBook.Parse("""{ "schemaVersion": 2, "traits": [] }""").Errors.Should().Equal("Unsupported trait file schemaVersion 2; expected 1");
+        Parse("""{ "schemaVersion": 1, "traits": """).Errors.Should().ContainSingle().Which.Should().StartWith("units.json: invalid trait file:");
+        Parse("""{ "schemaVersion": 2, "target": "unit", "traits": [] }""").Errors.Should().Equal("units.json: unsupported trait file schemaVersion 2; expected 1");
+        Parse("""{ "schemaVersion": 1, "traits": [] }""").Errors.Should().Equal("units.json: the target is missing; expected unit, weapon, module");
+        Parse(File("", "hull")).Errors.Should().Equal("units.json: unknown target 'hull'; expected unit, weapon, module");
+    }
+
+    [Test]
+    public void Parse_ReadsEveryFileAndUsesAnIdOnceAcrossThem()
+    {
+        var book = TraitBook.Parse([
+            ("more.json", File(Trait("tuned", """{ "kind": "speed", "percent": 5 }"""))),
+            ("units.json", File(Trait("tuned", """{ "kind": "speed", "percent": 10 }""") + "," + Trait("sluggish", """{ "kind": "speed", "percent": -5 }"""))),
+            ("weapons.json", File("", "Weapon"))
+        ]);
+
+        book.All.Select(trait => (trait.Id, trait.Target)).Should().Equal(("tuned", TraitTarget.Unit), ("sluggish", TraitTarget.Unit));
+        book.Find("tuned")!.Effects.Single().Amount.Should().Be(5);
+        book.Errors.Should().Equal("Trait 'tuned': the id is used by another trait");
+    }
+
+    [Test]
+    public void Parse_RejectsAnItemTraitWithAUnitEffectKindOrADescription()
+    {
+        var book = TraitBook.Parse([
+            ("weapons.json", File("""{ "id": "swift", "name": "Swift", "effects": [ { "kind": "speed", "percent": 5 } ] }""", "weapon")),
+            ("modules.json", File(Trait("plated", """{ "kind": "chassisStat", "stat": "armor", "percent": 5 }"""), "module"))
+        ]);
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().Equal(
+            "weapons.json, trait 'swift', effect 1: a weapon trait doesn't take the effect kind 'speed'",
+            "modules.json, trait 'plated': a module trait doesn't take a description",
+            "modules.json, trait 'plated', effect 1: a module trait doesn't take the effect kind 'chassisStat'");
     }
 
     [Test]
     public void ShippedTraits_ParseAndCoverEveryShippedVariantsTraits()
     {
-        var content = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
-        var book = TraitBook.Parse(System.IO.File.ReadAllText(Path.Combine(content, "traits.json")));
-        var variants = VariantBook.Parse(Directory.GetFiles(Path.Combine(content, "variants"), "*.json")
-            .Select(path => (Path.GetFileName(path), System.IO.File.ReadAllText(path))));
+        var files = Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "traits"), "*.json")
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .Select(path => (Source: Path.GetFileName(path), Json: System.IO.File.ReadAllText(path)))
+            .ToList();
 
+        var book = TraitBook.Parse(files);
+
+        files.Select(file => file.Source).Should().Equal("modules.json", "units.json", "weapons.json");
         book.Errors.Should().BeEmpty();
-        variants.All.SelectMany(variant => variant.Traits).Should().NotBeEmpty().And.OnlyContain(id => book.Find(id) != null);
+        VariantFixtures.ShippedBook().All.SelectMany(variant => variant.Traits).Should().NotBeEmpty()
+            .And.OnlyContain(id => book.Find(id) != null && book.Find(id)!.Target == TraitTarget.Unit);
     }
 }

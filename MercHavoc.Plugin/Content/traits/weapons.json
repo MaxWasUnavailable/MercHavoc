@@ -1,0 +1,7 @@
+// Weapon traits: named differences of a weapon's item variant from its stock item, for better or worse. A trait has an
+// "id" (used once across the files of this folder), a "name" and one or more "effects" of the kinds a weapon takes.
+{
+  "schemaVersion": 1,
+  "target": "weapon",
+  "traits": []
+}

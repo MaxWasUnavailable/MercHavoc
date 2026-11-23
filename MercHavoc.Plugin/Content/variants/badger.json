@@ -20,8 +20,9 @@
 // nothing, so the loadout leaves it empty (no locked item either), and at least one weapon mount must remain; "modules"
 // entries name a "mount" and replace its "type" (a module mount type, such as Body, Chassis, Systems, Weapon Systems,
 // Armor or Mount, which decides the module types it takes) or its number of "slots". A variant can't add weapon mounts
-// (the chassis's model has a fixed number). "traits" lists the ids of the variant's traits, defined in traits.json; a variant naming an unknown trait fails its check and isn't offered. A unit keeps the mounts, locked items
-// and traits it was built with, even if its variant or the traits change later.
+// (the chassis's model has a fixed number). "traits" lists the ids of the variant's unit traits, defined in
+// traits/units.json; a variant naming any other trait fails its check and isn't offered. A unit keeps the mounts, locked
+// items and traits it was built with, even if its variant or the traits change later.
 // A chassis's stock variant is its first variant without traits, locked items or mount changes, its plain build; its
 // other variants differ from it in traits, locked items, mounts or the item types they fit.
 {

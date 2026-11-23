@@ -72,13 +72,10 @@ internal static class ContractRules
 
     private static IReadOnlyList<Faction>? LoadFactions(ILogger logger, string folder)
     {
-        List<(string, string)> files;
+        IReadOnlyList<(string, string)> files;
         try
         {
-            files = Directory.GetFiles(folder, "*.json")
-                .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-                .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))
-                .ToList();
+            files = ContentFolder.Read(folder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

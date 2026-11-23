@@ -6,6 +6,19 @@ using Newtonsoft.Json.Converters;
 
 namespace MercHavoc.Core.Traits;
 
+/// <summary>What a trait changes.</summary>
+public enum TraitTarget
+{
+    /// <summary>A unit, through its chassis variant.</summary>
+    Unit,
+
+    /// <summary>A weapon, through its item variant.</summary>
+    Weapon,
+
+    /// <summary>A module, through its item variant.</summary>
+    Module
+}
+
 /// <summary>The kinds of effect a trait can have. Each kind has its own handler; content combines them but can't add kinds.</summary>
 [JsonConverter(typeof(StringEnumConverter))]
 public enum TraitEffectKind
@@ -30,6 +43,27 @@ public enum TraitEffectKind
 
     /// <summary>Changes the share of a hit on a weapon section that passes through to the hull by a percentage.</summary>
     SectionPassThrough
+}
+
+/// <summary>The trait targets' names and effect kinds.</summary>
+public static class TraitTargets
+{
+    private static readonly Dictionary<TraitEffectKind, IReadOnlyList<TraitTarget>> KindTargets = new()
+    {
+        [TraitEffectKind.ChassisStat] = [TraitTarget.Unit],
+        [TraitEffectKind.VehicleModifier] = [TraitTarget.Unit],
+        [TraitEffectKind.MountModifier] = [TraitTarget.Unit],
+        [TraitEffectKind.Speed] = [TraitTarget.Unit],
+        [TraitEffectKind.RepairCost] = [TraitTarget.Unit],
+        [TraitEffectKind.Upkeep] = [TraitTarget.Unit],
+        [TraitEffectKind.SectionPassThrough] = [TraitTarget.Unit]
+    };
+
+    /// <summary>True if a trait of <paramref name="target" /> can have an effect of this kind.</summary>
+    public static bool AppliesTo(this TraitEffectKind kind, TraitTarget target) => KindTargets[kind].Contains(target);
+
+    /// <summary>The target's name, as trait files and problems spell it.</summary>
+    public static string Name(this TraitTarget target) => target.ToString().ToLowerInvariant();
 }
 
 /// <summary>A chassis stat a <see cref="TraitEffectKind.ChassisStat" /> effect changes.</summary>
@@ -124,12 +158,18 @@ public sealed record TraitEffect(
     private static string Signed(double amount) => amount.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture);
 }
 
-/// <summary>A named difference of a variant from its stock chassis, for better or worse, with the effects it has.</summary>
+/// <summary>A named difference of a variant from its stock chassis or item, for better or worse, with the effects it has.</summary>
 /// <param name="Id">Stable identifier, which variant files list.</param>
 /// <param name="Name">The trait's name for the player.</param>
-/// <param name="Description">What the trait is, for the player.</param>
+/// <param name="Description">What a unit trait is, for the player; empty for an item trait.</param>
 /// <param name="Effects">What the trait changes; at least one.</param>
-public sealed record Trait(string Id, string Name, string Description, IReadOnlyList<TraitEffect> Effects)
+/// <param name="Target">What the trait is for; not saved, since a saved unit only holds unit traits.</param>
+public sealed record Trait(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyList<TraitEffect> Effects,
+    [property: JsonIgnore] TraitTarget Target = TraitTarget.Unit)
 {
     /// <summary>The effects for the player, such as "armor +15%, top speed -10%".</summary>
     [JsonIgnore]

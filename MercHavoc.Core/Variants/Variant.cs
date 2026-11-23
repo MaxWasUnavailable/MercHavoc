@@ -55,7 +55,7 @@ public sealed record MountChanges(IReadOnlyList<WeaponMountChange> Weapons, IRea
 /// <param name="Price">A fixed market price that replaces the derived one; 0 keeps it off the market.</param>
 /// <param name="Locked">The items of the loadout that are locked on their mounts; null for none.</param>
 /// <param name="Mounts">The chassis mounts it changes; null for none.</param>
-/// <param name="Traits">The ids of its traits, defined in the trait file; null for none.</param>
+/// <param name="Traits">The ids of its unit traits, defined in the trait files; null for none.</param>
 /// <param name="Requires">The modded items it needs (<see cref="ModRequirement" />); it is skipped while one isn't installed; null for none.</param>
 public sealed record Variant(
     string Id,
@@ -110,10 +110,9 @@ public sealed record Variant(
     ///     mount types the game knows; at least one weapon mount must remain; and the loadout must fit the changed mounts
     ///     (<see cref="LoadoutCheck" />), so a removed mount carries nothing. A locked weapon makes its mount take only
     ///     weapons of its size and type, so it may differ from what the chassis's mount takes; locked modules fit their
-    ///     mounts like any other. Each trait must be in
-    ///     <paramref name="traits" />, and a trait's mount modifiers must name weapon mounts the chassis has. Returns the
-    ///     variant with its changes, its traits included, and its identifiers spelt as the game spells them (they match
-    ///     case-insensitively), or null with the problems found.
+    ///     mounts like any other. Each trait must be a unit trait in <paramref name="traits" />, and a trait's mount
+    ///     modifiers must name weapon mounts the chassis has. Returns the variant with its changes, its traits included, and
+    ///     its identifiers spelt as the game spells them (they match case-insensitively), or null with the problems found.
     /// </summary>
     public Variant? Checked(ContentCatalog content, TraitBook traits, out IReadOnlyList<string> problems)
     {
@@ -173,6 +172,12 @@ public sealed record Variant(
         if (traits.Find(id) is not { } trait)
         {
             errors.Add($"{where}: unknown trait '{id}'");
+            return null;
+        }
+
+        if (trait.Target != TraitTarget.Unit)
+        {
+            errors.Add($"{where}: trait '{id}' is a {trait.Target.Name()} trait; a chassis variant takes unit traits");
             return null;
         }
 
