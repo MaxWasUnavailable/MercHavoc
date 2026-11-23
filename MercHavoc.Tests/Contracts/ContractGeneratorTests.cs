@@ -375,6 +375,26 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_LeadsSomeGarrisonGuardsWithAHeavyFromDifficulty4()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var forces = new ForceGenerator(recipes);
+        var garrison = recipes.Recipe("garrison")!;
+
+        foreach (var faction in contracts.Factions.Where(f => f.Units.Count > 0))
+        foreach (var difficulty in new[] { 1, 2, 3, 4, 8 })
+        {
+            var leaders = Enumerable.Range(0, 100).SelectMany(seed => forces.Generate(garrison, faction, difficulty, new SeededRandom(seed))!.Start)
+                .Where(s => s.Squad == "vanguard").Select(s => faction.Units.Single(u => u.Group == s.Groups[0]).Tier).ToList();
+
+            if (difficulty < 4)
+                leaders.Should().BeEmpty($"{faction.Id} has no vanguard at difficulty {difficulty}");
+            else
+                leaders.Should().Contain(3, $"{faction.Id} has tier-3 vanguards at difficulty {difficulty}");
+        }
+    }
+
+    [Test]
     public void ShippedContent_FieldsMoreUnitsAtLowDifficultyWithTheBudgetVariants()
     {
         var (contracts, _, recipes, _) = Shipped();

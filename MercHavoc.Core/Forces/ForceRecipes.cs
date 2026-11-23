@@ -38,10 +38,11 @@ public sealed record SquadSlot(IReadOnlyList<string> Roles, SlotTier Tier, bool 
 /// <summary>A faction-neutral squad shape, filled from a faction's catalogue.</summary>
 /// <param name="Id">Content id.</param>
 /// <param name="Slots">Its slots, in order.</param>
-public sealed record SquadPattern(string Id, IReadOnlyList<SquadSlot> Slots);
+/// <param name="MinDifficulty">The lowest contract difficulty a spawn picks it at.</param>
+public sealed record SquadPattern(string Id, IReadOnlyList<SquadSlot> Slots, int MinDifficulty = 1);
 
 /// <summary>A spawn of a force recipe: a squad from a pattern or a faction's tagged squad, copied as its budget share buys.</summary>
-/// <param name="Patterns">The patterns one is picked from; empty when <paramref name="SquadTag" /> is set.</param>
+/// <param name="Patterns">The patterns one is picked from, of those open at the difficulty (<see cref="SquadPattern.MinDifficulty" />); empty when <paramref name="SquadTag" /> is set.</param>
 /// <param name="SquadTag">The tag of the faction squad it fields, or null for a pattern.</param>
 /// <param name="Share">Its share of the difficulty's budget.</param>
 /// <param name="At">Where its squads enter the map.</param>

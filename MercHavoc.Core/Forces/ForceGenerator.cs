@@ -9,8 +9,8 @@ namespace MercHavoc.Core.Forces;
 /// <summary>
 ///     Generates a contract's force from a recipe and the target faction's catalogue, seeded. The start spends the
 ///     difficulty's budget (<see cref="ForceBudget" />) and each reinforcement firing its share on top. A spawn picks one
-///     of its patterns and fills it slot by slot: a tier from the difficulty's mix unless the slot names one, capped at the
-///     ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of that tier picked
+///     of its patterns open at the difficulty and fills it slot by slot: a tier from the difficulty's mix unless the slot
+///     names one, capped at the ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of that tier picked
 ///     evenly. A squad over its share, or over the units one spawn may field, drops its optional slots, then swaps a unit
 ///     for a cheaper or smaller one of the same roles. It is copied as often as its share buys, within the guardrails.
 ///     A draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't
@@ -146,12 +146,12 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             return tagged.Count == 0 ? null : context.Random.Pick(tagged);
         }
 
-        var options = spawn.Patterns.ToList();
+        var options = spawn.Patterns.Select(Recipes.Pattern).OfType<SquadPattern>().Where(p => p.MinDifficulty <= context.Difficulty).ToList();
         while (options.Count > 0)
         {
-            var id = context.Random.Pick(options);
-            options.Remove(id);
-            if (Recipes.Pattern(id) is { } pattern && FillPattern(pattern, share, maxUnits, used, context) is { } squad)
+            var pattern = context.Random.Pick(options);
+            options.Remove(pattern);
+            if (FillPattern(pattern, share, maxUnits, used, context) is { } squad)
                 return squad;
         }
 

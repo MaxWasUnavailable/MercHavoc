@@ -10,7 +10,8 @@
 // fields at most (maxFiringUnits), squad copies the start fields at most (maxStartSquads) and a pod spawn at most
 // (maxPodCopies).
 // "squadPatterns": faction-neutral squads; a slot takes a "role" (or a list), an optional "tier" (1 to 4, "low" or
-// "ceiling"; drawn from the mix when left out, and stepped to the nearest tier the faction has) and "optional".
+// "ceiling"; drawn from the mix when left out, and stepped to the nearest tier the faction has) and "optional". A
+// pattern's "minDifficulty" (optional) is the lowest difficulty a spawn picks it at.
 // "startUnits" (optional) makes a recipe field exactly that many units in its start, in place of the guardrails' minimum;
 // it has no reinforcements and isn't ambient, and a template that names it sets "maxSquadmates" to one less.
 // "recipes": a "label" (the force kind), the "missionTypes" it is a default of, its "weight" among them, a
@@ -43,6 +44,8 @@
     { "id": "picket", "slots": [ { "role": "scout" }, { "role": "line" } ] },
     { "id": "firebase", "slots": [ { "role": "fire-support" }, { "role": "fire-support" }, { "role": "line", "tier": "ceiling" } ] },
     { "id": "strike", "slots": [ { "role": "assault" }, { "role": "line" }, { "role": "fire-support" } ] },
+    { "id": "vanguard", "minDifficulty": 4, "slots": [
+      { "role": ["assault", "line", "fire-support"], "tier": 3 }, { "role": ["line", "scout"], "tier": "low", "optional": true } ] },
     { "id": "heavy", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" } ] },
     { "id": "boss", "slots": [ { "role": "boss", "tier": 4 } ] },
     { "id": "escort", "slots": [ { "role": "scout" }, { "role": "line" } ] },
@@ -62,7 +65,7 @@
     {
       "id": "garrison", "label": "Garrison with reinforcements", "missionTypes": ["strike", "installations", "recovery", "assassination"], "weight": 6,
       "start": [
-        { "pattern": ["patrol", "picket"], "share": 0.6, "at": "objectives", "order": "guard" },
+        { "pattern": ["patrol", "picket", "vanguard"], "share": 0.6, "at": "objectives", "order": "guard" },
         { "pattern": ["firebase", "strike", "patrol"], "share": 0.4, "order": "patrol" }
       ],
       "reinforcements": [

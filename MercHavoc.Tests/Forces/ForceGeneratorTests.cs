@@ -89,6 +89,26 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_PicksAPatternOnlyFromItsLowestDifficulty()
+    {
+        const string guards = "{ \"pattern\": \"patrol\", \"share\": 0.6 }";
+        var gated = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json
+            .Replace("\"id\": \"heavy\",", "\"id\": \"heavy\", \"minDifficulty\": 4,")
+            .Replace(guards, guards.Replace("\"patrol\"", "[\"patrol\", \"heavy\"]"))).Content!;
+        var generator = new ForceGenerator(gated);
+
+        foreach (var difficulty in Enumerable.Range(1, 10))
+        {
+            var forces = Enumerable.Range(0, 100).Select(seed => generator.Generate(gated.Recipe("garrison")!, Faction("industrial"), difficulty, new SeededRandom(seed))).ToList();
+
+            forces.Any(f => f!.Start[0].Squad == "heavy").Should().Be(difficulty >= 4, $"difficulty {difficulty}");
+            if (difficulty < 4)
+                forces.Should().BeEquivalentTo(Enumerable.Range(0, 100).Select(seed =>
+                    Generator.Generate(Recipes.Recipe("garrison")!, Faction("industrial"), difficulty, new SeededRandom(seed))), o => o.WithStrictOrdering());
+        }
+    }
+
+    [Test]
     public void Generate_GivesTheSameForceForTheSameSeed()
     {
         var recipe = Recipes.Recipe("garrison")!;

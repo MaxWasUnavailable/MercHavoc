@@ -132,8 +132,10 @@ public sealed class ForceRecipeFile
         var slots = (dto.Slots ?? []).Select((s, i) => ToSlot(s, $"slot {i + 1}", problems)).ToList();
         if (slots.Count == 0 || slots.All(s => s.Optional))
             problems.Add("needs a slot that isn't optional");
+        if (dto.MinDifficulty is < 1 or > 10)
+            problems.Add("minDifficulty must be from 1 to 10");
         errors.AddRange(problems.Select(p => $"squad pattern '{dto.Id}': {p}"));
-        return new SquadPattern(dto.Id, slots);
+        return new SquadPattern(dto.Id, slots, dto.MinDifficulty);
     }
 
     private static SquadSlot ToSlot(SlotDto dto, string entry, List<string> problems)
@@ -325,6 +327,7 @@ public sealed class ForceRecipeFile
     {
         public string Id { get; set; } = "";
         public List<SlotDto>? Slots { get; set; }
+        public int MinDifficulty { get; set; } = 1;
     }
 
     private sealed class SlotDto
