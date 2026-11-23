@@ -40,8 +40,8 @@ public sealed record ContractRecord(
 
 /// <summary>
 ///     An outfit's contracts: the board of offered contracts, the accepted one, the outfit's reputation and the settled
-///     contracts. A board is posted from a seed, each contract with its stakes; settling a contract clears the board and
-///     moves to the next seed, so the next board is new.
+///     contracts. A board is posted from a seed and the reputation; settling a contract clears the board and moves to the
+///     next seed, so the next board is new.
 /// </summary>
 public sealed class ContractBook
 {
@@ -82,7 +82,7 @@ public sealed class ContractBook
         if (_board.Count > 0 || Accepted != null)
             return false;
 
-        _board.AddRange(generator.Generate(Seed, size).Select(Post));
+        _board.AddRange(generator.GenerateBoard(Seed, size, Reputation));
         return true;
     }
 
@@ -95,8 +95,6 @@ public sealed class ContractBook
         _board.Clear();
         Seed = unchecked((long)new SeededRandom(Seed).NextULong());
     }
-
-    private Contract Post(Contract contract) => contract with { Stakes = Reputation.StakesOf(contract) };
 
     /// <summary>
     ///     Gives the board's and the accepted contract a briefing from <paramref name="write" /> where they have none and it
@@ -159,7 +157,7 @@ public sealed class ContractBook
             throw new InvalidOperationException($"There is no contract '{id}' on the board");
         if (contract.Id != id && _board.Any(c => c.Id == contract.Id))
             throw new InvalidOperationException($"Contract '{contract.Id}' is already on the board");
-        return _board[index] = Post(contract);
+        return _board[index] = contract;
     }
 
     /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="objectives" />, for testing; returns it.</summary>

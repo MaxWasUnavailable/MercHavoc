@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
+using MercHavoc.Core.Reputations;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -12,10 +13,14 @@ namespace MercHavoc.Core.Contracts;
 public sealed record WithheldTarget(string TemplateId, string FactionId);
 
 /// <summary>
-///     Generates contracts from templates, seeded: a template, then an employer that posts it and is hostile to one of its
-///     targets, a target the employer is hostile to, difficulty, 2 to 3 of the template's objectives (fewer when it has
-///     fewer, more when it has more that the game mode adds, which are always included) with at least one required, a
-///     time limit if the template has one, a salvage share, and pay scaled by difficulty, employer and force recipe.
+///     Generates contracts from templates, seeded. A board (<see cref="GenerateBoard" />) follows the outfit's reputation:
+///     an employer, a difficulty its standing band offers below the ceiling, then a template of the employer that covers
+///     it. <see cref="Generate(long, int, Reputation)" /> draws evenly instead: a template, an employer that posts it and a
+///     difficulty of the template's range. An employer posts a template when it is hostile to one of its targets. The rest
+///     is the same: a target the employer is hostile to, 2 to 3 of the template's objectives (fewer when it has fewer,
+///     more when it has more that the game mode adds, which are always included) with at least one required, a time limit
+///     if the template has one, a salvage share, pay scaled by difficulty, employer, standing band and force recipe, and
+///     the stakes.
 ///     <para>
 ///         The force comes from a sequence seeded by the contract's id, so the rest of the board doesn't depend on it: a
 ///         hand-written force of the target's faction among the template's (<see cref="ForceContent.Resolve" />); else one
@@ -64,36 +69,90 @@ public sealed class ContractGenerator
     /// <summary>The template targets left out by the faction-offer rule.</summary>
     public IReadOnlyList<WithheldTarget> Withheld { get; }
 
-    /// <summary>Generates <paramref name="count" /> contracts; the same seed gives the same contracts.</summary>
-    public IReadOnlyList<Contract> Generate(long seed, int count)
+    /// <summary>
+    ///     Generates <paramref name="count" /> contracts of any template and difficulty, with the pay and stakes of
+    ///     <paramref name="reputation" />; without one, with full pay and no stakes. The same seed and reputation give the
+    ///     same contracts.
+    /// </summary>
+    public IReadOnlyList<Contract> Generate(long seed, int count, Reputation? reputation = null)
     {
         var random = new SeededRandom(seed);
-        return Enumerable.Range(1, count).Select(n => Generate(random, $"{unchecked((uint)seed):x8}-{n}")).ToList();
+        return Enumerable.Range(1, count).Select(n =>
+        {
+            var template = random.Pick(_templates);
+            return Generate(random, Id(seed, n), template, random.Pick(Employers(template)), null, reputation);
+        }).ToList();
     }
 
-    private Contract Generate(SeededRandom random, string id)
+    /// <summary>
+    ///     Generates a board of <paramref name="count" /> contracts by <paramref name="reputation" />; the same seed and
+    ///     reputation give the same board. No contract is above the ceiling, unless every template is: then the easiest
+    ///     are posted. From the easy slot's ceiling the last contract is the easy one, drawn first, so it has every
+    ///     template to pick from. A template is on the board once, unless no other is left.
+    /// </summary>
+    public IReadOnlyList<Contract> GenerateBoard(long seed, int count, Reputation reputation)
     {
-        var template = random.Pick(_templates);
-        var employer = random.Pick(Employers(template));
+        var random = new SeededRandom(seed);
+        var posted = new HashSet<ContractTemplate>();
+        var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling;
+        return Enumerable.Range(1, count).OrderBy(n => easy && n == count ? 0 : n)
+            .Select(n => (Number: n, Contract: Draw(random, Id(seed, n), posted, reputation, easy && n == count))).ToList()
+            .OrderBy(drawn => drawn.Number).Select(drawn => drawn.Contract).ToList();
+    }
+
+    // A contract of a board, an employer first: each template counts evenly, shared by its employers.
+    private Contract Draw(SeededRandom random, string id, ISet<ContractTemplate> posted, Reputation reputation, bool easy)
+    {
+        var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _templates.Min(t => t.Difficulty.Min));
+        var inReach = _templates.Where(t => t.Difficulty.Min <= highest).ToList();
+        var open = inReach.Where(t => !posted.Contains(t)).ToList();
+        if (open.Count == 0)
+            open = inReach;
+
+        var hiring = open.SelectMany(Employers).Distinct().ToList();
+        Faction employer;
+        do
+            employer = random.Pick(Employers(random.Pick(_templates)));
+        while (!hiring.Contains(employer));
+
+        var own = open.Where(t => Employers(t).Contains(employer)).ToList();
+        var offers = reputation.BandWith(employer.Id).Offers;
+        var wanted = easy
+            ? random.Range(1, highest)
+            : reputation.Ceiling - random.PickWeighted(Enumerable.Range(0, offers.Count).ToList(), below => offers[below]);
+        var difficulty = Enumerable.Range(1, highest).Where(d => own.Any(t => t.Difficulty.Min <= d && d <= t.Difficulty.Max))
+            .OrderBy(d => Math.Abs(d - wanted)).ThenBy(d => d).First();
+        var template = random.Pick(own.Where(t => t.Difficulty.Min <= difficulty && difficulty <= t.Difficulty.Max).ToList());
+
+        posted.Add(template);
+        return Generate(random, id, template, employer, difficulty, reputation, easy);
+    }
+
+    private static string Id(long seed, int number) => $"{unchecked((uint)seed):x8}-{number}";
+
+    // Without a difficulty, one of the template's range.
+    private Contract Generate(SeededRandom random, string id, ContractTemplate template, Faction employer, int? offered, Reputation? reputation, bool easy = false)
+    {
         var target = _content.Faction(random.Pick(_targets[template.Id].Where(employer.IsHostileTo).ToList()))!;
-        var difficulty = random.Range(template.Difficulty.Min, template.Difficulty.Max);
+        var difficulty = offered ?? random.Range(template.Difficulty.Min, template.Difficulty.Max);
         var objectives = PickObjectives(random, template.Objectives);
         int? timeLimit = template.TimeLimitMinutes is { } limit ? random.Range(limit.Min, limit.Max) * 60 : null;
         var salvage = random.Range(_content.Pay.SalvageSharePercent.Min, _content.Pay.SalvageSharePercent.Max);
 
         var (force, payFactor) = PickForce(id, template, target, difficulty, objectives);
-        var terms = employer.Employment!;
-        var pay = Round((template.BasePay + _content.Pay.PerDifficulty * difficulty) * terms.PayMultiplier * payFactor);
-        var bonus = Round(_content.Pay.BonusPerObjective * terms.PayMultiplier);
+        var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1);
+        var pay = Round((template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor);
+        var bonus = Round(_content.Pay.BonusPerObjective * multiplier);
         var steps = difficulty - 1;
         var enemies = new EnemyMix(
             target.Id == template.Native ? null : target.EnemyType,
             Math.Round(1 + _content.Enemies.SpawnModifierPerDifficulty * steps, 2),
             Math.Round(1 + _content.Enemies.PointLimitModifierPerDifficulty * steps, 2));
 
-        return new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
+        var contract = new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
             pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type);
+        return reputation == null ? contract : contract with { Stakes = reputation.StakesOf(contract, easy) };
     }
 
     // The template's employers hostile to one of its offered targets.

@@ -45,7 +45,7 @@ public sealed record EnemyMix(string? EnemyType, double SpawnModifier, double Po
 /// <param name="FailedOppositionLoss">Standing lost with the target faction on failure.</param>
 public sealed record ContractStakes(int StandingGain, int StandingLoss, int NotorietyGain, int NotorietyLoss, int OppositionLoss, int FailedOppositionLoss)
 {
-    /// <summary>The stakes of a contract that isn't posted.</summary>
+    /// <summary>The stakes of a contract generated without a reputation.</summary>
     public static ContractStakes None { get; } = new(0, 0, 0, 0, 0, 0);
 }
 
@@ -68,7 +68,7 @@ public sealed record ContractStakes(int StandingGain, int StandingLoss, int Noto
 /// <param name="Pay">Scrip paid on completion.</param>
 /// <param name="BonusPerObjective">Scrip added per completed bonus objective.</param>
 /// <param name="SalvageSharePercent">The outfit's share of the salvage.</param>
-/// <param name="Stakes">What it changes about the outfit's reputation; none until it is posted (<see cref="ContractBook" />).</param>
+/// <param name="Stakes">What it changes about the outfit's reputation.</param>
 /// <param name="Briefing">The briefing for the player (<see cref="BriefingContent" />), or null if none is written yet.</param>
 /// <param name="Force">The enemy force the contract fields, or null for the map's own spawning.</param>
 /// <param name="MaxSquadmates">The most squadmates that deploy beside the main unit, or null for the squad's own size.</param>

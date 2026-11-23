@@ -34,7 +34,7 @@ public class ContractBookTests
         var board = book.Board.ToList();
         book.PostBoard(Generator, Content.BoardSize).Should().BeFalse();
 
-        board.Should().HaveCount(4).And.OnlyContain(c => c.Stakes == book.Reputation.StakesOf(c));
+        board.Should().HaveCount(4).And.BeEquivalentTo(Generator.GenerateBoard(7, 4, book.Reputation), o => o.WithStrictOrdering());
         book.Board.Should().Equal(board);
     }
 
@@ -73,11 +73,12 @@ public class ContractBookTests
     {
         var book = ContractBook.New(7, ReputationFixtures.Rules);
         book.PostBoard(Generator, Content.BoardSize);
-        var replacement = Generator.Generate(8, 1)[0] with { Id = "new" };
+        var replacement = Generator.Generate(8, 1, book.Reputation)[0] with { Id = "new" };
 
         book.Replace(book.Board[1].Id, replacement);
 
-        book.Board[1].Should().Be(replacement with { Stakes = book.Reputation.StakesOf(replacement) });
+        book.Board[1].Should().Be(replacement);
+        replacement.Stakes.Should().Be(book.Reputation.StakesOf(replacement, false));
         book.Invoking(b => b.Replace(b.Board[0].Id, replacement)).Should().Throw<InvalidOperationException>();
     }
 
@@ -191,7 +192,7 @@ public class ContractBookTests
         book.PostBoard(Generator, Content.BoardSize);
 
         book.Seed.Should().NotBe(7);
-        book.Board.Should().BeEquivalentTo(Generator.Generate(book.Seed, Content.BoardSize), o => o.Excluding(c => c.Stakes));
+        book.Board.Should().BeEquivalentTo(Generator.GenerateBoard(book.Seed, Content.BoardSize, book.Reputation), o => o.WithStrictOrdering());
     }
 
     [Test]

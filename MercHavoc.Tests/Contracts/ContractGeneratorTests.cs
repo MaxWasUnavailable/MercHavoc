@@ -4,14 +4,18 @@ using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
+using MercHavoc.Tests.Reputations;
 
 namespace MercHavoc.Tests.Contracts;
 
 public class ContractGeneratorTests
 {
     private static readonly ContractContent Content = ContractFixtures.Content();
+    private static readonly string WithGatewayFrom4 = ContractFixtures.Json.Replace("\"min\": 2, \"max\": 5", "\"min\": 4, \"max\": 5");
 
     [Test]
     public void Generate_IsDeterministicPerSeed()
@@ -258,6 +262,128 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_WithAReputation_DrawsTheSameContractsWithItsPayAndStakes()
+    {
+        var generator = new ContractGenerator(Content, Content.Templates);
+        var reputation = ReputationFixtures.Reputation(standings: ("militia", -10));
+
+        var contracts = generator.Generate(42, 30, reputation);
+
+        var plain = generator.Generate(42, 30);
+        contracts.Select(c => c with { Pay = 0, BonusPerObjective = 0, Stakes = ContractStakes.None })
+            .Should().BeEquivalentTo(plain.Select(c => c with { Pay = 0, BonusPerObjective = 0 }), o => o.WithStrictOrdering());
+        contracts.Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, false)).And.Contain(c => c.Difficulty > reputation.Ceiling);
+        contracts.Zip(plain).Where(pair => pair.First.EmployerId == "militia").Should().NotBeEmpty()
+            .And.OnlyContain(pair => pair.First.Pay == pair.Second.Pay / 2 && pair.First.BonusPerObjective == pair.Second.BonusPerObjective / 2);
+        contracts.Zip(plain).Where(pair => pair.First.EmployerId == "broker").Should().NotBeEmpty()
+            .And.OnlyContain(pair => pair.First.Pay == pair.Second.Pay && pair.First.BonusPerObjective == pair.Second.BonusPerObjective);
+    }
+
+    // Under ceiling 5 the fixture bands offer: Hunted one below the ceiling, Hostile both evenly, Neutral the ceiling.
+    [TestCase(-10, new[] { 4 }, 0.5)]
+    [TestCase(-5, new[] { 4, 5 }, 1)]
+    [TestCase(0, new[] { 5 }, 1)]
+    public void GenerateBoard_OffersTheDifficultiesAndPayOfTheEmployersBand(int standing, int[] difficulties, double pay)
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
+        var generator = new ContractGenerator(content, content.Templates);
+        var reputation = ReputationFixtures.Reputation(20, standings: ("militia", standing));
+
+        var contracts = Enumerable.Range(0, 100).Select(seed => generator.GenerateBoard(seed, 2, reputation)[0])
+            .Where(c => c.EmployerId == "militia").ToList();
+
+        contracts.Select(c => c.Difficulty).Distinct().Should().BeEquivalentTo(difficulties);
+        contracts.Should().OnlyContain(c => c.Pay == (content.Template(c.TemplateId)!.BasePay + 1000 * c.Difficulty) * pay && c.BonusPerObjective == 500 * pay);
+    }
+
+    [Test]
+    public void GenerateBoard_DrawsEmployersByTheirShareOfTheTemplates()
+    {
+        var generator = new ContractGenerator(Content, Content.Templates);
+
+        // The militia posts the town sweep alone and the gateway raid with the broker: three quarters.
+        Enumerable.Range(0, 1000).Count(seed => generator.GenerateBoard(seed, 1, ReputationFixtures.Reputation())[0].EmployerId == "militia")
+            .Should().BeInRange(700, 800);
+    }
+
+    [Test]
+    public void GenerateBoard_TakesTheNearestDifficultyOfTheTemplatesInReach()
+    {
+        var content = ContractFixtures.Parse(WithGatewayFrom4).Content!;
+        var generator = new ContractGenerator(content, content.Templates);
+        List<Contract> Boards(int notoriety) =>
+            Enumerable.Range(0, 100).SelectMany(seed => generator.GenerateBoard(seed, 1, ReputationFixtures.Reputation(notoriety))).ToList();
+
+        // Under ceiling 3 only the militia's town sweep, of difficulty 1 and 2, is in reach; under ceiling 5 the only
+        // contract of the board is the easy one, of difficulty 1 or 2.
+        Boards(6).Should().OnlyContain(c => c.TemplateId == "town-sweep" && c.EmployerId == "militia" && c.Difficulty == 2);
+        Boards(20).Should().OnlyContain(c => c.TemplateId == "town-sweep").And.Contain(c => c.Difficulty == 1).And.Contain(c => c.Difficulty == 2);
+    }
+
+    [Test]
+    public void GenerateBoard_LeavesATemplateInReachForTheEasySlot()
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithRaiders.Replace("\"min\": 2, \"max\": 5", "\"min\": 4, \"max\": 5"), FactionFixtures.HumanFactions()).Content!;
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!, content.Template("gateway-raid")!]);
+
+        Enumerable.Range(0, 50).Select(seed => generator.GenerateBoard(seed, 2, ReputationFixtures.Reputation(20)))
+            .Should().OnlyContain(b => b[0].TemplateId == "gateway-raid" && b[1].TemplateId == "raider-sweep" && b[1].Difficulty <= 2);
+    }
+
+    [Test]
+    public void GenerateBoard_IsFullWhenTemplatesRunOutOrAreAllAboveTheCeiling()
+    {
+        var content = ContractFixtures.Parse(WithGatewayFrom4).Content!;
+        var reputation = ReputationFixtures.Reputation();
+
+        new ContractGenerator(Content, Content.Templates).GenerateBoard(7, 4, reputation).Select(c => c.TemplateId).Distinct().Should().HaveCount(2);
+        new ContractGenerator(content, [content.Template("gateway-raid")!]).GenerateBoard(7, 3, reputation)
+            .Should().HaveCount(3).And.OnlyContain(c => c.Difficulty == 4);
+    }
+
+    [Test]
+    public void GenerateBoard_IsDeterministicPerSeedAndReputation()
+    {
+        var (_, _, _, generator) = Shipped();
+        IReadOnlyList<Contract> Board(long seed, int notoriety, int standing) => generator.GenerateBoard(seed, 5, ShippedReputation(notoriety, standing));
+
+        Board(42, 50, 0).Should().BeEquivalentTo(Board(42, 50, 0), o => o.WithStrictOrdering());
+        Board(42, 50, 0).Should().NotBeEquivalentTo(Board(43, 50, 0));
+        Board(42, 50, 0).Should().NotBeEquivalentTo(Board(42, 0, 0));
+        Board(42, 50, 0).Should().NotBeEquivalentTo(Board(42, 50, -50));
+    }
+
+    [Test]
+    public void ShippedContent_PostsFullBoardsUnderTheCeilingAtEveryReputation()
+    {
+        var (contracts, _, _, generator) = Shipped();
+        var rules = ReputationFixtures.Shipped().Rules!;
+
+        foreach (var step in rules.Notoriety.Ceilings)
+        foreach (var band in rules.Standing.Bands)
+        {
+            var reputation = ShippedReputation(step.From, band.From);
+            var boards = Enumerable.Range(0, 100).Select(seed => generator.GenerateBoard(seed, contracts.BoardSize, reputation)).ToList();
+            var because = $"of ceiling {step.Difficulty} and band {band.Name}";
+
+            boards.Should().OnlyContain(b => b.Count == 5 && b.Select(c => c.TemplateId).Distinct().Count() == 5 && b.Select(c => c.Id).Distinct().Count() == 5, because);
+            boards.SelectMany(b => b).Should().OnlyContain(c => c.Difficulty >= contracts.Template(c.TemplateId)!.Difficulty.Min
+                                                                && c.Difficulty <= contracts.Template(c.TemplateId)!.Difficulty.Max
+                                                                && c.Difficulty <= step.Difficulty
+                                                                && contracts.Employer(c.EmployerId)!.IsHostileTo(c.TargetId)
+                                                                && c.Force != null, because);
+            boards.SelectMany(b => b).Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(contracts.Employers.Select(e => e.Id), because);
+
+            var hasEasySlot = step.Difficulty >= 4;
+            boards.SelectMany(b => b.Take(hasEasySlot ? 4 : 5)).Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, false), because);
+            if (!hasEasySlot)
+                continue;
+            boards.Select(b => b[4]).Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, true) && c.Stakes.NotorietyGain == 1 && c.Stakes.StandingGain <= 1, because);
+            boards.Select(b => b[4].Difficulty).Distinct().Should().BeEquivalentTo(Enumerable.Range(1, step.Difficulty - 3), because);
+        }
+    }
+
+    [Test]
     public void ShippedContent_FieldsForcesOnMostBoardsFromEachTargetsOwnCatalogue()
     {
         var (contracts, forces, recipes, generator) = Shipped();
@@ -410,6 +536,12 @@ public class ContractGeneratorTests
             double Units(Faction f) => Enumerable.Range(0, 200).Average(seed => forces.Generate(garrison, f, 1, new SeededRandom(seed))!.Origin!.StartUnits);
             Units(faction).Should().BeGreaterThan(Units(without), $"{faction.Id} fields more units with its budget variants");
         }
+    }
+
+    private static Reputation ShippedReputation(int notoriety, int standing)
+    {
+        var rules = ReputationFixtures.Shipped().Rules!;
+        return new Reputation(rules, notoriety, rules.Factions.ToDictionary(f => f.Id, _ => standing), CalendarDate.First);
     }
 
     private static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, ContractGenerator Generator) Shipped()

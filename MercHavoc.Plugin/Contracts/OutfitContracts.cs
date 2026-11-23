@@ -152,8 +152,7 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     Changes the outfit's reputation by <paramref name="change" /> and posts a new board, whose stakes depend on it,
-    ///     for testing.
+    ///     Changes the outfit's reputation by <paramref name="change" /> and posts a new board, which follows it, for testing.
     /// </summary>
     public static void ChangeReputation(Action<Reputation> change)
     {
@@ -178,7 +177,8 @@ internal static class OutfitContracts
 
     /// <summary>
     ///     Replaces the board's contract at <paramref name="index" /> with one generated from the template
-    ///     <paramref name="templateId" />, for testing; returns it.
+    ///     <paramref name="templateId" />, of any difficulty of its range, with the pay and stakes of the outfit's reputation,
+    ///     for testing; returns it.
     /// </summary>
     public static Contract Repost(int index, string templateId)
     {
@@ -203,7 +203,7 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"Template '{templateId}' can't be offered against any of its targets; see the log.");
         }
 
-        var contract = generator.Generate(seed, 1)[0] with { Id = $"{unchecked((uint)seed):x8}-r{index}" };
+        var contract = generator.Generate(seed, 1, book.Reputation)[0] with { Id = $"{unchecked((uint)seed):x8}-r{index}" };
         book.Replace(board[index].Id, contract);
         Save(book);
         return Board()[index];

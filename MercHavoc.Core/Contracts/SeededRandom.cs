@@ -35,7 +35,7 @@ public sealed class SeededRandom(long seed)
     /// <summary>A uniformly picked item.</summary>
     public T Pick<T>(IReadOnlyList<T> items) => items[Range(0, items.Count - 1)];
 
-    /// <summary>An item picked with a probability in proportion to its <paramref name="weight" />, which is at least 1.</summary>
+    /// <summary>An item picked with a probability in proportion to its <paramref name="weight" />; one of weight 0 is never picked.</summary>
     public T PickWeighted<T>(IReadOnlyList<T> items, Func<T, int> weight)
     {
         var roll = Range(1, items.Sum(weight));

@@ -31,7 +31,8 @@
 // "recipe": "none" keeps the map's own spawning. A type without a default recipe (convoy) needs a hand-written force for
 // every target.
 // Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier x the recipe's payMultiplier, plus
-// pay.bonusPerObjective x the employer's multiplier per completed bonus objective. Enemy spawn and point limit modifiers
+// pay.bonusPerObjective x the employer's multiplier per completed bonus objective, both x the pay factor of the standing
+// with the employer (reputation.json), which also decides the difficulties it offers. Enemy spawn and point limit modifiers
 // grow per difficulty level above 1.
 {
   "schemaVersion": 2,
