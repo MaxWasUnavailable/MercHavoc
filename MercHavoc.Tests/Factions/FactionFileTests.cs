@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Variants;
 
 namespace MercHavoc.Tests.Factions;
 
@@ -156,7 +156,7 @@ public class FactionFileTests
     [Test]
     public void ShippedFactions_FieldEveryEntry_ItsVariantOnTheMarketOrItsThreatSet()
     {
-        var market = ShippedBook().All.Where(v => v.AppearsIn(VariantAvailability.Market)).Select(v => v.Id).ToList();
+        var market = VariantFixtures.ShippedBook().All.Where(v => v.AppearsIn(VariantAvailability.Market)).Select(v => v.Id).ToList();
         var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
 
         FactionFixtures.ShippedPrices.Keys.Should().OnlyContain(id => market.Contains(id), "the market prices only the variants it sells");
@@ -167,11 +167,7 @@ public class FactionFileTests
         }
     }
 
-    private static VariantBook ShippedBook() =>
-        VariantBook.Parse(Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "variants"), "*.json")
-            .Select(path => (Path.GetFileName(path), File.ReadAllText(path))));
-
-    private static IReadOnlyCollection<string> ShippedVariants() => ShippedBook().All.Select(v => v.Id).ToList();
+    private static IReadOnlyCollection<string> ShippedVariants() => VariantFixtures.ShippedBook().All.Select(v => v.Id).ToList();
 
     [Test]
     public void ShippedFiles_ParseAndLeaveTheMisleadingGroupsOut()
