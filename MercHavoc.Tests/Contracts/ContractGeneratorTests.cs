@@ -365,8 +365,9 @@ public class ContractGeneratorTests
             List<string> Bosses(int difficulty) => Enumerable.Range(0, 300)
                 .SelectMany(seed => forces.Generate(garrison, faction, difficulty, new SeededRandom(seed))!.Reinforcements)
                 .Where(r => r.Spawn.Squad == "boss").SelectMany(r => r.Spawn.Groups).Distinct().ToList();
-            Bosses(6).Should().BeEmpty();
-            Bosses(8).Should().BeEquivalentTo(faction.Units.Where(u => u.Tier == 4).Select(u => u.Group), $"{faction.Id}'s bosses are fielded at difficulty 8");
+            foreach (var difficulty in new[] { 6, 7, 8 })
+                Bosses(difficulty).Should().BeEquivalentTo(faction.Units.Where(u => u.Tier == 4 && u.MinDifficulty <= difficulty).Select(u => u.Group),
+                    $"{faction.Id}'s bosses are fielded at difficulty {difficulty}");
         }
 
         var hard = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Difficulty >= 7).ToList();
