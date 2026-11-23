@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Items;
 using MercHavoc.Core.Derived;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Items;
 
 namespace MercHavoc.Plugin.Scenarios;
 
@@ -13,13 +15,19 @@ internal static class GameContent
     private static SupportCache? _support;
 
     /// <summary>
-    ///     Builds the catalog from every loaded <see cref="ItemData" /> asset. The items are loaded from the title screen
-    ///     on, before any data manager exists. With <paramref name="vanillaOnly" />, the catalog leaves out JSON-modded items
-    ///     (<see cref="IsVanilla" />).
+    ///     Builds the catalog from every loaded <see cref="ItemData" /> asset and the item variants in play
+    ///     (<see cref="ItemVariants.All" />). The items are loaded from the title screen on, before any data manager exists.
+    ///     With <paramref name="vanillaOnly" />, the catalog leaves out JSON-modded items (<see cref="IsVanilla" />).
     /// </summary>
     public static ContentCatalog Catalog(bool vanillaOnly = false)
     {
-        var items = GameItems.Load().All.Where(item => !vanillaOnly || IsVanilla(item)).ToList();
+        var content = Catalog(GameItems.Load().All.Where(item => !ItemCopies.IsCopy(item) && (!vanillaOnly || IsVanilla(item))));
+        return content.With(ItemVariants.All.Where(itemVariant => content.TryGet(itemVariant.Item, out _)));
+    }
+
+    /// <summary>The catalog of <paramref name="items" /> alone.</summary>
+    public static ContentCatalog Catalog(IEnumerable<ItemData> items)
+    {
         var modifierTypes = Enum.GetNames(typeof(MountModifier.MountModifierType)).Where(type => type != nameof(MountModifier.MountModifierType.None));
         return new ContentCatalog(items
             .Select(ToContent)
@@ -55,14 +63,15 @@ internal static class GameContent
         var loaded = GameItems.Load();
         if (_support?.Items == loaded)
             return _support.Test;
-        var test = SupportTest(loaded);
+        var test = SupportTest(loaded.All);
         _support = new SupportCache(loaded, test);
         return test;
     }
 
-    private static Func<ItemData, bool> SupportTest(GameItems loaded)
+    /// <summary>The test for a support item (<see cref="IsSupport()" />) among the chassis and equipment of <paramref name="loaded" />.</summary>
+    public static Func<ItemData, bool> SupportTest(IEnumerable<ItemData> loaded)
     {
-        var items = loaded.All.ToList();
+        var items = loaded.ToList();
         var weaponTypes = items.OfType<VehicleItemData>()
             .SelectMany(vehicle => vehicle.WeaponMounts ?? [])
             .SelectMany(mount => mount == null ? [] : TypeNames(mount.AllowedTypes))

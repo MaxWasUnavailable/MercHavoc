@@ -22,10 +22,13 @@ public sealed class TraitBook
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
+    // The largest number of rounds a magazine effect can add or take.
+    private const int MaxRounds = 10000;
+
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
     private static readonly Dictionary<string, TraitEffectKind> Kinds = Enum.GetValues(typeof(TraitEffectKind)).Cast<TraitEffectKind>()
-        .ToDictionary(kind => char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString().Substring(1), kind => kind, StringComparer.OrdinalIgnoreCase);
+        .ToDictionary(kind => kind.Name(), kind => kind, StringComparer.OrdinalIgnoreCase);
 
     private static readonly Dictionary<string, TraitTarget> Targets = Enum.GetValues(typeof(TraitTarget)).Cast<TraitTarget>()
         .ToDictionary(target => target.Name(), target => target, StringComparer.OrdinalIgnoreCase);
@@ -211,10 +214,10 @@ public sealed class TraitBook
             if (dto.Percent != null || dto.Amount == 0)
                 errors.Add($"{where}: a chassis stat effect takes either a percent or an amount other than 0");
         }
-        else if (kind == TraitEffectKind.Magazine && dto.Amount != null && (dto.Amount == 0 || dto.Amount % 1 != 0))
-            errors.Add($"{where}: the amount must be a whole number of rounds other than 0");
-        else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && (dto.Percent is null or 0 || dto.Percent <= -100))
-            errors.Add($"{where}: the percent is missing or 0, or isn't above -100");
+        else if (kind == TraitEffectKind.Magazine && dto.Amount != null && !IsRounds(dto.Amount.Value))
+            errors.Add($"{where}: the amount must be a whole number of rounds other than 0, at most {MaxRounds}");
+        else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && !ContentFactor.IsValidPercent(dto.Percent ?? 0))
+            errors.Add($"{where}: the percent must be other than 0, above -100 and at most {ContentFactor.MaxPercent:0}");
 
         if (errors.Count > count)
             return [];
@@ -231,6 +234,8 @@ public sealed class TraitBook
                 errors.Add($"{where}: a {dto.Kind} effect doesn't take '{field}'");
         }
     }
+
+    private static bool IsRounds(double amount) => amount != 0 && amount % 1 == 0 && Math.Abs(amount) <= MaxRounds;
 
     // The file's JSON shape. Field names match case-insensitively.
     private sealed class FileDto

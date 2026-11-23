@@ -91,6 +91,13 @@ public static class TraitTargets
     /// <summary>True if a trait of <paramref name="target" /> can have an effect of this kind.</summary>
     public static bool AppliesTo(this TraitEffectKind kind, TraitTarget target) => KindTargets[kind].Contains(target);
 
+    /// <summary>The kind's name, as trait files and problems spell it.</summary>
+    public static string Name(this TraitEffectKind kind)
+    {
+        var name = kind.ToString();
+        return char.ToLowerInvariant(name[0]) + name.Substring(1);
+    }
+
     /// <summary>The target's name, as trait files and problems spell it.</summary>
     public static string Name(this TraitTarget target) => target.ToString().ToLowerInvariant();
 }

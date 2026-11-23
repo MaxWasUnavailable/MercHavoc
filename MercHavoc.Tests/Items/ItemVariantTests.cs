@@ -71,12 +71,15 @@ public class ItemVariantTests
     [TestCase(", \"price\": 900, \"priceFactor\": 1.15")]
     [TestCase(", \"price\": 0")]
     [TestCase(", \"priceFactor\": 0")]
+    [TestCase(", \"priceFactor\": NaN")]
+    [TestCase(", \"priceFactor\": Infinity")]
+    [TestCase(", \"priceFactor\": 1e308")]
     public void Parse_TakesEitherAPriceOrAFactor(string price)
     {
         var book = Parse(Entry(price: price));
 
         book.All.Should().BeEmpty();
-        book.Errors.Should().Equal("weapons.json, item variant 'gun-long': it needs either a price or a priceFactor, above 0");
+        book.Errors.Should().Equal("weapons.json, item variant 'gun-long': it needs either a price above 0 or a priceFactor above 0, at most 100");
     }
 
     [Test]
@@ -107,7 +110,7 @@ public class ItemVariantTests
     {
         var book = ItemVariantBook.Parse([
             File("a.json", Entry()),
-            File("b.json", Entry(name: "Gun Other"), Entry("gun-copy", name: "gun long"))
+            File("b.json", Entry(name: "Gun Other"), Entry("gun-copy", name: " gun long "))
         ]);
 
         book.All.Select(variant => variant.Name).Should().Equal("Gun Long");
@@ -115,6 +118,9 @@ public class ItemVariantTests
             "b.json, item variant 'gun-long': the id is used by another item variant in a.json",
             "b.json, item variant 'gun-copy': the name 'gun long' is used by item variant 'gun-long' in a.json");
     }
+
+    [Test]
+    public void Parse_TrimsTheName() => Parse(Entry(name: " Gun Long ")).All.Single().Name.Should().Be("Gun Long");
 
     [Test]
     public void Parse_ReportsAMalformedFileInsteadOfThrowing()

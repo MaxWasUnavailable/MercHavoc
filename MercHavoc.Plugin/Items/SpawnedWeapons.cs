@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Combat;
+using ManagerData;
+using MercHavoc.Allies;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Requirements;
+using UnityEngine;
+
+namespace MercHavoc.Plugin.Items;
+
+/// <summary>
+///     <c>dump-state</c>'s <c>weapons</c>: the weapons of the player's unit and of every AI vehicle as spawned, by weapon
+///     mount, each with its item's identifier, magazine, reload time, shots per second, spread and recoil.
+/// </summary>
+[RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner._weaponMountId))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
+[RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
+internal static class SpawnedWeapons
+{
+    internal static void Initialize()
+    {
+        if (Features.IsEnabled(typeof(SpawnedWeapons)))
+            DebugState.Register("weapons", Describe);
+    }
+
+    private static string Describe()
+    {
+        var vehicles = new List<string>();
+        var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
+        var loadout = AiVehicles.PlayerLoadout;
+        if (player != null && loadout != null)
+            vehicles.Add($"player [{Describe(player.gameObject, loadout)}]");
+        vehicles.AddRange(AiVehicles.All.Select(vehicle => $"{vehicle.name} [{Describe(vehicle.gameObject, vehicle.Loadout)}]"));
+        return vehicles.Count == 0 ? "none" : string.Join("; ", vehicles);
+    }
+
+    // "0: item:ac20-long | AC-20 Long Barrel 3/3 | reload 10 s | 1.2/s | spread 4 | recoil 12".
+    private static string Describe(GameObject vehicle, PlayerLoadoutData loadout) =>
+        string.Join(", ", vehicle.GetComponentsInChildren<P_WeaponSpawner>(true)
+            .OrderBy(mount => mount._weaponMountId)
+            .Select(mount => (Id: mount._weaponMountId, Weapon: mount.GetComponentInChildren<PlayerWeaponHandler>(true)))
+            .Where(mount => mount.Weapon != null)
+            .Select(mount => $"{mount.Id}: {Item(loadout, mount.Id)} {Describe(mount.Weapon)}"));
+
+    private static string Item(PlayerLoadoutData loadout, int mount)
+    {
+        var item = mount >= loadout.SelectedWeaponItems.Length ? null : loadout.SelectedWeaponItems[mount];
+        return item == null ? "?" : $"{item.UnlockGuid} | {item.ItemName}";
+    }
+
+    private static string Describe(PlayerWeaponHandler weapon)
+    {
+        var projectile = weapon.GetComponentInChildren<ProjectileWeaponHandler>(true);
+        var beam = weapon.GetComponentInChildren<BeamWeaponHandler>(true);
+        var recoil = weapon.GetComponentsInChildren<WeaponRecoilHandler>(true).Select(handler => Number(handler._recoilForce));
+        var shots = projectile != null ? projectile.GetRoF(weapon.MaxAmmo) : beam != null ? $"{Number(1 / beam.Firerate)}/s" : "?";
+        var spread = projectile == null ? "none"
+            : projectile.EnableDynamicSpread ? $"{Number(projectile.DynamicAccuracy.DefaultSpread)}-{Number(projectile.DynamicAccuracy.TargetSpread)}"
+            : Number(projectile.Spread);
+        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}";
+    }
+
+    private static string Number(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}

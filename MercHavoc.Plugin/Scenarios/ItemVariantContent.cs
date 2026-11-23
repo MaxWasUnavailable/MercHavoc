@@ -12,7 +12,7 @@ internal static class ItemVariantContent
     /// <summary>The item variant content folder's name.</summary>
     public const string FolderName = "item-variants";
 
-    /// <summary>The well-formed item variants, before they are checked against the game's items; empty if the files couldn't be read.</summary>
+    /// <summary>The well-formed item variants, before they are checked against the game's items (<see cref="Items.ItemVariants" />); empty if the files couldn't be read.</summary>
     public static ItemVariantBook Parsed { get; private set; } = ItemVariantBook.Empty;
 
     internal static void Initialize(ILogger logger, string folder)

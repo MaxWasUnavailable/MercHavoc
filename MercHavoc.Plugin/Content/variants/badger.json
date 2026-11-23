@@ -1,6 +1,7 @@
 // Variants of the Badger. A variant file lists the variants of one chassis; every file in this folder is read, and
 // several files may hold variants of the same chassis, but each variant id is used once across all of them.
-// Items are referenced by the game's identifiers (the "guid" field in the dump-items output).
+// Items are referenced by the game's identifiers (the "guid" field in the dump-items output), item variants by their keys
+// ("item:<id>", see item-variants/weapons.json).
 //
 // A variant has an "id", a "designation" and an optional "nickname" (shown in quotes after the designation), and its
 // loadout: "weapons" by weapon mount, "modules" by module mount and anchor slot. The
@@ -23,8 +24,8 @@
 // (the chassis's model has a fixed number). "traits" lists the ids of the variant's unit traits, defined in
 // traits/units.json; a variant naming any other trait fails its check and isn't offered. A unit keeps the mounts, locked
 // items and traits it was built with, even if its variant or the traits change later.
-// A chassis's stock variant is its first variant without traits, locked items or mount changes, its plain build; its
-// other variants differ from it in traits, locked items, mounts or the item types they fit.
+// A chassis's stock variant is its first variant without traits, locked items, mount changes or item variants, its plain
+// build; its other variants differ from it in traits, locked items, mounts or the item types they fit.
 {
   "schemaVersion": 1,
   "chassis": "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger

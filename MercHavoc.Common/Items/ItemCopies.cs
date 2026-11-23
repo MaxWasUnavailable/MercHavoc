@@ -5,9 +5,9 @@ using UnityEngine;
 namespace MercHavoc.Common.Items;
 
 /// <summary>
-///     Runtime copies of game items that mods make, such as a unit's own copy of its chassis's data. A copy keeps its
-///     item's <see cref="UnlockableData.UnlockGuid" />, so lookups over the loaded items (<see cref="Loaded{T}" />) leave
-///     the copies out.
+///     Runtime copies of game items that mods make, such as a unit's own copy of its chassis's data, which keeps its item's
+///     <see cref="UnlockableData.UnlockGuid" />, or an item variant's copy of its base item under a key of its own. Lookups
+///     over the loaded items (<see cref="Loaded{T}" />) leave the copies out.
 /// </summary>
 public static class ItemCopies
 {

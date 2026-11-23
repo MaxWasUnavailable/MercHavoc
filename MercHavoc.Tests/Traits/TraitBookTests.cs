@@ -104,16 +104,21 @@ public class TraitBookTests
     {
         var book = TraitBook.Parse([("weapons.json", File("""
             { "id": "bad", "name": "Bad", "effects": [
-              { "kind": "magazine" }, { "kind": "magazine", "percent": -100, "amount": 5 }, { "kind": "magazine", "amount": 2.5 }, { "kind": "spread", "amount": 2, "percent": 5 }
+              { "kind": "magazine" }, { "kind": "magazine", "percent": -100, "amount": 5 }, { "kind": "magazine", "amount": 2.5 }, { "kind": "spread", "amount": 2, "percent": 5 },
+              { "kind": "recoil", "percent": NaN }, { "kind": "recoil", "percent": 1e308 }, { "kind": "magazine", "amount": -1e30 }, { "kind": "magazine", "amount": Infinity }
             ] }
             """, "weapon"))]);
 
         book.All.Should().BeEmpty();
         book.Errors.Should().Equal(
-            "weapons.json, trait 'bad', effect 1: the percent is missing or 0, or isn't above -100",
-            "weapons.json, trait 'bad', effect 2: the percent is missing or 0, or isn't above -100",
-            "weapons.json, trait 'bad', effect 3: the amount must be a whole number of rounds other than 0",
-            "weapons.json, trait 'bad', effect 4: a spread effect doesn't take 'amount'");
+            "weapons.json, trait 'bad', effect 1: the percent must be other than 0, above -100 and at most 9900",
+            "weapons.json, trait 'bad', effect 2: the percent must be other than 0, above -100 and at most 9900",
+            "weapons.json, trait 'bad', effect 3: the amount must be a whole number of rounds other than 0, at most 10000",
+            "weapons.json, trait 'bad', effect 4: a spread effect doesn't take 'amount'",
+            "weapons.json, trait 'bad', effect 5: the percent must be other than 0, above -100 and at most 9900",
+            "weapons.json, trait 'bad', effect 6: the percent must be other than 0, above -100 and at most 9900",
+            "weapons.json, trait 'bad', effect 7: the amount must be a whole number of rounds other than 0, at most 10000",
+            "weapons.json, trait 'bad', effect 8: the amount must be a whole number of rounds other than 0, at most 10000");
     }
 
     [Test]
@@ -145,13 +150,13 @@ public class TraitBookTests
             "units.json, trait 'mixed', effect 2: 'speed' isn't a chassis stat; expected health, armor, shield, healthRegeneration, armorRegeneration, shieldRegeneration",
             "units.json, trait 'mixed', effect 3: a chassis stat effect takes either a percent or an amount other than 0",
             "units.json, trait 'mixed', effect 4: a speed effect doesn't take 'amount'",
-            "units.json, trait 'mixed', effect 4: the percent is missing or 0, or isn't above -100",
+            "units.json, trait 'mixed', effect 4: the percent must be other than 0, above -100 and at most 9900",
             "units.json, trait 'modifiers', effect 1: 'AblativeArmor' isn't a modifier a trait can add; expected ReloadSpeed, RadarRange",
             "units.json, trait 'modifiers', effect 2: a mountModifier effect doesn't take 'percent'",
             "units.json, trait 'modifiers', effect 2: the amount is missing or 0",
             "units.json, trait 'modifiers', effect 2: the mounts must be distinct weapon mount numbers from 0; leave them out for every mount",
             "units.json, trait 'modifiers', effect 3: a recoil amount multiplies the recoil and must be above 0",
-            "units.json, trait 'wrecked', effect 1: the percent is missing or 0, or isn't above -100",
+            "units.json, trait 'wrecked', effect 1: the percent must be other than 0, above -100 and at most 9900",
             "units.json, trait 'fine': the id is used by another trait in units.json");
     }
 

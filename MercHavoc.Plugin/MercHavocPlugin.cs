@@ -11,6 +11,7 @@ using MercHavoc.Damage;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
@@ -53,6 +54,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
         TraitContent.Initialize(Log, Path.Combine(contentFolder, TraitContent.FolderName));
         ItemVariantContent.Initialize(Log, Path.Combine(contentFolder, ItemVariantContent.FolderName));
+        ItemVariants.Initialize(Log);
+        SpawnedWeapons.Initialize();
         ModdedUnits.Initialize(Log, Config);
         UnitVariants.Initialize(Log, Path.Combine(contentFolder, UnitVariants.FolderName));
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));

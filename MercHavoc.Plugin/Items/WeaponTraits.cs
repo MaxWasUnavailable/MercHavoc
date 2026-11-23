@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Combat;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Traits;
+using UnityEngine;
+
+namespace MercHavoc.Plugin.Items;
+
+/// <summary>
+///     Applies weapon trait effects to a weapon item variant's copy and its template (<see cref="WeaponTemplates" />), whose
+///     components hold the weapon's stats:
+///     <list type="bullet">
+///         <item>reload time and magazine on <see cref="PlayerWeaponHandler" />, the item data following for the HUD;</item>
+///         <item>
+///             fire rate on <see cref="ProjectileWeaponHandler" />: every delay between shots, those within a salvo
+///             included, is divided by the factor;
+///         </item>
+///         <item>spread on <see cref="ProjectileWeaponHandler" />: the fixed or the dynamic one, whichever the weapon uses (the game's beams have none);</item>
+///         <item>recoil on <see cref="WeaponRecoilHandler" />.</item>
+///     </list>
+/// </summary>
+[Feature(ItemVariants.FeatureName)]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._maxAmmo))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._reloadTime))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._fireRate))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._fireDelay))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._salvoBuffer))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._fireAccuracy))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicFireRate))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicAccuracy))]
+[RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
+internal static class WeaponTraits
+{
+    /// <summary>Applies <paramref name="traits" /> to <paramref name="copy" /> and <paramref name="template" />; returns the effect kinds that changed nothing.</summary>
+    /// <exception cref="InvalidOperationException">The template isn't a weapon.</exception>
+    public static IEnumerable<TraitEffectKind> Apply(EquipmentItemData copy, GameObject template, IReadOnlyList<Trait> traits)
+    {
+        var weapon = template.GetComponent<PlayerWeaponHandler>();
+        if (weapon == null)
+            throw new InvalidOperationException("its prefab isn't a weapon");
+        var projectiles = template.GetComponentsInChildren<ProjectileWeaponHandler>(true);
+        return ItemTraits.Unchanged(traits, (kind, factor) =>
+        {
+            switch (kind)
+            {
+                case TraitEffectKind.ReloadTime:
+                    var reload = weapon._reloadTime;
+                    copy.ReloadTime = weapon._reloadTime = reload * factor;
+                    return weapon._reloadTime != reload;
+                case TraitEffectKind.Magazine:
+                    var rounds = weapon._maxAmmo;
+                    copy.MaxAmmo = weapon._currentAmmo = weapon._maxAmmo = TraitRules.Magazine(traits, rounds);
+                    return weapon._maxAmmo != rounds;
+                case TraitEffectKind.FireRate:
+                    return projectiles.Count(projectile => ScaleDelays(projectile, 1 / factor)) > 0;
+                case TraitEffectKind.Spread:
+                    return projectiles.Count(projectile => ScaleSpread(projectile, factor)) > 0;
+                case TraitEffectKind.Recoil:
+                    return template.GetComponentsInChildren<WeaponRecoilHandler>(true).Count(recoil => ItemTraits.Scale(ref recoil._recoilForce, factor)) > 0;
+                default:
+                    return false;
+            }
+        });
+    }
+
+    private static bool ScaleDelays(ProjectileWeaponHandler projectile, float factor)
+    {
+        var rate = projectile.DynamicFireRate;
+        return ItemTraits.Scale(ref projectile._fireRate, factor)
+               | ItemTraits.Scale(ref projectile._fireDelay, factor)
+               | ItemTraits.Scale(ref projectile._salvoBuffer, factor)
+               | (projectile.EnableDynamicFireRate && ItemTraits.Scale(ref rate.StartFireRate, factor) | ItemTraits.Scale(ref rate.EndFireRate, factor));
+    }
+
+    private static bool ScaleSpread(ProjectileWeaponHandler projectile, float factor)
+    {
+        var accuracy = projectile.DynamicAccuracy;
+        return projectile.EnableDynamicSpread
+            ? ItemTraits.Scale(ref accuracy.DefaultSpread, factor) | ItemTraits.Scale(ref accuracy.TargetSpread, factor)
+            : ItemTraits.Scale(ref projectile._fireAccuracy, factor);
+    }
+}

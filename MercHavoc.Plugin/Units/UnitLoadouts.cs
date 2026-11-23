@@ -4,6 +4,7 @@ using DataManager;
 using ManagerData;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Items;
 using UnityEngine;
 using Selection = DataManager.PlayerLoadoutManager.LoadoutSelections.VehicleSelection;
 
@@ -53,11 +54,12 @@ internal static class UnitLoadouts
 
     /// <summary>
     ///     Writes <paramref name="loadout" /> into the manager's selection for <paramref name="vehicle" /> and empties the
-    ///     support slots, so selecting the chassis next applies the loadout.
+    ///     support slots, so selecting the chassis next applies the loadout. Its items are the game's and the item variants'
+    ///     copies (<see cref="ItemVariants" />).
     /// </summary>
     public static void Stage(PlayerLoadoutManager manager, VehicleItemData vehicle, UnitLoadout loadout)
     {
-        var items = ItemsByGuid(manager._itemsData);
+        var items = ItemsByGuid(manager._itemsData.Items.Concat(ItemVariants.Copies));
         var selections = manager._loadoutSelections;
         var selection = selections.VehicleSelections.FirstOrDefault(s => (s.VehicleItem != null && s.VehicleItem.UnlockGuid == vehicle.UnlockGuid) ||
                                                                          s.VehicleGUID == vehicle.UnlockGuid);
@@ -122,8 +124,6 @@ internal static class UnitLoadouts
         data.CalculateWeight();
         return data;
     }
-
-    private static Dictionary<string, ItemData> ItemsByGuid(ItemsData itemsData) => ItemsByGuid(itemsData.Items);
 
     private static Dictionary<string, ItemData> ItemsByGuid(IEnumerable<ItemData> source)
     {

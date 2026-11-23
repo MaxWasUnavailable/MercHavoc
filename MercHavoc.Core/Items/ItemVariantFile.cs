@@ -94,10 +94,10 @@ public sealed class ItemVariantFile
             else
                 errors.Add($"{where}: availability '{place}' isn't a place; expected market");
 
-        if (dto.Price == null == (dto.PriceFactor == null) || dto.Price <= 0 || dto.PriceFactor <= 0)
-            errors.Add($"{where}: it needs either a price or a priceFactor, above 0");
+        if (dto.Price == null == (dto.PriceFactor == null) || dto.Price <= 0 || dto.PriceFactor is { } factor && !ContentFactor.IsValid(factor))
+            errors.Add($"{where}: it needs either a price above 0 or a priceFactor above 0, at most {ContentFactor.Max:0}");
 
-        return new ItemVariant(dto.Id ?? "", dto.Item ?? "", dto.Name ?? "", (dto.Traits ?? []).Select(trait => trait ?? "").ToList(),
+        return new ItemVariant(dto.Id ?? "", dto.Item ?? "", dto.Name?.Trim() ?? "", (dto.Traits ?? []).Select(trait => trait ?? "").ToList(),
             availability.Distinct().ToList(), dto.Price, dto.PriceFactor);
     }
 
