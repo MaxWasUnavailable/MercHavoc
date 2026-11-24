@@ -13,9 +13,10 @@ namespace MercHavoc.Core.Factions;
 ///     <c>opposition</c> terms if it keeps standing as the opposing force, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
-///     takes from its price when left out), named <c>squads</c> with tags, <c>drawsModdedUnits</c>, and <c>vehicleDamage</c>, the
-///     factor on the damage its variant units deal (<see cref="Faction.DefaultVehicleDamage" /> when left out). Comments are
-///     allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
+///     takes from its price when left out, and for a variant optionally a <c>fightingDistance</c> of its own), named
+///     <c>squads</c> with tags, <c>drawsModdedUnits</c>, <c>vehicleDamage</c>, the factor on the damage its variant units deal
+///     (<see cref="Faction.DefaultVehicleDamage" /> when left out), and <c>fightingDistance</c>, the distance they fight at
+///     (<see cref="FightingDistance.Default" /> when left out). Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
 ///     variant ids are checked against the variants given, unit group names by the game mode in a mission.
 /// </summary>
 public sealed class FactionFile
@@ -96,6 +97,7 @@ public sealed class FactionFile
             problems.Add("the short name is blank");
         if (file.VehicleDamage is <= 0)
             problems.Add("vehicleDamage must be positive");
+        CheckDistance(file.FightingDistance, "", problems);
 
         FactionEmployment? employment = null;
         if (file.Employment is { } terms)
@@ -124,6 +126,9 @@ public sealed class FactionFile
 
         var units = (file.Units ?? []).Select(u => ToUnit(u, variants, problems)).ToList();
         CheckIds("unit", units.Select(u => u.Id), problems);
+        problems.AddRange(units.Where(u => u.Variant != null).GroupBy(u => u.Variant, StringComparer.OrdinalIgnoreCase)
+            .Where(same => same.Select(u => u.FightingDistance).Distinct().Count() > 1)
+            .Select(same => $"units {string.Join(", ", same.Select(u => $"'{u.Id}'"))}: the same variant with different fightingDistance"));
         var squads = (file.Squads ?? []).Select(s => new CatalogueSquad(s.Id, s.Tags ?? [], s.Units ?? [])).ToList();
         CheckIds("squad", squads.Select(s => s.Id), problems);
         foreach (var squad in squads)
@@ -140,6 +145,7 @@ public sealed class FactionFile
         {
             DrawsModdedUnits = file.DrawsModdedUnits,
             VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage,
+            FightingDistance = file.FightingDistance ?? FightingDistance.Default,
             Plural = file.Plural,
             Short = file.Short,
             Opposition = opposition
@@ -171,9 +177,18 @@ public sealed class FactionFile
             problems.Add($"{where}: minDifficulty must be from 1 to 10");
         if (dto.MaxPerForce is < 1)
             problems.Add($"{where}: maxPerForce must be at least 1");
+        if (dto.FightingDistance != null && !hasVariant)
+            problems.Add($"{where}: only a variant unit takes a fightingDistance");
+        CheckDistance(dto.FightingDistance, $"{where}: ", problems);
         problems.AddRange(ModRequirement.Problems(dto.Requires, where));
         return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat ?? 0, dto.MinDifficulty, dto.MaxPerForce,
-            (dto.Requires ?? []).Select(r => r ?? "").ToList());
+            (dto.Requires ?? []).Select(r => r ?? "").ToList(), dto.FightingDistance);
+    }
+
+    private static void CheckDistance(double? distance, string where, List<string> problems)
+    {
+        if (distance is < FightingDistance.Shortest or > FightingDistance.Longest)
+            problems.Add(FormattableString.Invariant($"{where}fightingDistance must be from {FightingDistance.Shortest} to {FightingDistance.Longest}"));
     }
 
     private static void CheckIds(string kind, IEnumerable<string> ids, List<string> problems)
@@ -200,6 +215,7 @@ public sealed class FactionFile
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
         public double? VehicleDamage { get; set; }
+        public double? FightingDistance { get; set; }
         public EmploymentDto? Employment { get; set; }
         public OppositionDto? Opposition { get; set; }
         public Dictionary<string, string>? Relations { get; set; }
@@ -232,6 +248,7 @@ public sealed class FactionFile
         public int? Threat { get; set; }
         public int MinDifficulty { get; set; } = 1;
         public int? MaxPerForce { get; set; }
+        public double? FightingDistance { get; set; }
         public List<string?>? Requires { get; set; }
     }
 

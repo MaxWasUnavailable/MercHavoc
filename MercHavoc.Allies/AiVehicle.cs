@@ -18,7 +18,7 @@ namespace MercHavoc.Allies;
 ///     <see cref="P_MoveController.MoveVector" /> in controller mode (a world-space direction for walkers, tanks and
 ///     wheeled vehicles alike), points the turrets at its own aim transform instead of the <c>"Pointer"</c>, perceives
 ///     opponents on the other side's unit layer with a line-of-sight ray, fires through
-///     <see cref="PlayerWeaponHandler.Shoot" /> when a weapon faces its target, and paths over the scene's A* graph. What
+///     <see cref="PlayerWeaponHandler.Shoot" /> when a weapon faces and reaches its target, and paths over the scene's A* graph. What
 ///     it does follows its <see cref="Order" /> as its <see cref="Behaviour" /> decides.
 /// </summary>
 [Feature(AiVehicles.FeatureName)]
@@ -53,7 +53,6 @@ public sealed class AiVehicle : MonoBehaviour
     // Weapon ids are offset per vehicle, so HUD rows (matched by weapon id) keep to the player's weapons.
     private const int WeaponIdOffset = 100;
 
-    private readonly Dictionary<PlayerWeaponHandler, int> _shots = new();
     private readonly List<Transform> _detached = [];
     private readonly StuckWatch _stuck = new(StuckWindow, StuckProgress);
 
@@ -63,7 +62,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Rigidbody2D _body = null!;
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
-    private PlayerWeaponHandler[] _weapons = [];
+    private MountedWeapon[] _weapons = [];
     private TurretHandler[] _turrets = [];
 
     private Transform? _templates;
@@ -162,7 +161,7 @@ public sealed class AiVehicle : MonoBehaviour
         _aim.position = _body.position + (Vector2)_body.transform.right * 10f;
         HoldPosition = _body.position;
 
-        _weapons = GetComponentsInChildren<PlayerWeaponHandler>();
+        _weapons = GetComponentsInChildren<PlayerWeaponHandler>().Select(handler => new MountedWeapon(handler)).ToArray();
         foreach (var weapon in _weapons)
             PrepareWeapon(weapon);
         enabled = true;
@@ -283,15 +282,15 @@ public sealed class AiVehicle : MonoBehaviour
         Flip = flip.Describe();
     }
 
-    private void PrepareWeapon(PlayerWeaponHandler weapon)
+    private void PrepareWeapon(MountedWeapon weapon)
     {
-        weapon.SetWeaponId(WeaponIdOffset * Index + weapon.WeaponId);
-        if (weapon._aimline != null)
-            weapon._aimline.gameObject.SetActive(false);
-        weapon._aimline = null;
-        _shots[weapon] = 0;
-        UnityAction shot = () => _shots[weapon]++;
-        switch (weapon.GetComponent<IWeaponHandler>())
+        var handler = weapon.Handler;
+        handler.SetWeaponId(WeaponIdOffset * Index + handler.WeaponId);
+        if (handler._aimline != null)
+            handler._aimline.gameObject.SetActive(false);
+        handler._aimline = null;
+        UnityAction shot = () => weapon.Shots++;
+        switch (handler.GetComponent<IWeaponHandler>())
         {
             case ProjectileWeaponHandler projectile: projectile.OnShoot.AddListener(shot); break;
             case BeamWeaponHandler beam: beam.OnShoot.AddListener(shot); break;
@@ -327,7 +326,7 @@ public sealed class AiVehicle : MonoBehaviour
         _mover.Target = _aim;
 
         if (engaging)
-            Fire(_target!.bounds.center);
+            Fire(_target!);
     }
 
     private void FixedUpdate()
@@ -348,7 +347,8 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     private AiSituation Situation() =>
-        new(Status.HealthFraction, _target != null, Leader == null ? null : ((Vector2)Leader.position - _body.position).magnitude);
+        new(Status.HealthFraction, _target != null, Leader == null ? null : ((Vector2)Leader.position - _body.position).magnitude,
+            _weapons.Where(weapon => weapon.IsActive).Select(weapon => weapon.Stats).ToList());
 
     private Vector2 AimWhenIdle()
     {
@@ -388,15 +388,15 @@ public sealed class AiVehicle : MonoBehaviour
         return hit.collider != null && hit.collider.gameObject.layer == opponents;
     }
 
-    private void Fire(Vector2 target)
+    private void Fire(Collider2D target)
     {
         var cone = Behaviour.Tuning.FireConeDegrees;
-        foreach (var weapon in _weapons)
+        var center = (Vector2)target.bounds.center;
+        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive))
         {
-            if (weapon == null || !weapon.isActiveAndEnabled)
-                continue;
-            if (Vector2.Angle(weapon.transform.right, target - (Vector2)weapon.transform.position) <= cone)
-                weapon.Shoot();
+            var mount = weapon.Handler.transform;
+            if (Vector2.Angle(mount.right, center - (Vector2)mount.position) <= cone && weapon.Reaches(target))
+                weapon.Handler.Shoot();
         }
     }
 
@@ -538,11 +538,20 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Vector2? EngagePoint(Vector2 position)
     {
-        var tuning = Behaviour.Tuning;
         var target = (Vector2)_target!.bounds.center;
-        if (_targetVisible && (target - position).magnitude < tuning.DetectionRadius * tuning.EngageStandoff)
+        return _targetVisible && (target - position).magnitude < Behaviour.Tuning.EngageDistance ? AsidePoint(position, target) : target;
+    }
+
+    // Where the vehicle makes room for its side's vehicles with a lower number; null while it stands clear of them.
+    private Vector2? AsidePoint(Vector2 position, Vector2 target)
+    {
+        var spacing = Behaviour.Tuning.EngageSpacing;
+        if (spacing <= 0f)
             return null;
-        return target;
+        var others = AiVehicles.OnSide(Side)
+            .Where(other => other.Index < Index && !other.IsDestroyed && !other.IsStoodDown)
+            .Select(other => AiSquads.Numeric(other.Position));
+        return FiringLine.Aside(AiSquads.Numeric(position), AiSquads.Numeric(target), others, spacing, Index % 2 == 0) is { } aside ? AiSquads.Unity(aside) : null;
     }
 
     private void OnDamaged()
@@ -571,8 +580,8 @@ public sealed class AiVehicle : MonoBehaviour
     private void Disarm()
     {
         _mover.MoveVector = Vector2.zero;
-        foreach (var weapon in _weapons.Where(w => w != null))
-            weapon.enabled = false;
+        foreach (var weapon in _weapons.Where(w => w.Handler != null))
+            weapon.Handler.enabled = false;
         var own = Side.Layer();
         foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == own))
             hitbox.enabled = false;
@@ -603,11 +612,12 @@ public sealed class AiVehicle : MonoBehaviour
         var status = Status;
         var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#} (at {Leader.position.x:0.#},{Leader.position.y:0.#})";
         var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : "")} at {((Vector2)_target.bounds.center - Position).magnitude:0.#}";
-        var shots = string.Join(", ", _shots.Select(s => $"mount {s.Key.WeaponId % WeaponIdOffset}: {s.Value}"));
+        var weapons = string.Join(", ", _weapons.Select(w =>
+            $"mount {w.Handler.WeaponId % WeaponIdOffset}{(w.IsActive ? "" : " (out)")}: {w.Shots} (reach {w.Stats.Reach:0.#}, damage {w.Stats.Damage:0.#}/s)"));
         return $"[{Index}] {name} ({Side} side): {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
-               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, {Squad()}, shots {shots}";
+               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, hits taken {HitsTaken}, " +
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, {Squad()}, shots {weapons}";
     }
 }

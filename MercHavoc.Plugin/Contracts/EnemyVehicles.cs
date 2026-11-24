@@ -84,16 +84,17 @@ internal static class EnemyVehicles
     }
 
     /// <summary>
-    ///     Spawns <paramref name="variant" /> on the enemy side at <paramref name="position" />, under AI with
-    ///     <paramref name="behaviour" />; its kill name is the variant's name. It is built as a unit of the variant is: on
+    ///     Spawns <paramref name="variant" /> on the enemy side at <paramref name="position" />, under AI; its kill
+    ///     name is the variant's name. It is built as a unit of the variant is: on
     ///     the vehicle data with the variant's mounts and traits (<see cref="UnitVehicles" />), a copy apart from the shared
     ///     chassis, with its speed traits applied (<see cref="UnitSpeed" />). The damage it deals is multiplied by
     ///     <paramref name="damage" /> (<see cref="AiVehicle.ScaleDamage" />, the fielding faction's
-    ///     <see cref="Faction.VehicleDamage" />); when that fails it keeps its full damage, with a warning. A vehicle whose
-    ///     speed traits fail is removed before the exception propagates.
+    ///     <see cref="Faction.VehicleDamage" />); when that fails it keeps its full damage, with a warning. It fights at
+    ///     <paramref name="distance" /> (the fielding faction's <see cref="Faction.FightingDistanceOf" />) as far as its weapons
+    ///     allow (<see cref="FightingBehaviour" />). A vehicle whose speed traits fail is removed before the exception propagates.
     /// </summary>
     /// <exception cref="InvalidOperationException">AI vehicles are unavailable, or the game lacks the variant's chassis.</exception>
-    public static AiVehicle Spawn(Variant variant, Vector2 position, double damage, IAiBehaviour? behaviour = null)
+    public static AiVehicle Spawn(Variant variant, Vector2 position, double damage, double distance)
     {
         var chassis = Chassis(variant);
         var items = GameItems.Load();
@@ -102,7 +103,8 @@ internal static class EnemyVehicles
         _spawning = variant;
         try
         {
-            var vehicle = AiVehicles.Spawn(loadout, position, UnitSide.Enemy, null, $"MercHavoc enemy {variant.Name} ({chassis.ItemName})", behaviour);
+            var vehicle = AiVehicles.Spawn(loadout, position, UnitSide.Enemy, null, $"MercHavoc enemy {variant.Name} ({chassis.ItemName})",
+                new FightingBehaviour(distance));
             try
             {
                 UnitSpeed.Apply(vehicle.gameObject, variant.Changes.Traits, $"Enemy {variant.Name}");

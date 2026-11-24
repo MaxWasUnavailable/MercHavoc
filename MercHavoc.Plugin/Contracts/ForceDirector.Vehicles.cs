@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     <para>
 ///         A variant unit spawns as an enemy-side player vehicle (<see cref="EnemyVehicles.Spawn" />) at a clear spot near
 ///         its copy's spawn point, or where its drop pod opened, dealing its damage times the contract target's
-///         <see cref="Faction.VehicleDamage" />, and stands in its copy as a group of its own: its root
+///         <see cref="Faction.VehicleDamage" /> and fighting at its <see cref="Faction.FightingDistanceOf" />, and stands in its copy as a group of its own: its root
 ///         carries its <see cref="AiVehicle" />, which <see cref="EnemyUnits" /> counts, so it counts for destroyed copies,
 ///         respawns, targets, the living-unit cap, kills and salvage as a game unit does.
 ///     </para>
@@ -49,8 +49,10 @@ internal sealed partial class ForceDirector
         // The copies whose variants failed to spawn, for Ongoing.
         public IReadOnlyList<string> Missed => _missed;
 
-        // The factor on the damage of the variant units, the target faction's.
-        private double VehicleDamage => ContractRules.Content?.Faction(contract.TargetId)?.VehicleDamage ?? Faction.DefaultVehicleDamage;
+        // The faction the force fields units of.
+        private Faction? Target => ContractRules.Content?.Faction(contract.TargetId);
+
+        private double VehicleDamage => Target?.VehicleDamage ?? Faction.DefaultVehicleDamage;
 
         // Spawns the variant near at as an enemy vehicle with a goal at its spot; null, with an error, when it can't.
         private GameObject? SpawnVariant(string id, Vector2 at)
@@ -64,7 +66,8 @@ internal sealed partial class ForceDirector
             AiVehicle vehicle;
             try
             {
-                vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(at), VehicleDamage);
+                vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(at), VehicleDamage,
+                    Target?.FightingDistanceOf(variant.Id) ?? FightingDistance.Default);
             }
             catch (Exception e)
             {

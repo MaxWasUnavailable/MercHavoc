@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Weapons;
 using MercHavoc.Core.Items;
 using UnityEngine;
 using UnityEngine.Events;
@@ -77,14 +78,9 @@ internal sealed class FaultyWeapon : MonoBehaviour
         return problems;
     }
 
-    /// <summary>True if the weapon takes a round per projectile of a salvo; false if it takes one per shot.</summary>
-    public static bool TakesARoundPerProjectile(ProjectileWeaponHandler projectile) =>
-        Enumerable.Range(0, projectile.OnProjectileSpawn.GetPersistentEventCount())
-            .Any(listener => projectile.OnProjectileSpawn.GetPersistentMethodName(listener) == nameof(PlayerWeaponHandler.ConsumeAmmo));
-
     private static int RoundsPerShot(GameObject template) =>
         template.GetComponentsInChildren<ProjectileWeaponHandler>(true)
-            .Where(TakesARoundPerProjectile).Select(projectile => projectile._salvoCount).DefaultIfEmpty(1).Max();
+            .Where(WeaponRounds.TakesOnePerProjectile).Select(projectile => projectile._salvoCount).DefaultIfEmpty(1).Max();
 
     private void Awake()
     {
@@ -99,7 +95,7 @@ internal sealed class FaultyWeapon : MonoBehaviour
 
     private UnityEvent? Rounds() => _handler switch
     {
-        ProjectileWeaponHandler projectile => TakesARoundPerProjectile(projectile) ? projectile.OnProjectileSpawn : projectile.OnShoot,
+        ProjectileWeaponHandler projectile => WeaponRounds.TakesOnePerProjectile(projectile) ? projectile.OnProjectileSpawn : projectile.OnShoot,
         BeamWeaponHandler beam => beam.OnDamageTick,
         _ => null
     };

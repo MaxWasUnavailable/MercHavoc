@@ -147,8 +147,8 @@ internal sealed class MissionCommand : ICommand
         return $"Destroyed {string.Join(", ", names)}";
     }
 
-    // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit, dealing the
-    // default damage factor, a faction's, or one given as x<factor>.
+    // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit, with a
+    // faction's damage factor and fighting distance, or the defaults with the damage factor given as x<factor>.
     private static string Foe(IReadOnlyList<string> args)
     {
         if (args.Count < 2)
@@ -164,10 +164,12 @@ internal sealed class MissionCommand : ICommand
             rest = rest.Skip(2).ToList();
         }
 
-        var damage = rest.Count == 0 ? Faction.DefaultVehicleDamage : FoeDamage(rest[0]);
+        var faction = rest.Count == 0 || IsFactor(rest[0]) ? null : ContractRules.Content?.Faction(rest[0]) ?? throw new CommandException($"No faction '{rest[0]}'; usage: {FoeUsage}");
+        var damage = faction?.VehicleDamage ?? (rest.Count == 0 ? Faction.DefaultVehicleDamage : Factor(rest[0]));
+        var distance = faction?.FightingDistanceOf(variant.Id) ?? FightingDistance.Default;
         try
         {
-            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset), damage);
+            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset), damage, distance);
             vehicle.Command(AiOrder.Engage);
             return $"{vehicle.Describe()}\nkill name '{EnemyVehicles.NameOf(vehicle)}'";
         }
@@ -177,15 +179,12 @@ internal sealed class MissionCommand : ICommand
         }
     }
 
-    // The damage factor a foe deals: x<factor>, or the faction's.
-    private static double FoeDamage(string arg)
-    {
-        if (arg.StartsWith("x", StringComparison.OrdinalIgnoreCase))
-            return double.TryParse(arg.Substring(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var factor) && factor > 0
-                ? factor
-                : throw new CommandException($"'{arg}' isn't a positive factor such as x0.5");
-        return ContractRules.Content?.Faction(arg)?.VehicleDamage ?? throw new CommandException($"No faction '{arg}'; usage: {FoeUsage}");
-    }
+    private static bool IsFactor(string arg) => arg.StartsWith("x", StringComparison.OrdinalIgnoreCase);
+
+    private static double Factor(string arg) =>
+        double.TryParse(arg.Substring(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var factor) && factor > 0
+            ? factor
+            : throw new CommandException($"'{arg}' isn't a positive factor such as x0.5");
 
     private static string Enemies(IReadOnlyList<string> args)
     {

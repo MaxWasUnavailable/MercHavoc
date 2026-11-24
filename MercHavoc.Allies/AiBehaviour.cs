@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace MercHavoc.Allies;
 
 /// <summary>What an AI vehicle has been ordered to do.</summary>
@@ -16,14 +18,16 @@ public enum AiOrder
 /// <summary>The ranges and limits an AI vehicle fights and moves by.</summary>
 /// <param name="DetectionRadius">Opponents within this distance and in sight are fired on.</param>
 /// <param name="EngageSearchRadius">How far an engaging vehicle looks for an opponent to close in on.</param>
-/// <param name="EngageStandoff">An engaging vehicle stops closing in on a visible opponent at this fraction of the detection radius.</param>
+/// <param name="EngageDistance">An engaging vehicle stops closing in on a visible opponent within this distance.</param>
+/// <param name="EngageSpacing">How far an engaging vehicle stands from its side's others once it stops closing in; 0 for no matter how near.</param>
 /// <param name="FireConeDegrees">A weapon fires when the target is within this angle of its aim.</param>
 /// <param name="FollowDistance">How far from the leader a following vehicle's formation slot is.</param>
 /// <param name="RoamRadius">How far from its slot a following vehicle roams while the leader stands still; 0 for not at all.</param>
 public sealed record AiTuning(
     float DetectionRadius = 60f,
     float EngageSearchRadius = 150f,
-    float EngageStandoff = 0.6f,
+    float EngageDistance = 36f,
+    float EngageSpacing = 0f,
     float FireConeDegrees = 12f,
     float FollowDistance = 12f,
     float RoamRadius = 8f)
@@ -32,11 +36,17 @@ public sealed record AiTuning(
     public static AiTuning Default { get; } = new();
 }
 
+/// <summary>A weapon of an AI vehicle.</summary>
+/// <param name="Reach">How far its shots reach; infinite without a known limit.</param>
+/// <param name="Damage">The damage per second it deals on paper while firing, reloads included, before <see cref="AiVehicle.ScaleDamage" />.</param>
+public sealed record AiWeapon(float Reach, float Damage);
+
 /// <summary>An AI vehicle's situation when it decides what to act on.</summary>
 /// <param name="HealthFraction">Health left as a fraction of full.</param>
 /// <param name="HasTarget">True if it knows of an opponent.</param>
 /// <param name="LeaderDistance">Distance to the leader, or null without one.</param>
-public sealed record AiSituation(float HealthFraction, bool HasTarget, float? LeaderDistance);
+/// <param name="Weapons">Its weapons left to fire.</param>
+public sealed record AiSituation(float HealthFraction, bool HasTarget, float? LeaderDistance, IReadOnlyCollection<AiWeapon> Weapons);
 
 /// <summary>
 ///     How an AI vehicle carries out its orders: the ranges it fights by, and the order it acts on given the one it has.

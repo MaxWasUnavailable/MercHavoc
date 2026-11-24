@@ -4,6 +4,7 @@ using System.Linq;
 using Combat;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Weapons;
 using MercHavoc.Core.Traits;
 using UnityEngine;
 
@@ -90,7 +91,7 @@ internal static class WeaponEffects
         if (effects.All(effect => effect.Kind != TraitEffectKind.Magazine))
             return problems;
         return problems.Concat(projectiles
-            .Where(projectile => FaultyWeapon.TakesARoundPerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
+            .Where(projectile => WeaponRounds.TakesOnePerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
             .Select(projectile => $"a magazine of {weapon._maxAmmo} isn't a number of whole salvos of {projectile._salvoCount}"));
     }
 

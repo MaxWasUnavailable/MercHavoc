@@ -47,6 +47,7 @@ public sealed record FactionOpposition(int StandingLoss, int FailedStandingLoss,
 /// <param name="MinDifficulty">The lowest contract difficulty it is fielded at.</param>
 /// <param name="MaxPerForce">How many of it the start, or one firing of a reinforcement, fields at most; null for no limit.</param>
 /// <param name="Requires">The modded items it needs (<see cref="ModRequirement" />); it is left out while one isn't installed; null for none.</param>
+/// <param name="FightingDistance">The distance a variant unit fights at (<see cref="Factions.FightingDistance" />); null for its faction's.</param>
 public sealed record CatalogueUnit(
     string Id,
     string Group,
@@ -56,7 +57,8 @@ public sealed record CatalogueUnit(
     int Threat,
     int MinDifficulty = 1,
     int? MaxPerForce = null,
-    IReadOnlyList<string>? Requires = null)
+    IReadOnlyList<string>? Requires = null,
+    double? FightingDistance = null)
 {
     /// <summary>The modded items it needs.</summary>
     public IReadOnlyList<string> Requires { get; init; } = Requires ?? [];
@@ -120,6 +122,9 @@ public sealed record Faction(
     ///     enemy side, which hit as hard as the player's own.
     /// </summary>
     public double VehicleDamage { get; init; } = DefaultVehicleDamage;
+
+    /// <summary>The distance its variant units fight at, as far as their weapons allow (<see cref="Factions.FightingDistance" />).</summary>
+    public double FightingDistance { get; init; } = Factions.FightingDistance.Default;
 
     /// <summary>True when its name reads as a plural, such as "Dune raiders": briefing lines agree with it in number.</summary>
     public bool Plural { get; init; }
@@ -203,6 +208,10 @@ public sealed record Faction(
         lines.AddRange(Squads.Except(squads).Select(squad => $"Faction '{Id}', squad '{squad.Id}' is left out: it names a unit that is"));
         return lines.Count == 0 ? this : this with { Units = units, Squads = squads };
     }
+
+    /// <summary>The distance its units of the variant <paramref name="variant" /> fight at: their catalogue entry's, else the faction's.</summary>
+    public double FightingDistanceOf(string variant) =>
+        Units.FirstOrDefault(unit => string.Equals(unit.Variant, variant, StringComparison.OrdinalIgnoreCase))?.FightingDistance ?? FightingDistance;
 
     /// <summary>The catalogue unit with <paramref name="id" />, or null.</summary>
     public CatalogueUnit? Unit(string id) => Units.FirstOrDefault(u => u.Id == id);

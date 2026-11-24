@@ -115,6 +115,37 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheFightingDistanceOfAFactionAndItsUnits()
+    {
+        var factions = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
+            .Replace("\"vehicleDamage\": 0.4", "\"vehicleDamage\": 0.4, \"fightingDistance\": 15")
+            .Replace("\"id\": \"jackrabbit\",", "\"id\": \"jackrabbit\", \"fightingDistance\": 48,")), FactionFixtures.Variants).Factions!;
+
+        var raiders = factions.Single(f => f.Id == "raiders");
+        raiders.FightingDistance.Should().Be(15);
+        raiders.FightingDistanceOf("Jackrabbit-R1").Should().Be(48);
+        raiders.FightingDistanceOf("badger-g2").Should().Be(15);
+        raiders.FightingDistanceOf("not-in-the-catalogue").Should().Be(15);
+        factions.Single(f => f.Id == "militia").FightingDistance.Should().Be(FightingDistance.Default);
+    }
+
+    [Test]
+    public void Parse_ReportsBadFightingDistances()
+    {
+        var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
+            .Replace("\"vehicleDamage\": 0.4", "\"vehicleDamage\": 0.4, \"fightingDistance\": 61")
+            .Replace("\"id\": \"scout-car\",", "\"id\": \"scout-car\", \"fightingDistance\": 0,")
+            .Replace("\"id\": \"constable\",", "\"id\": \"constable\", \"fightingDistance\": 20,")
+            .Replace("\"id\": \"uhlan\", \"variant\": \"uhlan-r1\",", "\"id\": \"uhlan\", \"variant\": \"jackrabbit-r1\", \"fightingDistance\": 20,")), FactionFixtures.Variants);
+
+        file.Errors.Should().HaveCount(4)
+            .And.Contain(e => e.Contains("'raiders': fightingDistance must be from 5 to 60"))
+            .And.Contain(e => e.Contains("'scout-car': fightingDistance must be from 5 to 60"))
+            .And.Contain(e => e.Contains("'constable'") && e.Contains("only a variant unit"))
+            .And.Contain(e => e.Contains("'jackrabbit', 'uhlan'") && e.Contains("same variant"));
+    }
+
+    [Test]
     public void Parse_ReportsBadVariantUnits()
     {
         var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
