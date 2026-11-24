@@ -3,16 +3,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Items;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Economy;
 
 /// <summary>
 ///     The market of a <c>dump-items</c> output (the DevTools command's <c>items.json</c>, dumped from the main menu so it
-///     holds research costs) at the shipped market rules, selling the shipped variants. It leaves out the items the game
-///     mode keeps off its market: support items (equipment of a type no chassis's weapon mount takes) and modded items
+///     holds research costs) at the shipped market rules, with the shipped item variants and variants. It leaves out the
+///     items the game mode keeps off its market: support items (equipment of a type no chassis's weapon mount takes) and modded items
 ///     no market variant requires.
 /// </summary>
 internal static class DumpedMarket
@@ -28,7 +30,8 @@ internal static class DumpedMarket
     {
         var rules = MarketFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "market.json"))).Rules!;
         var items = ((JArray)JObject.Parse(File.ReadAllText(path))["items"]!).Cast<JObject>().ToList();
-        return new Market(Bases(items, variants.OptedIn(VariantAvailability.Market)), rules, variants.In(VariantAvailability.Market));
+        return new Market(Bases(items, variants.OptedIn(VariantAvailability.Market)), rules, variants.In(VariantAvailability.Market),
+            ItemVariantBook.Parse(ItemVariantFixtures.ShippedFiles("item-variants")).All);
     }
 
     private static IEnumerable<PriceBasis> Bases(IReadOnlyList<JObject> items, IReadOnlyCollection<string> optedIn)

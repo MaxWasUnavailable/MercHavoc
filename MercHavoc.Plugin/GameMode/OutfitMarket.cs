@@ -10,6 +10,7 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
@@ -20,8 +21,9 @@ namespace MercHavoc.Plugin.GameMode;
 /// <summary>
 ///     The market the outfit being played trades at. Prices follow the pricing rules in <see cref="FileName" /> (next
 ///     to the plugin, read once at startup) applied to the items in the game's item list and the research notes that
-///     unlock them; it also sells the variants (<see cref="UnitVariants" />) that appear on it. The research notes are
-///     loaded from the main game menu on, so the market opens there.
+///     unlock them; it also trades the item variants (<see cref="ItemVariants" />) and sells the variants
+///     (<see cref="UnitVariants" />) that appear on it. The research notes are loaded from the main game menu on, so the
+///     market opens there.
 /// </summary>
 /// <remarks>
 ///     Every trade saves the company. Actions throw <see cref="InvalidOperationException" /> with a player-facing message
@@ -106,16 +108,16 @@ internal static class OutfitMarket
 
         var book = UnitVariants.Current;
         var variants = book.In(VariantAvailability.Market).ToList();
-        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants);
+        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants, ItemVariants.All);
         _logger.Info($"Opened the market with {_market.Items.Count} items and {_market.Variants.Count} variants for sale");
-        foreach (var problem in _market.VariantProblems)
+        foreach (var problem in _market.Problems)
             _logger.Warn(problem);
         return _market;
     }
 
     /// <summary>
-    ///     A market of every installed item, modded chassis included, without variants: the prices that derived content is
-    ///     worked out from. Null when the market can't open.
+    ///     A market of every installed item, modded chassis included, without variants and item variants: the prices that
+    ///     derived content is worked out from. Null when the market can't open.
     /// </summary>
     public static Market? Pricing()
     {

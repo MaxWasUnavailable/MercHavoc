@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Derived;
@@ -222,14 +220,8 @@ public class ItemVariantTests
     [Test]
     public void ShippedItemVariants_ParseAndNameShippedTraits()
     {
-        static List<(string Source, string Json)> Shipped(string folder) =>
-            Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", folder), "*.json")
-                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-                .Select(path => (Source: Path.GetFileName(path), Json: System.IO.File.ReadAllText(path)))
-                .ToList();
-
-        var files = Shipped("item-variants");
-        var traits = TraitBook.Parse(Shipped("traits"));
+        var files = ItemVariantFixtures.ShippedFiles("item-variants");
+        var traits = TraitBook.Parse(ItemVariantFixtures.ShippedFiles("traits"));
         var book = ItemVariantBook.Parse(files);
 
         files.Select(file => file.Source).Should().Equal("modules.json", "weapons.json");

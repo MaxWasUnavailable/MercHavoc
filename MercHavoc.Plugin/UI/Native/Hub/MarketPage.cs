@@ -19,8 +19,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     outfit's units and stock; for a kind for sale, a row of filter buttons per facet of the kind
 ///     (<see cref="MarketFacets" />) and "Affordable" under them; the number of entries shown; a tile per entry with its
 ///     price, condition or count and its <see cref="HoverCard" /> (<see cref="StatCards" />); and beside them the selected entry with its prices, its buy or sell button and the
-///     game's stats of the item. The chassis view lists each chassis followed by its variants; a variant shows its traits
-///     and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a variant a unit with the
+///     game's stats of the item. Each chassis is followed by its variants, and each weapon and module by its item variants,
+///     in the order <see cref="Market.Items" /> lists them; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a variant a unit with the
 ///     variant's loadout fitted; selling a unit returns its fitted items to stock. A unit in work can't be sold, and a buy
 ///     the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes. The view and
 ///     each kind's filter are kept while the outfit is played; a selected entry the filter hides is let go.

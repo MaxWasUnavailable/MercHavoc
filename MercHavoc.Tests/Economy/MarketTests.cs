@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
@@ -51,6 +52,11 @@ public class MarketTests
         new(id, $"Badger {id}", null, Mech, loadout, [availability], price);
 
     private static Market WithVariants(params Variant[] variants) => new(Items, Rules, variants);
+
+    private static ItemVariant ItemVariant(string id, string item, double? factor = null, int? price = null, bool listed = true) =>
+        new(id, item, $"Item {id}", ["trait"], listed ? [ItemVariantAvailability.Market] : [], price, factor);
+
+    private static Market WithItemVariants(params ItemVariant[] itemVariants) => new(Items, Rules, itemVariants: itemVariants);
 
     [Test]
     public void Prices_DeriveFromTheResearchValueTimesTheKindFactorRoundedToTheStep()
@@ -212,7 +218,7 @@ public class MarketTests
             Variant("story", UnitLoadout.Empty, availability: VariantAvailability.Scenarios));
 
         market.Variants.Should().BeEmpty();
-        market.VariantProblems.Should().Equal("Variant 'proto' isn't for sale: its chassis or one of its items isn't traded");
+        market.Problems.Should().Equal("Variant 'proto' isn't for sale: its chassis or one of its items isn't traded");
     }
 
     [Test]
@@ -222,7 +228,7 @@ public class MarketTests
         var market = WithVariants(Variant("pump", GunnerLoadout, 18150), Variant("fair", GunnerLoadout, 18200));
 
         market.Variants.Select(offer => offer.Variant.Id).Should().Equal("fair");
-        market.VariantProblems.Should().Equal("Variant 'pump' isn't for sale: its price 18150 is below the 18200 the market pays for its chassis and items");
+        market.Problems.Should().Equal("Variant 'pump' isn't for sale: its price 18150 is below the 18200 the market pays for its chassis and items");
     }
 
     [Test]
@@ -288,6 +294,85 @@ public class MarketTests
         var unit = Market().BuyUnit(company, Mech);
 
         unit.Id.Should().Be(3);
+    }
+
+    [Test]
+    public void ItemVariants_CostTheirFixedPriceOrTheirBaseItemsPriceTimesTheirFactor()
+    {
+        var market = WithItemVariants(ItemVariant("fixed", Plate, price: 12345), ItemVariant("long", Gun, 1.17), ItemVariant("scrap", Gun, 0.001));
+
+        market.Find("ITEM:fixed").Should().Be(new MarketItem("item:fixed", "Item fixed", ContentKind.Module, 12345, Plate));
+        // 1500 x 1.17 = 1755, rounded to 1750.
+        market.Find("item:long")!.Price.Should().Be(1750);
+        market.Find("item:scrap")!.Price.Should().Be(50);
+        market.SellPrice(market.Find("item:long")!).Should().Be(900);
+    }
+
+    [Test]
+    public void ItemVariants_WithAFactor_FollowAnOverrideOfTheirBaseItemsPrice()
+    {
+        var market = new Market(Items, Rules with { Overrides = new Dictionary<string, int> { [Gun] = 3000 } }, itemVariants: [ItemVariant("long", Gun, 1.5)]);
+
+        market.Find("item:long")!.Price.Should().Be(4500);
+    }
+
+    [Test]
+    public void ItemVariants_WithAFactorOnAnUntradedBaseItem_AreNotTraded()
+    {
+        var market = WithItemVariants(ItemVariant("fixed", Prototype, price: 900), ItemVariant("long", Prototype, 1.15));
+
+        market.Find("item:long").Should().BeNull();
+        market.Find("item:fixed")!.Price.Should().Be(900);
+        market.Problems.Should().Equal("Item variant 'long' isn't traded: its base item isn't traded");
+    }
+
+    [Test]
+    public void Items_HaveEachListedItemVariantAfterItsBaseItemAndThoseWithoutOneForSaleLastOfTheirKind()
+    {
+        var market = WithItemVariants(
+            ItemVariant("b", Gun, 1.5), ItemVariant("a", "GUN-GUID", 1.5), ItemVariant("wreck", Gun, 1.5, listed: false),
+            ItemVariant("odd", Prototype, price: 900), ItemVariant("thick", Plate, 2));
+
+        market.Items.Select(item => item.Item).Should().Equal(Mech, Gun, "item:a", "item:b", "item:odd", Plate, "item:thick");
+    }
+
+    [Test]
+    public void Buy_OfAListedItemVariant_PutsItsKeyInStock()
+    {
+        var company = Company.Found(Scenario);
+
+        var entry = WithItemVariants(ItemVariant("long", Gun, 1.17)).Buy(company, "item:long", 2);
+
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -3500, Description = "Bought 2x Item long" });
+        company.Stock.Count("item:long").Should().Be(2);
+        company.Stock.Count(Gun).Should().Be(2);
+    }
+
+    [Test]
+    public void UnlistedItemVariants_CanBeSoldButNotBought()
+    {
+        var company = Company.Found(Scenario);
+        company.Stock.Add("item:wreck", 2);
+        var market = WithItemVariants(ItemVariant("wreck", Gun, 1.17, listed: false));
+
+        market.Sell(company, "item:wreck", 1).Amount.Should().Be(900);
+        FluentActions.Invoking(() => market.Buy(company, "item:wreck", 1)).Should().Throw<InvalidOperationException>().WithMessage("The market doesn't sell Item wreck.");
+
+        company.Stock.Count("item:wreck").Should().Be(1);
+        company.Funds.Should().Be(30900);
+    }
+
+    [Test]
+    public void Variants_AndUnits_CountTheirItemVariants()
+    {
+        var loadout = UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "item:wreck")] };
+        var market = new Market(Items, Rules, [Variant("derived", loadout), Variant("pump", loadout, 14950), Variant("fair", loadout, 15000)],
+            [ItemVariant("wreck", Gun, price: 6000, listed: false)]);
+
+        market.FindVariant("derived")!.Price.Should().Be(30000);
+        market.FindVariant("pump").Should().BeNull();
+        market.FindVariant("fair").Should().NotBeNull();
+        market.Value(new UnitInstance(9, "Carrier", Mech, 1, loadout)).Should().Be(30000);
     }
 
     [Test]

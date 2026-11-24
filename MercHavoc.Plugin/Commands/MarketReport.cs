@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class MarketReport
 {
     public const string Usage =
-        "market [list [chassis|variants|equipment|modules] | buy <item-guid> [count] | buy variant <id> | sell <item-guid> [count] | sell unit <id>]";
+        "market [list [chassis|variants|equipment|modules] | buy <item> [count] | buy variant <id> | sell <item> [count] | sell unit <id>]";
 
     /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
     public static string Run(IReadOnlyList<string> args)
@@ -53,13 +53,14 @@ internal static class MarketReport
             "modules" => ContentKind.Module,
             _ => throw UsageError()
         };
+        var name = GameContent.Names();
         var lines = market.Items
             .Where(item => filter == null || item.Kind == filter)
-            .Select(item => $"{item.Kind} | {item.Name} | buy {item.Price} | sell {market.SellPrice(item)} | {item.Item}")
+            .Select(item => $"{item.Kind} | {item.Name} | buy {item.Price} | sell {market.SellPrice(item)} | {item.Item}" +
+                            (item.Base == null ? "" : $" | variant of {name(item.Base)}"))
             .ToList();
         if (ActiveOutfit.Company is { } company)
         {
-            var name = GameContent.Names();
             lines.Add("Units:");
             lines.AddRange(company.Units.Select(unit =>
                 $"  {unit} | {name(unit.Chassis)} | condition {unit.Condition.ToString("0.##", CultureInfo.InvariantCulture)} | " +
