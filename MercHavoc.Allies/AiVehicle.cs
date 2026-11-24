@@ -161,6 +161,8 @@ public sealed class AiVehicle : MonoBehaviour
         _roam = new SquadRoam(new System.Random(index));
         LoadLoadout();
         SizeHealth();
+        // Before the side flip: a weapon's damage is counted through prefabs, which the flip's templates aren't.
+        _weapons = GetComponentsInChildren<PlayerWeaponHandler>().Select(handler => new MountedWeapon(handler)).ToArray();
         if (side == UnitSide.Enemy)
             FlipSide();
 
@@ -169,7 +171,6 @@ public sealed class AiVehicle : MonoBehaviour
         _aim.position = _body.position + (Vector2)_body.transform.right * 10f;
         HoldPosition = _body.position;
 
-        _weapons = GetComponentsInChildren<PlayerWeaponHandler>().Select(handler => new MountedWeapon(handler)).ToArray();
         foreach (var weapon in _weapons)
             PrepareWeapon(weapon);
         TakePointer();
