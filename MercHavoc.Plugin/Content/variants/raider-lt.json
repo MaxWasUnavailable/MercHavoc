@@ -52,6 +52,23 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "raider-lt-s4",
+      "designation": "Raider-LT S-4",
+      "nickname": "Can Opener",
+      "availability": [ "scenarios" ],
+      "traits": [ "reinforced-plating", "loose-mounts" ],
+      "weapons": [
+        { "mount": 0, "item": "64f81da2-9e70-482f-afdd-0c89729dd0c7" }, // Spear Thrower
+        { "mount": 1, "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716" }, // Breacher
+        { "mount": 2, "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716" }, // Breacher
+        { "mount": 3, "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716" } // Breacher
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }

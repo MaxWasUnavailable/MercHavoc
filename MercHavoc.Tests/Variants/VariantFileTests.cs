@@ -167,7 +167,7 @@ public class VariantFileTests
         foreach (var chassis in book.All.GroupBy(variant => variant.Chassis))
         {
             book.Stock(chassis.Key).Should().NotBeNull($"chassis {chassis.Key} has a stock variant");
-            chassis.Count().Should().BeInRange(3, 4, $"chassis {chassis.Key} has two or three variants besides its stock build");
+            chassis.Count().Should().BeInRange(3, 5, $"chassis {chassis.Key} has two to four variants besides its stock build");
         }
 
         book.SameAsStock().Select(variant => variant.Id).Should().BeEmpty("every other variant differs from its chassis's stock build");

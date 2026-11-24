@@ -52,6 +52,23 @@
       "weapons": [
         { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
       ]
+    },
+    {
+      "id": "scout-car-e4",
+      "designation": "Scout Car E-4",
+      "nickname": "Outrider",
+      "availability": [ "market" ],
+      "traits": [ "tuned-drive", "long-range-radar" ],
+      "weapons": [
+        { "mount": 0, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" }, // L-8
+        { "mount": 1, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" } // L-8
+      ],
+      "modules": [
+        { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 0, "types": [ "Experimental" ] }, { "mount": 1, "types": [ "Experimental" ] } ]
+      }
     }
   ]
 }

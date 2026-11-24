@@ -86,6 +86,17 @@
         { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "badger-e4",
+      "designation": "Badger E-4",
+      "nickname": "Pinpoint",
+      "availability": [ "market", "scenarios" ],
+      "traits": [ "braced-mounts" ],
+      "weapons": [
+        { "mount": 0, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" }, // L-8
+        { "mount": 1, "item": "3948ab38-4e70-48a7-956c-7affd207e775" } // L-8x2
+      ]
     }
   ]
 }

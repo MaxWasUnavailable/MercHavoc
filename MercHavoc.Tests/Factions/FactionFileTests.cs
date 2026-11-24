@@ -214,6 +214,16 @@ public class FactionFileTests
         }
     }
 
+    [Test]
+    public void ShippedFactions_FieldEveryVariantInOneFactionOnly()
+    {
+        var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
+
+        parsed.SelectMany(f => f.Units).Where(u => u.Variant != null)
+            .GroupBy(u => u.Variant).Where(g => g.Count() > 1).Select(g => g.Key)
+            .Should().BeEmpty("a build belongs to one faction");
+    }
+
     private static IReadOnlyCollection<string> ShippedVariants() => VariantFixtures.ShippedBook().All.Select(v => v.Id).ToList();
 
     [Test]

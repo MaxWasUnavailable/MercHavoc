@@ -40,7 +40,7 @@
       "id": "lancer-s3",
       "designation": "Lancer S-3",
       "nickname": "Long Reach",
-      "availability": [ "market", "scenarios" ],
+      "availability": [ "scenarios" ],
       "traits": [ "long-range-radar", "tuned-drive" ],
       "weapons": [
         { "mount": 0, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" }, // AMR

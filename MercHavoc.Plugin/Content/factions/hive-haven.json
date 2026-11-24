@@ -20,7 +20,7 @@
     { "id": "interceptor", "group": "Haven_Attack_Interceptor", "tier": 2, "roles": ["assault"], "threat": 46, "minDifficulty": 4 },
     { "id": "riot", "group": "Haven_Defense_RIOT", "tier": 2, "roles": ["line"], "threat": 32, "minDifficulty": 3 },
     { "id": "constable-group", "group": "Haven_Defense_Constable_Group_Small", "units": 3, "tier": 2, "roles": ["line"], "threat": 27 },
-    { "id": "mixed-small", "group": "Haven_Defense_Group_Mixed_Small", "units": 3, "tier": 2, "roles": ["line"], "threat": 57 },
+    { "id": "mixed-small", "group": "Haven_Defense_Group_Mixed_Small", "units": 3, "tier": 3, "roles": ["line"], "threat": 57, "minDifficulty": 3 },
     { "id": "fast-response-group", "group": "Haven_Attack_FastResponse_Group_Small", "units": 3, "tier": 2, "roles": ["fire-support"], "threat": 39, "minDifficulty": 4 },
     { "id": "hounds-medium", "group": "Haven_Attack_Hound_Group_Medium", "units": 5, "tier": 2, "roles": ["swarm"], "threat": 25, "minDifficulty": 4 },
     { "id": "enforcer", "group": "Haven_Defense_Enforcer", "tier": 3, "roles": ["line"], "threat": 51 },

@@ -43,7 +43,7 @@
       "id": "valkyr-l3",
       "designation": "Valkyr L-3",
       "nickname": "Longsight",
-      "availability": [ "market", "scenarios" ],
+      "availability": [ "scenarios" ],
       "traits": [ "braced-mounts" ],
       "weapons": [
         { "mount": 0, "item": "6055a9f5-0efc-4319-b290-e437cc18ce86" }, // Coilgun

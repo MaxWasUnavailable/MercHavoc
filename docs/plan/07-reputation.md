@@ -84,25 +84,25 @@ A contract posted against a faction with standing -20 or lower gets extra reinfo
 - **By hostility level**: the target's level is `Reputation.HostilityOf`, the `hostility` of the standing's band in `reputation.json`, and an entry is fielded at the levels it lists, so the thresholds are in one file.
 - **As posted**: the level and the spawns are drawn with the contract and stored with its force (`ContractForce.Hostility`). Like the stakes, they stay as posted when the standing changes while the contract is on the board or accepted; the next board follows the new standing.
 - **Fielded by the target faction** from its own catalogue, at the contract's difficulty and budget, on top of the contract's force, whichever recipe or hand-written force it is. They are drawn from a sequence of their own, so the rest of the force is what it would have been, and a spawn at both levels is the same at either. A spawn the catalogue can't fill is left out; a contract none of whose spawns can be filled has no hostility.
-- **The squads** *(shipped catalogues, 500 seeds per faction and difficulty 1 to 10, every one filled)*: the human factions' reinforcements are 2 or 3 vehicles, seldom up to 6, mostly of tier 1 and 2 (a tier-3 one in 1 to 7 % of the squads at 8). Their kill squad is two vehicles and often a scout: of tier 2 up to difficulty 3 (one of them tier 1 for the Coalition at 1), of tier 3 from 5. At 4 the Militia and the raiders field two of tier 3, the UEE one, and the Coalition one in two thirds of the squads. At share 0.6 the Militia, the UEE and the Coalition field at most one tier-3 vehicle up to 6. HIVE reinforcements are 2 to 5 units on average and at most 10, of tier 1 and 2 (a tier-3 Haven unit in 1 to 4 % of the squads from 8). A HIVE kill squad is two tier-2 groups of 2 to 5 units up to difficulty 2. Haven's has one tier-3 unit at 3 and two from 4; Industrial's one, with a tier-1 unit, from 3 to 5 and two from 6. Both often bring a scout from 8.
+- **The squads** *(shipped catalogues, 500 seeds per faction and difficulty 1 to 10, every one filled)*: the human factions' reinforcements are 2 or 3 vehicles, seldom up to 6, mostly of tier 1 and 2 (a tier-3 one in up to 7 % of the squads at 8). Their kill squad is two vehicles and often a scout: of tier 2 up to difficulty 3 (one of them tier 1 for the Coalition at 1), of tier 3 from 5. At 4 the Militia and the raiders field two of tier 3, the UEE one, and the Coalition one in three quarters of the squads. At share 0.6 the Militia, the UEE and the Coalition field at most one tier-3 vehicle up to 6. HIVE reinforcements are 2 to 5 units on average and at most 10, of tier 1 and 2 (a tier-3 Haven unit in 1 to 4 % of the squads from 8). A HIVE kill squad is two tier-2 groups of 2 to 5 units up to difficulty 2. Haven's has one tier-3 unit at 3 and two from 4; Industrial's one, with a tier-1 unit, from 3 to 5 and two from 6. Both often bring a scout from 8.
 
 | Threat added, mean (of the start's budget) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Budget of the start | 70 | 90 | 110 | 130 | 150 | 170 | 190 | 210 |
-| Militia, reinforcements | 17 (25 %) | 23 (25 %) | 29 (26 %) | 34 (26 %) | 41 (27 %) | 45 (26 %) | 50 (26 %) | 54 (26 %) |
-| UEE, reinforcements | 16 (23 %) | 26 (29 %) | 27 (24 %) | 34 (26 %) | 41 (27 %) | 43 (25 %) | 53 (28 %) | 57 (27 %) |
-| Coalition, reinforcements | 18 (25 %) | 22 (24 %) | 26 (23 %) | 29 (23 %) | 33 (22 %) | 43 (26 %) | 50 (26 %) | 54 (26 %) |
-| Raiders, reinforcements | 17 (24 %) | 22 (25 %) | 29 (27 %) | 35 (27 %) | 39 (26 %) | 44 (26 %) | 46 (24 %) | 48 (23 %) |
-| HIVE Haven, reinforcements | 18 (26 %) | 18 (20 %) | 18 (17 %) | 36 (28 %) | 39 (26 %) | 42 (25 %) | 42 (22 %) | 50 (24 %) |
+| Militia, reinforcements | 15 (21 %) | 21 (24 %) | 28 (26 %) | 34 (26 %) | 41 (27 %) | 44 (26 %) | 50 (26 %) | 52 (25 %) |
+| UEE, reinforcements | 17 (24 %) | 21 (23 %) | 25 (23 %) | 33 (26 %) | 42 (28 %) | 43 (25 %) | 52 (27 %) | 55 (26 %) |
+| Coalition, reinforcements | 18 (26 %) | 20 (22 %) | 26 (24 %) | 31 (24 %) | 34 (23 %) | 37 (22 %) | 47 (25 %) | 55 (26 %) |
+| Raiders, reinforcements | 17 (25 %) | 23 (25 %) | 28 (26 %) | 35 (27 %) | 40 (27 %) | 46 (27 %) | 48 (25 %) | 54 (26 %) |
+| HIVE Haven, reinforcements | 18 (26 %) | 18 (20 %) | 18 (17 %) | 36 (28 %) | 39 (26 %) | 42 (25 %) | 43 (22 %) | 50 (24 %) |
 | HIVE Industrial, reinforcements | 18 (25 %) | 22 (24 %) | 24 (22 %) | 31 (24 %) | 35 (23 %) | 40 (24 %) | 44 (23 %) | 47 (22 %) |
-| Militia, kill squad | 52 (75 %) | 60 (67 %) | 66 (60 %) | 104 (80 %) | 113 (76 %) | 125 (73 %) | 126 (66 %) | 127 (61 %) |
-| UEE, kill squad | 54 (77 %) | 66 (73 %) | 72 (65 %) | 86 (66 %) | 116 (78 %) | 126 (74 %) | 127 (67 %) | 133 (63 %) |
-| Coalition, kill squad | 45 (65 %) | 70 (78 %) | 82 (75 %) | 93 (71 %) | 114 (76 %) | 114 (67 %) | 138 (73 %) | 153 (73 %) |
-| Raiders, kill squad | 50 (71 %) | 57 (63 %) | 60 (54 %) | 100 (77 %) | 109 (73 %) | 110 (65 %) | 110 (58 %) | 110 (53 %) |
-| HIVE Haven, kill squad | 54 (77 %) | 54 (60 %) | 83 (75 %) | 102 (78 %) | 102 (68 %) | 119 (70 %) | 138 (73 %) | 156 (74 %) |
+| Militia, kill squad | 54 (77 %) | 57 (64 %) | 66 (60 %) | 103 (80 %) | 115 (77 %) | 128 (75 %) | 130 (69 %) | 130 (62 %) |
+| UEE, kill squad | 54 (77 %) | 65 (72 %) | 72 (65 %) | 86 (66 %) | 115 (77 %) | 129 (76 %) | 133 (70 %) | 137 (65 %) |
+| Coalition, kill squad | 44 (63 %) | 70 (78 %) | 75 (68 %) | 88 (68 %) | 118 (79 %) | 127 (75 %) | 141 (74 %) | 153 (73 %) |
+| Raiders, kill squad | 47 (67 %) | 53 (59 %) | 54 (49 %) | 101 (78 %) | 113 (76 %) | 121 (71 %) | 121 (64 %) | 121 (58 %) |
+| HIVE Haven, kill squad | 54 (77 %) | 54 (60 %) | 83 (75 %) | 102 (78 %) | 105 (70 %) | 121 (71 %) | 139 (73 %) | 153 (73 %) |
 | HIVE Industrial, kill squad | 49 (70 %) | 63 (70 %) | 73 (67 %) | 73 (56 %) | 73 (49 %) | 126 (74 %) | 143 (75 %) | 159 (76 %) |
 
-- **Not the boss pattern.** A kill squad is for every faction from difficulty 1; the Coalition and the raiders have no boss, and the human bosses come in at difficulty 8 (D57). Its slots name tier 3, so it never holds a boss, whose price would leave the rest of the squad cheaper at 8 than at 7. A garrison's own heavy and boss drops are rolled as ever, on top.
+- **Not the boss pattern.** A kill squad is for every faction from difficulty 1; the human bosses come in at difficulty 7 or 8 (D57). Its slots name tier 3, so it never holds a boss, whose price would leave the rest of the squad cheaper at 8 than at 7. A garrison's own heavy and boss drops are rolled as ever, on top.
 - **Entry.** By the ground, at a sector point at least 175 units from the player's unit, after a time rather than on an objective, so neither lands with the heavy and boss drops of a completed objective. `assault` steers to the protect sites of a defence and hunts elsewhere.
 - **Effects of existing rules.** They aren't elimination targets (D36); they keep the force finite, but the area isn't safe until both have come, so the escape menu's Exit doesn't complete a contract before then; the living-unit cap holds them back; their kills count and their wrecks are salvage. Pay doesn't change.
 - **Duels** (the `duel` type and `startUnits` recipes) never get either (D50), nor does a contract without a force.

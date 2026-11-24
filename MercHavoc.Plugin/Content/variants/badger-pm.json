@@ -68,6 +68,18 @@
       "mounts": {
         "weapons": [ { "mount": 0, "removed": true } ]
       }
+    },
+    {
+      "id": "badger-pm-r0",
+      "designation": "Badger-PM R-0",
+      "nickname": "Potluck",
+      "availability": [ "market" ],
+      "price": 24000,
+      "traits": [ "patchwork-frame", "worn-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 1, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ]
     }
   ]
 }

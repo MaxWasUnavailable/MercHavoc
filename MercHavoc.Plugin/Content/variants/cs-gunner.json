@@ -51,6 +51,20 @@
         { "mount": 0, "slot": 1, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "cs-gunner-e0",
+      "designation": "CS-Gunner E-0",
+      "nickname": "Footman",
+      "availability": [ "scenarios" ],
+      "traits": [ "common-parts" ],
+      "weapons": [
+        { "mount": 0, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" }, // L-8
+        { "mount": 1, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" } // L-8
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }
