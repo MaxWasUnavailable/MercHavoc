@@ -26,12 +26,24 @@ function Get-GameDir {
     $dir
 }
 
+# Runs a check of the lock together with the change it decides on; the mutex keeps every other process out meanwhile.
+function Invoke-Exclusive([scriptblock]$Action) {
+    $mutex = [System.Threading.Mutex]::new($false, 'merchavoc-game-lock')
+    try {
+        # An abandoned mutex (its holder was killed) is acquired all the same.
+        try { $mutex.WaitOne() | Out-Null } catch [System.Threading.AbandonedMutexException] { }
+        try { & $Action } finally { $mutex.ReleaseMutex() }
+    }
+    finally { $mutex.Dispose() }
+}
+
 function Get-LockOwner { if (Test-Path $ownerFile) { (Get-Content $ownerFile -Raw).Trim() } }
 
 function Get-Game { Get-Process MechHavoc -ErrorAction SilentlyContinue }
 
 # A lock is stale once it is older than StaleMinutes and its owner's game is no longer running. Its age is the owner
-# file's write time: a lock directory recreated soon after removal inherits the old one's creation time (NTFS tunnelling).
+# file's write time, renewed before the game is launched and before it is stopped. (A lock directory recreated soon
+# after removal inherits the old one's creation time: NTFS tunnelling.)
 function Test-LockStale {
     if (-not (Test-Path $lock) -or (Get-Game)) { return $false }
     $taken = if (Test-Path $ownerFile) { (Get-Item $ownerFile).LastWriteTime } else { (Get-Item $lock).LastWriteTime }
@@ -44,23 +56,27 @@ function Stop-Game {
     while ((Get-Game) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 }
 
-function Enter-Lock {
-    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
-    while ($true) {
+# Takes the lock if it is free or stale. A game still running (shutting down, or played outside this tool) keeps the
+# install busy.
+function Request-Lock {
+    Invoke-Exclusive {
+        if (Get-Game) { return $false }
         if (Test-LockStale) {
             Write-Warning "Removing stale lock held by '$(Get-LockOwner)'."
             Remove-Item $lock -Recurse -Force
         }
-        try {
-            New-Item -ItemType Directory -Path $lock -ErrorAction Stop | Out-Null
-            Set-Content $ownerFile $Owner
-            if (-not (Get-Game)) { return }
-            # A game still running (shutting down, or played outside this tool) keeps the install busy: wait for it.
-            Remove-Item $lock -Recurse -Force
-        }
-        catch [System.IO.IOException] { }
+        if (Test-Path $lock) { return $false }
+        New-Item -ItemType Directory -Path $lock | Out-Null
+        Set-Content $ownerFile $Owner
+        $true
+    }
+}
+
+function Enter-Lock {
+    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+    while (-not (Request-Lock)) {
         if ((Get-Date) -gt $deadline) {
-            $holder = Get-LockOwner
+            $holder = Invoke-Exclusive { Get-LockOwner }
             if (-not $holder -and (Get-Game)) { throw 'Timed out: the game is running outside this tool (likely being played); not touching it.' }
             throw "Timed out waiting for the game lock held by '$holder'."
         }
@@ -68,9 +84,26 @@ function Enter-Lock {
     }
 }
 
+# Renews the age of the owner's lock. False if the owner doesn't hold the lock.
+function Update-Lock {
+    Invoke-Exclusive {
+        if ((Get-LockOwner) -ne $Owner) { return $false }
+        Set-Content $ownerFile $Owner
+        $true
+    }
+}
+
+# Stops the game and releases the lock. Touches neither and returns false if the owner doesn't hold the lock.
+function Exit-Lock {
+    if (-not (Update-Lock)) { return $false }
+    Stop-Game
+    Invoke-Exclusive { if ((Get-LockOwner) -eq $Owner) { Remove-Item $lock -Recurse -Force } }
+    $true
+}
+
 switch ($Command) {
     'status' {
-        $state = if (Test-Path $lock) { "locked by '$(Get-LockOwner)'" } else { 'free' }
+        $state = Invoke-Exclusive { if (Test-Path $lock) { "locked by '$(Get-LockOwner)'" } else { 'free' } }
         $game = if (Get-Game) { 'running' } else { 'not running' }
         "Lock: $state. Game: $game."
     }
@@ -84,6 +117,7 @@ switch ($Command) {
             dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
+            if (-not (Update-Lock)) { throw "The lock is no longer held by '$Owner'." }
             # Removed first so the ready marker can only come from this session's log.
             $log = Join-Path $gameDir 'BepInEx\LogOutput.log'
             if (Test-Path $log) { Remove-Item $log }
@@ -98,8 +132,7 @@ switch ($Command) {
             "Game running for '$Owner'. BepInEx log: $log"
         }
         catch {
-            Stop-Game
-            Remove-Item $lock -Recurse -Force
+            Exit-Lock | Out-Null
             throw
         }
     }
@@ -123,10 +156,7 @@ switch ($Command) {
     }
     'stop' {
         if (-not $Owner) { throw '-Owner is required.' }
-        $holder = Get-LockOwner
-        if ($holder -and $holder -ne $Owner) { throw "The lock is held by '$holder', not '$Owner'." }
-        Stop-Game
-        if (Test-Path $lock) { Remove-Item $lock -Recurse -Force }
+        if (-not (Exit-Lock)) { throw "The lock is not held by '$Owner'." }
         "Game stopped; lock released."
     }
 }
