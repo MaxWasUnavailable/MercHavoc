@@ -246,6 +246,17 @@ public class MarketTests
     }
 
     [Test]
+    public void BuyVariant_IsRefusedForAVariantTheMarketDoesntSell()
+    {
+        var company = Company.Found(Scenario);
+
+        var buy = () => WithVariants(Variant("g2", GunnerLoadout, 25000, VariantAvailability.Scenarios)).BuyVariant(company, "g2");
+
+        buy.Should().Throw<InvalidOperationException>().WithMessage("The market doesn't sell Badger g2.");
+        company.Units.Should().HaveCount(2);
+    }
+
+    [Test]
     public void BuyVariant_IsRefusedWhenTheFundsDontCoverIt()
     {
         var company = Company.Found(Scenario);
@@ -299,10 +310,10 @@ public class MarketTests
     [Test]
     public void ItemVariants_CostTheirFixedPriceOrTheirBaseItemsPriceTimesTheirFactor()
     {
-        var market = WithItemVariants(ItemVariant("fixed", Plate, price: 12345), ItemVariant("long", Gun, 1.17), ItemVariant("scrap", Gun, 0.001));
+        var market = WithItemVariants(ItemVariant("fixed", Plate, price: 12345), ItemVariant("long", Gun, 1.15), ItemVariant("scrap", Gun, 0.001));
 
         market.Find("ITEM:fixed").Should().Be(new MarketItem("item:fixed", "Item fixed", ContentKind.Module, 12345, Plate));
-        // 1500 x 1.17 = 1755, rounded to 1750.
+        // 1500 x 1.15 = 1725, half a step above 1700.
         market.Find("item:long")!.Price.Should().Be(1750);
         market.Find("item:scrap")!.Price.Should().Be(50);
         market.SellPrice(market.Find("item:long")!).Should().Be(900);

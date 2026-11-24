@@ -53,9 +53,10 @@ public sealed record MarketVariant(Variant Variant, int Price);
 ///     The market: buys and sells units and items for Scrip. An item's price is its research value (the resource cost
 ///     of the most expensive research note that unlocks it, at the rules' resource values) times its kind's factor, or
 ///     the rules' override for it; an item variant has its fixed price or its base item's price times its factor. The
-///     market sells any amount; it buys at a fraction of the price, and a unit's chassis at that fraction times the unit's condition. A chassis is bought bare; a variant comes with its loadout
-///     fitted, priced at its chassis plus its items unless it fixes its own price. A sold unit's working locked items are sold
-///     with it; its other fitted items go back to stock, so they can be sold separately or fitted elsewhere.
+///     market sells any amount; it buys at a fraction of the price, and a unit's chassis at that fraction times the unit's
+///     condition. A chassis is bought bare; a variant comes with its loadout fitted, priced at its chassis plus its items
+///     unless it fixes its own price. A sold unit's working locked items are sold with it; its other fitted items go back
+///     to stock, so they can be sold separately or fitted elsewhere.
 /// </summary>
 /// <remarks>A refused trade throws <see cref="InvalidOperationException" /> with a player-facing message and changes nothing.</remarks>
 public sealed class Market
@@ -247,10 +248,11 @@ public sealed class Market
     }
 
     // The item variant at its fixed price, or at its base item's price times its factor; null, with the reason in
-    // problems, if it isn't traded. Kinds has the kind of every item that can have a price.
+    // problems, if it isn't traded. Kinds has the kind of every item that can have a price. The product is a decimal, so a
+    // factor such as 1.15 doesn't fall short of a rounding step.
     private MarketItem? Offer(ItemVariant itemVariant, IReadOnlyDictionary<string, ContentKind> kinds, List<string> problems)
     {
-        var price = itemVariant.Price ?? (Find(itemVariant.Item) is { } baseItem ? Round(baseItem.Price * itemVariant.PriceFactor!.Value) : 0);
+        var price = itemVariant.Price ?? (Find(itemVariant.Item) is { } baseItem ? Round((double)(baseItem.Price * (decimal)itemVariant.PriceFactor!.Value)) : 0);
         if (price > 0 && kinds.TryGetValue(itemVariant.Item, out var kind))
             return new MarketItem(itemVariant.Key, itemVariant.Name, kind, price, itemVariant.Item, itemVariant.AppearsIn(ItemVariantAvailability.Market));
         problems.Add($"Item variant '{itemVariant.Id}' isn't traded: its base item isn't traded");
