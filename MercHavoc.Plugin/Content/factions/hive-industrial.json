@@ -12,6 +12,8 @@
 // "relations" gives its relation toward other factions by id: hostile, neutral (the default) or allied. An employer
 // offers contracts against the factions it is hostile to, on the templates that list them as targets; only the
 // employer's own relations count, so a target's relations toward it don't matter.
+// "recipes" has factors (0 to 100, default 1) on the weights of force recipes (force-recipes.json) fought against it; 0
+// leaves a recipe out while the mission type has another.
 // The unit catalogue makes up generated forces (force-recipes.json): each of "units" is one of the game's unit groups
 // ("group", its UnitGroupData asset name as `dump-enemies` lists it; "units", how many units it spawns, default 1) with
 // a "tier" (1 light or support, 2 medium, 3 heavy, 4 elite or boss), "roles" (scout, line, assault, fire-support, swarm,
@@ -40,6 +42,7 @@
     "hive-haven": "allied",
     "militia": "hostile", "uee": "hostile", "coalition": "hostile", "holdouts": "hostile", "haulers": "hostile"
   },
+  "recipes": { "rolling": 3 },
   "units": [
     { "id": "lifter", "group": "Industrial_Defense_Lifter", "tier": 1, "roles": ["line"], "threat": 6 },
     { "id": "lifter-rk", "group": "Industrial_Defense_Lifter-RK", "tier": 1, "roles": ["fire-support"], "threat": 8 },

@@ -19,7 +19,7 @@ namespace MercHavoc.Core.Forces;
 ///     pick from) or a faction <c>squadTag</c> and a budget <c>share</c> instead of a squad and a count; recipes are
 ///     faction- and map-neutral, so they name no objective of their own. A hostility spawn is a recipe reinforcement with
 ///     the hostility <c>levels</c> it is sent at; it is finite and no target. Comments are allowed and unknown fields are
-///     errors. Templates' <c>recipe</c> names are checked against the contract content, and a template whose type no
+///     errors. Templates' <c>recipe</c> names and factions' recipe factors are checked against the contract content, and a template whose type no
 ///     recipe is a default of needs a recipe or hand-written forces.
 /// </summary>
 public sealed class ForceRecipeFile
@@ -79,6 +79,8 @@ public sealed class ForceRecipeFile
         if (recipes.Any(r => r.Id == ContractTemplate.NoRecipe))
             errors.Add($"recipe id '{ContractTemplate.NoRecipe}' is reserved for keeping the map's own spawning");
 
+        foreach (var faction in contracts.Factions)
+            errors.AddRange(faction.RecipeFactors.Keys.Where(id => recipes.All(r => r.Id != id)).Select(id => $"faction '{faction.Id}': recipes: unknown recipe '{id}'"));
         foreach (var template in contracts.Templates.Where(t => t.Recipe != null && t.Recipe != ContractTemplate.NoRecipe && recipes.All(r => r.Id != t.Recipe)))
             errors.Add($"template '{template.Id}': unknown recipe '{template.Recipe}'");
         foreach (var template in contracts.Templates.Where(t => t.Recipe == null && t.Forces.Count == 0 && recipes.All(r => !r.MissionTypes.Contains(t.Type))))

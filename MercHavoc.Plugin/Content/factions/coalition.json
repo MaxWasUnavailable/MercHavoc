@@ -5,6 +5,7 @@
   "employment": { "payMultiplier": 1.2, "standingGain": 3 },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "militia": "hostile", "uee": "hostile", "raiders": "hostile" },
+  "recipes": { "counterattack": 3, "dug-in": 0.5 },
   "units": [
     { "id": "technical-r0", "variant": "technical-r0", "tier": 1, "roles": ["line", "technical", "scout"] },
     { "id": "technical", "variant": "technical-b1", "tier": 1, "roles": ["technical", "line", "scout"] },

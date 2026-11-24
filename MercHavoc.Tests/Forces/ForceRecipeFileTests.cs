@@ -201,17 +201,30 @@ public class ForceRecipeFileTests
             .Which.Should().Contain("hostility 2").And.Contain(error);
 
     [Test]
+    public void Parse_ReportsAFactionsFactorOnAnUnknownRecipe()
+    {
+        var contracts = ContractFixtures.Parse(factions: FactionFixtures.Factions(json => json
+            .Replace("\"relations\": { \"militia\": \"hostile\", \"haven\"", "\"recipes\": { \"garrison\": 2, \"siege\": 3 }, \"relations\": { \"militia\": \"hostile\", \"haven\""))).Content!;
+
+        ForceRecipeFile.Parse(ForceRecipeFixtures.Json, contracts).Errors.Should().ContainSingle()
+            .Which.Should().Contain("'industrial'").And.Contain("'siege'");
+    }
+
+    [Test]
     public void ShippedFile_ParsesAgainstTheShippedContracts()
     {
         var file = ForceRecipeFixtures.Shipped(ContractFixtures.Shipped().Content!);
 
         file.Errors.Should().BeEmpty();
-        file.Content!.Recipes.Select(r => r.Id).Should().Contain(["garrison", "waves", "endless-waves", "ambush"]);
+        file.Content!.Recipes.Select(r => r.Id).Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring", "rolling",
+            "drops", "pit", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))
-        foreach (var recipe in new[] { "garrison", "waves" }.Select(file.Content.Recipe))
-            Enumerable.Range(1, 10).Should().OnlyContain(d => generator.CanField(recipe!, faction, d), $"{faction.Id} fields {recipe!.Id}");
+        foreach (var recipe in file.Content.Recipes)
+        foreach (var difficulty in Enumerable.Range(1, 10))
+            Enumerable.Range(0, 50).Should().OnlyContain(seed => generator.Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null,
+                $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");
     }
 
     [Test]

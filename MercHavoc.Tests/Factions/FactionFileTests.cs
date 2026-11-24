@@ -124,6 +124,29 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheRecipeFactors()
+    {
+        var factions = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
+            .Replace("\"vehicleDamage\": 0.4", "\"vehicleDamage\": 0.4, \"recipes\": { \"endless-waves\": 2.5, \"garrison\": 0 }")), FactionFixtures.Variants).Factions!;
+
+        var raiders = factions.Single(f => f.Id == "raiders");
+        raiders.RecipeFactor("endless-waves").Should().Be(2.5);
+        raiders.RecipeFactor("garrison").Should().Be(0);
+        raiders.RecipeFactor("duel").Should().Be(1);
+        factions.Single(f => f.Id == "militia").RecipeFactor("garrison").Should().Be(1);
+    }
+
+    [TestCase("-1")]
+    [TestCase("101")]
+    public void Parse_ReportsARecipeFactorOutOfRange(string factor)
+    {
+        var file = FactionFile.Parse(FactionFixtures.HumanFiles(json => json
+            .Replace("\"vehicleDamage\": 0.4", $"\"vehicleDamage\": 0.4, \"recipes\": {{ \"garrison\": {factor} }}")), FactionFixtures.Variants);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'raiders'").And.Contain("'garrison'").And.Contain("from 0 to 100");
+    }
+
+    [Test]
     public void Parse_ReadsTheFightingDistanceOfAFactionAndItsUnits()
     {
         var factions = FactionFile.Parse(FactionFixtures.HumanFiles(json => json

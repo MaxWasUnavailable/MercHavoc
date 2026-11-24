@@ -5,6 +5,7 @@
   "employment": { "payMultiplier": 1.3, "standingGain": 2 },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
+  "recipes": { "drops": 4, "dug-in": 0.5 },
   "units": [
     { "id": "cs-gunner-e0", "variant": "cs-gunner-e0", "tier": 1, "roles": ["line"], "threat": 7 },
     { "id": "scout-car-e4", "variant": "scout-car-e4", "tier": 1, "roles": ["scout"] },

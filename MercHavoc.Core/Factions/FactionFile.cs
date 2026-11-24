@@ -15,14 +15,19 @@ namespace MercHavoc.Core.Factions;
 ///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
 ///     takes from its price when left out, and for a variant optionally a <c>fightingDistance</c> of its own), named
 ///     <c>squads</c> with tags, <c>drawsModdedUnits</c>, <c>vehicleDamage</c>, the factor on the damage its variant units deal
-///     (<see cref="Faction.DefaultVehicleDamage" /> when left out), and <c>fightingDistance</c>, the distance they fight at
-///     (<see cref="FightingDistance.Default" /> when left out). Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
-///     variant ids are checked against the variants given, unit group names by the game mode in a mission.
+///     (<see cref="Faction.DefaultVehicleDamage" /> when left out), <c>fightingDistance</c>, the distance they fight at
+///     (<see cref="FightingDistance.Default" /> when left out), and <c>recipes</c>, a factor from 0 to <see cref="MaxRecipeFactor" />
+///     per force recipe id on its weight against the faction. Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
+///     variant ids are checked against the variants given, recipe ids when the recipes are parsed, unit group names by the
+///     game mode in a mission.
 /// </summary>
 public sealed class FactionFile
 {
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
+
+    /// <summary>The highest factor on a recipe's weight.</summary>
+    public const double MaxRecipeFactor = 100;
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
@@ -124,6 +129,10 @@ public sealed class FactionFile
             else
                 problems.Add($"relations: '{pair.Value}' toward '{pair.Key}' isn't a relation; expected hostile, neutral or allied");
 
+        var factors = file.Recipes ?? new Dictionary<string, double>();
+        problems.AddRange(factors.Where(f => !(f.Value >= 0 && f.Value <= MaxRecipeFactor))
+            .Select(f => FormattableString.Invariant($"recipes: the factor of '{f.Key}' must be from 0 to {MaxRecipeFactor}")));
+
         var units = (file.Units ?? []).Select(u => ToUnit(u, variants, problems)).ToList();
         CheckIds("unit", units.Select(u => u.Id), problems);
         problems.AddRange(units.Where(u => u.Variant != null).GroupBy(u => u.Variant, StringComparer.OrdinalIgnoreCase)
@@ -146,6 +155,7 @@ public sealed class FactionFile
             DrawsModdedUnits = file.DrawsModdedUnits,
             VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage,
             FightingDistance = file.FightingDistance ?? FightingDistance.Default,
+            RecipeFactors = factors,
             Plural = file.Plural,
             Short = file.Short,
             Opposition = opposition
@@ -219,6 +229,7 @@ public sealed class FactionFile
         public EmploymentDto? Employment { get; set; }
         public OppositionDto? Opposition { get; set; }
         public Dictionary<string, string>? Relations { get; set; }
+        public Dictionary<string, double>? Recipes { get; set; }
         public List<UnitDto>? Units { get; set; }
         public List<SquadDto>? Squads { get; set; }
     }

@@ -125,6 +125,9 @@ public sealed record Faction(
     /// <summary>The distance its variant units fight at, as far as their weapons allow (<see cref="Factions.FightingDistance" />).</summary>
     public double FightingDistance { get; init; } = Factions.FightingDistance.Default;
 
+    /// <summary>The factors on the weights of force recipes against it, by recipe id; 1 for a recipe not listed.</summary>
+    public IReadOnlyDictionary<string, double> RecipeFactors { get; init; } = new Dictionary<string, double>();
+
     /// <summary>True when its name reads as a plural, such as "Dune raiders": briefing lines agree with it in number.</summary>
     public bool Plural { get; init; }
 
@@ -211,6 +214,9 @@ public sealed record Faction(
     /// <summary>The distance its units of the variant <paramref name="variant" /> fight at: their catalogue entry's, else the faction's.</summary>
     public double FightingDistanceOf(string variant) =>
         Units.FirstOrDefault(unit => string.Equals(unit.Variant, variant, StringComparison.OrdinalIgnoreCase))?.FightingDistance ?? FightingDistance;
+
+    /// <summary>The factor on the weight of the recipe with <paramref name="id" /> when it is fought.</summary>
+    public double RecipeFactor(string id) => RecipeFactors.TryGetValue(id, out var factor) ? factor : 1;
 
     /// <summary>The catalogue unit with <paramref name="id" />, or null.</summary>
     public CatalogueUnit? Unit(string id) => Units.FirstOrDefault(u => u.Id == id);

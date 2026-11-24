@@ -26,7 +26,8 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///         The force comes from a sequence seeded by the contract's id, so the rest of the board doesn't depend on it: a
 ///         hand-written force of the target's faction among the template's whose variants can be spawned
 ///         (<see cref="ForceContent.Resolve" />); else one generated from the template's recipe, or a recipe of its mission
-///         type picked by weight, and the target's catalogue (<see cref="ForceGenerator" />), another of the type's recipes
+///         type picked by weight and the target's factor on it (<see cref="Faction.RecipeFactors" />), and the target's
+///         catalogue (<see cref="ForceGenerator" />), another of the type's recipes
 ///         when that draw fields nothing; else none, and the map's own spawning. An ambient recipe keeps the map's own
 ///         spawning, so it is used only against a target the map fields: its native faction, or one with an enemy type. A
 ///         template isn't offered against a target none of whose listed hand-written forces can be spawned; with none
@@ -244,13 +245,20 @@ public sealed class ContractGenerator
         var recipes = Recipes(template, target).Where(r => _generator!.CanField(r, target, difficulty)).ToList();
         while (recipes.Count > 0)
         {
-            var recipe = random.PickWeighted(recipes, r => r.Weight);
+            var recipe = PickRecipe(recipes, target, random);
             if (_generator!.Generate(recipe, target, difficulty, random) is { } force)
                 return (force, recipe.PayMultiplier);
             recipes.Remove(recipe);
         }
 
         return (null, 1);
+    }
+
+    // A recipe by weight and the target's factor on it; a factor of 0 leaves one out while another is left.
+    private static ForceRecipe PickRecipe(IReadOnlyList<ForceRecipe> recipes, Faction target, SeededRandom random)
+    {
+        int Weight(ForceRecipe recipe) => (int)Math.Ceiling(recipe.Weight * target.RecipeFactor(recipe.Id) * 100);
+        return recipes.Any(r => Weight(r) > 0) ? random.PickWeighted(recipes, Weight) : random.PickWeighted(recipes, r => r.Weight);
     }
 
     // Every objective the game mode adds, a required one of the mission's own unless one of those is required, then

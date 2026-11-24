@@ -203,6 +203,22 @@ public class ContractGeneratorTests
         generator.Generate(42, 4).Should().BeEquivalentTo(generator.Generate(42, 4), o => o.WithStrictOrdering());
     }
 
+    [Test]
+    public void Generate_WeighsTheTypesRecipesByTheTargetsFactors()
+    {
+        int EndlessWaves(string factors) => Sweeps(factors).Count(recipe => recipe == "endless-waves");
+
+        EndlessWaves("{}").Should().BeInRange(60, 140);
+        EndlessWaves("{ \"endless-waves\": 6 }").Should().BeInRange(210, 320);
+        EndlessWaves("{ \"endless-waves\": 0.2 }").Should().BeInRange(5, 50);
+    }
+
+    [TestCase("{ \"endless-waves\": 0 }", "garrison")]
+    [TestCase("{ \"garrison\": 0 }", "endless-waves")]
+    [TestCase("{ \"garrison\": 0, \"endless-waves\": 0 }", "garrison", "endless-waves")]
+    public void Generate_LeavesOutARecipeWithAFactorOf0WhileTheTypeHasAnother(string factors, params string[] expected) =>
+        Sweeps(factors).Distinct().Should().BeEquivalentTo(expected);
+
     [TestCase("endless-waves", "endless-waves")]
     [TestCase("none", null)]
     public void Generate_FollowsTheTemplatesRecipe(string recipe, string? expected)
@@ -593,7 +609,8 @@ public class ContractGeneratorTests
         generated.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders");
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
-        generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-4");
+        generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
+            "rolling", "drops", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -705,6 +722,23 @@ public class ContractGeneratorTests
         (recipes.Budget.At(8) * boss.Spawn.Share).Should().BeApproximately(252, 0.01);
     }
 
+    [TestCase("raiders", "hunters", "recovery")]
+    [TestCase("militia", "dug-in", "installations")]
+    [TestCase("uee", "drops", "strike")]
+    [TestCase("coalition", "counterattack", "recovery")]
+    [TestCase("hive-haven", "picketed", "installations")]
+    [TestCase("hive-industrial", "rolling", "recovery")]
+    public void ShippedContent_FightsEachFactionWithItsOwnRecipeMoreOftenThanTheOthers(string target, string recipe, string type)
+    {
+        var (contracts, forces, recipes, _) = Shipped();
+        var generator = new ContractGenerator(contracts, contracts.Templates.Where(t => t.Type == type && t.Recipe == null && t.Forces.Count == 0).ToList(), forces, recipes);
+
+        var board = Enumerable.Range(0, 1000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
+        double Share(IEnumerable<Contract> of) => of.Average(c => c.Force!.Origin!.Recipe == recipe ? 1.0 : 0);
+
+        Share(board.Where(c => c.TargetId == target)).Should().BeGreaterThan(1.5 * Share(board.Where(c => c.TargetId != target)));
+    }
+
     [Test]
     public void ShippedContent_LeadsSomeGarrisonGuardsWithAHeavyFromDifficulty4()
     {
@@ -776,6 +810,16 @@ public class ContractGeneratorTests
             double Units(Faction f) => Enumerable.Range(0, 200).Average(seed => forces.Generate(garrison, f, 1, new SeededRandom(seed))?.Origin?.StartUnits ?? 0);
             Units(faction).Should().BeGreaterThan(Units(without), $"{faction.Id} fields more units with its budget variants");
         }
+    }
+
+    // The recipes of 400 town sweeps against the industrial faction with the recipe factors.
+    private static List<string> Sweeps(string factors)
+    {
+        var content = ContractFixtures.Parse(factions: FactionFixtures.Factions(json => json
+            .Replace("\"relations\": { \"militia\"", $"\"recipes\": {factors}, \"relations\": {{ \"militia\""))).Content!;
+        var sweep = content.Template("town-sweep")! with { Targets = ["industrial"] };
+        var generator = new ContractGenerator(content, [sweep], recipes: ForceRecipeFixtures.Content());
+        return Enumerable.Range(0, 100).SelectMany(seed => generator.Generate(seed, 4)).Select(c => c.Force!.Origin!.Recipe).ToList();
     }
 
     // Boards of seeds 0 to 49 of templates that differ in their type and map only.

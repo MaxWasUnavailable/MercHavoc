@@ -5,6 +5,7 @@
   "employment": { "payMultiplier": 1.0, "standingGain": 3 },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
+  "recipes": { "dug-in": 3, "hunters": 0.5 },
   "units": [
     { "id": "tuv-r0", "variant": "tuv-r0", "tier": 1, "roles": ["fire-support", "line"] },
     { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"] },

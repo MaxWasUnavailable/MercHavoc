@@ -5,6 +5,7 @@
   "id": "raiders", "name": "Dune raiders", "short": "the raiders", "plural": true, "kind": "raiders", "drawsModdedUnits": true, "vehicleDamage": 0.12, "fightingDistance": 15,
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 10 },
   "relations": { "militia": "hostile", "uee": "hostile", "coalition": "hostile", "haulers": "hostile", "holdouts": "hostile" },
+  "recipes": { "hunters": 3, "dug-in": 0.5 },
   "units": [
     { "id": "tt-boom-b0", "variant": "tt-boom-b0", "tier": 1, "roles": ["line", "technical"] },
     { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"] },
