@@ -99,6 +99,76 @@
         "{target} is testing new units at {map}. They come out once the garrison is down; destroy them.",
         "{target} keeps a group of test units at {map}, behind a garrison. The client wants all of it destroyed."
       ]
+    },
+    {
+      "id": "raider-captain", "name": "Raider captain", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "assassination", "recipe": "assassination",
+      "native": "hive-industrial", "employers": ["haulers", "holdouts", "militia"], "targets": ["raiders"],
+      "objectives": [
+        { "id": "crew", "kind": "destroy", "label": "Destroy the {chief}'s crew", "tag": "command", "required": true },
+        { "id": "outriders", "kind": "destroy", "label": "Destroy the outriders", "tag": "screen", "required": false }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
+      "vars": { "chief": ["captain", "road boss", "quartermaster"] },
+      "briefing": [
+        "{map} pays the {target} tonight. Kill the {chief} who comes to collect, and the crew.",
+        "The {target} split their take at {map}. {employer} {employer:wants|want} the {chief} and the crew dead before they ride out.",
+        "{target} burned three convoys this month on the word of one {chief}, who drinks at {map}. Finish it there."
+      ]
+    },
+    {
+      "id": "cell-leader", "name": "Cell leader", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition"],
+      "objectives": [
+        { "id": "cell", "kind": "destroy", "label": "Destroy the cell leader's squad", "tag": "command", "required": true },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "A {target} cell leader is buying guns at {map}. Nobody in that squad leaves.",
+        "{employer} {employer:has|have} a place and an hour: a {target} cell leader, at {map}, tonight.",
+        { "when": { "employer": "militia" }, "text": "The {target} cell that hit the {employer} depots takes its orders from {map}. Kill the leader and the guard." }
+      ]
+    },
+    {
+      "id": "inspection-tour", "name": "Inspection tour", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination",
+      "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia"],
+      "objectives": [
+        { "id": "staff", "kind": "destroy", "label": "Destroy the {rank}'s squad", "tag": "command", "required": true },
+        { "id": "pickets", "kind": "destroy", "label": "Destroy the pickets", "tag": "screen", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 4500,
+      "vars": { "rank": ["colonel", "major", "commandant"] },
+      "briefing": [
+        "A {target} {rank} is touring the outposts and has got as far as {map}. The tour ends there, escort and all.",
+        "The {rank} in charge of {target} patrols around here is at {map} today. {employer} {employer:wants|want} that staff wiped out."
+      ]
+    },
+    {
+      "id": "envoys-detail", "name": "Envoy's detail", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "assassination",
+      "native": "hive-haven", "employers": ["coalition"], "targets": ["uee"],
+      "objectives": [
+        { "id": "envoy", "kind": "destroy", "label": "Destroy the envoy's detail", "tag": "command", "required": true },
+        { "id": "patrols", "kind": "destroy", "label": "Destroy the patrols", "tag": "screen", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "A {target} envoy is at {map} to look over the test yard. Neither the envoy nor the detail goes back up.",
+        "{target} sent an envoy down to {map} to buy off the garrison. Kill the detail before anyone is paid."
+      ]
+    },
+    {
+      "id": "field-headquarters", "name": "Field headquarters", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "assassination", "recipe": "assassination-elite",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "command", "kind": "destroy", "label": "Destroy the command squad", "tag": "command", "required": true },
+        { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false }
+      ],
+      "difficulty": { "min": 7, "max": 8 }, "days": 5, "basePay": 7500,
+      "briefing": [
+        "{target} {target:runs|run} the pass from a headquarters at {map}. Destroy the command squad.",
+        "{target} {target:has|have} set up headquarters at {map}, with {target:its|their} best machines for a guard.",
+        { "when": { "targetKind": "raiders" }, "text": "The warlord the {target} answer to has come down to {map}. Kill the warlord and the bodyguards." }
+      ]
     }
   ]
 }

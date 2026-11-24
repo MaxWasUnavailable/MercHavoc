@@ -298,6 +298,22 @@ public class ForceFileTests
         file.Errors.Should().Contain($"force 'haven-garrison': {error}");
     }
 
+    [TestCase("\"recipe\": \"hit\",", true)]
+    [TestCase("\"recipe\": \"none\",", false)]
+    public void Parse_LeavesTheTargetsWithoutAForceToTheTemplatesRecipe(string recipe, bool accepted)
+    {
+        var contracts = ContractFixtures.WithDestroy
+            .Replace("\"targets\": [\"haven\"]", "\"targets\": [\"haven\", \"industrial\"]")
+            .Replace("\"type\": \"assassination\",", $"\"type\": \"assassination\", {recipe}");
+
+        var errors = ForceFixtures.Parse(contracts: contracts).Errors;
+
+        if (accepted)
+            errors.Should().BeEmpty();
+        else
+            errors.Should().Equal("template 'foreman-hit': destroy objective 'mark': no force for target faction 'industrial'");
+    }
+
     [TestCase("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }", "", "",
         "template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' has no spawn tagged 'target-squad'")]
     [TestCase("", "", "\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": 1, \"target\": false",

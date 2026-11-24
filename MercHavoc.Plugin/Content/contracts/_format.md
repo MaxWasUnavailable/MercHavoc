@@ -55,7 +55,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 |---|---|
 | `survive` | `seconds` to hold out once it is active |
 | `reach` | `place` and `radius` (default 30); optional `seconds` to stay inside in all, and `clear` (true: they stand still while an enemy is inside) |
-| `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). The template needs `forces`, one for each target faction, that field such units |
+| `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` or `../force-recipes.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). Every force the template can field needs such units: a `forces` entry for each target faction, else the `recipe` (without both, every default recipe of the type), in a spawn that isn't `optional`, has no `chance` and no `minDifficulty` above the template's lowest |
 | `recover` | the cargo's `place` (`label` is also the pick-up prompt), a `deliverTo` place (default `nearExtraction`), a `radius` around it (default 30) and a `deliverLabel`, the HUD name once the cargo is picked up |
 | `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each) or `structures` (a mission objective id), `lose` (`any`, `all` or a number), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets` and `artillery` |
 | `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over) and `prompt` (default the `label`) |
@@ -77,7 +77,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 - Every contract takes all of a staged template's objectives, at most 6.
 - `notice`: a line shown as the objective's stage starts (stage 2 and later). Without any in a stage, its objectives are named.
 - What a later stage's mission objectives target stands from the start, and counts when destroyed early. Escorts and protect objectives with `structures` can only be in stage 1.
-- Forces and recipes wait for a stage with `"objectiveGroup": n`. A wave a later stage's destroy objective counts needs a `tag` of its own: the objective completes as its stage starts when everything it counts so far is already destroyed.
+- Forces and recipes wait for a stage with `"objectiveGroup": n`. In both, a wave a later stage's destroy objective counts needs a `tag` of its own: the objective completes as its stage starts when everything it counts so far is already destroyed.
 
 ## Type, factions and force
 

@@ -18,9 +18,10 @@ namespace MercHavoc.Core.Forces;
 ///     A recipe spawn uses the force spawn grammar of <see cref="ForceFile" /> with a <c>pattern</c> (one or a list to
 ///     pick from) or a faction <c>squadTag</c> and a budget <c>share</c> instead of a squad and a count; recipes are
 ///     faction- and map-neutral, so they name no objective of their own. A hostility spawn is a recipe reinforcement with
-///     the hostility <c>levels</c> it is sent at; it is finite and no target. Comments are allowed and unknown fields are
-///     errors. Templates' <c>recipe</c> names and factions' recipe factors are checked against the contract content, and a template whose type no
-///     recipe is a default of needs a recipe or hand-written forces.
+///     the hostility <c>levels</c> it is sent at; it is finite, no target and has no tag. Comments are allowed and unknown
+///     fields are errors. Templates' <c>recipe</c> names and factions' recipe factors are checked against the contract
+///     content, a template whose type no recipe is a default of needs a recipe or hand-written forces, and the recipe of a
+///     template with a destroy objective (those of its type, when it has no forces either) fields what the objective counts.
 /// </summary>
 public sealed class ForceRecipeFile
 {
@@ -99,7 +100,31 @@ public sealed class ForceRecipeFile
             if (recipes.FirstOrDefault(r => r.Id == template.Recipe)?.StartUnits is { } size && template.MaxSquadmates != size - 1)
                 problems.Add(new TemplateProblem(template, $"recipe '{template.Recipe}' fields {size} units, so maxSquadmates must be {size - 1}"));
 
-        return new ForceRecipeFile(errors.Count > 0 ? null : new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes), errors, problems);
+        var content = new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes);
+        problems.AddRange(contracts.Templates.SelectMany(t => CheckDestroy(t, content).Select(e => new TemplateProblem(t, e))));
+
+        return new ForceRecipeFile(errors.Count > 0 ? null : content, errors, problems);
+    }
+
+    // Every force of a recipe the template can field has units its destroy objectives count, which for a required one don't
+    // all come after it. A template with forces and no recipe of its own lists one for each target (ForceFile).
+    private static IEnumerable<string> CheckDestroy(ContractTemplate template, ForceRecipes recipes)
+    {
+        if (template.Recipe == null && template.Forces.Count > 0)
+            yield break;
+        var difficulty = template.Difficulty.Min;
+        foreach (var objective in template.Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy }))
+        foreach (var recipe in recipes.For(template))
+        {
+            var tag = objective.Spec!.Tag;
+            var waves = recipe.Reinforcements.Where(r => r.Spawn.Fields(tag, difficulty)).Select(r => r.When).ToList();
+            if (recipe.Start.Any(s => s.Fields(tag, difficulty)))
+                continue;
+            if (waves.Count == 0)
+                yield return $"destroy objective '{objective.Id}': recipe '{recipe.Id}' has no {ForceFile.Counted(tag)} that every force fields at difficulty {difficulty}";
+            else if (ForceFile.ComeAfter(waves, objective, template))
+                yield return $"destroy objective '{objective.Id}': recipe '{recipe.Id}' fields what it counts only after the objective";
+        }
     }
 
     private static List<DifficultyBand> Bands(List<BandDto> dtos, List<string> errors)
@@ -246,8 +271,12 @@ public sealed class ForceRecipeFile
 
         if (dto.Target == true && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't be a target");
+        if (dto.Tag == "")
+            problems.Add($"{entry}: tag can't be empty");
+        else if (dto.Tag != null && respawn != null)
+            problems.Add($"{entry}: a spawn that respawns can't have a tag");
         return new RecipeSpawn(names, dto.SquadTag, dto.Share, at, order, entryKind, respawn, dto.Target ?? (start && respawn == null),
-            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies);
+            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies, dto.Tag);
     }
 
     private static RecipeReinforcement ToReinforcement(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
@@ -278,6 +307,8 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: times and respawn can't be \"{ForceFile.Forever}\"");
         if (reinforcement.Spawn.Target)
             problems.Add($"{entry}: can't be a target");
+        if (reinforcement.Spawn.Tag != null)
+            problems.Add($"{entry}: can't have a tag");
         return new HostilitySpawn(names.Where(ReputationFile.HostilityNames.ContainsKey).Select(n => ReputationFile.HostilityNames[n]).ToList(), reinforcement);
     }
 
@@ -396,6 +427,7 @@ public sealed class ForceRecipeFile
         public double Chance { get; set; } = 1;
         public bool Optional { get; set; }
         public int? MaxCopies { get; set; }
+        public string? Tag { get; set; }
     }
 
     private class ReinforcementDto : SpawnDto

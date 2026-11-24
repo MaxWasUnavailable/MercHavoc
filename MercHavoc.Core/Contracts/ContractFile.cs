@@ -326,8 +326,8 @@ public sealed class ContractFile
             select $"objective '{objective.Id}': place '{place.Target}' {problem}";
         foreach (var problem in placesWithout)
             yield return problem;
-        if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0)
-            yield return "a destroy objective needs forces that field what it counts";
+        if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0 && template.Recipe == ContractTemplate.NoRecipe)
+            yield return "a destroy objective needs forces or a recipe that field what it counts";
         if (template.MaxSquadmates is < 0)
             yield return "maxSquadmates can't be negative";
         foreach (var objective in kinds.Where(o => o.Spec!.Protect is { UntilCleared: true } && template.Forces.Count == 0))

@@ -327,22 +327,24 @@ public sealed class ForceFile
             yield return error;
     }
 
-    // Every contract of a template with a destroy objective fields a force with units the objective counts, which for a
-    // required one don't all come after it.
+    // Every hand-written force of a template with a destroy objective has units the objective counts, which for a required one
+    // don't all come after it. A target without a force leaves them to the template's recipe (ForceRecipeFile).
     private static IEnumerable<string> CheckDestroy(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
     {
         var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
+        var needsForces = template.Forces.Count > 0 && template.Recipe is null or ContractTemplate.NoRecipe;
         foreach (var objective in template.Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy }))
         {
             var tag = objective.Spec!.Tag;
-            foreach (var faction in template.Targets.Where(t => listed.All(f => f.Faction != t)))
+            foreach (var faction in template.Targets.Where(t => needsForces && listed.All(f => f.Faction != t)))
                 yield return $"destroy objective '{objective.Id}': no force for target faction '{faction}'";
             foreach (var force in listed.Where(f => template.Targets.Contains(f.Faction) && !f.Fields(tag)))
-                yield return $"destroy objective '{objective.Id}': force '{force.Id}' has no {(tag == null ? "target spawn" : $"spawn tagged '{tag}'")}";
-            foreach (var force in listed.Where(f => objective.Required && template.Targets.Contains(f.Faction) && f.Fields(tag)))
+                yield return $"destroy objective '{objective.Id}': force '{force.Id}' has no {Counted(tag)}";
+            foreach (var force in listed.Where(f => template.Targets.Contains(f.Faction) && f.Fields(tag)))
             {
                 bool Counts(SpawnDefinition spawn) => ForceSpawn.Counts(tag, spawn.Target, spawn.Tag);
-                if (!force.Start.Any(Counts) && force.Reinforcements.Where(r => Counts(r.Spawn)).All(r => ComesAfter(r.When, objective, template)))
+                var waves = force.Reinforcements.Where(r => Counts(r.Spawn)).Select(r => r.When);
+                if (!force.Start.Any(Counts) && ComeAfter(waves, objective, template))
                     yield return $"destroy objective '{objective.Id}': force '{force.Id}' fields what it counts only after the objective";
             }
         }
@@ -376,6 +378,13 @@ public sealed class ForceFile
     // True when a firing of the trigger waits for a required objective, whatever fires it before.
     private static bool WaitsOn(ForceTrigger when, ObjectiveOption objective, ContractTemplate template) =>
         Causes(when, template) is { } causes ? causes.Any(o => HeldUp(o, objective)) : FollowsStage(when, objective);
+
+    /// <summary>A spawn a destroy objective of <paramref name="tag" /> counts, as content errors name it.</summary>
+    internal static string Counted(string? tag) => tag == null ? "target spawn" : $"spawn tagged '{tag}'";
+
+    /// <summary>True when <paramref name="objective" /> is required and all of <paramref name="triggers" /> fire only after it.</summary>
+    internal static bool ComeAfter(IEnumerable<ForceTrigger> triggers, ObjectiveOption objective, ContractTemplate template) =>
+        objective.Required && triggers.All(when => ComesAfter(when, objective, template));
 
     // True when the trigger fires only after a required objective.
     private static bool ComesAfter(ForceTrigger when, ObjectiveOption objective, ContractTemplate template) =>

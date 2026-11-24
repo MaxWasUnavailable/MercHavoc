@@ -117,6 +117,99 @@ public class ForceRecipeFileTests
     }
 
     [Test]
+    public void Parse_ReadsSpawnTags()
+    {
+        var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Recipe("hit")!.Start.Select(s => s.Tag).Should().Equal("command", null);
+        file.Content.Recipe("hit")!.Reinforcements.Single().Spawn.Tag.Should().Be("late");
+    }
+
+    [TestCase("\"tag\": \"command\"", "\"tag\": \"\"", "recipe 'hit': start 1: tag can't be empty")]
+    [TestCase("\"tag\": \"command\"", "\"tag\": \"command\", \"target\": false, \"respawn\": { \"times\": 1 }", "recipe 'hit': start 1: a spawn that respawns can't have a tag")]
+    [TestCase("\"notice\": \"Kill squad inbound.\"", "\"notice\": \"Kill squad inbound.\", \"tag\": \"command\"", "hostility 2: can't have a tag")]
+    public void Parse_ReportsBadSpawnTags(string entry, string bad, string error)
+    {
+        var json = ForceRecipeFixtures.With(ForceRecipeFixtures.WithHostility, ForceRecipeFixtures.Hit);
+        json.Should().Contain(entry);
+
+        ForceRecipeFixtures.Parse(json.Replace(entry, bad)).Errors.Should().Equal(error);
+    }
+
+    [Test]
+    public void Parse_TakesADestroyObjectiveWhoseRecipeFieldsWhatItCounts()
+    {
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit, HitTemplate("command")).Errors.Should().BeEmpty();
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit, HitTemplate(null)).Errors.Should().BeEmpty();
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit, HitTemplate(null, recipe: null)).Errors.Should().BeEmpty();
+    }
+
+    [TestCase("", "", "boss", "recipe 'hit' has no spawn tagged 'boss' that every force fields at difficulty 2")]
+    [TestCase("\"tag\": \"command\"", "\"tag\": \"command\", \"optional\": true", "command",
+        "recipe 'hit' has no spawn tagged 'command' that every force fields at difficulty 2")]
+    [TestCase("\"tag\": \"command\"", "\"tag\": \"command\", \"chance\": 0.5", "command",
+        "recipe 'hit' has no spawn tagged 'command' that every force fields at difficulty 2")]
+    [TestCase("\"tag\": \"command\"", "\"tag\": \"command\", \"minDifficulty\": 3", "command",
+        "recipe 'hit' has no spawn tagged 'command' that every force fields at difficulty 2")]
+    [TestCase("\"tag\": \"command\"", "\"target\": false", null, "recipe 'hit' has no target spawn that every force fields at difficulty 2")]
+    [TestCase("", "", "late", "recipe 'hit' fields what it counts only after the objective")]
+    public void Parse_ReportsADestroyObjectiveWhoseRecipeDoesntFieldWhatItCounts(string entry, string bad, string? tag, string error)
+    {
+        var json = entry == "" ? ForceRecipeFixtures.WithHit : ForceRecipeFixtures.WithHit.Replace(entry, bad);
+
+        var file = ForceRecipeFixtures.Parse(json, HitTemplate(tag));
+
+        file.Errors.Should().Equal($"template 'hit': destroy objective 'mark': {error}");
+        file.TemplateProblems.Select(p => p.Template.Id).Should().Equal("hit");
+        file.Content.Should().NotBeNull();
+    }
+
+    [TestCase("\"afterSeconds\": 30", 1, true)]
+    [TestCase("\"objectiveGroup\": 2", 1, false)]
+    [TestCase("\"objectiveGroup\": 2", 2, true)]
+    [TestCase("\"objectiveGroup\": 3", 2, false)]
+    [TestCase("\"objectiveCompleted\": \"required\"", 2, true)]
+    public void Parse_TakesATaggedWaveThatComesBeforeItsObjectiveIsDone(string when, int stage, bool accepted)
+    {
+        var json = ForceRecipeFixtures.WithHit.Replace("\"objectiveCompleted\": \"required\" }, \"tag\"", $"{when} }}, \"tag\"");
+        var contracts = HitTemplate("late")
+            .Replace("\"label\": \"Destroy Radar\", \"required\": false }, //1", "\"label\": \"Destroy Radar\", \"required\": true },")
+            .Replace("\"label\": \"Hit\"", $"\"label\": \"Hit\", \"stage\": {stage}")
+            .Replace("\"label\": \"Look\", \"required\": false", "\"label\": \"Look\", \"stage\": 2, \"required\": true")
+            .Replace("\"label\": \"Leave\"", "\"label\": \"Leave\", \"stage\": 3");
+
+        var errors = ForceRecipeFixtures.Parse(json, contracts).Errors;
+
+        if (accepted)
+            errors.Should().BeEmpty();
+        else
+            errors.Should().Equal("template 'hit': destroy objective 'mark': recipe 'hit' fields what it counts only after the objective");
+    }
+
+    [Test]
+    public void Parse_ChecksTheTypesRecipesForADestroyObjectiveWithoutForcesOrARecipeOfItsOwn() =>
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit, HitTemplate("command", recipe: null)).Errors.Should().Equal(
+            "template 'hit': destroy objective 'mark': recipe 'garrison' has no spawn tagged 'command' that every force fields at difficulty 2",
+            "template 'hit': destroy objective 'mark': recipe 'endless-waves' has no spawn tagged 'command' that every force fields at difficulty 2");
+
+    // A template with a destroy objective of the tag and the recipe, both optional.
+    private static string HitTemplate(string? tag, string? recipe = "hit") => ContractFixtures.Json.Replace("\"templates\": [", $$"""
+        "templates": [
+            {
+              "id": "hit", "name": "Hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",{{(recipe == null ? "" : $" \"recipe\": \"{recipe}\",")}}
+              "native": "industrial", "employers": ["broker"], "targets": ["haven"],
+              "objectives": [
+                { "id": "Obj_Radar", "label": "Destroy Radar", "required": false }, //1
+                { "id": "mark", "kind": "destroy", "label": "Hit", "required": true{{(tag == null ? "" : $", \"tag\": \"{tag}\"")}} },
+                { "id": "look", "kind": "reach", "place": "sectors", "label": "Look", "required": false },
+                { "id": "leave", "kind": "reach", "place": "nearExtraction", "label": "Leave", "required": false }
+              ],
+              "difficulty": { "min": 2, "max": 5 }, "days": 2, "basePay": 3000
+            },
+        """);
+
+    [Test]
     public void Parse_ReadsAPerRecipeStartUnitCount()
     {
         var file = ForceRecipeFixtures.Parse(contracts: ContractFixtures.WithDuels);
@@ -227,7 +320,7 @@ public class ForceRecipeFileTests
 
         file.Errors.Should().BeEmpty();
         file.Content!.Recipes.Select(r => r.Id).Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring", "rolling",
-            "drops", "pit", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
+            "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))

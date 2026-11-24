@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Your base and employer speak on the radio in contract missions (D65), one line after another, and call units by nickname or short designation. Lines are content; faction files take `short`.
 - `comms` lists, says, previews, raises, logs, checks and rereads (`reload`) the comms lines; `dump-state` shows `comms`.
 - Half the contracts are played on their map turned by 180 degrees, as the contract details and the tac map show it. `merc contract turn <n>` turns one on the board.
+- Five assassination contracts against human factions: kill a command squad, led by a boss on the hardest. `tag` on recipe spawns, which destroy objectives count.
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
 - 25 contract templates: seven recoveries, five defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
 

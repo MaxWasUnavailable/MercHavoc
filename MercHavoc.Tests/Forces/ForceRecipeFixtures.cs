@@ -87,6 +87,24 @@ internal static class ForceRecipeFixtures
           "recipes": [
         """);
 
+    /// <summary>A recipe entry with a squad tagged <c>command</c> and a screen, and a wave tagged <c>late</c> once a required objective is done.</summary>
+    public const string Hit = """
+            {
+              "id": "hit", "label": "Command squad", "missionTypes": [],
+              "start": [
+                { "pattern": "patrol", "share": 0.5, "maxCopies": 1, "tag": "command" },
+                { "pattern": "patrol", "share": 0.5, "order": "patrol", "target": false }
+              ],
+              "reinforcements": [ { "pattern": "patrol", "share": 0.5, "when": { "objectiveCompleted": "required" }, "tag": "late", "order": "hunt" } ]
+            },
+        """;
+
+    /// <summary><see cref="Json" /> with <see cref="Hit" />.</summary>
+    public static readonly string WithHit = With(Json, Hit);
+
+    /// <summary><paramref name="json" /> with <paramref name="recipe" /> ahead of its recipes.</summary>
+    public static string With(string json, string recipe) => json.Replace("\"recipes\": [", "\"recipes\": [\n" + recipe);
+
     public static ForceRecipeFile Parse(string json = Json, string contracts = ContractFixtures.Json) =>
         ForceRecipeFile.Parse(json, ContractFixtures.Parse(contracts).Content!);
 

@@ -109,6 +109,19 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_TagsTheUnitsOfTaggedSpawns()
+    {
+        var recipes = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit).Content!;
+
+        var force = new ForceGenerator(recipes).Generate(recipes.Recipe("hit")!, Faction("haven"), 3, new SeededRandom(1))!;
+
+        force.Start.Select(s => (s.Tag, s.Target)).Should().Equal(("command", true), (null, false));
+        force.Reinforcements.Single().Spawn.Tag.Should().Be("late");
+        force.Fields("command").Should().BeTrue();
+        force.Fields("boss").Should().BeFalse();
+    }
+
+    [Test]
     public void Generate_GivesTheSameForceForTheSameSeed()
     {
         var recipe = Recipes.Recipe("garrison")!;

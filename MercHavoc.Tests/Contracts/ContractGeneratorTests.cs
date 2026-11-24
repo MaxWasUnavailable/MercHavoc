@@ -625,7 +625,7 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -677,6 +677,32 @@ public class ContractGeneratorTests
         foreach (var seed in Enumerable.Range(0, 25))
             forces.Generate(recipes.Recipe(template.Recipe!)!, target!, difficulty, new SeededRandom(seed))!.Origin!.StartUnits.Should()
                 .Be(template.MaxSquadmates!.Value + 1, $"{template.Id} against {target!.Id} at difficulty {difficulty}");
+    }
+
+    [Test]
+    public void ShippedContent_FieldsACommandSquadOfEveryTargetOfEveryHitAtEveryDifficulty()
+    {
+        var (contracts, _, recipes, generator) = Shipped();
+        var generated = new ForceGenerator(recipes);
+
+        var hits = contracts.Templates.Where(t => t.Recipe is "assassination" or "assassination-elite").ToList();
+
+        hits.SelectMany(t => t.Targets).Distinct().Should().BeEquivalentTo("raiders", "coalition", "militia", "uee");
+        foreach (var template in hits)
+        foreach (var target in template.Targets.Select(contracts.Faction))
+        foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))
+        {
+            var squads = Enumerable.Range(0, 100).Select(seed => generated.Generate(recipes.Recipe(template.Recipe!)!, target!, difficulty, new SeededRandom(seed))).ToList();
+            var because = $"{template.Id} against {target!.Id} at difficulty {difficulty}";
+            squads.Should().OnlyContain(f => f != null && template.Objectives.All(o => o.Spec == null || f.Fields(o.Spec.Tag)), because);
+            squads.Select(f => f!.Start.Single(s => s.Tag == "command")).Should().OnlyContain(s => s.Count == 1 && s.Groups.Count >= 2, because);
+            var bosses = target.Units.Where(u => u.Tier == 4 && u.MinDifficulty <= difficulty).Select(u => u.Group).ToList();
+            if (template.Recipe == "assassination-elite" && bosses.Count > 0)
+                squads.Count(f => f!.Start.SelectMany(s => s.Groups).Any(bosses.Contains)).Should().BeGreaterThan(80, because);
+        }
+
+        Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => hits.Any(t => t.Id == c.TemplateId))
+            .Should().NotBeEmpty().And.OnlyContain(c => !c.UnfieldedObjectives().Any());
     }
 
     [Test]

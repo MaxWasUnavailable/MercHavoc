@@ -290,7 +290,7 @@ public class ContractFileTests
         var json = ContractFixtures.WithDestroy
             .Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"seconds\": 5, \"tag\": \"\" }")
             .Replace("\"maxSquadmates\": 1", "\"maxSquadmates\": -1")
-            .Replace("\"forces\": [\"haven-garrison\"]", "\"forces\": []");
+            .Replace("\"forces\": [\"haven-garrison\"]", "\"recipe\": \"none\"");
 
         var file = ContractFixtures.Parse(json);
 

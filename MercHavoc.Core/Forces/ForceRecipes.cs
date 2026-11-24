@@ -58,6 +58,7 @@ public sealed record SquadPattern(string Id, IReadOnlyList<SquadSlot> Slots, int
 ///     (<see cref="Required" />) fails the draw instead.
 /// </param>
 /// <param name="MaxCopies">How many copies of its squad it fields at most; null for as many as its share buys.</param>
+/// <param name="Tag">The name destroy objectives count its units by (<see cref="ForceSpawn.Tag" />), or null.</param>
 public sealed record RecipeSpawn(
     IReadOnlyList<string> Patterns,
     string? SquadTag,
@@ -70,13 +71,20 @@ public sealed record RecipeSpawn(
     int MinDifficulty = 1,
     double Chance = 1,
     bool Optional = false,
-    int? MaxCopies = null)
+    int? MaxCopies = null,
+    string? Tag = null)
 {
     /// <summary>
     ///     True when a draw at <paramref name="difficulty" /> that can't fill it gives no force: it isn't optional and is
     ///     part of every force of that difficulty, without a chance.
     /// </summary>
     public bool Required(int difficulty) => !Optional && difficulty >= MinDifficulty && Chance >= 1;
+
+    /// <summary>
+    ///     True when every force of <paramref name="difficulty" /> has units of it that a destroy objective of
+    ///     <paramref name="tag" /> counts (<see cref="ForceSpawn.Counts(string)" />).
+    /// </summary>
+    public bool Fields(string? tag, int difficulty) => Required(difficulty) && ForceSpawn.Counts(tag, Target, Tag);
 }
 
 /// <summary>A reinforcement of a force recipe.</summary>
