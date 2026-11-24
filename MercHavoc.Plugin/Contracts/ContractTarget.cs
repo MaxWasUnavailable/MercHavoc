@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using UnityEngine;
@@ -11,8 +12,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     while its <c>MissionObjective</c> is active, and reports to the game's objective flow. It is an
 ///     <c>EliminationTarget</c> so that <c>MissionObjective.CountObjectiveProgress</c> shows the check's
 ///     <see cref="ObjectiveCheck.Progress" /> and <see cref="ObjectiveCheck.Quota" /> as the HUD counter, and it writes the
-///     check's label into its objective type's <c>Name</c>, which <c>HudObjectiveItem</c> reads every frame (a survive
-///     objective's countdown).
+///     check's label into its objective type's <c>Name</c>, which <c>HudObjectiveItem</c> reads every frame (a
+///     countdown). Once it is decided, completed or failed, the objective's objects are hidden, and their markers with them.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 [RequiresMember(typeof(EliminationTarget), nameof(EliminationTarget.Progress))]
@@ -21,13 +22,18 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(ObjectiveTarget), nameof(ObjectiveTarget.OnTargetFailed))]
 internal abstract class ContractTarget : EliminationTarget
 {
-    private ObjectiveCheck? _check;
     private ObjectiveTypeData? _type;
     private MissionObjective? _missionObjective;
     private bool _broken;
 
     /// <summary>The objective this target is for.</summary>
     protected ContractObjective Objective { get; private set; } = null!;
+
+    /// <summary>The objective's check.</summary>
+    protected ObjectiveCheck Check { get; private set; } = null!;
+
+    /// <summary>The targets that mark more of the objective's spots on the map, beside this one.</summary>
+    public IReadOnlyList<ObjectiveTarget> Markers { get; protected set; } = [];
 
     /// <summary>The objective's seed text, the contract's and objective's ids.</summary>
     protected string Seed { get; private set; } = "";
@@ -43,6 +49,7 @@ internal abstract class ContractTarget : EliminationTarget
         ObjectiveKind.Destroy => typeof(DestroyTarget),
         ObjectiveKind.Recover => typeof(RecoverTarget),
         ObjectiveKind.Protect => typeof(ProtectTarget),
+        ObjectiveKind.Work => typeof(WorkTarget),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No target for this kind")
     };
 
@@ -52,10 +59,10 @@ internal abstract class ContractTarget : EliminationTarget
         Objective = objective;
         Seed = $"{contract.Id}/{objective.Id}";
         Objects = objects;
-        _check = ObjectiveCheck.For(objective);
+        Check = ObjectiveCheck.For(objective);
         _type = type;
-        Quota = _check.Quota;
-        Progress = _check.Progress;
+        Quota = Check.Quota;
+        Progress = Check.Progress;
     }
 
     // Replace EliminationTarget's, which count the game's elimination score, and ObjectiveTarget's, which would switch
@@ -71,20 +78,23 @@ internal abstract class ContractTarget : EliminationTarget
     /// <inheritdoc />
     public override void CheckTarget()
     {
-        if (TargetFailed || _check == null || _broken || !Active())
+        if (TargetFailed || _type == null || _broken || !Active())
             return;
 
         try
         {
             if (Input() is not { } input)
                 return;
-            _check.Update(input);
-            Progress = _check.Progress;
-            Quota = _check.Quota;
-            _type!.Name = _check.Label;
-            if (_check.State == ObjectiveCheckState.Completed)
+            Check.Update(input);
+            Progress = Check.Progress;
+            Quota = Check.Quota;
+            _type.Name = Check.Label;
+            if (Check.State == ObjectiveCheckState.Active)
+                return;
+            Objects.SetActive(false);
+            if (Check.State == ObjectiveCheckState.Completed)
                 OnTargetComplete();
-            else if (_check.State == ObjectiveCheckState.Failed)
+            else
                 OnTargetFailed();
         }
         catch (Exception e)

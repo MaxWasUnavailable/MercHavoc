@@ -23,9 +23,9 @@ public enum ForceTriggerKind
     ObjectiveFailed,
 
     /// <summary>
-    ///     The contract's objective group number <see cref="ForceTrigger.Value" /> starts. The contract's groups are the
-    ///     mission's groups that keep one of the contract's objectives, numbered from 1 in the mission's order, the order
-    ///     the game plays them in. Fires once.
+    ///     The contract's objective group number <see cref="ForceTrigger.Value" /> starts: a stage of a staged contract, else
+    ///     one of the mission's groups that keep one of the contract's objectives, numbered from 1 in the mission's order,
+    ///     the order the game plays them in. Fires once.
     /// </summary>
     ObjectiveGroup,
 
@@ -45,7 +45,16 @@ public enum ForceTriggerKind
     UnitHealthBelowPercent,
 
     /// <summary>A squadmate is lost.</summary>
-    SquadmateLost
+    SquadmateLost,
+
+    /// <summary>A unit of the force is in combat or destroyed for the first time. Fires once.</summary>
+    Contact,
+
+    /// <summary>
+    ///     The cargo of a recover objective is picked up; <see cref="ForceTrigger.Objective" /> as for
+    ///     <see cref="ObjectiveCompleted" />.
+    /// </summary>
+    PickedUp
 }
 
 /// <summary>
@@ -74,8 +83,8 @@ public sealed record ForceTrigger(ForceTriggerKind Kind, double Value = 0, strin
     [JsonIgnore]
     public bool Repeats => Kind switch
     {
-        ForceTriggerKind.AfterSeconds or ForceTriggerKind.ObjectiveGroup or ForceTriggerKind.ExtractionAvailable => false,
-        ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed => ObjectiveId == null,
+        ForceTriggerKind.AfterSeconds or ForceTriggerKind.ObjectiveGroup or ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.Contact => false,
+        ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp => ObjectiveId == null,
         _ => true
     };
 }

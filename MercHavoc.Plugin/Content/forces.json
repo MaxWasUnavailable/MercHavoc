@@ -18,9 +18,10 @@
 // spawn point out of the player's sight; pod: in a support drop pod, seen coming down near the objective, the extraction or
 // the player's unit for those placements, else at the spawn point; the groups come out as the pod opens; default ground).
 // Reinforcements add "when" (one of afterSeconds, everySeconds, objectiveCompleted (an objective id, "required" or
-// "any"), objectiveFailed, objectiveGroup (the contract's objective groups, from 1, in the mission's order),
+// "any"), objectiveFailed, objectiveGroup (the contract's stages, else its objective groups, from 1, in the mission's order),
 // extractionAvailable, nearExtraction (a distance), enemiesAtMost (every active enemy unit on the map),
-// forceDestroyedPercent, unitHealthBelowPercent, squadmateLost), "times" (default 1, or "forever"), "delaySeconds" and
+// forceDestroyedPercent, unitHealthBelowPercent, squadmateLost, contact (the first unit of the force in combat),
+// pickedUp (a recover objective's id, "required" or "any")), "times" (default 1, or "forever"), "delaySeconds" and
 // "notice" (shown to the player, with placeholders, see contracts/_format.md).
 // A force is finite unless it is "ambient" (the map's own spawning keeps running) or anything in it repeats "forever".
 {

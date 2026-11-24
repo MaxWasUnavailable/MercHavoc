@@ -195,9 +195,9 @@ internal sealed class ForceCommand : ICommand
         if (!Enum.TryParse<ForceTriggerKind>(parts[0], true, out var kind))
             throw new CommandException($"Unknown trigger '{parts[0]}'; one of {string.Join(", ", Enum.GetNames(typeof(ForceTriggerKind)))}");
         var value = parts.Length > 1 ? parts[1] : "";
-        if (kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed)
+        if (kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp)
             return value == "" ? throw new CommandException($"{kind} needs an objective id, required or any") : new ForceTrigger(kind, Objective: value);
-        if (kind is ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost)
+        if (kind is ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost or ForceTriggerKind.Contact)
             return new ForceTrigger(kind);
         var minimum = kind == ForceTriggerKind.EnemiesAtMost ? 0 : double.Epsilon;
         return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number >= minimum

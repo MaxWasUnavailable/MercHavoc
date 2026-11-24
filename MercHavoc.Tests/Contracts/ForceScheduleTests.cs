@@ -111,6 +111,35 @@ public class ForceScheduleTests
     }
 
     [Test]
+    public void PickedUp_FiresOncePerCargoAndWaitsOnlyForOneLeftLying()
+    {
+        var cargo = new ObjectiveStatus("cargo", true, ObjectiveProgress.Active) { PickedUp = false };
+        var schedule = Schedule(When(ForceTriggerKind.PickedUp, objective: ForceTrigger.Any), times: null);
+
+        schedule.Tick(At(1, Radar, cargo)).Fired.Should().BeEmpty();
+        schedule.Armed.Should().BeTrue();
+        schedule.Tick(At(2, Radar, cargo with { PickedUp = true })).Fired.Should().ContainSingle();
+        schedule.Tick(At(3, Radar, cargo with { PickedUp = true, Progress = ObjectiveProgress.Completed })).Fired.Should().BeEmpty();
+        schedule.Armed.Should().BeFalse();
+    }
+
+    [Test]
+    public void Contact_FiresOnTheFirstCombatOrLoss_AndWaitsOnlyWhileTheForceLives()
+    {
+        var met = Schedule(When(ForceTriggerKind.Contact));
+        var ambushed = Schedule(When(ForceTriggerKind.Contact));
+        var withdrawn = Schedule(When(ForceTriggerKind.Contact));
+
+        met.Tick(At(1) with { ForceLiving = 4 }).Fired.Should().BeEmpty();
+        met.Armed.Should().BeTrue();
+        met.Tick(At(2) with { ForceLiving = 4, Contact = true }).Fired.Should().ContainSingle();
+        met.Tick(At(3) with { ForceLiving = 4 }).Fired.Should().BeEmpty();
+        ambushed.Tick(At(1) with { ForceLiving = 3, ForceDestroyed = 1 }).Fired.Should().ContainSingle();
+        withdrawn.Tick(At(1));
+        withdrawn.Armed.Should().BeFalse();
+    }
+
+    [Test]
     public void ObjectiveGroup_FiresWhenTheGroupStarts()
     {
         var schedule = Schedule(When(ForceTriggerKind.ObjectiveGroup, 2), groups: 3);

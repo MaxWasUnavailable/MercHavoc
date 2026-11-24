@@ -106,6 +106,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>How the vehicle carries out its orders.</summary>
     public IAiBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
 
+    /// <summary>True while it sees an opponent within its detection radius, which it fires on.</summary>
+    public bool IsEngaged => !IsDestroyed && !IsStoodDown && _target != null && _targetVisible;
+
     /// <summary>True once the vehicle is destroyed.</summary>
     public bool IsDestroyed { get; private set; }
 

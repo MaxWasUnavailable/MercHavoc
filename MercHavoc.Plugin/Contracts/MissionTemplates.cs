@@ -123,10 +123,11 @@ internal static class MissionTemplates
 
 /// <summary>
 ///     A contract's terms written onto its template mission's <c>MissionData</c>: difficulty, spawn and point limit
-///     modifiers, enemy type, and the objective groups narrowed to the contract's objectives (empty groups dropped), with
-///     the objectives the game mode adds (<see cref="ContractObjectives" />) in the first group, or in a group of their own
-///     when none is left. The objective groups are replaced with new lists rather than edited, and <see cref="Restore" />
-///     puts every overridden value back and destroys the added objectives' data.
+///     modifiers, enemy type, and the objective groups. The groups are the stages of a staged contract; otherwise the
+///     mission's own narrowed to the contract's objectives (empty groups dropped), with the objectives the game mode adds
+///     (<see cref="ContractObjectives" />) in the first group, or in a group of their own when none is left. The objective
+///     groups are replaced with new lists rather than edited, and <see cref="Restore" /> puts every overridden value back and
+///     destroys the added objectives' data.
 /// </summary>
 internal sealed class MissionOverride
 {
@@ -171,13 +172,30 @@ internal sealed class MissionOverride
     private void Write(Contract contract, EnemyTypeData? enemyType)
     {
         var mission = _mission;
-        var objectives = contract.Objectives.Select(o => o.Id).ToHashSet();
         mission.MissionDifficulty = contract.Difficulty;
         mission.SpawnModifier = _spawnModifier * (float)contract.Enemies.SpawnModifier;
         mission.PointLimitModifier = _pointLimitModifier * (float)contract.Enemies.PointLimitModifier;
         if (enemyType != null)
             mission.EnemyTypeData = enemyType;
-        mission.ObjectiveGroups = _objectiveGroups
+        CreateObjectives(contract);
+        mission.ObjectiveGroups = contract.IsStaged ? Stages(contract) : NarrowedGroups(contract);
+    }
+
+    // A group per stage of the contract, of the mission's own objectives and the added ones.
+    private List<MissionData.ObjectivesGroup> Stages(Contract contract)
+    {
+        var all = _objectiveGroups.SelectMany(g => g.Objectives ?? []).Where(o => o != null).Distinct().Concat(Added).ToList();
+        return Enumerable.Range(1, contract.Objectives.Max(o => o.Stage))
+            .Select(stage => contract.Objectives.Where(o => o.Stage == stage).Select(o => o.Id).ToHashSet())
+            .Select(ids => new MissionData.ObjectivesGroup { Objectives = all.Where(o => ids.Contains(o.name)).ToList() })
+            .ToList();
+    }
+
+    // The mission's groups with the contract's objectives, the added ones in the first.
+    private List<MissionData.ObjectivesGroup> NarrowedGroups(Contract contract)
+    {
+        var objectives = contract.Objectives.Select(o => o.Id).ToHashSet();
+        var groups = _objectiveGroups
             .Select(group => new MissionData.ObjectivesGroup
             {
                 AllowTemporaryExtraction = group.AllowTemporaryExtraction,
@@ -185,7 +203,10 @@ internal sealed class MissionOverride
             })
             .Where(group => group.Objectives.Count > 0)
             .ToList();
-        AddObjectives(contract);
+        if (groups.Count == 0)
+            groups.Add(new MissionData.ObjectivesGroup { Objectives = [] });
+        groups[0].Objectives.AddRange(Added);
+        return groups;
     }
 
     /// <summary>The data of the objectives the game mode adds to the mission, in the contract's order.</summary>
@@ -204,21 +225,14 @@ internal sealed class MissionOverride
         Added = [];
     }
 
-    // Puts the objectives the game mode adds in the first group, looking like the mission's objectives of their type.
-    private void AddObjectives(Contract contract)
+    // Creates the data of the objectives the game mode adds, looking like the mission's objectives of their type.
+    private void CreateObjectives(Contract contract)
     {
-        var added = contract.Objectives.Where(o => o.Spec != null).ToList();
-        if (added.Count == 0)
-            return;
-
         var types = _objectiveGroups.SelectMany(g => g.Objectives ?? []).Where(o => o != null && o.ObjectiveTypeData != null).ToList();
         var created = new List<MissionObjectiveData>();
         Added = created;
-        foreach (var objective in added)
+        foreach (var objective in contract.Objectives.Where(o => o.Spec != null))
             created.Add(ContractObjectives.Create(objective, Look(types, objective.Required)));
-        if (_mission.ObjectiveGroups.Count == 0)
-            _mission.ObjectiveGroups.Add(new MissionData.ObjectivesGroup { Objectives = [] });
-        _mission.ObjectiveGroups[0].Objectives.AddRange(Added);
     }
 
     private static ObjectiveTypeData? Look(IReadOnlyList<MissionObjectiveData> objectives, bool required)

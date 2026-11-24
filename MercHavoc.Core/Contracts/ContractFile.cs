@@ -27,10 +27,13 @@ public sealed class ContractFile
     public const int MinObjectives = 2;
 
     /// <summary>
-    ///     A contract has at most this many objectives: a template's objectives with a kind, which every contract includes,
-    ///     and a required objective of the mission when none of them is required, fit within it.
+    ///     A contract of a template without stages has at most this many objectives: the template's objectives with a kind,
+    ///     which every contract includes, and a required objective of the mission when none of them is required, fit within it.
     /// </summary>
     public const int MaxObjectives = 3;
+
+    /// <summary>A staged template, whose contracts include all its objectives, has at most this many.</summary>
+    public const int MaxStagedObjectives = 6;
 
     private static readonly Regex VarName = new(@"^[A-Za-z][A-Za-z0-9]*\z");
 
@@ -214,9 +217,14 @@ public sealed class ContractFile
         if (template.Name.IndexOfAny(['{', '}']) >= 0)
             yield return "name takes no placeholders";
         var placeholders = BriefingText.Always.Concat(template.Vars.Keys).ToList();
-        var labels = template.Objectives.SelectMany(o => new[] { o.Label, o.Spec?.DeliverLabel ?? "" }.SelectMany(text => BriefingText.Problems(text, placeholders)
-            .Select(e => $"objective '{o.Id}': label: {e}")));
-        foreach (var problem in labels)
+        var texts = from objective in template.Objectives
+            from text in new (string Field, string? Text)[]
+            {
+                ("label", objective.Label), ("label", objective.Spec?.DeliverLabel), ("prompt", objective.Spec?.Prompt), ("notice", objective.Notice)
+            }
+            from e in BriefingText.Problems(text.Text ?? "", placeholders)
+            select $"objective '{objective.Id}': {text.Field}: {e}";
+        foreach (var problem in texts)
             yield return problem;
         if (template.Mission == "")
             yield return "mission is required";
@@ -255,12 +263,19 @@ public sealed class ContractFile
         if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
             yield return "objective ids must be unique";
         var kinds = template.Objectives.Where(o => o.Spec != null).ToList();
-        if (kinds.Count + (kinds.Any(o => o.Required) ? 0 : 1) > MaxObjectives)
+        if (template.IsStaged)
+            foreach (var problem in CheckStages(template))
+                yield return problem;
+        else if (kinds.Count + (kinds.Any(o => o.Required) ? 0 : 1) > MaxObjectives)
             yield return $"its objectives with a kind, and a required objective when none of them is required, exceed {MaxObjectives}";
         var placesWithout = from objective in kinds
             from place in new[] { objective.Spec!.Place, objective.Spec.DeliverTo }
-            where place is { Kind: ForcePlacementKind.NearObjective } && template.HasNoPlace(place.Target!)
-            select $"objective '{objective.Id}': place '{place!.Target}' is a {template.KindName(place.Target!)} objective, which has no place";
+            where place is { Kind: ForcePlacementKind.NearObjective }
+            let problem = template.HasNoPlace(place.Target!) ? $"is a {template.KindName(place.Target!)} objective, which has no place"
+                : template.Objectives.Any(o => o.Id == place.Target && o.Spec != null && o.Stage > objective.Stage) ? "is an objective of a later stage, which has no place yet"
+                : null
+            where problem != null
+            select $"objective '{objective.Id}': place '{place.Target}' {problem}";
         foreach (var problem in placesWithout)
             yield return problem;
         if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0)
@@ -279,13 +294,26 @@ public sealed class ContractFile
             yield return "basePay can't be negative";
     }
 
+    // Every stage starts once the required objectives of the one before are done, so each but the last needs one, and the
+    // mission passes a stage without objectives at once.
+    private static IEnumerable<string> CheckStages(ContractTemplate template)
+    {
+        if (template.Objectives.Count > MaxStagedObjectives)
+            yield return $"its {template.Objectives.Count} objectives exceed {MaxStagedObjectives}";
+        var last = template.Objectives.Max(o => o.Stage);
+        foreach (var stage in Enumerable.Range(1, last - 1).Where(s => !template.Objectives.Any(o => o.Stage == s && o.Required)))
+            yield return $"stage {stage} needs a required objective, as every stage before the last does";
+        foreach (var objective in template.Objectives.Where(o => o.Stage > 1 && o.Spec?.Protect?.Structures != null))
+            yield return $"objective '{objective.Id}': structures can be protected only in stage 1";
+    }
+
     private static ContractTemplate ToTemplate(TemplateDto t, IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
     {
         var objectives = t.Objectives ?? [];
         var ids = objectives.Select(o => o.Id).ToList();
         return new ContractTemplate(
             t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
-            objectives.Select(o => new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, $"objective '{o.Id}'", errors))).ToList(),
+            objectives.Select(o => ToOption(o, ids, errors)).ToList(),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
             Forces = t.Forces ?? [],
@@ -297,6 +325,18 @@ public sealed class ContractFile
         };
     }
 
+    private static ObjectiveOption ToOption(ObjectiveDto o, IReadOnlyList<string> ids, List<string> errors)
+    {
+        var entry = $"objective '{o.Id}'";
+        var notice = string.IsNullOrWhiteSpace(o.Notice) ? null : o.Notice;
+        var stage = Math.Min(Math.Max(o.Stage, 1), ContractTemplate.MaxStages);
+        if (stage != o.Stage)
+            errors.Add($"{entry}: stage must be from 1 to {ContractTemplate.MaxStages}");
+        else if (notice != null && stage == 1)
+            errors.Add($"{entry}: a notice is shown as a stage starts, so stage 1 takes none");
+        return new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, entry, errors)) { Stage = stage, Notice = notice };
+    }
+
     // The spec of an objective with a kind, null for one of the mission's own; parameters that don't fit its kind are errors.
     private static ObjectiveSpec? Spec(ObjectiveDto o, IReadOnlyList<string> ids, string entry, List<string> errors)
     {
@@ -304,6 +344,16 @@ public sealed class ContractFile
         ObjectiveSpec? spec = null;
         if (o.Kind != null && o.Label == "")
             problems.Add("an objective with a kind needs a label");
+        if (o.Within != null && o.Kind is not ("reach" or "destroy" or "recover" or "work"))
+            problems.Add("within needs kind reach, destroy, recover or work");
+        if (o.Within is < 1)
+            problems.Add("within must be seconds of at least 1");
+        if (o.Clear != null && o.Kind != "reach")
+            problems.Add("clear needs kind reach");
+        if (o.Prompt != null && o.Kind != "work")
+            problems.Add("prompt needs kind work");
+        if (o.Sites != null && o.Kind is not ("protect" or "work"))
+            problems.Add("sites need kind protect or work");
         switch (o.Kind)
         {
             case null:
@@ -323,11 +373,27 @@ public sealed class ContractFile
                 var place = Place(o, "place", o.Place, ids, problems);
                 if (o.Radius is <= 0)
                     problems.Add("radius must be positive");
-                if (o.Seconds != null || o.Tag != null)
-                    problems.Add("reach takes no seconds or tag");
+                if (o.Seconds is < 1)
+                    problems.Add("seconds must be at least 1");
+                if (o.Clear == true && o.Seconds == null)
+                    problems.Add("clear stops the seconds of a reach, so it needs some");
+                if (o.Tag != null)
+                    problems.Add("reach takes no tag");
                 if (o.DeliverTo != null || o.DeliverLabel != null)
                     problems.Add("only recover takes deliverTo and deliverLabel");
-                spec = ObjectiveSpec.Reach(place, o.Radius ?? ObjectiveSpec.DefaultRadius);
+                spec = ObjectiveSpec.Reach(place, o.Radius ?? ObjectiveSpec.DefaultRadius) with { Seconds = o.Seconds ?? 0, Clear = o.Clear == true };
+                break;
+            case "work":
+                var spots = Place(o, "place", o.Place, ids, problems);
+                if (o.Sites is < 1 or > ObjectiveSpec.MaxSpots)
+                    problems.Add($"sites must be from 1 to {ObjectiveSpec.MaxSpots}");
+                if (o.Seconds is < 0)
+                    problems.Add("seconds can't be negative");
+                if (o.Radius != null || o.Tag != null)
+                    problems.Add("work takes no radius or tag");
+                if (o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("only recover takes deliverTo and deliverLabel");
+                spec = ObjectiveSpec.Work(spots, o.Sites ?? 1, o.Seconds ?? 0, string.IsNullOrWhiteSpace(o.Prompt) ? null : o.Prompt);
                 break;
             case "recover":
                 var pickUp = Place(o, "place", o.Place, ids, problems);
@@ -353,14 +419,14 @@ public sealed class ContractFile
                 spec = Protect(o, ids, problems);
                 break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover or protect");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect or work");
                 break;
         }
 
         if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
             problems.Add($"{string.Join(", ", named)} need kind protect");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
-        return spec;
+        return spec == null ? null : spec with { Within = o.Within };
     }
 
     // A place of objective o, given as field; an unknown place, nearPlayer, objectives, or nearObjective naming no other objective of
@@ -377,8 +443,6 @@ public sealed class ContractFile
 
     private static IEnumerable<string> ProtectParameters(ObjectiveDto o)
     {
-        if (o.Sites != null)
-            yield return "sites";
         if (o.Structures != null)
             yield return "structures";
         if (o.Health != null)
@@ -551,6 +615,11 @@ public sealed class ContractFile
         public string? Tag { get; set; }
         public string? DeliverTo { get; set; }
         public string? DeliverLabel { get; set; }
+        public int Stage { get; set; } = 1;
+        public string? Notice { get; set; }
+        public int? Within { get; set; }
+        public bool? Clear { get; set; }
+        public string? Prompt { get; set; }
         public int? Sites { get; set; }
         public string? Structures { get; set; }
         public double? Health { get; set; }

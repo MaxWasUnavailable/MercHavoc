@@ -29,7 +29,14 @@ public enum ContractEnding
 /// <param name="Label">Objective type for the player.</param>
 /// <param name="Required">True for a main objective; false for a bonus objective.</param>
 /// <param name="Spec">What an objective the game mode adds asks; null for one of the mission's own objectives.</param>
-public sealed record ContractObjective(string Id, string Label, bool Required, ObjectiveSpec? Spec);
+public sealed record ContractObjective(string Id, string Label, bool Required, ObjectiveSpec? Spec)
+{
+    /// <summary>The stage of the contract it is played in, from 1.</summary>
+    public int Stage { get; init; } = 1;
+
+    /// <summary>The notice shown when its stage starts, or null for the stage's default (<see cref="ContractStages.Notices" />).</summary>
+    public string? Notice { get; init; }
+}
 
 /// <summary>The enemy force of a contract's mission.</summary>
 /// <param name="EnemyType">The game's enemy type asset to field, or null for the map's own units.</param>
@@ -61,7 +68,7 @@ public sealed record ContractStakes(int StandingGain, int StandingLoss, int Noto
 /// <param name="Mission">The game's mission asset name.</param>
 /// <param name="Region">The strategic-map region.</param>
 /// <param name="Map">The map's name.</param>
-/// <param name="Objectives">The objectives, in the mission's order.</param>
+/// <param name="Objectives">The objectives, by stage and within one in the mission's order.</param>
 /// <param name="Difficulty">Difficulty from 1 to 10; also the mission's difficulty in the game.</param>
 /// <param name="Enemies">The enemy force.</param>
 /// <param name="TimeLimitSeconds">The in-mission time limit, or null for none.</param>
@@ -103,6 +110,10 @@ public sealed record Contract(
 {
     /// <summary>The word picked for each of its template's vars (<see cref="ContractTemplate.Vars" />).</summary>
     public IReadOnlyDictionary<string, string> Vars { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>True when its objectives are played in more than one stage, one after the other.</summary>
+    [JsonIgnore]
+    public bool IsStaged => Objectives.Any(o => o.Stage > 1);
 
     /// <summary>True when the contract fields a force and that force is finite (<see cref="ContractForce.IsFinite" />).</summary>
     [JsonIgnore]

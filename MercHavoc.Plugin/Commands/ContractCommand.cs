@@ -216,7 +216,7 @@ internal static class ContractCommand
 
     private static string Describe(Contract c)
     {
-        var objectives = string.Join(", ", MissionTemplates.ObjectiveLines(c).Select(o => o.Required ? o.Text : $"{o.Text} (bonus)"));
+        var objectives = string.Join(", ", MissionTemplates.ObjectiveLines(c).Select(o => (c.IsStaged ? $"{o.Stage}: " : "") + (o.Required ? o.Text : $"{o.Text} (bonus)")));
         var limit = c.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "none";
         var enemies = c.Enemies.EnemyType == null ? "map's own" : c.Enemies.EnemyType;
         var failures = string.Join(", ", c.FailureConditions());

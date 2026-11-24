@@ -24,6 +24,9 @@ public enum ObjectiveProgress
 /// <param name="Progress">Where it stands.</param>
 public sealed record ObjectiveStatus(string Id, bool Required, ObjectiveProgress Progress)
 {
+    /// <summary>Whether the cargo of a recover objective was picked up; null for other objectives.</summary>
+    public bool? PickedUp { get; init; }
+
     /// <summary>True once it is completed or failed.</summary>
     public bool Resolved => Progress is ObjectiveProgress.Completed or ObjectiveProgress.Failed;
 }
@@ -57,6 +60,9 @@ public sealed record MissionSnapshot
 
     /// <summary>The units of <see cref="ForceFielded" /> destroyed.</summary>
     public int ForceDestroyed { get; init; }
+
+    /// <summary>True once a unit of the force was in combat.</summary>
+    public bool Contact { get; init; }
 
     /// <summary>The player's unit's health in percent of full; null without the unit.</summary>
     public double? HealthPercent { get; init; }

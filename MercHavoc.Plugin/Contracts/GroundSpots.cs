@@ -1,11 +1,12 @@
 using Pathfinding;
 using UnityEngine;
+using Numerics = System.Numerics;
 
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     Spots on the loaded scene's ground for what the game mode places (the squad's drop, drop pods, site turrets, the
-///     force's guard posts): on the map, walkable on the scene's A* graph and clear of colliders.
+///     Spots on the loaded scene's ground for what the game mode places (the squad's drop, drop pods, sites, work spots, site
+///     turrets, the force's guard posts): on the map, walkable on the scene's A* graph and clear of colliders.
 /// </summary>
 internal static class GroundSpots
 {
@@ -24,6 +25,23 @@ internal static class GroundSpots
             return true;
         var nearest = AstarPath.active.GetNearest(spot, NearestNodeConstraint.Walkable);
         return nearest.node != null && Vector2.Distance(nearest.position, spot) <= WalkableTolerance;
+    }
+
+    /// <summary>Where something placed at <paramref name="place" /> stands: on walkable ground of the map near it (<see cref="MapBounds" />).</summary>
+    public static Vector2 OnGround(Numerics.Vector2 place)
+    {
+        if (MapBounds.Current is { } map)
+            place = map.Site(place, p => ScenePlaces.ToVector(NearestWalkable(new Vector2(p.X, p.Y))));
+        return new Vector2(place.X, place.Y);
+    }
+
+    // The walkable point of the scene's A* graph nearest a place, or the place itself without one.
+    private static Vector2 NearestWalkable(Vector2 place)
+    {
+        if (AstarPath.active == null)
+            return place;
+        var nearest = AstarPath.active.GetNearest(place, NearestNodeConstraint.Walkable);
+        return nearest.node == null ? place : (Vector2)nearest.position;
     }
 
     /// <summary>

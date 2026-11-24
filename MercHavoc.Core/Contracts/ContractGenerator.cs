@@ -18,7 +18,8 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///     it. <see cref="Generate(long, int, Reputation)" /> draws evenly instead: a template, an employer that posts it and a
 ///     difficulty of the template's range. An employer posts a template when it is hostile to one of its targets. The rest
 ///     is the same: a target the employer is hostile to, 2 to 3 of the template's objectives (fewer when it has fewer,
-///     more when it has more that the game mode adds, which are always included) with at least one required, a time limit
+///     more when it has more that the game mode adds, which are always included, and all of a staged template's) with at
+///     least one required, a time limit
 ///     if the template has one, a salvage share, pay scaled by difficulty, employer, standing band and force recipe, the
 ///     stakes, and what a hostile target sends on top of its force. Each of the template's vars gets a word from a sequence
 ///     of its own seeded by the contract's id, and objective labels and notices are filled (<see cref="BriefingText.Filled" />).
@@ -160,7 +161,7 @@ public sealed class ContractGenerator
     {
         var target = _content.Faction(random.Pick(_targets[template.Id].Where(employer.IsHostileTo).ToList()))!;
         var difficulty = offered ?? random.Range(template.Difficulty.Min, template.Difficulty.Max);
-        var objectives = PickObjectives(random, template.Objectives);
+        var objectives = PickObjectives(random, template);
         int? timeLimit = template.TimeLimitMinutes is { } limit ? random.Range(limit.Min, limit.Max) * 60 : null;
         var salvage = random.Range(_content.Pay.SalvageSharePercent.Min, _content.Pay.SalvageSharePercent.Max);
 
@@ -261,10 +262,14 @@ public sealed class ContractGenerator
         return recipes.Any(r => Weight(r) > 0) ? random.PickWeighted(recipes, Weight) : random.PickWeighted(recipes, r => r.Weight);
     }
 
-    // Every objective the game mode adds, a required one of the mission's own unless one of those is required, then
-    // others up to the count, kept in the template's order.
-    private static IReadOnlyList<ContractObjective> PickObjectives(SeededRandom random, IReadOnlyList<ObjectiveOption> options)
+    // All of a staged template's, by stage; else every objective the game mode adds, a required one of the mission's own
+    // unless one of those is required, then others up to the count, kept in the template's order.
+    private static IReadOnlyList<ContractObjective> PickObjectives(SeededRandom random, ContractTemplate template)
     {
+        var options = template.Objectives;
+        if (template.IsStaged)
+            return options.OrderBy(o => o.Stage).Select(ToObjective).ToList();
+
         var count = random.Range(Math.Min(ContractFile.MinObjectives, options.Count), Math.Min(ContractFile.MaxObjectives, options.Count));
         var chosen = options.Where(o => o.Spec != null).ToList();
         if (!chosen.Any(o => o.Required))
@@ -277,8 +282,10 @@ public sealed class ContractGenerator
             rest.Remove(next);
         }
 
-        return options.Where(chosen.Contains).Select(o => new ContractObjective(o.Id, o.Label, o.Required, o.Spec)).ToList();
+        return options.Where(chosen.Contains).Select(ToObjective).ToList();
     }
+
+    private static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice };
 
     private int Round(double amount)
     {

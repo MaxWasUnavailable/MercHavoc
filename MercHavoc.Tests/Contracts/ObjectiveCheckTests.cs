@@ -217,6 +217,101 @@ public class ObjectiveCheckTests
     }
 
     [Test]
+    public void ReachWithSeconds_CountsOnlyInsideTheRadiusAndNotWhileContested()
+    {
+        var check = ObjectiveCheck.For(new ContractObjective("uplink", "Hold the uplink", true,
+            ObjectiveSpec.Reach(ForcePlacement.Sectors, 30) with { Seconds = 90, Clear = true }));
+        check.Should().BeEquivalentTo(new { Label = "Hold the uplink 1:30", Progress = 0, Quota = 90 });
+
+        check.Update(new ObjectiveInput(40, 20));
+        check.Update(new ObjectiveInput(40, 31));
+        check.Update(new ObjectiveInput(40, 20) { Contested = true });
+
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Label = "Hold the uplink 0:50, contested", Progress = 40 });
+
+        check.Update(new ObjectiveInput(50, 20));
+
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Completed, Label = "Hold the uplink 0:00", Progress = 90 });
+    }
+
+    [Test]
+    public void Within_CountsDownAndFailsTheObjectiveOnceItRunsOut()
+    {
+        var check = ObjectiveCheck.For(new ContractObjective("out", "Get out", true, ObjectiveSpec.Reach(ForcePlacement.Sectors) with { Within = 120 }));
+        check.Label.Should().Be("Get out 2:00");
+
+        check.Update(new ObjectiveInput(119.5, 400));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Label = "Get out 0:01" });
+
+        check.Update(new ObjectiveInput(0.5, 400));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Failed, Label = "Get out 0:00" });
+    }
+
+    [Test]
+    public void Within_CompletesOnTheLastFrameOfItsTime()
+    {
+        var check = ObjectiveCheck.For(new ContractObjective("mark", "Kill the mark", true, ObjectiveSpec.Destroy() with { Within = 60 }));
+
+        check.Update(Tally(new TargetTally(1, 0)) with { DeltaSeconds = 59 });
+        check.Update(Tally(new TargetTally(1, 1)) with { DeltaSeconds = 1 });
+
+        check.State.Should().Be(ObjectiveCheckState.Completed);
+    }
+
+    private static WorkCheck Work(int sites, int seconds) => (WorkCheck)ObjectiveCheck.For(
+        new ContractObjective("taps", "Cut the line", true, ObjectiveSpec.Work(ForcePlacement.Sectors, sites, seconds)));
+
+    private static ObjectiveInput AtSpots(double seconds, params double?[] distances) => new(seconds, null) { SpotDistances = distances };
+
+    [Test]
+    public void Work_FinishesASpotWhileThePlayersUnitStaysAtItAndCompletesAfterTheLast()
+    {
+        var check = Work(2, 4);
+        check.Should().BeEquivalentTo(new { Label = "Cut the line", Progress = 0, Quota = 2 });
+
+        check.Update(AtSpots(1, 2, 200) with { WorkStarted = 0 });
+        check.Update(AtSpots(2, 2, 200));
+        check.Should().BeEquivalentTo(new { Label = "Cut the line 0:01", Progress = 0, Working = (int?)0 });
+
+        check.Update(AtSpots(1, 200, 200));
+        check.Should().BeEquivalentTo(new { Label = "Cut the line", Progress = 0, Working = (int?)null });
+
+        check.Update(AtSpots(0, 2, 200) with { WorkStarted = 0 });
+        check.Update(AtSpots(4, 2, 200));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Label = "Cut the line", Progress = 1 });
+        check.IsDone(0).Should().BeTrue();
+
+        check.Update(AtSpots(4, 2, 2) with { WorkStarted = 0 });
+        check.Progress.Should().Be(1);
+        check.Update(AtSpots(4, 2, 2) with { WorkStarted = 1 });
+
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Completed, Progress = 2 });
+    }
+
+    [Test]
+    public void Work_WithoutSecondsIsDoneAtOnce()
+    {
+        var check = Work(1, 0);
+
+        check.Update(AtSpots(0.02, 2) with { WorkStarted = 0 });
+
+        check.State.Should().Be(ObjectiveCheckState.Completed);
+    }
+
+    [Test]
+    public void WorkSpots_AreSeededDistinctPlacesKeptOffTakenOnes()
+    {
+        Vector2[] places = [new(0, 0), new(500, 0), new(0, 600), new(-700, 0), new(-700, 4)];
+
+        var spots = ObjectivePlaces.Spots(places, new Vector2(10, 10), "c-1/taps", 3, [new Vector2(500, 2)]);
+
+        spots.Should().Equal(ObjectivePlaces.Spots(places, new Vector2(10, 10), "c-1/taps", 3, [new Vector2(500, 2)]));
+        spots.Should().HaveCount(3).And.BeSubsetOf(places).And.NotContain(new Vector2(500, 0));
+        spots.SelectMany((s, i) => spots.Skip(i + 1).Select(o => Vector2.Distance(s, o))).Should().OnlyContain(d => d >= ObjectivePlaces.SiteSpacing / 2);
+        ObjectivePlaces.Spots([new Vector2(300, 0)], null, "c-1/taps", 4).Should().HaveCount(4).And.OnlyHaveUniqueItems();
+    }
+
+    [Test]
     public void PickPlace_IsSeededAndKeepsAwayFromThePlayersUnit()
     {
         Vector2[] places = [new(0, 0), new(500, 0), new(0, 600), new(-700, 0)];

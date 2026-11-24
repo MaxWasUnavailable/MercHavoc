@@ -14,8 +14,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     objective group from <see cref="MissionHandler._objGroupIndex" /> (the contract's own groups, which
 ///     <see cref="MissionOverride" /> wrote onto the mission), the extraction open while
 ///     <see cref="MissionHandler._exitObject" /> is active (also while a group's temporary extraction runs), the player's unit
-///     (<see cref="PlayerUnit" />) and its <see cref="HealthHandler" />, every living enemy unit (<see cref="EnemyUnits" />) and
-///     the deployed squadmates. Classes using it declare the members below too.
+///     (<see cref="PlayerUnit" />) and its <see cref="HealthHandler" />, every living enemy unit (<see cref="EnemyUnits" />), the
+///     deployed squadmates and the cargoes picked up (<see cref="RecoverTarget.Carried" />). Classes using it declare the members below too.
 /// </summary>
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._objGroupIndex))]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._active))]
@@ -59,8 +59,12 @@ internal static class MissionWatch
     // The contract's objectives found in the scene: failed if any of an id's objectives failed, completed once all are.
     private static List<ObjectiveStatus> Objectives(Contract contract)
     {
-        var scene = ContractRun.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.Select(o => o.State).ToList());
-        return contract.Objectives.Where(o => scene.ContainsKey(o.Id)).Select(o => new ObjectiveStatus(o.Id, o.Required, Progress(scene[o.Id]))).ToList();
+        var scene = ContractRun.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.ToList());
+        return contract.Objectives.Where(o => scene.ContainsKey(o.Id)).Select(o =>
+            new ObjectiveStatus(o.Id, o.Required, Progress(scene[o.Id].Select(s => s.State).ToList()))
+            {
+                PickedUp = o.Spec?.Kind == ObjectiveKind.Recover ? scene[o.Id].SelectMany(s => s.Targets ?? []).OfType<RecoverTarget>().Any(t => t.Carried) : null
+            }).ToList();
     }
 
     private static ObjectiveProgress Progress(IReadOnlyList<MissionObjective.ObjectiveState> states)

@@ -113,6 +113,7 @@ internal sealed class ContractRun : MonoBehaviour
         PlayerExitHandler.OnMissionFailed += () => Record(ContractEnding.ObjectiveFailed);
         PlayerHealthManager.OnPlayerDeath += OnPlayerDeath;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        DebugState.Register("contract-stage", () => _run is { } run ? run.Stages.Current.ToString() : "none");
         DebugState.Register("protect-sites", ProtectTarget.Status);
         DebugState.Register("protect-turrets", SiteTurretDrop.Status);
         DebugState.Register("protect-artillery", SiteArtilleryPieces.Status);
@@ -263,8 +264,9 @@ internal sealed class ContractRun : MonoBehaviour
     }
 
     /// <summary>
-    ///     Completes the targets of the running contract's objectives through the game's objective flow: the required
-    ///     ones, and with <paramref name="bonus" /> the bonus ones too. For testing; returns the number of objectives.
+    ///     Completes the targets of the running contract's objectives being played (of a staged contract, the stage's) through
+    ///     the game's objective flow: the required ones, and with <paramref name="bonus" /> the bonus ones too. For testing;
+    ///     returns the number of objectives.
     /// </summary>
     public static int CompleteObjectives(bool bonus)
     {
@@ -272,7 +274,8 @@ internal sealed class ContractRun : MonoBehaviour
             throw new InvalidOperationException("No contract mission is being played.");
 
         var ids = run.Contract.Objectives.Where(o => o.Required || bonus).Select(o => o.Id).ToHashSet();
-        var objectives = run.Objectives().Where(o => ids.Contains(o.MissionObjectiveData.name)).ToList();
+        var objectives = run.Objectives()
+            .Where(o => ids.Contains(o.MissionObjectiveData.name) && (!run.Contract.IsStaged || o.State == MissionObjective.ObjectiveState.active)).ToList();
         foreach (var target in objectives.SelectMany(o => o.Targets ?? []).Where(t => t != null && !t.TargetCompleted))
             target.OnTargetComplete();
         return objectives.Count;
@@ -373,9 +376,20 @@ internal sealed class ContractRun : MonoBehaviour
     // through the game's defeat flow before its handler starts; the ending is recorded once the run has started.
     private static void AddObjectives(Run run)
     {
-        if (run.Override.Added.Count == 0 || run.ObjectivesAdded)
+        if (run.ObjectivesAdded)
             return;
         run.ObjectivesAdded = true;
+        try
+        {
+            run.Stages.Stand(run.Objectives());
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Contract '{run.Contract.Name}': could not put the targets of its later objectives on the map; they appear with their stage", e);
+        }
+
+        if (run.Override.Added.Count == 0)
+            return;
         try
         {
             var handler = run.Handler();
@@ -428,6 +442,8 @@ internal sealed class ContractRun : MonoBehaviour
             return;
 
         run.CountBonusObjectives();
+        if (run.Handler() is { } handler && handler != null)
+            run.Stages.Update(handler, run.Objectives());
         if (run.Deadline is not { } deadline || run.Tracker.Ending != null || Time.time < deadline)
             return;
 
@@ -469,6 +485,7 @@ internal sealed class ContractRun : MonoBehaviour
         public string SceneName { get; } = mission.MapData == null ? "" : mission.MapData.MissionScene;
         public MissionOverride Override { get; } = applied;
         public MissionTracker Tracker { get; } = new();
+        public MissionStages Stages { get; } = new(contract, _logger);
         public bool Started { get; set; }
         public bool ObjectivesAdded { get; set; }
         public bool ObjectivesMissing { get; set; }

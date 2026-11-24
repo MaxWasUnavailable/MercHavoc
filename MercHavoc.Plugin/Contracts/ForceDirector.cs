@@ -643,7 +643,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private static Vector3? ObjectivePosition(string? id)
         {
             var objective = ContractRun.Objectives().FirstOrDefault(o => o.MissionObjectiveData.name == id);
-            if (objective == null)
+            if (objective == null || (objective.Targets ?? []).OfType<PlacedTarget>().Any(t => t != null && !t.IsPlaced))
                 return null;
             var target = (objective._objectiveObjects ?? []).FirstOrDefault(o => o != null);
             return target == null ? objective.transform.position : target.transform.position;

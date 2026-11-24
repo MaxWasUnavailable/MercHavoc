@@ -10,8 +10,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     Where the running contract's objectives are in the loaded scene, which the force's guards and patrols hold
 ///     (<see cref="GuardPosts" />), and how near the force's units are to them (<see cref="ObjectiveContest" />). An
 ///     objective's spots are its selected targets' (<see cref="MissionObjective._selectedObjectiveTargets" />):
-///     each one's <see cref="ObjectiveTarget.Target" />, else the target itself; a reach or recover objective's is its
-///     place once placed. Elimination, survive and destroy objectives have none (what they count moves or is everywhere),
+///     each one's <see cref="ObjectiveTarget.Target" />, else the target itself; a reach, recover or work objective's are its
+///     places once placed. Elimination, survive and destroy objectives have none (what they count moves or is everywhere),
 ///     nor do protect objectives, whose sites the force keeps clear of.
 /// </summary>
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
@@ -76,8 +76,8 @@ internal static class ObjectiveSpots
             switch (target)
             {
                 case PlacedTarget placed:
-                    if (placed.IsPlaced)
-                        yield return new ObjectiveSpot(id, objective.State, placed.Spot);
+                    foreach (var spot in placed.IsPlaced ? placed.Spots : [])
+                        yield return new ObjectiveSpot(id, objective.State, spot);
                     break;
                 case ContractTarget or EliminationTarget:
                     break;

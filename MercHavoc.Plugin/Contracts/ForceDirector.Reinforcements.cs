@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
+using AI.Units;
+using MercHavoc.Allies;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
@@ -20,7 +22,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     <para>
 ///         Once the start is fielded, a <see cref="ForceSchedule" /> is fed a <see cref="MissionSnapshot" /> four times a
 ///         second, while the mission is played (<see cref="MissionWatch" />), with the force's units (escaped convoy units
-///         not counted as destroyed). Triggers on
+///         not counted as destroyed) and whether one was in combat (<see cref="UnitBrain.CheckActiveCombat" />,
+///         <see cref="AiVehicle.IsEngaged" />). Triggers on
 ///         an objective group the contract doesn't have are dropped with a warning. Each reinforcement due fields its
 ///         copies like <see cref="Spawn" />, shows its notice (<see cref="HudNotices" />) and raises
 ///         <see cref="Reinforced" />.
@@ -38,6 +41,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
 [RequiresMember(typeof(Unit), nameof(Unit.SetTargetPosition))]
+[RequiresMember(typeof(UnitBrain), nameof(UnitBrain.CheckActiveCombat))]
 [RequiresMember(typeof(Unit), nameof(Unit._unitPosition))]
 [RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._marker))]
 [RequiresMember(typeof(WaveSpawnArea), nameof(WaveSpawnArea._radarMarker))]
@@ -62,6 +66,7 @@ internal sealed partial class ForceDirector
         private readonly Dictionary<WaveSpawnArea, float> _markers = new();
         private ForceSchedule? _schedule;
         private int _fieldedUnits;
+        private bool _contact;
         private float _nextTick;
         private float _nextHunt;
 
@@ -134,8 +139,16 @@ internal sealed partial class ForceDirector
         {
             ForceLiving = Living(),
             ForceFielded = _fieldedUnits,
-            ForceDestroyed = _fieldedUnits - Units().Count - _escaped
+            ForceDestroyed = _fieldedUnits - Units().Count - _escaped,
+            Contact = _contact = _contact || InCombat()
         };
+
+        private bool InCombat()
+        {
+            var groups = _groups.Values.SelectMany(g => g).Where(Alive).ToList();
+            return groups.SelectMany(g => g.GetComponentsInChildren<UnitBrain>()).Any(b => b.CheckActiveCombat()) ||
+                   groups.SelectMany(g => g.GetComponentsInChildren<AiVehicle>()).Any(v => v.IsEngaged);
+        }
 
         // Counts a spawned copy's units and switches the markers of the wave area it entered at, if any, on.
         private void CopySpawned(IReadOnlyList<GameObject> groups, WaveSpawnArea? area)
@@ -237,8 +250,8 @@ internal sealed partial class ForceDirector
         private static string Describe(ForceTrigger when) =>
             when.Kind switch
             {
-                ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost => when.Kind.ToString(),
-                ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed => $"{when.Kind} {when.Objective}",
+                ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost or ForceTriggerKind.Contact => when.Kind.ToString(),
+                ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp => $"{when.Kind} {when.Objective}",
                 _ => $"{when.Kind} {when.Value:0.#}"
             };
     }

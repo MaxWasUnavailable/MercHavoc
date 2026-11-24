@@ -7,7 +7,6 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.UI;
-using Pathfinding;
 using Units.ComponentSystem;
 using UnityEngine;
 using Numerics = System.Numerics;
@@ -209,25 +208,8 @@ internal sealed class ProtectTarget : ContractTarget
 
         var positions = ObjectivePlaces.Sites(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(),
             player is { } from ? ScenePlaces.ToVector(from) : null, Seed, _terms.Sites, TakenSites(), nearPlayer);
-        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", SiteSpot(p), (float)_terms.Health))
+        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", GroundSpots.OnGround(p), (float)_terms.Health))
             .ToList();
-    }
-
-    // Where a site stands: on walkable ground of the map near its place.
-    private static Vector2 SiteSpot(Numerics.Vector2 place)
-    {
-        if (MapBounds.Current is { } map)
-            place = map.Site(place, p => ScenePlaces.ToVector(Walkable(new Vector2(p.X, p.Y))));
-        return new Vector2(place.X, place.Y);
-    }
-
-    // The walkable point of the scene's A* graph nearest a place, so that no site stands inside the map's geometry.
-    private static Vector2 Walkable(Vector2 place)
-    {
-        if (AstarPath.active == null)
-            return place;
-        var nearest = AstarPath.active.GetNearest(place, NearestNodeConstraint.Walkable);
-        return nearest.node == null ? place : (Vector2)nearest.position;
     }
 
     // The positions of the sites the contract's other protect objectives hold.

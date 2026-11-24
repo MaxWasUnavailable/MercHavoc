@@ -14,7 +14,14 @@ public sealed record IntRange(int Min, int Max);
 /// <param name="Label">Objective type for the player, with placeholders (<see cref="BriefingText" />).</param>
 /// <param name="Required">True for a main objective the contract must complete; false for a bonus objective.</param>
 /// <param name="Spec">What an objective the game mode adds asks; null for one of the mission's own objectives.</param>
-public sealed record ObjectiveOption(string Id, string Label, bool Required, ObjectiveSpec? Spec = null);
+public sealed record ObjectiveOption(string Id, string Label, bool Required, ObjectiveSpec? Spec = null)
+{
+    /// <summary>The stage it is played in, from 1 (<see cref="ContractTemplate.IsStaged" />).</summary>
+    public int Stage { get; init; } = 1;
+
+    /// <summary>The notice shown when its stage starts, with placeholders as the label, or null.</summary>
+    public string? Notice { get; init; }
+}
 
 /// <summary>A kind of contract on one of the game's missions.</summary>
 /// <param name="Id">Content id.</param>
@@ -26,7 +33,8 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required, Obj
 /// <param name="Employers">Ids of the employer factions that post it.</param>
 /// <param name="Targets">Ids of the factions it can be fought against.</param>
 /// <param name="Objectives">
-///     The objectives a contract picks from, in the mission's order; every contract includes those the game mode adds.
+///     The objectives a contract picks from, in the mission's order; every contract includes those the game mode adds, and
+///     all of them when the template is staged.
 /// </param>
 /// <param name="Difficulty">The range of contract difficulty, 1 to 10.</param>
 /// <param name="Days">Days the contract takes on the outfit's calendar.</param>
@@ -89,6 +97,15 @@ public sealed record ContractTemplate(
 
     /// <summary>The lines that give its contracts' briefings their task; empty for the general ones (<see cref="BriefingContent" />).</summary>
     public IReadOnlyList<BriefingLine> Briefing { get; init; } = [];
+
+    /// <summary>The most stages a template has.</summary>
+    public const int MaxStages = 4;
+
+    /// <summary>
+    ///     True when its objectives are in more than one stage: a stage starts once the required objectives of the one before
+    ///     are done.
+    /// </summary>
+    public bool IsStaged => Objectives.Any(o => o.Stage > 1);
 
     /// <summary>
     ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,

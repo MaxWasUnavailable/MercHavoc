@@ -30,7 +30,8 @@ public sealed record ScheduleTick(
 ///     </para>
 ///     <para>
 ///         Events fire once per occurrence: an objective completing or failing (by id once; <see cref="ForceTrigger.Required" />
-///         and <see cref="ForceTrigger.Any" /> for each matching objective, several in one tick included), a squadmate lost,
+///         and <see cref="ForceTrigger.Any" /> for each matching objective, several in one tick included), a cargo picked up
+///         (likewise), a squadmate lost, the first contact,
 ///         an interval of <see cref="ForceTriggerKind.EverySeconds" /> (counted from the first tick), and the one-off moments (a time reached, an objective
 ///         group started, the extraction opened). Conditions (<see cref="ForceTriggerKind.NearExtraction" />,
 ///         <see cref="ForceTriggerKind.EnemiesAtMost" />, <see cref="ForceTriggerKind.ForceDestroyedPercent" />,
@@ -82,7 +83,9 @@ public sealed class ForceSchedule
 
     /// <summary>
     ///     The reinforcements that can still fire as of the last tick: not fired their <see cref="ForceReinforcement.Times" />,
-    ///     and with a trigger that can still happen. An objective trigger waits while a matching objective is unresolved.
+    ///     and with a trigger that can still happen. An objective trigger waits while a matching objective is unresolved,
+    ///     <see cref="ForceTriggerKind.PickedUp" /> also only while its cargo isn't picked up, and
+    ///     <see cref="ForceTriggerKind.Contact" /> while a unit of the force is alive.
     ///     <see cref="ForceTriggerKind.SquadmateLost" /> and <see cref="ForceTriggerKind.UnitHealthBelowPercent" /> wait only while
     ///     enemies are left to cause them, the first also only while a squadmate is left. <see cref="ForceTriggerKind.EnemiesAtMost" />
     ///     and <see cref="ForceTriggerKind.ForceDestroyedPercent" /> that fired and are still true wait for other enemies to come
@@ -185,9 +188,13 @@ public sealed class ForceSchedule
                         intervals++;
                     return intervals;
                 case ForceTriggerKind.ObjectiveCompleted:
-                    return Reached(last, now, ObjectiveProgress.Completed);
+                    return Reached(last, now, o => o.Progress == ObjectiveProgress.Completed);
                 case ForceTriggerKind.ObjectiveFailed:
-                    return Reached(last, now, ObjectiveProgress.Failed);
+                    return Reached(last, now, o => o.Progress == ObjectiveProgress.Failed);
+                case ForceTriggerKind.PickedUp:
+                    return Reached(last, now, o => o.PickedUp == true);
+                case ForceTriggerKind.Contact:
+                    return now.Contact || now.ForceDestroyed > 0 ? 1 : 0;
                 case ForceTriggerKind.ObjectiveGroup:
                     return now.Group >= When.Value ? 1 : 0;
                 case ForceTriggerKind.ExtractionAvailable:
@@ -211,6 +218,8 @@ public sealed class ForceSchedule
             return When.Kind switch
             {
                 ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed => last.Objectives.Any(o => Matches(o) && !o.Resolved),
+                ForceTriggerKind.PickedUp => last.Objectives.Any(o => Matches(o) && o.PickedUp == false && !o.Resolved),
+                ForceTriggerKind.Contact => last.ForceLiving > 0,
                 ForceTriggerKind.SquadmateLost => last.SquadmatesAlive > 0 && last.Enemies > 0,
                 ForceTriggerKind.UnitHealthBelowPercent => last.Enemies > 0,
                 ForceTriggerKind.EnemiesAtMost or ForceTriggerKind.ForceDestroyedPercent => !_wasTrue,
@@ -227,11 +236,11 @@ public sealed class ForceSchedule
             _ => false
         };
 
-        // The matching objectives that reached the state since the last tick.
-        private int Reached(MissionSnapshot? last, MissionSnapshot now, ObjectiveProgress progress)
+        // The matching objectives for which reached became true since the last tick.
+        private int Reached(MissionSnapshot? last, MissionSnapshot now, Func<ObjectiveStatus, bool> reached)
         {
-            var before = last?.Objectives.ToDictionary(o => o.Id, o => o.Progress) ?? new Dictionary<string, ObjectiveProgress>();
-            return now.Objectives.Count(o => Matches(o) && o.Progress == progress && (!before.TryGetValue(o.Id, out var was) || was != progress));
+            var before = new HashSet<string>(last?.Objectives.Where(reached).Select(o => o.Id) ?? []);
+            return now.Objectives.Count(o => Matches(o) && reached(o) && !before.Contains(o.Id));
         }
 
         private bool Matches(ObjectiveStatus objective) => When.Objective switch

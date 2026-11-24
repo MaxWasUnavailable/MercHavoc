@@ -11,11 +11,11 @@ Briefing lines, objective labels and notices are written alike. Braces only encl
 | Text | Placeholders |
 |---|---|
 | `briefing` lines, `../briefings.json` | all below; a template's lines also its `vars` |
-| objective `label` and `deliverLabel` | all but `{objective}` `{timeLimit}` `{bonus}`, and the `vars` |
+| objective `label`, `deliverLabel`, `prompt` and `notice` | all but `{objective}` `{timeLimit}` `{bonus}`, and the `vars` |
 | `notice` (`../forces.json`, `../force-recipes.json`) | all but `{objective}` `{timeLimit}` `{bonus}`, no `vars` |
 | `name` | none |
 
-- **Placeholders:** `{contract}` `{employer}` `{target}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the game's objective labels ("Destroy Radar, Destroy SAM"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
+- **Placeholders:** `{contract}` `{employer}` `{target}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the required objectives' labels ("Destroy Radar, Destroy SAM"; with stages "Destroy Radar, then Get out"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
 - **Forms:** faction names can be plural ("Dune raiders", `plural` in the faction file). A verb or pronoun agreeing with one is `{target:has|have}` or `{employer:its|their}`, singular before the bar and plural after it.
 - **Map names** read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
 
@@ -46,19 +46,36 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 
 ## Mission and objectives
 
-- `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required.
-- An objective with a `kind` is one the game mode adds to the mission, with an id of its own and a `label` for the HUD. Every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the mission when none of them is required, can't be more than 3.
+- `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required; with stages, all of them.
+- An objective with a `kind` is one the game mode adds to the mission, with an id of its own and a `label` for the HUD. Every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the mission when none of them is required, can't be more than 3 (6 objectives in all with stages).
 
 | Kind | Fields |
 |---|---|
 | `survive` | `seconds` to hold out once it is active |
-| `reach` | `place` and `radius` (default 30) |
+| `reach` | `place` and `radius` (default 30); optional `seconds` to stay inside in all, and `clear` (true: they stand still while an enemy is inside) |
 | `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). The template needs `forces`, one for each target faction, that field such units |
 | `recover` | the cargo's `place` (`label` is also the pick-up prompt), a `deliverTo` place (default `nearExtraction`), a `radius` around it (default 30) and a `deliverLabel`, the HUD name once the cargo is picked up |
 | `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each) or `structures` (a mission objective id), `lose` (`any`, `all` or a number), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets` and `artillery` |
+| `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over) and `prompt` (default the `label`) |
 
+- `within` (reach, destroy, recover and work): seconds after the objective activates until it fails, counted down on the HUD. A required one that fails fails the mission, a bonus one only itself.
 - Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`.
 - `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
+
+### Stages
+
+```jsonc
+"objectives": [
+  { "id": "Obj_DuneDepot_Ordnance", "label": "Burn the {goods}", "required": true },
+  { "id": "out", "kind": "reach", "label": "Get out", "place": "nearExtraction", "within": 120, "required": true, "stage": 2, "notice": "That woke them up." }
+]
+```
+
+- `stage` (1 to 4, default 1), on any objective: a stage starts once the required objectives of the one before are done, so every stage before the last needs one. A last stage of bonus objectives only is an offer: the extraction is open meanwhile.
+- Every contract takes all of a staged template's objectives, at most 6.
+- `notice`: a line shown as the objective's stage starts (stage 2 and later). Without any in a stage, its objectives are named.
+- What a later stage's mission objectives target stands from the start, and counts when destroyed early. Escorts belong in stage 1; a protect objective with `structures` can only be in it.
+- Forces and recipes wait for a stage with `"objectiveGroup": n`.
 
 ## Type, factions and force
 

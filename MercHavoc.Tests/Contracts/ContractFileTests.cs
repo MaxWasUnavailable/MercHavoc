@@ -173,9 +173,10 @@ public class ContractFileTests
 
         var file = ContractFixtures.Parse(json);
 
-        file.Errors.Should().HaveCount(10)
+        file.Errors.Should().HaveCount(11)
             .And.Contain(e => e.Contains("'own'") && e.Contains("artillery must be"))
             .And.Contain(e => e.Contains("'hold'") && e.Contains("sites"))
+            .And.Contain(e => e.Contains("'hold'") && e.Contains("turrets"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("either sites or structures"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("lose 3"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("turrets"))

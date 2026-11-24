@@ -134,7 +134,8 @@ internal static class ContractDetails
 
         Header(list, "Objectives", list._missionObjectivesHeaderType);
         foreach (var objective in MissionTemplates.ObjectiveLines(contract))
-            Row(list, objective.Required ? "Objective" : "Bonus", objective.Text);
+            Row(list, !contract.IsStaged ? objective.Required ? "Objective" : "Bonus" : objective.Required ? $"Stage {objective.Stage}" : $"Stage {objective.Stage} Bonus",
+                objective.Text);
         Row(list, "Time Limit", contract.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "None");
         Row(list, "Fails On", string.Join(", ", contract.FailureConditions().Select(MercText.Ending)));
         Spacer(list);

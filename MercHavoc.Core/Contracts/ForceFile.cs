@@ -277,6 +277,10 @@ public sealed class ForceFile
                 triggers.Add((new ForceTrigger(ForceTriggerKind.UnitHealthBelowPercent, health), health is >= 1 and <= 100));
             if (when.SquadmateLost is { } lost)
                 triggers.Add((new ForceTrigger(ForceTriggerKind.SquadmateLost), lost));
+            if (when.Contact is { } contact)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.Contact), contact));
+            if (when.PickedUp is { } pickedUp)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.PickedUp, Objective: pickedUp), pickedUp != ""));
         }
 
         if (triggers.Count != 1)
@@ -305,6 +309,9 @@ public sealed class ForceFile
                 yield return $"force '{id}' fields faction '{force.Faction}', which isn't one of its targets";
             foreach (var objective in force.ObjectiveIds().Where(o => template.Objectives.All(t => t.Id != o)))
                 yield return $"force '{id}' names objective '{objective}', which it doesn't have";
+            foreach (var objective in force.Reinforcements.Where(r => r.When is { Kind: ForceTriggerKind.PickedUp }).Select(r => r.When.ObjectiveId)
+                         .Where(o => template.Objectives.Any(t => t.Id == o && t.Spec is not { Kind: ObjectiveKind.Recover })).Distinct())
+                yield return $"force '{id}' waits for the cargo of objective '{objective}', which isn't a recover objective";
             var placements = force.Start.Select(s => s.At).Concat(force.Reinforcements.Select(r => r.Spawn.At));
             foreach (var objective in placements.Select(ForceDefinition.ObjectiveOf).Where(o => o != null && template.HasNoPlace(o)).Distinct())
                 yield return $"force '{id}' spawns near objective '{objective}', a {template.KindName(objective!)} objective, which has no place";
@@ -330,11 +337,11 @@ public sealed class ForceFile
 
     // A protect objective until cleared completes once the force has fielded its units, nothing more can arrive and none
     // is left, so every contract of the template fields a finite force. A required one also holds up what comes after it,
-    // so a reinforcement waiting on that (its own outcome, any or required outcomes, the extraction, later objective
-    // groups) would stay armed until it resolves and keep the area from ever being safe. A bonus one completes with the
-    // mission at the latest, so nothing waits on it for good. An objective id of the mission in a later group than the
-    // objectives the game mode adds would hold it up too, but the content doesn't say which group a mission objective is
-    // in, so that isn't checked.
+    // so a reinforcement waiting on that (its own outcome, any or required outcomes, the extraction, later stages and
+    // their objectives) would stay armed until it resolves and keep the area from ever being safe. A bonus one completes
+    // with the mission at the latest, so nothing waits on it for good. In a template without stages, an objective id of
+    // the mission in a later group than the objectives the game mode adds would hold it up too, but the content doesn't
+    // say which group a mission objective is in, so that isn't checked.
     private static IEnumerable<string> CheckCleared(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
     {
         var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
@@ -346,21 +353,26 @@ public sealed class ForceFile
                 yield return $"protect objective '{objective.Id}': force '{force.Id}' isn't finite, so the area is never cleared";
             foreach (var (force, reinforcement) in listed.SelectMany(f => f.Reinforcements.Select(r => (f, r))))
             {
-                if (WaitsOn(reinforcement.When, objective))
+                if (WaitsOn(reinforcement.When, objective, template))
                     yield return $"protect objective '{objective.Id}': force '{force.Id}' reinforcement '{reinforcement.Spawn.Squad}' " +
                                  $"waits for {Key(reinforcement.When.Kind)}, which comes only after the objective, so the area is never cleared";
             }
         }
     }
 
-    private static bool WaitsOn(ForceTrigger when, ObjectiveOption objective) => objective.Required && when.Kind switch
+    private static bool WaitsOn(ForceTrigger when, ObjectiveOption objective, ContractTemplate template)
     {
-        ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed =>
-            when.Objective is ForceTrigger.Any or ForceTrigger.Required || when.Objective == objective.Id,
-        ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.NearExtraction => true,
-        ForceTriggerKind.ObjectiveGroup => when.Value >= 2,
-        _ => false
-    };
+        var later = template.Objectives.Where(o => o.Stage > objective.Stage).ToList();
+        return objective.Required && when.Kind switch
+        {
+            ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed =>
+                when.ObjectiveId == null || when.ObjectiveId == objective.Id || later.Any(o => o.Id == when.ObjectiveId),
+            ForceTriggerKind.PickedUp => later.Any(o => o.Spec?.Kind == ObjectiveKind.Recover && (when.ObjectiveId == null || o.Id == when.ObjectiveId)),
+            ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.NearExtraction => true,
+            ForceTriggerKind.ObjectiveGroup => when.Value > objective.Stage,
+            _ => false
+        };
+    }
 
     private static T? ToObject<T>(JToken token, string entry, List<string> problems) where T : class
     {
@@ -462,5 +474,7 @@ public sealed class ForceFile
         public int? ForceDestroyedPercent { get; set; }
         public int? UnitHealthBelowPercent { get; set; }
         public bool? SquadmateLost { get; set; }
+        public bool? Contact { get; set; }
+        public string? PickedUp { get; set; }
     }
 }

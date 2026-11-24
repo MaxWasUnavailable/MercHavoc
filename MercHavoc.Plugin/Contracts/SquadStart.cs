@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     Brings the squad down beside the sites it defends. In a contract with a required protect objective, the mission's
+///     Brings the squad down beside the sites it defends. In a contract with a required protect objective from the start, the mission's
 ///     spawns (<see cref="MissionPlayerSpawner.SetSpawns" />, run as the mission activates) are set in another order: the
 ///     extraction is placed first, then the protect objectives' sites are set up ahead of the player's unit
 ///     (<see cref="ProtectTarget.PlaceAhead" />, as if it stood at the spawn point the game picks), and the player's unit,
@@ -29,10 +29,10 @@ internal static class SquadStart
     // How far a spot must have clear of the map's and the units' colliders.
     private const float SpotClearance = 6f;
 
-    /// <summary>True when the running contract defends sites: it has a required protect objective.</summary>
+    /// <summary>True when the running contract defends sites from the start: it has a required protect objective in its first stage.</summary>
     public static bool Applies =>
         ContractRun.Contract is { } contract && Features.IsEnabled(typeof(ProtectTarget)) &&
-        contract.Objectives.Any(o => o.Required && o.Spec?.Protect != null);
+        contract.Objectives.Any(o => o.Required && o.Stage == 1 && o.Spec?.Protect != null);
 
     /// <summary>
     ///     Sets the mission's spawns for a contract that defends sites; false, with nothing done, when the spawner has

@@ -60,7 +60,8 @@ public static class BriefingText
         ["target"] = contract.TargetName,
         ["map"] = contract.Map,
         ["region"] = contract.Region,
-        ["objective"] = string.Join(", ", contract.Objectives.Where(o => o.Required).Select(o => o.Label).Distinct()),
+        ["objective"] = string.Join(", then ", contract.Objectives.Where(o => o.Required).GroupBy(o => o.Stage).OrderBy(g => g.Key)
+            .Select(g => string.Join(", ", g.Select(o => o.Label).Distinct()))),
         ["difficulty"] = contract.Difficulty.ToString(CultureInfo.InvariantCulture),
         ["days"] = contract.Days.ToString(CultureInfo.InvariantCulture),
         ["pay"] = Formats.Scrip(contract.Pay),
@@ -78,7 +79,8 @@ public static class BriefingText
         {
             Objectives = contract.Objectives.Select(o => o with
             {
-                Label = Text(o.Label)!, Spec = o.Spec == null ? null : o.Spec with { DeliverLabel = Text(o.Spec.DeliverLabel) }
+                Label = Text(o.Label)!, Notice = Text(o.Notice),
+                Spec = o.Spec == null ? null : o.Spec with { DeliverLabel = Text(o.Spec.DeliverLabel), Prompt = Text(o.Spec.Prompt) }
             }).ToList(),
             Force = contract.Force == null
                 ? null

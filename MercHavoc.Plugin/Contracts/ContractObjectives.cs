@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     game's own objective flow, so the HUD, tac map, objective groups, extraction, mission completion and failure treat
 ///     them as the mission's own. Each is a runtime <c>MissionObjectiveData</c> named by the objective's id, with a copy of
 ///     one of the mission's <c>ObjectiveTypeData</c> named by the objective's HUD label (<see cref="Create" />), which
-///     <see cref="MissionOverride" /> puts in the contract's first objective group. Once the mission scene is loaded, before
+///     <see cref="MissionOverride" /> puts in the objective group of its stage. Once the mission scene is loaded, before
 ///     its <c>MissionHandler</c> starts, <see cref="Inject" /> adds a <c>MissionObjective</c> under the handler for each,
 ///     with a <see cref="ContractTarget" />, an object shown while the objective is active (a reach objective's place) and
 ///     a tac map marker. A required objective's <c>OnFailed</c> fails the mission (<c>PlayerExitHandler.FailMission</c>), as
@@ -63,7 +63,7 @@ internal static class ContractObjectives
 
     /// <summary>
     ///     Adds the scene objectives of <paramref name="contract" />'s objectives the game mode adds, one per item of
-    ///     <paramref name="data" />, to <paramref name="handler" />, which activates them with the first objective group.
+    ///     <paramref name="data" />, to <paramref name="handler" />, which activates them with their objective group.
     /// </summary>
     /// <exception cref="InvalidOperationException">The handler has already started, so it wouldn't activate them.</exception>
     public static void Inject(MissionHandler handler, Contract contract, IReadOnlyList<MissionObjectiveData> data, ILogger logger)
@@ -108,6 +108,8 @@ internal static class ContractObjectives
         var marker = root.AddComponent<ObjectiveTacMapMarker>();
         marker._HudIndicatorPrefab = indicator;
         root.SetActive(true);
+        // After the objective's Awake, which selects the targets it counts.
+        missionObjective.Targets = [target, .. target.Markers];
         return missionObjective;
     }
 }

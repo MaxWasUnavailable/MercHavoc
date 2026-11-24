@@ -14,6 +14,15 @@ namespace MercHavoc.Core.Contracts;
 /// </param>
 public readonly record struct ObjectiveInput(double DeltaSeconds, double? PlayerDistance)
 {
+    /// <summary>Reach: true while an enemy unit is within the radius; only read by objectives that ask for a clear place.</summary>
+    public bool Contested { get; init; }
+
+    /// <summary>Work: the distance from the player's unit to each spot; null when it is unknown.</summary>
+    public IReadOnlyList<double?> SpotDistances { get; init; } = [];
+
+    /// <summary>Work: the spot the player's unit interacted with since the last update, or null.</summary>
+    public int? WorkStarted { get; init; }
+
     /// <summary>Destroy: the units of the contract's force the objective counts; null while they can't be counted yet.</summary>
     public TargetTally? Targets { get; init; }
 
@@ -65,17 +74,20 @@ public enum ObjectiveCheckState
 /// <summary>
 ///     The rules of an objective the game mode adds to a contract's mission (<see cref="ObjectiveSpec" />), fed with
 ///     <see cref="ObjectiveInput" /> while the objective is active: its state, the name the mission HUD shows and the HUD
-///     counter (<see cref="Progress" /> of <see cref="Quota" />).
+///     counter (<see cref="Progress" /> of <see cref="Quota" />). One with a limit of its own (<see cref="ObjectiveSpec.Within" />)
+///     fails once the limit has run out.
 /// </summary>
 public abstract class ObjectiveCheck
 {
+    private double _elapsed;
+
     private protected ObjectiveCheck(string label) => BaseLabel = label;
 
     /// <summary>Where it stands.</summary>
     public ObjectiveCheckState State { get; private set; }
 
-    /// <summary>The objective's name on the mission HUD.</summary>
-    public abstract string Label { get; }
+    /// <summary>The objective's name on the mission HUD, with the time left of its limit, else of what it runs on.</summary>
+    public string Label => Name + (Within is { } within ? Clock(within - _elapsed) : SecondsLeft is { } left ? Clock(left) : "") + Note;
 
     /// <summary>The counter's progress.</summary>
     public int Progress { get; private protected set; }
@@ -85,23 +97,46 @@ public abstract class ObjectiveCheck
 
     private protected string BaseLabel { get; }
 
+    /// <summary>The name without a time.</summary>
+    private protected virtual string Name => BaseLabel;
+
+    /// <summary>The time left of what it runs on, or null when it runs on none.</summary>
+    private protected virtual double? SecondsLeft => null;
+
+    /// <summary>What follows the name and time.</summary>
+    private protected virtual string Note => "";
+
+    private int? Within { get; set; }
+
     /// <summary>The check for <paramref name="objective" />, which has a <see cref="ContractObjective.Spec" />.</summary>
-    public static ObjectiveCheck For(ContractObjective objective) => objective.Spec switch
+    public static ObjectiveCheck For(ContractObjective objective)
     {
-        { Kind: ObjectiveKind.Survive } spec => new SurviveCheck(objective.Label, spec.Seconds),
-        { Kind: ObjectiveKind.Reach } spec => new ReachCheck(objective.Label, spec.Radius),
-        { Kind: ObjectiveKind.Destroy } => new DestroyCheck(objective.Label),
-        { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
-        { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
-        _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
-    };
+        ObjectiveCheck check = objective.Spec switch
+        {
+            { Kind: ObjectiveKind.Survive } spec => new SurviveCheck(objective.Label, spec.Seconds),
+            { Kind: ObjectiveKind.Reach } spec => new ReachCheck(objective.Label, spec),
+            { Kind: ObjectiveKind.Destroy } => new DestroyCheck(objective.Label),
+            { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
+            { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
+            { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds),
+            _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
+        };
+        check.Within = objective.Spec.Within;
+        return check;
+    }
 
     /// <summary>Advances the check with what the mission shows now; nothing changes once it is decided.</summary>
     public void Update(ObjectiveInput input)
     {
-        if (State == ObjectiveCheckState.Active)
-            State = Advance(input);
+        if (State != ObjectiveCheckState.Active)
+            return;
+        _elapsed += input.DeltaSeconds;
+        State = Advance(input);
+        if (State == ObjectiveCheckState.Active && _elapsed >= Within)
+            State = ObjectiveCheckState.Failed;
     }
+
+    private static string Clock(double seconds) => $" {Formats.Clock((int)Math.Ceiling(Math.Max(0, seconds)))}";
 
     /// <summary>Advances the check; returns where it stands after <paramref name="input" />.</summary>
     private protected abstract ObjectiveCheckState Advance(ObjectiveInput input);
@@ -113,7 +148,7 @@ public abstract class ObjectiveCheck
 
         public SurviveCheck(string label, int seconds) : base(label) => Quota = seconds;
 
-        public override string Label => $"{BaseLabel} {Formats.Clock((int)Math.Ceiling(Math.Max(0, Quota - _held)))}";
+        private protected override double? SecondsLeft => Quota - _held;
 
         private protected override ObjectiveCheckState Advance(ObjectiveInput input)
         {
@@ -123,25 +158,34 @@ public abstract class ObjectiveCheck
         }
     }
 
-    // Completes once the player's unit is within the radius of the place.
+    // Completes once the player's unit is within the radius of the place, or with seconds, once it was there for as long in
+    // all. The time stands still while the unit is elsewhere and, when the place has to be clear, while enemies are there;
+    // the HUD shows the time left and the seconds stayed.
     private sealed class ReachCheck : ObjectiveCheck
     {
-        private readonly double _radius;
+        private readonly ObjectiveSpec _spec;
+        private double _stayed;
+        private bool _contested;
 
-        public ReachCheck(string label, double radius) : base(label)
+        public ReachCheck(string label, ObjectiveSpec spec) : base(label)
         {
-            _radius = radius;
-            Quota = 1;
+            _spec = spec;
+            Quota = Math.Max(1, spec.Seconds);
         }
 
-        public override string Label => BaseLabel;
+        private protected override double? SecondsLeft => _spec.Seconds > 0 ? Quota - _stayed : null;
+
+        private protected override string Note => _contested ? ", contested" : "";
 
         private protected override ObjectiveCheckState Advance(ObjectiveInput input)
         {
-            if (input.PlayerDistance is not { } distance || distance > _radius)
+            var there = input.PlayerDistance <= _spec.Radius;
+            _contested = there && _spec is { Seconds: > 0, Clear: true } && input.Contested;
+            if (!there || _contested)
                 return ObjectiveCheckState.Active;
-            Progress = 1;
-            return ObjectiveCheckState.Completed;
+            _stayed = _spec.Seconds > 0 ? Math.Min(Quota, _stayed + input.DeltaSeconds) : Quota;
+            Progress = (int)_stayed;
+            return _stayed >= Quota ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
         }
     }
 
@@ -149,8 +193,6 @@ public abstract class ObjectiveCheck
     // escapes or once they can't be fielded any more, keeping the count it had.
     private sealed class DestroyCheck(string label) : ObjectiveCheck(label)
     {
-        public override string Label => BaseLabel;
-
         private protected override ObjectiveCheckState Advance(ObjectiveInput input)
         {
             if (input.Targets is not { } targets)
@@ -180,7 +222,7 @@ public abstract class ObjectiveCheck
             Quota = 1;
         }
 
-        public override string Label => _carried ? _deliverLabel : BaseLabel;
+        private protected override string Name => _carried ? _deliverLabel : BaseLabel;
 
         private protected override ObjectiveCheckState Advance(ObjectiveInput input)
         {
@@ -208,9 +250,7 @@ public abstract class ObjectiveCheck
             Progress = terms.Sites;
         }
 
-        public override string Label => _terms.Seconds is { } seconds
-            ? $"{BaseLabel} {Formats.Clock((int)Math.Ceiling(Math.Max(0, seconds - _held)))}"
-            : BaseLabel;
+        private protected override double? SecondsLeft => _terms.Seconds - _held;
 
         private protected override ObjectiveCheckState Advance(ObjectiveInput input)
         {
@@ -228,7 +268,66 @@ public abstract class ObjectiveCheck
     }
 }
 
-/// <summary>Picking the place of a reach or recover objective among the candidates its placement gives on the map.</summary>
+/// <summary>
+///     The rules of a work objective: interacting with a spot that isn't done starts its work, which takes the objective's
+///     seconds, runs while the player's unit stays within <see cref="Radius" /> of the spot and is dropped when it leaves or
+///     starts on another spot. It completes once every spot is done. The HUD shows the spots done, and while a spot is worked
+///     the time left at it.
+/// </summary>
+public sealed class WorkCheck : ObjectiveCheck
+{
+    /// <summary>How far from a spot the player's unit works it.</summary>
+    public const double Radius = 12;
+
+    private readonly bool[] _done;
+    private readonly int _seconds;
+    private double _worked;
+
+    internal WorkCheck(string label, int sites, int seconds) : base(label)
+    {
+        _done = new bool[sites];
+        _seconds = seconds;
+        Quota = sites;
+    }
+
+    /// <summary>The spot the player's unit works, or null.</summary>
+    public int? Working { get; private set; }
+
+    /// <summary>The time left at the spot the player's unit works, or null.</summary>
+    public double? WorkLeft => Working == null ? null : Math.Max(0, _seconds - _worked);
+
+    private protected override double? SecondsLeft => WorkLeft;
+
+    /// <summary>True once <paramref name="spot" /> is done.</summary>
+    public bool IsDone(int spot) => _done[spot];
+
+    private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+    {
+        if (input.WorkStarted is { } started && started != Working && !_done[started])
+        {
+            Working = started;
+            _worked = 0;
+        }
+
+        if (Working is not { } spot)
+            return ObjectiveCheckState.Active;
+        if (!(input.SpotDistances[spot] <= Radius))
+        {
+            Working = null;
+            return ObjectiveCheckState.Active;
+        }
+
+        _worked += input.DeltaSeconds;
+        if (_worked < _seconds)
+            return ObjectiveCheckState.Active;
+        _done[spot] = true;
+        Working = null;
+        Progress = _done.Count(d => d);
+        return Progress == Quota ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
+    }
+}
+
+/// <summary>Picking the place of an objective among the candidates its placement gives on the map.</summary>
 public static class ObjectivePlaces
 {
     /// <summary>
@@ -258,8 +357,35 @@ public static class ObjectivePlaces
         return deliverable[Pick(deliverable.Select(i => places[i]).ToList(), cargo, seed)];
     }
 
-    /// <summary>How far apart sites are put around a place when the placement gives too few places.</summary>
+    /// <summary>How far apart sites and spots are put around a place when the placement gives too few places.</summary>
     public const float SiteSpacing = 20f;
+
+    /// <summary>
+    ///     The positions of <paramref name="count" /> spots of a work objective, clear of the spots other objectives already
+    ///     hold (<paramref name="taken" />): the first as <see cref="Pick" /> picks it among the free places, the others any
+    ///     free places from a sequence seeded by <paramref name="seed" />. When there are too few, the rest go on rings
+    ///     <see cref="SiteSpacing" /> apart around the first (around the picked place when none is free).
+    /// </summary>
+    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> places, Vector2? player, string seed, int count,
+        IReadOnlyCollection<Vector2>? taken = null)
+    {
+        var occupied = (taken ?? []).ToList();
+        var free = places.Where(p => IsFree(p, occupied)).ToList();
+        var pool = free.Count > 0 ? free : places;
+        var anchor = pool[Pick(pool, player, seed)];
+        var random = SeededRandom.From($"{seed}/spots");
+        var spots = new List<Vector2>();
+        for (Vector2? next = free.Count > 0 ? anchor : null; next is { } spot && spots.Count < count;)
+        {
+            spots.Add(spot);
+            occupied.Add(spot);
+            free.RemoveAll(p => !IsFree(p, occupied));
+            next = free.Count > 0 ? random.Pick(free) : null;
+        }
+
+        FillRings(spots, occupied, anchor, count);
+        return spots;
+    }
 
     /// <summary>
     ///     The positions of <paramref name="count" /> sites of a protect objective, clear of the sites other objectives
@@ -272,24 +398,29 @@ public static class ObjectivePlaces
         IReadOnlyCollection<Vector2>? taken = null, bool nearPlayer = false)
     {
         var occupied = (taken ?? []).ToList();
-        bool Free(Vector2 p) => occupied.All(o => Vector2.Distance(p, o) >= SiteSpacing / 2);
-
-        var free = places.Where(Free).Distinct().ToList();
+        var free = places.Where(p => IsFree(p, occupied)).Distinct().ToList();
         var pool = free.Count > 0 ? free : places;
         var anchor = nearPlayer && player is { } unit ? pool.OrderBy(p => Vector2.Distance(p, unit)).First() : pool[Pick(pool, player, seed)];
         var sites = free.OrderBy(p => Vector2.Distance(p, anchor)).Take(count).ToList();
         occupied.AddRange(sites);
-        for (var ring = 1; sites.Count < count; ring++)
-        for (var step = 0; step < 6 * ring && sites.Count < count; step++)
+        FillRings(sites, occupied, anchor, count);
+        return sites;
+    }
+
+    private static bool IsFree(Vector2 place, IEnumerable<Vector2> occupied) => occupied.All(o => Vector2.Distance(place, o) >= SiteSpacing / 2);
+
+    // Adds free places on rings around the anchor until there are count.
+    private static void FillRings(List<Vector2> places, List<Vector2> occupied, Vector2 anchor, int count)
+    {
+        for (var ring = 1; places.Count < count; ring++)
+        for (var step = 0; step < 6 * ring && places.Count < count; step++)
         {
             var angle = 2 * Math.PI * step / (6 * ring);
-            var site = anchor + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * SiteSpacing * ring;
-            if (!Free(site))
+            var place = anchor + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * SiteSpacing * ring;
+            if (!IsFree(place, occupied))
                 continue;
-            sites.Add(site);
-            occupied.Add(site);
+            places.Add(place);
+            occupied.Add(place);
         }
-
-        return sites;
     }
 }

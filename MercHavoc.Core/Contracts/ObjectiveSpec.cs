@@ -26,14 +26,20 @@ public enum ObjectiveKind
     Recover,
 
     /// <summary>Keep sites from being destroyed (<see cref="ObjectiveSpec.Protect" />).</summary>
-    Protect
+    Protect,
+
+    /// <summary>
+    ///     Interact with each of <see cref="ObjectiveSpec.Sites" /> spots at <see cref="ObjectiveSpec.Place" /> with the player's
+    ///     unit and stay at it for <see cref="ObjectiveSpec.Seconds" />.
+    /// </summary>
+    Work
 }
 
 /// <summary>An objective the game mode adds to a contract's mission, with its parameters (<see cref="ObjectiveCheck" />).</summary>
 /// <param name="Kind">What it asks.</param>
-/// <param name="Seconds">Survive: how long to hold out.</param>
+/// <param name="Seconds">Survive: how long to hold out. Reach: how long to stay, 0 for not at all. Work: how long each spot takes.</param>
 /// <param name="Place">
-///     Reach: where the place is, in the force placement grammar: a defend point of the spawn sectors (<c>sectors</c>) or of
+///     Where the place is, in the force placement grammar: a defend point of the spawn sectors (<c>sectors</c>) or of
 ///     one sector (<c>sector:&lt;name&gt;</c>), a wave area, an objective's position or the extraction. Never
 ///     <see cref="ForcePlacementKind.NearPlayer" />.
 /// </param>
@@ -74,6 +80,28 @@ public sealed record ObjectiveSpec(
     /// </summary>
     public static ObjectiveSpec Recover(ForcePlacement place, string deliverLabel, ForcePlacement deliverTo, double radius = DefaultRadius) =>
         new(ObjectiveKind.Recover, Place: place, Radius: radius, DeliverTo: deliverTo, DeliverLabel: deliverLabel);
+
+    /// <summary>The most spots a work objective has.</summary>
+    public const int MaxSpots = 4;
+
+    /// <summary>
+    ///     How many seconds after it activates it fails unless it is completed, or null for no limit of its own; never with
+    ///     survive or protect, which run on a time of their own.
+    /// </summary>
+    public int? Within { get; init; }
+
+    /// <summary>Reach with <see cref="Seconds" />: whether its time stands still while an enemy unit is within <see cref="Radius" />.</summary>
+    public bool Clear { get; init; }
+
+    /// <summary>Work: how many spots it has.</summary>
+    public int Sites { get; init; }
+
+    /// <summary>Work: the interaction prompt at a spot; null for the objective's label.</summary>
+    public string? Prompt { get; init; }
+
+    /// <summary>Work each of <paramref name="sites" /> spots at <paramref name="place" /> for <paramref name="seconds" />.</summary>
+    public static ObjectiveSpec Work(ForcePlacement place, int sites, int seconds, string? prompt = null) =>
+        new(ObjectiveKind.Work, seconds, place) { Sites = sites, Prompt = prompt };
 
     /// <summary>Protect: what it protects and what decides it; null for the other kinds.</summary>
     public ProtectTerms? Protect { get; init; }
