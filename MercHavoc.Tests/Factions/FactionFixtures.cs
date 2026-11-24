@@ -47,7 +47,7 @@ internal static class FactionFixtures
     public const string Militia = """
         {
           "schemaVersion": 1, "id": "militia", "name": "Planetary Militia", "kind": "military",
-          "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 }, "opposition": { "standingLoss": 4 },
+          "employment": { "payMultiplier": 1.0, "standingGain": 3 }, "opposition": { "standingLoss": 4 },
           "relations": { "industrial": "hostile", "haven": "hostile" }
         }
         """;
@@ -55,7 +55,7 @@ internal static class FactionFixtures
     public const string Broker = """
         {
           "schemaVersion": 1, "id": "broker", "name": "HIVE broker", "kind": "broker",
-          "employment": { "payMultiplier": 1.5, "standingGain": 1, "standingLoss": 4 },
+          "employment": { "payMultiplier": 1.5, "standingGain": 1 },
           "relations": { "haven": "hostile" }
         }
         """;

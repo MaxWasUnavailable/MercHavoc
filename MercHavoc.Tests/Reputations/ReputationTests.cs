@@ -46,7 +46,30 @@ public class ReputationTests
 
     [Test]
     public void StakesOf_TheEasyContract_HasItsOwnNotorietyAndACappedStandingGain() =>
-        ReputationFixtures.Reputation(22).StakesOf(Contract(1, "raiders"), true).Should().Be(new ContractStakes(1, 2, 1, 6, 5, 1));
+        ReputationFixtures.Reputation(22).StakesOf(Contract(1, "raiders"), true).Should().Be(new ContractStakes(1, 1, 1, 6, 5, 1));
+
+    [TestCase("militia", null, 3)]
+    [TestCase("militia", "strike", 3, Description = "a type without a factor")]
+    [TestCase("militia", "defence", 5, Description = "4.5, rounded up")]
+    [TestCase("militia", "duel", 2)]
+    [TestCase("broker", "strike", 1)]
+    [TestCase("broker", "defence", 2)]
+    [TestCase("broker", "duel", 1)]
+    [TestCase("nobody", "defence", 0, Description = "no employer")]
+    public void StakesOf_StandingLoss_IsTheGainByTheMissionTypesFactor(string employer, string? type, int loss) =>
+        ReputationFixtures.Reputation().StakesOf(Contract() with { EmployerId = employer, Type = type }).StandingLoss.Should().Be(loss);
+
+    [Test]
+    public void StakesOf_TheEasyContract_LosesByItsCappedGain() =>
+        ReputationFixtures.Reputation(22).StakesOf(Contract(1) with { Type = "defence" }, true).StandingLoss.Should().Be(2);
+
+    [Test]
+    public void StakesOf_StandingLoss_IsAtLeast1()
+    {
+        var rules = ReputationFixtures.Parse(ReputationFixtures.Json.Replace("\"duel\": 0.5", "\"duel\": 0.1")).Rules!;
+
+        Reputation.New(rules).StakesOf(Contract() with { Type = "duel" }).StandingLoss.Should().Be(1);
+    }
 
     [Test]
     public void Settle_KeepsToTheStakesItWasPostedWith()
@@ -57,7 +80,7 @@ public class ReputationTests
 
         reputation.Settle(contract, false);
 
-        contract.Stakes.Should().Be(new ContractStakes(3, 2, 4, 3, 0, 0));
+        contract.Stakes.Should().Be(new ContractStakes(3, 3, 4, 3, 0, 0));
         reputation.Notoriety.Should().Be(0);
     }
 
@@ -85,6 +108,15 @@ public class ReputationTests
         reputation.Should().BeEquivalentTo(new { Notoriety = 2, Standings = new Dictionary<string, int> { ["militia"] = -9 } });
         reputation.Settle(contract, false).Should().Be(preview);
     }
+
+    [TestCase("militia", "strike", 3)]
+    [TestCase("militia", "escort", 5)]
+    [TestCase("holdouts", "defence", 6)]
+    [TestCase("holdouts", "duel", 2)]
+    [TestCase("uee", "escort", 3)]
+    [TestCase("hive-broker", "duel", 1)]
+    public void Shipped_StakesOf_LosesByTheGainAndTheMissionType(string employer, string type, int loss) =>
+        Reputation.New(ReputationFixtures.Shipped().Rules!).StakesOf(Contract() with { EmployerId = employer, Type = type }).StandingLoss.Should().Be(loss);
 
     [TestCase("hive-industrial")]
     [TestCase("hive-haven")]

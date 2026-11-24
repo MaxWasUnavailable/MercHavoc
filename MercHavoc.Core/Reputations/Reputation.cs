@@ -78,9 +78,9 @@ public sealed class Reputation
         var employment = Rules.Faction(contract.EmployerId)?.Employment;
         var opposition = Rules.Faction(contract.TargetId)?.Opposition;
         var notoriety = easy ? Rules.EasySlot.Notoriety : Rules.Notoriety.StakesOf(contract.Difficulty, Ceiling);
-        var gain = employment?.StandingGain ?? 0;
+        var gain = Math.Min(employment?.StandingGain ?? 0, easy ? Rules.EasySlot.MaxStandingGain : int.MaxValue);
         return new ContractStakes(
-            easy ? Math.Min(gain, Rules.EasySlot.MaxStandingGain) : gain, employment?.StandingLoss ?? 0,
+            gain, employment == null ? 0 : Rules.Standing.FailureLoss(gain, contract.Type),
             notoriety.Completed, notoriety.Failed,
             opposition?.StandingLoss ?? 0, opposition?.FailedStandingLoss ?? 0);
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Factions;
@@ -18,6 +19,7 @@ public class ReputationFileTests
         rules.Notoriety.Ceilings.Should().Equal(new CeilingStep(0, 2), new CeilingStep(6, 3), new CeilingStep(20, 5));
         rules.Notoriety.Stakes.Should().Equal(new NotorietyStakes(4, 3), new NotorietyStakes(3, 4), new NotorietyStakes(2, 5));
         rules.Standing.Should().BeEquivalentTo(new { Cap = 10, MarketAccess = 8 });
+        rules.Standing.FailureFactors.Should().Equal(new Dictionary<string, double> { ["defence"] = 1.5, ["duel"] = 0.5 });
         rules.Standing.Bands[0].Should().BeEquivalentTo(new StandingBand("Hunted", -10, [0, 1], 0.5, Hostility.KillSquad));
         rules.Standing.Bands[2].Should().BeEquivalentTo(new StandingBand("Neutral", -4, [1], 1, Hostility.None));
         rules.EasySlot.Should().Be(new EasySlotRules(4, 3, new NotorietyStakes(1, 6), 1));
@@ -33,6 +35,8 @@ public class ReputationFileTests
     [TestCase("\"from\": 20, \"difficulty\": 5", "\"from\": 20, \"difficulty\": 11", "from 1 to 10")]
     [TestCase("\"completed\": 4", "\"completed\": -4", "notoriety.stakes")]
     [TestCase("\"cap\": 10", "\"cap\": 12", "lowest standing")]
+    [TestCase("\"duel\": 0.5", "\"duels\": 0.5", "'duels'")]
+    [TestCase("\"duel\": 0.5", "\"duel\": 0", "'duel'")]
     [TestCase("\"from\": -7", "\"from\": -4", "bands must rise")]
     [TestCase("\"from\": -4", "\"from\": 11", "above standing.cap")]
     [TestCase("\"Hostile\"", "\"Hunted\"", "used twice")]
@@ -48,6 +52,15 @@ public class ReputationFileTests
 
         file.Rules.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain(error);
+    }
+
+    [Test]
+    public void Parse_WithoutFailureFactors_HasNone()
+    {
+        var file = ReputationFixtures.Parse(ReputationFixtures.Json.Replace("\"failureFactors\": { \"defence\": 1.5, \"duel\": 0.5 },", ""));
+
+        file.Errors.Should().BeEmpty();
+        file.Rules!.Standing.FailureFactors.Should().BeEmpty();
     }
 
     [Test]

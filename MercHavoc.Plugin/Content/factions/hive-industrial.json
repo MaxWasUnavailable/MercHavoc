@@ -2,7 +2,7 @@
 // "id" is the faction's content id (templates and other factions name it), "name" is shown to the player and "kind"
 // groups factions for briefing conditions (briefings.json). "enemyType" is the game's enemy type asset that fields its
 // units on a map whose own units belong to another faction. A faction with "employment" hires the outfit: its pay
-// multiplier and the standing gained for a completed and lost for a failed contract.
+// multiplier and the standing gained for a completed contract; what a failed one costs is in reputation.json.
 // A faction with "opposition" keeps standing as the opposing force: "standingLoss" is lost with it for a contract
 // completed against it, "failedStandingLoss" (default 0) for one that failed, and a standing below 0 rises by 1 every
 // "recoveryDays" days (default: not by itself). Standing is in reputation.json.

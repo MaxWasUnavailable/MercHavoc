@@ -2,6 +2,6 @@
 {
   "schemaVersion": 1,
   "id": "hive-broker", "name": "HIVE broker", "short": "the broker", "kind": "broker",
-  "employment": { "payMultiplier": 1.6, "standingGain": 1, "standingLoss": 4 },
+  "employment": { "payMultiplier": 1.6, "standingGain": 1 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
 }

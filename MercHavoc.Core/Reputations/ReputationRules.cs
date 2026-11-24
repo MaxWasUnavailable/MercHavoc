@@ -62,9 +62,24 @@ public sealed record StandingBand(string Name, int From, IReadOnlyList<int> Offe
 /// <summary>What standing with a faction means.</summary>
 /// <param name="Cap">The highest standing; the lowest is its negative.</param>
 /// <param name="MarketAccess">The standing from which a faction's own market stock opens.</param>
+/// <param name="FailureFactors">
+///     The factor on a contract's standing gain that failing it costs with the employer, by mission type; a type without
+///     one has 1.
+/// </param>
 /// <param name="Bands">The bands, lowest first; the first starts at the lowest standing.</param>
-public sealed record StandingRules(int Cap, int MarketAccess, IReadOnlyList<StandingBand> Bands)
+public sealed record StandingRules(
+    int Cap,
+    int MarketAccess,
+    IReadOnlyDictionary<string, double> FailureFactors,
+    IReadOnlyList<StandingBand> Bands)
 {
+    /// <summary>
+    ///     The standing lost with the employer for failing a contract of the mission type <paramref name="type" /> whose
+    ///     completion gains <paramref name="gain" />: the gain times the type's factor, rounded (a half up), at least 1.
+    /// </summary>
+    public int FailureLoss(int gain, string? type) =>
+        Math.Max(1, (int)Math.Round(gain * (type != null && FailureFactors.TryGetValue(type, out var factor) ? factor : 1), MidpointRounding.AwayFromZero));
+
     /// <summary>The band of <paramref name="standing" />.</summary>
     public StandingBand BandAt(int standing) => Bands.Last(band => band.From <= standing);
 

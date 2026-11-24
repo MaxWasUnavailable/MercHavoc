@@ -8,7 +8,8 @@ namespace MercHavoc.Tests.Reputations;
 
 /// <summary>
 ///     Shared reputation content over the factions of <see cref="FactionFixtures.HumanFactions" />: the militia and the
-///     raiders keep standing as opposition, and the raiders' recovers every 10 days.
+///     raiders keep standing as opposition, and the raiders' recovers every 10 days. A failed defence costs more standing
+///     than its gain, a failed duel less.
 /// </summary>
 internal static class ReputationFixtures
 {
@@ -23,6 +24,7 @@ internal static class ReputationFixtures
           "standing": {
             "cap": 10,
             "marketAccess": 8,
+            "failureFactors": { "defence": 1.5, "duel": 0.5 },
             "bands": [
               { "name": "Hunted", "from": -10, "offers": [0, 1], "pay": 0.5, "hostility": "kill-squad" },
               { "name": "Hostile", "from": -7, "offers": [1, 1], "hostility": "reinforcements" },

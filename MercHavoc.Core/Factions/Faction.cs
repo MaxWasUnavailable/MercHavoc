@@ -22,8 +22,7 @@ public enum FactionRelation
 /// <summary>The terms of a faction that hires the outfit.</summary>
 /// <param name="PayMultiplier">Factor on the pay and bonuses of its contracts.</param>
 /// <param name="StandingGain">Standing gained with it for a completed contract.</param>
-/// <param name="StandingLoss">Standing lost with it for a failed contract.</param>
-public sealed record FactionEmployment(double PayMultiplier, int StandingGain, int StandingLoss);
+public sealed record FactionEmployment(double PayMultiplier, int StandingGain);
 
 /// <summary>The terms of a faction that keeps standing as the opposing force of contracts.</summary>
 /// <param name="StandingLoss">Standing lost with it for a contract completed against it.</param>

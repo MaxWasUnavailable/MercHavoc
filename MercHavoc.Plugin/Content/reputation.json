@@ -1,6 +1,6 @@
 // The outfit's reputation: notoriety, and standing with the factions. Placeholder values, to be tuned in playtesting.
-// What a contract changes about standing is in the faction files: "employment" (standingGain, standingLoss) of the
-// faction that hires the outfit and "opposition" of the one it is fought against (factions/hive-industrial.json).
+// What a contract changes about standing is in the faction files: "employment" (standingGain) of the faction
+// that hires the outfit and "opposition" of the one it is fought against (factions/hive-industrial.json).
 {
   "schemaVersion": 1,
   "notoriety": {
@@ -29,6 +29,9 @@
     "cap": 50,
     // The standing that opens a faction's own market stock.
     "marketAccess": 40,
+    // What a failed contract costs with its employer: the standing it would have gained times the factor of its mission
+    // type (contracts/_format.md), rounded, at least 1. A type left out has 1.
+    "failureFactors": { "defence": 1.5, "escort": 1.5, "duel": 0.5 },
     // "from" is a band's lowest standing. "offers" weighs the difficulties an employer offers: the ceiling, one below it
     // and so on. "pay" is the factor on its pay and bonuses, 1 when left out. "hostility" is what the faction sends as
     // the opposing force of a contract when it keeps standing as one: "reinforcements", or the higher "kill-squad".

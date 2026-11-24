@@ -2,7 +2,7 @@
 {
   "schemaVersion": 1,
   "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.14, "fightingDistance": 36,
-  "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 },
+  "employment": { "payMultiplier": 1.0, "standingGain": 3 },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "units": [

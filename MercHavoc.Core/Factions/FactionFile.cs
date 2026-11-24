@@ -102,9 +102,9 @@ public sealed class FactionFile
         FactionEmployment? employment = null;
         if (file.Employment is { } terms)
         {
-            employment = new FactionEmployment(terms.PayMultiplier, terms.StandingGain, terms.StandingLoss);
-            if (terms.PayMultiplier <= 0 || terms.StandingGain < 0 || terms.StandingLoss < 0)
-                problems.Add("employment: payMultiplier must be positive and standing changes can't be negative");
+            employment = new FactionEmployment(terms.PayMultiplier, terms.StandingGain);
+            if (terms.PayMultiplier <= 0 || terms.StandingGain < 0)
+                problems.Add("employment: payMultiplier must be positive and standingGain can't be negative");
         }
 
         FactionOpposition? opposition = null;
@@ -227,7 +227,6 @@ public sealed class FactionFile
     {
         public double PayMultiplier { get; set; } = 1;
         public int StandingGain { get; set; }
-        public int StandingLoss { get; set; }
     }
 
     private sealed class OppositionDto

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using Newtonsoft.Json;
 
@@ -9,9 +10,9 @@ namespace MercHavoc.Core.Reputations;
 /// <summary>
 ///     A parsed reputation content file: JSON with a <c>schemaVersion</c>, <c>notoriety</c> (its <c>max</c>, the
 ///     difficulty <c>ceilings</c> and a contract's <c>stakes</c>), <c>standing</c> (its <c>cap</c>, the
-///     <c>marketAccess</c> threshold and the <c>bands</c>) and the <c>easySlot</c>. A band without a <c>pay</c> factor has
-///     1, and one without a <c>hostility</c> none. Comments are allowed and unknown fields are errors, so a misspelt field
-///     doesn't silently fall back to a default.
+///     <c>marketAccess</c> threshold, the <c>failureFactors</c> and the <c>bands</c>) and the <c>easySlot</c>. A mission type
+///     without a failure factor has 1. A band without a <c>pay</c> factor has 1, and one without a <c>hostility</c> none.
+///     Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class ReputationFile
 {
@@ -77,7 +78,8 @@ public sealed class ReputationFile
             ? new ReputationFile(null, errors)
             : new ReputationFile(new ReputationRules(
                 new NotorietyRules(notoriety.Max, notoriety.Ceilings, notoriety.Stakes),
-                new StandingRules(standing.Cap, standing.MarketAccess, standing.Bands.Select(ToBand).ToList()),
+                new StandingRules(standing.Cap, standing.MarketAccess, standing.FailureFactors,
+                    standing.Bands.Select(ToBand).ToList()),
                 new EasySlotRules(easy.FromCeiling, easy.BelowCeiling, easyNotoriety, easy.MaxStandingGain), factions), []);
     }
 
@@ -103,6 +105,13 @@ public sealed class ReputationFile
     {
         if (standing.Cap < 1 || Math.Abs(standing.MarketAccess) > standing.Cap)
             errors.Add("standing.cap must be at least 1 and marketAccess within it");
+        foreach (var (type, factor) in standing.FailureFactors.Select(pair => (pair.Key, pair.Value)))
+        {
+            if (!ContractTemplate.MissionTypes.Contains(type))
+                errors.Add($"standing.failureFactors: unknown mission type '{type}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}");
+            if (factor <= 0)
+                errors.Add($"standing.failureFactors: the factor of '{type}' must be positive");
+        }
 
         var bands = standing.Bands;
         if (bands.Count == 0 || bands[0].From != -standing.Cap)
@@ -150,6 +159,7 @@ public sealed class ReputationFile
     {
         public int Cap { get; set; }
         public int MarketAccess { get; set; }
+        public Dictionary<string, double> FailureFactors { get; set; } = [];
         public List<BandDto> Bands { get; set; } = [];
     }
 

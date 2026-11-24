@@ -48,8 +48,8 @@ public sealed record ContractTemplate(
     int BasePay)
 {
     /// <summary>
-    ///     The mission types a template can have: what the contract asks, shown on the board, matched by briefings and
-    ///     selecting a default force recipe.
+    ///     The mission types a template can have: what the contract asks, shown on the board, matched by briefings,
+    ///     selecting a default force recipe and weighing the standing a failure costs.
     /// </summary>
     public static readonly IReadOnlyList<string> MissionTypes =
         ["strike", "installations", "assassination", "convoy", "recovery", "defence", "escort", DuelType];

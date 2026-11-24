@@ -2,6 +2,6 @@
 {
   "schemaVersion": 1,
   "id": "holdouts", "name": "Holdout settlements", "short": "the Holdouts", "plural": true, "kind": "civilian",
-  "employment": { "payMultiplier": 0.7, "standingGain": 4, "standingLoss": 1 },
+  "employment": { "payMultiplier": 0.7, "standingGain": 4 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "raiders": "hostile" }
 }

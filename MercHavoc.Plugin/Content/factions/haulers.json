@@ -2,6 +2,6 @@
 {
   "schemaVersion": 1,
   "id": "haulers", "name": "Hauler convoys", "short": "the Haulers", "plural": true, "kind": "civilian",
-  "employment": { "payMultiplier": 0.9, "standingGain": 3, "standingLoss": 2 },
+  "employment": { "payMultiplier": 0.9, "standingGain": 3 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "raiders": "hostile" }
 }

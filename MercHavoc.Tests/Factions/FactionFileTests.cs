@@ -19,7 +19,7 @@ public class FactionFileTests
         var factions = file.Factions!;
         factions.Select(f => f.Id).Should().Equal("industrial", "haven", "militia", "broker");
         var militia = factions.Single(f => f.Id == "militia");
-        militia.Employment.Should().Be(new FactionEmployment(1.0, 3, 2));
+        militia.Employment.Should().Be(new FactionEmployment(1.0, 3));
         militia.Opposition.Should().Be(new FactionOpposition(4, 0, null));
         militia.IsHostileTo("haven").Should().BeTrue();
         var industrial = factions.Single(f => f.Id == "industrial");
@@ -52,6 +52,15 @@ public class FactionFileTests
             .And.Contain(e => e.Contains("haven.json") && e.Contains("friendly"))
             .And.Contain(e => e.Contains("'militia'") && e.Contains("pirates"))
             .And.Contain(e => e.Contains("'broker'") && e.Contains("pirates"));
+    }
+
+    [Test]
+    public void Parse_ReportsAStandingLossOfTheEmployment()
+    {
+        var file = FactionFile.Parse(FactionFixtures.Files(json => json.Replace("\"standingGain\": 3 }", "\"standingGain\": 3, \"standingLoss\": 2 }")));
+
+        file.Factions.Should().BeNull();
+        file.Errors.Should().ContainSingle(e => e.Contains("militia.json") && e.Contains("standingLoss"));
     }
 
     [Test]

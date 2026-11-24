@@ -54,7 +54,7 @@ internal static class MissionDebrief
         Line(list, "Pay", MercText.Scrip(record.Pay), HubRows.AmountColor(record.Pay));
         if (run.Contract.Objectives.Any(o => !o.Required))
             Line(list, "Bonus", MercText.Scrip(record.Bonus), HubRows.AmountColor(record.Bonus));
-        Line(list, "Standing", MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
+        Line(list, record.EmployerName, MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
         Line(list, "Notoriety", MercText.Signed(record.NotorietyChange), HubRows.AmountColor(record.NotorietyChange));
         if (record.Opposition is { } opposition)
             Line(list, opposition.Name, MercText.Signed(opposition.Change), HubRows.AmountColor(opposition.Change));
