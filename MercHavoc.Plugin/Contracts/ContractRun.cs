@@ -124,6 +124,7 @@ internal sealed class ContractRun : MonoBehaviour
         DebugState.Register("protect-sites", ProtectTarget.Status);
         DebugState.Register("protect-turrets", SiteTurretDrop.Status);
         DebugState.Register("protect-artillery", SiteArtilleryPieces.Status);
+        DebugState.Register("protect-guns", SiteGuns.Status);
         SquadDeployment.Reported += report =>
         {
             if (_run != null)
@@ -362,7 +363,7 @@ internal sealed class ContractRun : MonoBehaviour
         End("the mission was left");
     }
 
-    // The first load of the contract's mission scene gets its site and the objectives the game mode adds, before its mission
+    // The first load of the contract's mission scene gets its site, guns and the objectives the game mode adds, before its mission
     // handler starts. Any other single-mode scene load but the loading scene means the mission scene is gone without the game's
     // exit flow.
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -394,6 +395,15 @@ internal sealed class ContractRun : MonoBehaviour
         catch (Exception e)
         {
             _logger.Error($"Contract '{run.Contract.Name}': could not put the targets of its later objectives on the map; they appear with their stage", e);
+        }
+
+        try
+        {
+            SiteGuns.Place(run.Contract);
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Contract '{run.Contract.Name}': could not place its guns; it is played without them", e);
         }
 
         try

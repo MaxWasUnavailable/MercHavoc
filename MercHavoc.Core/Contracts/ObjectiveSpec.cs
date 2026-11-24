@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
@@ -109,7 +110,7 @@ public sealed record ObjectiveSpec(
     /// <summary>
     ///     Keep the sites of <paramref name="terms" /> from being destroyed. Built sites are placed at
     ///     <paramref name="place" />, or with none at the spawn sectors' defend points nearest the player's unit; a mission
-    ///     objective's structures stay where they are.
+    ///     objective's structures and an escorted unit stay where they are.
     /// </summary>
     public static ObjectiveSpec Protecting(ProtectTerms terms, ForcePlacement? place = null) =>
         new(ObjectiveKind.Protect, Place: terms.Structures == null ? place : null) { Protect = terms };
@@ -120,7 +121,7 @@ public sealed record ObjectiveSpec(
 ///     and completes after <see cref="Seconds" />, once the area is safe (<see cref="UntilCleared" />) or, with neither
 ///     reached, when the mission is completed with the sites still standing.
 /// </summary>
-/// <param name="Sites">How many sites the game mode builds; 0 when it protects <paramref name="Structures" />.</param>
+/// <param name="Sites">How many sites the game mode builds; 0 when it protects <paramref name="Structures" /> or a <see cref="Unit" />.</param>
 /// <param name="Structures">
 ///     The mission objective whose targets' objects it protects instead of building sites (the installations of an
 ///     objective the contract doesn't include), or null.
@@ -152,6 +153,21 @@ public sealed record ProtectTerms(
 
     /// <summary>The most sites a protect objective builds.</summary>
     public const int MaxSites = 4;
+
+    /// <summary>The most guns a protect objective has.</summary>
+    public const int MaxGuns = 6;
+
+    /// <summary>
+    ///     The escort objective of an earlier stage (<see cref="ContractObjective.ToSite" />) whose arrived unit it protects
+    ///     instead of sites, or null.
+    /// </summary>
+    public string? Unit { get; init; }
+
+    /// <summary>
+    ///     Where its guns stand on the map as made, cold from the mission's start until the objective activates, then on the
+    ///     player's side; null for none.
+    /// </summary>
+    public IReadOnlyList<ContractSite>? Guns { get; init; }
 
     /// <summary>True when something before the mission's completion can complete it: <see cref="Seconds" /> or <see cref="UntilCleared" />.</summary>
     [JsonIgnore]

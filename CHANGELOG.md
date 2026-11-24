@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Contracts can have up to four stages (`stage` on a template's objectives). What later stages target stands from the start.
 - Escorts can be brought to a marked point of the map (`site` and `escortTo` on a template), where the Tortoise stays. Objectives and forces can be placed there.
+- `unit` on protect objectives holds an escort that arrived, and `guns` places pylons that stand cold and switch on, on the player's side, with their stage.
+- Force order `hold`: guards that aren't drawn away from their post.
 - Objective time limits (`within`), and reach objectives to stay at (`seconds`) and keep clear of enemies (`clear`).
 - `work` objectives: up to four marked spots to interact with and stay at.
 - Reinforcement triggers `contact` and `pickedUp`.

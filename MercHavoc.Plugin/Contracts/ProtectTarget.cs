@@ -19,15 +19,15 @@ namespace MercHavoc.Plugin.Contracts;
 ///     places <see cref="ObjectivePlaces.Sites" /> picks among its placement's candidates (without a placement, the spawn
 ///     sectors' defend points nearest the player's unit), each snapped to the walkable ground of the scene's A* graph, or
 ///     the structures of the mission objective it names (each of its selected targets' <c>Target</c>), taken out of that
-///     objective and put on the player's side. In a contract that defends sites the sites are set up ahead of the player's
-///     unit instead (<see cref="PlaceAhead" />), so the squad drops beside them (<see cref="SquadStart" />). Once the
+///     objective and put on the player's side, or the unit the escort objective it names brought in (its
+///     <see cref="EscortTarget" />'s <c>Target</c>). Its guns are switched on with them (<see cref="SiteGuns" />). In a
+///     contract that defends sites the sites are set up ahead of the player's unit instead (<see cref="PlaceAhead" />), so the squad drops beside them (<see cref="SquadStart" />). Once the
 ///     player's unit is in the scene (or after the wait), the objective's turrets (<see cref="SiteTurrets" />) are dropped
 ///     around the sites (<see cref="SiteTurretDrop" />) and its artillery pieces (<see cref="SiteArtillery" />) placed beyond
 ///     them (<see cref="SiteArtilleryPieces" />). Enemies spot, target and hit them as the player's unit, since the game's
 ///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
-///     collider through the <c>HitHandler</c> above it. A site is lost once it is gone, inactive or its
-///     <c>HealthHandler</c> is dead. The objective's objects, the target's <c>Target</c>, sit at the sites' centre for the
-///     tac map, radar and HUD markers. Its check is fed the sites lost, whether the mission is completed
+///     collider through the <c>HitHandler</c> above it. A site is lost as <see cref="HeldSite" /> says. The
+///     objective's objects, the target's <c>Target</c>, sit at the sites' centre for the tac map, radar and HUD markers. Its check is fed the sites lost, whether the mission is completed
 ///     (<see cref="MissionHandler._completed" />) and, when it waits for the area to be cleared, whether the area is safe
 ///     (<see cref="EnemyForce.AreaSafe" />, once a second) and what the force has fielded (<see cref="ForceDirector.Fielding" />).
 /// </summary>
@@ -36,9 +36,6 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective.Targets))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
-[RequiresMember(typeof(HealthHandler), nameof(HealthHandler.IsDead))]
-[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
-[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._canTakeCollisionDamage))]
 [RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._callOnDisable))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
@@ -47,7 +44,7 @@ internal sealed class ProtectTarget : ContractTarget
     // Seconds between checks of whether the area is safe.
     private const float ClearedInterval = 1f;
 
-    private readonly List<(GameObject Site, HealthHandler? Health)> _sites = [];
+    private readonly List<HeldSite> _sites = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
     private bool _fixturesPlaced;
@@ -56,7 +53,7 @@ internal sealed class ProtectTarget : ContractTarget
     private bool _areaSafe;
     private float _nextClearedCheck;
 
-    /// <summary>Raised when a site is lost.</summary>
+    /// <summary>Raised when a site other than an escorted unit is lost.</summary>
     public static event Action? SiteLost;
 
     /// <summary>True once its sites are set up.</summary>
@@ -69,7 +66,7 @@ internal sealed class ProtectTarget : ContractTarget
             .SelectMany(o => o.Targets ?? [])
             .OfType<ProtectTarget>()
             .Where(t => t != null)
-            .SelectMany(t => t._sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position));
+            .SelectMany(t => t.Standing());
 
     /// <summary>
     ///     The sites of the running contract's protect objectives with their health and the nearest enemy unit, for
@@ -84,14 +81,13 @@ internal sealed class ProtectTarget : ContractTarget
         return lines.Count == 0 ? "none" : string.Join("; ", lines);
     }
 
-    private static string Describe((GameObject Site, HealthHandler? Health) site)
-    {
-        if (Lost(site))
-            return "lost";
-        var position = (Vector2)site.Site.transform.position;
-        var health = site.Health == null ? "no health" : $"{site.Health._currentHealth:0}/{site.Health._maxHealth:0}";
-        return $"{health} at ({position.x:0}, {position.y:0}), nearest enemy {NearestEnemy(position):0}";
-    }
+    /// <summary>What the HUD says when the unit <paramref name="hold" /> holds is lost.</summary>
+    public static string UnitLost(ContractObjective hold) => $"{hold.Label}: lost";
+
+    private static string Describe(HeldSite site) =>
+        site.IsLost ? "lost" : $"{site.Health} at ({site.Position.x:0}, {site.Position.y:0}), nearest enemy {NearestEnemy(site.Position):0}";
+
+    private IEnumerable<Vector2> Standing() => _sites.Where(s => !s.IsLost).Select(s => s.Position);
 
     /// <inheritdoc />
     public override void Setup(Contract contract, ContractObjective objective, ObjectiveTypeData type, GameObject objects)
@@ -121,15 +117,22 @@ internal sealed class ProtectTarget : ContractTarget
         if (!_fixturesPlaced && (player != null || waited))
             PlaceFixtures(player);
 
-        var lost = _sites.Count(Lost);
+        var lost = _sites.Count(s => s.IsLost);
         if (lost > _lost)
         {
             _lost = lost;
             MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': {lost} of {_sites.Count} site(s) lost at {Time.timeSinceLevelLoad:0}s; " +
                                      $"nearest enemy unit {NearestEnemy(Objects.transform.position):0} units from the sites' centre; " +
                                      $"turrets {SiteTurretDrop.Status()}; artillery {SiteArtilleryPieces.Status()}");
-            HudNotices.Show($"{Objective.Label}: site lost ({_sites.Count - lost} of {_sites.Count} left)");
-            SiteLost?.Invoke();
+            if (_terms.Unit != null)
+            {
+                HudNotices.Show(UnitLost(Objective));
+            }
+            else
+            {
+                HudNotices.Show($"{Objective.Label}: site lost ({_sites.Count - lost} of {_sites.Count} left)");
+                SiteLost?.Invoke();
+            }
         }
 
         return new ObjectiveInput(Time.deltaTime, null)
@@ -149,9 +152,6 @@ internal sealed class ProtectTarget : ContractTarget
             .DefaultIfEmpty(float.NaN)
             .Min();
 
-    private static bool Lost((GameObject Site, HealthHandler? Health) site) =>
-        site.Site == null || !site.Site.activeInHierarchy || (site.Health != null && site.Health.IsDead);
-
     /// <summary>
     ///     Sets up the sites of the running contract's active protect objectives that haven't yet, as if the player's unit
     ///     were at <paramref name="player" />, before it is in the scene; returns the positions of the required ones'
@@ -167,7 +167,7 @@ internal sealed class ProtectTarget : ContractTarget
             .ToList();
         foreach (var target in targets.Where(t => !t._placed))
             target.Place(player);
-        return targets.Where(t => t.Objective.Required).SelectMany(t => t._sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position)).ToList();
+        return targets.Where(t => t.Objective.Required).SelectMany(t => t.Standing()).ToList();
     }
 
     // Drops the objective's turrets around its sites and places its artillery pieces beyond them, clear of the squad's
@@ -179,7 +179,7 @@ internal sealed class ProtectTarget : ContractTarget
         var artillery = SiteArtillery.Count(_terms, _difficulty);
         if (turrets + artillery == 0 || _sites.Count == 0)
             return;
-        var sites = _sites.Where(s => !Lost(s)).Select(s => (Vector2)s.Site.transform.position).ToList();
+        var sites = Standing().ToList();
         var turretSpots = turrets > 0 ? SiteTurretDrop.Drop(Objective.Id, sites, turrets, player, Seed) : [];
         if (artillery > 0)
             SiteArtilleryPieces.Place(Objective.Id, sites, artillery, player, turretSpots, Seed);
@@ -187,15 +187,29 @@ internal sealed class ProtectTarget : ContractTarget
 
     private void Place(Vector2? player)
     {
-        var sites = _terms.Structures is { } structures ? TakeStructures(structures) : Build(player);
-        _sites.AddRange(sites.Select(s => (s, (HealthHandler?)s.GetComponentInChildren<HealthHandler>())));
+        _sites.AddRange(_terms.Unit is { } unit ? Escorted(unit)
+            : (_terms.Structures is { } structures ? TakeStructures(structures) : Build(player)).Select(HeldSite.Of));
         if (_sites.Count > 0)
-            Objects.transform.position = _sites.Aggregate(Vector3.zero, (sum, s) => sum + s.Site.transform.position) / _sites.Count;
+            Objects.transform.position = _sites.Aggregate(Vector2.zero, (sum, s) => sum + s.Position) / _sites.Count;
         Objects.SetActive(true);
         _placed = true;
-        MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': protecting {_sites.Count} site(s) " +
-                                 $"({string.Join(", ", _sites.Select(s => $"{s.Site.name} at ({s.Site.transform.position.x:0}, {s.Site.transform.position.y:0})"))})" +
-                                 (player is { } unit ? $", {Vector2.Distance(unit, Objects.transform.position):0} units from the player's unit" : ""));
+        SiteGuns.SwitchOn(Objective.Id);
+        MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': protecting {_sites.Count} site(s) ({string.Join(", ", _sites)})" +
+                                 (player is { } from ? $", {Vector2.Distance(from, Objects.transform.position):0} units from the player's unit" : ""));
+    }
+
+    // The unit the named escort objective brought in; none, so the objective fails, when it is gone.
+    private List<HeldSite> Escorted(string id)
+    {
+        var escort = ContractRun.Objectives()
+            .Where(o => o.MissionObjectiveData.name == id)
+            .SelectMany(o => o._selectedObjectiveTargets ?? [])
+            .OfType<EscortTarget>()
+            .FirstOrDefault();
+        if (escort != null && HeldSite.Of(escort) is { } site)
+            return [site];
+        MercHavocPlugin.Log.Warn($"Objective '{Objective.Id}': the unit of objective '{id}' is gone; there is nothing to protect");
+        return [];
     }
 
     private List<GameObject> Build(Vector2? player)
@@ -223,7 +237,7 @@ internal sealed class ProtectTarget : ContractTarget
             .SelectMany(o => o.Targets ?? [])
             .OfType<ProtectTarget>()
             .Where(t => t != null && t != this)
-            .SelectMany(t => t._sites.Where(s => s.Site != null).Select(s => new Numerics.Vector2(s.Site.transform.position.x, s.Site.transform.position.y)))
+            .SelectMany(t => t._sites.Where(s => s.Exists).Select(s => ScenePlaces.ToVector(s.Position)))
             .Concat(ContractRun.EscortSite is { } stop ? [ScenePlaces.ToVector(stop)] : [])
             .ToList();
 

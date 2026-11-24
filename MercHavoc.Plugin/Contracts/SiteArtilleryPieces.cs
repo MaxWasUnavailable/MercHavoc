@@ -4,11 +4,9 @@ using System.Linq;
 using AI.Commanding;
 using AI.Units;
 using Combat;
-using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
-using UI.TacRadar;
 using Units.ComponentSystem;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -18,19 +16,14 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     Places a protect objective's artillery pieces (<see cref="SiteArtillery" />) beyond its turrets as mission fixtures
 ///     on the player's side: copies of a HIVE unit group the mission scene loads, the Armed Response, whose artillery fires
-///     from 30 to 125 units. A copy is moved to the player's side before its components wake (<see cref="UnitFlip" />), so
+///     from 30 to 125 units. A copy is moved to the player's side before its components wake (<see cref="FixtureUnits" />), so
 ///     its detector looks for enemy-side units (layer 9) as far as its artillery reaches, its weapons aim and fire at them
 ///     and its projectiles and explosions hit only them (the game's artillery shell damages both sides); the enemies spot,
-///     target and hit it as a unit on the player's side (layer 6). It holds its spot (<see cref="SiteArtilleryPiece" />).
-///     What would count it as an enemy is removed before it wakes: its elimination score (elimination objectives and the AI
-///     command's threat level), its mission reward and its HIVE radar dot. Its core is on the player's side, so its death is neither a kill nor
-///     salvage (<see cref="Patches.CoreComponentPatch" />) and it is no enemy unit alive (<see cref="EnemyUnits" />); its
-///     hitboxes take no collision damage and it deals none, so the squad driving into it harms neither. It belongs to no
-///     sector and no force, and nothing of it reaches the outfit.
+///     target and hit it as a unit on the player's side (layer 6). It holds its spot (<see cref="SiteArtilleryPiece" />). It
+///     belongs to no sector and no force, and nothing of it reaches the outfit.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 [RequiresMember(typeof(UnitGroupData), nameof(UnitGroupData.Prefab))]
-[RequiresMember(typeof(HitHandler), nameof(HitHandler._canTakeCollisionDamage))]
 [RequiresMember(typeof(UnitWeaponHandler), nameof(UnitWeaponHandler._fireDistance))]
 [RequiresMember(typeof(UnitDetector), nameof(UnitDetector._detectionRadius))]
 [RequiresMember(typeof(UnitDetector), nameof(UnitDetector._detectionLayers))]
@@ -118,18 +111,7 @@ internal static class SiteArtilleryPieces
     {
         var unit = Object.Instantiate(prefab, spot, Quaternion.Euler(0f, 0f, angle), holder);
         unit.name = $"{PieceName} {prefab.name}";
-        var flip = UnitFlip.ToPlayerSide(unit);
-
-        foreach (var score in unit.GetComponentsInChildren<EliminationScoringHandler>(true))
-            Object.DestroyImmediate(score);
-        foreach (var reward in unit.GetComponentsInChildren<MissionRewardHandler>(true))
-            Object.DestroyImmediate(reward);
-        foreach (var marker in unit.GetComponentsInChildren<TacRadarMarker>(true))
-            Object.DestroyImmediate(marker);
-        foreach (var hitbox in unit.GetComponentsInChildren<HitHandler>(true))
-            hitbox._canTakeCollisionDamage = false;
-        foreach (var collision in unit.GetComponentsInChildren<UnitCollisionDamageHandler>(true))
-            collision.EnableCollisionDamage = false;
+        var flip = FixtureUnits.Enlist(unit);
 
         var artillery = unit.GetComponentsInChildren<UnitWeaponHandler>(true).OrderByDescending(w => w._fireDistance).FirstOrDefault();
         if (artillery != null)

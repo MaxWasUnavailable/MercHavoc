@@ -4,6 +4,7 @@ using System.Linq;
 using AI.Units;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Plugin.UI;
 using Pathfinding;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -28,6 +29,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(EscortController), nameof(EscortController._escorteeBehaviour))]
 [RequiresMember(typeof(EscortController), nameof(EscortController._pointReachedDistance))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.FailMission))]
 internal sealed class SceneSite(Contract contract, ILogger logger)
 {
     // How far from the content's point the site may be put without a warning.
@@ -36,6 +38,7 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
     private MissionObjective? _objective;
     private EscortTarget? _escort;
     private MarkerTarget? _marker;
+    private bool _failed;
 
     /// <summary>Where the site is, or null without one or before its mission scene is loaded.</summary>
     public Vector2? Position { get; private set; }
@@ -67,14 +70,26 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
         Lead(objective, at);
     }
 
-    /// <summary>Takes the site's marker away once the escort is decided.</summary>
+    /// <summary>
+    ///     Takes the site's marker away once the escort is decided, and fails the mission when the arrived unit is lost while a
+    ///     required objective of a later stage waits to hold it (<see cref="ProtectTerms.Unit" />).
+    /// </summary>
     public void Update()
     {
-        if (_objective == null || _marker == null || _marker.TargetCompleted ||
-            _objective.State is not (MissionObjective.ObjectiveState.completed or MissionObjective.ObjectiveState.failed))
+        if (_objective == null || _marker == null || _objective.State is not (MissionObjective.ObjectiveState.completed or MissionObjective.ObjectiveState.failed))
             return;
-        _marker.TargetCompleted = true;
-        logger.Info($"Contract '{contract.Name}': escort {Status()}");
+        if (!_marker.TargetCompleted)
+        {
+            _marker.TargetCompleted = true;
+            logger.Info($"Contract '{contract.Name}': escort {Status()}");
+        }
+
+        if (_failed || _objective.State != MissionObjective.ObjectiveState.completed || Escorted != null || WaitingHold() is not { } hold)
+            return;
+        _failed = true;
+        logger.Info($"Contract '{contract.Name}': the unit '{hold.Id}' holds was lost before its stage; the mission fails");
+        HudNotices.Show(ProtectTarget.UnitLost(hold));
+        PlayerExitHandler.FailMission();
     }
 
     /// <summary>The escort's state and how far it is from the site, for the debug channel.</summary>
@@ -86,6 +101,13 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
             $", {_objective.State}, unit at ({Of(unit).x:0}, {Of(unit).y:0}), {Vector2.Distance(Of(unit), site):0} from the site";
         return $"site ({site.x:0}, {site.y:0}){escort}";
     }
+
+    // The required objective that is to hold the escorted unit, until its stage starts.
+    private ContractObjective? WaitingHold() =>
+        contract.Objectives.FirstOrDefault(o => o.Required && o.Spec?.Protect?.Unit == _objective!.MissionObjectiveData.name) is { } hold &&
+        ContractRun.Objectives().Any(o => o.MissionObjectiveData.name == hold.Id && o.State == MissionObjective.ObjectiveState.inactive)
+            ? hold
+            : null;
 
     private void Lead(MissionObjective objective, Vector2 site)
     {

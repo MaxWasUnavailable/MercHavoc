@@ -28,7 +28,8 @@
 // make a spawn conditional. A spawn the faction can't fill is left out if it is "optional" or has a chance; otherwise
 // the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range {
 // "min", "max" } from difficulty 1 to 10. Recipes name objectives only as "required" or "any", and place spawns at them
-// only as "objectives" or "site" (for templates that have one); their orders are defend, reinforce, hunt, assault, guard and patrol.
+// only as "objectives" or "site" (for templates that have one); their orders are defend, reinforce, hunt, assault, guard, hold
+// and patrol.
 {
   "schemaVersion": 1,
   "budget": { "base": 70, "perDifficulty": 20 },

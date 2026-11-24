@@ -336,6 +336,8 @@ public sealed class ContractFile
             select $"objective '{objective.Id}': place '{place.Target}' {problem}";
         foreach (var problem in placesWithout)
             yield return problem;
+        foreach (var problem in kinds.Where(o => o.Spec!.Protect != null).SelectMany(o => CheckHold(template, o, o.Spec!.Protect!)))
+            yield return problem;
         if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0 && template.Recipe == ContractTemplate.NoRecipe)
             yield return "a destroy objective needs forces or a recipe that field what it counts";
         if (template.MaxSquadmates is < 0)
@@ -350,6 +352,16 @@ public sealed class ContractFile
             yield return "timeLimitMinutes must be a range from at least 1";
         if (template.BasePay < 0)
             yield return "basePay can't be negative";
+    }
+
+    // The unit an objective holds must have arrived, and its guns leave it room to.
+    private static IEnumerable<string> CheckHold(ContractTemplate template, ObjectiveOption hold, ProtectTerms terms)
+    {
+        if (terms.Unit is { } unit && !template.Objectives.Any(o => o.Id == unit && o is { ToSite: true, Required: true } && o.Stage < hold.Stage))
+            yield return $"objective '{hold.Id}': unit '{unit}' must name a required objective of an earlier stage with escortTo";
+        if (template.Site is { } site && template.Objectives.Any(o => o.ToSite) &&
+            terms.Guns?.Any(g => Math.Sqrt(Math.Pow(g.X - site.X, 2) + Math.Pow(g.Y - site.Y, 2)) < SiteTurrets.EscortClearance) == true)
+            yield return $"objective '{hold.Id}': guns must stand at least {SiteTurrets.EscortClearance} from the site, where the escort stops";
     }
 
     // Every stage starts once the required objectives of the one before are done, so each but the last needs one, and the
@@ -515,6 +527,8 @@ public sealed class ContractFile
     {
         if (o.Structures != null)
             yield return "structures";
+        if (o.Unit != null)
+            yield return "unit";
         if (o.Health != null)
             yield return "health";
         if (o.Lose != null)
@@ -525,14 +539,16 @@ public sealed class ContractFile
             yield return "turrets";
         if (o.Artillery != null)
             yield return "artillery";
+        if (o.Guns != null)
+            yield return "guns";
     }
 
-    // Built sites (sites, place, health) or a mission objective's structures; lose any (default), all or n; until seconds or
-    // cleared, which a required one needs, since only the mission's completion completes one without.
+    // Built sites (sites, place, health), a mission objective's structures or an escort's unit; lose any (default), all or n;
+    // until seconds or cleared, which a required one needs, since only the mission's completion completes one without.
     private static ObjectiveSpec Protect(ObjectiveDto o, IReadOnlyList<string> ids, List<string> problems)
     {
-        if ((o.Sites == null) == (o.Structures == null))
-            problems.Add("protect needs either sites or structures");
+        if ((o.Sites == null ? 0 : 1) + (o.Structures == null ? 0 : 1) + (o.Unit == null ? 0 : 1) != 1)
+            problems.Add("protect needs either sites, structures or a unit");
         if (o.Sites is < 1 or > ProtectTerms.MaxSites)
             problems.Add($"sites must be from 1 to {ProtectTerms.MaxSites}");
         if (o.Structures is { } structures && (structures == "" || ids.Contains(structures)))
@@ -540,6 +556,8 @@ public sealed class ContractFile
         ForcePlacement? place = null;
         if (o.Structures != null && (o.Place != null || o.Health != null))
             problems.Add("structures take no place or health");
+        else if (o.Unit != null && (o.Place != null || o.Health != null || o.Lose != null))
+            problems.Add("a unit takes no place, health or lose");
         else if (o.Place != null)
             place = Place(o, "place", o.Place, ids, problems);
         if (o.Health is <= 0)
@@ -588,7 +606,13 @@ public sealed class ContractFile
         }
 
         var terms = new ProtectTerms(o.Sites ?? 0, o.Structures, o.Health ?? ProtectTerms.DefaultHealth, losses, seconds, cleared,
-            Fixtures("turrets", o.Turrets, SiteTurrets.MaxTurrets, problems), Fixtures("artillery", o.Artillery, SiteArtillery.MaxArtillery, problems));
+            Fixtures("turrets", o.Turrets, SiteTurrets.MaxTurrets, problems), Fixtures("artillery", o.Artillery, SiteArtillery.MaxArtillery, problems))
+        {
+            Unit = o.Unit,
+            Guns = o.Guns?.Select(g => new ContractSite(g.X, g.Y)).ToList()
+        };
+        if (terms.Guns is { } guns && (guns.Count is 0 or > ProtectTerms.MaxGuns || guns.Any(g => g.X <= 0 || g.Y <= 0)))
+            problems.Add($"guns must be 1 to {ProtectTerms.MaxGuns} points, each an x and a y above 0");
         return ObjectiveSpec.Protecting(terms, place);
     }
 
@@ -703,7 +727,7 @@ public sealed class ContractFile
         public SiteDto? Site { get; set; }
     }
 
-    private sealed class SiteDto
+    internal sealed class SiteDto
     {
         public double X { get; set; }
         public double Y { get; set; }
@@ -733,6 +757,8 @@ public sealed class ContractFile
         public string? Prompt { get; set; }
         public int? Sites { get; set; }
         public string? Structures { get; set; }
+        public string? Unit { get; set; }
+        public List<SiteDto>? Guns { get; set; }
         public double? Health { get; set; }
         public JToken? Lose { get; set; }
         public JToken? Until { get; set; }

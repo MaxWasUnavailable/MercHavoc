@@ -394,7 +394,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         public int SpawnCopy(ForceCopy copy)
         {
             var column = InColumn(copy.Spawn.Order);
-            var plan = !column && copy.Spawn.At.Kind == ForcePlacementKind.Objectives ? PlanPost() : null;
+            var plan = column ? null : PlanPost(copy.Spawn);
             var site = column ? RouteStart() : Site(copy.Spawn.At, copy.Spawn.Order, plan?.Post);
             if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site, plan) is { } dropping)
                 return dropping;
@@ -616,7 +616,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         }
 
         // True for the orders whose groups hold a place, which sectors keep as they keep their defending groups.
-        private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol;
+        private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol or ForceOrder.Hold;
 
         // The place a placement is near: its objective, the extraction, the player's unit or the site; null for the others, or
         // when the place isn't found.

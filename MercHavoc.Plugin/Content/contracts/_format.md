@@ -57,12 +57,13 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 | `reach` | `place` and `radius` (default 30); optional `seconds` to stay inside in all, and `clear` (true: they stand still while an enemy is inside) |
 | `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` or `../force-recipes.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). Every force the template can field needs such units: a `forces` entry for each target faction, else the `recipe` (without both, every default recipe of the type), in a spawn that isn't `optional`, has no `chance` and no `minDifficulty` above the template's lowest |
 | `recover` | the cargo's `place` (`label` is also the pick-up prompt), a `deliverTo` place (default `nearExtraction`), a `radius` around it (default 30) and a `deliverLabel`, the HUD name once the cargo is picked up |
-| `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each) or `structures` (a mission objective id), `lose` (`any`, `all` or a number), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets` and `artillery` |
+| `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each), `structures` (a mission objective id) or `unit` (an escort, below), `lose` (`any`, `all` or a number; not with `unit`), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets`, `artillery` and `guns` |
 | `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over) and `prompt` (default the `label`) |
 
 - `within` (reach, destroy, recover and work): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
 - Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`, `site`.
 - `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
+- `guns` (1 to 6 points): copies of the map's Pylon-PL turrets that stand cold from the start, ignored by both sides, and switch on with the objective, on the player's side. They stand exactly there, and only on a map where one of the missions has such a turret.
 
 ### Site and escorts
 
@@ -70,14 +71,17 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 "site": { "x": 313, "y": 287 },
 "objectives": [
   { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true, "escortTo": "site" },
-  { "id": "hold", "kind": "protect", "sites": 1, "place": "site", "until": 180, "label": "Hold the yard", "required": true, "stage": 2 }
+  { "id": "hold", "kind": "protect", "unit": "Obj_Crossing-Escort_Main_Escort", "guns": [{ "x": 267, "y": 330 }, { "x": 339, "y": 316 }],
+    "until": 180, "label": "Hold the yard", "required": true, "stage": 2, "notice": "Guns are ours." }
 ]
 ```
 
 - `site` (optional) is a point of the map as made, in the coordinates `merc contract places` lists on a contract whose map is as made; it is turned with the map and moved to the nearest walkable ground. The template's objectives name it as `place` or `deliverTo`, its forces and recipes as `at`.
 - `"escortTo": "site"`, on an escort of the mission: the Tortoise follows its own path as far as the stretch nearest the site, then drives to the site and stays there, which completes the objective. The site is marked until then.
 - The Tortoise moves while the player's unit is near it, and its loss before it arrives fails the objective. Escorts are in stage 1, and a template has one `escortTo` at most.
-- Built sites keep 10 off the spot where the Tortoise stops, and turrets 20. A required `protect` at the site in stage 1 drops the squad there, away from the Tortoise.
+- `unit` holds the escort that arrived: the id of a required objective of an earlier stage with `escortTo`. Assaulting waves go for it, its loss fails the objective, and with a required one also its loss before the hold starts.
+- Spawns of the force with `"at": "site", "order": "hold"` guard the site and aren't drawn out by the Tortoise, which calls every other unit within 200 as it drives.
+- Built sites keep 10 off the spot where the Tortoise stops, and turrets and `guns` 20. A required `protect` at the site in stage 1 drops the squad there, away from the Tortoise.
 
 ### Stages
 

@@ -25,7 +25,11 @@ public class ContractsDocumentTests
                 new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
                 new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40)),
                 new ContractObjective("depots", "Protect the depots", false, ObjectiveSpec.Protecting(new ProtectTerms(2, Losses: null, UntilCleared: true))),
-                new ContractObjective("order", "Reach the pump", false, ObjectiveSpec.Reach(ForcePlacement.Sectors)) { Stage = 2, Hidden = true }
+                new ContractObjective("order", "Reach the pump", false, ObjectiveSpec.Reach(ForcePlacement.Sectors)) { Stage = 2, Hidden = true },
+                new ContractObjective("yard", "Hold the yard", true, ObjectiveSpec.Protecting(new ProtectTerms(0, Seconds: 210)
+                {
+                    Unit = "escort", Guns = [new ContractSite(267, 330)]
+                })) { Stage = 2 }
             ]
         };
         var board = ContractFixtures.Contract() with

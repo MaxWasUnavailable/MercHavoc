@@ -264,7 +264,7 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: a recipe can't spawn near a named objective");
         var order = ForceFile.Order(dto.Order, entry, problems);
         if (order is ForceOrder.Convoy or ForceOrder.Escort)
-            problems.Add($"{entry}: a recipe's order is defend, reinforce, hunt, assault, guard or patrol, not '{dto.Order}'");
+            problems.Add($"{entry}: a recipe's order is defend, reinforce, hunt, assault, guard, patrol or hold, not '{dto.Order}'");
         var entryKind = ForceFile.Entry(dto.Entry, entry, problems);
         ForceRespawn? respawn = null;
         if (dto.Respawn != null)

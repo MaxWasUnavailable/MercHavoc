@@ -110,7 +110,13 @@ public enum ForceOrder
     ///     Walk a route through posts near the contract's objectives (<see cref="PatrolRoute" />), engaging what they meet; through
     ///     the sectors' defend points when no objective has a place.
     /// </summary>
-    Patrol
+    Patrol,
+
+    /// <summary>
+    ///     Guard a post, at the site for a copy placed there, without being called away: alerts about what is farther than
+    ///     <see cref="GuardPosts.Outer" /> from the post aren't answered.
+    /// </summary>
+    Hold
 }
 
 /// <summary>How spawned groups enter the map.</summary>

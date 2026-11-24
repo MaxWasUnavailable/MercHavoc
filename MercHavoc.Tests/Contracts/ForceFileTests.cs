@@ -177,12 +177,13 @@ public class ForceFileTests
             { Order = ForceOrder.Patrol, At = new ForcePlacement(ForcePlacementKind.Objectives) });
     }
 
-    [Test]
-    public void Parse_ReadsTheAssaultOrder()
+    [TestCase("assault", ForceOrder.Assault)]
+    [TestCase("hold", ForceOrder.Hold)]
+    public void Parse_ReadsAnOrder(string order, ForceOrder expected)
     {
-        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"order\": \"hunt\"", "\"order\": \"assault\""));
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"hunt\"", $"\"{order}\""));
 
-        file.Content!.Force("haven-garrison")!.Reinforcements[0].Spawn.Order.Should().Be(ForceOrder.Assault);
+        file.Content!.Force("haven-garrison")!.Reinforcements[0].Spawn.Order.Should().Be(expected);
     }
 
     [Test]

@@ -236,8 +236,10 @@ public sealed class ForceFile
                 return ForceOrder.Guard;
             case "patrol":
                 return ForceOrder.Patrol;
+            case "hold":
+                return ForceOrder.Hold;
             default:
-                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort, assault, guard or patrol");
+                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort, assault, guard, patrol or hold");
                 return ForceOrder.Defend;
         }
     }

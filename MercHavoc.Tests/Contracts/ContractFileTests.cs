@@ -176,7 +176,7 @@ public class ContractFileTests
             .And.Contain(e => e.Contains("'own'") && e.Contains("artillery must be"))
             .And.Contain(e => e.Contains("'hold'") && e.Contains("sites"))
             .And.Contain(e => e.Contains("'hold'") && e.Contains("turrets"))
-            .And.Contain(e => e.Contains("'both'") && e.Contains("either sites or structures"))
+            .And.Contain(e => e.Contains("'both'") && e.Contains("either sites, structures or a unit"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("lose 3"))
             .And.Contain(e => e.Contains("'both'") && e.Contains("turrets"))
             .And.Contain(e => e.Contains("'own'") && e.Contains("turrets"))

@@ -13,8 +13,8 @@ using Random = UnityEngine.Random;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The force's guards and patrols (<see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Patrol" />) at the contract's
-///     objectives (<see cref="ObjectiveSpots" />).
+///     The force's guards and patrols (<see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Hold" />,
+///     <see cref="ForceOrder.Patrol" />) at the contract's objectives (<see cref="ObjectiveSpots" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,7 +24,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="GuardPosts.Candidates" />, <see cref="GroundSpots" />): it enters on its post when that is out of the
 ///         player's reach (<see cref="GuardPosts.CanEnter" />), else at the spawn point nearest the post, or by pod near
 ///         the post, clear of standing protect sites as the post is. Copies still coming down in pods count toward their
-///         anchors. Without an anchor with a clear post it enters over the sectors.
+///         anchors. Without an anchor with a clear post it enters over the sectors. A holding copy placed at the site
+///         (<see cref="ForcePlacementKind.Site" />) takes the site as its anchor.
 ///     </para>
 ///     <para>
 ///         A guarding or patrolling copy holds a post: an object at the scene's root with a <see cref="SectorPoint" /> that
@@ -36,6 +37,11 @@ namespace MercHavoc.Plugin.Contracts;
 ///         patrol counts as engaged while the player's unit or a squadmate is within <see cref="PatrolRoute.EngageRange" />
 ///         of its units' centre. A group a sector assigns elsewhere (<see cref="AICommandSector.ReassignUnitGroup" />) is
 ///         assigned to its post again. A guard with no post holds its sector as a defending copy does.
+///     </para>
+///     <para>
+///         A holding copy is a guard that isn't called away: its unit groups hear only alerts about what is at their post
+///         (<see cref="PostWatch" />), and its vehicles, which go for opponents within 150 units, hold where they stand
+///         (<see cref="AiOrder.Hold" />) once they are at their goals, until they are hit.
 ///     </para>
 ///     <para>Each objective's completion is logged with how near the force's units were to its spots.</para>
 /// </remarks>
@@ -54,18 +60,29 @@ internal sealed partial class ForceDirector
     private const float EntrySpread = 4f;
     private const float VehicleSpacing = 8f;
 
+    // How near its goal a holding vehicle is there; a following one stops about 12 from it.
+    private const float HoldArrival = 16f;
+
     // The posts round a lone anchor a patrol walks between.
     private const int LoopPosts = 4;
 
     private sealed partial class Field
     {
         private readonly Dictionary<int, CopyPost> _posts = new();
+        private readonly Dictionary<AiVehicle, int> _hits = new();
         private readonly HashSet<string> _completed = [];
 
-        // The anchor and post of the next copy placed at the objectives; null when no anchor has a clear post.
-        private PostPlan? PlanPost()
+        // The anchor and post of the next copy of a spawn placed at the objectives, or holding the site; null for another
+        // spawn, or when no anchor has a clear post.
+        private PostPlan? PlanPost(ForceSpawn spawn)
         {
-            var anchors = Anchors().ToList();
+            List<GuardAnchor> anchors;
+            if (spawn.At.Kind == ForcePlacementKind.Objectives)
+                anchors = Anchors().ToList();
+            else if (spawn is { Order: ForceOrder.Hold, At.Kind: ForcePlacementKind.Site } && ContractRun.Site is { } site)
+                anchors = [new GuardAnchor(ToVector(site), ["site"])];
+            else
+                return null;
             var guarded = Guarded();
             while (anchors.Count > 0)
             {
@@ -77,7 +94,7 @@ internal sealed partial class ForceDirector
                 anchors.RemoveAt(pick);
             }
 
-            Warn($"Force '{Force.Id}': no objective has a clear post; spawning over the sectors");
+            Warn($"Force '{Force.Id}': {(spawn.At.Kind == ForcePlacementKind.Site ? "the site has no clear post" : "no objective has a clear post; spawning over the sectors")}");
             return null;
         }
 
@@ -93,14 +110,14 @@ internal sealed partial class ForceDirector
         private void Post(ForceCopy copy, Vector2 entered, PostPlan? plan)
         {
             var order = copy.Spawn.Order;
-            if (order is not (ForceOrder.Guard or ForceOrder.Patrol))
+            if (order is not (ForceOrder.Guard or ForceOrder.Hold or ForceOrder.Patrol))
                 return;
             RemovePost(copy.Id);
             var guarded = Guarded();
             var anchor = plan?.Anchor;
             PatrolRoute? route = null;
             Vector2? post = plan?.Post;
-            if (order == ForceOrder.Guard && plan == null && Anchors().OrderBy(a => Vector2.Distance(ToUnity(a.Position), entered)).FirstOrDefault() is { } nearest)
+            if (order != ForceOrder.Patrol && plan == null && Anchors().OrderBy(a => Vector2.Distance(ToUnity(a.Position), entered)).FirstOrDefault() is { } nearest)
             {
                 anchor = ToUnity(nearest.Position);
                 post = PostAt(nearest.Position, guarded);
@@ -113,7 +130,7 @@ internal sealed partial class ForceDirector
 
             if (post is not { } at)
             {
-                Warn($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' has no post to {(order == ForceOrder.Guard ? "guard" : "patrol")}; it holds its sector");
+                Warn($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' has no post to {(order == ForceOrder.Patrol ? "patrol" : "guard")}; it holds its sector");
                 return;
             }
 
@@ -122,8 +139,11 @@ internal sealed partial class ForceDirector
             point.Radius = PostRadius;
             _posts[copy.Id] = new CopyPost(point, anchor, route);
             Hold(copy, _posts[copy.Id]);
+            if (order == ForceOrder.Hold)
+                foreach (var group in _groups[copy.Id].Where(Alive))
+                    PostWatch.Keep(group, point.transform);
             _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} " +
-                         (route == null ? $"guards ({at.x:0}, {at.y:0})" : $"patrols {route.Points.Count} post(s) from ({at.x:0}, {at.y:0})") +
+                         (route == null ? $"{(order == ForceOrder.Hold ? "holds" : "guards")} ({at.x:0}, {at.y:0})" : $"patrols {route.Points.Count} post(s) from ({at.x:0}, {at.y:0})") +
                          (anchor is { } place ? $", {Vector2.Distance(at, place):0} from the objective place ({place.x:0}, {place.y:0})" : "") +
                          $", {Vector2.Distance(at, entered):0} from where it entered");
         }
@@ -195,8 +215,23 @@ internal sealed partial class ForceDirector
             Vector2 at = post.Point.transform.position;
             var slot = 0;
             foreach (var vehicle in Vehicles(copy))
-                if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
-                    goal.position = at + (slot++ == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, 60f * slot) * Vector2.right * VehicleSpacing));
+            {
+                if (!_goals.TryGetValue(vehicle, out var goal) || goal == null)
+                    continue;
+                goal.position = at + (slot++ == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, 60f * slot) * Vector2.right * VehicleSpacing));
+                if (copy.Spawn.Order == ForceOrder.Hold)
+                    HoldAt(vehicle, goal.position);
+            }
+        }
+
+        // Has a vehicle hold where it stands once it is at its goal, until it is hit.
+        private void HoldAt(AiVehicle vehicle, Vector2 goal)
+        {
+            var hit = _hits.TryGetValue(vehicle, out var hits) && vehicle.HitsTaken > hits;
+            _hits[vehicle] = vehicle.HitsTaken;
+            var order = hit ? AiOrder.Engage : Vector2.Distance(vehicle.Position, goal) <= HoldArrival ? AiOrder.Hold : vehicle.Order;
+            if (order != vehicle.Order)
+                vehicle.Command(order);
         }
 
         // The centre of the copy's living units; null when none is left.
