@@ -28,6 +28,37 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_PicksAWordPerVarByTheContractIdAndFillsTheLabels()
+    {
+        var content = ContractFixtures.Parse(ContractFixtures.WithBriefing).Content!;
+        var template = content.Template("town-drop")!;
+        var generator = new ContractGenerator(content, [template]);
+
+        var contracts = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+
+        foreach (var (var, words) in template.Vars)
+            contracts.Select(c => c.Vars[var]).Distinct().Should().BeEquivalentTo(words);
+        contracts.Select(c => (c.Vars["goods"], c.Vars["clerk"])).Distinct().Should().HaveCount(9, "each var is picked on its own");
+        contracts.Should().OnlyContain(c => c.Objectives[0].Label == $"Find the {c.Vars["goods"]}" &&
+                                            c.Objectives[0].Spec!.DeliverLabel == $"Take the {c.Vars["goods"]} to the north gate");
+        generator.Generate(7, 4).Should().BeEquivalentTo(generator.Generate(7, 4));
+    }
+
+    [Test]
+    public void Generate_FillsTheNoticesOfTheForce()
+    {
+        var contracts = ContractFixtures.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
+        var recipes = ForceRecipeFile.Parse(ForceRecipeFixtures.WithHostility
+            .Replace("Reinforcements inbound.", "{target} {target:has|have} sent for help at {map}."), contracts).Content!;
+        var generator = new ContractGenerator(contracts, [contracts.Template("raider-sweep")!], recipes: recipes);
+
+        var notices = generator.Generate(1, 40, ReputationFixtures.Reputation(standings: ("raiders", -5)))
+            .Where(c => c.TargetId == "raiders").Select(c => c.Force!.Reinforcements.Last().Notice).Distinct();
+
+        notices.Should().Equal("Scrap raiders have sent for help at Small Town.");
+    }
+
+    [Test]
     public void Generate_FollowsTheTemplatesAndEmployers()
     {
         var generator = new ContractGenerator(Content, Content.Templates);
@@ -178,7 +209,7 @@ public class ContractGeneratorTests
     {
         var factions = FactionFixtures.Factions(json => json.Replace(
             """{ "id": "constable", "group": "Haven_Defense_Constable", "tier": 1, "roles": ["line"], "threat": 9 },""", ""));
-        var content = ContractFile.Parse(ContractFixtures.Json, factions).Content!;
+        var content = ContractFixtures.Parse(ContractFixtures.Json, factions).Content!;
         var generator = new ContractGenerator(content, content.Templates, recipes: ForceRecipeFixtures.Content());
 
         var contracts = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4)).ToList();
@@ -190,7 +221,7 @@ public class ContractGeneratorTests
     [Test]
     public void Generate_PostsContractsAgainstAHumanFactionThatItsVariantsFieldWithoutTheMapsSpawning()
     {
-        var file = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions());
+        var file = ContractFixtures.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions());
         file.Errors.Should().BeEmpty();
         var content = file.Content!;
         var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: ForceRecipeFile.Parse(ForceRecipeFixtures.WithAmbush, content).Content);
@@ -208,7 +239,7 @@ public class ContractGeneratorTests
     [Test]
     public void Generate_WithholdsAHumanTargetWhoseSpawnableVariantsCantFillItsRecipes()
     {
-        var parsed = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!).Content!;
+        var parsed = ContractFixtures.Parse(ContractFixtures.WithRaiders, FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!).Content!;
         var content = parsed.Fielding(id => id == "scout-car-h2", FactionFixtures.PriceOf(FactionFixtures.Prices), [], out var notes);
 
         var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: ForceRecipeFixtures.Content());
@@ -222,7 +253,7 @@ public class ContractGeneratorTests
     [Test]
     public void Generate_OffersNoHandWrittenForceWhoseVariantsCantBeSpawned()
     {
-        var content = ContractFile.Parse(ContractFixtures.WithRaiders
+        var content = ContractFixtures.Parse(ContractFixtures.WithRaiders
                 .Replace("[\"haven-garrison\", \"industrial-waves\", \"industrial-patrol\"]", "[]")
                 .Replace("\"id\": \"raider-sweep\",", "\"id\": \"raider-sweep\", \"forces\": [\"raid\", \"ambush\"],"),
             FactionFixtures.HumanFactions()).Content!;
@@ -262,7 +293,7 @@ public class ContractGeneratorTests
     [Test]
     public void Generate_PostsDuelsAgainstHiveAndHumanTargetsWithExactlyTheirOpponents()
     {
-        var content = ContractFile.Parse(ContractFixtures.WithDuels.Replace("[\"industrial\", \"haven\"]", "[\"industrial\", \"raiders\"]"),
+        var content = ContractFixtures.Parse(ContractFixtures.WithDuels.Replace("[\"industrial\", \"haven\"]", "[\"industrial\", \"raiders\"]"),
             FactionFixtures.HumanFactions()).Content!;
         var generator = new ContractGenerator(content, content.Templates.Where(t => t.Type == "duel").ToList(), recipes: ForceRecipeFile.Parse(ForceRecipeFixtures.Json, content).Content!);
 
@@ -294,7 +325,7 @@ public class ContractGeneratorTests
     public void Generate_WithholdsAHumanTargetFromATemplateThatKeepsTheMapsSpawning()
     {
         var json = ContractFixtures.WithRaiders.Replace("\"id\": \"raider-sweep\",", "\"id\": \"raider-sweep\", \"recipe\": \"none\",");
-        var content = ContractFile.Parse(json, FactionFixtures.HumanFactions()).Content!;
+        var content = ContractFixtures.Parse(json, FactionFixtures.HumanFactions()).Content!;
 
         var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: ForceRecipeFixtures.Content());
 
@@ -400,7 +431,7 @@ public class ContractGeneratorTests
     [TestCase(0, new[] { 5 }, 1)]
     public void GenerateBoard_OffersTheDifficultiesAndPayOfTheEmployersBand(int standing, int[] difficulties, double pay)
     {
-        var content = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
+        var content = ContractFixtures.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
         var generator = new ContractGenerator(content, content.Templates);
         var reputation = ReputationFixtures.Reputation(20, standings: ("militia", standing));
 
@@ -438,7 +469,7 @@ public class ContractGeneratorTests
     [Test]
     public void GenerateBoard_LeavesATemplateInReachForTheEasySlot()
     {
-        var content = ContractFile.Parse(ContractFixtures.WithRaiders.Replace("\"min\": 2, \"max\": 5", "\"min\": 4, \"max\": 5"), FactionFixtures.HumanFactions()).Content!;
+        var content = ContractFixtures.Parse(ContractFixtures.WithRaiders.Replace("\"min\": 2, \"max\": 5", "\"min\": 4, \"max\": 5"), FactionFixtures.HumanFactions()).Content!;
         var generator = new ContractGenerator(content, [content.Template("raider-sweep")!, content.Template("gateway-raid")!]);
 
         Enumerable.Range(0, 50).Select(seed => generator.GenerateBoard(seed, 2, ReputationFixtures.Reputation(20)))
@@ -746,7 +777,7 @@ public class ContractGeneratorTests
     // The contracts of json among the human factions, with the recipes that list hostility spawns.
     private static (ContractContent Contracts, ForceRecipes Recipes) Hostile(string json)
     {
-        var contracts = ContractFile.Parse(json, FactionFixtures.HumanFactions()).Content!;
+        var contracts = ContractFixtures.Parse(json, FactionFixtures.HumanFactions()).Content!;
         return (contracts, ForceRecipeFile.Parse(ForceRecipeFixtures.WithHostility, contracts).Content!);
     }
 

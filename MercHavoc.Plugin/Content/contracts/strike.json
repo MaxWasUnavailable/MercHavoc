@@ -1,0 +1,134 @@
+// Strike contracts: fight the target's forces. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "mill-cleanup", "name": "Mill cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "strike",
+      "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "OBJ01-Elimination", "label": "Elimination", "required": true },
+        { "id": "OBJ02-Elimination", "label": "Elimination", "required": false },
+        { "id": "OBJ03-Elimination", "label": "Elimination", "required": false },
+        { "id": "OBJ04-Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4000,
+      "briefing": [
+        "{target} has overrun the {map} area. Clear it out, sector by sector.",
+        "Clean-up at {map}: thin out {target} until the place is safe to work again.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
+        { "when": { "targetKind": "insurgent" }, "text": "A {target} column has dug in around {map}. {employer} wants it broken, no questions asked." }
+      ]
+    },
+    {
+      "id": "outskirt-diversion", "name": "Outskirt diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path", "type": "strike",
+      "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ_Distraction_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "OBJ_Distraction_CollectResources", "label": "Collect Materials", "required": true },
+        { "id": "OBJ_Distraction_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "OBJ_Distraction_Turret", "label": "Destroy Turret", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "briefing": [
+        "Somebody needs {target} looking the wrong way. Make noise at {map}."
+      ]
+    },
+    {
+      "id": "compound-strike", "name": "Compound strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
+        { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "{target} keeps an ordnance store at {map}. Destroy it."
+      ]
+    },
+    {
+      "id": "zwinger-artillery", "name": "Zwinger artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "native": "hive-haven", "employers": ["militia", "hive-broker"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_Haven_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "Obj_Haven_Elimination", "label": "Elimination", "required": true },
+        { "id": "Obj_Haven_Elimination 1", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "{target} has dug its guns in at {map}."
+      ]
+    },
+    {
+      "id": "compound-siege", "name": "Compound siege", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "hive-broker"], "targets": ["hive-industrial", "raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7000,
+      "briefing": [
+        "{target} {target:has|have} massed at {map} with ordnance for a campaign. Take the place apart.",
+        "The ordnance at {map} arms everything {target} {target:fields|field} in the dunes. It goes up, whatever is parked on it.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
+        { "when": { "targetKind": ["insurgent", "military"] }, "text": "A {target} column has dug in around {map}. {employer} wants it broken, no questions asked." }
+      ]
+    },
+    {
+      "id": "town-clearance", "name": "Town clearance", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+      "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "Obj_TownTurmoil_Elimination", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
+      "briefing": [
+        "A {target} cell has moved into {map} and won't be talked out. Clear the streets.",
+        "{target} crews hold {map} as a staging post. Empty it.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} have taken over {map} and are living off the people there. Run them out." },
+        { "when": { "targetKind": "raiders" }, "text": "{map} pays {target} for the right to its own well. {employer} {employer:wants|want} that ended, house by house." }
+      ]
+    },
+    {
+      "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
+      "native": "hive-industrial", "employers": ["militia"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 210 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
+      "briefing": [
+        "{map} is being given up. Hold off {target} until the last truck is away.",
+        "{target} wants {map} with the garrison still in it. Buy the garrison time.",
+        { "when": { "targetKind": "raiders" }, "text": "The garrison at {map} is pulling out with {target} on its heels. Hold them off until it is clear." },
+        { "when": { "targetKind": "raiders" }, "text": "{map} is being emptied, and {target} can smell it. Keep them busy until the column is clear." }
+      ]
+    },
+    {
+      "id": "grid-sweep", "name": "Grid sweep", "mission": "MC_Sweep", "region": "Megacity", "map": "Grid blocks", "type": "strike",
+      "native": "hive-haven", "employers": ["coalition"], "targets": ["uee", "militia"],
+      "objectives": [
+        { "id": "Obj_Sweep_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
+      "briefing": [
+        "{target} patrols have marched into {map} as if they own it. Sweep the blocks.",
+        "{target} machines are quartered around {map}. Find them, street by street."
+      ]
+    },
+    {
+      "id": "zwinger-seizure", "name": "Zwinger seizure", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["uee", "coalition"],
+      "objectives": [
+        { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
+        { "id": "Obj_FieldTest_ExtraMain_4_Collection", "label": "Collect Materials", "required": true }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "{target} took the test yard at {map} and everything in it. Break the garrison, then strip the yard.",
+        "{map} changed hands last week: {target} sits in it now. Throw them out and carry off the goods."
+      ]
+    }
+  ]
+}

@@ -134,6 +134,15 @@ public class BriefingFileTests
     }
 
     [Test]
+    public void Parse_RequiresATaskPartForTheTemplatesLines()
+    {
+        const string json = """{ "schemaVersion": 1, "parts": [ { "name": "opening", "lines": [ "{employer} is hiring." ] } ] }""";
+
+        BriefingFile.Parse(json, Content).Errors.Should().BeEmpty();
+        BriefingFile.Parse(json, ContractFixtures.Parse(ContractFixtures.WithBriefing).Content!).Errors.Should().ContainSingle().Which.Should().Contain("'task'");
+    }
+
+    [Test]
     public void Parse_RejectsUnknownFields()
     {
         var file = BriefingFile.Parse(File("""{ "text": "Hit {target} at {map}.", "colour": "red" }"""), Content);
@@ -160,6 +169,7 @@ public class BriefingFileTests
         file.Errors.Should().BeEmpty();
         file.Content!.Parts.SelectMany(p => p.Lines).SelectMany(l => l.When.Values.TryGetValue("type", out var types) ? types : []).Distinct()
             .Should().BeEquivalentTo(contracts.Content!.Templates.Select(t => t.Type).Distinct(), "every mission type has its own lines");
+        contracts.Content.Templates.Where(t => t.Briefing.Count == 0).Select(t => t.Id).Should().BeEmpty("every template has its own lines");
 
         var generator = new ContractGenerator(contracts.Content!, contracts.Content!.Templates, recipes: ForceRecipeFixtures.Shipped(contracts.Content!).Content!);
         foreach (var contract in Enumerable.Range(0, 3000).SelectMany(seed => generator.Generate(seed, 5)))

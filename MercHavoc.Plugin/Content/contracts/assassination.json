@@ -1,0 +1,79 @@
+// Assassination contracts: destroy named units. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "prototype-retrieval", "name": "Prototype retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
+      "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "Obj_Scavenged_Turrets", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_Scavenged_Elimination", "label": "Elimination", "required": false },
+        { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
+      "briefing": [
+        "A {target} prototype has been sighted at {map}. Bring it down; the client will collect the pieces."
+      ]
+    },
+    {
+      "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
+      "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Guardnt_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 5500,
+      "briefing": [
+        "{target} scavengers are stripping wrecks around {map}. Hunt them down before they haul it home."
+      ]
+    },
+    {
+      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
+      "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Respite__Main_Assassination", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Respite__Main_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "Obj_Respite__Main_Turret", "label": "Destroy Turret", "required": true },
+        { "id": "Obj_Respite__Secondary_Crate", "label": "Destroy Cargo", "required": false },
+        { "id": "Obj_Respite__Secondary_Radar", "label": "Destroy Radar", "required": false },
+        { "id": "Obj_Respite__Secondary_SAM", "label": "Destroy SAM", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "The people sheltering at {map} are under {target} siege. Break it."
+      ]
+    },
+    {
+      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid gates", "type": "assassination",
+      "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "Obj_CityGates_Assassination_Interceptor", "label": "Destroy Interceptor", "required": true },
+        { "id": "Obj_CityGates_Assassination_Peacekeeper", "label": "Destroy Peacekeeper", "required": true },
+        { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Warden", "required": true },
+        { "id": "Obj_CityGates_Ordnance", "label": "Destroy Ordnance", "required": false }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500,
+      "briefing": [
+        "{target} holds {map} with police-pattern units."
+      ]
+    },
+    {
+      "id": "foreman-hit", "name": "Foreman hit", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
+      "native": "hive-industrial", "employers": ["coalition", "hive-broker"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "foreman", "kind": "destroy", "label": "Assassinate the foreman", "tag": "foreman-squad", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
+      "forces": ["industrial-foreman"],
+      "briefing": [
+        "A {target} foreman runs the works at {map}. Take it out; the client wants it quiet, so bring one squadmate at most.",
+        "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad."
+      ]
+    }
+  ]
+}

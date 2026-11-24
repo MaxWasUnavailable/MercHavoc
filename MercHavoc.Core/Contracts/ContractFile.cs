@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using MercHavoc.Core.Factions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -7,15 +9,19 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     A parsed contract content file: JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling, and the
-///     templates, read against the factions of the faction files (<see cref="FactionFile" />). Comments are allowed and
-///     unknown fields are errors. References between entries are checked here, except force recipes
-///     (<see cref="Forces.ForceRecipeFile" />); references to game assets are checked by the game mode.
+///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling,
+///     and template files, each with a <c>schemaVersion</c> and <c>templates</c>, read against the factions of the faction
+///     files (<see cref="FactionFile" />) and the shared word lists (<see cref="WordFile" />). Comments are allowed and unknown
+///     fields are errors. Template ids are unique across the files. References between entries are checked here, except force
+///     recipes (<see cref="Forces.ForceRecipeFile" />); references to game assets are checked by the game mode.
 /// </summary>
 public sealed class ContractFile
 {
-    /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
-    public const int CurrentSchemaVersion = 2;
+    /// <summary>The <c>schemaVersion</c> of the settings file this parser reads.</summary>
+    public const int CurrentSchemaVersion = 3;
+
+    /// <summary>The <c>schemaVersion</c> of the template files this parser reads.</summary>
+    public const int TemplatesSchemaVersion = 1;
 
     /// <summary>A contract has at least this many objectives, where its template has as many.</summary>
     public const int MinObjectives = 2;
@@ -26,6 +32,8 @@ public sealed class ContractFile
     /// </summary>
     public const int MaxObjectives = 3;
 
+    private static readonly Regex VarName = new(@"^[A-Za-z][A-Za-z0-9]*\z");
+
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
     private ContractFile(ContractContent? content, IReadOnlyList<string> errors)
@@ -34,33 +42,58 @@ public sealed class ContractFile
         Errors = errors;
     }
 
-    /// <summary>The content, or null if the file has problems.</summary>
+    /// <summary>The content, or null if any file has problems.</summary>
     public ContractContent? Content { get; }
 
-    /// <summary>Problems found in the file.</summary>
+    /// <summary>Problems found in the files, each naming its file.</summary>
     public IReadOnlyList<string> Errors { get; }
 
-    /// <summary>Parses a contract content file against <paramref name="factions" />. Problems are reported in <see cref="Errors" />, never thrown.</summary>
-    public static ContractFile Parse(string json, IReadOnlyList<Faction> factions)
+    /// <summary>
+    ///     Parses the <paramref name="settings" /> file and the template files <paramref name="templates" />, as (name, JSON)
+    ///     pairs in the order given, against <paramref name="factions" /> and the word lists <paramref name="words" />.
+    ///     Problems are reported in <see cref="Errors" />, never thrown.
+    /// </summary>
+    public static ContractFile Parse((string Source, string Json) settings, IEnumerable<(string Source, string Json)> templates,
+        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words)
     {
-        FileDto? file;
-        try
-        {
-            file = JsonConvert.DeserializeObject<FileDto>(json, Settings);
-        }
-        catch (JsonException e)
-        {
-            return Failed($"Invalid contract file: {e.Message}");
-        }
-
-        if (file == null)
-            return Failed("Invalid contract file: it is empty");
-        if (file.SchemaVersion != CurrentSchemaVersion)
-            return Failed($"Unsupported contract file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
-        if (file.Pay == null || file.Enemies == null)
-            return Failed("pay and enemies are required");
-
         var errors = new List<string>();
+        var parsed = ParseSettings(settings.Json, errors);
+        errors = errors.Select(e => $"{settings.Source}: {e}").ToList();
+
+        var read = new List<ContractTemplate>();
+        var sources = new Dictionary<string, string>();
+        foreach (var (source, json) in templates)
+        {
+            var problems = new List<string>();
+            foreach (var template in ParseTemplates(json, factions, words, problems))
+            {
+                if (sources.TryGetValue(template.Id, out var first))
+                    problems.Add($"template id '{template.Id}' is used twice, first in {first}");
+                else
+                    sources[template.Id] = source;
+                read.Add(template);
+            }
+
+            errors.AddRange(problems.Select(e => $"{source}: {e}"));
+        }
+
+        if (read.Count == 0 && errors.Count == 0)
+            errors.Add("there are no templates");
+        return errors.Count > 0 || parsed is not { } s
+            ? new ContractFile(null, errors)
+            : new ContractFile(new ContractContent(s.BoardSize, s.Pay, s.Enemies, factions, read), []);
+    }
+
+    private static (int BoardSize, PayScale Pay, EnemyScaling Enemies)? ParseSettings(string json, List<string> errors)
+    {
+        if (Deserialize<FileDto>(json, "contract file", f => f.SchemaVersion, CurrentSchemaVersion, errors) is not { } file)
+            return null;
+        if (file.Pay == null || file.Enemies == null)
+        {
+            errors.Add("pay and enemies are required");
+            return null;
+        }
+
         if (file.BoardSize < 1)
             errors.Add("boardSize must be at least 1");
         var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent));
@@ -71,22 +104,120 @@ public sealed class ContractFile
         var enemies = new EnemyScaling(file.Enemies.SpawnModifierPerDifficulty, file.Enemies.PointLimitModifierPerDifficulty);
         if (enemies.SpawnModifierPerDifficulty < 0 || enemies.PointLimitModifierPerDifficulty < 0)
             errors.Add("enemies modifiers can't be negative");
+        return (file.BoardSize, pay, enemies);
+    }
 
-        var templates = (file.Templates ?? []).Select(t => ToTemplate(t, errors)).ToList();
+    private static IEnumerable<ContractTemplate> ParseTemplates(string json, IReadOnlyList<Faction> factions,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
+    {
+        if (Deserialize<TemplatesDto>(json, "contract template file", f => f.SchemaVersion, TemplatesSchemaVersion, errors) is not { } file)
+            return [];
 
-        CheckIds("template", templates.Select(t => t.Id), errors);
-        foreach (var template in templates)
-            errors.AddRange(Check(template, factions).Select(e => $"template '{template.Id}': {e}"));
-        if (templates.Count == 0)
-            errors.Add("there are no templates");
+        var templates = new List<ContractTemplate>();
+        foreach (var dto in file.Templates ?? [])
+        {
+            var problems = new List<string>();
+            var template = ToTemplate(dto, words, problems);
+            template = template with { Briefing = Briefing(dto, template, factions, problems) };
+            problems.AddRange(Check(template, factions));
+            errors.AddRange(problems.Select(e => $"template '{template.Id}': {e}"));
+            templates.Add(template);
+        }
 
-        return errors.Count > 0
-            ? new ContractFile(null, errors)
-            : new ContractFile(new ContractContent(file.BoardSize, pay, enemies, factions, templates), []);
+        return templates;
+    }
+
+    private static T? Deserialize<T>(string json, string what, Func<T, int> version, int expected, List<string> errors) where T : class
+    {
+        try
+        {
+            var file = JsonConvert.DeserializeObject<T>(json, Settings);
+            if (file == null)
+                errors.Add($"Invalid {what}: it is empty");
+            else if (version(file) != expected)
+                errors.Add($"Unsupported {what} schemaVersion {version(file)}; expected {expected}");
+            else
+                return file;
+        }
+        catch (JsonException e)
+        {
+            errors.Add($"Invalid {what}: {e.Message}");
+        }
+
+        return null;
+    }
+
+    // The words each var can stand for.
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> Vars(Dictionary<string, JToken>? vars,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> lists, List<string> errors)
+    {
+        var read = new Dictionary<string, IReadOnlyList<string>>();
+        foreach (var (name, value) in vars ?? [])
+        {
+            var entry = $"var '{name}'";
+            if (!VarName.IsMatch(name))
+                errors.Add($"{entry}: a name is letters and digits, starting with a letter");
+            if (BriefingText.Placeholders.Contains(name))
+                errors.Add($"{entry}: {{{name}}} is a placeholder of every contract");
+
+            var words = value.Type switch
+            {
+                JTokenType.String => [(string)value!],
+                JTokenType.Array when value.All(t => t.Type == JTokenType.String) => value.Select(t => (string)t!).ToList(),
+                _ => new List<string>()
+            };
+            if (value.Type == JTokenType.String && words[0].StartsWith("@"))
+            {
+                if (lists.TryGetValue(words[0].Substring(1), out var list))
+                    words = list.ToList();
+                else
+                    errors.Add($"{entry}: there is no word list '{words[0]}'");
+            }
+            else if (words.Count == 0)
+                errors.Add($"{entry}: must be a word, a list of words or \"@list\"");
+            else if (!words.All(WordFile.IsWord))
+                errors.Add($"{entry}: {WordFile.WordRule}");
+            read[name] = words;
+        }
+
+        return read;
+    }
+
+    private static IReadOnlyList<BriefingLine> Briefing(TemplateDto dto, ContractTemplate template, IReadOnlyList<Faction> factions, List<string> errors)
+    {
+        var dtos = dto.Briefing ?? [];
+        if (dtos.Count == 0)
+            return [];
+
+        var known = BriefingCondition.Known(template, factions);
+        var placeholders = BriefingText.Placeholders.Concat(template.Vars.Keys).ToList();
+        var lines = new List<BriefingLine>();
+        var problems = new List<string>();
+        for (var l = 0; l < dtos.Count; l++)
+        {
+            var lineErrors = new List<string>();
+            if (dtos[l].ToLine(known, placeholders, lineErrors) is { } line)
+                lines.Add(line);
+            problems.AddRange(lineErrors.Select(e => $"briefing line {l + 1}: {e}"));
+        }
+
+        if (problems.Count == 0 && !lines.Any(l => l.IsFallback))
+            problems.Add($"briefing needs {BriefingLine.FallbackRule}");
+        errors.AddRange(problems);
+        return lines;
     }
 
     private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<Faction> factions)
     {
+        if (template.Id == "")
+            yield return "id is required";
+        if (template.Name.IndexOfAny(['{', '}']) >= 0)
+            yield return "name takes no placeholders";
+        var placeholders = BriefingText.Always.Concat(template.Vars.Keys).ToList();
+        var labels = template.Objectives.SelectMany(o => new[] { o.Label, o.Spec?.DeliverLabel ?? "" }.SelectMany(text => BriefingText.Problems(text, placeholders)
+            .Select(e => $"objective '{o.Id}': label: {e}")));
+        foreach (var problem in labels)
+            yield return problem;
         if (template.Mission == "")
             yield return "mission is required";
         if (factions.All(f => f.Id != template.Native))
@@ -146,31 +277,20 @@ public sealed class ContractFile
             yield return "basePay can't be negative";
     }
 
-    private static void CheckIds(string kind, IEnumerable<string> ids, List<string> errors)
-    {
-        var seen = new HashSet<string>();
-        foreach (var id in ids)
-        {
-            if (id == "")
-                errors.Add($"a {kind} has no id");
-            else if (!seen.Add(id))
-                errors.Add($"{kind} id '{id}' is used twice");
-        }
-    }
-
-    private static ContractTemplate ToTemplate(TemplateDto t, List<string> errors)
+    private static ContractTemplate ToTemplate(TemplateDto t, IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
     {
         var objectives = t.Objectives ?? [];
         var ids = objectives.Select(o => o.Id).ToList();
         return new ContractTemplate(
             t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
-            objectives.Select(o => new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, $"template '{t.Id}': objective '{o.Id}'", errors))).ToList(),
+            objectives.Select(o => new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, $"objective '{o.Id}'", errors))).ToList(),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
             Forces = t.Forces ?? [],
             MaxSquadmates = t.MaxSquadmates,
             Type = t.Type ?? "",
-            Recipe = t.Recipe
+            Recipe = t.Recipe,
+            Vars = Vars(t.Vars, words, errors)
         };
     }
 
@@ -357,15 +477,18 @@ public sealed class ContractFile
 
     private static IntRange Range(RangeDto? range) => range == null ? new IntRange(0, -1) : new IntRange(range.Min, range.Max);
 
-    private static ContractFile Failed(string error) => new(null, [error]);
-
-    // The file's JSON shape. Field names match case-insensitively.
+    // The files' JSON shape. Field names match case-insensitively.
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
         public int BoardSize { get; set; }
         public PayDto? Pay { get; set; }
         public EnemiesDto? Enemies { get; set; }
+    }
+
+    private sealed class TemplatesDto
+    {
+        public int SchemaVersion { get; set; }
         public List<TemplateDto>? Templates { get; set; }
     }
 
@@ -408,6 +531,8 @@ public sealed class ContractFile
         public int? MaxSquadmates { get; set; }
         public string? Type { get; set; }
         public string? Recipe { get; set; }
+        public Dictionary<string, JToken>? Vars { get; set; }
+        public List<BriefingLineDto>? Briefing { get; set; }
     }
 
     private sealed class ObjectiveDto

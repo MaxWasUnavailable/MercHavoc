@@ -38,6 +38,7 @@ public class ForceFileTests
     [TestCase("\"groups\": [\"Haven_Reinforcement_Peacekeeper\"]", "\"groups\": [null]", "squad 'haven-heavy': needs unit group names")]
     [TestCase("{ \"id\": \"haven-heavy\"", "{ \"id\": \"haven-patrol\"", "squad id 'haven-patrol' is used twice")]
     [TestCase("\"id\": \"industrial-patrol\"", "\"id\": \"industrial-waves\"", "force id 'industrial-waves' is used twice")]
+    [TestCase("Heavy unit inbound.", "{boss} inbound.", "force 'haven-garrison': reinforcement 1: notice: unknown placeholder {boss}")]
     public void Parse_ReportsBrokenReferencesInTheFile(string from, string to, string error)
     {
         var file = ForceFixtures.Parse(ForceFixtures.Json.Replace(from, to));

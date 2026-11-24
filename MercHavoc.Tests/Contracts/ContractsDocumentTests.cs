@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
@@ -24,7 +25,7 @@ public class ContractsDocumentTests
         };
         var board = ContractFixtures.Contract() with
         {
-            Id = "c-2", Briefing = "Hit the gate.", MaxSquadmates = 1, Type = "assassination",
+            Id = "c-2", Briefing = "Hit the gate.", MaxSquadmates = 1, Type = "assassination", Vars = new Dictionary<string, string> { ["goods"] = "fuel drums" },
             Objectives = [new ContractObjective("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad"))]
         };
         var book = new ContractBook(-5, [board], accepted,

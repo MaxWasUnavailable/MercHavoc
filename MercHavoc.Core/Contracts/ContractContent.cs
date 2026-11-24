@@ -11,7 +11,7 @@ public sealed record IntRange(int Min, int Max);
 
 /// <summary>An objective a contract of a template can include: one of its mission's objectives, or one the game mode adds.</summary>
 /// <param name="Id">The game's objective asset name, or for an objective the game mode adds, its content id.</param>
-/// <param name="Label">Objective type for the player.</param>
+/// <param name="Label">Objective type for the player, with placeholders (<see cref="BriefingText" />).</param>
 /// <param name="Required">True for a main objective the contract must complete; false for a bonus objective.</param>
 /// <param name="Spec">What an objective the game mode adds asks; null for one of the mission's own objectives.</param>
 public sealed record ObjectiveOption(string Id, string Label, bool Required, ObjectiveSpec? Spec = null);
@@ -77,6 +77,15 @@ public sealed record ContractTemplate(
     ///     map's own spawning; null for the type's.
     /// </summary>
     public string? Recipe { get; init; }
+
+    /// <summary>
+    ///     The placeholders of its own (<see cref="Briefing" /> and objective labels) and the words each can stand for, one of
+    ///     which is picked per contract.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Vars { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>The lines that give its contracts' briefings their task; empty for the general ones (<see cref="BriefingContent" />).</summary>
+    public IReadOnlyList<BriefingLine> Briefing { get; init; } = [];
 
     /// <summary>
     ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,

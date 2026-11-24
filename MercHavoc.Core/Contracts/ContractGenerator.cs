@@ -20,7 +20,8 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///     is the same: a target the employer is hostile to, 2 to 3 of the template's objectives (fewer when it has fewer,
 ///     more when it has more that the game mode adds, which are always included) with at least one required, a time limit
 ///     if the template has one, a salvage share, pay scaled by difficulty, employer, standing band and force recipe, the
-///     stakes, and what a hostile target sends on top of its force.
+///     stakes, and what a hostile target sends on top of its force. Each of the template's vars gets a word from a sequence
+///     of its own seeded by the contract's id, and objective labels and notices are filled (<see cref="BriefingText.Filled" />).
 ///     <para>
 ///         The force comes from a sequence seeded by the contract's id, so the rest of the board doesn't depend on it: a
 ///         hand-written force of the target's faction among the template's whose variants can be spawned
@@ -170,10 +171,13 @@ public sealed class ContractGenerator
 
         var contract = new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type);
-        return reputation == null
-            ? contract
-            : contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
+            pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type)
+        {
+            Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value))
+        };
+        if (reputation != null)
+            contract = contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
+        return BriefingText.Filled(contract, _content);
     }
 
     // The force with the spawns of the target's hostility.

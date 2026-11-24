@@ -37,7 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ui hover /<path>` hovers an object by its path, for widgets that aren't buttons; the widget kit has a bar (`NativeWidgets.Bar`).
 - `dump-map` (DevTools) writes how the open mission scene's map is built to `dumps/map-<scene>.json`: grids and tilemaps with their tiles, colliders, destruction and light occluders, the A* graphs, AI sectors and wave areas, missions with spawn and exit points and objective targets, the camera bounds, lights, and the objects under each scene root.
 
+- Contract template `vars` (D64): placeholders of a template's own, each a word, a list of words or a list of the new `words.json` (`"@clerks"`), picked once per contract from its id and stored with it. `words.json` ships without lists.
+- Objective labels, `deliverLabel`s and reinforcement notices take the placeholders and forms of briefing lines.
+
 ### Changed
+- Contract templates are in `contracts/`, one file per mission type, every file read; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling. A template carries its own task lines (`briefing`), which take the place of the general ones of `briefings.json` and need a fallback line; a briefing line can be a text alone. Problems name the file, template and line. The contracts and their texts are the same; a board seed draws others.
 - The game's own dialogue is silenced (D62), and the skip dialogue key does nothing while no line plays. `dump-state` shows `silenced-dialogue`.
 - Hand-written forces are checked for variants as faction catalogues are (D49): in `forces.json` an unknown variant id, an ambient force with variants and variants on convoy or escort orders are errors, and a force with a variant that can't be spawned isn't fielded. A template that lists forces of a target but has none left isn't offered against it.
 - The Hub's Ledger page is the Overview.

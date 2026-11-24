@@ -1,19 +1,25 @@
 using System.Collections.Generic;
+using System.IO;
+using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Tests.Factions;
+using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
 
-/// <summary>Shared contract content: two templates on Industrial maps, against the factions of <see cref="FactionFixtures" />.</summary>
+/// <summary>
+///     Shared contract content: two templates on Industrial maps, against the factions of <see cref="FactionFixtures" />. The
+///     JSON holds the settings and the templates together; <see cref="Parse" /> reads them as the two files they are.
+/// </summary>
 internal static class ContractFixtures
 {
     public const string Json = """
         {
-          "schemaVersion": 2,
+          "schemaVersion": 3,
           "boardSize": 4,
           "pay": { "perDifficulty": 1000, "bonusPerObjective": 500, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 30 } },
           "enemies": { "spawnModifierPerDifficulty": 0.1, "pointLimitModifierPerDifficulty": 0.05 },
@@ -110,16 +116,53 @@ internal static class ContractFixtures
             },
         """);
 
+    /// <summary>
+    ///     <see cref="Json" /> with a third template, posted by the broker against Haven, with vars and a briefing of its own
+    ///     and an objective label that uses them.
+    /// </summary>
+    public static readonly string WithBriefing = Json.Replace("\"templates\": [", """
+        "templates": [
+            {
+              "id": "town-drop", "name": "Town drop", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery",
+              "native": "industrial", "employers": ["broker"], "targets": ["haven", "industrial"],
+              "vars": { "goods": ["fuel drums", "shell crates", "engine blocks"], "clerk": "@clerks", "gate": "north gate" },
+              "objectives": [
+                { "id": "goods", "kind": "recover", "label": "Find the {goods}", "deliverLabel": "Take the {goods} to the {gate}", "required": true, "place": "sectors" }
+              ],
+              "difficulty": { "min": 1, "max": 5 }, "days": 2, "basePay": 2500,
+              "briefing": [
+                "{target} {target:keeps|keep} {goods} at {map}.",
+                { "when": { "target": "haven" }, "text": "Ask for {clerk} at {map}." }
+              ]
+            },
+        """);
+
     public static readonly UpkeepRates NoUpkeep = new(0, 0, new Dictionary<string, int>());
 
-    public static ContractFile Parse(string json = Json) => ContractFile.Parse(json, FactionFixtures.Factions());
+    /// <summary>The word lists <see cref="Parse" /> reads templates with.</summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Words =
+        new Dictionary<string, IReadOnlyList<string>> { ["clerks"] = ["Ruis", "Temme", "Vann"] };
+
+    public static ContractFile Parse(string json = Json, IReadOnlyList<Faction>? factions = null)
+    {
+        var settings = JObject.Parse(json);
+        var templates = new JObject { ["schemaVersion"] = ContractFile.TemplatesSchemaVersion, ["templates"] = settings["templates"] };
+        settings.Remove("templates");
+        return ContractFile.Parse(("contracts.json", settings.ToString()), [("templates.json", templates.ToString())], factions ?? FactionFixtures.Factions(), Words);
+    }
 
     public static ContractContent Content() => Parse().Content!;
 
-    /// <summary>The shipped contract file, read against the shipped factions.</summary>
-    public static ContractFile Shipped() =>
-        ContractFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "contracts.json")),
-            FactionFixtures.ShippedFactions());
+    /// <summary>The shipped contract content, read against the shipped factions.</summary>
+    public static ContractFile Shipped()
+    {
+        var words = WordFile.Parse(File.ReadAllText(ContentPath("words.json")));
+        words.Errors.Should().BeEmpty();
+        return ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))), FactionFixtures.FilesIn(ContentPath("contracts")),
+            FactionFixtures.ShippedFactions(), words.Lists);
+    }
+
+    private static string ContentPath(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name);
 
     public static Company Company(int funds = 10000) =>
         Core.Outfits.Company.Found(new StartingScenario("test", "Test", "", funds, [], []));

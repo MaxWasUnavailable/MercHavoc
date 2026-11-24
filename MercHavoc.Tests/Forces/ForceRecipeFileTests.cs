@@ -195,6 +195,7 @@ public class ForceRecipeFileTests
     [TestCase("\"when\": { \"afterSeconds\": 150 }", "\"when\": { \"afterSeconds\": 150 }, \"respawn\": { \"times\": \"forever\" }", "forever")]
     [TestCase("\"when\": { \"afterSeconds\": 150 }", "\"when\": { \"afterSeconds\": 150 }, \"target\": true", "target")]
     [TestCase("\"pattern\": \"heavy\", \"share\": 0.8", "\"pattern\": \"giants\", \"share\": 0.8", "'giants'")]
+    [TestCase("Kill squad inbound.", "{boss} inbound.", "{boss}")]
     public void Parse_ReportsBadHostilitySpawns(string entry, string bad, string error) =>
         ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHostility.Replace(entry, bad)).Errors.Should().ContainSingle()
             .Which.Should().Contain("hostility 2").And.Contain(error);

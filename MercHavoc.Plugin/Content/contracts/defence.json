@@ -1,0 +1,52 @@
+// Defence contracts: protect sites against attackers. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "road-depot-defence", "name": "Road depot defence", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": true, "sites": 3, "lose": 2, "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "Supply depots along the road at {map} are the last stop before the dunes. {target} wants them gone.",
+        "{target} is massing near the depots at {map}. Hold them until the convoy schedule is clear.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} have the depots at {map} marked for a night's looting. Make sure there's nothing left to take but wrecks." },
+        { "when": { "targetKind": "insurgent" }, "text": "{target} means to take the depots at {map} intact. Deny them." }
+      ]
+    },
+    {
+      "id": "relief-stores", "name": "Relief stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
+      "objectives": [
+        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
+      "briefing": [
+        "{target} sappers are closing on the relief stores at {map}. Keep the roof on.",
+        "The stores at {map} are all but unguarded, and {target} knows it. Hold them.",
+        { "when": { "targetKind": "raiders" }, "text": "A season's food is locked up at {map}, and {target} have smelled it. Sit on it until the trucks come." },
+        { "when": { "targetKind": "raiders" }, "text": "{target} {target:is|are} riding for the relief stores at {map}. Stand in the doorway." }
+      ]
+    },
+    {
+      "id": "shelter-defence", "name": "Shelter defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
+      "native": "hive-industrial", "employers": ["holdouts", "coalition"], "targets": ["raiders", "militia", "uee"],
+      "objectives": [
+        { "id": "shelters", "kind": "protect", "label": "Hold the shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "{target} calls the shelters at {map} a rebel camp and means to flatten them. Don't let it.",
+        "A {target} column has orders to level the shelters at {map}. See that it fails.",
+        { "when": { "targetKind": "raiders" }, "text": "Families have dug in at {map}, and {target} have heard. Keep the shelters standing." },
+        { "when": { "targetKind": "raiders" }, "text": "{target} {target:is|are} coming to pick {map} clean, shelters and all. Meet them." }
+      ]
+    }
+  ]
+}

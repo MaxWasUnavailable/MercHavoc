@@ -251,6 +251,7 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: when {ForceFile.Key(when.Kind)} can happen only once, so times must be 1");
         if (dto.DelaySeconds < 0)
             problems.Add($"{entry}: delaySeconds can't be negative");
+        problems.AddRange(BriefingText.Problems(dto.Notice ?? "", BriefingText.Always).Select(e => $"{entry}: notice: {e}"));
         return new RecipeReinforcement(spawn, when, times, dto.DelaySeconds, string.IsNullOrWhiteSpace(dto.Notice) ? null : dto.Notice);
     }
 

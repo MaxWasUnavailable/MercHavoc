@@ -250,7 +250,7 @@ What each target faction fields, from its catalogue through the shipped recipes.
             "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Heavy unit inbound." } ] } ] }
   ```
   Checks: unknown fields, ids, roles, tiers, patterns and mission types; a pattern's or spawn's `minDifficulty` outside 1 to 10; bands rising to difficulty 10 with a weight up to their ceiling; a spawn with both or neither of `pattern` and `squadTag`; start shares over 1 or a reinforcement's over 2; a recipe naming an objective or spawning near one; a recipe order other than `defend`, `reinforce`, `hunt` or `assault`; a template naming an unknown recipe, or with neither a recipe, forces nor a default recipe of its type.
-- **Templates** (`contracts.json`) take a mission `type` (required) and an optional `recipe`. Hand-written squads and forces stay in `forces.json`.
+- **Templates** (`contracts/`, [05](05-contracts.md)) take a mission `type` (required) and an optional `recipe`. Hand-written squads and forces stay in `forces.json`.
 - **Contracts** (`Contracts.json`, schema 4): the stored force gains its `Origin`; older documents read as hand-written forces. A spawn's units are unit group names and `variant:<id>` (D49). Planned: per-unit tags.
 ## Modded units
 Decision D47. For authors of content that uses JSON vehicle mods (Workshop or local; a modded item's identifier is `mod:<vehicle id>`, its `UnlockGuid`).

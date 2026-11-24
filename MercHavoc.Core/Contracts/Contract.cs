@@ -99,6 +99,9 @@ public sealed record Contract(
     int? MaxSquadmates,
     string? Type)
 {
+    /// <summary>The word picked for each of its template's vars (<see cref="ContractTemplate.Vars" />).</summary>
+    public IReadOnlyDictionary<string, string> Vars { get; init; } = new Dictionary<string, string>();
+
     /// <summary>True when the contract fields a force and that force is finite (<see cref="ContractForce.IsFinite" />).</summary>
     [JsonIgnore]
     public bool HasFiniteForce => Force is { IsFinite: true };

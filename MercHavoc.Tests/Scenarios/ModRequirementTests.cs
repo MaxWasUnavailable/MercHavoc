@@ -169,7 +169,7 @@ public class ModRequirementTests
     {
         var factions = FactionFixtures.Factions(json => json.Replace(
             """{ "id": "constable", "group": "Haven_Defense_Constable", "tier": 1, "roles": ["line"], "threat": 9 },""", constable));
-        return ContractFile.Parse(ContractFixtures.Json, factions).Content!.Available(content, out _);
+        return ContractFixtures.Parse(ContractFixtures.Json, factions).Content!.Available(content, out _);
     }
 
     private const string ModdedConstable = """{ "id": "constable", "group": "Haven_Defense_Constable", "tier": 1, "roles": ["line"], "threat": 9, "requires": ["mod:jackal"] },""";

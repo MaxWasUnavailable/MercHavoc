@@ -13,15 +13,21 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The contract content shipped as data next to the plugin, read once at startup: the factions in
-///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the templates in
-///     <see cref="FileName" />, the briefings in
-///     <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" /> and the force
+///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the board, pay and enemy scaling
+///     in <see cref="FileName" />, the templates in <see cref="TemplatesFolderName" /> with the word lists of
+///     <see cref="WordsFileName" />, the briefings in <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" /> and the force
 ///     recipes in <see cref="RecipesFileName" />.
 /// </summary>
 internal static class ContractRules
 {
     /// <summary>The contract content file's name.</summary>
     public const string FileName = "contracts.json";
+
+    /// <summary>The template folder's name; every <c>*.json</c> file in it holds templates.</summary>
+    public const string TemplatesFolderName = "contracts";
+
+    /// <summary>The word list file's name.</summary>
+    public const string WordsFileName = "words.json";
 
     /// <summary>The reputation content file's name.</summary>
     public const string ReputationFileName = "reputation.json";
@@ -63,19 +69,21 @@ internal static class ContractRules
         }
 
         Reputation = reputation;
-        if (Read(logger, Path.Combine(folder, FileName)) is not { } json)
+        if (Read(logger, Path.Combine(folder, FileName)) is not { } json ||
+            ContentFolder.Read(Path.Combine(folder, TemplatesFolderName), "contract templates", logger) is not { } templates)
         {
             logger.Error("No contracts are offered");
             return;
         }
 
-        var file = ContractFile.Parse(json, factions);
+        var file = ContractFile.Parse((FileName, json), templates.Select(t => ($"{TemplatesFolderName}/{t.Source}", t.Json)), factions,
+            LoadWords(logger, Path.Combine(folder, WordsFileName)));
         foreach (var error in file.Errors)
-            logger.Error($"{FileName}: {error}");
+            logger.Error(error);
         Content = file.Content;
         if (Content == null)
         {
-            logger.Error($"{FileName} has problems; no contracts are offered");
+            logger.Error("The contract content has problems; no contracts are offered");
             return;
         }
 
@@ -97,6 +105,18 @@ internal static class ContractRules
         foreach (var error in file.Errors)
             logger.Error($"{FactionsFolderName}: {error}");
         return file.Factions;
+    }
+
+    // The word lists; none, with the problems logged, if they couldn't be loaded.
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> LoadWords(ILogger logger, string path)
+    {
+        if (Read(logger, path) is not { } json)
+            return new Dictionary<string, IReadOnlyList<string>>();
+
+        var file = WordFile.Parse(json);
+        foreach (var error in file.Errors)
+            logger.Error($"{WordsFileName}: {error}");
+        return file.Lists;
     }
 
     private static ReputationRules? LoadReputation(ILogger logger, string path, IReadOnlyList<Faction> factions)

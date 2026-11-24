@@ -45,8 +45,8 @@ function Get-PackageReadme {
     $text -replace '\r?\n', "`r`n"
 }
 
-# The game mode's content folders, one JSON file per entry.
-$contentFolders = @('traits', 'item-variants', 'variants', 'factions')
+# The game mode's content folders, each of JSON files.
+$contentFolders = @('traits', 'item-variants', 'variants', 'factions', 'contracts')
 
 function Test-Package {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)

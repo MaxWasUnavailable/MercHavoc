@@ -8,11 +8,12 @@ using MercHavoc.Core.Text;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     The text of a briefing line: words with placeholders in braces, such as <c>{employer}</c>, filled from a
-///     contract, and forms that agree in number with a faction placeholder, such as <c>{target:has|have}</c>: the text
-///     before the bar for a faction whose name is singular, the text after it for one whose name is plural
-///     (<see cref="Faction.Plural" />). A line is only filled when it is well-formed and every placeholder in it has a
-///     value, so a filled line never shows braces.
+///     The text of briefing lines, objective labels and notices: words with placeholders in braces, such as
+///     <c>{employer}</c>, filled from a contract, and forms that agree in number with a faction placeholder, such as
+///     <c>{target:has|have}</c>: the text before the bar for a faction whose name is singular, the text after it for one
+///     whose name is plural (<see cref="Faction.Plural" />). A template's own texts also have its vars (<see cref="ContractTemplate.Vars" />) as
+///     placeholders. A line is only filled when it is well-formed and every placeholder in it has a value, so a filled line
+///     never shows braces.
 /// </summary>
 public static class BriefingText
 {
@@ -23,19 +24,36 @@ public static class BriefingText
     /// <summary>The placeholders a contract can lack: <c>timeLimit</c> without a time limit, <c>bonus</c> without bonus objectives.</summary>
     public static readonly IReadOnlyList<string> Optional = ["timeLimit", "bonus"];
 
+    /// <summary>
+    ///     The placeholders objective labels and notices can use: those every contract has a value for, without
+    ///     <c>objective</c>, whose value is the labels.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Always = Placeholders.Except(Optional).Except(["objective"]).ToList();
+
     /// <summary>The placeholders whose value is a faction name, which forms can agree with.</summary>
     public static readonly IReadOnlyList<string> Agreeing = ["employer", "target"];
 
-    /// <summary>True if <paramref name="name" />, as written between braces, is a placeholder or a form agreeing with one.</summary>
-    public static bool IsKnown(string name) => Placeholders.Contains(name) || Form(name) != null;
+    /// <summary>
+    ///     True if <paramref name="name" />, as written between braces, is one of <paramref name="placeholders" /> or a form
+    ///     agreeing with a faction placeholder.
+    /// </summary>
+    public static bool IsKnown(string name, IReadOnlyCollection<string> placeholders) => placeholders.Contains(name) || Form(name) != null;
+
+    /// <summary>The problems of <paramref name="text" />, which can use <paramref name="placeholders" /> and forms.</summary>
+    public static IEnumerable<string> Problems(string text, IReadOnlyCollection<string> placeholders) =>
+        Names(text) is { } names
+            ? names.Where(n => !IsKnown(n, placeholders)).Distinct().Select(n => n.Contains(':')
+                ? $"{{{n}}} isn't a form: write {{employer:singular|plural}} or {{target:singular|plural}}"
+                : $"unknown placeholder {{{n}}}")
+            : ["a brace isn't matched; braces only enclose placeholders"];
 
     /// <summary>The faction placeholders whose faction in <paramref name="content" /> has a plural name.</summary>
     public static IReadOnlyCollection<string> Plural(Contract contract, ContractContent content) =>
         new[] { ("employer", contract.EmployerId), ("target", contract.TargetId) }
             .Where(p => content.Faction(p.Item2)?.Plural == true).Select(p => p.Item1).ToList();
 
-    /// <summary>The placeholders' values for <paramref name="contract" />; null where it has none.</summary>
-    public static IReadOnlyDictionary<string, string?> Values(Contract contract) => new Dictionary<string, string?>
+    /// <summary>The placeholders' values for <paramref name="contract" />, its vars' among them; null where it has none.</summary>
+    public static IReadOnlyDictionary<string, string?> Values(Contract contract) => new Dictionary<string, string?>(contract.Vars!)
     {
         ["contract"] = contract.Name,
         ["employer"] = contract.EmployerName,
@@ -50,6 +68,25 @@ public static class BriefingText
         ["salvage"] = $"{contract.SalvageSharePercent}%",
         ["timeLimit"] = contract.TimeLimitSeconds is { } seconds ? (seconds / 60).ToString(CultureInfo.InvariantCulture) : null
     };
+
+    /// <summary><paramref name="contract" /> with the labels of its objectives and the notices of its force filled.</summary>
+    public static Contract Filled(Contract contract, ContractContent content)
+    {
+        var values = Values(contract);
+        var plural = Plural(contract, content);
+        return contract with
+        {
+            Objectives = contract.Objectives.Select(o => o with
+            {
+                Label = Text(o.Label)!, Spec = o.Spec == null ? null : o.Spec with { DeliverLabel = Text(o.Spec.DeliverLabel) }
+            }).ToList(),
+            Force = contract.Force == null
+                ? null
+                : contract.Force with { Reinforcements = contract.Force.Reinforcements.Select(r => r with { Notice = Text(r.Notice) }).ToList() }
+        };
+
+        string? Text(string? text) => text == null ? null : Fill(text, values, plural);
+    }
 
     /// <summary>
     ///     The placeholders in <paramref name="text" /> in order, or null if a brace is unmatched (<c>{</c> without its

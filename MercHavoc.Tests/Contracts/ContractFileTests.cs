@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Tests.Factions;
+using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -213,7 +215,7 @@ public class ContractFileTests
     {
         var factions = FactionFixtures.Factions(json => json.Replace(", \"enemyType\": \"EnemyTypeData_Haven\"", ""));
 
-        var file = ContractFile.Parse(ContractFixtures.Json, factions);
+        var file = ContractFixtures.Parse(ContractFixtures.Json, factions);
 
         file.Errors.Should().Contain(e => e.Contains("gateway-raid") && e.Contains("haven") && e.Contains("enemyType"));
     }
@@ -255,4 +257,94 @@ public class ContractFileTests
             .And.Contain(e => e.Contains("'foreman-hit'") && e.Contains("maxSquadmates"))
             .And.Contain(e => e.Contains("'foreman-hit'") && e.Contains("forces"));
     }
+
+    [Test]
+    public void Parse_ReadsTemplateFilesInTheOrderGiven()
+    {
+        var content = Parse(("a.json", Templates(Template("second"), Template("first"))), ("b.json", Templates(Template("third")))).Content!;
+
+        content.Templates.Select(t => t.Id).Should().Equal("second", "first", "third");
+    }
+
+    [Test]
+    public void Parse_NamesTheFileAndTemplateOfAProblem()
+    {
+        var file = Parse(
+            ("a.json", Templates(Template("raid"), Template("hold").Replace("\"strike\"", "\"heist\""))),
+            ("b.json", Templates(Template("raid"))),
+            ("c.json", "{ nope"),
+            ("d.json", """{ "schemaVersion": 9, "templates": [] }"""));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().HaveCount(4)
+            .And.Contain(e => e.StartsWith("a.json: template 'hold': ") && e.Contains("'heist'"))
+            .And.Contain(e => e.StartsWith("b.json: ") && e.Contains("'raid'") && e.Contains("a.json"))
+            .And.Contain(e => e.StartsWith("c.json: "))
+            .And.Contain(e => e.StartsWith("d.json: ") && e.Contains("schemaVersion 9"));
+    }
+
+    [Test]
+    public void Parse_RequiresATemplate()
+    {
+        Parse(("a.json", Templates())).Errors.Should().ContainSingle().Which.Should().Contain("no templates");
+    }
+
+    [Test]
+    public void Parse_ReadsVarsAndTheBriefing()
+    {
+        var file = ContractFixtures.Parse(ContractFixtures.WithBriefing);
+
+        file.Errors.Should().BeEmpty();
+        var template = file.Content!.Template("town-drop")!;
+        template.Vars.Should().BeEquivalentTo(new Dictionary<string, string[]>
+        {
+            ["goods"] = ["fuel drums", "shell crates", "engine blocks"], ["clerk"] = ["Ruis", "Temme", "Vann"], ["gate"] = ["north gate"]
+        });
+        template.Briefing.Select(l => l.Text).Should().Equal("{target} {target:keeps|keep} {goods} at {map}.", "Ask for {clerk} at {map}.");
+        template.Briefing.Select(l => l.When.Count).Should().Equal(0, 1);
+        file.Content.Template("town-sweep")!.Briefing.Should().BeEmpty();
+    }
+
+    [TestCase("\"@clerks\"", "\"@bosses\"", "var 'clerk'", "@bosses")]
+    [TestCase("\"north gate\"", "\"\"", "var 'gate'", "word")]
+    [TestCase("\"north gate\"", "[]", "var 'gate'", "word")]
+    [TestCase("\"north gate\"", "null", "var 'gate'", "word")]
+    [TestCase("\"north gate\"", "\"{map} gate\"", "var 'gate'", "braces")]
+    [TestCase("[\"fuel drums\",", "[\"@clerks\",", "var 'goods'", "@")]
+    [TestCase("\"gate\":", "\"gate\": \"a\", \"map\":", "var 'map'", "{map}")]
+    [TestCase("\"gate\":", "\"gate\": \"a\", \"my gate\":", "var 'my gate'", "letters")]
+    [TestCase("Ask for {clerk}", "Ask for {boss}", "briefing line 2", "{boss}")]
+    [TestCase("Ask for {clerk}", "Ask for {clerk", "briefing line 2", "brace")]
+    [TestCase("\"target\": \"haven\"", "\"target\": \"raiders\"", "briefing line 2", "'raiders'")]
+    [TestCase("{target} {target:keeps|keep}", "{timeLimit} minutes:", "briefing", "fallback")]
+    [TestCase("Find the {goods}", "Find {objective}", "objective 'goods'", "{objective}")]
+    [TestCase("to the {gate}", "to the {door}", "objective 'goods'", "{door}")]
+    [TestCase("\"Town drop\"", "\"{map} drop\"", "name", "placeholders")]
+    public void Parse_ReportsProblemsOfATemplatesTexts(string from, string to, string entry, string problem)
+    {
+        ContractFixtures.WithBriefing.Should().Contain(from);
+
+        var file = ContractFixtures.Parse(ContractFixtures.WithBriefing.Replace(from, to));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().ContainSingle().Which.Should().StartWith($"templates.json: template 'town-drop': {entry}").And.Contain(problem);
+    }
+
+    private static ContractFile Parse(params (string Source, string Json)[] templates)
+    {
+        var settings = JObject.Parse(ContractFixtures.Json);
+        settings.Remove("templates");
+        return ContractFile.Parse(("contracts.json", settings.ToString()), templates, FactionFixtures.Factions(), ContractFixtures.Words);
+    }
+
+    private static string Templates(params string[] templates) => $$"""{ "schemaVersion": 1, "templates": [ {{string.Join(",", templates)}} ] }""";
+
+    private static string Template(string id) => $$"""
+        {
+          "id": "{{id}}", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+          "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
+          "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
+          "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 2000
+        }
+        """;
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Factions;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -44,24 +45,44 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
         };
 
     /// <summary>Every value a contract from <paramref name="content" /> can have per condition key.</summary>
-    public static IReadOnlyDictionary<string, HashSet<string>> Known(ContractContent content) => new Dictionary<string, HashSet<string>>
+    public static IReadOnlyDictionary<string, HashSet<string>> Known(ContractContent content) =>
+        Known(content.Templates, content.Employers, content.Factions);
+
+    /// <summary>
+    ///     Every value a contract from <paramref name="template" /> can have per condition key, with its factions among
+    ///     <paramref name="factions" />.
+    /// </summary>
+    public static IReadOnlyDictionary<string, HashSet<string>> Known(ContractTemplate template, IReadOnlyList<Faction> factions) => Known(
+        [template], factions.Where(f => template.Employers.Contains(f.Id)).ToList(), factions.Where(f => template.Targets.Contains(f.Id)).ToList());
+
+    // A label with placeholders is no value: it reads differently from contract to contract.
+    private static IReadOnlyDictionary<string, HashSet<string>> Known(IReadOnlyList<ContractTemplate> templates, IReadOnlyList<Faction> employers,
+        IReadOnlyList<Faction> targets) => new Dictionary<string, HashSet<string>>
     {
-        ["template"] = content.Templates.Select(t => t.Id).ToHashSet(),
-        ["type"] = content.Templates.Select(t => t.Type).ToHashSet(),
-        ["employer"] = content.Employers.Select(e => e.Id).ToHashSet(),
-        ["employerKind"] = content.Employers.Select(e => e.Kind).Where(k => k != "").ToHashSet(),
-        ["target"] = content.Factions.Select(f => f.Id).ToHashSet(),
-        ["targetKind"] = content.Factions.Select(f => f.Kind).Where(k => k != "").ToHashSet(),
-        ["region"] = content.Templates.Select(t => t.Region).ToHashSet(),
-        ["map"] = content.Templates.Select(t => t.Map).ToHashSet(),
-        ["objective"] = content.Templates.SelectMany(t => t.Objectives).Where(o => o.Required).Select(o => o.Label).ToHashSet()
+        ["template"] = templates.Select(t => t.Id).ToHashSet(),
+        ["type"] = templates.Select(t => t.Type).ToHashSet(),
+        ["employer"] = employers.Select(e => e.Id).ToHashSet(),
+        ["employerKind"] = employers.Select(e => e.Kind).Where(k => k != "").ToHashSet(),
+        ["target"] = targets.Select(f => f.Id).ToHashSet(),
+        ["targetKind"] = targets.Select(f => f.Kind).Where(k => k != "").ToHashSet(),
+        ["region"] = templates.Select(t => t.Region).ToHashSet(),
+        ["map"] = templates.Select(t => t.Map).ToHashSet(),
+        ["objective"] = templates.SelectMany(t => t.Objectives).Where(o => o.Required && !o.Label.Contains('{')).Select(o => o.Label).ToHashSet()
     };
 
     private static IReadOnlyList<string> Set(string? value) => string.IsNullOrEmpty(value) ? [] : [value!];
 }
 
 /// <summary>A briefing line: its text with placeholders (<see cref="BriefingText" />) and when it applies.</summary>
-public sealed record BriefingLine(BriefingCondition When, string Text);
+public sealed record BriefingLine(BriefingCondition When, string Text)
+{
+    /// <summary>What a list of lines without one needs, for error messages.</summary>
+    internal static readonly string FallbackRule =
+        $"a fallback line: one without conditions and without {string.Join(" or ", BriefingText.Optional.Select(o => $"{{{o}}}"))}";
+
+    /// <summary>True when it fits any contract: it has no conditions and no optional placeholders (<see cref="BriefingText.Optional" />).</summary>
+    public bool IsFallback => When.Count == 0 && BriefingText.Names(Text)?.Intersect(BriefingText.Optional).Any() == false;
+}
 
 /// <summary>A part of a briefing, such as its opening: a briefing takes one of its lines.</summary>
 /// <param name="Name">Name for content authors.</param>
@@ -72,10 +93,14 @@ public sealed record BriefingPart(string Name, IReadOnlyList<BriefingLine> Lines
 ///     The briefing content: a briefing is one line of each part, in order. A part's line is picked among the lines that
 ///     apply to the contract and can be filled from it (<see cref="BriefingText.Fill" />): of those, the ones with the
 ///     most conditions, one of them picked with a random sequence seeded from the contract's id, so a contract always
-///     gets the same briefing.
+///     gets the same briefing. The lines of a contract's template (<see cref="ContractTemplate.Briefing" />), if it has any,
+///     stand in for those of the <see cref="TaskPart" />.
 /// </summary>
 public sealed class BriefingContent(IReadOnlyList<BriefingPart> parts)
 {
+    /// <summary>The name of the part whose lines a template's own stand in for.</summary>
+    public const string TaskPart = "task";
+
     /// <summary>The parts, in briefing order.</summary>
     public IReadOnlyList<BriefingPart> Parts { get; } = parts;
 
@@ -99,9 +124,10 @@ public sealed class BriefingContent(IReadOnlyList<BriefingPart> parts)
         var facts = BriefingCondition.Facts(contract, content);
         var values = BriefingText.Values(contract);
         var plural = BriefingText.Plural(contract, content);
+        var own = content.Template(contract.TemplateId)?.Briefing ?? [];
         return Parts.Select(part =>
         {
-            var fitting = part.Lines
+            var fitting = (part.Name == TaskPart && own.Count > 0 ? own : part.Lines)
                 .Where(l => l.When.Matches(facts, contract.Difficulty))
                 .Select(l => (Specificity: l.When.Count, Text: BriefingText.Fill(l.Text, values, plural)))
                 .Where(l => l.Text != null)

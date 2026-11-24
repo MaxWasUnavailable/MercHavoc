@@ -1,0 +1,114 @@
+// Recovery contracts: collect or carry something out, or scan places. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "factory-salvage", "name": "Factory salvage run", "mission": "OS_Collectathon", "region": "Outskirts", "map": "Forest Factory", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia"],
+      "objectives": [
+        { "id": "OS03-OBJ03-Ships", "label": "Destroy Ship", "required": false },
+        { "id": "OS03-OBJ01-CollectResources", "label": "Collect Materials", "required": true },
+        { "id": "OS03-OBJ02-Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "OS03-OBJ04-Radar", "label": "Destroy Radar", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 3500,
+      "briefing": [
+        "The {map} area is full of usable material, and {target} is sitting on it. Collect what you can.",
+        "Salvage run at {map}: recover materials from under the noses of {target}.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
+        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} patrols are combing the {map} area for the same thing." }
+      ]
+    },
+    {
+      "id": "flight-recorder", "name": "Flight recorder recovery", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia"],
+      "objectives": [
+        { "id": "Obj_FieldSabotage_SAM", "label": "Destroy SAM", "required": false },
+        { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "recorder", "kind": "recover", "label": "Recover the recorder", "deliverLabel": "Deliver the recorder", "required": true,
+          "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out.",
+        "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
+        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} patrols are combing the {map} area for the same thing." }
+      ]
+    },
+    {
+      "id": "data-core", "name": "Data core recovery", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_DuneGateway_SAM", "label": "Destroy SAM", "required": false },
+        { "id": "Obj_DuneGateway_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "core", "kind": "recover", "label": "Recover the data core", "deliverLabel": "Deliver the data core", "required": true,
+          "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7000,
+      "briefing": [
+        "A data core went missing in the {map} area, with {target} in force around it. Bring it out.",
+        "{target} {target:has|have} a brigade's worth of crews searching {map} for a data core. Find it first.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
+        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} patrols are combing the {map} area for the same thing." }
+      ]
+    },
+    {
+      "id": "stolen-strongbox", "name": "Stolen strongbox", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "strongbox", "kind": "recover", "label": "Recover the strongbox", "deliverLabel": "Deliver the strongbox", "required": true,
+          "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
+      "briefing": [
+        "{target} lifted a strongbox off a pay wagon and holed up at {map}. Bring it back shut.",
+        "The {target} war chest just got bigger: a stolen strongbox, sitting at {map}. Relieve them of it.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} took a payroll strongbox off the road and stopped at {map} to open it. Take it off them." },
+        { "when": { "targetKind": "raiders" }, "text": "A strongbox went missing on the canyon run. {target} {target:has|have} it at {map}, still locked." }
+      ]
+    },
+    {
+      "id": "cold-haul", "name": "Cold haul", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery",
+      "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
+      "objectives": [
+        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true },
+        { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000,
+      "briefing": [
+        "{target} is crating up a wreck field at {map}. Haul out the good parts first.",
+        "There is salvage frozen in at {map}, and {target} sentries sitting on it. Take what the drones can lift."
+      ]
+    },
+    {
+      "id": "ridge-survey", "name": "Ridge survey", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["militia", "uee", "coalition"],
+      "objectives": [
+        { "id": "scan-east", "kind": "reach", "label": "Scan the east ridge", "required": true, "place": "sector:Sector_East", "radius": 35 },
+        { "id": "scan-base", "kind": "reach", "label": "Scan the base", "required": true, "place": "sector:Sector_MainBase", "radius": 35 },
+        { "id": "scan-west", "kind": "reach", "label": "Scan the west ridge", "required": true, "place": "sector:Sector_West", "radius": 35 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000,
+      "briefing": [
+        "{employer} is planning something at {map} and wants the {target} positions read up close. Scan and leave.",
+        "Nobody has good charts of {map} since {target} moved in. Make some."
+      ]
+    },
+    {
+      "id": "crossing-stores", "name": "Crossing stores", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["raiders", "coalition", "militia", "uee"],
+      "objectives": [
+        { "id": "Obj_Respite_Main_Collection", "label": "Collect Materials", "required": true },
+        { "id": "Obj_Respite_Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4000,
+      "briefing": [
+        "{target} has a forward store at {map}. Empty it.",
+        "The stores at {map} keep {target} in the pass. Help yourself to them.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} keep their winter stores at {map}. Take what's worth taking." },
+        { "when": { "targetKind": "raiders" }, "text": "Half the convoys lost this season are stacked at {map} under {target}. Bring the goods home." }
+      ]
+    }
+  ]
+}

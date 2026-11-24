@@ -1,0 +1,48 @@
+// Duel contracts: fight a squad of the target's, as large as the player's own. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "arena-duel", "name": "Arena duel", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-1",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
+      "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
+      "objectives": [
+        { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 1, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0,
+      "briefing": [
+        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
+        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
+        "One unit of {target} against yours at {map}. {employer} {employer:is|are} watching, and so is the pay desk."
+      ]
+    },
+    {
+      "id": "arena-pairs", "name": "Arena pairs", "mission": "MHQ_Arena_Haven", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-2",
+      "native": "hive-haven", "employers": ["militia", "uee", "coalition", "hive-broker"],
+      "targets": ["hive-haven", "militia", "uee", "coalition", "raiders"],
+      "objectives": [
+        { "id": "Obj_Arena_Haven_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1,
+      "briefing": [
+        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
+        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
+        "Two against two at {map}: your unit and a squadmate, against a pair from {target}."
+      ]
+    },
+    {
+      "id": "arena-skirmish", "name": "Arena skirmish", "mission": "MHQ_Arena_Industrial #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-4",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
+      "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
+      "objectives": [
+        { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3,
+      "briefing": [
+        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
+        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
+        "Four against four at {map}. {employer} {employer:wants|want} a full squad on the field, and {target} {target:is|are} bringing the same."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+// Escort contracts: bring the game's Tortoise through. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "convoy-escort", "name": "Convoy escort", "mission": "OS_Convoy", "region": "Outskirts", "map": "Forest Factory", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true },
+        { "id": "OBJ02-Artillery", "label": "Destroy Artillery", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "briefing": [
+        "A Tortoise transport has to get through the {map} area in one piece, and {target} knows the route.",
+        "Escort duty: one Tortoise, one road through {map}, and {target} waiting along it."
+      ]
+    },
+    {
+      "id": "pass-convoy", "name": "Pass convoy", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_FOB_Convoy", "label": "Escort Tortoise", "required": true },
+        { "id": "Obj_FOB_Turret", "label": "Destroy Turret", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500,
+      "briefing": [
+        "A Tortoise has to cross the pass at {map} under the guns of {target}. Get it through."
+      ]
+    },
+    {
+      "id": "crossing-escort", "name": "Crossing escort", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true },
+        { "id": "Obj_Crossing-Escort_Secondary_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "Obj_Crossing-Escort_Secondary_Turret", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_Crossing-Escort_Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500,
+      "briefing": [
+        "A Tortoise has to make the crossing at {map}, and {target} holds the high ground."
+      ]
+    },
+    {
+      "id": "respite-escort", "name": "Respite escort", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite", "type": "escort",
+      "native": "hive-haven", "employers": ["haulers", "holdouts"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true },
+        { "id": "Obj_Respite__Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
+      "briefing": [
+        "Evacuation from {map}: one Tortoise full of people, and {target} on every road out."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+// Convoy contracts: stop a column before it leaves. See contracts.json for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "convoy-intercept", "name": "Convoy intercept", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "forces": ["industrial-convoy"],
+      "briefing": [
+        "A {target} crawler convoy is hauling cargo through {map} under heavy guard. Stop it before it gets clear.",
+        "{target} crawlers are moving cargo across {map}. If one reaches the far side, the job's blown."
+      ]
+    }
+  ]
+}

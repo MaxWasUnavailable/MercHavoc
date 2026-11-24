@@ -123,13 +123,33 @@ public class BriefingContentTests
     [Test]
     public void Write_AgreesWithTheNumberOfTheFactionNames()
     {
-        var content = ContractFile.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
+        var content = ContractFixtures.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions()).Content!;
         var briefings = Briefings("""{ "text": "{target} {target:holds|hold} {map}; {employer} {employer:pays|pay}." }""");
         var contract = ContractFixtures.Contract();
 
         briefings.Write(contract, content).Should().Be("HIVE Industrial holds Dune Gateway; Planetary Militia pays.");
         briefings.Write(contract with { TargetId = "raiders", TargetName = "Scrap raiders" }, content)
             .Should().Be("Scrap raiders hold Dune Gateway; Planetary Militia pays.");
+    }
+
+    [Test]
+    public void Write_TakesTheTaskFromTheTemplatesLines()
+    {
+        var content = ContractFixtures.Parse(ContractFixtures.WithBriefing).Content!;
+        var file = BriefingFile.Parse("""
+            { "schemaVersion": 1, "parts": [
+              { "name": "opening", "lines": [ "Job." ] },
+              { "name": "task", "lines": [ "Hit {target}.", { "when": { "type": "recovery", "map": "Small Town" }, "text": "Recover it." } ] } ] }
+            """, content);
+        file.Errors.Should().BeEmpty();
+        var contract = ContractFixtures.Contract() with
+        {
+            TemplateId = "town-drop", Type = "recovery", Map = "Small Town", Vars = new Dictionary<string, string> { ["goods"] = "fuel drums", ["clerk"] = "Ruis" }
+        };
+
+        file.Content!.Write(contract, content).Should().Be("Job. HIVE Industrial keeps fuel drums at Small Town.");
+        file.Content.Write(contract with { TargetId = "haven" }, content).Should().Be("Job. Ask for Ruis at Small Town.");
+        file.Content.Write(contract with { TemplateId = "town-sweep" }, content).Should().Be("Job. Recover it.");
     }
 
     [Test]
