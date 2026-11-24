@@ -92,6 +92,9 @@ public sealed record Variant(
     /// <summary>The display name: the designation, with the nickname in quotes after it.</summary>
     public string Name => Nickname == null ? Designation : $"{Designation} \"{Nickname}\"";
 
+    /// <summary>The short name: the nickname if it has one, else the designation.</summary>
+    public string ShortName => Nickname ?? Designation;
+
     /// <summary>True if the variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(VariantAvailability place) => Availability.Contains(place);
 

@@ -58,7 +58,7 @@ internal static class CommsLibrary
             return (null, [$"{CommsFile.FolderName}/{CommsFile.SettingsFileName} is missing"]);
 
         var vocabulary = new CommsVocabulary(contracts, reputation.Standing, ContractRules.Recipes, ContractRules.Forces,
-            UnitVariants.Parsed.All.Select(variant => variant.Name).ToList());
+            UnitVariants.Parsed.All.Select(variant => variant.ShortName).ToList());
         var file = CommsFile.Parse(lines, settings.Single().Text, vocabulary);
         return (file.Content, file.Errors);
     }

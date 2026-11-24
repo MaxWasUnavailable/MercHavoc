@@ -11,6 +11,7 @@ using MercHavoc.Damage;
 using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
 using Units.ComponentSystem;
 using UnityEngine;
@@ -83,7 +84,7 @@ internal sealed class MissionComms : MonoBehaviour
         }
 
         ContractRun.MissionStarted += OnMissionStarted;
-        ContractRun.Destroyed += kill => Note(CommsEvent.FirstKill, s => s with { Kill = kill.Name });
+        ContractRun.Destroyed += kill => Note(CommsEvent.FirstKill, s => s with { Kill = CommsNames.Kill(kill, UnitVariants.Parsed) });
         ContractRun.Ended += OnEnded;
         ForceDirector.Reinforced += squad => Note(CommsEvent.Inbound, s => s with { Inbound = squad });
         ProtectTarget.SiteLost += () => Note(CommsEvent.SiteLost);
@@ -147,7 +148,7 @@ internal sealed class MissionComms : MonoBehaviour
         var main = ContractRun.Deployed?.Main ?? ActiveOutfit.Company?.Units.FirstOrDefault()?.Id;
         return new CommsSituation(contract, contracts)
         {
-            Unit = main is { } id ? ActiveOutfit.Company?.Unit(id).Name : null,
+            Unit = main is { } id && ActiveOutfit.Company?.Unit(id) is { } unit ? CommsNames.Unit(unit, UnitVariants.Parsed) : null,
             Outfit = ActiveOutfit.Name,
             Standing = reputation.BandWith(contract.EmployerId).Name,
             TargetStanding = reputation.Rules.Faction(contract.TargetId)?.Opposition == null ? null : reputation.BandWith(contract.TargetId).Name
@@ -201,7 +202,7 @@ internal sealed class MissionComms : MonoBehaviour
     {
         var squadmate = SquadDeployment.Deployed.FirstOrDefault(d => d.Ally == vehicle);
         if (squadmate.Ally != null)
-            Note(CommsEvent.SquadmateLost, s => s with { Squadmate = ActiveOutfit.Company?.Unit(squadmate.UnitId).Name });
+            Note(CommsEvent.SquadmateLost, s => s with { Squadmate = ActiveOutfit.Company is { } company ? CommsNames.Unit(company.Unit(squadmate.UnitId), UnitVariants.Parsed) : null });
     }
 
     private static void OnPlayerDeath()

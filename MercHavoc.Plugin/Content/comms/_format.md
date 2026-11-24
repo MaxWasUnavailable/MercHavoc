@@ -72,8 +72,9 @@ takes, except `failed`: it has a `staleSeconds` of its own (3, from the moment o
 - As in briefings: `{contract} {employer} {target} {map} {region} {difficulty} {pay} {bonus} {salvage} {timeLimit}`
 - `{employer.short} {target.short}`: the way people say it ("the Militia", "HIVE"), capitalised at the start of a sentence, which
   is also after an abbreviation: "Sgt. {employer.short}" becomes "Sgt. The Militia"
-- `{unit}` the main unit's name, `{outfit}` the outfit's
-- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost; `{section}`
-  section-lost ("left arm", capitalised as the short names are); `{kill}` first-kill
+- `{unit}` the main unit, `{outfit}` the outfit. A unit is said by its variant's nickname, else its short designation ("Doorknocker",
+  "Badger R-3"); a name the player gave it and the names of other units are said as they are.
+- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`); `{section}`
+  section-lost ("left arm", capitalised as the short names are); `{kill}` first-kill (an enemy vehicle of a variant is named as a unit is)
 - `{target:is|are}`: singular or plural, by the name. Works for employer and target.
 - A line with a placeholder that has no value (`{bonus}` without bonus objectives) stays out of the draw.

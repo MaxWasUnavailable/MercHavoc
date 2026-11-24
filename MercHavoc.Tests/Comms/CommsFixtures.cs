@@ -74,7 +74,7 @@ internal static class CommsFixtures
         var contracts = ContractFixtures.Shipped().Content!;
         var forces = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts).Content!;
         var vocabulary = new CommsVocabulary(contracts, ReputationFixtures.Shipped().Rules!.Standing, ForceRecipeFixtures.Shipped(contracts).Content!, forces,
-            VariantFixtures.ShippedBook().All.Select(v => v.Name).ToList());
+            VariantFixtures.ShippedBook().All.Select(v => v.ShortName).ToList());
         var files = Directory.GetFiles(Path.Combine(folder, "comms"), "*.md").OrderBy(p => p).Select(p => (Path.GetFileName(p), File.ReadAllText(p)));
         return CommsFile.Parse(files, File.ReadAllText(Path.Combine(folder, "comms", "comms.json")), vocabulary);
     }
