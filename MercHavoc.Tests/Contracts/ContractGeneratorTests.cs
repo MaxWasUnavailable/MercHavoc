@@ -457,6 +457,32 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void GenerateBoard_PostsATypeAtMostTwiceWhileOthersAreLeft()
+    {
+        var boards = Boards(4, ("strike", "A"), ("strike", "B"), ("strike", "C"), ("strike", "D"), ("recovery", "E"), ("defence", "F"));
+
+        boards.Should().OnlyContain(b => b.Count(c => c.Type == "strike") == 2 && b.Count(c => c.Type == "recovery") == 1 && b.Count(c => c.Type == "defence") == 1);
+    }
+
+    [Test]
+    public void GenerateBoard_PostsAMapOnceWhileOthersAreLeft()
+    {
+        var boards = Boards(2, ("strike", "A"), ("recovery", "A"), ("installations", "A"), ("defence", "B"));
+
+        boards.Should().OnlyContain(b => b.Count(c => c.Map == "A") == 1 && b.Count(c => c.Map == "B") == 1);
+        boards.SelectMany(b => b).Select(c => c.TemplateId).Distinct().Should().HaveCount(4);
+    }
+
+    [Test]
+    public void GenerateBoard_RepeatsATypeOrMapOnceNoOtherIsLeft()
+    {
+        Boards(3, ("strike", "A"), ("strike", "B"), ("strike", "C"), ("strike", "A"))
+            .Should().OnlyContain(b => b.Select(c => c.Map).Distinct().Count() == 3);
+        Boards(5, ("strike", "A"), ("strike", "A"), ("strike", "A"), ("recovery", "A"))
+            .Should().OnlyContain(b => b.Count == 5 && b.Select(c => c.TemplateId).Distinct().Count() == 4);
+    }
+
+    [Test]
     public void GenerateBoard_IsDeterministicPerSeedAndReputation()
     {
         var (_, _, _, generator) = Shipped();
@@ -482,6 +508,7 @@ public class ContractGeneratorTests
             var because = $"of ceiling {step.Difficulty} and band {band.Name}";
 
             boards.Should().OnlyContain(b => b.Count == 5 && b.Select(c => c.TemplateId).Distinct().Count() == 5 && b.Select(c => c.Id).Distinct().Count() == 5, because);
+            boards.Should().OnlyContain(b => b.Select(c => c.Map).Distinct().Count() == 5 && b.GroupBy(c => c.Type).All(g => g.Count() <= 2), because);
             boards.SelectMany(b => b).Should().OnlyContain(c => c.Difficulty >= contracts.Template(c.TemplateId)!.Difficulty.Min
                                                                 && c.Difficulty <= contracts.Template(c.TemplateId)!.Difficulty.Max
                                                                 && c.Difficulty <= step.Difficulty
@@ -636,14 +663,14 @@ public class ContractGeneratorTests
     }
 
     [Test]
-    public void ShippedContent_PostsEveryHumanTargetBesidesDuelsAtEachDifficultyUpTo5()
+    public void ShippedContent_PostsEveryHumanTargetBesidesDuelsAtEachDifficultyUpTo8()
     {
         var (contracts, _, _, generator) = Shipped();
         var human = contracts.Factions.Where(f => f.FieldsVariants).Select(f => f.Id).ToList();
 
         var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Type != "duel").ToList();
 
-        foreach (var difficulty in Enumerable.Range(1, 5))
+        foreach (var difficulty in Enumerable.Range(1, 8))
             board.Where(c => c.Difficulty == difficulty).Select(c => c.TargetId).Should().Contain(human, $"human targets are posted at difficulty {difficulty}");
         board.Where(c => c.Difficulty == 1 && human.Contains(c.TargetId)).Select(c => c.TemplateId).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
     }
@@ -686,6 +713,14 @@ public class ContractGeneratorTests
             double Units(Faction f) => Enumerable.Range(0, 200).Average(seed => forces.Generate(garrison, f, 1, new SeededRandom(seed))!.Origin!.StartUnits);
             Units(faction).Should().BeGreaterThan(Units(without), $"{faction.Id} fields more units with its budget variants");
         }
+    }
+
+    // Boards of seeds 0 to 49 of templates that differ in their type and map only.
+    private static List<IReadOnlyList<Contract>> Boards(int count, params (string Type, string Map)[] templates)
+    {
+        var sweep = Content.Template("town-sweep")!;
+        var generator = new ContractGenerator(Content, templates.Select((t, i) => sweep with { Id = $"sweep-{i}", Type = t.Type, Map = t.Map }).ToList());
+        return Enumerable.Range(0, 50).Select(seed => generator.GenerateBoard(seed, count, ReputationFixtures.Reputation())).ToList();
     }
 
     // The contracts of json among the human factions, with the recipes that list hostility spawns.

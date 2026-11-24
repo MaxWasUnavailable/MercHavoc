@@ -87,7 +87,7 @@
         { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
         { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
+      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
     },
     {
       "id": "mill-artillery", "name": "Mill artillery", "mission": "OS_ArtilleryTown", "region": "Outskirts", "map": "Mill", "type": "installations",
@@ -105,7 +105,7 @@
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true },
         { "id": "OBJ02-Artillery", "label": "Destroy Artillery", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
       "id": "mill-cleanup", "name": "Mill cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "strike",
@@ -116,7 +116,7 @@
         { "id": "OBJ03-Elimination", "label": "Elimination", "required": false },
         { "id": "OBJ04-Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 4000
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4000
     },
     {
       "id": "depot-demolition", "name": "Depot demolition", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "installations",
@@ -125,7 +125,7 @@
         { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Ordnance", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
       "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "installations",
@@ -136,7 +136,7 @@
         { "id": "Obj_DuneGateway_Ships", "label": "Destroy Ship", "required": false },
         { "id": "Obj_DuneGateway_Turrets", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
     },
     {
       "id": "prototype-retrieval", "name": "Prototype retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
@@ -147,7 +147,7 @@
         { "id": "Obj_Scavenged_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 5000
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000
     },
     {
       "id": "barbican-assault", "name": "Barbican assault", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "installations",
@@ -158,7 +158,7 @@
         { "id": "Obj_Barbican_SAM", "label": "Destroy SAM", "required": true },
         { "id": "Obj_Barbican_Turret", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 6 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
     },
     {
       "id": "pass-convoy", "name": "Pass convoy", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
@@ -167,7 +167,7 @@
         { "id": "Obj_FOB_Convoy", "label": "Escort Tortoise", "required": true },
         { "id": "Obj_FOB_Turret", "label": "Destroy Turret", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
     },
     {
       "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
@@ -177,7 +177,7 @@
         { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true },
         { "id": "Obj_Guardnt_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 5, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 5500
     },
     {
       "id": "outskirt-diversion", "name": "Outskirt diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path", "type": "strike",
@@ -188,7 +188,7 @@
         { "id": "OBJ_Distraction_SAM", "label": "Destroy SAM", "required": true },
         { "id": "OBJ_Distraction_Turret", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
       "id": "compound-strike", "name": "Compound strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
@@ -200,7 +200,7 @@
         { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500
     },
     {
       "id": "field-sabotage", "name": "Field sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "installations",
@@ -211,7 +211,7 @@
         { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_FieldSabotage_Airplane", "label": "Destroy Ship", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500
     },
     {
       "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
@@ -224,7 +224,7 @@
         { "id": "Obj_Respite__Secondary_Radar", "label": "Destroy Radar", "required": false },
         { "id": "Obj_Respite__Secondary_SAM", "label": "Destroy SAM", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500
     },
     {
       "id": "crossing-escort", "name": "Crossing escort", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
@@ -235,7 +235,7 @@
         { "id": "Obj_Crossing-Escort_Secondary_Turret", "label": "Destroy Turret", "required": false },
         { "id": "Obj_Crossing-Escort_Secondary_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500
     },
     {
       "id": "respite-escort", "name": "Respite escort", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite", "type": "escort",
@@ -244,7 +244,7 @@
         { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true },
         { "id": "Obj_Respite__Secondary_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000
     },
     {
       "id": "zwinger-artillery", "name": "Zwinger artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
@@ -254,10 +254,10 @@
         { "id": "Obj_Haven_Elimination", "label": "Elimination", "required": true },
         { "id": "Obj_Haven_Elimination 1", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500
     },
     {
-      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid", "type": "assassination",
+      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid gates", "type": "assassination",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
@@ -266,10 +266,10 @@
         { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Warden", "required": true },
         { "id": "Obj_CityGates_Ordnance", "label": "Destroy Ordnance", "required": false }
       ],
-      "difficulty": { "min": 5, "max": 7 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500
+      "difficulty": { "min": 5, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500
     },
     {
-      "id": "signal-jam", "name": "Signal jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid", "type": "installations",
+      "id": "signal-jam", "name": "Signal jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid blocks", "type": "installations",
       "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },
@@ -278,7 +278,7 @@
         { "id": "Obj_SignalJam_Jammer 3", "label": "Destroy Target", "required": true },
         { "id": "Obj_SignalJam_Collection 2", "label": "Collect Materials", "required": false }
       ],
-      "difficulty": { "min": 5, "max": 7 }, "days": 5, "basePay": 6500
+      "difficulty": { "min": 5, "max": 8 }, "days": 5, "basePay": 6500
     },
     {
       "id": "foreman-hit", "name": "Foreman hit", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
@@ -288,7 +288,7 @@
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false },
         { "id": "foreman", "kind": "destroy", "label": "Assassinate the foreman", "tag": "foreman-squad", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
       "forces": ["industrial-foreman"]
     },
     {
@@ -298,7 +298,7 @@
         { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "forces": ["industrial-convoy"]
     },
     {
@@ -309,7 +309,7 @@
         { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500
     },
     {
       "id": "arena-duel", "name": "Arena duel", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-1",
@@ -318,7 +318,7 @@
       "objectives": [
         { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 1, "max": 5 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0
+      "difficulty": { "min": 1, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0
     },
     {
       "id": "arena-pairs", "name": "Arena pairs", "mission": "MHQ_Arena_Haven", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-2",
@@ -327,7 +327,7 @@
       "objectives": [
         { "id": "Obj_Arena_Haven_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 6 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1
     },
     {
       "id": "arena-skirmish", "name": "Arena skirmish", "mission": "MHQ_Arena_Industrial #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-4",
@@ -336,7 +336,7 @@
       "objectives": [
         { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 7 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3
     },
     {
       "id": "flight-recorder", "name": "Flight recorder recovery", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
@@ -347,7 +347,7 @@
         { "id": "recorder", "kind": "recover", "label": "Recover the recorder", "deliverLabel": "Deliver the recorder", "required": true,
           "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500
     },
     {
       "id": "compound-siege", "name": "Compound siege", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
@@ -439,7 +439,7 @@
         { "id": "OBJ_Distraction2_Ordnance", "label": "Destroy Ordnance", "required": true },
         { "id": "OBJ_Distraction2_Radar", "label": "Destroy Radar", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000
     },
     {
       "id": "cold-haul", "name": "Cold haul", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery",
@@ -448,7 +448,7 @@
         { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true },
         { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 4000
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000
     },
     {
       "id": "ridge-survey", "name": "Ridge survey", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "recovery",
@@ -458,7 +458,7 @@
         { "id": "scan-base", "kind": "reach", "label": "Scan the base", "required": true, "place": "sector:Sector_MainBase", "radius": 35 },
         { "id": "scan-west", "kind": "reach", "label": "Scan the west ridge", "required": true, "place": "sector:Sector_West", "radius": 35 }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 4, "basePay": 4000
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000
     },
     {
       "id": "shelter-defence", "name": "Shelter defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
@@ -467,7 +467,7 @@
         { "id": "shelters", "kind": "protect", "label": "Hold the shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
-      "difficulty": { "min": 2, "max": 5 }, "days": 3, "basePay": 4500
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500
     },
     {
       "id": "crossing-stores", "name": "Crossing stores", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "recovery",
@@ -476,15 +476,15 @@
         { "id": "Obj_Respite_Main_Collection", "label": "Collect Materials", "required": true },
         { "id": "Obj_Respite_Secondary_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 4, "basePay": 4000
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4000
     },
     {
-      "id": "grid-sweep", "name": "Grid sweep", "mission": "MC_Sweep", "region": "Megacity", "map": "Grid", "type": "strike",
+      "id": "grid-sweep", "name": "Grid sweep", "mission": "MC_Sweep", "region": "Megacity", "map": "Grid blocks", "type": "strike",
       "native": "hive-haven", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "Obj_Sweep_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 5 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000
     },
     {
       "id": "zwinger-seizure", "name": "Zwinger seizure", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
@@ -493,7 +493,7 @@
         { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
         { "id": "Obj_FieldTest_ExtraMain_4_Collection", "label": "Collect Materials", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 6 }, "days": 4, "basePay": 5500
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500
     }
   ]
 }

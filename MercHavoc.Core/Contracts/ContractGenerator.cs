@@ -42,6 +42,9 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 /// </summary>
 public sealed class ContractGenerator
 {
+    /// <summary>The contracts of one mission type a board holds while templates of others are left.</summary>
+    private const int MaxOfAType = 2;
+
     private readonly ContractContent _content;
     private readonly ForceContent? _forces;
     private readonly ForceGenerator? _generator;
@@ -96,12 +99,13 @@ public sealed class ContractGenerator
     ///     Generates a board of <paramref name="count" /> contracts by <paramref name="reputation" />; the same seed and
     ///     reputation give the same board. No contract is above the ceiling, unless every template is: then the easiest
     ///     are posted. From the easy slot's ceiling the last contract is the easy one, drawn first, so it has every
-    ///     template to pick from. A template is on the board once, unless no other is left.
+    ///     template to pick from. A template is on the board once, its map once and its type at most
+    ///     <see cref="MaxOfAType" /> times, each while templates that keep to it are left.
     /// </summary>
     public IReadOnlyList<Contract> GenerateBoard(long seed, int count, Reputation reputation)
     {
         var random = new SeededRandom(seed);
-        var posted = new HashSet<ContractTemplate>();
+        var posted = new List<ContractTemplate>();
         var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling;
         return Enumerable.Range(1, count).OrderBy(n => easy && n == count ? 0 : n)
             .Select(n => (Number: n, Contract: Draw(random, Id(seed, n), posted, reputation, easy && n == count))).ToList()
@@ -109,13 +113,13 @@ public sealed class ContractGenerator
     }
 
     // A contract of a board, an employer first: each template counts evenly, shared by its employers.
-    private Contract Draw(SeededRandom random, string id, ISet<ContractTemplate> posted, Reputation reputation, bool easy)
+    private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, Reputation reputation, bool easy)
     {
         var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _templates.Min(t => t.Difficulty.Min));
         var inReach = _templates.Where(t => t.Difficulty.Min <= highest).ToList();
-        var open = inReach.Where(t => !posted.Contains(t)).ToList();
-        if (open.Count == 0)
-            open = inReach;
+        var open = WhileLeft(inReach, t => !posted.Contains(t));
+        open = WhileLeft(open, t => posted.All(p => p.Map != t.Map));
+        open = WhileLeft(open, t => posted.Count(p => p.Type == t.Type) < MaxOfAType);
 
         var hiring = open.SelectMany(Employers).Distinct().ToList();
         Faction employer;
@@ -134,6 +138,13 @@ public sealed class ContractGenerator
 
         posted.Add(template);
         return Generate(random, id, template, employer, difficulty, reputation, easy);
+    }
+
+    // The templates that keep to a rule of the board, or all of them when none does.
+    private static List<ContractTemplate> WhileLeft(List<ContractTemplate> templates, Func<ContractTemplate, bool> rule)
+    {
+        var left = templates.Where(rule).ToList();
+        return left.Count > 0 ? left : templates;
     }
 
     private static string Id(long seed, int number) => $"{unchecked((uint)seed):x8}-{number}";

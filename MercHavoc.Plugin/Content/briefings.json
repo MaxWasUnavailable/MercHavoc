@@ -67,7 +67,7 @@
         { "when": { "template": "crossing-escort" }, "text": "A Tortoise has to make the crossing at {map}, and {target} holds the high ground." },
         { "when": { "template": "respite-escort" }, "text": "Evacuation from {map}: one Tortoise full of people, and {target} on every road out." },
         { "when": { "template": "zwinger-artillery" }, "text": "{target} has dug its guns in at {map}." },
-        { "when": { "template": "city-gates" }, "text": "{target} holds the city gates at {map} with police-pattern units." },
+        { "when": { "template": "city-gates" }, "text": "{target} holds {map} with police-pattern units." },
         { "when": { "template": "signal-jam" }, "text": "{target} jammers at {map} are blinding the whole district. Knock them out." },
         { "when": { "template": "foreman-hit" }, "text": "A {target} foreman runs the works at {map}. Take it out; the client wants it quiet, so bring one squadmate at most." },
         { "when": { "template": "foreman-hit" }, "text": "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad." },
