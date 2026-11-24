@@ -75,7 +75,7 @@
         { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true },
         { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "its objectives name compass directions",
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "an objective names a compass direction",
       "briefing": [
         "{target} is crating up a wreck field at {map}. Haul out the good parts first.",
         "There is salvage frozen in at {map}, and {target} sentries sitting on it. Take what the drones can lift."

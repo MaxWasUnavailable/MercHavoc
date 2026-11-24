@@ -103,56 +103,69 @@ internal static class TurnedMap
             throw new InvalidOperationException("The scene has no camera bounds.");
         if (AstarPath.active == null)
             throw new InvalidOperationException("The scene has no pathfinding.");
+        Vector2 centre = new(bounds.Centre.X, bounds.Centre.Y), size = new(bounds.Max.X - bounds.Min.X, bounds.Max.Y - bounds.Min.Y);
+        // What the map's objects changed as they loaded belongs to the map as made.
+        AstarPath.active.FlushGraphUpdates();
         var turned = new List<Transform>();
+        var graphs = new List<GridGraph>();
         try
         {
-            // What the map's objects changed as they loaded belongs to the map as made.
-            AstarPath.active.FlushGraphUpdates();
-            foreach (var root in scene.GetRootGameObjects().Where(IsMap).Select(r => r.transform).ToList())
+            foreach (var root in scene.GetRootGameObjects().Where(IsMap).Select(r => r.transform))
             {
+                Turn(root, centre);
                 turned.Add(root);
-                Turn(root, bounds.center);
             }
 
-            Physics2D.SyncTransforms();
-            Turn(AstarPath.active, bounds.center);
-            foreach (var obstacle in turned.SelectMany(r => r.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>()))
-                Settle(obstacle);
+            foreach (var graph in AstarPath.active.data.graphs.OfType<GridGraph>())
+            {
+                Turn(graph, centre);
+                graphs.Add(graph);
+            }
         }
         catch
         {
             foreach (var root in turned)
-                Turn(root, bounds.center);
-            Physics2D.SyncTransforms();
-            AstarPath.active.Scan();
+                Turn(root, centre);
+            foreach (var graph in graphs)
+                Turn(graph, centre);
             throw;
         }
+        finally
+        {
+            Physics2D.SyncTransforms();
+        }
 
-        return bounds.size;
+        foreach (var obstacle in turned.SelectMany(r => r.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>()))
+            Settle(obstacle);
+        return size;
     }
 
     private static void Turn(Transform root, Vector3 centre) =>
         root.SetPositionAndRotation(Turned(root.position, centre), HalfTurn * root.rotation);
 
-    // The graphs' nodes are moved, not scanned again: a scan would miss the objective structures, which are switched off
+    // A graph's nodes are moved, not scanned again: a scan would miss the objective structures, which are switched off
     // until the mission starts.
-    private static void Turn(AstarPath pathfinding, Vector3 centre)
+    private static void Turn(GridGraph graph, Vector3 centre)
     {
-        pathfinding.AddWorkItem(() =>
-        {
-            foreach (var graph in pathfinding.data.graphs.OfType<GridGraph>())
-                graph.RelocateNodes(Turned(graph.center, centre), HalfTurn * Quaternion.Euler(graph.rotation), graph.nodeSize, graph.aspectRatio, graph.isometricAngle);
-        });
-        pathfinding.FlushWorkItems();
+        AstarPath.active.AddWorkItem(() => graph.RelocateNodes(
+            Turned(graph.center, centre), HalfTurn * Quaternion.Euler(graph.rotation), graph.nodeSize, graph.aspectRatio, graph.isometricAngle));
+        AstarPath.active.FlushWorkItems();
     }
 
     // An obstacle that finds itself away from where it was switched on updates the graphs by itself from then on.
     private static void Settle(DynamicObstaclePathfindingUpdater obstacle)
     {
         obstacle._startPosition = obstacle.transform.position;
-        // Takes its present bounds, as after a scan.
-        if (obstacle._dynamicObstacle != null)
-            obstacle._dynamicObstacle.OnPostScan();
+        try
+        {
+            // Takes its present bounds, as after a scan.
+            if (obstacle._dynamicObstacle != null)
+                obstacle._dynamicObstacle.OnPostScan();
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Could not settle the obstacle '{obstacle.name}' on the turned map", e);
+        }
     }
 
     private static Vector3 Turned(Vector3 point, Vector3 centre) => new(2 * centre.x - point.x, 2 * centre.y - point.y, point.z);

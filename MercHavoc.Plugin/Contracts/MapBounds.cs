@@ -1,4 +1,5 @@
 using Cinemachine;
+using MercHavoc.Core.Contracts;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -13,7 +14,7 @@ internal static class MapBounds
     private static CinemachineConfiner2D? _confiner;
 
     /// <summary>The map's bounds, or null when the scene has none.</summary>
-    public static Rect? Current
+    public static MapExtent? Current
     {
         get
         {
@@ -22,16 +23,10 @@ internal static class MapBounds
             if (_confiner == null || _confiner.m_BoundingShape2D == null)
                 return null;
             var bounds = _confiner.m_BoundingShape2D.bounds;
-            return new Rect(bounds.min, bounds.size);
+            return new MapExtent(ScenePlaces.ToVector(bounds.min), ScenePlaces.ToVector(bounds.max));
         }
     }
 
     /// <summary>True when <paramref name="spot" /> lies on the map, or its bounds are unknown.</summary>
-    public static bool Contains(Vector2 spot) => Current is not { } map || map.Contains(spot);
-
-    /// <summary>The point nearest <paramref name="spot" /> that lies on the map, <paramref name="margin" /> or more from its edge.</summary>
-    public static Vector2 Clamp(Vector2 spot, float margin) =>
-        Current is not { } map
-            ? spot
-            : new Vector2(Mathf.Clamp(spot.x, map.xMin + margin, map.xMax - margin), Mathf.Clamp(spot.y, map.yMin + margin, map.yMax - margin));
+    public static bool Contains(Vector2 spot) => Current is not { } map || map.Contains(ScenePlaces.ToVector(spot));
 }

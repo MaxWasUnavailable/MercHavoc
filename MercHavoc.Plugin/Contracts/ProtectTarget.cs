@@ -48,9 +48,6 @@ internal sealed class ProtectTarget : ContractTarget
     // Seconds between checks of whether the area is safe.
     private const float ClearedInterval = 1f;
 
-    // How far a built site keeps from the map's edge.
-    private const float EdgeMargin = 10f;
-
     private readonly List<(GameObject Site, HealthHandler? Health)> _sites = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
@@ -212,15 +209,21 @@ internal sealed class ProtectTarget : ContractTarget
 
         var positions = ObjectivePlaces.Sites(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(),
             player is { } from ? ScenePlaces.ToVector(from) : null, Seed, _terms.Sites, TakenSites(), nearPlayer);
-        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", Walkable(new Vector2(p.X, p.Y)), (float)_terms.Health))
+        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", SiteSpot(p), (float)_terms.Health))
             .ToList();
     }
 
-    // The walkable point of the scene's A* graph nearest a site's place, so that no site stands inside the map's geometry
-    // or beyond its edge.
-    private static Vector3 Walkable(Vector2 place)
+    // Where a site stands: on walkable ground of the map near its place.
+    private static Vector2 SiteSpot(Numerics.Vector2 place)
     {
-        place = MapBounds.Clamp(place, EdgeMargin);
+        if (MapBounds.Current is { } map)
+            place = map.Site(place, p => ScenePlaces.ToVector(Walkable(new Vector2(p.X, p.Y))));
+        return new Vector2(place.X, place.Y);
+    }
+
+    // The walkable point of the scene's A* graph nearest a place, so that no site stands inside the map's geometry.
+    private static Vector2 Walkable(Vector2 place)
+    {
         if (AstarPath.active == null)
             return place;
         var nearest = AstarPath.active.GetNearest(place, NearestNodeConstraint.Walkable);

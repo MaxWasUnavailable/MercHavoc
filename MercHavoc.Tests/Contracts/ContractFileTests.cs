@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Tests.Factions;
+using MercHavoc.Tests.Forces;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
@@ -258,10 +259,30 @@ public class ContractFileTests
             .Should().ContainSingle().Which.Should().Contain("'town-sweep'").And.Contain("asMade");
 
     [Test]
-    public void Shipped_KeepsTheMapAsMadeWhereAnObjectiveNamesACompassDirection() =>
+    public void Shipped_KeepsTheMapAsMadeWhereATemplateNamesACompassDirection() =>
         ContractFixtures.Shipped().Content!.Templates
-            .Where(t => t.Objectives.Any(o => Regex.IsMatch(o.Label, @"\b(north|south|east|west)", RegexOptions.IgnoreCase)))
+            .Where(t => t.Objectives.SelectMany(o => new[] { o.Label, o.Spec?.DeliverLabel })
+                .Concat(t.Briefing.Select(l => l.Text)).Concat(t.Vars.Values.SelectMany(v => v)).Any(NamesDirection))
             .Should().NotBeEmpty().And.OnlyContain(t => t.AsMade != null);
+
+    [Test]
+    public void Shipped_NamesNoCompassDirectionInTheTextsTemplatesShare()
+    {
+        var contracts = ContractFixtures.Shipped().Content!;
+        var briefings = BriefingFile.Parse(Content("briefings.json"), contracts).Content!;
+        var forces = ForceFile.Parse(Content("forces.json"), contracts).Content!;
+        var recipes = ForceRecipeFixtures.Shipped(contracts).Content!;
+
+        briefings.Parts.SelectMany(p => p.Lines).Select(l => l.Text)
+            .Concat(forces.Forces.SelectMany(f => f.Reinforcements).Select(r => r.Notice))
+            .Concat(recipes.Recipes.SelectMany(r => r.Reinforcements).Select(r => r.Notice))
+            .Where(NamesDirection).Should().BeEmpty();
+    }
+
+    private static bool NamesDirection(string? text) => text != null && Regex.IsMatch(text, @"\b(north|south|east|west)", RegexOptions.IgnoreCase);
+
+    private static string Content(string name) =>
+        System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name));
 
     [Test]
     public void Parse_ReportsBadDestroyObjectivesAndSquadCaps()

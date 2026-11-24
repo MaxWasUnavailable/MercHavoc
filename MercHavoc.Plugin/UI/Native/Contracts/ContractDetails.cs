@@ -12,8 +12,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
 ///     A contract in the strategic map's mission information panel (<see cref="MissionInformationPanel" />), the way
-///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview, turned for a turned map), its title
-///     becomes the contract's name, its description the contract's briefing and its list
+///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview, turned for a
+///     turned map), its title becomes the contract's name, its description the contract's briefing and its list
 ///     (<see cref="MissionInformationListHandler" />) the contract's terms, in the list's own rows, its window raised
 ///     level with the map preview to make room. The map's crosshair (<see cref="SelectedLocationLineRenderers" />)
 ///     moves to the mission's map.
