@@ -7,6 +7,7 @@
     <Reference Include="UnityEngine.AnimationModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.AnimationModule.dll" Private="False"/>
     <Reference Include="UnityEngine.AudioModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.AudioModule.dll" Private="False"/>
     <Reference Include="UnityEngine.CoreModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.CoreModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.GridModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.GridModule.dll" Private="False"/>
     <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.ImageConversionModule.dll" Private="False"/>
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.IMGUIModule.dll" Private="False"/>
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.InputLegacyModule.dll" Private="False"/>
@@ -23,6 +24,7 @@
     <Reference Include="Unity.TextMeshPro" HintPath="$(MECHHAVOC_MANAGED)\Unity.TextMeshPro.dll" Private="False"/>
     <Reference Include="Unity.Localization" HintPath="$(MECHHAVOC_MANAGED)\Unity.Localization.dll" Private="False"/>
     <Reference Include="AstarPathfindingProject" HintPath="$(MECHHAVOC_MANAGED)\AstarPathfindingProject.dll" Private="False"/>
+    <Reference Include="Cinemachine" HintPath="$(MECHHAVOC_MANAGED)\Cinemachine.dll" Private="False"/>
     <Reference Include="PackageTools" HintPath="$(MECHHAVOC_MANAGED)\PackageTools.dll" Private="False"/>
     <Reference Include="Drawing" HintPath="$(MECHHAVOC_MANAGED)\Drawing.dll" Private="False"/>
     <Reference Include="Newtonsoft.Json" HintPath="$(MECHHAVOC_MANAGED)\Newtonsoft.Json.dll" Private="False"/>
