@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Native.Hub;
 
 namespace MercHavoc.Plugin.UI.Native;
 
@@ -17,7 +18,7 @@ internal static class KitSample
         var row = NativeWidgets.Row(context.Root, 16f);
         var left = NativeWidgets.Column(row);
         NativeWidgets.Header(left, "Widget kit");
-        NativeWidgets.Label(left, $"Header, label, buttons, filter buttons, sub-header, property rows, spacer, scroll list, tiles and item properties, copied from the game's menu. Date: {context.Company.Date}.");
+        NativeWidgets.Label(left, $"Header, label, buttons, filter buttons, sub-header, property rows, bar, spacer, scroll list, tiles and item properties, copied from the game's menu. Date: {context.Company.Date}.");
         var filters = NativeWidgets.Row(left);
         NativeWidgets.FilterButton(filters, "Selected", () => { }, true);
         NativeWidgets.FilterButton(filters, "Other", () => context.Rebuild());
@@ -29,6 +30,7 @@ internal static class KitSample
         NativeWidgets.PropertyRow(left, "Units", context.Company.Units.Count.ToString()).SetModifierValue("+0", true);
         NativeWidgets.PropertyRow(left, "A property with a name too long for its column",
             "and a value too long for its column, so the row grows to fit both");
+        NativeWidgets.Bar(left, 0.5f, 0.8f, HubRows.IncomeColor, [0.5f]);
         NativeWidgets.Spacer(left, 12f);
         var list = NativeWidgets.ScrollList(left);
         foreach (var entry in context.Company.Ledger.Recent(30))

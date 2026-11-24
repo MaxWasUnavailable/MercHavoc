@@ -5,6 +5,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.UI.Native.Hub;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -153,7 +154,7 @@ internal static class ContractPopup
 
         try
         {
-            ContractDetails.Show(_details, row.Contract, OutfitContracts.Book().Reputation.StandingWith(row.Contract.EmployerId));
+            ContractDetails.Show(_details, row.Contract, OutfitContracts.Book().Reputation);
         }
         catch (Exception e)
         {
@@ -187,8 +188,8 @@ internal static class ContractPopup
             }
     }
 
-    // A copy of the list's mission button: the contract's name over its mission type, employer and pay, in the available
-    // colour.
+    // A copy of the list's mission button: the contract's name over its difficulty, mission type, employer and pay, in the
+    // available colour.
     private static Row AddRow(PrefabList builder, Contract contract)
     {
         var copy = NativeClone.Stage(builder.ListItemPrefab, $"{ModPrefix}Contract {contract.Name}");
@@ -203,7 +204,9 @@ internal static class ContractPopup
 
         TMP_Text text = label != null ? label : copy.GetComponentInChildren<TMP_Text>(true);
         var type = contract.Type == null ? "" : $"{ContractTemplate.TypeName(contract.Type)}, ";
-        text.text = $"{contract.Name}\n<size=75%>{type}{contract.EmployerName}, {MercText.Scrip(contract.Pay)}</size>";
+        var difficulty = TextChips.Mark(HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)));
+        TextChips.Attach(text);
+        text.text = $"{contract.Name}\n<size=75%>{difficulty} {type}{contract.EmployerName}, {MercText.Scrip(contract.Pay)}</size>";
         if (background != null)
             background.color = color;
 

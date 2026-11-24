@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
@@ -35,6 +36,15 @@ internal static class NativeWidgets
 
     // The space between a scroll list's content and its vertical scroll bar.
     private const float ScrollbarGap = 6f;
+
+    // A bar's height, as a text line's, and those of its track and its ticks.
+    private const float BarHeight = 24f;
+    private const float TrackHeight = 12f;
+    private const float TickHeight = 18f;
+    private const float TickWidth = 2f;
+
+    private static readonly Color TrackColor = new(1f, 1f, 1f, 0.15f);
+    private static readonly Color TickColor = new(1f, 1f, 1f, 0.5f);
 
     /// <summary>The colour of a refused action's message.</summary>
     public static readonly Color RefusalColor = new(1f, 0.45f, 0.4f);
@@ -255,6 +265,25 @@ internal static class NativeWidgets
         return layout;
     }
 
+    /// <summary>
+    ///     A bar taking the rest of its row: a track with <paramref name="fill" /> from <paramref name="from" /> to
+    ///     <paramref name="to" /> and a mark at each of <paramref name="ticks" />, all from 0 (left) to 1 (right). The whole
+    ///     bar, a text line high, takes the pointer (<see cref="HoverCard" />).
+    /// </summary>
+    public static RectTransform Bar(Transform parent, float from, float to, Color fill, IEnumerable<float> ticks)
+    {
+        var bar = NewRect(parent, "MercHavoc.Bar");
+        bar.gameObject.AddComponent<Image>().color = Color.clear;
+        var layout = Layout(bar);
+        layout.minHeight = layout.preferredHeight = BarHeight;
+        layout.flexibleWidth = 1f;
+        BarPart(bar, "MercHavoc.Track", 0f, 1f, 0f, TrackHeight, TrackColor);
+        BarPart(bar, "MercHavoc.Fill", Mathf.Min(from, to), Mathf.Max(from, to), 0f, TrackHeight, fill);
+        foreach (var tick in ticks)
+            BarPart(bar, "MercHavoc.Tick", tick, tick, TickWidth, TickHeight, TickColor);
+        return bar;
+    }
+
     /// <summary>An item tile (see <see cref="NativeTile" />) for <paramref name="item" />, or an empty one for null.</summary>
     public static NativeTile Tile(Transform parent, ItemData? item, string caption, Action onClick) =>
         NativeTile.Create(Templates, parent, item, caption, onClick);
@@ -374,6 +403,18 @@ internal static class NativeWidgets
         group.childForceExpandWidth = expandWidth;
         group.childForceExpandHeight = false;
         group.childAlignment = TextAnchor.UpperLeft;
+    }
+
+    // A part of a bar between two of its fractions, widened by width.
+    private static void BarPart(RectTransform bar, string name, float from, float to, float width, float height, Color color)
+    {
+        var part = NewRect(bar, name);
+        part.anchorMin = new Vector2(from, 0.5f);
+        part.anchorMax = new Vector2(to, 0.5f);
+        part.sizeDelta = new Vector2(width, height);
+        var image = part.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
     }
 
     // A new, stretched rect: filling a plain parent, or laid out by a parent's layout group.

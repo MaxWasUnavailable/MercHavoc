@@ -10,7 +10,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The Hub tab's ledger: the balance, today's date, the next upkeep charge and the latest ledger entries, and beside
-///     them the standing per faction and the latest settled contracts.
+///     them the notoriety, the standing per faction and the latest settled contracts.
 /// </summary>
 internal sealed class LedgerPage : IHubPage
 {
@@ -18,7 +18,10 @@ internal sealed class LedgerPage : IHubPage
     private const int RecentContracts = 5;
     private const float DayWidth = 80f;
     private const float AmountWidth = 110f;
-    private const float StandingWidth = 50f;
+    private const float NameWidth = 230f;
+    private const float BandWidth = 90f;
+    private const float CeilingWidth = 40f;
+    private const float CardWidth = 110f;
 
     public string Title => "Ledger";
 
@@ -28,7 +31,7 @@ internal sealed class LedgerPage : IHubPage
     {
         var row = NativeWidgets.Row(context.Root, 24f);
         BuildBalance(HubRows.Pane(row, 2f, true), context);
-        BuildContracts(HubRows.Pane(row, 1f));
+        BuildReputation(HubRows.Pane(row, 1f));
     }
 
     private static void BuildBalance(Transform column, PageContext context)
@@ -58,7 +61,7 @@ internal sealed class LedgerPage : IHubPage
                 new HubRows.Cell(MercText.Signed(entry.Amount), AmountWidth, HubRows.AmountColor(entry.Amount), true));
     }
 
-    private static void BuildContracts(Transform column)
+    private static void BuildReputation(Transform column)
     {
         ContractBook book;
         try
@@ -67,18 +70,15 @@ internal sealed class LedgerPage : IHubPage
         }
         catch (InvalidOperationException e)
         {
-            NativeWidgets.Header(column, "Standing");
+            NativeWidgets.Header(column, "Reputation");
             NativeWidgets.Label(column, e.Message, NativeWidgets.RefusalColor);
             return;
         }
 
-        NativeWidgets.Header(column, "Standing");
-        var standing = FactionStanding.Of(book.Reputation);
-        if (standing.Count == 0)
-            NativeWidgets.Label(column, "None", NativeWidgets.MutedColor);
-        foreach (var faction in standing)
-            HubRows.Line(column, faction.Name, null,
-                new HubRows.Cell(MercText.Signed(faction.Standing), StandingWidth, HubRows.AmountColor(faction.Standing), true));
+        NativeWidgets.Header(column, "Reputation");
+        Notoriety(column, book.Reputation);
+        foreach (var standing in FactionStanding.Of(book.Reputation))
+            Standing(column, standing, book.Reputation.Rules.Standing.Cap);
 
         NativeWidgets.Spacer(column, 8f);
         NativeWidgets.Header(column, "Recently Settled");
@@ -86,8 +86,42 @@ internal sealed class LedgerPage : IHubPage
             NativeWidgets.Label(column, "None", NativeWidgets.MutedColor);
         foreach (var record in book.History.Reverse().Take(RecentContracts))
             HubRows.Line(column,
-                $"{record.Name} for {record.EmployerName}: {MercText.Ending(record.Ending)}, {MercText.Scrip(record.Pay)}, standing {MercText.Signed(record.StandingChange)}",
+                $"{record.Name} for {record.EmployerName}: {MercText.Ending(record.Ending)}, {MercText.Scrip(record.Pay)}, {Changes(record)}",
                 record.Success ? null : NativeWidgets.RefusalColor,
                 new HubRows.Cell(MercText.Day(record.Date), DayWidth, NativeWidgets.MutedColor));
     }
+
+    // A bar from 0 to the highest notoriety with a mark at each ceiling step, and the ceiling at its end.
+    private static void Notoriety(Transform column, Reputation reputation)
+    {
+        var rules = reputation.Rules.Notoriety;
+        var line = NativeWidgets.Row(column, 16f, false);
+        HubRows.Add(line, new HubRows.Cell("Notoriety", NameWidth));
+        var bar = NativeWidgets.Bar(line, 0f, (float)reputation.Notoriety / rules.Max, NativeWidgets.SelectedColor,
+            rules.Ceilings.Skip(1).Select(step => (float)step.From / rules.Max));
+        HubRows.Add(line, new HubRows.Cell(Difficulties.Label(reputation.Ceiling), CeilingWidth, HubRows.ToneColor(Difficulties.Tone(reputation.Ceiling)), true));
+        bar.name += " Notoriety";
+        HoverCard.Attach(bar.gameObject, "Notoriety", card =>
+        {
+            NativeWidgets.Label(card, reputation.Notoriety.ToString());
+            if (rules.NextCeiling(reputation.Notoriety) is { } next)
+                NativeWidgets.Label(card, $"{Difficulties.Label(next.Difficulty)} at {next.From}", NativeWidgets.MutedColor);
+        }, CardWidth);
+    }
+
+    // The faction, its band's word and a bar from -cap to cap filled from its centre.
+    private static void Standing(Transform column, FactionStanding standing, int cap)
+    {
+        var line = NativeWidgets.Row(column, 16f, false);
+        HubRows.Add(line, new HubRows.Cell(standing.Name, NameWidth));
+        var color = HubRows.ToneColor(standing.Tone);
+        HubRows.Add(line, new HubRows.Cell(standing.Band, BandWidth, color));
+        var bar = NativeWidgets.Bar(line, 0.5f, 0.5f + standing.Standing / (2f * cap), color ?? NativeWidgets.MutedColor, [0.5f]);
+        bar.name += $" {standing.Name}";
+        HoverCard.Attach(bar.gameObject, standing.Name, card => NativeWidgets.Label(card, MercText.Signed(standing.Standing), color), CardWidth);
+    }
+
+    private static string Changes(ContractRecord record) =>
+        $"standing {MercText.Signed(record.StandingChange)}, notoriety {MercText.Signed(record.NotorietyChange)}" +
+        (record.Opposition is { } opposition ? $", {opposition.Name} {MercText.Signed(opposition.Change)}" : "");
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Outfits;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
@@ -43,6 +44,9 @@ public sealed record NotorietyRules(int Max, IReadOnlyList<CeilingStep> Ceilings
     /// <summary>The highest difficulty offered at <paramref name="notoriety" />.</summary>
     public int CeilingAt(int notoriety) => Ceilings.Last(step => step.From <= notoriety).Difficulty;
 
+    /// <summary>The first ceiling step above <paramref name="notoriety" />, or null at the last one.</summary>
+    public CeilingStep? NextCeiling(int notoriety) => Ceilings.FirstOrDefault(step => step.From > notoriety);
+
     /// <summary>The stakes of a contract of <paramref name="difficulty" /> posted under <paramref name="ceiling" />.</summary>
     public NotorietyStakes StakesOf(int difficulty, int ceiling) => Stakes[Math.Clamp(ceiling - difficulty, 0, Stakes.Count - 1)];
 }
@@ -63,6 +67,20 @@ public sealed record StandingRules(int Cap, int MarketAccess, IReadOnlyList<Stan
 {
     /// <summary>The band of <paramref name="standing" />.</summary>
     public StandingBand BandAt(int standing) => Bands.Last(band => band.From <= standing);
+
+    /// <summary>
+    ///     The tone of <paramref name="standing" />: normal in the band of 0, good in those above it, and below it a warning,
+    ///     or an alert where the band is hostile.
+    /// </summary>
+    public StatusTone ToneAt(int standing)
+    {
+        var band = BandAt(standing);
+        var neutral = BandAt(0);
+        return band == neutral ? StatusTone.Normal
+            : band.From > neutral.From ? StatusTone.Good
+            : band.Hostility == Hostility.None ? StatusTone.Warning
+            : StatusTone.Alert;
+    }
 }
 
 /// <summary>The board's one easy contract.</summary>

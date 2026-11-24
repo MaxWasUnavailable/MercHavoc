@@ -9,7 +9,7 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     The stat card a widget shows while the pointer is over it (a tile of the market, the Unit Bay, the after-action
-///     report's salvage, the squad selection). On pointer enter, outside a drag, the widget's fill builds the card's rows
+///     report's salvage, the squad selection) or a number (the Ledger's bars). On pointer enter, outside a drag, the widget's fill builds the card's rows
 ///     (<see cref="StatCards" />) in the Engineering tab's window, under the nearest canvas that sorts on its own (the
 ///     menu's root canvas, a modal screen's layer), so neither a scroll view's mask nor a screen's layer hides it. It sits
 ///     beside the widget on the side of the canvas's centre (where it covers the other tiles rather than a detail column
@@ -30,6 +30,7 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
     private static RectTransform? _card;
 
     private Action<Transform> _fill = null!;
+    private float _width;
 
     /// <summary>The widget whose card shows, or null.</summary>
     public static HoverCard? Shown => _shown == null ? null : _shown;
@@ -43,12 +44,16 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         DebugState.Register("hover-card", () => Shown is { } shown ? shown.Title : "none");
     }
 
-    /// <summary>Makes <paramref name="widget" /> show the card titled <paramref name="title" /> that <paramref name="fill" /> builds while the pointer is over it.</summary>
-    public static HoverCard Attach(GameObject widget, string title, Action<Transform> fill)
+    /// <summary>
+    ///     Makes <paramref name="widget" /> show the card titled <paramref name="title" />, <paramref name="width" /> wide,
+    ///     that <paramref name="fill" /> builds while the pointer is over it.
+    /// </summary>
+    public static HoverCard Attach(GameObject widget, string title, Action<Transform> fill, float width = Width)
     {
         var card = widget.AddComponent<HoverCard>();
         card.Title = title;
         card._fill = fill;
+        card._width = width;
         return card;
     }
 
@@ -68,7 +73,7 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         var host = Host(transform);
         if (host == null)
             return false;
-        var card = Frame(host);
+        var card = Frame(host, _width);
         try
         {
             _fill(card);
@@ -126,15 +131,15 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         return null;
     }
 
-    // The card's window: a column of rows at the card's width and their height, taking no input.
-    private static RectTransform Frame(RectTransform host)
+    // The card's window: a column of rows at the width and their height, taking no input.
+    private static RectTransform Frame(RectTransform host, float width)
     {
         var card = (RectTransform)new GameObject("MercHavoc.HoverCard", typeof(RectTransform)).transform;
         card.SetParent(host, false);
         card.SetAsLastSibling();
         card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
         card.pivot = new Vector2(0f, 1f);
-        card.sizeDelta = new Vector2(Width, 0f);
+        card.sizeDelta = new Vector2(width, 0f);
         var group = card.gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;

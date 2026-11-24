@@ -141,11 +141,43 @@ public class ReputationTests
     }
 
     [Test]
-    public void Of_ListsEachStandingByTheFactionsName() =>
-        FactionStanding.Of(ReputationFixtures.Reputation(0, 1, ("raiders", -2), ("militia", 3), ("gone", 1))).Should().Equal(
-            new FactionStanding("gone", "gone", 1),
-            new FactionStanding("militia", "Planetary Militia", 3),
-            new FactionStanding("raiders", "Scrap raiders", -2));
+    public void Of_ListsEveryEmployerAndOppositionByName_WithTheirBandAndTone() =>
+        FactionStanding.Of(ReputationFixtures.Reputation(0, 1, ("raiders", -5), ("industrial", 3), ("gone", 1))).Should().Equal(
+            new FactionStanding("broker", "HIVE broker", 0, "Neutral", StatusTone.Normal),
+            new FactionStanding("militia", "Planetary Militia", 0, "Neutral", StatusTone.Normal),
+            new FactionStanding("raiders", "Scrap raiders", -5, "Hostile", StatusTone.Alert));
+
+    [Test]
+    public void Opposing_IsTheStandingWithATargetThatKeepsOne()
+    {
+        var reputation = ReputationFixtures.Reputation(0, 1, ("raiders", -5));
+
+        FactionStanding.Opposing(reputation, "raiders").Should().Be(FactionStanding.With(reputation, "raiders"));
+        FactionStanding.Opposing(reputation, "industrial").Should().BeNull();
+        FactionStanding.Opposing(reputation, "broker").Should().BeNull();
+    }
+
+    [Test]
+    public void Shipped_OfListsEveryEmployerAndOpposition() =>
+        FactionStanding.Of(Reputation.New(ReputationFixtures.Shipped().Rules!)).Select(s => s.FactionId).Should().BeEquivalentTo(
+            "coalition", "haulers", "hive-broker", "holdouts", "militia", "raiders", "uee");
+
+    [TestCase(-50, StatusTone.Alert)]
+    [TestCase(-20, StatusTone.Alert)]
+    [TestCase(-19, StatusTone.Warning)]
+    [TestCase(-5, StatusTone.Warning)]
+    [TestCase(-4, StatusTone.Normal)]
+    [TestCase(4, StatusTone.Normal)]
+    [TestCase(5, StatusTone.Good)]
+    [TestCase(50, StatusTone.Good)]
+    public void Shipped_ToneAt_FollowsTheBand(int standing, StatusTone tone) =>
+        ReputationFixtures.Shipped().Rules!.Standing.ToneAt(standing).Should().Be(tone);
+
+    [TestCase(0, 6, 3)]
+    [TestCase(6, 20, 5)]
+    [TestCase(20, null, null)]
+    public void NextCeiling_IsTheStepAboveTheNotoriety(int notoriety, int? from, int? difficulty) =>
+        ReputationFixtures.Rules.Notoriety.NextCeiling(notoriety).Should().Be(from is { } f ? new CeilingStep(f, difficulty!.Value) : null);
 
     [Test]
     public void Shipped_EveryQueryAnswersForEveryFactionAtEveryStanding()

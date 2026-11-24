@@ -4,19 +4,19 @@ using MercHavoc.Core.Text;
 
 namespace MercHavoc.Core.Outfits;
 
-/// <summary>How a status figure reads against the outfit's situation.</summary>
+/// <summary>How a figure reads to the player.</summary>
 public enum StatusTone
 {
     /// <summary>Nothing to point out.</summary>
     Normal,
 
-    /// <summary>Comfortable: the funds cover the next two upkeeps.</summary>
+    /// <summary>Comfortable, such as funds that cover the next two upkeeps.</summary>
     Good,
 
-    /// <summary>Needs attention soon: an event within <see cref="OutfitStatus.SoonDays" />, or funds covering only the next upkeep.</summary>
+    /// <summary>Needs attention, such as an event within <see cref="OutfitStatus.SoonDays" /> or funds that cover only the next upkeep.</summary>
     Warning,
 
-    /// <summary>The outfit is in trouble: the next upkeep isn't covered, or the outfit went bankrupt.</summary>
+    /// <summary>Trouble, such as an upkeep that isn't covered or a bankrupt outfit.</summary>
     Alert
 }
 

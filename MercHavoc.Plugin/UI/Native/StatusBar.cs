@@ -195,13 +195,7 @@ internal sealed class StatusBar : MonoBehaviour
         return shown.Sum(f => f.MinWidth) + FieldSpacing * Mathf.Max(0, shown.Count - 1);
     }
 
-    private Color ColorOf(StatusTone tone, bool caption) => tone switch
-    {
-        StatusTone.Good => HubRows.IncomeColor,
-        StatusTone.Warning => NativeWidgets.SelectedColor,
-        StatusTone.Alert => NativeWidgets.RefusalColor,
-        _ => caption ? NativeWidgets.MutedColor : _textColor
-    };
+    private Color ColorOf(StatusTone tone, bool caption) => HubRows.ToneColor(tone) ?? (caption ? NativeWidgets.MutedColor : _textColor);
 
     // A rule and a column of a value over a caption; a shrinking field gives way to the others down to a few letters.
     private sealed class Field

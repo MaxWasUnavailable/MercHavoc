@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.UI.Native.Hub;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -46,8 +48,8 @@ internal static class ContractDetails
     private static readonly Vector3[] Corners = new Vector3[4];
     private static ItemPropertyTypeData? _plain;
 
-    /// <summary>Shows <paramref name="contract" />, with the outfit's <paramref name="standing" /> with its employer.</summary>
-    public static void Show(MissionInformationPanel panel, Contract contract, int standing)
+    /// <summary>Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it.</summary>
+    public static void Show(MissionInformationPanel panel, Contract contract, Reputation reputation)
     {
         var mission = MissionTemplates.Find(contract.Mission);
         if (mission == null)
@@ -68,7 +70,7 @@ internal static class ContractDetails
             panel._missionDescriptionText.text = contract.Briefing ?? "";
         if (panel._listHandler != null)
         {
-            Fill(panel._listHandler, contract, standing);
+            Fill(panel._listHandler, contract, reputation);
             RaiseWindow(panel, panel._listHandler.transform);
         }
 
@@ -109,16 +111,17 @@ internal static class ContractDetails
         return Corners[1].y;
     }
 
-    private static void Fill(MissionInformationListHandler list, Contract contract, int standing)
+    private static void Fill(MissionInformationListHandler list, Contract contract, Reputation reputation)
     {
         Clear(list);
         Header(list, "Contract", list._missionIntelHeaderType);
         if (contract.Type != null)
             Row(list, "Type", ContractTemplate.TypeName(contract.Type));
         Row(list, "Employer", contract.EmployerName);
-        Row(list, "Target", contract.TargetName);
+        var opposing = FactionStanding.Opposing(reputation, contract.TargetId);
+        Row(list, "Target", opposing == null ? contract.TargetName : $"{contract.TargetName}, {Band(opposing)}");
         Row(list, "Location", contract.Map, list._missionLocationType);
-        Row(list, "Difficulty", contract.Difficulty.ToString(), list._missionDifficultyType);
+        Row(list, "Difficulty", HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)), list._missionDifficultyType);
         Row(list, "Days", contract.Days.ToString());
         if (contract.MaxSquadmates is { } squadmates)
             Row(list, "Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}");
@@ -135,10 +138,19 @@ internal static class ContractDetails
         Row(list, "Pay", MercText.Scrip(contract.Pay));
         Row(list, "Per Bonus", $"+{MercText.Scrip(contract.BonusPerObjective)}");
         Row(list, "Salvage Share", $"{contract.SalvageSharePercent}%");
-        Row(list, "Standing", MercText.Signed(standing));
-        Row(list, "At Stake", $"+{contract.Stakes.StandingGain} on completion, -{contract.Stakes.StandingLoss} on failure");
+        var stakes = contract.Stakes;
+        var standing = FactionStanding.With(reputation, contract.EmployerId);
+        Row(list, "Standing", $"{Band(standing)}, {MercText.Signed(standing.Standing)}");
+        Row(list, "At Stake", MercText.Stakes(stakes.StandingGain, stakes.StandingLoss));
+        Row(list, "Notoriety", MercText.Stakes(stakes.NotorietyGain, stakes.NotorietyLoss));
+        if (opposing != null)
+            Row(list, "Opposition", stakes.FailedOppositionLoss == 0
+                ? MercText.Signed(-stakes.OppositionLoss)
+                : MercText.Stakes(-stakes.OppositionLoss, stakes.FailedOppositionLoss));
         Spacer(list);
     }
+
+    private static string Band(FactionStanding standing) => HubRows.Toned(standing.Band, standing.Tone);
 
     // Hidden at once, destroyed by the list at the end of the frame.
     private static void Clear(MissionInformationListHandler list)

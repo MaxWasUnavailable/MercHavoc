@@ -17,6 +17,9 @@ public static class Formats
     /// <summary>"+1,250", "-300" or "0".</summary>
     public static string Signed(int amount) => amount.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture);
 
+    /// <summary>"+3 / -2": what is gained on completion and lost on failure.</summary>
+    public static string Stakes(int gain, int loss) => $"{Signed(gain)} / {Signed(-loss)}";
+
     /// <summary>"Day 37 (month 2)".</summary>
     public static string Date(CalendarDate date) => $"{Day(date)} (month {date.Month})";
 

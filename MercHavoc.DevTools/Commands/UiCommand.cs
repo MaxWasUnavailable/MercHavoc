@@ -22,14 +22,14 @@ internal sealed class UiCommand : ICommand
 
     private static readonly List<GameObject> Hovered = [];
 
-    public string Usage => "list [text] | click <index> | click <label> [n] | hover <index> | hover <label> [n] | leave | escape | back | graphics [text] | fonts | " +
+    public string Usage => "list [text] | click <index> | click <label> [n] | hover <index> | hover <label> [n] | hover /<path> | leave | escape | back | graphics [text] | fonts | " +
                            "tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
         "Lists the active, interactable UI buttons and toggles in hierarchy order (index, path, label; toggles marked [on] or [off]), " +
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
         "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on. " +
-        "'hover' picks one the same way and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
+        "'hover' picks one the same way, or the first active object whose path ends with /<path>, and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
         "'tree' writes the hierarchy under every object whose path ('<scene>:<root>/.../<name>') ends with <path> to dumps/ui-tree.txt: " +
@@ -71,9 +71,11 @@ internal sealed class UiCommand : ICommand
                     toggle.isOn = true;
                 return $"Clicked {Describe(target)}";
             case "hover":
-                var hovered = Target(controls, "hover", args.Skip(1).ToList());
-                Hover(hovered);
-                return $"Hovering {Describe(hovered)}";
+                var hovered = args.Count > 1 && args[1].StartsWith('/')
+                    ? UiObject(string.Join(" ", args.Skip(1)))
+                    : Target(controls, "hover", args.Skip(1).ToList()).transform;
+                Hover((RectTransform)hovered);
+                return $"Hovering {Path(hovered)}";
             case "leave":
                 var left = Hovered.Count;
                 Leave();
@@ -111,18 +113,23 @@ internal sealed class UiCommand : ICommand
         return controls[matches[n]];
     }
 
-    // Sends the control and each of its parents pointer enter, as the event system does when the pointer moves onto it
+    private static Transform UiObject(string path) =>
+        Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            .Where(rect => Path(rect).EndsWith(path, StringComparison.Ordinal))
+            .OrderBy(HierarchyKey, StringComparer.Ordinal)
+            .FirstOrDefault() ?? throw new CommandException($"No active object's path ends with '{path}'");
+
+    // Sends the object and each of its parents pointer enter, as the event system does when the pointer moves onto it
     // from outside the window, after pointer exit to what was hovered before.
-    private static void Hover(Selectable control)
+    private static void Hover(RectTransform rect)
     {
         Leave();
-        var rect = (RectTransform)control.transform;
         var data = new PointerEventData(EventSystem.current)
         {
-            pointerEnter = control.gameObject,
+            pointerEnter = rect.gameObject,
             position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
         };
-        for (var target = control.transform; target != null; target = target.parent)
+        for (Transform target = rect; target != null; target = target.parent)
         {
             Hovered.Add(target.gameObject);
             ExecuteEvents.Execute(target.gameObject, data, ExecuteEvents.pointerEnterHandler);

@@ -1,3 +1,4 @@
+using MercHavoc.Core.Outfits;
 using TMPro;
 using UnityEngine;
 
@@ -21,18 +22,22 @@ internal static class HubRows
     {
         var row = NativeWidgets.Row(parent, 16f, false);
         foreach (var cell in cells)
-        {
-            var label = NativeWidgets.Label(row, cell.Text, cell.Color);
-            var layout = NativeWidgets.Layout(label);
-            layout.minWidth = layout.preferredWidth = cell.Width;
-            label.alignment = cell.RightAligned ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-        }
+            Add(row, cell);
 
         var rest = NativeWidgets.Label(row, text, color);
         var restLayout = NativeWidgets.Layout(rest);
         restLayout.flexibleWidth = 1f;
         restLayout.preferredWidth = 0f;
         return row;
+    }
+
+    /// <summary>Adds <paramref name="cell" /> to <paramref name="row" />.</summary>
+    public static void Add(Transform row, Cell cell)
+    {
+        var label = NativeWidgets.Label(row, cell.Text, cell.Color);
+        var layout = NativeWidgets.Layout(label);
+        layout.minWidth = layout.preferredWidth = cell.Width;
+        label.alignment = cell.RightAligned ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
     }
 
     /// <summary>
@@ -64,6 +69,19 @@ internal static class HubRows
 
     /// <summary>The colour of a signed amount: <see cref="IncomeColor" /> for a gain, the refusal colour for a loss.</summary>
     public static Color? AmountColor(int amount) => amount > 0 ? IncomeColor : amount < 0 ? NativeWidgets.RefusalColor : null;
+
+    /// <summary>The colour of <paramref name="tone" />; null for a normal one, which takes its text's colour.</summary>
+    public static Color? ToneColor(StatusTone tone) => tone switch
+    {
+        StatusTone.Good => IncomeColor,
+        StatusTone.Warning => NativeWidgets.SelectedColor,
+        StatusTone.Alert => NativeWidgets.RefusalColor,
+        _ => null
+    };
+
+    /// <summary><paramref name="text" /> in the colour of <paramref name="tone" />, as part of a text.</summary>
+    public static string Toned(string text, StatusTone tone) =>
+        ToneColor(tone) is { } color ? $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>" : text;
 
     /// <summary>A fixed-width cell of a <see cref="Line" />.</summary>
     internal readonly struct Cell

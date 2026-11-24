@@ -34,6 +34,9 @@ public class FormatsTests
     [TestCase(3, "3 days")]
     public void Days_IsPluralised(int days, string expected) => Formats.Days(days).Should().Be(expected);
 
+    [Test]
+    public void Stakes_AreTheGainAndTheLoss() => Formats.Stakes(3, 2).Should().Be("+3 / -2");
+
     [TestCase(5, "today")]
     [TestCase(6, "tomorrow")]
     [TestCase(8, "in 3 days")]
