@@ -1,10 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
-using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
 using Units.ComponentSystem;
 using UnityEngine;
@@ -19,15 +19,11 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     <para>
 ///         Once the start is fielded, a <see cref="ForceSchedule" /> is fed a <see cref="MissionSnapshot" /> four times a
-///         second, while the mission is played: the contract's objectives by <see cref="MissionObjective.State" />, the
-///         objective group from <see cref="MissionHandler._objGroupIndex" /> (the contract's own groups, which
-///         <see cref="MissionOverride" /> wrote onto the mission), the extraction open while
-///         <see cref="MissionHandler._exitObject" /> is active (also while a group's temporary extraction runs), the
-///         player's unit (<see cref="PlayerUnit" />) and its <see cref="HealthHandler" />, every living enemy
-///         unit (<see cref="EnemyUnits" />), the force's units (escaped convoy units not counted as destroyed) and the
-///         deployed squadmates. Triggers on
+///         second, while the mission is played (<see cref="MissionWatch" />), with the force's units (escaped convoy units
+///         not counted as destroyed). Triggers on
 ///         an objective group the contract doesn't have are dropped with a warning. Each reinforcement due fields its
-///         copies like <see cref="Spawn" /> and shows its notice (<see cref="HudNotices" />).
+///         copies like <see cref="Spawn" />, shows its notice (<see cref="HudNotices" />) and raises
+///         <see cref="Reinforced" />.
 ///     </para>
 ///     <para>
 ///         <see cref="ForceOrder.Hunt" /> groups get their units' target (<see cref="Unit.SetTargetPosition" />) set near
@@ -58,10 +54,12 @@ internal sealed partial class ForceDirector
     // Seconds a wave area's markers stay on after a copy spawned there.
     private const float MarkerSeconds = 20f;
 
+    /// <summary>Raised with a reinforcement's squad or squad pattern (<see cref="ForceSpawn.Squad" />) once it is fielded or coming down.</summary>
+    public static event Action<string>? Reinforced;
+
     private sealed partial class Field
     {
         private readonly Dictionary<WaveSpawnArea, float> _markers = new();
-        private IReadOnlyList<ContractObjective> _objectives = [];
         private ForceSchedule? _schedule;
         private int _fieldedUnits;
         private float _nextTick;
@@ -77,9 +75,8 @@ internal sealed partial class ForceDirector
                 : _schedule.Pending.Select(p => p.Reinforcement).Concat(_schedule.Waiting)
                     .Select(r => $"force reinforcement '{r.Spawn.Squad}' ({Describe(r.When)})");
 
-        private void StartSchedule(Contract contract)
+        private void StartSchedule()
         {
-            _objectives = contract.Objectives;
             var handler = ContractRun.Handler();
             var groups = handler == null || handler._missionData == null ? 0 : handler._missionData.ObjectiveGroups?.Count ?? 0;
             _schedule = new ForceSchedule(Force.Reinforcements, groups, Cap, SpawnUnits);
@@ -125,52 +122,20 @@ internal sealed partial class ForceDirector
             {
                 var groups = Roster.Field(due.Spawn).Sum(SpawnCopy);
                 _logger.Info($"Force '{Force.Id}': reinforcement '{due.Spawn.Squad}' fielded {groups} group(s)");
-                if (groups > 0 && due.Notice != null)
+                if (groups == 0)
+                    continue;
+                if (due.Notice != null)
                     HudNotices.Show(due.Notice);
+                Reinforced?.Invoke(due.Spawn.Squad);
             }
         }
 
-        private MissionSnapshot Snapshot()
+        private MissionSnapshot Snapshot() => MissionWatch.Snapshot(contract) with
         {
-            var handler = ContractRun.Handler();
-            var player = PlayerUnit.Position();
-            var exit = handler == null ? null : handler._exitObject;
-            var open = exit != null && exit.activeInHierarchy;
-            var bridge = Object.FindAnyObjectByType<PlayerHealthHandler>();
-            var health = bridge == null ? null : bridge.GetComponent<HealthHandler>();
-            var squadmates = SquadDeployment.Deployed.Select(d => d.Ally).ToList();
-            return new MissionSnapshot
-            {
-                Time = Time.timeSinceLevelLoad,
-                Objectives = Objectives(),
-                Group = handler != null && handler._active ? handler._objGroupIndex + 1 : 0,
-                ExtractionAvailable = open,
-                ExtractionDistance = open && player is { } position ? Vector2.Distance(position, exit!.transform.position) : null,
-                Enemies = EnemyUnits.Living().Count(),
-                ForceLiving = Living(),
-                ForceFielded = _fieldedUnits,
-                ForceDestroyed = _fieldedUnits - Units().Count - _escaped,
-                HealthPercent = health == null || health._maxHealth <= 0 ? null : health._currentHealth * 100.0 / health._maxHealth,
-                SquadmatesLost = squadmates.Count(a => a.IsDestroyed),
-                SquadmatesAlive = squadmates.Count(a => !a.IsDestroyed && !a.IsStoodDown)
-            };
-        }
-
-        // The contract's objectives found in the scene: failed if any of an id's objectives failed, completed once all are.
-        private List<ObjectiveStatus> Objectives()
-        {
-            var scene = ContractRun.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.Select(o => o.State).ToList());
-            return _objectives.Where(o => scene.ContainsKey(o.Id)).Select(o => new ObjectiveStatus(o.Id, o.Required, Progress(scene[o.Id]))).ToList();
-        }
-
-        private static ObjectiveProgress Progress(IReadOnlyList<MissionObjective.ObjectiveState> states)
-        {
-            if (states.Contains(MissionObjective.ObjectiveState.failed))
-                return ObjectiveProgress.Failed;
-            if (states.All(s => s == MissionObjective.ObjectiveState.completed))
-                return ObjectiveProgress.Completed;
-            return states.Contains(MissionObjective.ObjectiveState.active) ? ObjectiveProgress.Active : ObjectiveProgress.Inactive;
-        }
+            ForceLiving = Living(),
+            ForceFielded = _fieldedUnits,
+            ForceDestroyed = _fieldedUnits - Units().Count - _escaped
+        };
 
         // Counts a spawned copy's units and switches the markers of the wave area it entered at, if any, on.
         private void CopySpawned(IReadOnlyList<GameObject> groups, WaveSpawnArea? area)

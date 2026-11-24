@@ -76,7 +76,7 @@ internal static class ContractRules
             return;
         }
 
-        var file = ContractFile.Parse((FileName, json), templates.Select(t => ($"{TemplatesFolderName}/{t.Source}", t.Json)), factions,
+        var file = ContractFile.Parse((FileName, json), templates.Select(t => ($"{TemplatesFolderName}/{t.Source}", t.Text)), factions,
             LoadWords(logger, Path.Combine(folder, WordsFileName)));
         foreach (var error in file.Errors)
             logger.Error(error);

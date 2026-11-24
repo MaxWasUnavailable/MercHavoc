@@ -6,18 +6,18 @@ using MercHavoc.Common.Logging;
 
 namespace MercHavoc.Plugin.Scenarios;
 
-/// <summary>Reads content folders, whose every <c>*.json</c> file is read.</summary>
+/// <summary>Reads content folders, whose every file of a pattern is read.</summary>
 internal static class ContentFolder
 {
     /// <summary>
-    ///     The <c>*.json</c> files in <paramref name="folder" /> as (name, JSON) pairs, in file-name order; null, with an error
-    ///     naming <paramref name="what" /> logged, if they can't be read.
+    ///     The files of <paramref name="pattern" /> in <paramref name="folder" /> as (name, text) pairs, in file-name order; null,
+    ///     with an error naming <paramref name="what" /> logged, if they can't be read.
     /// </summary>
-    public static IReadOnlyList<(string Source, string Json)>? Read(string folder, string what, ILogger logger)
+    public static IReadOnlyList<(string Source, string Text)>? Read(string folder, string what, ILogger logger, string pattern = "*.json")
     {
         try
         {
-            return Directory.GetFiles(folder, "*.json")
+            return Directory.GetFiles(folder, pattern)
                 .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
                 .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))
                 .ToList();

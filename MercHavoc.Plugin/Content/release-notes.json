@@ -33,6 +33,7 @@
         "The vehicle builder no longer refits as you click: press Confirm, or close the builder, to see what goes on and comes off each mount with the refit's cost and days in work. Nothing is paid or taken from stock until you confirm; Cancel puts the unit back as it was, Back lets you keep fitting.",
         "Hover over a tile in the market, the Unit Bay or the salvage after a contract to see its stats beside it: a weapon's or module's stat card, a chassis piece's chassis, or a unit's or variant's health, armor, shield, top speed, loadout and traits as fitted. Compare before you buy or pick without selecting each one.",
         "The game's radio messages no longer play during missions.",
+        "Your base and your employer come on the radio during contracts.",
         "Human factions fight at their own range: Dune raiders come in close, the UEE stays far out, and units with plasma cutters or jets close in to use them.",
         "Each human faction fields units of its own: the Militia tracks and cannon, the UEE suits, lasers and hover craft, the Coalition fast wheels and missiles, the Dune raiders scrap and shotguns."
       ],

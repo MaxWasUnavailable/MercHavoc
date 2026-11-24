@@ -13,11 +13,10 @@ namespace MercHavoc.Core.Comms;
 /// <param name="standing">The standing rules, whose bands are the standing words.</param>
 /// <param name="recipes">The force recipes, whose squad patterns can be inbound; null if there are none.</param>
 /// <param name="forces">The hand-written forces, whose squads can be inbound; null if there are none.</param>
-public sealed class CommsVocabulary(ContractContent contracts, StandingRules standing, ForceRecipes? recipes, ForceContent? forces)
+/// <param name="unitNames">The names a unit, a squadmate or an enemy can have.</param>
+public sealed class CommsVocabulary(ContractContent contracts, StandingRules standing, ForceRecipes? recipes, ForceContent? forces,
+    IReadOnlyList<string> unitNames)
 {
-    // The length measured for a name from no content: a unit's, a squadmate's or an enemy's.
-    private static readonly string LongName = new('x', 20);
-
     private readonly IReadOnlyDictionary<string, string?> _longest = new Dictionary<string, string?>
     {
         ["contract"] = Longest(contracts.Templates.Select(t => t.Name)),
@@ -33,9 +32,9 @@ public sealed class CommsVocabulary(ContractContent contracts, StandingRules sta
         ["bonus"] = "99,999 Scrip",
         ["salvage"] = "100%",
         ["timeLimit"] = "99",
-        ["unit"] = LongName,
-        ["squadmate"] = LongName,
-        ["kill"] = LongName,
+        ["unit"] = Longest(unitNames),
+        ["squadmate"] = Longest(unitNames),
+        ["kill"] = Longest(unitNames),
         ["section"] = "torso turret",
         ["outfit"] = new string('x', OutfitName.MaxLength)
     };

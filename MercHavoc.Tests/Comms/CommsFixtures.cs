@@ -8,6 +8,7 @@ using MercHavoc.Tests.Contracts;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
 using MercHavoc.Tests.Reputations;
+using MercHavoc.Tests.Variants;
 
 namespace MercHavoc.Tests.Comms;
 
@@ -21,7 +22,7 @@ internal static class CommsFixtures
         FactionFixtures.HumanFactions(json => json.Replace("\"name\": \"Scrap raiders\"", "\"name\": \"Scrap raiders\", \"short\": \"the raiders\""))).Content!;
 
     public static readonly CommsVocabulary Vocabulary = new(Contracts, ReputationFixtures.Rules.Standing,
-        ForceRecipeFixtures.Content(), null);
+        ForceRecipeFixtures.Content(), null, [new string('x', 20)]);
 
     private static readonly IReadOnlyDictionary<string, string> Thresholds = new Dictionary<string, string>
     {
@@ -72,7 +73,8 @@ internal static class CommsFixtures
         var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
         var contracts = ContractFixtures.Shipped().Content!;
         var forces = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts).Content!;
-        var vocabulary = new CommsVocabulary(contracts, ReputationFixtures.Shipped().Rules!.Standing, ForceRecipeFixtures.Shipped(contracts).Content!, forces);
+        var vocabulary = new CommsVocabulary(contracts, ReputationFixtures.Shipped().Rules!.Standing, ForceRecipeFixtures.Shipped(contracts).Content!, forces,
+            VariantFixtures.ShippedBook().All.Select(v => v.Name).ToList());
         var files = Directory.GetFiles(Path.Combine(folder, "comms"), "*.md").OrderBy(p => p).Select(p => (Path.GetFileName(p), File.ReadAllText(p)));
         return CommsFile.Parse(files, File.ReadAllText(Path.Combine(folder, "comms", "comms.json")), vocabulary);
     }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
@@ -55,6 +56,9 @@ internal sealed class ProtectTarget : ContractTarget
     private int _lost;
     private bool _areaSafe;
     private float _nextClearedCheck;
+
+    /// <summary>Raised when a site is lost.</summary>
+    public static event Action? SiteLost;
 
     /// <summary>The positions of the sites still standing of the running contract's active protect objectives.</summary>
     public static IEnumerable<Vector2> StandingSites() =>
@@ -123,6 +127,7 @@ internal sealed class ProtectTarget : ContractTarget
                                      $"nearest enemy unit {NearestEnemy(Objects.transform.position):0} units from the sites' centre; " +
                                      $"turrets {SiteTurretDrop.Status()}; artillery {SiteArtilleryPieces.Status()}");
             HudNotices.Show($"{Objective.Label}: site lost ({_sites.Count - lost} of {_sites.Count} left)");
+            SiteLost?.Invoke();
         }
 
         return new ObjectiveInput(Time.deltaTime, null)

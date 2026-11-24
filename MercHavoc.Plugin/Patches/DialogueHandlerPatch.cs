@@ -4,12 +4,14 @@ using System.Linq;
 using HarmonyLib;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Plugin.Comms;
 using UI.Dialogue;
 
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
-///     Silences the game's own dialogue, in every scene. The asset names of the silenced lines are exposed to
+///     Silences the game's own dialogue, in every scene, and passes the names of the silenced lines to
+///     <see cref="MissionComms.NoteSilenced" />, which takes an escorted vehicle's reports as events. The asset names of the silenced lines are exposed to
 ///     <c>dump-state</c> as <c>silenced-dialogue</c>.
 /// </summary>
 [HarmonyPatch(typeof(DialogueHandler), nameof(DialogueHandler.Play))]
@@ -45,6 +47,7 @@ internal static class DialogueHandlerPatch
     {
         var line = __instance._data == null ? "(none)" : __instance._data.name;
         Silenced[line] = Silenced.TryGetValue(line, out var count) ? count + 1 : 1;
+        MissionComms.NoteSilenced(line);
         return false;
     }
 }

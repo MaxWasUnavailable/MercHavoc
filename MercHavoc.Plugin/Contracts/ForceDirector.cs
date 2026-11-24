@@ -339,7 +339,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             var groups = copies.Sum(SpawnCopy);
             _logger.Info($"Force '{Force.Id}' fielded its start: {copies.Count} squad(s), {groups} group(s); {TargetStatus()}");
             CheckStartTargetsOnceLanded();
-            StartSchedule(contract);
+            StartSchedule();
         }
 
         public void CheckCopies()

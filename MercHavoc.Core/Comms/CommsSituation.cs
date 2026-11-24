@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 
@@ -64,6 +65,37 @@ public sealed record CommsSituation(Contract Contract, ContractContent Contracts
     {
         [BriefingCondition.DifficultyKey] = Contract.Difficulty, ["hull"] = Hull, ["squad"] = Squad, ["time"] = Minutes
     };
+
+    /// <summary>This situation with <paramref name="value" /> for <paramref name="key" />, for trying lines out; null if there is no such key or value.</summary>
+    public CommsSituation? With(string key, string value)
+    {
+        int? number = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+        var faction = Contracts.Faction(value);
+        return key switch
+        {
+            "employer" => faction == null ? null : this with { Contract = Contract with { EmployerId = faction.Id, EmployerName = faction.Name } },
+            "target" => faction == null ? null : this with { Contract = Contract with { TargetId = faction.Id, TargetName = faction.Name } },
+            "template" => this with { Contract = Contract with { TemplateId = value } },
+            "type" => this with { Contract = Contract with { Type = value } },
+            "region" => this with { Contract = Contract with { Region = value } },
+            "map" => this with { Contract = Contract with { Map = value } },
+            BriefingCondition.DifficultyKey => number is { } difficulty ? this with { Contract = Contract with { Difficulty = difficulty } } : null,
+            "unit" => this with { Unit = value },
+            "outfit" => this with { Outfit = value },
+            "standing" => this with { Standing = value },
+            "targetStanding" => this with { TargetStanding = value },
+            "hull" => number == null ? null : this with { Hull = number },
+            "squad" => number == null ? null : this with { Squad = number },
+            "time" => number == null ? null : this with { Minutes = number },
+            "bonus" => value is "yes" or "no" ? this with { Bonus = value == "yes" } : null,
+            "inbound" => this with { Inbound = value },
+            "objective" => this with { Objective = value },
+            "squadmate" => this with { Squadmate = value },
+            "section" => this with { Section = value },
+            "kill" => this with { Kill = value },
+            _ => null
+        };
+    }
 
     private static IReadOnlyList<string> List(string? value) => value == null ? [] : [value];
 }

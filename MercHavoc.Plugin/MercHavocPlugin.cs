@@ -6,8 +6,10 @@ using MercHavoc.Common;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Patching;
+using MercHavoc.Core.Comms;
 using MercHavoc.Core.Saves;
 using MercHavoc.Damage;
+using MercHavoc.Plugin.Comms;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
@@ -76,10 +78,12 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         // After the section damage and the squad, so a unit is set up before it is hidden in its pod.
         SquadDrop.Initialize(Log, Harmony);
         ContractRules.Initialize(Log, contentFolder);
+        CommsLibrary.Initialize(Log, Path.Combine(contentFolder, CommsFile.FolderName));
         OutfitContracts.Initialize(Log, slots);
         ContractRun.Initialize(Log);
         ForceDirector.Initialize(Log);
         EnemyVehicles.Initialize(Log);
+        MissionComms.Initialize(Log);
         HudNotices.Initialize();
         WeaponStrips.Initialize(Log);
         EnemySpawns.Initialize(Log);

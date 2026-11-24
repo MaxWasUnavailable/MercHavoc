@@ -24,6 +24,9 @@ public sealed record CommsRange(int? Min, int? Max)
     /// <summary>True if <paramref name="value" /> is in it.</summary>
     public bool Contains(int value) => !(value < Min) && !(value > Max);
 
+    /// <summary>The range as written: <c>5</c>, <c>6+</c>, <c>-4</c> or <c>1-4</c>.</summary>
+    public override string ToString() => Min == Max ? $"{Min}" : Max == null ? $"{Min}+" : $"{Min}-{Max}";
+
     private static int? Number(Group group) => group.Success ? int.Parse(group.Value, CultureInfo.InvariantCulture) : null;
 }
 
@@ -41,6 +44,11 @@ public sealed record CommsCondition(BriefingCondition Words, IReadOnlyDictionary
 
     /// <summary>The number of keys.</summary>
     public int Count => Words.Count + Numbers.Count;
+
+    /// <summary>The condition as written in a heading; <c>any</c> without keys.</summary>
+    public override string ToString() => Count == 0
+        ? "any"
+        : string.Join("; ", Words.Values.Select(c => $"{c.Key}: {string.Join(" | ", c.Value)}").Concat(Numbers.Select(c => $"{c.Key}: {string.Join(" | ", c.Value)}")));
 
     /// <summary>True if <paramref name="situation" /> meets every condition; a key it has no value for isn't met.</summary>
     public bool Matches(CommsSituation situation)

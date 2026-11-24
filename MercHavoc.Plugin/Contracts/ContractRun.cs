@@ -81,6 +81,15 @@ internal sealed class ContractRun : MonoBehaviour
     /// <summary>The running contract's remaining time in seconds, or null without a running time limit.</summary>
     public static float? RemainingSeconds => _run is { Deadline: { } deadline, Tracker.Ending: null } ? Math.Max(0, deadline - Time.time) : null;
 
+    /// <summary>Raised with the contract once its mission is being played.</summary>
+    public static event Action<Contract>? MissionStarted;
+
+    /// <summary>Raised with an enemy destroyed in the running contract's mission.</summary>
+    public static event Action<Kill>? Destroyed;
+
+    /// <summary>Raised with the running contract's ending once it is recorded; leaving through the escape menu raises nothing.</summary>
+    public static event Action<ContractEnding>? Ended;
+
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
@@ -235,6 +244,7 @@ internal sealed class ContractRun : MonoBehaviour
             return;
         run.Kills.Add(kill);
         _logger.Info($"Contract '{run.Contract.Name}': destroyed {kill.Name} ({run.Kills.Count} so far)");
+        Destroyed?.Invoke(kill);
     }
 
     /// <summary>Sets the running contract's remaining time, for testing the time limit.</summary>
@@ -287,6 +297,7 @@ internal sealed class ContractRun : MonoBehaviour
         }
 
         _run.Started = true;
+        MissionStarted?.Invoke(_run.Contract);
         if (_run.ObjectivesMissing)
             Record(ContractEnding.ObjectiveFailed);
         if (_run.Contract.TimeLimitSeconds is { } limit)
@@ -323,6 +334,7 @@ internal sealed class ContractRun : MonoBehaviour
             return;
         run.Tracker.Record(ending);
         _logger.Info($"Contract '{run.Contract.Name}' mission ended: {ending}");
+        Ended?.Invoke(ending);
     }
 
     private static void OnExitMission()

@@ -32,16 +32,16 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 `chance`, `wait` and the numbers below are in `comms.json`; a `chance` of 0 silences an event.
 
 - `deployed`: the squad is down and you have control
-- `quiet`: no kill, damage or line for a while (`afterSeconds`, 75)
+- `quiet`: no line, other event or damage to your squad for a while (`afterSeconds`, 75)
 - `first-contact`: the first enemy comes near (`distance`, 80 units)
-- `first-kill`: the first enemy is destroyed
+- `first-kill`: the first enemy is destroyed, by anyone
 - `inbound`: enemy reinforcements arrive
 - `hull-low`: the main unit's health falls under a percentage (`below`, 50)
 - `hull-critical`: the same, lower (`below`, 20)
 - `section-lost`: the main unit loses a weapon section
 - `squadmate-lost`: a squadmate is destroyed
 - `objective-done`: an objective is completed, bonus ones too
-- `objective-failed`: an objective is failed, bonus ones too
+- `objective-failed`: an objective is failed and the mission goes on, so a bonus one (a main one is `failed`)
 - `site-lost`: a site to protect is destroyed
 - `time-short`: the time limit is close (`seconds` left, 120)
 - `completed`: the mission is completed and the extraction opens
@@ -49,12 +49,14 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 - `escort-moving`: the escorted vehicle sets off
 - `escort-armor`: its armor is gone
 - `escort-half`: it is down to half
-- `escort-critical`: it is down to a quarter
+- `escort-critical`: it is down to less than a quarter
 
 Two lines are at least `gapSeconds` apart, and a line that has to wait longer than `staleSeconds` for that or for the box is
 dropped. Events with `always` (`completed`, `failed`, `escort-critical`) skip the gap and wait for the box as long as it
 takes, except `failed`: it has a `staleSeconds` of its own (3, from the moment of failing), as the end screen comes up
-7 seconds after a failure.
+7 seconds after a failure. A failure drops every line still waiting, and nothing is said once the main unit is destroyed.
+
+`comms reload` in the debug channel reads these files while the game runs; `comms check` only checks them.
 
 ## Conditions
 

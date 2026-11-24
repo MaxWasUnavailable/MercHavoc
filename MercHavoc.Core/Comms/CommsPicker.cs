@@ -17,7 +17,10 @@ public enum CommsOutcome
     Late,
 
     /// <summary>No line was in the draw.</summary>
-    NoLine
+    NoLine,
+
+    /// <summary>The mission ended for it before its line was said.</summary>
+    Over
 }
 
 /// <summary>What became of a raised event, and when.</summary>
@@ -60,14 +63,24 @@ public sealed class CommsPicker(CommsContent content, SeededRandom random)
         _lastSpoken = null;
     }
 
-    /// <summary>Raises <paramref name="event" />, which finds <paramref name="situation" />, at mission time <paramref name="now" />.</summary>
-    public void Raise(CommsEvent @event, CommsSituation situation, double now)
+    /// <summary>
+    ///     Raises <paramref name="event" />, which finds <paramref name="situation" />, at mission time <paramref name="now" />;
+    ///     <paramref name="certain" /> passes over its chance.
+    /// </summary>
+    public void Raise(CommsEvent @event, CommsSituation situation, double now, bool certain = false)
     {
         var rules = Content.Settings.Rules(@event);
-        if (random.Chance(rules.Chance))
+        if (certain || random.Chance(rules.Chance))
             _pending.Add(new Pending(@event, situation, now + rules.Wait));
         else
             _log.Add(new CommsLogEntry(now, @event, CommsOutcome.Chance, null));
+    }
+
+    /// <summary>Drops the events whose line isn't said yet, at mission time <paramref name="now" />.</summary>
+    public void Drop(double now)
+    {
+        _log.AddRange(_pending.Select(p => new CommsLogEntry(now, p.Event, CommsOutcome.Over, null)));
+        _pending.Clear();
     }
 
     /// <summary>
