@@ -13,8 +13,8 @@ public sealed class WeaponLockout
     public const double ClearSeconds = 1.5;
 
     /// <summary>
-    ///     The seconds after the last shot, its delay to the next one included, before heat falls, so the frames between two
-    ///     shots of a weapon fired without letting up don't cool it.
+    ///     The seconds after the delay to the next shot is over before heat falls, so the frames between two shots of a weapon
+    ///     fired without letting up don't cool it.
     /// </summary>
     public const double CoolDelay = 0.25;
 

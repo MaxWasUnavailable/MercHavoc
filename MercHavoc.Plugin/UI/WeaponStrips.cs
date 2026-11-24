@@ -59,7 +59,7 @@ internal sealed class WeaponStrips : MonoBehaviour
 
 /// <summary>
 ///     One weapon's strip: filled by its heat, and red while it is locked, when it empties as a jam clears or the weapon
-///     cools. Empty, it doesn't show.
+///     cools. Empty, or with its weapon destroyed, it doesn't show.
 /// </summary>
 internal sealed class WeaponStrip : MonoBehaviour
 {
@@ -99,7 +99,7 @@ internal sealed class WeaponStrip : MonoBehaviour
 
     private void Show()
     {
-        var shown = (float)_weapon.Lockout.Shown;
+        var shown = _weapon.isActiveAndEnabled ? (float)_weapon.Lockout.Shown : 0f;
         _back.enabled = _fill.enabled = shown > 0f;
         _fill.rectTransform.anchorMax = new Vector2(shown, 1f);
         _fill.color = _weapon.Lockout.IsLocked ? Locked : Heat;
