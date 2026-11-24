@@ -61,8 +61,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "A Tortoise is due through {map}, and {target} knows when. Get it to the other side.",
-        "{target} has closed the road at {map}. Escort a Tortoise through it."
+        "{target} holds the road through {map}, and a Tortoise goes out on it today. See it through.",
+        "The next haul from {map} goes by Tortoise, and {target} is sure to try for it. Bring it to the other side."
       ]
     },
     {
@@ -73,7 +73,7 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
       "briefing": [
-        "{map} is being given up to {target}. The last of the crew is on a Tortoise; get it out through the gate.",
+        "The crew of {map} is leaving on a Tortoise with {target} close behind. Get it out through the gate.",
         "{target} is inside the perimeter at {map}, and a Tortoise still has to leave. See it out."
       ]
     },
@@ -85,7 +85,7 @@
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6000,
       "briefing": [
-        "A Tortoise has to cross the city at {map}, with {target} on the streets. Get it across.",
+        "A loaded Tortoise is crossing the city at {map}, with {target} on the streets. Stay with it.",
         "The only open road runs through {map}, past {target}. Escort a Tortoise along it."
       ]
     }

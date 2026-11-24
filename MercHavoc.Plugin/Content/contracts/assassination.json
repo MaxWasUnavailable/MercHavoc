@@ -83,8 +83,8 @@
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6000,
       "briefing": [
-        "A {target} Scavenger has moved into {map} and is taking the motor pool apart. Destroy it.",
-        "{employer} {employer:wants|want} {map} back, and a {target} Scavenger is sitting in it."
+        "A {target} prototype has moved into {map} and is taking the motor pool apart. Destroy it.",
+        "{employer} {employer:wants|want} {map} back, and a {target} prototype is sitting in it."
       ]
     },
     {

@@ -53,8 +53,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 4500, "maxSquadmates": 2,
       "briefing": [
-        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
-        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
+        "{employer} {employer:has|have} set up a three-on-three at {map}. {target} {target:sends|send} the other squad.",
         "Three against three at {map}: your unit and two squadmates, against a trio from {target}."
       ]
     }

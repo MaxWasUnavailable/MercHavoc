@@ -126,7 +126,7 @@
     {
       "id": "town-doors", "name": "Door to door", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery", "recipe": "picketed",
       "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
-      "vars": { "first": ["Halden", "Okoro", "Brandt"], "second": ["Vasko", "Marsh", "Ines"], "third": ["Teller", "Adeyemi", "Lund"] },
+      "vars": { "first": ["Halden", "Okoro", "Brandt"], "second": ["Vasko", "Marsh", "Pryce"], "third": ["Teller", "Adeyemi", "Lund"] },
       "objectives": [
         { "id": "first", "kind": "reach", "label": "Check the {first} house", "required": true, "place": "sector:Sector_2", "radius": 35 },
         { "id": "second", "kind": "reach", "label": "Check the {second} house", "required": true, "place": "sector:Sector_0", "radius": 35 },
@@ -152,7 +152,7 @@
       ]
     },
     {
-      "id": "outpost-recall", "name": "Recall order", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "recovery", "recipe": "hunters",
+      "id": "outpost-recall", "name": "Code box", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "recovery", "recipe": "hunters",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders"],
       "objectives": [
         { "id": "codes", "kind": "recover", "label": "Recover the code box", "deliverLabel": "Deliver the code box", "required": true,
@@ -161,7 +161,7 @@
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
       "briefing": [
         "The crew of {map} left its code box at the gate, and {target} {target:is|are} already inside. Get it out.",
-        "{target} {target:has|have} taken {map}, but not found the code box at the gate. Bring it out."
+        "There is a code box at the gate of {map} that {target} {target:hasn't|haven't} found yet. Bring it out."
       ]
     },
     {
@@ -171,10 +171,10 @@
         { "id": "Obj_FieldTest_ExtraMain_5", "label": "Collect Materials", "required": true },
         { "id": "Obj_FieldTest_ExtraMain_6", "label": "Collect Materials", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [
-        "{target} {target:keeps|keep} two stores of parts at {map}. Collect from both.",
-        "The test yard at {map} still has parts worth taking, and {target} {target:guards|guard} it in shifts. Empty both stores."
+        "Two stores at {map} hold parts the client wants, and {target} guards both. Collect from each.",
+        "The test yard at {map} still has parts worth taking, and {target} guards it in shifts. Empty both stores."
       ]
     },
     {
@@ -186,8 +186,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "A drill crew left {map} when {target} moved in, and left its core sample behind. Recover it.",
-        "The core sample at {map} took a whole season to drill. Bring it out before {target} {target:finds|find} it."
+        "{target} chased a drill crew off {map} before its core sample was loaded. Recover it.",
+        "The core sample at {map} took a whole season to drill. Bring it out before {target} finds it."
       ]
     },
     {
@@ -201,7 +201,7 @@
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6000,
       "briefing": [
         "{employer} has no recent survey of {map}, and {target} patrols it. Scan three of the blocks.",
-        "The maps of {map} are older than the {target} posts there. Scan the blocks and bring back new ones."
+        "Nobody has been through {map} since {target} took it over. Scan three blocks."
       ]
     }
   ]

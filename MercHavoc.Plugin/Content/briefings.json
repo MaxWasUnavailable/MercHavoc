@@ -43,7 +43,7 @@
         { "when": { "target": "coalition" }, "text": "Coalition cells field patched-up technicals and whatever mechs they could steal." },
         { "when": { "objective": "Escort Tortoise" }, "text": "The Tortoise only moves while your unit stays close." },
         { "when": { "template": "rearguard", "type": "strike" }, "text": "Nobody asks you to win, only to still be there." },
-        { "when": { "template": ["canyon-stand", "rim-watch", "gate-stand", "pit-night"], "type": "strike" }, "text": "The contract is done when the time is up." },
+        { "when": { "template": ["canyon-stand", "rim-watch", "gate-stand", "pit-night"], "type": "strike" }, "text": "Expect attacks for as long as you are out there." },
         { "when": { "template": ["ridge-survey", "town-doors", "district-survey"], "type": "recovery" }, "text": "A close pass is enough. Nobody is paying for wrecks." },
         { "when": { "template": "town-clearance", "type": "strike" }, "text": "Short sightlines in there. They will see you when you see them." },
         { "when": { "template": "grid-sweep", "type": "strike" }, "text": "Tall blocks, long streets. Watch the crossings." },
