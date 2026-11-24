@@ -57,6 +57,9 @@ internal static class TurnedMap
     /// <summary>True when the map of <paramref name="contract" /> is played turned.</summary>
     public static bool Applies(Contract contract) => contract.Turned && Features.IsEnabled(typeof(TurnedMap));
 
+    /// <summary>True when the loaded mission scene's map is turned.</summary>
+    public static bool IsTurned => _size != null;
+
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode != LoadSceneMode.Single)

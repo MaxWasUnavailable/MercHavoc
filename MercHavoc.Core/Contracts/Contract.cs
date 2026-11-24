@@ -36,6 +36,9 @@ public sealed record ContractObjective(string Id, string Label, bool Required, O
 
     /// <summary>The notice shown when its stage starts, or null for the stage's default (<see cref="ContractStages.Notices" />).</summary>
     public string? Notice { get; init; }
+
+    /// <summary>True for an escort of the mission that is brought to the contract's site (<see cref="Contract.Site" />).</summary>
+    public bool ToSite { get; init; }
 }
 
 /// <summary>The enemy force of a contract's mission.</summary>
@@ -110,6 +113,9 @@ public sealed record Contract(
 {
     /// <summary>The word picked for each of its template's vars (<see cref="ContractTemplate.Vars" />).</summary>
     public IReadOnlyDictionary<string, string> Vars { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The point of its map its objectives and force can name, or null for none.</summary>
+    public ContractSite? Site { get; init; }
 
     /// <summary>True when its objectives are played in more than one stage, one after the other.</summary>
     [JsonIgnore]

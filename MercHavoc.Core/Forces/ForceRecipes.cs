@@ -123,7 +123,11 @@ public sealed record ForceRecipe(
     bool Ambient,
     IReadOnlyList<RecipeSpawn> Start,
     IReadOnlyList<RecipeReinforcement> Reinforcements,
-    int? StartUnits = null);
+    int? StartUnits = null)
+{
+    /// <summary>True when one of its spawns enters at the contract's site, so only contracts that have one take it.</summary>
+    public bool SpawnsAtSite => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.At.Kind == ForcePlacementKind.Site);
+}
 
 /// <summary>The tier ceiling and mix of the difficulties up to <paramref name="Max" />.</summary>
 /// <param name="Max">The highest difficulty it covers; it starts after the previous band's.</param>

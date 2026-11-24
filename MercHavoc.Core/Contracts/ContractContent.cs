@@ -21,6 +21,9 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required, Obj
 
     /// <summary>The notice shown when its stage starts, with placeholders as the label, or null.</summary>
     public string? Notice { get; init; }
+
+    /// <summary>True for an escort of the mission that is brought to the template's site (<see cref="ContractTemplate.Site" />).</summary>
+    public bool ToSite { get; init; }
 }
 
 /// <summary>A kind of contract on one of the game's missions.</summary>
@@ -88,6 +91,9 @@ public sealed record ContractTemplate(
 
     /// <summary>Why its contracts keep the map as made (<see cref="Contract.Turned" />); null when they can turn it.</summary>
     public string? AsMade { get; init; }
+
+    /// <summary>The point of its map its objectives and forces can name, or null for none.</summary>
+    public ContractSite? Site { get; init; }
 
     /// <summary>
     ///     The placeholders of its own (<see cref="Briefing" /> and objective labels) and the words each can stand for, one of

@@ -180,7 +180,8 @@ public sealed class ContractGenerator
             pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type,
             template.AsMade == null && SeededRandom.From($"{id}/map").Chance(0.5))
         {
-            Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value))
+            Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value)),
+            Site = template.Site
         };
         if (reputation != null)
             contract = contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
@@ -285,7 +286,7 @@ public sealed class ContractGenerator
         return options.Where(chosen.Contains).Select(ToObjective).ToList();
     }
 
-    private static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice };
+    private static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice, ToSite = o.ToSite };
 
     private int Round(double amount)
     {

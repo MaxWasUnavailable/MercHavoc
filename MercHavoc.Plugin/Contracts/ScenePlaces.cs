@@ -44,6 +44,7 @@ internal static class ScenePlaces
         ForcePlacementKind.WaveArea => "a wave area",
         ForcePlacementKind.NearObjective => $"objective '{placement.Target}'",
         ForcePlacementKind.NearExtraction => "the extraction",
+        ForcePlacementKind.Site => "the site",
         _ => "a sector's defend point"
     };
 
@@ -63,6 +64,8 @@ internal static class ScenePlaces
             case ForcePlacementKind.NearExtraction:
                 var handler = ContractRun.Handler();
                 return handler == null || handler._exitObject == null ? [] : [handler._exitObject.transform.position];
+            case ForcePlacementKind.Site:
+                return ContractRun.Site is { } site ? [site] : [];
             default:
                 return sectors.SelectMany(DefendPoints).ToList();
         }

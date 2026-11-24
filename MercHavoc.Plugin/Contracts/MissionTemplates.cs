@@ -41,7 +41,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{template.Mission}' not found"];
 
-        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage)).ToList();
+        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
         problems.AddRange(template.Targets
             .Where(t => t != template.Native)
             .Select(content.Faction)
@@ -57,7 +57,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{contract.Mission}' not found"];
 
-        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage)).ToList();
+        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
         problems.AddRange(contract.UnfieldedObjectives()
             .Select(o => o.Spec!.Kind == ObjectiveKind.Destroy
                 ? $"objective '{o.Id}' is a Destroy objective, but the contract's force fields none of its units"
@@ -101,7 +101,7 @@ internal static class MissionTemplates
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec, int stage)
+    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec, int stage, bool toSite)
     {
         var objective = mission.GetMissionObjectives().FirstOrDefault(o => o != null && o.name == id);
         if (spec != null)
@@ -121,8 +121,11 @@ internal static class MissionTemplates
             yield return $"objective '{id}' not found in mission '{mission.name}'";
         else if ((objective.ObjectiveType == MissionObjectiveData.ObjectiveTypes.Main) != required)
             yield return $"objective '{id}' is a {objective.ObjectiveType} objective; the template has it as {(required ? "required" : "a bonus")}";
-        if (spec == null && stage > 1 && objective != null && objective.ObjectiveTypeData != null && objective.ObjectiveTypeData.Name == EscortType)
+        var escort = spec == null && objective != null && objective.ObjectiveTypeData != null && objective.ObjectiveTypeData.Name == EscortType;
+        if (escort && stage > 1)
             yield return $"objective '{id}' is an escort, which can't wait for stage {stage}";
+        if (toSite && objective != null && !escort)
+            yield return $"objective '{id}' has escortTo, but isn't an escort";
     }
 }
 

@@ -215,13 +215,14 @@ internal sealed class ProtectTarget : ContractTarget
             .ToList();
     }
 
-    // The positions of the sites the contract's other protect objectives hold.
+    // The positions of the sites the contract's other protect objectives hold, and where its escort stops.
     private List<Numerics.Vector2> TakenSites() =>
         ContractRun.Objectives()
             .SelectMany(o => o.Targets ?? [])
             .OfType<ProtectTarget>()
             .Where(t => t != null && t != this)
             .SelectMany(t => t._sites.Where(s => s.Site != null).Select(s => new Numerics.Vector2(s.Site.transform.position.x, s.Site.transform.position.y)))
+            .Concat(ContractRun.EscortSite is { } stop ? [ScenePlaces.ToVector(stop)] : [])
             .ToList();
 
     // The objects of the named objective's selected targets, taken from that objective so that, inactive, it no longer

@@ -11,8 +11,9 @@ namespace MercHavoc.Plugin.Contracts;
 ///     (<see cref="GuardPosts" />), and how near the force's units are to them (<see cref="ObjectiveContest" />). An
 ///     objective's spots are its selected targets' (<see cref="MissionObjective._selectedObjectiveTargets" />):
 ///     each one's <see cref="ObjectiveTarget.Target" />, else the target itself; a reach, recover or work objective's are its
-///     places once placed. Elimination, survive and destroy objectives have none (what they count moves or is everywhere),
-///     nor do protect objectives, whose sites the force keeps clear of.
+///     places once placed, and that of an escort brought to the contract's site (<see cref="SceneSite" />) is the site.
+///     Elimination, survive and destroy objectives have none (what they count moves or is everywhere), nor do protect
+///     objectives, whose sites the force keeps clear of.
 /// </summary>
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
@@ -80,6 +81,9 @@ internal static class ObjectiveSpots
                         yield return new ObjectiveSpot(id, objective.State, spot);
                     break;
                 case ContractTarget or EliminationTarget:
+                    break;
+                case EscortTarget when ContractRun.EscortSite is { } site && ContractRun.Contract!.Objectives.Any(o => o.Id == id && o.ToSite):
+                    yield return new ObjectiveSpot(id, objective.State, site);
                     break;
                 default:
                     yield return new ObjectiveSpot(id, objective.State, target.Target != null ? target.Target.transform.position : target.transform.position);

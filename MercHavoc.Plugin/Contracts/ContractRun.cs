@@ -88,8 +88,26 @@ internal sealed class ContractRun : MonoBehaviour
     /// <summary>The enemies destroyed in the running contract's mission.</summary>
     public static int Kills => _run?.Kills.Count ?? 0;
 
+    /// <summary>The stage being played (<see cref="MissionStages.Current" />); 0 without a running contract.</summary>
+    public static int Stage => _run?.Stages.Current ?? 0;
+
+    /// <summary>Where the running contract's site is in its loaded mission scene, or null without one.</summary>
+    public static Vector2? Site => _run?.Site.Position;
+
+    /// <summary>The site, when an escort of the running contract is brought to it, else null.</summary>
+    public static Vector2? EscortSite => Contract is { } contract && contract.Objectives.Any(o => o.ToSite) ? Site : null;
+
+    /// <summary>The escorted unit the running contract brought to its site (<see cref="SceneSite.Arrived" />), or null.</summary>
+    public static GameObject? ArrivedEscort => _run?.Site.Arrived;
+
     /// <summary>Raised with the contract once its mission is being played.</summary>
     public static event Action<Contract>? MissionStarted;
+
+    /// <summary>
+    ///     Raised with the running contract and the stage, from 1, as it starts. Stages passed in one frame, whose objectives
+    ///     are all done already, raise it only for the last of them.
+    /// </summary>
+    public static event Action<Contract, int>? StageStarted;
 
     /// <summary>Raised with an enemy destroyed in the running contract's mission.</summary>
     public static event Action<Kill>? Destroyed;
@@ -114,6 +132,7 @@ internal sealed class ContractRun : MonoBehaviour
         PlayerHealthManager.OnPlayerDeath += OnPlayerDeath;
         SceneManager.sceneLoaded += OnSceneLoaded;
         DebugState.Register("contract-stage", () => _run is { } run ? run.Stages.Current.ToString() : "none");
+        DebugState.Register("contract-site", () => _run?.Site.Status() ?? "none");
         DebugState.Register("protect-sites", ProtectTarget.Status);
         DebugState.Register("protect-turrets", SiteTurretDrop.Status);
         DebugState.Register("protect-artillery", SiteArtilleryPieces.Status);
@@ -355,8 +374,8 @@ internal sealed class ContractRun : MonoBehaviour
         End("the mission was left");
     }
 
-    // The first load of the contract's mission scene gets the objectives the game mode adds, before its mission handler
-    // starts. Any other single-mode scene load but the loading scene means the mission scene is gone without the game's
+    // The first load of the contract's mission scene gets its site and the objectives the game mode adds, before its mission
+    // handler starts. Any other single-mode scene load but the loading scene means the mission scene is gone without the game's
     // exit flow.
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -372,8 +391,9 @@ internal sealed class ContractRun : MonoBehaviour
         End($"scene '{scene.name}' was loaded");
     }
 
-    // Without its added objectives the mission could complete without them, so a failure to add them fails the mission
-    // through the game's defeat flow before its handler starts; the ending is recorded once the run has started.
+    // Without its added objectives the mission could complete without them, and without its site an escort would drive on to
+    // the mission's own end, so a failure to add them fails the mission through the game's defeat flow before its handler
+    // starts; the ending is recorded once the run has started.
     private static void AddObjectives(Run run)
     {
         if (run.ObjectivesAdded)
@@ -388,10 +408,11 @@ internal sealed class ContractRun : MonoBehaviour
             _logger.Error($"Contract '{run.Contract.Name}': could not put the targets of its later objectives on the map; they appear with their stage", e);
         }
 
-        if (run.Override.Added.Count == 0)
-            return;
         try
         {
+            run.Site.Prepare(run.Objectives());
+            if (run.Override.Added.Count == 0)
+                return;
             var handler = run.Handler();
             if (handler == null)
                 throw new InvalidOperationException($"The mission scene has no handler for '{run.Mission.name}'.");
@@ -400,7 +421,7 @@ internal sealed class ContractRun : MonoBehaviour
         }
         catch (Exception e)
         {
-            _logger.Error($"Contract '{run.Contract.Name}': could not add its objectives to the mission; the mission fails", e);
+            _logger.Error($"Contract '{run.Contract.Name}': could not add its site and objectives to the mission; the mission fails", e);
         }
 
         run.ObjectivesMissing = true;
@@ -442,8 +463,9 @@ internal sealed class ContractRun : MonoBehaviour
             return;
 
         run.CountBonusObjectives();
-        if (run.Handler() is { } handler && handler != null)
-            run.Stages.Update(handler, run.Objectives());
+        run.Site.Update();
+        if (run.Handler() is { } handler && handler != null && run.Stages.Update(handler, run.Objectives()) is { } stage)
+            StageStarted?.Invoke(run.Contract, stage);
         if (run.Deadline is not { } deadline || run.Tracker.Ending != null || Time.time < deadline)
             return;
 
@@ -486,6 +508,7 @@ internal sealed class ContractRun : MonoBehaviour
         public MissionOverride Override { get; } = applied;
         public MissionTracker Tracker { get; } = new();
         public MissionStages Stages { get; } = new(contract, _logger);
+        public SceneSite Site { get; } = new(contract, _logger);
         public bool Started { get; set; }
         public bool ObjectivesAdded { get; set; }
         public bool ObjectivesMissing { get; set; }

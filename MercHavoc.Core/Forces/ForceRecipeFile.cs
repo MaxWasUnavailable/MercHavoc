@@ -102,6 +102,9 @@ public sealed class ForceRecipeFile
 
         var content = new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes);
         problems.AddRange(contracts.Templates.SelectMany(t => CheckDestroy(t, content).Select(e => new TemplateProblem(t, e))));
+        foreach (var template in contracts.Templates.Where(t => t.Site == null))
+            problems.AddRange(content.For(template).Where(r => r.SpawnsAtSite)
+                .Select(r => new TemplateProblem(template, $"recipe '{r.Id}' spawns at the site, which it doesn't have")));
 
         return new ForceRecipeFile(errors.Count > 0 ? null : content, errors, problems);
     }
@@ -311,6 +314,8 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: can't be a target");
         if (reinforcement.Spawn.Tag != null)
             problems.Add($"{entry}: can't have a tag");
+        if (reinforcement.Spawn.At.Kind == ForcePlacementKind.Site)
+            problems.Add($"{entry}: can't spawn at the site, which most contracts don't have");
         return new HostilitySpawn(names.Where(ReputationFile.HostilityNames.ContainsKey).Select(n => ReputationFile.HostilityNames[n]).ToList(), reinforcement);
     }
 

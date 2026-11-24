@@ -306,6 +306,14 @@ public sealed class ContractFile
             yield return "recipe can't be empty; leave it out for the type's";
         if (template.AsMade != null && string.IsNullOrWhiteSpace(template.AsMade))
             yield return "asMade needs a reason; leave it out for a map that can be turned";
+        if (template.Site is { } site && (site.X <= 0 || site.Y <= 0))
+            yield return "site needs an x and a y above 0";
+        if (template.Site == null)
+            foreach (var objective in template.Objectives.Where(o => o.ToSite || o.Spec?.Place?.Kind == ForcePlacementKind.Site ||
+                                                                     o.Spec?.DeliverTo?.Kind == ForcePlacementKind.Site))
+                yield return $"objective '{objective.Id}' names the site, which the template doesn't have";
+        foreach (var objective in template.Objectives.Where(o => o.ToSite && o.Stage > 1))
+            yield return $"objective '{objective.Id}': an escort can only be in stage 1";
         if (!template.Objectives.Any(o => o.Required))
             yield return "needs a required objective";
         if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
@@ -373,7 +381,8 @@ public sealed class ContractFile
             Type = t.Type ?? "",
             Recipe = t.Recipe,
             Vars = Vars(t.Vars, words, errors),
-            AsMade = t.AsMade
+            AsMade = t.AsMade,
+            Site = t.Site == null ? null : new ContractSite(t.Site.X, t.Site.Y)
         };
     }
 
@@ -386,7 +395,11 @@ public sealed class ContractFile
             errors.Add($"{entry}: stage must be from 1 to {ContractTemplate.MaxStages}");
         else if (notice != null && stage == 1)
             errors.Add($"{entry}: a notice is shown as a stage starts, so stage 1 takes none");
-        return new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, entry, errors)) { Stage = stage, Notice = notice };
+        if (o.EscortTo is not (null or "site"))
+            errors.Add($"{entry}: escortTo must be site, not '{o.EscortTo}'");
+        else if (o.EscortTo != null && o.Kind != null)
+            errors.Add($"{entry}: escortTo is for an escort of the mission, which has no kind");
+        return new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, entry, errors)) { Stage = stage, Notice = notice, ToSite = o.EscortTo != null };
     }
 
     // The spec of an objective with a kind, null for one of the mission's own; parameters that don't fit its kind are errors.
@@ -490,7 +503,7 @@ public sealed class ContractFile
     {
         var place = at == null ? null : ForcePlacement.Parse(at);
         if (place == null || place.Kind is ForcePlacementKind.NearPlayer or ForcePlacementKind.Objectives)
-            problems.Add($"{o.Kind} needs a {field}: sectors, sector:<name>, waveArea, nearObjective:<id> or nearExtraction, not '{at}'");
+            problems.Add($"{o.Kind} needs a {field}: sectors, sector:<name>, waveArea, nearObjective:<id>, nearExtraction or site, not '{at}'");
         else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
             problems.Add($"{field} '{at}' names no other objective of the template");
         return place ?? ForcePlacement.Sectors;
@@ -685,6 +698,13 @@ public sealed class ContractFile
         public Dictionary<string, JToken>? Vars { get; set; }
         public List<BriefingLineDto>? Briefing { get; set; }
         public string? AsMade { get; set; }
+        public SiteDto? Site { get; set; }
+    }
+
+    private sealed class SiteDto
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
     }
 
     private sealed class ObjectiveDto
@@ -705,6 +725,7 @@ public sealed class ContractFile
         public string? DeliverLabel { get; set; }
         public int Stage { get; set; } = 1;
         public string? Notice { get; set; }
+        public string? EscortTo { get; set; }
         public int? Within { get; set; }
         public bool? Clear { get; set; }
         public string? Prompt { get; set; }

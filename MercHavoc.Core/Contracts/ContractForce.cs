@@ -32,7 +32,10 @@ public enum ForcePlacementKind
     ///     Near the contract's objectives that have a place, each copy near the one with the fewest copies so far, in the
     ///     band of <see cref="GuardPosts" />.
     /// </summary>
-    Objectives
+    Objectives,
+
+    /// <summary>Near the contract's site (<see cref="Contract.Site" />).</summary>
+    Site
 }
 
 /// <summary>Where spawned groups enter the map.</summary>
@@ -46,7 +49,7 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
     /// <summary>
     ///     The placement written as <paramref name="at" /> in the force content (<c>sectors</c>, <c>waveArea</c>,
     ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>sector:&lt;name&gt;</c>,
-    ///     <c>objectives</c>), or null if it is none of them.
+    ///     <c>objectives</c>, <c>site</c>), or null if it is none of them.
     /// </summary>
     public static ForcePlacement? Parse(string at)
     {
@@ -61,6 +64,7 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
             "nearPlayer" => ForcePlacementKind.NearPlayer,
             "sector" => ForcePlacementKind.Sector,
             "objectives" => ForcePlacementKind.Objectives,
+            "site" => ForcePlacementKind.Site,
             _ => null
         };
         var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector;

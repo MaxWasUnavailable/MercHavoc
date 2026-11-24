@@ -67,9 +67,9 @@ internal sealed class MissionStages(Contract contract, ILogger logger)
 
     /// <summary>
     ///     Follows the stage <paramref name="handler" /> plays: hands the waiting objectives it activated back to the game and
-    ///     announces a stage that started, without what is already done of it.
+    ///     announces a stage that started, without what is already done of it. Returns the stage that started, or null.
     /// </summary>
-    public void Update(MissionHandler handler, IEnumerable<MissionObjective> objectives)
+    public int? Update(MissionHandler handler, IEnumerable<MissionObjective> objectives)
     {
         foreach (var objective in _waiting.Where(o => o == null || o.State != MissionObjective.ObjectiveState.inactive).ToList())
         {
@@ -80,15 +80,18 @@ internal sealed class MissionStages(Contract contract, ILogger logger)
 
         var stage = handler._active ? Math.Min(handler._objGroupIndex, _last) + 1 : 0;
         if (stage <= Current)
-            return;
+            return null;
         Current = stage;
-        if (!contract.IsStaged || stage == 1 || stage > _last)
-            return;
+        if (stage > _last)
+            return null;
+        if (stage == 1)
+            return stage;
         logger.Info($"Contract '{contract.Name}': stage {stage} of {_last} started");
         var done = objectives.Where(Done).Select(o => o.MissionObjectiveData.name).ToHashSet();
         var open = MissionTemplates.HudObjectives(contract).Where(o => !done.Contains(o.Id)).ToList();
         foreach (var notice in ContractStages.Notices(open, stage))
             HudNotices.Show(notice);
+        return stage;
     }
 
     private static bool Done(MissionObjective objective) =>

@@ -608,6 +608,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return Nearest(all, Anchor(at), "the player's unit");
                 case ForcePlacementKind.Objectives when post is { } near:
                     return Nearest(all, near, "the objectives");
+                case ForcePlacementKind.Site:
+                    return Nearest(all, Anchor(at), "the site");
                 default:
                     return Spread(sectorSites);
             }
@@ -616,7 +618,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // True for the orders whose groups hold a place, which sectors keep as they keep their defending groups.
         private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol;
 
-        // The place a placement is near: its objective, the extraction or the player's unit; null for the others, or
+        // The place a placement is near: its objective, the extraction, the player's unit or the site; null for the others, or
         // when the place isn't found.
         private static Vector3? Anchor(ForcePlacement at)
         {
@@ -629,6 +631,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return handler == null || handler._exitObject == null ? null : handler._exitObject.transform.position;
                 case ForcePlacementKind.NearPlayer:
                     return PlayerUnit.Position();
+                case ForcePlacementKind.Site:
+                    return ContractRun.Site;
                 default:
                     return null;
             }

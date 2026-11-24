@@ -17,8 +17,10 @@ public class ContractsDocumentTests
         {
             Turned = true,
             Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) with { Hostility = Hostility.KillSquad },
+            Site = new ContractSite(313, 287),
             Objectives =
             [
+                new ContractObjective("escort", "Escort", true, null) { ToSite = true },
                 new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
                 new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40)),
                 new ContractObjective("depots", "Protect the depots", false, ObjectiveSpec.Protecting(new ProtectTerms(2, Losses: null, UntilCleared: true)))

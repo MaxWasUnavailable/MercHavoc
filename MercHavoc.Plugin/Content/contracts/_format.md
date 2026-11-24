@@ -61,8 +61,22 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 | `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over) and `prompt` (default the `label`) |
 
 - `within` (reach, destroy, recover and work): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
-- Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`.
+- Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`, `site`.
 - `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
+
+### Site and escorts
+
+```jsonc
+"site": { "x": 313, "y": 287 },
+"objectives": [
+  { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true, "escortTo": "site" },
+  { "id": "hold", "kind": "protect", "sites": 1, "place": "site", "until": 180, "label": "Hold the yard", "required": true, "stage": 2 }
+]
+```
+
+- `site` (optional) is a point of the map as made, in the coordinates `merc contract places` lists; it is turned with the map and moved to the nearest walkable ground. The template's objectives name it as `place` or `deliverTo`, its forces and recipes as `at`.
+- `"escortTo": "site"`, on an escort of the mission: the Tortoise follows its own path as far as the stretch nearest the site, then drives to the site and stays there, which completes the objective. The site is marked until then.
+- The Tortoise moves while the player's unit is near it, and its loss before it arrives fails the objective. Escorts are in stage 1.
 
 ### Stages
 
@@ -81,7 +95,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 
 ## Type, factions and force
 
-- `type` is the mission type, shown on the board, matched by briefings and weighing the standing a failure costs (`failureFactors` in `../reputation.json`): `strike` (fight the target's forces), `installations` (destroy structures), `assassination` (destroy named units), `convoy` (stop a column before it leaves), `recovery` (collect or carry something out, or scan places), `defence` (protect sites against attackers), `escort` (bring the game's Tortoise through) or `duel` (fight a squad of the target's, as large as the player's own: the template's `maxSquadmates` is its size minus 1, and its `recipe` is the duel recipe of that size, which the recipes file checks).
+- `type` is the mission type (with stages, the first stage's), shown on the board, matched by briefings and weighing the standing a failure costs (`failureFactors` in `../reputation.json`): `strike` (fight the target's forces), `installations` (destroy structures), `assassination` (destroy named units), `convoy` (stop a column before it leaves), `recovery` (collect or carry something out, or scan places), `defence` (protect sites against attackers), `escort` (bring the game's Tortoise through) or `duel` (fight a squad of the target's, as large as the player's own: the template's `maxSquadmates` is its size minus 1, and its `recipe` is the duel recipe of that size, which the recipes file checks).
 - `maxSquadmates` (0 to 3, optional) caps the squadmates that deploy beside the main unit.
 - A contract's map is as made or turned by 180 degrees. `asMade` (optional, the reason) keeps the template's as made, such as where a label or briefing line names a compass direction.
 - Factions, employers and targets alike, are defined in `../factions/`. `native` is the faction the map fields by itself; another target faction is fielded through its `enemyType`, or, for a faction of variants (the human factions), only by the contract's force. A contract is posted by one of `employers` against one of `targets` the employer is hostile to.
