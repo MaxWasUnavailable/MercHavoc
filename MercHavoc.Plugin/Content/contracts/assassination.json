@@ -74,6 +74,31 @@
         "A {target} foreman runs the works at {map}. Take it out; the client wants it quiet, so bring one squadmate at most.",
         "The {target} foreman at {map} keeps the whole compound running. Remove it with a small squad."
       ]
+    },
+    {
+      "id": "outpost-scavenger", "name": "Outpost squatter", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "dug-in",
+      "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "OBJ01-Scavenger", "label": "Destroy Prototype", "required": true }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6000,
+      "briefing": [
+        "A {target} Scavenger has moved into {map} and is taking the motor pool apart. Destroy it.",
+        "{employer} {employer:wants|want} {map} back, and a {target} Scavenger is sitting in it."
+      ]
+    },
+    {
+      "id": "test-subjects", "name": "Field test", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "dug-in",
+      "native": "hive-haven", "employers": ["hive-broker", "coalition"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
+        { "id": "Obj_FieldTest_ExtraMain_3_Assassination", "label": "Destroy Target", "required": true }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
+      "briefing": [
+        "{target} is testing new units at {map}. They come out once the garrison is down; destroy them.",
+        "{target} keeps a group of test units at {map}, behind a garrison. The client wants all of it destroyed."
+      ]
     }
   ]
 }

@@ -167,8 +167,9 @@
       "id": "pit", "label": "Pit waves", "missionTypes": [],
       "start": [ { "pattern": "patrol", "share": 0.6, "at": "waveArea", "order": "hunt" } ],
       "reinforcements": [
-        { "pattern": "wave", "share": 0.3, "maxCopies": 2, "when": { "everySeconds": 60 }, "times": 3, "at": "waveArea", "order": "hunt",
-          "notice": "Next bout." },
+        { "pattern": ["wave", "patrol"], "share": 0.4, "maxCopies": 3, "when": { "afterSeconds": 60 }, "at": "waveArea", "order": "hunt", "notice": "Next bout." },
+        { "pattern": ["strike", "patrol"], "share": 0.5, "maxCopies": 3, "when": { "afterSeconds": 120 }, "at": "waveArea", "order": "hunt", "notice": "Next bout." },
+        { "pattern": ["wave", "patrol"], "share": 0.6, "maxCopies": 3, "when": { "afterSeconds": 180 }, "at": "waveArea", "order": "hunt", "notice": "Next bout." },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "hunt",
           "notice": "House champion." }
       ]

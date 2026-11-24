@@ -109,6 +109,100 @@
         { "when": { "targetKind": "raiders" }, "text": "{target} keep their winter stores at {map}. Take what's worth taking." },
         { "when": { "targetKind": "raiders" }, "text": "Half the convoys lost this season are stacked at {map} under {target}. Bring the goods home." }
       ]
+    },
+    {
+      "id": "canyon-parcel", "name": "Canyon parcel", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "recovery", "recipe": "hunters",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "parcel", "kind": "recover", "label": "Recover the parcel", "deliverLabel": "Deliver the parcel", "required": true,
+          "place": "sector:Sector_South", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
+      "briefing": [
+        "A driver went missing at {map} with a parcel aboard. Find the parcel before {target} {target:does|do}.",
+        "{target} {target:has|have} squads out at {map}, looking for a parcel left there. Bring it out."
+      ]
+    },
+    {
+      "id": "town-doors", "name": "Door to door", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery", "recipe": "picketed",
+      "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
+      "vars": { "first": ["Halden", "Okoro", "Brandt"], "second": ["Vasko", "Marsh", "Ines"], "third": ["Teller", "Adeyemi", "Lund"] },
+      "objectives": [
+        { "id": "first", "kind": "reach", "label": "Check the {first} house", "required": true, "place": "sector:Sector_2", "radius": 35 },
+        { "id": "second", "kind": "reach", "label": "Check the {second} house", "required": true, "place": "sector:Sector_0", "radius": 35 },
+        { "id": "third", "kind": "reach", "label": "Check the {third} house", "required": true, "place": "sector:Sector_1", "radius": 35 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
+      "briefing": [
+        "Three families at {map} haven't been heard from since {target} moved in. Check on them.",
+        "{target} {target:has|have} taken over houses at {map}. Get close enough to three of them to see who is there."
+      ]
+    },
+    {
+      "id": "depot-manifest", "name": "Depot manifest", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "recovery", "recipe": "counterattack",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "hive-broker"], "targets": ["hive-industrial", "hive-haven", "militia", "uee"],
+      "objectives": [
+        { "id": "manifest", "kind": "recover", "label": "Recover the manifest", "deliverLabel": "Deliver the manifest", "required": true,
+          "place": "sector:Sector_MainBase_North", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "{target} {target:ships|ship} through {map}, and the client wants to know where to. The manifest is inside.",
+        "Everything {target} {target:sends|send} out of {map} is on one manifest. Bring it out."
+      ]
+    },
+    {
+      "id": "outpost-recall", "name": "Recall order", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "recovery", "recipe": "hunters",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders"],
+      "objectives": [
+        { "id": "codes", "kind": "recover", "label": "Recover the code box", "deliverLabel": "Deliver the code box", "required": true,
+          "place": "sector:Sector_Gate", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
+      "briefing": [
+        "The crew of {map} left its code box at the gate, and {target} {target:is|are} already inside. Get it out.",
+        "{target} {target:has|have} taken {map}, but not found the code box at the gate. Bring it out."
+      ]
+    },
+    {
+      "id": "zwinger-haul", "name": "Zwinger haul", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "recovery", "recipe": "rolling",
+      "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["militia", "coalition", "uee"],
+      "objectives": [
+        { "id": "Obj_FieldTest_ExtraMain_5", "label": "Collect Materials", "required": true },
+        { "id": "Obj_FieldTest_ExtraMain_6", "label": "Collect Materials", "required": true }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "{target} {target:keeps|keep} two stores of parts at {map}. Collect from both.",
+        "The test yard at {map} still has parts worth taking, and {target} {target:guards|guard} it in shifts. Empty both stores."
+      ]
+    },
+    {
+      "id": "core-sample", "name": "Core sample", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery", "recipe": "counterattack",
+      "native": "hive-industrial", "employers": ["hive-broker", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "sample", "kind": "recover", "label": "Recover the core sample", "deliverLabel": "Deliver the core sample", "required": true,
+          "place": "sector:Sector_Center_NorthEast", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
+      "briefing": [
+        "A drill crew left {map} when {target} moved in, and left its core sample behind. Recover it.",
+        "The core sample at {map} took a whole season to drill. Bring it out before {target} {target:finds|find} it."
+      ]
+    },
+    {
+      "id": "district-survey", "name": "District survey", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid blocks", "type": "recovery", "recipe": "picketed",
+      "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "scan-a", "kind": "reach", "label": "Scan block A", "required": true, "place": "sector:Sector_Haven_NW", "radius": 35 },
+        { "id": "scan-b", "kind": "reach", "label": "Scan block B", "required": true, "place": "sector:Sector_Haven_SE", "radius": 35 },
+        { "id": "scan-c", "kind": "reach", "label": "Scan block C", "required": true, "place": "sector:Sector_Haven_SW", "radius": 35 }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6000,
+      "briefing": [
+        "{employer} has no recent survey of {map}, and {target} patrols it. Scan three of the blocks.",
+        "The maps of {map} are older than the {target} posts there. Scan the blocks and bring back new ones."
+      ]
     }
   ]
 }

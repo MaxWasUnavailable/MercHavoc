@@ -15,6 +15,20 @@
         "A {target} crawler convoy is hauling cargo through {map} under heavy guard. Stop it before it gets clear.",
         "{target} crawlers are moving cargo across {map}. If one reaches the far side, the job's blown."
       ]
+    },
+    {
+      "id": "twin-columns", "name": "Twin columns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "first", "kind": "destroy", "label": "Destroy the first column", "tag": "convoy", "required": true },
+        { "id": "second", "kind": "destroy", "label": "Destroy the second column", "tag": "convoy-2", "required": true }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
+      "forces": ["industrial-twin-convoy"],
+      "briefing": [
+        "Two {target} columns are due through {map}, a few minutes apart. Stop both.",
+        "{target} is moving its crawlers through {map} in two columns. Don't let either reach the far side."
+      ]
     }
   ]
 }

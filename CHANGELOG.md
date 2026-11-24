@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `comms` lists, says, previews, raises, logs, checks and rereads (`reload`) the comms lines; `dump-state` shows `comms`.
 - Half the contracts are played on their map turned by 180 degrees, as the contract details and the tac map show it. `merc contract turn <n>` turns one on the board.
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
+- 25 contract templates: seven recoveries, five defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
 
 ### Changed
 - Contract templates are in `contracts/`, one file per mission type; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling.

@@ -129,6 +129,54 @@
         "{target} took the test yard at {map} and everything in it. Break the garrison, then strip the yard.",
         "{map} changed hands last week: {target} sits in it now. Throw them out and carry off the goods."
       ]
+    },
+    {
+      "id": "canyon-stand", "name": "Canyon stand", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "strike", "recipe": "drops",
+      "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
+      "objectives": [
+        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
+      "briefing": [
+        "{target} drops squads on anything that moves at {map}. Go in and hold out.",
+        "{employer} is crossing the canyon elsewhere. Draw {target} to {map} and hold out."
+      ]
+    },
+    {
+      "id": "rim-watch", "name": "Rim watch", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "strike", "recipe": "drops",
+      "native": "hive-industrial", "employers": ["coalition", "uee"], "targets": ["uee", "militia", "coalition", "raiders"],
+      "objectives": [
+        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 240 }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
+      "briefing": [
+        "{employer} is moving people past {map} today. Stay there and keep {target} busy.",
+        "{target} {target:has|have} a drop squad ready for {map}. Draw it out and keep it there."
+      ]
+    },
+    {
+      "id": "gate-stand", "name": "Gate stand", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid gates", "type": "strike", "recipe": "waves",
+      "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 240 }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
+      "briefing": [
+        "{target} is moving out of the city through {map}. Hold it there until the line behind you is ready.",
+        "The line outside {map} isn't dug in yet. Keep {target} from coming out."
+      ]
+    },
+    {
+      "id": "pit-night", "name": "Pit night", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "strike", "recipe": "pit",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 240 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 3500,
+      "briefing": [
+        "{employer} {employer:has|have} put your squad in the pit at {map} against {target}. Last until the final bell.",
+        "Pit rules at {map}: {target} {target:comes|come} in through the gates until time is called."
+      ]
     }
   ]
 }

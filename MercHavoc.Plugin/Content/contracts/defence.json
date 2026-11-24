@@ -47,6 +47,71 @@
         { "when": { "targetKind": "raiders" }, "text": "Families have dug in at {map}, and {target} have heard. Keep the shelters standing." },
         { "when": { "targetKind": "raiders" }, "text": "{target} {target:is|are} coming to pick {map} clean, shelters and all. Meet them." }
       ]
+    },
+    {
+      "id": "checkpoint-watch", "name": "Checkpoint watch", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "hive-industrial"],
+      "objectives": [
+        { "id": "shipment", "kind": "protect", "label": "Protect the shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
+          "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
+      "briefing": [
+        "A shipment is stuck at {map}, and {target} {target:is|are} on the way to it. Protect it until the trucks arrive.",
+        "{target} {target:has|have} been turning back every truck near {map}. Guard the shipment there until it can move."
+      ]
+    },
+    {
+      "id": "mill-watch", "name": "Mill watch", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "defence",
+      "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "grain", "kind": "protect", "label": "Protect the grain stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 240,
+          "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "This year's grain is in two stores at {map}, and {target} {target:is|are} close. Keep both standing.",
+        "{target} {target:has|have} been seen moving on {map}. Protect the grain stores there."
+      ]
+    },
+    {
+      "id": "airstrip-guard", "name": "Airstrip guard", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial", "raiders"],
+      "objectives": [
+        { "id": "fuel", "kind": "protect", "label": "Protect the fuel", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 240,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "The airstrip at {map} still has its fuel, and {target} {target:is|are} coming for it. Keep the tanks intact.",
+        "{target} {target:has|have} found the airstrip at {map}. Protect the fuel until the planes are away."
+      ]
+    },
+    {
+      "id": "pass-watch", "name": "Pass watch", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "coalition", "raiders"],
+      "objectives": [
+        { "id": "pump", "kind": "protect", "label": "Protect the pump", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6000,
+      "briefing": [
+        "One pump at {map} supplies every post in the pass, and {target} {target:is|are} coming to wreck it. Protect it.",
+        "{target} {target:wants|want} the pass without water. Protect the pump at {map}."
+      ]
+    },
+    {
+      "id": "outpost-relief", "name": "Outpost relief", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"],
+      "objectives": [
+        { "id": "heaters", "kind": "protect", "label": "Protect the heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 3, "max": 7 } }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7500,
+      "briefing": [
+        "Relief is on its way to the outpost at {map}, but {target} {target:is|are} closer. Protect the heaters until it arrives.",
+        "The crew at {map} can't stay without heat, and {target} {target:has|have} squads coming for the heaters. Keep them running."
+      ]
     }
   ]
 }

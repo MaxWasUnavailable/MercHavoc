@@ -52,6 +52,42 @@
       "briefing": [
         "Evacuation from {map}: one Tortoise full of people, and {target} on every road out."
       ]
+    },
+    {
+      "id": "dune-tortoise", "name": "Gateway Tortoise", "mission": "SD_Escort", "region": "Open Dunes", "map": "Dune Gateway", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Escort_EscortCrawler", "label": "Escort Tortoise", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "briefing": [
+        "A Tortoise is due through {map}, and {target} knows when. Get it to the other side.",
+        "{target} has closed the road at {map}. Escort a Tortoise through it."
+      ]
+    },
+    {
+      "id": "outpost-tortoise", "name": "Outpost Tortoise", "mission": "OS_MilitiaEscort", "region": "Outskirts", "map": "PMO OS-4", "type": "escort",
+      "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
+      "briefing": [
+        "{map} is being given up to {target}. The last of the crew is on a Tortoise; get it out through the gate.",
+        "{target} is inside the perimeter at {map}, and a Tortoise still has to leave. See it out."
+      ]
+    },
+    {
+      "id": "gridlock", "name": "Gridlock", "mission": "MC_Gridlock", "region": "Megacity", "map": "Grid gates", "type": "escort",
+      "native": "hive-haven", "employers": ["uee", "haulers"], "targets": ["hive-haven"],
+      "objectives": [
+        { "id": "Obj_CityGates_Escort", "label": "Escort Tortoise", "required": true }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6000,
+      "briefing": [
+        "A Tortoise has to cross the city at {map}, with {target} on the streets. Get it across.",
+        "The only open road runs through {map}, past {target}. Escort a Tortoise along it."
+      ]
     }
   ]
 }

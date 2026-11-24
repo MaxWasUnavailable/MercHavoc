@@ -87,6 +87,17 @@
       ]
     },
     {
+      "id": "industrial-twin-convoy",
+      "start": [
+        { "squad": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy" },
+        { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 2 }, "order": "escort" }
+      ],
+      "reinforcements": [
+        { "squad": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy-2", "when": { "afterSeconds": 150 }, "notice": "Second column on the road." },
+        { "squad": "industrial-convoy-guard", "order": "escort", "when": { "afterSeconds": 150 } }
+      ]
+    },
+    {
       "id": "industrial-ambush",
       "ambient": true,
       "reinforcements": [

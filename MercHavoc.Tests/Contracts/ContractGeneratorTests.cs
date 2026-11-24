@@ -625,7 +625,7 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-4");
+            "rolling", "drops", "pit", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -654,7 +654,7 @@ public class ContractGeneratorTests
                                                                      && c.Objectives.Any(o => o.Required && o.Spec!.Kind == ObjectiveKind.Protect));
         board.Where(c => c.Type == "recovery").Should().Contain(c => c.Objectives.Any(o => o.Spec != null && o.Spec.Kind == ObjectiveKind.Recover));
         board.Where(c => c.TemplateId == "foreman-hit").Should().OnlyContain(c => c.Force!.Id == "industrial-foreman");
-        board.Where(c => c.Type == "duel").Select(c => c.MaxSquadmates).Distinct().Should().BeEquivalentTo(new int?[] { 0, 1, 3 });
+        board.Where(c => c.Type == "duel").Select(c => c.MaxSquadmates).Distinct().Should().BeEquivalentTo(new int?[] { 0, 1, 2, 3 });
         board.Where(c => c.Type == "duel").Should().OnlyContain(c => !c.Force!.Ambient && c.Force.Reinforcements.Count == 0 && c.Force.IsFinite
                                                                    && c.Force.Origin!.StartUnits == c.MaxSquadmates + 1
                                                                    && c.Force.Start.All(s => s.Order == ForceOrder.Hunt && s.Target));
@@ -670,7 +670,7 @@ public class ContractGeneratorTests
 
         var duels = contracts.Templates.Where(t => t.Type == "duel").ToList();
 
-        duels.Select(t => t.MaxSquadmates).Should().BeEquivalentTo(new int?[] { 0, 1, 3 });
+        duels.Select(t => t.MaxSquadmates).Should().BeEquivalentTo(new int?[] { 0, 1, 2, 3 });
         foreach (var template in duels)
         foreach (var target in template.Targets.Select(contracts.Faction))
         foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))

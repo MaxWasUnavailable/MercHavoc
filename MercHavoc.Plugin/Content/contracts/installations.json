@@ -192,6 +192,33 @@
         "{target} has closed the road at {map}: radar on the rise, ordnance stacked behind it. Open it up.",
         "Nothing moves past {map} unseen by {target}. Take the radar, then the magazine."
       ]
+    },
+    {
+      "id": "battery-run", "name": "Battery run", "mission": "OS_Distraction2", "region": "Outskirts", "map": "Outskirt Path", "type": "installations", "recipe": "dug-in",
+      "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ_Distraction2_Artillery", "label": "Destroy Artillery", "required": true },
+        { "id": "OBJ_Distraction2_Turret", "label": "Destroy Turret", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 10, "max": 14 }, "basePay": 4500,
+      "briefing": [
+        "{target} artillery covers the whole path at {map}. Destroy it, and the turrets around it.",
+        "No truck gets past {map} while {target} has guns on the path. Take them out."
+      ]
+    },
+    {
+      "id": "crossing-ordnance", "name": "Crossing ordnance", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "installations", "recipe": "last-ring",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "hive-broker"],
+      "targets": ["hive-industrial", "hive-haven", "coalition", "militia", "uee", "raiders"],
+      "objectives": [
+        { "id": "Obj_Respite_Main_Cargo", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_Respite_Secondary_Elimination", "label": "Elimination", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5000,
+      "briefing": [
+        "{target} {target:has|have} a month's worth of shells stored at {map}. Blow them up.",
+        "The shells {target} {target:fires|fire} across the pass come from {map}. Destroy the stock."
+      ]
     }
   ]
 }
