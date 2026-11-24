@@ -125,6 +125,12 @@
       { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
       { "weight": 4 }
     ],
+    "CR-RK-34 Scavenger": [ // The two-armed one
+      { "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09", "weight": 1 }, // Scout Cannon
+      { "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "weight": 2 }, // MRL10
+      { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "weight": 4 }
+    ],
     "TM-PL-19 Pylon-PL": [
       { "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5", "weight": 1 }, // PL-L
       { "weight": 4 }

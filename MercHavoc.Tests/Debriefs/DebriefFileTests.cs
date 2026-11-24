@@ -99,10 +99,21 @@ public class DebriefFileTests
     }
 
     [Test]
-    public void ShippedFile_IsValid()
-    {
-        var file = DebriefFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "debrief.json")));
+    public void ShippedFile_IsValid() => Shipped().Errors.Should().BeEmpty();
 
-        file.Errors.Should().BeEmpty();
+    [TestCase("CR-EX-34 Scavenger")]
+    [TestCase("CR-RK-34 Scavenger-RK")]
+    [TestCase("CR-RK-34 Scavenger")]
+    public void ShippedFile_GivesEveryScavengerSalvageAtTheSameOdds(string core)
+    {
+        var rules = Shipped().Rules!;
+
+        rules.Loot.Tables.Should().ContainKey(core);
+        rules.Loot.Tables[core].Select(entry => (entry.Drop?.Kind, entry.Weight)).Should()
+            .Equal((SalvageKind.Item, 1), (SalvageKind.Item, 2), (SalvageKind.ChassisPiece, 1), (null, 4));
+        Enumerable.Range(0, 50).SelectMany(seed => new CoreKill(core).RollSalvage(rules, new SeededRandom(seed))).Should().NotBeEmpty();
     }
+
+    private static DebriefFile Shipped() =>
+        DebriefFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "debrief.json")));
 }

@@ -653,6 +653,16 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_BuysTheScavengerRkWithTheBossShareAtDifficulty8()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var boss = recipes.Recipe("garrison")!.Reinforcements.Single(r => r.Spawn.Share > 1);
+
+        contracts.Faction("hive-industrial")!.Unit("scavenger-rk")!.Should().BeEquivalentTo(new { Threat = 214, MinDifficulty = 8 });
+        (recipes.Budget.At(8) * boss.Spawn.Share).Should().BeApproximately(252, 0.01);
+    }
+
+    [Test]
     public void ShippedContent_LeadsSomeGarrisonGuardsWithAHeavyFromDifficulty4()
     {
         var (contracts, _, recipes, _) = Shipped();

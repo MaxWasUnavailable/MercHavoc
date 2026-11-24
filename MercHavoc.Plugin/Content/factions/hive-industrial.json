@@ -57,6 +57,6 @@
     { "id": "bastion", "group": "Industrial_Defense_Bastion", "tier": 3, "roles": ["line"], "threat": 78 },
     { "id": "auger-rk", "group": "Industrial_Defense_Auger-RK", "tier": 3, "roles": ["fire-support"], "threat": 78 },
     { "id": "scavenger", "group": "Industrial_Reinforcement_Scavenger", "tier": 4, "roles": ["boss"], "threat": 200, "minDifficulty": 7, "maxPerForce": 1 },
-    { "id": "scavenger-rk", "group": "Industrial_Defense_Scavenger-RK", "tier": 4, "roles": ["boss"], "threat": 248, "minDifficulty": 8, "maxPerForce": 1 }
+    { "id": "scavenger-rk", "group": "Industrial_Defense_Scavenger-RK", "tier": 4, "roles": ["boss"], "threat": 214, "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }
