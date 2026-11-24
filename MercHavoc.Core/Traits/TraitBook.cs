@@ -200,7 +200,7 @@ public sealed class TraitBook
                 errors.Add($"{where}: {(dto.Modifier == null ? "the modifier is missing" : $"'{dto.Modifier}' isn't a modifier a trait can add")}; " +
                            $"expected {string.Join(", ", allowed)}");
             if (!ContentNumber.IsAmount(dto.Amount ?? 0))
-                errors.Add($"{where}: the amount must be other than 0 and at most {ContentNumber.MaxAmount:0}");
+                errors.Add($"{where}: the amount must be other than 0 and at most {ContentNumber.MaxAmount:0} either way");
             else if (modifier == "RecoilModifier" && dto.Amount < 0)
                 errors.Add($"{where}: a recoil amount multiplies the recoil and must be above 0");
             if (dto.Mounts is { Count: 0 } || (dto.Mounts ?? []).Any(mount => mount < 0) || (dto.Mounts ?? []).Distinct().Count() != (dto.Mounts?.Count ?? 0))
@@ -209,10 +209,10 @@ public sealed class TraitBook
         else if (kind == TraitEffectKind.ChassisStat && dto.Amount != null)
         {
             if (dto.Percent != null || !ContentNumber.IsAmount(dto.Amount.Value))
-                errors.Add($"{where}: a chassis stat effect takes either a percent or an amount, other than 0 and at most {ContentNumber.MaxAmount:0}");
+                errors.Add($"{where}: a chassis stat effect takes either a percent or an amount, other than 0 and at most {ContentNumber.MaxAmount:0} either way");
         }
         else if (kind == TraitEffectKind.Magazine && dto.Amount != null && !IsRounds(dto.Amount.Value))
-            errors.Add($"{where}: the amount must be a whole number of rounds other than 0, at most {ContentNumber.MaxAmount:0}");
+            errors.Add($"{where}: the amount must be a whole number of rounds other than 0, at most {ContentNumber.MaxAmount:0} either way");
         else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && !ContentNumber.IsPercent(dto.Percent ?? 0))
             errors.Add($"{where}: the percent must be other than 0, above -100 and at most {ContentNumber.MaxPercent:0}");
 

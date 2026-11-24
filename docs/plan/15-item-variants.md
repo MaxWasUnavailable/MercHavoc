@@ -67,7 +67,7 @@ Weapons and modules come in variants, as chassis do (D37, D43, D44): an item var
 ## Hooks
 - No patch for the stats: every spawn path instantiates `ItemPrefab`, and the stat panel reads it.
 - The existing prefix + finalizer on `EquipmentItemListBuilder.LoadEquipmentLists` / `LoadModuleLists` (`BuilderItems`) adds the stocked copies.
-- `[RequiresMember]` on the copy service for the template fields: `PlayerWeaponHandler._maxAmmo`, `_currentAmmo`, `_reloadTime`; `ProjectileWeaponHandler._fireRate`, `_fireDelay`, `_salvoBuffer`, `_fireAccuracy`, `DynamicFireRate`, `DynamicAccuracy`; `WeaponRecoilHandler._recoilForce`; in slice 2 `ProjectileWeaponHandler._bulletPrefab`, `BeamWeaponHandler._damage`, and `PlayerWeaponHandler._hasAmmo`, `_isReloading` and `_hasEmptyShot` for the lockout. With the feature disabled no copy is built: variants naming item variants fail their check, and stocked keys read as items that aren't loaded.
+- `[RequiresMember]` on the copy service for the template fields: `PlayerWeaponHandler._maxAmmo`, `_currentAmmo`, `_reloadTime`; `ProjectileWeaponHandler._fireRate`, `_fireDelay`, `_salvoBuffer`, `_fireAccuracy`, `DynamicFireRate`, `DynamicAccuracy`; for the salvo rule `_salvoCount`, `OnProjectileSpawn` and `PlayerWeaponHandler.ConsumeAmmo`; `WeaponRecoilHandler._recoilForce`; in slice 2 `ProjectileWeaponHandler._bulletPrefab`, `BeamWeaponHandler._damage`, and `PlayerWeaponHandler._hasAmmo`, `_isReloading` and `_hasEmptyShot` for the lockout. With the feature disabled no copy is built: variants naming item variants fail their check, and stocked keys read as items that aren't loaded.
 - `SideFlip.Flipped` / `IsSidedPrefab` (Allies) take `ItemCopies.IsTemplate` as a prefab (slice 2).
 
 ## Verification

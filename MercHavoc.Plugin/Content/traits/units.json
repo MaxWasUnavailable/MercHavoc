@@ -20,7 +20,8 @@
 // - "upkeep": the unit's monthly upkeep, by "percent".
 // - "sectionPassThrough": the share of a hit on a weapon section that reaches the hull instead (a tenth by default), by
 //   "percent": more spares the weapons, less spares the hull.
-// Percentages of one kind (and stat) add up across a unit's traits; they never take a value below a tenth of itself.
+// Percentages of one kind (and stat) add up across a unit's traits; they never take a value below a tenth of itself. A
+// percentage is above -100 and at most 9900, an amount at most 10000 either way.
 // Economy effects are placeholders for balancing, so their percentages are kept small.
 {
   "schemaVersion": 1,

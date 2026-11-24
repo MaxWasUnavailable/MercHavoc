@@ -7,8 +7,8 @@
 // type or slot cost.
 // "availability" (required) lists where it appears: "market", or nothing ([]) for one that only comes from wrecks.
 // Its price is either a "price" in Scrip or a "priceFactor" (at most 100), which multiplies the base item's market price.
-// An item variant with a trait effect that changes nothing on its base item is left out ("merc item-variants" lists the
-// problems).
+// An item variant with a trait effect that changes nothing on its base item, or that leaves a salvo weapon with a
+// fraction of a salvo, is left out ("merc item-variants" lists the problems).
 // Other content names an item variant by its key, "item:<id>". Starting scenarios, loot tables and the contract reward
 // don't take one. Changing an item variant here changes every one an outfit has; removing it makes them unknown items.
 //
