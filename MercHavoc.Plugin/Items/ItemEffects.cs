@@ -5,16 +5,16 @@ using MercHavoc.Core.Traits;
 
 namespace MercHavoc.Plugin.Items;
 
-/// <summary>What applying weapon and module traits has in common.</summary>
-internal static class ItemTraits
+/// <summary>What applying weapon and module effects has in common.</summary>
+internal static class ItemEffects
 {
     /// <summary>
-    ///     Applies each effect kind of <paramref name="traits" /> once through <paramref name="apply" />, which takes the kind's
+    ///     Applies each kind of <paramref name="effects" /> once through <paramref name="apply" />, which takes the kind's
     ///     factor and returns whether it changed anything; returns a problem for each kind that changed nothing.
     /// </summary>
-    public static IEnumerable<string> Apply(IReadOnlyList<Trait> traits, Func<TraitEffectKind, float, bool> apply) =>
-        traits.SelectMany(trait => trait.Effects).Select(effect => effect.Kind).Distinct().ToList()
-            .Where(kind => !apply(kind, (float)TraitRules.Factor(traits, kind)))
+    public static IEnumerable<string> Apply(IReadOnlyList<TraitEffect> effects, Func<TraitEffectKind, float, bool> apply) =>
+        effects.Select(effect => effect.Kind).Distinct().ToList()
+            .Where(kind => !apply(kind, (float)TraitRules.Factor(effects, kind)))
             .Select(kind => $"{kind.Name()} changes nothing")
             .ToList();
 

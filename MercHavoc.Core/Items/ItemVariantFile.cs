@@ -10,9 +10,10 @@ namespace MercHavoc.Core.Items;
 
 /// <summary>
 ///     A parsed item variant content file: JSON with a <c>schemaVersion</c> and a list of <c>itemVariants</c>, each with an
-///     <c>id</c>, the base <c>item</c>, a <c>name</c>, its <c>traits</c> (trait ids), its <c>jam</c>
-///     (<c>chancePercent</c> per round and <c>clearSeconds</c>) and <c>heat</c> (<c>perShot</c> and <c>coolPerSecond</c>, with
-///     the limit at <see cref="WeaponHeat.Limit" />), at least one of the three, its <c>availability</c> (<c>market</c> or
+///     <c>id</c>, the base <c>item</c>, a <c>name</c>, its <c>effects</c>
+///     (<see cref="TraitEffectList" />), its <c>traits</c> (trait ids), its <c>jam</c> (<c>chancePercent</c> per round and
+///     <c>clearSeconds</c>) and <c>heat</c> (<c>perShot</c> and <c>coolPerSecond</c>, with the limit at
+///     <see cref="WeaponHeat.Limit" />), at least one of the four, its <c>availability</c> (<c>market</c> or
 ///     nothing) and either a <c>price</c> or a <c>priceFactor</c>. Comments are allowed and unknown fields are errors, so a
 ///     misspelt field doesn't silently fall back to a default.
 /// </summary>
@@ -87,8 +88,9 @@ public sealed class ItemVariantFile
             errors.Add($"{where}: '{dto.Item}' is an item variant; the base must be a stock item");
         if (string.IsNullOrWhiteSpace(dto.Name))
             errors.Add($"{where}: the name is missing");
-        if ((dto.Traits == null || dto.Traits.Count == 0) && dto.Jam == null && dto.Heat == null)
-            errors.Add($"{where}: it has no traits, jam or heat");
+        if (dto.Effects is not { Count: > 0 } && dto.Traits is not { Count: > 0 } && dto.Jam == null && dto.Heat == null)
+            errors.Add($"{where}: it has no effects, traits, jam or heat");
+        var effects = TraitEffectList.Read(dto.Effects, [TraitTarget.Weapon, TraitTarget.Module], "an item variant", where, errors);
         errors.AddRange(TraitBook.ListProblems(dto.Traits ?? [], where));
         var faults = new WeaponFaults(ToJam(dto.Jam, where, errors), ToHeat(dto.Heat, where, errors));
 
@@ -105,7 +107,7 @@ public sealed class ItemVariantFile
             errors.Add($"{where}: it needs either a price above 0 or a priceFactor above 0, at most {ContentNumber.MaxFactor:0}");
 
         return new ItemVariant(dto.Id ?? "", dto.Item ?? "", dto.Name?.Trim() ?? "", (dto.Traits ?? []).Select(trait => trait ?? "").ToList(),
-            availability.Distinct().ToList(), dto.Price, dto.PriceFactor) { Faults = faults };
+            availability.Distinct().ToList(), dto.Price, dto.PriceFactor) { Effects = effects, Faults = faults };
     }
 
     private static WeaponJam? ToJam(JamDto? dto, string where, List<string> errors)
@@ -143,6 +145,7 @@ public sealed class ItemVariantFile
         public string? Id { get; set; }
         public string? Item { get; set; }
         public string? Name { get; set; }
+        public List<TraitEffectDto?>? Effects { get; set; }
         public List<string?>? Traits { get; set; }
         public JamDto? Jam { get; set; }
         public HeatDto? Heat { get; set; }

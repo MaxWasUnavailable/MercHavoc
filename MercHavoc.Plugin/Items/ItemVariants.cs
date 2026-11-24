@@ -15,8 +15,8 @@ namespace MercHavoc.Plugin.Items;
 
 /// <summary>
 ///     The item variants in play. Each one of the content files (<see cref="ItemVariantContent" />) that checks out against
-///     the game's own items gets a runtime copy of its base item's data under its key, named after it, with its trait
-///     effects (<see cref="WeaponTraits" />, <see cref="ModuleTraits" />), a weapon's faults (<see cref="FaultyWeapon" />) and
+///     the game's own items gets a runtime copy of its base item's data under its key, named after it, with its effects and
+///     those of its traits (<see cref="WeaponEffects" />, <see cref="ModuleEffects" />), a weapon's faults (<see cref="FaultyWeapon" />) and
 ///     its stat rows (<see cref="ItemVariant.Rows" />); a weapon's copy has a prefab of its own
 ///     (<see cref="WeaponTemplates" />). The base item never changes. Copies live for the session and are
 ///     registered with <see cref="ItemCopies" />; <see cref="GameItems" /> finds them by key, while the game's own item
@@ -102,7 +102,7 @@ internal static class ItemVariants
         return list;
     }
 
-    // The copy of baseItem for itemVariant; null, with the problem noted, if it can't be made or has a trait or fault that doesn't fit its base item.
+    // The copy of baseItem for itemVariant; null, with the problem noted, if it can't be made or has an effect or fault that doesn't fit its base item.
     private static ItemData? Copy(ItemVariant itemVariant, ItemData baseItem)
     {
         var copy = Object.Instantiate(baseItem);
@@ -143,9 +143,9 @@ internal static class ItemVariants
             {
                 case EquipmentItemData weapon:
                     copy.ItemPrefab = template = WeaponTemplates.Create(baseItem.ItemPrefab);
-                    return WeaponTraits.Apply(weapon, template, itemVariant.Traits).Concat(FaultyWeapon.Apply(template, itemVariant.Faults));
+                    return WeaponEffects.Apply(weapon, template, itemVariant.AllEffects).Concat(FaultyWeapon.Apply(template, itemVariant.Faults));
                 case ModuleItemData module:
-                    return ModuleTraits.Apply(module, itemVariant.Traits);
+                    return ModuleEffects.Apply(module, itemVariant.AllEffects);
                 default:
                     throw new InvalidOperationException($"a {baseItem.Category} item has no variants");
             }

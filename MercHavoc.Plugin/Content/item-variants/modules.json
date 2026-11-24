@@ -1,4 +1,7 @@
-// Item variants of modules; weapons.json describes the format. Their "traits" are ids from traits/modules.json.
+// Item variants of modules; weapons.json describes the format. Their "traits" are ids from traits/modules.json, and their
+// "effects" have a "kind" and a "percent" that changes the module:
+// - "strength": the amount of every modifier the module has.
+// - "weight": its weight.
 {
   "schemaVersion": 1,
   "itemVariants": []

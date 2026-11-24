@@ -27,8 +27,8 @@ public class ItemVariantTests
     ]);
 
     private static string Entry(string id = "gun-long", string item = Gun, string name = "Gun Long", string traits = "\"long-barrel\"",
-        string price = ", \"priceFactor\": 1.15", string availability = "[ \"market\" ]", string faults = "") => $$"""
-        { "id": "{{id}}", "item": "{{item}}", "name": "{{name}}", "traits": [ {{traits}} ], "availability": {{availability}}{{price}}{{faults}} }
+        string price = ", \"priceFactor\": 1.15", string availability = "[ \"market\" ]", string more = "") => $$"""
+        { "id": "{{id}}", "item": "{{item}}", "name": "{{name}}", "traits": [ {{traits}} ], "availability": {{availability}}{{price}}{{more}} }
         """;
 
     private static (string, string) File(string source, params string[] entries) => (source, $$"""
@@ -100,7 +100,7 @@ public class ItemVariantTests
             "weapons.json, item variant 'Bad Id': trait 'a' is listed more than once",
             "weapons.json, item variant 'Bad Id': availability 'scenarios' isn't a place; expected market",
             "weapons.json, item variant 'gun-longer': 'Item:gun-long' is an item variant; the base must be a stock item",
-            "weapons.json, item variant 'gun-plain': it has no traits, jam or heat",
+            "weapons.json, item variant 'gun-plain': it has no effects, traits, jam or heat",
             "weapons.json, item variant 'gun-nowhere': the availability is missing; list market or nothing");
     }
 
@@ -108,8 +108,8 @@ public class ItemVariantTests
     public void Parse_ReadsJamAndHeat_WithOrWithoutTraits()
     {
         var book = Parse(
-            Entry(traits: "", faults: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""),
-            Entry("gun-hot", name: "Gun Hot", faults: """, "heat": { "perShot": 2, "coolPerSecond": 25 }"""),
+            Entry(traits: "", more: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""),
+            Entry("gun-hot", name: "Gun Hot", more: """, "heat": { "perShot": 2, "coolPerSecond": 25 }"""),
             $$"""{ "id": "gun-both", "item": "{{Gun}}", "name": "Gun Both", "price": 5, "availability": [], "jam": { "chancePercent": 0.5, "clearSeconds": 3 }, "heat": { "perShot": 100, "coolPerSecond": 0.01 } }""",
             Entry("gun-sound", name: "Gun Sound"));
 
@@ -119,6 +119,40 @@ public class ItemVariantTests
             new WeaponFaults(null, new WeaponHeat(2, 25)),
             new WeaponFaults(new WeaponJam(0.5, 3), new WeaponHeat(100, 0.01)),
             WeaponFaults.None);
+    }
+
+    [Test]
+    public void Parse_ReadsEffects_WithOrWithoutTraits()
+    {
+        var book = Parse(
+            Entry(traits: "", more: """, "effects": [ { "kind": "damage", "percent": -40 }, { "kind": "magazine", "percent": 50, "amount": 1 } ]"""),
+            Entry("gun-hot", name: "Gun Hot", more: """, "effects": [ { "kind": "fireRate", "percent": 35 } ], "heat": { "perShot": 2, "coolPerSecond": 25 }"""),
+            Entry("plate-light", Plate, "Plate Light", "", more: """, "effects": [ { "kind": "strength", "percent": -30 }, { "kind": "weight", "percent": -60 } ]"""));
+
+        book.Errors.Should().BeEmpty();
+        book.All.SelectMany(variant => variant.Effects).Should().Equal(
+            new TraitEffect(TraitEffectKind.Damage, -40),
+            new TraitEffect(TraitEffectKind.Magazine, 50),
+            new TraitEffect(TraitEffectKind.Magazine, 1, Added: true),
+            new TraitEffect(TraitEffectKind.FireRate, 35),
+            new TraitEffect(TraitEffectKind.Strength, -30),
+            new TraitEffect(TraitEffectKind.Weight, -60));
+    }
+
+    [Test]
+    public void Parse_LeavesOutAnItemVariantWithAMalformedEffect()
+    {
+        var book = Parse(Entry(more: """
+            , "effects": [ { "kind": "speed", "percent": 5 }, { "kind": "range", "percent": 5 }, { "kind": "damage", "percent": -100 }, null, { "kind": "recoil", "amount": 2, "percent": 5 } ]
+            """));
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().Equal(
+            "weapons.json, item variant 'gun-long', effect 1: an item variant doesn't take the effect kind 'speed'",
+            "weapons.json, item variant 'gun-long', effect 2: unknown effect kind 'range'; expected damage, fireRate, magazine, reloadTime, spread, recoil, strength, weight",
+            "weapons.json, item variant 'gun-long', effect 3: the percent must be other than 0, above -100 and at most 9900",
+            "weapons.json, item variant 'gun-long', effect 4: the kind is missing; expected damage, fireRate, magazine, reloadTime, spread, recoil, strength, weight",
+            "weapons.json, item variant 'gun-long', effect 5: a recoil effect doesn't take 'amount'");
     }
 
     [TestCase("""{ "clearSeconds": 1 }""", null, "the jam's chancePercent must be above 0 and at most 100")]
@@ -131,19 +165,25 @@ public class ItemVariantTests
     [TestCase(null, """{ "perShot": 2, "coolPerSecond": 0 }""", "the heat's coolPerSecond must be at least 0.01 and at most 10000")]
     public void Parse_LeavesOutAJamOrHeatOutOfBounds(string? jam, string? heat, string error)
     {
-        var book = Parse(Entry(faults: $", \"jam\": {jam ?? "null"}, \"heat\": {heat ?? "null"}"));
+        var book = Parse(Entry(more: $", \"jam\": {jam ?? "null"}, \"heat\": {heat ?? "null"}"));
 
         book.All.Should().BeEmpty();
         book.Errors.Should().Equal($"weapons.json, item variant 'gun-long': {error}");
     }
 
     [Test]
-    public void Rows_ShowTheTraitsThenTheJamAndTheHeat()
+    public void Rows_ShowTheEffectsInOrderThenTheTraitsTheJamAndTheHeat()
     {
         var book = Check(Entry(traits: "\"long-barrel\", \"worn\"",
-            faults: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }"""));
+            more: """
+                , "effects": [
+                  { "kind": "recoil", "percent": 50 }, { "kind": "reloadTime", "percent": 120 }, { "kind": "magazine", "percent": 100, "amount": -2 },
+                  { "kind": "spread", "percent": 12.5 }, { "kind": "damage", "percent": -40 }, { "kind": "fireRate", "percent": 35 }
+                ], "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }
+                """));
 
         book.All.Single().Rows.Should().Equal(
+            ("Damage", "-40%"), ("Fire rate", "+35%"), ("Magazine", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
             ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
     }
 
@@ -188,7 +228,18 @@ public class ItemVariantTests
     }
 
     [Test]
-    public void Checked_LeavesOutAnUnfitBaseOrAnotherTargetsTrait()
+    public void AllEffects_CombineTheItemVariantsOwnWithItsTraits()
+    {
+        var variant = Check(Entry(traits: "\"long-barrel\", \"worn\"",
+            more: """, "effects": [ { "kind": "reloadTime", "percent": 35 }, { "kind": "damage", "percent": 25 } ]""")).All.Single();
+
+        TraitRules.Factor(variant.AllEffects, TraitEffectKind.ReloadTime).Should().BeApproximately(1.5, 1e-9);
+        TraitRules.Factor(variant.AllEffects, TraitEffectKind.Damage).Should().BeApproximately(1.25, 1e-9);
+        TraitRules.Factor(variant.AllEffects, TraitEffectKind.Spread).Should().BeApproximately(0.8, 1e-9);
+    }
+
+    [Test]
+    public void Checked_LeavesOutAnUnfitBaseOrAnotherTargetsTraitOrEffect()
     {
         var book = Check(
             Entry("ghost", "no-such-gun", "Ghost"),
@@ -197,7 +248,9 @@ public class ItemVariantTests
             Entry("gun-thick", name: "Gun Thick", traits: "\"thick\""),
             Entry("plate-long", Plate, "Plate Long"),
             Entry("gun-gold", name: "Gun Gold", traits: "\"gold\", \"worn\""),
-            Entry("plate-jam", Plate, "Plate Jam", "\"thick\"", faults: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""));
+            Entry("gun-light", name: "Gun Light", more: """, "effects": [ { "kind": "damage", "percent": 5 }, { "kind": "weight", "percent": -5 } ]"""),
+            Entry("plate-sharp", Plate, "Plate Sharp", "", more: """, "effects": [ { "kind": "damage", "percent": 5 } ]"""),
+            Entry("plate-jam", Plate, "Plate Jam", "\"thick\"", more: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""));
 
         book.All.Should().BeEmpty();
         book.Errors.Should().Equal(
@@ -207,6 +260,8 @@ public class ItemVariantTests
             "Item variant 'gun-thick': trait 'thick' is a module trait; a weapon variant takes weapon traits",
             "Item variant 'plate-long': trait 'long-barrel' is a weapon trait; a module variant takes module traits",
             "Item variant 'gun-gold': unknown trait 'gold'",
+            "Item variant 'gun-light': a weapon variant doesn't take the effect kind 'weight'",
+            "Item variant 'plate-sharp': a module variant doesn't take the effect kind 'damage'",
             "Item variant 'plate-jam': a module variant doesn't take jam or heat");
     }
 
@@ -263,7 +318,7 @@ public class ItemVariantTests
     }
 
     [Test]
-    public void ShippedItemVariants_ParseAndNameShippedTraits()
+    public void ShippedItemVariants_ParseAndShareShippedTraits()
     {
         var files = ItemVariantFixtures.ShippedFiles("item-variants");
         var traits = TraitBook.Parse(ItemVariantFixtures.ShippedFiles("traits"));
@@ -272,6 +327,8 @@ public class ItemVariantTests
         files.Select(file => file.Source).Should().Equal("modules.json", "weapons.json");
         book.Errors.Should().BeEmpty();
         book.All.Should().NotBeEmpty();
-        book.All.SelectMany(itemVariant => itemVariant.TraitIds).Should().OnlyContain(id => traits.Find(id) != null && traits.Find(id)!.Target != TraitTarget.Unit);
+        var users = book.All.SelectMany(itemVariant => itemVariant.TraitIds).ToLookup(id => id, StringComparer.OrdinalIgnoreCase);
+        users.Select(user => traits.Find(user.Key)?.Target).Should().NotContain([null, TraitTarget.Unit]);
+        traits.All.Where(trait => trait.Target != TraitTarget.Unit).Should().OnlyContain(trait => users[trait.Id].Count() > 1);
     }
 }

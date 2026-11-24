@@ -10,7 +10,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.Items;
 
 /// <summary>
-///     Applies weapon trait effects to a weapon item variant's copy and its template (<see cref="WeaponTemplates" />), whose
+///     Applies weapon effects to a weapon item variant's copy and its template (<see cref="WeaponTemplates" />), whose
 ///     components hold the weapon's stats:
 ///     <list type="bullet">
 ///         <item>
@@ -52,18 +52,18 @@ namespace MercHavoc.Plugin.Items;
 [RequiresMember(typeof(EquipmentItemData), nameof(EquipmentItemData.MaxAmmo))]
 [RequiresMember(typeof(EquipmentItemData), nameof(EquipmentItemData.ReloadTime))]
 [RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
-internal static class WeaponTraits
+internal static class WeaponEffects
 {
-    /// <summary>Applies <paramref name="traits" /> to <paramref name="copy" /> and <paramref name="template" />; returns the problems found.</summary>
+    /// <summary>Applies <paramref name="effects" /> to <paramref name="copy" /> and <paramref name="template" />; returns the problems found.</summary>
     /// <exception cref="InvalidOperationException">The template isn't a weapon.</exception>
-    public static IEnumerable<string> Apply(EquipmentItemData copy, GameObject template, IReadOnlyList<Trait> traits)
+    public static IEnumerable<string> Apply(EquipmentItemData copy, GameObject template, IReadOnlyList<TraitEffect> effects)
     {
         var weapon = template.GetComponent<PlayerWeaponHandler>();
         if (weapon == null)
             throw new InvalidOperationException("its prefab isn't a weapon");
         var projectiles = template.GetComponentsInChildren<ProjectileWeaponHandler>(true);
         var keptDamage = new List<DamageDealer>();
-        var problems = ItemTraits.Apply(traits, (kind, factor) =>
+        var problems = ItemEffects.Apply(effects, (kind, factor) =>
         {
             switch (kind)
             {
@@ -73,21 +73,21 @@ internal static class WeaponTraits
                     return weapon._reloadTime != reload;
                 case TraitEffectKind.Magazine:
                     var rounds = weapon._maxAmmo;
-                    copy.MaxAmmo = weapon._currentAmmo = weapon._maxAmmo = TraitRules.Magazine(traits, rounds);
+                    copy.MaxAmmo = weapon._currentAmmo = weapon._maxAmmo = TraitRules.Magazine(effects, rounds);
                     return weapon._maxAmmo != rounds;
                 case TraitEffectKind.FireRate:
                     return projectiles.Count(projectile => ScaleDelays(projectile, 1 / factor)) > 0;
                 case TraitEffectKind.Spread:
                     return projectiles.Count(projectile => ScaleSpread(projectile, factor)) > 0;
                 case TraitEffectKind.Recoil:
-                    return template.GetComponentsInChildren<WeaponRecoilHandler>(true).Count(recoil => ItemTraits.Scale(ref recoil._recoilForce, factor)) > 0;
+                    return template.GetComponentsInChildren<WeaponRecoilHandler>(true).Count(recoil => ItemEffects.Scale(ref recoil._recoilForce, factor)) > 0;
                 case TraitEffectKind.Damage:
-                    return ScaleDamage(template, TraitRules.Factor(traits, kind), keptDamage);
+                    return ScaleDamage(template, TraitRules.Factor(effects, kind), keptDamage);
                 default:
                     return false;
             }
         }).Concat(keptDamage.Select(dealer => $"damage changes nothing on {dealer.Kind} {dealer.Damage}"));
-        if (!TraitRules.Effects(traits, TraitEffectKind.Magazine).Any())
+        if (effects.All(effect => effect.Kind != TraitEffectKind.Magazine))
             return problems;
         return problems.Concat(projectiles
             .Where(projectile => FaultyWeapon.TakesARoundPerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
@@ -110,17 +110,17 @@ internal static class WeaponTraits
     private static bool ScaleDelays(ProjectileWeaponHandler projectile, float factor)
     {
         var rate = projectile.DynamicFireRate;
-        return ItemTraits.Scale(ref projectile._fireRate, factor)
-               | ItemTraits.Scale(ref projectile._fireDelay, factor)
-               | ItemTraits.Scale(ref projectile._salvoBuffer, factor)
-               | (projectile.EnableDynamicFireRate && ItemTraits.Scale(ref rate.StartFireRate, factor) | ItemTraits.Scale(ref rate.EndFireRate, factor));
+        return ItemEffects.Scale(ref projectile._fireRate, factor)
+               | ItemEffects.Scale(ref projectile._fireDelay, factor)
+               | ItemEffects.Scale(ref projectile._salvoBuffer, factor)
+               | (projectile.EnableDynamicFireRate && ItemEffects.Scale(ref rate.StartFireRate, factor) | ItemEffects.Scale(ref rate.EndFireRate, factor));
     }
 
     private static bool ScaleSpread(ProjectileWeaponHandler projectile, float factor)
     {
         var accuracy = projectile.DynamicAccuracy;
         return projectile.EnableDynamicSpread
-            ? ItemTraits.Scale(ref accuracy.DefaultSpread, factor) | ItemTraits.Scale(ref accuracy.TargetSpread, factor)
-            : ItemTraits.Scale(ref projectile._fireAccuracy, factor);
+            ? ItemEffects.Scale(ref accuracy.DefaultSpread, factor) | ItemEffects.Scale(ref accuracy.TargetSpread, factor)
+            : ItemEffects.Scale(ref projectile._fireAccuracy, factor);
     }
 }

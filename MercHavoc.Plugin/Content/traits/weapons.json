@@ -1,41 +1,7 @@
-// Weapon traits: named differences of a weapon's item variant from its stock item, for better or worse. A trait has an
-// "id" (used once across the files of this folder), a "name" and one or more "effects". Each
-// effect has a "kind" and a "percent" (above -100, at most 9900) that changes the weapon's stat:
-// - "reloadTime": the reload time (-15 is 15% shorter).
-// - "magazine": the rounds in the magazine, by "percent", by an "amount" of rounds added after the percentages, or both
-//   (an amount is at most 10000 either way); at least 1 round is left. A weapon that fires its magazine in salvos must be left with whole salvos (the MRL10, in
-//   fives).
-// - "fireRate": the shots per second, those of a salvo included; not for the beams (BEAM, Plasma Cutter, Plasma Jet and
-//   Mini Jet).
-// - "spread": the spread (-20 is 20% tighter); not for the beams.
-// - "recoil": the recoil; not for weapons without any.
-// - "damage": all damage the weapon deals: its hits, explosions, sub-munitions and beam. Explosions and beam projectiles
-//   deal whole numbers; a percentage too small to change one isn't for that weapon.
-// Percentages of one kind add up and leave at least a tenth of the stat.
-// Jams and heat aren't traits: an item variant sets its own ("jam" and "heat", item-variants/weapons.json).
+// Weapon traits: named sets of effects that several weapon item variants share. A trait has an "id" (used once across the
+// files of this folder), a "name" and one or more "effects", of the kinds item-variants/weapons.json lists.
 {
   "schemaVersion": 1,
   "target": "weapon",
-  "traits": [
-    {
-      "id": "long-belt",
-      "name": "Long belt",
-      "effects": [ { "kind": "magazine", "percent": 100 }, { "kind": "reloadTime", "percent": 150 } ]
-    },
-    {
-      "id": "hot-loads",
-      "name": "Hot loads",
-      "effects": [ { "kind": "damage", "percent": 25 }, { "kind": "recoil", "percent": 50 } ]
-    },
-    {
-      "id": "stiff-breech",
-      "name": "Stiff breech",
-      "effects": [ { "kind": "reloadTime", "percent": 35 } ]
-    },
-    {
-      "id": "bare-barrel",
-      "name": "Bare barrel",
-      "effects": [ { "kind": "fireRate", "percent": 50 } ]
-    }
-  ]
+  "traits": []
 }

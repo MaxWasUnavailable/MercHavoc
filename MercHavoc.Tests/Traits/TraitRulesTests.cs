@@ -77,13 +77,13 @@ public class TraitRulesTests
     [Test]
     public void Magazine_ScalesThenAddsAndKeepsARound()
     {
-        var drum = Trait("drum", new TraitEffect(TraitEffectKind.Magazine, 30), new TraitEffect(TraitEffectKind.Magazine, 4, Added: true));
-        var trimmed = Trait("trimmed", new TraitEffect(TraitEffectKind.Magazine, -5), new TraitEffect(TraitEffectKind.Magazine, -2, Added: true));
+        TraitEffect[] drum = [new(TraitEffectKind.Magazine, 30), new(TraitEffectKind.Magazine, 4, Added: true)];
+        TraitEffect[] trimmed = [new(TraitEffectKind.Magazine, -5), new(TraitEffectKind.Magazine, -2, Added: true)];
 
-        TraitRules.Magazine([drum], 10).Should().Be(17);
-        TraitRules.Magazine([drum, trimmed], 10).Should().Be(15);
-        TraitRules.Magazine([Trait("stub", new TraitEffect(TraitEffectKind.Magazine, -99))], 50).Should().Be(5);
-        TraitRules.Magazine([trimmed], 2).Should().Be(1);
+        TraitRules.Magazine(drum, 10).Should().Be(17);
+        TraitRules.Magazine([..drum, ..trimmed], 10).Should().Be(15);
+        TraitRules.Magazine([new TraitEffect(TraitEffectKind.Magazine, -99)], 50).Should().Be(5);
+        TraitRules.Magazine(trimmed, 2).Should().Be(1);
     }
 
     [Test]

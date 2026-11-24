@@ -97,7 +97,7 @@ public class TraitBookTests
             new TraitEffect(TraitEffectKind.Recoil, 12.5),
             new TraitEffect(TraitEffectKind.Damage, 25));
         book.Find("everything")!.Summary.Should().Be(
-            "Reload time -15%, magazine +20%, magazine -2, magazine +5, fire rate +10%, spread -25%, recoil +12.5%, damage +25%");
+            "Damage +25%, fire rate +10%, magazine +20%, magazine -2, magazine +5, reload time -15%, spread -25%, recoil +12.5%");
         book.Find("thick")!.Summary.Should().Be("Strength +20%, weight +10%");
     }
 

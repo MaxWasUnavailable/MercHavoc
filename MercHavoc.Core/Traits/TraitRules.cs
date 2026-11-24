@@ -5,7 +5,7 @@ using System.Linq;
 namespace MercHavoc.Core.Traits;
 
 /// <summary>
-///     How the traits of a unit or an item variant combine. The percentages of one kind (and one stat) add up, and the
+///     How the effects of a unit's traits or of an item variant combine. The percentages of one kind (and one stat) add up, and the
 ///     result scales the value it changes, never below <see cref="MinFactor" /> of it; added amounts are added after scaling.
 /// </summary>
 public static class TraitRules
@@ -24,9 +24,13 @@ public static class TraitRules
     ///     What <paramref name="traits" /> scale a value changed by percentage effects of <paramref name="kind" /> by
     ///     (of <paramref name="stat" /> for chassis stat effects): 1 without such effects.
     /// </summary>
-    public static double Factor(IEnumerable<Trait> traits, TraitEffectKind kind, ChassisStat? stat = null)
+    public static double Factor(IEnumerable<Trait> traits, TraitEffectKind kind, ChassisStat? stat = null) => Factor(Effects(traits, kind), kind, stat);
+
+    /// <summary>As the other overload, for <paramref name="effects" />.</summary>
+    public static double Factor(IEnumerable<TraitEffect> effects, TraitEffectKind kind, ChassisStat? stat = null)
     {
-        var percent = Effects(traits, kind).Where(effect => !effect.Added && (kind != TraitEffectKind.ChassisStat || effect.Stat == stat)).Sum(effect => effect.Amount);
+        var percent = effects.Where(effect => effect.Kind == kind && !effect.Added && (kind != TraitEffectKind.ChassisStat || effect.Stat == stat))
+            .Sum(effect => effect.Amount);
         return Math.Max(MinFactor, 1 + percent / 100);
     }
 
@@ -34,12 +38,15 @@ public static class TraitRules
     ///     What the effects of <paramref name="traits" /> of kind <paramref name="kind" /> that add an amount add, after scaling
     ///     (to <paramref name="stat" /> for chassis stat effects).
     /// </summary>
-    public static double Added(IEnumerable<Trait> traits, TraitEffectKind kind, ChassisStat? stat = null) =>
-        Effects(traits, kind).Where(effect => effect.Added && effect.Stat == stat).Sum(effect => effect.Amount);
+    public static double Added(IEnumerable<Trait> traits, TraitEffectKind kind, ChassisStat? stat = null) => Added(Effects(traits, kind), kind, stat);
 
-    /// <summary>A weapon's magazine of <paramref name="rounds" /> with the magazine effects of <paramref name="traits" />: at least 1 round.</summary>
-    public static int Magazine(IReadOnlyCollection<Trait> traits, int rounds) =>
-        Math.Max(1, (int)Math.Round(rounds * Factor(traits, TraitEffectKind.Magazine) + Added(traits, TraitEffectKind.Magazine), MidpointRounding.AwayFromZero));
+    /// <summary>As the other overload, for <paramref name="effects" />.</summary>
+    public static double Added(IEnumerable<TraitEffect> effects, TraitEffectKind kind, ChassisStat? stat = null) =>
+        effects.Where(effect => effect.Kind == kind && effect.Added && effect.Stat == stat).Sum(effect => effect.Amount);
+
+    /// <summary>A weapon's magazine of <paramref name="rounds" /> with the magazine effects among <paramref name="effects" />: at least 1 round.</summary>
+    public static int Magazine(IReadOnlyCollection<TraitEffect> effects, int rounds) =>
+        Math.Max(1, (int)Math.Round(rounds * Factor(effects, TraitEffectKind.Magazine) + Added(effects, TraitEffectKind.Magazine), MidpointRounding.AwayFromZero));
 
     /// <summary>
     ///     The share of a hit on a weapon section that passes through to the hull, from the section's own
