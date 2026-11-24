@@ -30,7 +30,8 @@ The Justfile wraps the common ones (`just --list`).
 ```
 dotnet build                      # builds all; each plugin deploys to <game>\BepInEx\plugins\<AssemblyName>\ if BepInEx exists
 dotnet build -p:DeployToGame=false   # build without touching the game folder
-pwsh tools/game.ps1 start|stop|status -Owner <name>   # locked deploy + launch for in-game checks
+pwsh tools/game.ps1 start|stop|path|send|status -Owner <name>   # deploy + launch in a copy of the game for in-game checks
+pwsh tools/game-copies.ps1        # make or refresh the copies (.game/, gitignored)
 dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
 just package [x.y.z]            # clean Release build, artifacts/MercHavoc-<version>.zip with README.txt, layout check; any checkout, changes no tracked file
@@ -45,7 +46,7 @@ Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%
 - Domain logic goes in Core and is written test-first. The plugin layer stays thin: adapters between game and domain types, patches, UI.
 - Keep tests lean: cover the primary success and failure scenarios, share fixtures and builders where they help, and skip edge cases a player can't actually reach.
 - The maintainer playtests; unit tests, the debug channel, logs and screenshots cover the rest.
-- One game install is shared by all worktrees: build and test with `-p:DeployToGame=false`, and run in-game checks only between `tools/game.ps1 start` and `stop`. The script holds a lock across worktrees, deploys, launches, and refuses to touch a game started outside it.
+- Build and test with `-p:DeployToGame=false`, and run in-game checks only between `tools/game.ps1 start` and `stop`. The script gives each owner a copy of the game (`.game/` in the main checkout, shared by all worktrees), deploys and launches there, and touches no other game. `path` prints the copy's folder, which holds its BepInEx log, config and debug channel. The copies share one save folder, so each owner uses outfits of its own.
 - Changing the game install (installing or updating BepInEx, editing its config) needs the maintainer's go-ahead. Back up `Saves/` before the mod first runs against a new game build.
 - Never write into `Saves/Save1`. Each outfit has its own save root, and without a loaded outfit there is none.
 - Terminology must stay distinct from established IP (e.g. BattleTech/MechWarrior: no C-Bills, MRB, etc.)

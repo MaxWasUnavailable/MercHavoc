@@ -20,19 +20,19 @@ test:
 decompile:
     pwsh tools/decompile.ps1
 
-# Deploy, launch the game and wait for BepInEx, holding the session lock
+# Deploy into a free copy of the game, launch it and wait for BepInEx, holding the copy's lock
 game-start owner="maintainer":
     pwsh tools/game.ps1 start -Owner {{owner}}
 
-# Stop the game and release the session lock
+# Stop the game and release its copy
 game-stop owner="maintainer":
     pwsh tools/game.ps1 stop -Owner {{owner}}
 
-# Run a debug channel command in the running game and print its result
-cmd line:
-    pwsh tools/game.ps1 send -Line "{{line}}"
+# Run a debug channel command in the owner's game and print its result
+cmd line owner="maintainer":
+    pwsh tools/game.ps1 send -Owner {{owner}} -Line "{{line}}"
 
-# Show the session lock and whether the game is running
+# Show the locks and which games are running
 game-status:
     pwsh tools/game.ps1 status
 

@@ -19,6 +19,9 @@ Directory.Build.user.props
 .decomp/
 .decomp-*/
 
+# Copies of the game for in-game tests
+/.game/
+
 # Test results
 TestResults/
 coverage*.xml

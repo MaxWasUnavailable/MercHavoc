@@ -1,24 +1,28 @@
-# Serialises in-game testing: one owner at a time deploys the plugins, runs the game and stops it.
-# The lock lives in the repository's common git directory, so it is shared by all worktrees.
+# Runs in-game tests in copies of the game, one owner per copy: deploys the plugins into it, runs it and stops it.
+# The copies are the folders of .game/ in the main checkout (tools/game-copies.ps1 makes them). The locks live in the
+# repository's common git directory. Copies and locks are shared by all worktrees. With -Install, or without copies, the
+# game install itself is used.
 #
-#   pwsh tools/game.ps1 start -Owner T-003 [-TimeoutMinutes 30]   # wait for the lock, deploy, launch, wait for BepInEx
-#   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the game, release the lock
+#   pwsh tools/game.ps1 start -Owner T-003 [-TimeoutMinutes 30]   # wait for a free copy, deploy, launch, wait for BepInEx
+#   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the owner's game, release its copy
+#   pwsh tools/game.ps1 path  -Owner T-003                         # the folder of the owner's copy
 #   pwsh tools/game.ps1 status
-#   pwsh tools/game.ps1 send -Line "dump-state"                   # run a debug channel command and print its result
+#   pwsh tools/game.ps1 send  -Owner T-003 -Line "dump-state"      # run a debug channel command and print its result
 param(
-    [Parameter(Mandatory)][ValidateSet('start', 'stop', 'status', 'send')][string]$Command,
+    [Parameter(Mandatory)][ValidateSet('start', 'stop', 'path', 'status', 'send')][string]$Command,
     [string]$Owner,
     [string]$Line,
     [int]$TimeoutMinutes = 30,
-    [int]$StaleMinutes = 45
+    [int]$StaleMinutes = 45,
+    [switch]$Install
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
-$lock = Join-Path (git -C $root rev-parse --path-format=absolute --git-common-dir) 'merchavoc-game.lock'
-$ownerFile = Join-Path $lock 'owner'
+$gitDir = git -C $root rev-parse --path-format=absolute --git-common-dir
+$copiesDir = Join-Path (Split-Path $gitDir) '.game'
 
-function Get-GameDir {
+function Get-InstallDir {
     $userProps = Join-Path $root 'Directory.Build.user.props'
     if (-not (Test-Path $userProps)) { throw 'Directory.Build.user.props with MECHHAVOC_DIR is missing.' }
     $dir = ([xml](Get-Content $userProps)).Project.PropertyGroup.MECHHAVOC_DIR | Where-Object { $_ } | Select-Object -First 1
@@ -26,7 +30,22 @@ function Get-GameDir {
     $dir
 }
 
-# Runs a check of the lock together with the change it decides on; the mutex keeps every other process out meanwhile.
+function New-Slot([string]$Name, [string]$Dir) {
+    $lock = Join-Path $gitDir "merchavoc-game-$Name.lock"
+    [pscustomobject]@{ Name = $Name; Dir = $Dir; Lock = $lock; OwnerFile = (Join-Path $lock 'owner') }
+}
+
+function Get-Copies {
+    Get-ChildItem $copiesDir -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'MechHavoc.exe') } | Sort-Object Name | ForEach-Object { New-Slot $_.Name $_.FullName }
+}
+
+$installSlot = New-Slot 'install' (Get-InstallDir)
+$copies = @(Get-Copies)
+$allSlots = $copies + @($installSlot)
+$slots = if ($Install -or $copies.Count -eq 0) { @($installSlot) } else { $copies }
+
+# Runs a check of the locks together with the change it decides on; the mutex keeps every other process out meanwhile.
 function Invoke-Exclusive([scriptblock]$Action) {
     $mutex = [System.Threading.Mutex]::new($false, 'merchavoc-game-lock')
     try {
@@ -37,91 +56,113 @@ function Invoke-Exclusive([scriptblock]$Action) {
     finally { $mutex.Dispose() }
 }
 
-function Get-LockOwner { if (Test-Path $ownerFile) { (Get-Content $ownerFile -Raw).Trim() } }
+function Get-LockOwner($Slot) { if (Test-Path $Slot.OwnerFile) { (Get-Content $Slot.OwnerFile -Raw).Trim() } }
 
-function Get-Game { Get-Process MechHavoc -ErrorAction SilentlyContinue }
+# The slot the owner holds, or nothing.
+function Get-OwnSlot {
+    if (-not $Owner) { throw '-Owner is required.' }
+    $allSlots | Where-Object { (Get-LockOwner $_) -eq $Owner } | Select-Object -First 1
+}
+
+# The slot's own game process. Games of other folders, one being played included, don't count.
+function Get-Game($Slot) {
+    $exe = Join-Path $Slot.Dir 'MechHavoc.exe'
+    Get-Process MechHavoc -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
+}
 
 # A lock is stale once it is older than StaleMinutes and its owner's game is no longer running. Its age is the owner
 # file's write time, renewed before the game is launched and before it is stopped. (A lock directory recreated soon
 # after removal inherits the old one's creation time: NTFS tunnelling.)
-function Test-LockStale {
-    if (-not (Test-Path $lock) -or (Get-Game)) { return $false }
-    $taken = if (Test-Path $ownerFile) { (Get-Item $ownerFile).LastWriteTime } else { (Get-Item $lock).LastWriteTime }
+function Test-LockStale($Slot) {
+    if (-not (Test-Path $Slot.Lock) -or (Get-Game $Slot)) { return $false }
+    $taken = if (Test-Path $Slot.OwnerFile) { (Get-Item $Slot.OwnerFile).LastWriteTime } else { (Get-Item $Slot.Lock).LastWriteTime }
     ((Get-Date) - $taken).TotalMinutes -gt $StaleMinutes
 }
 
-function Stop-Game {
-    Get-Game | Stop-Process -Force
+function Stop-Game($Slot) {
+    Get-Game $Slot | Stop-Process -Force
     $deadline = (Get-Date).AddSeconds(30)
-    while ((Get-Game) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+    while ((Get-Game $Slot) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 }
 
-# Takes the lock if it is free or stale. A game still running (shutting down, or played outside this tool) keeps the
-# install busy.
-function Request-Lock {
+# Takes the first slot whose lock is free or stale. A game still running in it (shutting down, or started outside this
+# tool) keeps a slot busy.
+function Request-Slot {
     Invoke-Exclusive {
-        if (Get-Game) { return $false }
-        if (Test-LockStale) {
-            Write-Warning "Removing stale lock held by '$(Get-LockOwner)'."
-            Remove-Item $lock -Recurse -Force
+        foreach ($slot in $slots) {
+            if (Get-Game $slot) { continue }
+            if (Test-LockStale $slot) {
+                Write-Warning "Removing stale lock held by '$(Get-LockOwner $slot)'."
+                Remove-Item $slot.Lock -Recurse -Force
+            }
+            if (Test-Path $slot.Lock) { continue }
+            New-Item -ItemType Directory -Path $slot.Lock | Out-Null
+            Set-Content $slot.OwnerFile $Owner
+            return $slot
         }
-        if (Test-Path $lock) { return $false }
-        New-Item -ItemType Directory -Path $lock | Out-Null
-        Set-Content $ownerFile $Owner
-        $true
     }
 }
 
-function Enter-Lock {
+function Enter-Slot {
     $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
-    while (-not (Request-Lock)) {
-        if ((Get-Date) -gt $deadline) {
-            $holder = Invoke-Exclusive { Get-LockOwner }
-            if (-not $holder -and (Get-Game)) { throw 'Timed out: the game is running outside this tool (likely being played); not touching it.' }
-            throw "Timed out waiting for the game lock held by '$holder'."
-        }
+    while (-not ($slot = Request-Slot)) {
+        if ((Get-Date) -gt $deadline) { throw "Timed out waiting for a free game; held by: $(($slots | ForEach-Object { Get-LockOwner $_ }) -join ', ')." }
         Start-Sleep -Seconds 5
     }
+    $slot
 }
 
-# Renews the age of the owner's lock. False if the owner doesn't hold the lock.
-function Update-Lock {
+# Renews the age of the owner's lock. False if the owner doesn't hold it.
+function Update-Lock($Slot) {
     Invoke-Exclusive {
-        if ((Get-LockOwner) -ne $Owner) { return $false }
-        Set-Content $ownerFile $Owner
+        if ((Get-LockOwner $Slot) -ne $Owner) { return $false }
+        Set-Content $Slot.OwnerFile $Owner
         $true
     }
 }
 
-# Stops the game and releases the lock. Touches neither and returns false if the owner doesn't hold the lock.
-function Exit-Lock {
-    if (-not (Update-Lock)) { return $false }
-    Stop-Game
-    Invoke-Exclusive { if ((Get-LockOwner) -eq $Owner) { Remove-Item $lock -Recurse -Force } }
+# Stops the slot's game and releases its lock. Touches neither and returns false if the owner doesn't hold the lock.
+function Exit-Slot($Slot) {
+    if (-not (Update-Lock $Slot)) { return $false }
+    Stop-Game $Slot
+    Invoke-Exclusive { if ((Get-LockOwner $Slot) -eq $Owner) { Remove-Item $Slot.Lock -Recurse -Force } }
     $true
 }
 
 switch ($Command) {
     'status' {
-        $state = Invoke-Exclusive { if (Test-Path $lock) { "locked by '$(Get-LockOwner)'" } else { 'free' } }
-        $game = if (Get-Game) { 'running' } else { 'not running' }
-        "Lock: $state. Game: $game."
+        foreach ($slot in $allSlots) {
+            $state = Invoke-Exclusive { if (Test-Path $slot.Lock) { "locked by '$(Get-LockOwner $slot)'" } else { 'free' } }
+            $game = if (Get-Game $slot) { 'running' } else { 'not running' }
+            "$($slot.Name): $state, game $game."
+        }
+    }
+    'path' {
+        $slot = Get-OwnSlot
+        if (-not $slot) { throw "'$Owner' holds no game." }
+        $slot.Dir
     }
     'start' {
-        if (-not $Owner) { throw '-Owner is required.' }
-        Enter-Lock
+        if ($held = Get-OwnSlot) { throw "'$Owner' already holds '$($held.Name)'." }
+        $slot = Enter-Slot
         try {
-            $gameDir = Get-GameDir
+            $plugins = Join-Path $slot.Dir 'BepInEx\plugins'
             # Plugins deployed from another checkout would otherwise load alongside this one's.
-            Get-ChildItem (Join-Path $gameDir 'BepInEx\plugins') -Directory -Filter 'MaxWasUnavailable.*' | Remove-Item -Recurse -Force
-            dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true --nologo -v:q
+            Get-ChildItem $plugins -Directory -Filter 'MaxWasUnavailable.*' | Remove-Item -Recurse -Force
+            dotnet build (Join-Path $root 'MercHavoc.sln') -p:DeployToGame=true "-p:ModDestination=$plugins" --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
-            if (-not (Update-Lock)) { throw "The lock is no longer held by '$Owner'." }
+            if (-not (Update-Lock $slot)) { throw "The lock is no longer held by '$Owner'." }
             # Removed first so the ready marker can only come from this session's log.
-            $log = Join-Path $gameDir 'BepInEx\LogOutput.log'
+            $log = Join-Path $slot.Dir 'BepInEx\LogOutput.log'
             if (Test-Path $log) { Remove-Item $log }
-            Start-Process -FilePath (Join-Path $gameDir 'MechHavoc.exe') -WorkingDirectory $gameDir
+            $launch = @{ FilePath = (Join-Path $slot.Dir 'MechHavoc.exe'); WorkingDirectory = $slot.Dir }
+            if ($slot.Name -ne 'install') {
+                # Without the app id Steam starts the install in the copy's place.
+                Set-Content (Join-Path $slot.Dir 'steam_appid.txt') '3237920' -NoNewline
+                $launch.ArgumentList = '-logFile', "`"$(Join-Path $slot.Dir 'Player.log')`""
+            }
+            Start-Process @launch
             $deadline = (Get-Date).AddMinutes(3)
             while ($true) {
                 if ((Test-Path $log) -and
@@ -129,19 +170,21 @@ switch ($Command) {
                 if ((Get-Date) -gt $deadline) { throw 'BepInEx did not finish loading within 3 minutes.' }
                 Start-Sleep -Seconds 2
             }
-            "Game running for '$Owner'. BepInEx log: $log"
+            "Game running for '$Owner' in: $($slot.Dir)"
+            "BepInEx log: $log"
         }
         catch {
-            Exit-Lock | Out-Null
+            Exit-Slot $slot | Out-Null
             throw
         }
     }
     'send' {
         if (-not $Line) { throw '-Line is required.' }
-        if (-not (Get-Game)) { throw 'The game is not running.' }
+        $slot = Get-OwnSlot
+        if (-not $slot -or -not (Get-Game $slot)) { throw "No game is running for '$Owner'." }
         # The channel files are UTF-8; the console's code page would garble non-ASCII text (the objective lists' multiplication sign) for the caller.
         [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-        $channel = Join-Path (Get-GameDir) 'BepInEx\config\MercHavoc'
+        $channel = Join-Path $slot.Dir 'BepInEx\config\MercHavoc'
         $responses = Join-Path $channel 'responses.txt'
         $before = if (Test-Path $responses) { (Get-Content $responses).Count } else { 0 }
         Add-Content (Join-Path $channel 'commands.txt') $Line
@@ -155,8 +198,8 @@ switch ($Command) {
         }
     }
     'stop' {
-        if (-not $Owner) { throw '-Owner is required.' }
-        if (-not (Exit-Lock)) { throw "The lock is not held by '$Owner'." }
-        "Game stopped; lock released."
+        $slot = Get-OwnSlot
+        if (-not $slot -or -not (Exit-Slot $slot)) { throw "The lock is not held by '$Owner'." }
+        'Game stopped; lock released.'
     }
 }

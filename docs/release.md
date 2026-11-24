@@ -12,7 +12,7 @@ The one MercHavoc version is `<Version>` in `Directory.Build.props`. Every plugi
 4. Tests are green: `just test`.
 
 ## In-game smoke run
-On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, and holds the game lock):
+On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, into a free copy of the game and holds its lock; `pwsh tools/game.ps1 path -Owner release` prints the copy's folder, `<game>` below):
 
 1. Record the vanilla save hashes with the game stopped:
    ```
@@ -27,7 +27,7 @@ On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, an
 6. `just game-stop release`; `Compare-Object $before (Get-Save1Hashes)` prints nothing.
 7. In `<game>\BepInEx\LogOutput.log`: no errors from a MercHavoc source, and each `Self-check on game build ...` line (Allies, Damage, the game mode, DevTools) ends in `0 missing`.
 
-The debug channel's `merc` and `gui` commands can drive steps 3 to 5 (`just cmd "help"`).
+The debug channel's `merc` and `gui` commands can drive steps 3 to 5 (`just cmd "help" release`).
 
 ## Release
 1. `just release x.y.z -DryRun`: shows every step, runs the tests and builds `artifacts/MercHavoc-x.y.z.zip` without changing, committing or tagging anything. The dry run also works off `main` and only warns there.
