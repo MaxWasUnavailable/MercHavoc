@@ -62,7 +62,7 @@ Drawing the difficulty before the template keeps added templates from shifting t
 ### Opposing factions
 - **Who keeps standing as an opposing force**: a faction whose file has an `opposition` block: the Militia, the UEE, the Coalition, the Dune raiders and both HIVE strains. The HIVE broker, the Haulers and the Holdouts are never targets; their standing only decides their offers.
 - **How it falls**: completing a contract against such a faction costs `opposition.standingLoss` (5) with it, failing one `opposition.failedStandingLoss` (2).
-- **How it recovers**: an employer by working for it; a faction that hires no one by 1 every `opposition.recoveryDays` of the calendar while it is below 0, counted from the founding day: the raiders every 10 days (day 11, 21 and so on), the HIVE strains every 2. Six to seven in ten contracts offered from ceiling 4 on are against a strain, so with a slow recovery every outfit would be Hunted by both for good (Simulated, HIVE grudges).
+- **How it recovers**: an employer by working for it; a faction that hires no one by 1 every `opposition.recoveryDays` of the calendar while it is below 0, counted from the founding day: the raiders every 10 days (day 11, 21 and so on), the HIVE strains every 2. 57 to 67 % of the contracts offered are against a strain from ceiling 4 on, so with a slow recovery every outfit would be Hunted by both for good (Simulated, HIVE grudges).
 
 A faction that is both employer and target has one standing: an outfit hunted by the Militia still gets its cheap work.
 
@@ -129,7 +129,7 @@ At 40 or higher a faction's market stock opens to the outfit. Reputation answers
 - **Failing.** At 70 % the ceiling is 4.2 after 20 contracts and 5.1 after 40. At 50 % notoriety settles around 9 (ceiling 3) and stays there, the employers that are also targets turn Hostile (the Coalition -32, the UEE -27 after 80), the raiders are at -41 and the HIVE broker Cold (-10). Reinforcements or a kill squad are then on 18 % of the offers after 40 and 35 % after 80 (10 and 24 % if failing cost nothing with the target). At 40 % for one employer the ceiling stays at 2 or 3. An employer at -30 worked for at 85 % is Neutral or better after about 16 contracts (the Militia), 19 (the Coalition) or 41 (the UEE).
 - **An employer's offers** at ceiling 5 (Militia, mean difficulty and pay): Hunted 3.0, 4,300; Hostile 3.3, 6,900; Cold 3.9, 10,300; Neutral 4.3, 11,000; Trusted 4.7, 11,800; Favoured 4.8, 12,100.
 
-Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 / 68 / 45 % one below, at, one above and two above a strength of 2.5 + 0.1 per contract, ceiling 8 comes after 46 contracts instead of 45.
+Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 / 68 / 45 % one below, at, one above and two above a strength of 2.5 + 0.1 per contract, and 20 % further above, ceiling 8 comes after 49 contracts instead of 45 *(median, 1200 outfits)*.
 
 ## UI
 [11](11-ui.md) names the widgets. Words and bars only, no explaining text.

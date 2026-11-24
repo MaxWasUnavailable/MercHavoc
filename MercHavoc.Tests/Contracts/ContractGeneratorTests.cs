@@ -483,6 +483,16 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void GenerateBoard_KeepsToTheMapLimitBeforeTheTypeLimit()
+    {
+        var boards = Boards(3, ("strike", "A"), ("strike", "B"), ("strike", "C"), ("recovery", "A"));
+
+        // With the strikes of A and one other map posted, the third strike is on a new map and the recovery on A isn't.
+        boards.Should().OnlyContain(b => b.Select(c => c.Map).Distinct().Count() == 3);
+        boards.Should().Contain(b => b.All(c => c.Type == "strike"));
+    }
+
+    [Test]
     public void GenerateBoard_IsDeterministicPerSeedAndReputation()
     {
         var (_, _, _, generator) = Shipped();
