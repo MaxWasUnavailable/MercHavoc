@@ -10,8 +10,29 @@
 // - "spread": the spread (-20 is 20% tighter); not for the beams.
 // - "recoil": the recoil; not for weapons without any.
 // Percentages of one kind add up and leave at least a tenth of the stat.
+// Two kinds lock the weapon for a while, its magazine kept; not for weapons whose every shot empties the magazine:
+// - "jam": a "percent" chance (above 0, at most 100) per round fired that it jams for 1.5 seconds. Chances add up.
+// - "overheat": "shots", the whole rounds from cold to the limit if fired without letting up, and "coolSeconds" from the
+//   limit to cold (both above 0, at most 10000). At the limit the weapon is locked until cold; before it, heat falls
+//   while the weapon isn't firing. Of several, the fewest shots and the longest cooling count.
 {
   "schemaVersion": 1,
   "target": "weapon",
-  "traits": []
+  "traits": [
+    {
+      "id": "worn-feed",
+      "name": "Worn feed",
+      "effects": [ { "kind": "jam", "percent": 2 } ]
+    },
+    {
+      "id": "long-belt",
+      "name": "Long belt",
+      "effects": [ { "kind": "magazine", "percent": 100 }, { "kind": "reloadTime", "percent": 150 } ]
+    },
+    {
+      "id": "bare-barrel",
+      "name": "Bare barrel",
+      "effects": [ { "kind": "fireRate", "percent": 50 }, { "kind": "overheat", "shots": 50, "coolSeconds": 4 } ]
+    }
+  ]
 }

@@ -16,5 +16,22 @@
 //   "traits": [ "long-barrel" ], "priceFactor": 1.15, "availability": [ "market" ] }
 {
   "schemaVersion": 1,
-  "itemVariants": []
+  "itemVariants": [
+    {
+      "id": "mg7-scrap",
+      "item": "b6583316-5def-4a66-820a-3666f0d4ed30", // MG7
+      "name": "MG7 Scrap-Built",
+      "traits": [ "worn-feed" ],
+      "priceFactor": 0.6,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "hmg-long-belt",
+      "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
+      "name": "HMG Long Belt",
+      "traits": [ "long-belt", "bare-barrel", "worn-feed" ],
+      "priceFactor": 1.3,
+      "availability": [ "market" ]
+    }
+  ]
 }

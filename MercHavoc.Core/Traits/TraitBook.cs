@@ -14,8 +14,10 @@ namespace MercHavoc.Core.Traits;
 ///     <c>stat</c> and a <c>percent</c> or an <c>amount</c> to add; <c>vehicleModifier</c> a <c>modifier</c> and an
 ///     <c>amount</c>; <c>mountModifier</c> a <c>modifier</c>, an <c>amount</c> and optionally the weapon <c>mounts</c>
 ///     (every one if left out); <c>magazine</c> a <c>percent</c>, an <c>amount</c> of rounds to add or both, read as an
-///     effect each; every other kind a <c>percent</c>. Comments are allowed; unknown fields, kinds and fields a kind
-///     doesn't take are errors, so a misspelt field doesn't silently change nothing. A trait with problems is left out.
+///     effect each; <c>jam</c> a <c>percent</c> chance above 0 and at most 100; <c>overheat</c> the whole <c>shots</c>
+///     from cold to the limit and the <c>coolSeconds</c> back; every other kind a <c>percent</c>. Comments are allowed;
+///     unknown fields, kinds and fields a kind doesn't take are errors, so a misspelt field doesn't silently change
+///     nothing. A trait with problems is left out.
 /// </summary>
 public sealed class TraitBook
 {
@@ -181,7 +183,9 @@ public sealed class TraitBook
         Unexpected(dto.Mounts != null && kind != TraitEffectKind.MountModifier, "mounts");
         var addingKind = kind is TraitEffectKind.ChassisStat or TraitEffectKind.Magazine;
         Unexpected(dto.Amount != null && !modifierKind && !addingKind, "amount");
-        Unexpected(dto.Percent != null && modifierKind, "percent");
+        Unexpected(dto.Percent != null && (modifierKind || kind == TraitEffectKind.Overheat), "percent");
+        Unexpected(dto.Shots != null && kind != TraitEffectKind.Overheat, "shots");
+        Unexpected(dto.CoolSeconds != null && kind != TraitEffectKind.Overheat, "coolSeconds");
 
         ChassisStat? stat = null;
         if (kind == TraitEffectKind.ChassisStat)
@@ -211,6 +215,16 @@ public sealed class TraitBook
             if (dto.Percent != null || !ContentNumber.IsAmount(dto.Amount.Value))
                 errors.Add($"{where}: a chassis stat effect takes either a percent or an amount, other than 0 and at most {ContentNumber.MaxAmount:0} either way");
         }
+        else if (kind == TraitEffectKind.Jam)
+        {
+            if (dto.Percent is not (> 0 and <= 100))
+                errors.Add($"{where}: the percent must be above 0 and at most 100");
+        }
+        else if (kind == TraitEffectKind.Overheat)
+        {
+            if (dto.Shots is not > 0 || !IsRounds(dto.Shots.Value) || dto.CoolSeconds is not (> 0 and <= ContentNumber.MaxAmount))
+                errors.Add($"{where}: the shots (whole) and the coolSeconds must be above 0 and at most {ContentNumber.MaxAmount:0}");
+        }
         else if (kind == TraitEffectKind.Magazine && dto.Amount != null && !IsRounds(dto.Amount.Value))
             errors.Add($"{where}: the amount must be a whole number of rounds other than 0, at most {ContentNumber.MaxAmount:0} either way");
         else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && !ContentNumber.IsPercent(dto.Percent ?? 0))
@@ -219,6 +233,8 @@ public sealed class TraitBook
         if (errors.Count > count)
             return [];
         var effects = new List<TraitEffect>();
+        if (dto.Shots != null)
+            effects.Add(new TraitEffect(kind, dto.Shots.Value, CoolSeconds: dto.CoolSeconds));
         if (dto.Percent != null)
             effects.Add(new TraitEffect(kind, dto.Percent.Value, stat));
         if (dto.Amount != null)
@@ -228,7 +244,7 @@ public sealed class TraitBook
         void Unexpected(bool present, string field)
         {
             if (present)
-                errors.Add($"{where}: a {dto.Kind} effect doesn't take '{field}'");
+                errors.Add($"{where}: {(kind == TraitEffectKind.Overheat ? "an" : "a")} {dto.Kind} effect doesn't take '{field}'");
         }
     }
 
@@ -257,6 +273,8 @@ public sealed class TraitBook
         public string? Modifier { get; set; }
         public double? Percent { get; set; }
         public double? Amount { get; set; }
+        public double? Shots { get; set; }
+        public double? CoolSeconds { get; set; }
         public List<int>? Mounts { get; set; }
     }
 }

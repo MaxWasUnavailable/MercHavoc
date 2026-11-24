@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Traits;
 using UnityEngine;
 
@@ -22,7 +23,8 @@ namespace MercHavoc.Plugin.Items;
 ///             included, is divided by the factor;
 ///         </item>
 ///         <item>spread on <see cref="ProjectileWeaponHandler" />: the fixed or the dynamic one, whichever the weapon uses (the game's beams have none);</item>
-///         <item>recoil on <see cref="WeaponRecoilHandler" />.</item>
+///         <item>recoil on <see cref="WeaponRecoilHandler" />;</item>
+///         <item>jams and overheating with a <see cref="FaultyWeapon" />, unless every shot empties the magazine, since reloading ends a lockout.</item>
 ///     </list>
 /// </summary>
 [Feature(ItemVariants.FeatureName)]
@@ -57,6 +59,7 @@ internal static class WeaponTraits
         if (weapon == null)
             throw new InvalidOperationException("its prefab isn't a weapon");
         var projectiles = template.GetComponentsInChildren<ProjectileWeaponHandler>(true);
+        var faulty = RoundsPerShot(projectiles) < TraitRules.Magazine(traits, weapon._maxAmmo);
         var problems = ItemTraits.Apply(traits, (kind, factor) =>
         {
             switch (kind)
@@ -75,20 +78,25 @@ internal static class WeaponTraits
                     return projectiles.Count(projectile => ScaleSpread(projectile, factor)) > 0;
                 case TraitEffectKind.Recoil:
                     return template.GetComponentsInChildren<WeaponRecoilHandler>(true).Count(recoil => ItemTraits.Scale(ref recoil._recoilForce, factor)) > 0;
+                case TraitEffectKind.Jam:
+                case TraitEffectKind.Overheat:
+                    return faulty;
                 default:
                     return false;
             }
         });
+        var faults = WeaponFaults.Of(traits);
+        if (faults.JamChance > 0 || faults.CanOverheat)
+            FaultyWeapon.Add(template, faults);
         if (!TraitRules.Effects(traits, TraitEffectKind.Magazine).Any())
             return problems;
         return problems.Concat(projectiles
-            .Where(projectile => SpendsARoundPerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
+            .Where(projectile => FaultyWeapon.TakesARoundPerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
             .Select(projectile => $"a magazine of {weapon._maxAmmo} isn't a number of whole salvos of {projectile._salvoCount}"));
     }
 
-    private static bool SpendsARoundPerProjectile(ProjectileWeaponHandler projectile) =>
-        projectile._salvoCount > 1 && Enumerable.Range(0, projectile.OnProjectileSpawn.GetPersistentEventCount())
-            .Any(listener => projectile.OnProjectileSpawn.GetPersistentMethodName(listener) == nameof(PlayerWeaponHandler.ConsumeAmmo));
+    private static int RoundsPerShot(IEnumerable<ProjectileWeaponHandler> projectiles) =>
+        projectiles.Where(FaultyWeapon.TakesARoundPerProjectile).Select(projectile => projectile._salvoCount).DefaultIfEmpty(1).Max();
 
     private static bool ScaleDelays(ProjectileWeaponHandler projectile, float factor)
     {

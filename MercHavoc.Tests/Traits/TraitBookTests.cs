@@ -81,7 +81,8 @@ public class TraitBookTests
             ("weapons.json", File("""
                 { "id": "everything", "name": "Everything", "effects": [
                   { "kind": "reloadTime", "percent": -15 }, { "kind": "magazine", "percent": 20, "amount": -2 }, { "kind": "magazine", "amount": 5 },
-                  { "kind": "fireRate", "percent": 10 }, { "kind": "spread", "percent": -25 }, { "kind": "recoil", "percent": 12.5 }
+                  { "kind": "fireRate", "percent": 10 }, { "kind": "spread", "percent": -25 }, { "kind": "recoil", "percent": 12.5 },
+                  { "kind": "jam", "percent": 2.5 }, { "kind": "overheat", "shots": 40, "coolSeconds": 4.5 }
                 ] }
                 """, "weapon"))
         ]);
@@ -94,8 +95,11 @@ public class TraitBookTests
             new TraitEffect(TraitEffectKind.Magazine, 5, Added: true),
             new TraitEffect(TraitEffectKind.FireRate, 10),
             new TraitEffect(TraitEffectKind.Spread, -25),
-            new TraitEffect(TraitEffectKind.Recoil, 12.5));
-        book.Find("everything")!.Summary.Should().Be("Reload time -15%, magazine +20%, magazine -2, magazine +5, fire rate +10%, spread -25%, recoil +12.5%");
+            new TraitEffect(TraitEffectKind.Recoil, 12.5),
+            new TraitEffect(TraitEffectKind.Jam, 2.5),
+            new TraitEffect(TraitEffectKind.Overheat, 40, CoolSeconds: 4.5));
+        book.Find("everything")!.Summary.Should().Be(
+            "Reload time -15%, magazine +20%, magazine -2, magazine +5, fire rate +10%, spread -25%, recoil +12.5%, jams 2.5%, overheats after 40 shots");
         book.Find("thick")!.Summary.Should().Be("Strength +20%, weight +10%");
     }
 
@@ -105,7 +109,9 @@ public class TraitBookTests
         var book = TraitBook.Parse([("weapons.json", File("""
             { "id": "bad", "name": "Bad", "effects": [
               { "kind": "magazine" }, { "kind": "magazine", "percent": -100, "amount": 5 }, { "kind": "magazine", "amount": 2.5 }, { "kind": "spread", "amount": 2, "percent": 5 },
-              { "kind": "recoil", "percent": NaN }, { "kind": "recoil", "percent": 1e308 }, { "kind": "magazine", "amount": -1e30 }, { "kind": "magazine", "amount": Infinity }
+              { "kind": "recoil", "percent": NaN }, { "kind": "recoil", "percent": 1e308 }, { "kind": "magazine", "amount": -1e30 }, { "kind": "magazine", "amount": Infinity },
+              { "kind": "jam", "percent": -5 }, { "kind": "jam", "percent": 101 }, { "kind": "spread", "percent": 5, "shots": 40 },
+              { "kind": "overheat", "shots": 0.5, "coolSeconds": 4 }, { "kind": "overheat", "shots": 40 }, { "kind": "overheat", "percent": 5, "shots": 40, "coolSeconds": NaN }
             ] }
             """, "weapon"))]);
 
@@ -118,7 +124,14 @@ public class TraitBookTests
             "weapons.json, trait 'bad', effect 5: the percent must be other than 0, above -100 and at most 9900",
             "weapons.json, trait 'bad', effect 6: the percent must be other than 0, above -100 and at most 9900",
             "weapons.json, trait 'bad', effect 7: the amount must be a whole number of rounds other than 0, at most 10000 either way",
-            "weapons.json, trait 'bad', effect 8: the amount must be a whole number of rounds other than 0, at most 10000 either way");
+            "weapons.json, trait 'bad', effect 8: the amount must be a whole number of rounds other than 0, at most 10000 either way",
+            "weapons.json, trait 'bad', effect 9: the percent must be above 0 and at most 100",
+            "weapons.json, trait 'bad', effect 10: the percent must be above 0 and at most 100",
+            "weapons.json, trait 'bad', effect 11: a spread effect doesn't take 'shots'",
+            "weapons.json, trait 'bad', effect 12: the shots (whole) and the coolSeconds must be above 0 and at most 10000",
+            "weapons.json, trait 'bad', effect 13: the shots (whole) and the coolSeconds must be above 0 and at most 10000",
+            "weapons.json, trait 'bad', effect 14: an overheat effect doesn't take 'percent'",
+            "weapons.json, trait 'bad', effect 14: the shots (whole) and the coolSeconds must be above 0 and at most 10000");
     }
 
     [Test]

@@ -81,6 +81,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ForceDirector.Initialize(Log);
         EnemyVehicles.Initialize(Log);
         HudNotices.Initialize();
+        WeaponStrips.Initialize(Log);
         EnemySpawns.Initialize(Log);
         MapEnemies.Initialize(Log);
         ContractOnlyMissions.Initialize(Log);

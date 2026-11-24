@@ -12,7 +12,8 @@ namespace MercHavoc.Plugin.Items;
 
 /// <summary>
 ///     <c>dump-state</c>'s <c>weapons</c>: the weapons of the player's unit and of every AI vehicle as spawned, by weapon
-///     mount, each with its item's identifier, magazine, reload time, shots per second, spread and recoil.
+///     mount, each with its item's identifier, magazine, reload time, shots per second, spread and recoil, and for a
+///     <see cref="FaultyWeapon" /> its rounds, jams and overheatings so far, its heat and whether it is locked.
 /// </summary>
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner._weaponMountId))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
@@ -64,7 +65,16 @@ internal static class SpawnedWeapons
         var spread = projectile == null ? "none"
             : projectile.EnableDynamicSpread ? $"{Number(projectile.DynamicAccuracy.DefaultSpread)}-{Number(projectile.DynamicAccuracy.TargetSpread)}"
             : Number(projectile.Spread);
-        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}";
+        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}{Faults(weapon)}";
+    }
+
+    // " | rounds 212, jams 4, overheated 0, shown 25%, locked".
+    private static string Faults(PlayerWeaponHandler weapon)
+    {
+        var faulty = weapon.GetComponent<FaultyWeapon>();
+        if (faulty == null || faulty.Lockout is not { } lockout)
+            return "";
+        return $" | rounds {lockout.Rounds}, jams {lockout.Jams}, overheated {lockout.Overheats}, shown {lockout.Shown * 100:0}%{(lockout.IsLocked ? ", locked" : "")}";
     }
 
     private static string Number(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);

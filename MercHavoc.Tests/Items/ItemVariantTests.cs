@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FluentAssertions;
@@ -219,14 +220,21 @@ public class ItemVariantTests
     }
 
     [Test]
-    public void ShippedItemVariants_Parse()
+    public void ShippedItemVariants_ParseAndNameShippedTraits()
     {
-        var files = Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "item-variants"), "*.json")
-            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-            .Select(path => (Source: Path.GetFileName(path), Json: System.IO.File.ReadAllText(path)))
-            .ToList();
+        static List<(string Source, string Json)> Shipped(string folder) =>
+            Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", folder), "*.json")
+                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                .Select(path => (Source: Path.GetFileName(path), Json: System.IO.File.ReadAllText(path)))
+                .ToList();
+
+        var files = Shipped("item-variants");
+        var traits = TraitBook.Parse(Shipped("traits"));
+        var book = ItemVariantBook.Parse(files);
 
         files.Select(file => file.Source).Should().Equal("modules.json", "weapons.json");
-        ItemVariantBook.Parse(files).Errors.Should().BeEmpty();
+        book.Errors.Should().BeEmpty();
+        book.All.Should().NotBeEmpty();
+        book.All.SelectMany(itemVariant => itemVariant.TraitIds).Should().OnlyContain(id => traits.Find(id) != null && traits.Find(id)!.Target != TraitTarget.Unit);
     }
 }
