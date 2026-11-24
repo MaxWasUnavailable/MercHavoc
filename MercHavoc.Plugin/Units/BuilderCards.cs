@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Items;
+using MercHavoc.Plugin.Items;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,8 +13,8 @@ namespace MercHavoc.Plugin.Units;
 /// <summary>
 ///     Labels each card of the vehicle builder's weapon and module lists with how many of its item are left
 ///     to fit on the active unit ("×3", see <see cref="UnitBay.Available" />), right-aligned at four fifths of the
-///     card's width, clear of the size pips and weight at its right edge; and hides the lists' category headers that
-///     the outfit's stock leaves without cards.
+///     card's width, clear of the size pips and weight at its right edge; puts the cards of item variants after their base
+///     item's; and hides the lists' category headers that the outfit's stock leaves without cards.
 /// </summary>
 [Feature(UnitBay.FeatureName)]
 internal static class BuilderCards
@@ -40,6 +44,42 @@ internal static class BuilderCards
         catch (Exception e)
         {
             MercHavocPlugin.Log.Error("Failed to label the vehicle builder's cards with stock counts", e);
+        }
+    }
+
+    /// <summary>How many rows <paramref name="list" /> holds.</summary>
+    public static int RowCount(EquipmentItemListBuilder list) => list == null || list.ContentList == null ? 0 : list.ContentList.childCount;
+
+    /// <summary>
+    ///     Puts the card of each item variant <paramref name="list" /> holds after its base item's card, by name; without
+    ///     one it stays where the game sorts it. The first <paramref name="previousRows" /> rows are left out: the game
+    ///     destroys them only at the end of the frame, and builds the list's rows after them.
+    /// </summary>
+    public static void GroupVariants(EquipmentItemListBuilder list, int previousRows)
+    {
+        if (list == null || list.ContentList == null)
+            return;
+
+        try
+        {
+            var cards = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
+            for (var row = previousRows; row < list.ContentList.childCount; row++)
+            {
+                var card = list.ContentList.GetChild(row);
+                var item = Item(card);
+                if (item != null)
+                    cards[item.UnlockGuid] = card;
+            }
+
+            if (!cards.Keys.Any(ItemKey.IsKey))
+                return;
+            foreach (var variant in ItemVariants.All.OrderByDescending(variant => variant.Name, StringComparer.OrdinalIgnoreCase))
+                if (cards.TryGetValue(variant.Key, out var card) && cards.TryGetValue(variant.Item, out var baseCard))
+                    PlaceAfter(card, baseCard);
+        }
+        catch (Exception e)
+        {
+            MercHavocPlugin.Log.Error("Failed to put the vehicle builder's item variants after their base items", e);
         }
     }
 
@@ -76,6 +116,13 @@ internal static class BuilderCards
         {
             MercHavocPlugin.Log.Error("Failed to hide the vehicle builder's empty category headers", e);
         }
+    }
+
+    // Taking out a card that comes before the other moves the other up by one.
+    private static void PlaceAfter(Transform card, Transform other)
+    {
+        var index = other.GetSiblingIndex();
+        card.SetSiblingIndex(card.GetSiblingIndex() < index ? index : index + 1);
     }
 
     private static ItemData? Item(Transform card)
