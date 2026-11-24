@@ -10,7 +10,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// </summary>
 internal static class SubTabBar
 {
-    private const float ButtonWidth = 240f;
+    /// <summary>The width of a button of the bar.</summary>
+    public const float ButtonWidth = 240f;
 
     /// <summary>
     ///     Adds the bar to <paramref name="parent" />: a button per entry of <paramref name="titles" />, the one at

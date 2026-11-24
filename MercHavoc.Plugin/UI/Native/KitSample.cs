@@ -18,10 +18,13 @@ internal static class KitSample
         var row = NativeWidgets.Row(context.Root, 16f);
         var left = NativeWidgets.Column(row);
         NativeWidgets.Header(left, "Widget kit");
-        NativeWidgets.Label(left, $"Header, label, buttons, filter buttons, sub-header, property rows, bar, spacer, scroll list, tiles and item properties, copied from the game's menu. Date: {context.Company.Date}.");
+        NativeWidgets.Label(left, $"Header, label, buttons, filter buttons, search field, dropdown, sub-header, property rows, bar, spacer, scroll list, tiles and item properties, copied from the game's menu. Date: {context.Company.Date}.");
         var filters = NativeWidgets.Row(left);
         NativeWidgets.FilterButton(filters, "Selected", () => { }, true);
         NativeWidgets.FilterButton(filters, "Other", () => context.Rebuild());
+        var fields = NativeWidgets.Row(left);
+        NativeFields.SearchField(fields, "Search", "", _ => { });
+        NativeFields.Dropdown(fields, ["All", "One", "Two"], 0, _ => { });
         var buttons = NativeWidgets.Row(left);
         NativeWidgets.Button(buttons, "Refuse", () => context.Run(() => throw new InvalidOperationException("Refused: this is how a refusal shows.")));
         NativeWidgets.Button(buttons, "Disabled", () => { }, false);

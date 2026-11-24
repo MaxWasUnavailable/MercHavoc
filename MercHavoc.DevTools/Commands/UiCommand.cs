@@ -22,13 +22,14 @@ internal sealed class UiCommand : ICommand
 
     private static readonly List<GameObject> Hovered = [];
 
-    public string Usage => "list [text] | click <index> | click <label> [n] | hover <index> | hover <label> [n] | hover /<path> | leave | escape | back | graphics [text] | fonts | " +
+    public string Usage => "list [text] | click <index> | click <label> [n] | type <text> | hover <index> | hover <label> [n] | hover /<path> | leave | escape | back | graphics [text] | fonts | " +
                            "tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
-        "Lists the active, interactable UI buttons and toggles in hierarchy order (index, path, label; toggles marked [on] or [off]), " +
+        "Lists the active, interactable UI buttons, toggles, dropdowns and text fields in hierarchy order (index, path, label; toggles marked [on] or [off], text fields with their text), " +
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
-        "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on. " +
+        "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on, a dropdown by opening its list, whose entries are toggles, a text field by focusing it. " +
+        "'type' types <text> into the focused text field, key by key. " +
         "'hover' picks one the same way, or the first active object whose path ends with /<path>, and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
@@ -47,7 +48,7 @@ internal sealed class UiCommand : ICommand
                     .Select((control, index) => $"{index} | {Describe(control)}")
                     .Where(line => line.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0)
                     .ToList();
-                return lines.Count == 0 ? "No buttons or toggles" : string.Join("\n", lines);
+                return lines.Count == 0 ? "No controls" : string.Join("\n", lines);
             case "graphics":
                 var filter = string.Join(" ", args.Skip(1));
                 var graphics = Graphics()
@@ -69,7 +70,13 @@ internal sealed class UiCommand : ICommand
                     button.onClick.Invoke();
                 else if (target is Toggle toggle)
                     toggle.isOn = true;
+                else if (target is TMP_Dropdown dropdown)
+                    dropdown.Show();
+                else if (target is TMP_InputField field)
+                    field.ActivateInputField();
                 return $"Clicked {Describe(target)}";
+            case "type":
+                return Type(string.Join(" ", args.Skip(1)));
             case "hover":
                 var hovered = args.Count > 1 && args[1].StartsWith('/')
                     ? UiObject(string.Join(" ", args.Skip(1)))
@@ -107,10 +114,22 @@ internal sealed class UiCommand : ICommand
         var label = string.Join(" ", args);
         var matches = LabelMatch.Find(controls.Select(Label).ToList(), label);
         if (matches.Count == 0)
-            throw new CommandException($"No active, interactable button or toggle '{label}'");
+            throw new CommandException($"No active, interactable control '{label}'");
         if (n >= matches.Count)
-            throw new CommandException($"Buttons and toggles '{label}' have indices 0..{matches.Count - 1}");
+            throw new CommandException($"Controls '{label}' have indices 0..{matches.Count - 1}");
         return controls[matches[n]];
+    }
+
+    // The keys the focused text field takes, as its own key events; the Input System's keys don't reach text fields.
+    private static string Type(string text)
+    {
+        var field = Object.FindObjectsByType<TMP_InputField>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(f => f.isFocused);
+        if (field == null)
+            throw new CommandException("No text field is focused");
+        foreach (var character in text)
+            field.ProcessEvent(new Event { type = EventType.KeyDown, character = character });
+        field.ForceLabelUpdate();
+        return $"Typed '{text}'; the field holds '{field.text}'";
     }
 
     private static Transform UiObject(string path) =>
@@ -235,7 +254,7 @@ internal sealed class UiCommand : ICommand
 
     private static List<Selectable> Controls() =>
         Object.FindObjectsByType<Selectable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-            .Where(control => control is Button or Toggle && control.isActiveAndEnabled && control.IsInteractable())
+            .Where(control => control is Button or Toggle or TMP_Dropdown or TMP_InputField && control.isActiveAndEnabled && control.IsInteractable())
             .OrderBy(control => HierarchyKey(control.transform), StringComparer.Ordinal)
             .ToList();
 
@@ -277,7 +296,14 @@ internal sealed class UiCommand : ICommand
     }
 
     private static string Describe(Selectable control) =>
-        $"{Path(control.transform)} | {Label(control)}{(control is Toggle toggle ? toggle.isOn ? " [on]" : " [off]" : "")}";
+        $"{Path(control.transform)} | {Label(control)}{State(control)}";
+
+    private static string State(Selectable control) => control switch
+    {
+        Toggle toggle => toggle.isOn ? " [on]" : " [off]",
+        TMP_InputField field => $" [{field.text}]{(field.isFocused ? " [focused]" : "")}",
+        _ => ""
+    };
 
     // Sibling indices from the root down, zero-padded so ordinal order is hierarchy order.
     private static string HierarchyKey(Transform transform)

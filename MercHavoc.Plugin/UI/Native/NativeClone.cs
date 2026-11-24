@@ -15,8 +15,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     no <c>Awake</c>, <c>OnEnable</c> or <c>Start</c> of the original's scripts runs; every script other than Unity's
 ///     UI and TextMeshPro components, <see cref="ButtonDataSetter" /> (the button colours and sounds),
 ///     <see cref="LocalizedFontLoader" /> and the types the caller keeps is destroyed, the localisation components with
-///     them; buttons, toggles, scrollbars, sliders, scroll views and input fields lose their listeners (persistent ones
-///     included) and toggles their group, and every kept script loses its serialized references to scene objects outside
+///     them; buttons, toggles, dropdowns, scrollbars, sliders, scroll views and input fields lose their listeners
+///     (persistent ones included) and toggles their group, and every kept script loses its serialized references to scene objects outside
 ///     the copy (in nested serializable objects, arrays and lists too), so the copy never writes into the game's own UI.
 ///     Only then is the copy moved to its parent and activated.
 /// </summary>
@@ -133,6 +133,12 @@ internal static class NativeClone
             toggle.onValueChanged = new Toggle.ToggleEvent();
             toggle.group = null;
             toggle.navigation = Navigation.defaultNavigation;
+        }
+
+        foreach (var dropdown in copy.GetComponentsInChildren<TMP_Dropdown>(true))
+        {
+            dropdown.onValueChanged = new TMP_Dropdown.DropdownEvent();
+            dropdown.navigation = Navigation.defaultNavigation;
         }
 
         // A scroll view links its scrollbars again when it is enabled.

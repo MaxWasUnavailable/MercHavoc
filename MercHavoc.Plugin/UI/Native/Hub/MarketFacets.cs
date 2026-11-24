@@ -31,7 +31,7 @@ internal sealed class MarketFacets
         ? Resources.FindObjectsOfTypeAll<ItemInformationPanel>().Select(panel => panel.WeaponProperties).FirstOrDefault(card => card?._largePropertyData != null)
         : null;
 
-    /// <summary>The names of the facets of <paramref name="kind" />, by facet, as their "All" buttons show them.</summary>
+    /// <summary>The names of the facets of <paramref name="kind" />, by facet, as their "All" entries show them.</summary>
     public static IReadOnlyList<string> Names(ContentKind kind) => kind switch
     {
         ContentKind.Vehicle => ["Types", "Tiers"],

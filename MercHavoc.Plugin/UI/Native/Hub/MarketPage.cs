@@ -16,10 +16,10 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons, modules) and for the
-///     outfit's units and stock; for a kind for sale, a row of filter buttons per facet of the kind
-///     (<see cref="MarketFacets" />) and "Affordable" under them; the number of entries shown; a tile per entry with its
-///     price, condition or count and its <see cref="HoverCard" /> (<see cref="StatCards" />); and beside them the selected entry with its prices, its buy or sell button and the
-///     game's stats of the item. Each chassis is followed by its variants, and each weapon and module by its item variants,
+///     outfit's units and stock; under them a <see cref="MarketFilterRow" /> that searches the kind's entries and, for a
+///     kind for sale, filters them by its facets (<see cref="MarketFacets" />) and what the funds cover; a tile per entry
+///     with its price, condition or count and its <see cref="HoverCard" /> (<see cref="StatCards" />); and beside them the
+///     selected entry with its prices, its buy or sell button and the game's stats of the item. Each chassis is followed by its variants, and each weapon and module by its item variants,
 ///     in the order <see cref="Market.Items" /> lists them; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a variant a unit with the
 ///     variant's loadout fitted; selling a unit returns its fitted items to stock. A unit in work can't be sold, and a buy
 ///     the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes. The view and
@@ -28,8 +28,6 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 [Feature(OutfitMarket.FeatureName)]
 internal sealed class MarketPage : IHubPage
 {
-    private const float FilterWidth = 260f;
-    private const float FacetWidth = 190f;
     private const float PaneSpacing = 24f;
     private const string VariantPrefix = "variant:";
 
@@ -93,33 +91,60 @@ internal sealed class MarketPage : IHubPage
         var left = HubRows.Pane(row, 2f, true);
         var filters = NativeWidgets.Row(left, expandWidth: false);
         foreach (var (view, label) in Views)
-            NativeWidgets.Layout(NativeWidgets.FilterButton(filters, label, () => context.Run(() => Show(context, view)), view == _view)).preferredWidth = FilterWidth;
+            NativeWidgets.Layout(NativeWidgets.FilterButton(filters, label, () => context.Run(() => Show(context, view)), view == _view)).preferredWidth = SubTabBar.ButtonWidth;
 
-        var all = Entries(context.Company, market);
-        IReadOnlyList<Entry> entries = all;
-        var count = all.Count.ToString();
-        if (FilterOf(_view) is { } filter)
-        {
-            var listings = all.Select(entry => entry.Listing!).ToList();
-            BuildFilter(left, context, filter, listings);
-            entries = filter.Apply(all, entry => entry.Listing!, context.Company.Funds);
-            if (filter.IsActive(listings))
-                count = $"{entries.Count} of {all.Count}";
-        }
+        var entries = Entries(context.Company, market);
+        var listings = entries.Select(entry => entry.Listing).ToList();
+        var filter = FilterOf(_view);
+        var forSale = _view is not (View.Units or View.Stock);
+        var shown = Shown();
+        DropHiddenSelection();
 
-        if (_selected != null && entries.All(entry => entry.Id != _selected))
-            _selected = null;
-        NativeWidgets.Label(left, count, NativeWidgets.MutedColor);
+        var bar = new MarketFilterRow(left, filter, listings, FacetsOf(_view), forSale);
         if (_lastTrade != null)
             NativeWidgets.Label(left, _lastTrade, NativeWidgets.MutedColor);
         var list = NativeWidgets.ScrollList(left);
-        if (entries.Count == 0)
-            NativeWidgets.Label(list, _view == View.Stock ? "Nothing in stock." : "Nothing here.", NativeWidgets.MutedColor);
+        var empty = NativeWidgets.Label(list, _view == View.Stock && entries.Count == 0 ? "Nothing in stock." : "Nothing here.", NativeWidgets.MutedColor);
         var grid = NativeWidgets.TileGrid(list, HubRows.TileColumns(context.Root, 2f / 3f, PaneSpacing));
-        foreach (var entry in entries)
-            Tile(grid, context, entry);
+        var tiles = entries.Select(entry => Tile(grid, context, entry)).ToList();
+        var details = HubRows.Pane(row, 1f);
+        ShowTiles();
+        BuildDetails(details, context, market);
 
-        BuildDetails(HubRows.Pane(row, 1f), context, market);
+        // Filters the tiles in place, so the filter's controls keep their focus.
+        bar.Changed += () =>
+        {
+            shown = Shown();
+            var selected = _selected;
+            DropHiddenSelection();
+            if (_selected != selected)
+            {
+                foreach (var tile in tiles)
+                    tile.Selected(false);
+                for (var i = details.childCount - 1; i >= 0; i--)
+                    UnityEngine.Object.DestroyImmediate(details.GetChild(i).gameObject);
+                BuildDetails(details, context, market);
+            }
+
+            ShowTiles();
+            list.anchoredPosition = Vector2.zero;
+        };
+
+        HashSet<Entry> Shown() => [.. filter.Apply(entries, entry => entry.Listing, context.Company.Funds)];
+
+        void DropHiddenSelection()
+        {
+            if (_selected != null && shown.All(entry => entry.Id != _selected))
+                _selected = null;
+        }
+
+        void ShowTiles()
+        {
+            for (var i = 0; i < entries.Count; i++)
+                tiles[i].GameObject.SetActive(shown.Contains(entries[i]));
+            empty.gameObject.SetActive(shown.Count == 0);
+            bar.Count(shown.Count, entries.Count, filter.IsActive(listings));
+        }
     }
 
     private void Show(PageContext context, View view)
@@ -131,60 +156,33 @@ internal sealed class MarketPage : IHubPage
         context.ScrollToTop();
     }
 
-    private void Tile(Transform grid, PageContext context, Entry entry)
+    private NativeTile Tile(Transform grid, PageContext context, Entry entry)
     {
         var tile = NativeWidgets.Tile(grid, _items!.Find(entry.Item), entry.Caption, () => context.Run(() => _selected = entry.Id))
             .Badge(entry.Badge)
             .Selected(entry.Id == _selected);
         entry.Card(tile);
+        return tile;
     }
 
-    // A row of filter buttons per facet the listings have values to choose from, its "All" button first, then
-    // "Affordable" ending the last row.
-    private void BuildFilter(Transform parent, PageContext context, MarketFilter filter, IReadOnlyList<FilterListing> listings)
+    // The view's filter, made on first use.
+    private MarketFilter FilterOf(View view)
     {
-        var names = MarketFacets.Names(KindOf(_view));
-        Transform? last = null;
-        for (var facet = 0; facet < filter.Facets; facet++)
-        {
-            var options = filter.Options(listings, facet);
-            if (options.Count == 0)
-                continue;
-            var selected = filter.Selected(listings, facet);
-            var index = facet;
-            last = NativeWidgets.Row(parent, expandWidth: false);
-            FacetButton(last, $"All {names[facet]}", () => filter.Select(index, null), selected == null);
-            foreach (var option in options)
-                FacetButton(last, option, () => filter.Select(index, option), option == selected);
-        }
-
-        FacetButton(last ?? NativeWidgets.Row(parent, expandWidth: false), "Affordable", filter.ToggleAffordable, filter.AffordableOnly);
-
-        void FacetButton(Transform row, string label, Action change, bool selected) =>
-            NativeWidgets.Layout(NativeWidgets.FilterButton(row, label, () => context.Run(() =>
-            {
-                change();
-                context.ScrollToTop();
-            }), selected)).preferredWidth = FacetWidth;
-    }
-
-    // The filter of a kind for sale, made on first use; null for the outfit's units and stock.
-    private MarketFilter? FilterOf(View view)
-    {
-        if (view is View.Units or View.Stock)
-            return null;
         if (!_filters.TryGetValue(view, out var filter))
-            _filters[view] = filter = new MarketFilter(MarketFacets.Names(KindOf(view)).Count);
+            _filters[view] = filter = new MarketFilter(FacetsOf(view).Count);
         return filter;
     }
 
-    // The view's tiles; the kinds for sale with what their filter tests.
+    // The outfit's units and stock are only searched.
+    private static IReadOnlyList<string> FacetsOf(View view) => view is View.Units or View.Stock ? [] : MarketFacets.Names(KindOf(view));
+
+    // The view's tiles.
     private List<Entry> Entries(Company company, Market market) => _view switch
     {
         View.Units => company.Units.Select(u => new Entry(u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%",
-            tile => StatCards.OfUnit(tile, company, u, _items!))).ToList(),
+            tile => StatCards.OfUnit(tile, company, u, _items!), Listing(u.ToString(), u.Chassis))).ToList(),
         View.Stock => company.Stock.Items.Select(g => new Entry(g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}",
-            tile => StatCards.OfItem(tile, _items!, g.Item))).ToList(),
+            tile => StatCards.OfItem(tile, _items!, g.Item), Listing(_items!.Name(g.Item), g.Item))).ToList(),
         View.Chassis => ChassisEntries(market),
         _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(ForSale).ToList()
     };
@@ -206,12 +204,15 @@ internal sealed class MarketPage : IHubPage
 
     private Entry ForSale(MarketItem item) =>
         new(item.Item, item.Item, item.Name, Formats.Amount(item.Price), tile => StatCards.OfItem(tile, _items!, item.Item),
-            new FilterListing(_facets!.Of(_items!.Find(item.Item)), item.Price));
+            Listing(item.Name, item.Item, item.Price));
 
     // A variant has the facets of its chassis.
     private Entry ForSale(MarketVariant offer) =>
         new(VariantPrefix + offer.Variant.Id, offer.Variant.Chassis, offer.Variant.Name, Formats.Amount(offer.Price),
-            tile => StatCards.OfVariant(tile, offer.Variant, _items!), new FilterListing(_facets!.Of(_items!.Find(offer.Variant.Chassis)), offer.Price));
+            tile => StatCards.OfVariant(tile, offer.Variant, _items!), Listing(offer.Variant.Name, offer.Variant.Chassis, offer.Price));
+
+    // What the filter tests of an entry, with the facets of its item.
+    private FilterListing Listing(string name, string item, int price = 0) => new(name, _facets!.Of(_items!.Find(item)), price);
 
     // The selected tile's entry, or the funds when none is selected or it is gone.
     private void BuildDetails(Transform column, PageContext context, Market market)
@@ -335,14 +336,14 @@ internal sealed class MarketPage : IHubPage
     };
 
     // A tile of the list: the id the selection holds, the item shown, its caption and badge, what attaches its hover
-    // card, and for a kind for sale what its filter tests.
-    private sealed class Entry(string id, string item, string caption, string badge, Action<NativeTile> card, FilterListing? listing = null)
+    // card, and what the filter tests.
+    private sealed class Entry(string id, string item, string caption, string badge, Action<NativeTile> card, FilterListing listing)
     {
         public string Id { get; } = id;
         public string Item { get; } = item;
         public string Caption { get; } = caption;
         public string Badge { get; } = badge;
         public Action<NativeTile> Card { get; } = card;
-        public FilterListing? Listing { get; } = listing;
+        public FilterListing Listing { get; } = listing;
     }
 }

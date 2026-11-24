@@ -1,3 +1,4 @@
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 
@@ -8,9 +9,9 @@ public class MarketFilterTests
     private const int Type = 0;
     private const int Size = 1;
 
-    private static readonly FilterListing Cannon = Weapon("Ballistic", 0, "Heavy", 3, 9000);
-    private static readonly FilterListing Rifle = Weapon("Ballistic", 0, "Light", 1, 2000);
-    private static readonly FilterListing Laser = Weapon("Energy", 1, "Medium", 2, 6000);
+    private static readonly FilterListing Cannon = Weapon("AC-20 Cannon", "Ballistic", 0, "Heavy", 3, 9000);
+    private static readonly FilterListing Rifle = Weapon("MG7", "Ballistic", 0, "Light", 1, 2000);
+    private static readonly FilterListing Laser = Weapon("Pulse Laser", "Energy", 1, "Medium", 2, 6000);
     private static readonly FilterListing[] Listings = [Cannon, Rifle, Laser];
 
     [Test]
@@ -36,11 +37,11 @@ public class MarketFilterTests
     }
 
     [Test]
-    public void Select_OfTheSelectedValueClearsIt()
+    public void Select_OfNull_ClearsTheValue()
     {
         var filter = new MarketFilter(2);
         filter.Select(Type, "Energy");
-        filter.Select(Type, "Energy");
+        filter.Select(Type, null);
 
         filter.Selected(Listings, Type).Should().BeNull();
         filter.Apply(Listings, l => l, 0).Should().Equal(Listings);
@@ -77,6 +78,37 @@ public class MarketFilterTests
         filter.Selected(Listings, Size).Should().Be("Medium");
     }
 
-    private static FilterListing Weapon(string type, int typeOrder, string size, int sizeOrder, int price) =>
-        new([new FacetValue(type, typeOrder), new FacetValue(size, sizeOrder)], price);
+    [TestCase("laser", "Pulse Laser")]
+    [TestCase(" ac 20 ", "AC-20 Cannon")]
+    [TestCase("energy", "Pulse Laser")]
+    [TestCase("ballistic mg", "MG7")]
+    [TestCase("heavy")]
+    public void Search_KeepsTheListingsWhoseNameOrTypeHasEveryWord(string search, params string[] names)
+    {
+        var filter = new MarketFilter(2) { Search = search };
+
+        filter.Apply(Listings, l => l, 0).Select(l => l.Name).Should().Equal(names);
+        filter.IsActive(Listings).Should().BeTrue();
+    }
+
+    [Test]
+    public void Search_WithASelectedValue_KeepsWhatPassesBoth()
+    {
+        var filter = new MarketFilter(2) { Search = "ballistic" };
+        filter.Select(Size, "Light");
+
+        filter.Apply(Listings, l => l, 0).Should().Equal(Rifle);
+    }
+
+    [Test]
+    public void ABlankSearch_NarrowsNothing()
+    {
+        var filter = new MarketFilter(0) { Search = "  " };
+
+        filter.IsActive(Listings).Should().BeFalse();
+        filter.Apply(Listings, l => l, 0).Should().Equal(Listings);
+    }
+
+    private static FilterListing Weapon(string name, string type, int typeOrder, string size, int sizeOrder, int price) =>
+        new(name, [new FacetValue(type, typeOrder), new FacetValue(size, sizeOrder)], price);
 }

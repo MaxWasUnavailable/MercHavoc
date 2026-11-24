@@ -154,13 +154,20 @@ internal static class NativeWidgets
     public static Button FilterButton(Transform parent, string label, Action onClick, bool selected = false)
     {
         var button = MakeButton(Templates.FilterButton, parent, label, onClick, true);
-        if (selected && button.targetGraphic != null)
-        {
-            button.transition = Selectable.Transition.None;
-            button.targetGraphic.color = SelectedColor;
-        }
-
+        Mark(button, selected);
         return button;
+    }
+
+    /// <summary>Fills <paramref name="control" /> with <see cref="SelectedColor" />, without hover or press tints, or returns it to its own fill.</summary>
+    public static void Mark(Selectable control, bool selected)
+    {
+        var fill = control.targetGraphic;
+        if (fill == null)
+            return;
+        control.transition = selected ? Selectable.Transition.None : Selectable.Transition.ColorTint;
+        fill.color = selected ? SelectedColor : Color.white;
+        if (selected)
+            fill.CrossFadeColor(Color.white, 0f, true, true);
     }
 
     /// <summary>Wrapping 18-point text in the game's text colour, or in <paramref name="color" />.</summary>

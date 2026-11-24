@@ -9,13 +9,15 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     The parts of the main game menu the native widgets are copied from, found in the Engineering tab: its item list
-///     (<see cref="WorkshopNodeListBuilder" />) and its item card (<see cref="UnlockInformationPanelHandler" />). Each is
+///     (<see cref="WorkshopNodeListBuilder" />) and its item card (<see cref="UnlockInformationPanelHandler" />), and in
+///     the escape menu's settings (<see cref="SettingsPanel" />). Each is
 ///     found by component type where one marks it, else by its name under a typed parent. Scene parts are kept as
 ///     inactive copies that outlast their scene, each in a holder the size of its parent, so the widgets also work in the
 ///     scenes loaded after the menu (a mission's end screen) until the templates are resolved again or cleared.
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(UnlockInformationPanelHandler), nameof(UnlockInformationPanelHandler._itemDescriptionText))]
+[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._resolutionDropdown))]
 internal sealed class NativeTemplates
 {
     private static readonly List<GameObject> Kept = [];
@@ -25,6 +27,7 @@ internal sealed class NativeTemplates
     {
         Button = parts[nameof(Button)];
         FilterButton = parts[nameof(FilterButton)];
+        Dropdown = parts[nameof(Dropdown)];
         Text = parts[nameof(Text)];
         Header = parts[nameof(Header)];
         SubHeader = parts[nameof(SubHeader)];
@@ -45,6 +48,9 @@ internal sealed class NativeTemplates
 
     /// <summary>The item list's Vehicles filter button (grey, 18-point label).</summary>
     public GameObject FilterButton { get; }
+
+    /// <summary>The settings' resolution dropdown.</summary>
+    public GameObject Dropdown { get; }
 
     /// <summary>The item card's description text (white, 18 point).</summary>
     public GameObject Text { get; }
@@ -110,6 +116,10 @@ internal sealed class NativeTemplates
         {
             [nameof(Button)] = Named<Button>(card, "CloseButton"),
             [nameof(FilterButton)] = Named<Button>(list, "VehiclesButton"),
+            [nameof(Dropdown)] = ObjectOf(transforms.Select(t => t.GetComponent<SettingsPanel>())
+                .Where(settings => settings != null)
+                .Select(settings => settings._resolutionDropdown)
+                .FirstOrDefault(dropdown => dropdown != null)),
             [nameof(Text)] = description,
             [nameof(Header)] = WindowHeader(description),
             [nameof(SubHeader)] = properties == null ? null : properties.SubHeaderPrefab,

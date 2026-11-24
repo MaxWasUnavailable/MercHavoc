@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Requirements;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.Plugin.UI.Native;
+
+/// <summary>
+///     The widget kit's input widgets: a dropdown copied from the game's display settings and a search field made of the
+///     same box, both the height of a <see cref="NativeWidgets.FilterButton" />. While a field is focused or a list is
+///     open, Escape and Back only leave it (<see cref="EscapeGuard" />).
+/// </summary>
+[Feature(MenuTabs.FeatureName)]
+[RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._toggleInteractable))]
+internal static class NativeFields
+{
+    private const float ItemHeight = 30f;
+    private const float MaxListHeight = 12f * ItemHeight;
+    private const float TextMargin = 10f;
+    private const float FontSize = 18f;
+    private const float ClearSize = 26f;
+    private const float PlaceholderAlpha = 0.5f;
+    private const float ListGap = 2f;
+
+    private static NativeTemplates Templates =>
+        NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available once the native menu tabs were installed.");
+
+    /// <summary>
+    ///     A dropdown of <paramref name="options" /> showing the one at <paramref name="selected" />; picking another runs
+    ///     <paramref name="onSelect" /> with its index. Its list draws over the menu and closes on a click beside it.
+    /// </summary>
+    public static TMP_Dropdown Dropdown(Transform parent, IReadOnlyList<string> options, int selected, Action<int> onSelect)
+    {
+        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "dropdown", PrepareDropdown);
+        var copy = NativeClone.Stage(prepared, $"MercHavoc.Dropdown {options[0]}");
+        var dropdown = copy.GetComponent<TMP_Dropdown>();
+        dropdown.ClearOptions();
+        dropdown.AddOptions(options.ToList());
+        dropdown.SetValueWithoutNotify(selected);
+        dropdown.RefreshShownValue();
+        var list = dropdown.template;
+        list.sizeDelta = new Vector2(list.sizeDelta.x, Mathf.Min(options.Count * ItemHeight, MaxListHeight));
+        NativeClone.Place(copy, parent);
+        dropdown.onValueChanged.AddListener(index => onSelect(index));
+        EscapeGuard.Attach(dropdown, () => dropdown.IsExpanded, dropdown.Hide);
+        return dropdown;
+    }
+
+    /// <summary>
+    ///     A text field holding <paramref name="text" />, with <paramref name="placeholder" /> while it is empty and a button
+    ///     that clears it while it isn't; each change of its text runs <paramref name="onChange" />.
+    /// </summary>
+    public static TMP_InputField SearchField(Transform parent, string placeholder, string text, Action<string> onChange)
+    {
+        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "search field", PrepareSearchField);
+        var copy = NativeClone.Stage(prepared, $"MercHavoc.SearchField {placeholder}");
+        var field = copy.GetComponent<TMP_InputField>();
+        ((TMP_Text)field.placeholder).text = placeholder;
+        field.SetTextWithoutNotify(text);
+        NativeClone.Place(copy, parent);
+
+        var clear = NativeWidgets.FilterButton(copy.transform, "X", () =>
+        {
+            field.text = "";
+            field.ActivateInputField();
+        });
+        var rect = (RectTransform)clear.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
+        rect.anchoredPosition = new Vector2(-2f, 0f);
+        rect.sizeDelta = new Vector2(ClearSize, ClearSize);
+        clear.gameObject.SetActive(text.Length > 0);
+
+        field.onValueChanged.AddListener(value =>
+        {
+            clear.gameObject.SetActive(value.Length > 0);
+            onChange(value);
+        });
+        field.onSubmit.AddListener(_ => Leave(field));
+        EscapeGuard.Attach(field, () => field.isFocused, () => Leave(field));
+        return field;
+    }
+
+    // Left while still selected, a field takes the focus back on the next Escape or Enter.
+    private static void Leave(TMP_InputField field)
+    {
+        field.DeactivateInputField();
+        var events = EventSystem.current;
+        if (events != null && events.currentSelectedGameObject == field.gameObject)
+            events.SetSelectedGameObject(null);
+    }
+
+    private static object? PrepareDropdown(GameObject copy)
+    {
+        NativeClone.Strip(copy);
+        FixHeight(copy);
+        var dropdown = copy.GetComponent<TMP_Dropdown>();
+        dropdown.captionText.fontSize = FontSize;
+        dropdown.itemText.fontSize = FontSize;
+        // The list opens a line under the box and fits its items.
+        var item = dropdown.template.GetComponentInChildren<Toggle>(true);
+        var itemRect = (RectTransform)item.transform;
+        itemRect.sizeDelta = new Vector2(itemRect.sizeDelta.x, ItemHeight);
+        var content = (RectTransform)itemRect.parent;
+        content.sizeDelta = new Vector2(content.sizeDelta.x, ItemHeight);
+        dropdown.template.anchoredPosition = new Vector2(0f, -ListGap);
+        // The chosen item stays clickable, so picking it again closes the list.
+        foreach (var setter in item.GetComponents<ButtonDataSetter>())
+            setter._toggleInteractable = false;
+        return null;
+    }
+
+    // The dropdown's box without its arrow and list, with a text field in place of the dropdown.
+    private static object? PrepareSearchField(GameObject copy)
+    {
+        NativeClone.Strip(copy);
+        FixHeight(copy);
+        var dropdown = copy.GetComponent<TMP_Dropdown>();
+        var text = dropdown.captionText;
+        var box = dropdown.targetGraphic;
+        Object.DestroyImmediate(dropdown);
+        for (var i = copy.transform.childCount - 1; i >= 0; i--)
+            if (copy.transform.GetChild(i) != text.transform)
+                Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
+
+        var area = (RectTransform)new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D)).transform;
+        area.SetParent(copy.transform, false);
+        Stretch(area, new Vector2(TextMargin, 2f), new Vector2(-TextMargin - ClearSize, -2f));
+        text.fontSize = FontSize;
+        text.alignment = TextAlignmentOptions.Left;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow;
+        text.text = "";
+        text.transform.SetParent(area, false);
+        Stretch(text.rectTransform, Vector2.zero, Vector2.zero);
+        var placeholder = Object.Instantiate(text.gameObject, area, false).GetComponent<TMP_Text>();
+        placeholder.name = "Placeholder";
+        placeholder.alpha = PlaceholderAlpha;
+        placeholder.transform.SetAsFirstSibling();
+
+        var field = copy.AddComponent<TMP_InputField>();
+        field.textViewport = area;
+        field.textComponent = text;
+        field.placeholder = placeholder;
+        field.targetGraphic = box;
+        field.pointSize = FontSize;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.richText = false;
+        field.restoreOriginalTextOnEscape = false;
+        field.customCaretColor = true;
+        field.caretColor = text.color;
+        field.caretWidth = 2;
+        field.selectionColor = NativeWidgets.SelectedColor;
+        // Typed letters that are also navigation keys must not move the selection off the field.
+        field.navigation = new Navigation { mode = Navigation.Mode.None };
+        return null;
+    }
+
+    private static void FixHeight(GameObject copy)
+    {
+        var layout = NativeWidgets.Layout(copy.transform);
+        layout.minHeight = layout.preferredHeight = ((RectTransform)Templates.FilterButton.transform).rect.height;
+    }
+
+    private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = min;
+        rect.offsetMax = max;
+    }
+}
