@@ -107,6 +107,18 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_TurnsTheMapOfHalfTheContractsButNotOfTemplatesKeptAsMade()
+    {
+        var content = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"basePay\": 2000", "\"basePay\": 2000, \"asMade\": \"one way in\"")).Content!;
+
+        var contracts = Enumerable.Range(0, 100).SelectMany(seed => new ContractGenerator(content, content.Templates).Generate(seed, 4)).ToList();
+
+        contracts.Where(c => c.TemplateId == "town-sweep").Should().OnlyContain(c => !c.Turned);
+        var gateway = contracts.Where(c => c.TemplateId == "gateway-raid").ToList();
+        gateway.Count(c => c.Turned).Should().BeInRange(gateway.Count * 4 / 10, gateway.Count * 6 / 10);
+    }
+
+    [Test]
     public void Generate_AlwaysIncludesTheObjectivesTheGameModeAdds()
     {
         var content = ContractFixtures.Parse(ContractFixtures.WithObjectiveKinds).Content!;

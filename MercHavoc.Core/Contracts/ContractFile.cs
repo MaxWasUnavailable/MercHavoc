@@ -248,6 +248,8 @@ public sealed class ContractFile
             yield return $"unknown type '{template.Type}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}";
         if (template.Recipe == "")
             yield return "recipe can't be empty; leave it out for the type's";
+        if (template.AsMade != null && string.IsNullOrWhiteSpace(template.AsMade))
+            yield return "asMade needs a reason; leave it out for a map that can be turned";
         if (!template.Objectives.Any(o => o.Required))
             yield return "needs a required objective";
         if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
@@ -290,7 +292,8 @@ public sealed class ContractFile
             MaxSquadmates = t.MaxSquadmates,
             Type = t.Type ?? "",
             Recipe = t.Recipe,
-            Vars = Vars(t.Vars, words, errors)
+            Vars = Vars(t.Vars, words, errors),
+            AsMade = t.AsMade
         };
     }
 
@@ -533,6 +536,7 @@ public sealed class ContractFile
         public string? Recipe { get; set; }
         public Dictionary<string, JToken>? Vars { get; set; }
         public List<BriefingLineDto>? Briefing { get; set; }
+        public string? AsMade { get; set; }
     }
 
     private sealed class ObjectiveDto

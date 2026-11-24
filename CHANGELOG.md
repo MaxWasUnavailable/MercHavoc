@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Objective labels, `deliverLabel`s and reinforcement notices take the placeholders and forms of briefing lines.
 - Your base and your employer speak on the radio during contract missions (D65): on landing, fights, objectives and the end. Lines are content you can rewrite; faction files take `short`.
 - `comms` lists, says, previews, raises, logs, checks and rereads (`reload`) the comms lines; `dump-state` shows `comms`.
+- Turned maps (D59): half the contracts are played on their map turned by 180 degrees, its layout, missions, sectors and pathfinding alike; the tac map and the contract details show the map turned. A contract keeps its version. A template's `asMade`, a reason, keeps its contracts' maps as made: Cold haul and Ridge survey, whose objectives name compass directions. `merc contract turn <n>` turns a board contract's map.
 
 ### Changed
 - Contract templates are in `contracts/`, one file per mission type, every file read; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling. A template carries its own task lines (`briefing`), which take the place of the general ones of `briefings.json` and need a fallback line; a briefing line can be a text alone. Problems name the file, template and line. The contracts and their texts are the same; a board seed draws others.
@@ -70,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Weapon and module stats scaled by an item variant's effects (reload time, fire rate delays, spread, recoil, module strength and weight) are rounded to five significant digits, so the game's stat panels read "0.88" instead of "0.8800001". Magazine and damage are unchanged.
+- Defence sites, the squad's drop beside them, site turrets and artillery, guard posts and drop pods stay on the map. Near a map's edge they could land on the walkable ground beyond it, past the border.
 - Checkpoint strike's region is the Canyons, as on the strategic map.
 - The vehicle builder's top speed includes the unit's speed traits, as the spawned unit and the hover cards' Top Speed have it; the weight modifier beside it stays the change the loadout's weight makes.
 - Garrisons contest their contract's objectives: the garrison recipe's first start spawn guards posts at the objectives and its second patrols between them, instead of both holding the sectors' defend points, which on large maps could lie far from the objectives.

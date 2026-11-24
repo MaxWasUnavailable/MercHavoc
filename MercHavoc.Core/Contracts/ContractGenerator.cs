@@ -34,6 +34,10 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///         recipes, against one the map doesn't field, such as a faction of variants (<see cref="Withheld" />).
 ///     </para>
 ///     <para>
+///         Half the contracts turn their map (<see cref="Contract.Turned" />), from a sequence of their own, unless the
+///         template keeps it as made (<see cref="ContractTemplate.AsMade" />).
+///     </para>
+///     <para>
 ///         A target that keeps standing adds the spawns of its hostility (<see cref="Reputation.HostilityOf" />,
 ///         <see cref="ForceGenerator.HostilitySpawns" />) to the reinforcements of the force, from a sequence of their own,
 ///         so the force is the same without them. Duels (the mission type, or a recipe with
@@ -171,7 +175,8 @@ public sealed class ContractGenerator
 
         var contract = new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type)
+            pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type,
+            template.AsMade == null && SeededRandom.From($"{id}/map").Chance(0.5))
         {
             Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value))
         };

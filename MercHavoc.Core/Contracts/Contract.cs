@@ -74,6 +74,7 @@ public sealed record ContractStakes(int StandingGain, int StandingLoss, int Noto
 /// <param name="Force">The enemy force the contract fields, or null for the map's own spawning.</param>
 /// <param name="MaxSquadmates">The most squadmates that deploy beside the main unit, or null for the squad's own size.</param>
 /// <param name="Type">Its template's mission type (<see cref="ContractTemplate.MissionTypes" />), or null for none.</param>
+/// <param name="Turned">True when the mission's map is turned by 180 degrees; false for the map as made.</param>
 public sealed record Contract(
     string Id,
     string TemplateId,
@@ -97,7 +98,8 @@ public sealed record Contract(
     string? Briefing,
     ContractForce? Force,
     int? MaxSquadmates,
-    string? Type)
+    string? Type,
+    bool Turned)
 {
     /// <summary>The word picked for each of its template's vars (<see cref="ContractTemplate.Vars" />).</summary>
     public IReadOnlyDictionary<string, string> Vars { get; init; } = new Dictionary<string, string>();

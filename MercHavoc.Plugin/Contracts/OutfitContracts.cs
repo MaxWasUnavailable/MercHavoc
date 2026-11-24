@@ -221,6 +221,18 @@ internal static class OutfitContracts
         return contract;
     }
 
+    /// <summary>Turns the map of the board's contract at <paramref name="index" />, or back, for testing; returns it.</summary>
+    public static Contract Turn(int index)
+    {
+        var board = Board();
+        if (index < 0 || index >= board.Count)
+            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
+        var book = Book();
+        var contract = book.Replace(board[index].Id, board[index] with { Turned = !board[index].Turned });
+        Save(book);
+        return contract;
+    }
+
     /// <summary>
     ///     The board's contract at <paramref name="index" />, once it is checked that a squad can be chosen for it now:
     ///     contracts are available, no mission runs, the outfit is running in the main game menu, its after-action report

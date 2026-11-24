@@ -78,6 +78,9 @@ public sealed record ContractTemplate(
     /// </summary>
     public string? Recipe { get; init; }
 
+    /// <summary>Why its contracts keep the map as made (<see cref="Contract.Turned" />); null when they can turn it.</summary>
+    public string? AsMade { get; init; }
+
     /// <summary>
     ///     The placeholders of its own (<see cref="Briefing" /> and objective labels) and the words each can stand for, one of
     ///     which is picked per contract.

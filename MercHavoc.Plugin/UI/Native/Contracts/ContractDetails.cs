@@ -12,7 +12,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
 ///     A contract in the strategic map's mission information panel (<see cref="MissionInformationPanel" />), the way
-///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview), its title
+///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview, turned for a turned map), its title
 ///     becomes the contract's name, its description the contract's briefing and its list
 ///     (<see cref="MissionInformationListHandler" />) the contract's terms, in the list's own rows, its window raised
 ///     level with the map preview to make room. The map's crosshair (<see cref="SelectedLocationLineRenderers" />)
@@ -23,6 +23,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel.EnablePanel))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._listHandler))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._content))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionPreviewImage))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameText))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameLocalizeEvent))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionDescriptionText))]
@@ -45,6 +46,7 @@ internal static class ContractDetails
 {
     // Copies of the game's row types without their localised names, so a row shows the name it is given.
     private static readonly Dictionary<ItemPropertyTypeData, ItemPropertyTypeData> Looks = new();
+    private static readonly TurnedImage Preview = new();
     private static readonly Vector3[] Corners = new Vector3[4];
     private static ItemPropertyTypeData? _plain;
 
@@ -59,6 +61,9 @@ internal static class ContractDetails
         }
 
         panel.SetMissionData(mission, true);
+        var preview = panel._missionPreviewImage;
+        if (TurnedMap.Applies(contract) && preview != null && preview.sprite != null)
+            preview.sprite = Preview.Of(preview.sprite);
         // Switched off so the mission's localised name and story don't come back over the contract's.
         if (panel._missionNameLocalizeEvent != null)
             panel._missionNameLocalizeEvent.enabled = false;

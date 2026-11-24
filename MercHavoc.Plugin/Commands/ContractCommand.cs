@@ -17,7 +17,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | places | template <n> <id> | " +
+        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | places | template <n> <id> | turn <n> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
@@ -61,6 +61,10 @@ internal static class ContractCommand
                 if (args.Count < 3 || !int.TryParse(args[1], out var slot))
                     throw new CommandException("Usage: merc contract template <n> <template id>");
                 return $"{slot}: {Describe(OutfitContracts.Repost(slot, args[2]))}";
+            case "turn":
+                if (args.Count < 2 || !int.TryParse(args[1], out var turned))
+                    throw new CommandException("Usage: merc contract turn <n>");
+                return $"{turned}: {Describe(OutfitContracts.Turn(turned))}";
             case "time":
                 if (args.Count < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
                     throw new CommandException("Usage: merc contract time <seconds>");
@@ -216,7 +220,7 @@ internal static class ContractCommand
         var limit = c.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "none";
         var enemies = c.Enemies.EnemyType == null ? "map's own" : c.Enemies.EnemyType;
         var failures = string.Join(", ", c.FailureConditions());
-        return $"{c.Name} | {c.Type ?? "no type"} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map} ({c.Mission}) | difficulty {c.Difficulty} | " +
+        return $"{c.Name} | {c.Type ?? "no type"} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map}{(c.Turned ? " turned" : "")} ({c.Mission}) | difficulty {c.Difficulty} | " +
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
                $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | {DescribeStakes(c.Stakes)} | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +

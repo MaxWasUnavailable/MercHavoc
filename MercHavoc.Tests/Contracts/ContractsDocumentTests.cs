@@ -15,6 +15,7 @@ public class ContractsDocumentTests
     {
         var accepted = ContractFixtures.Contract(600) with
         {
+            Turned = true,
             Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) with { Hostility = Hostility.KillSquad },
             Objectives =
             [

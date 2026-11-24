@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Tests.Factions;
@@ -240,6 +241,27 @@ public class ContractFileTests
         template.MaxSquadmates.Should().Be(1);
         file.Content.Template("gateway-raid")!.MaxSquadmates.Should().BeNull();
     }
+
+    [Test]
+    public void Parse_ReadsWhyAMapIsKeptAsMade()
+    {
+        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"basePay\": 2000", "\"basePay\": 2000, \"asMade\": \"one way in\""));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("town-sweep")!.AsMade.Should().Be("one way in");
+        file.Content.Template("gateway-raid")!.AsMade.Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_ReportsAMapKeptAsMadeWithoutAReason() =>
+        ContractFixtures.Parse(ContractFixtures.Json.Replace("\"basePay\": 2000", "\"basePay\": 2000, \"asMade\": \" \"")).Errors
+            .Should().ContainSingle().Which.Should().Contain("'town-sweep'").And.Contain("asMade");
+
+    [Test]
+    public void Shipped_KeepsTheMapAsMadeWhereAnObjectiveNamesACompassDirection() =>
+        ContractFixtures.Shipped().Content!.Templates
+            .Where(t => t.Objectives.Any(o => Regex.IsMatch(o.Label, @"\b(north|south|east|west)", RegexOptions.IgnoreCase)))
+            .Should().NotBeEmpty().And.OnlyContain(t => t.AsMade != null);
 
     [Test]
     public void Parse_ReportsBadDestroyObjectivesAndSquadCaps()
