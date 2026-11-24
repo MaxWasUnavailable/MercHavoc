@@ -219,6 +219,12 @@ public class ContractGeneratorTests
     public void Generate_LeavesOutARecipeWithAFactorOf0WhileTheTypeHasAnother(string factors, params string[] expected) =>
         Sweeps(factors).Distinct().Should().BeEquivalentTo(expected);
 
+    [TestCase("{ \"endless-waves\": 0 }")]
+    [TestCase("{ \"endless-waves\": 0, \"garrison\": 0 }")]
+    [TestCase("{ \"endless-waves\": 5 }")]
+    public void Generate_FieldsTheRecipeATemplateNamesWhateverTheTargetsFactors(string factors) =>
+        Sweeps(factors, "endless-waves").Distinct().Should().Equal("endless-waves");
+
     [TestCase("endless-waves", "endless-waves")]
     [TestCase("none", null)]
     public void Generate_FollowsTheTemplatesRecipe(string recipe, string? expected)
@@ -812,12 +818,12 @@ public class ContractGeneratorTests
         }
     }
 
-    // The recipes of 400 town sweeps against the industrial faction with the recipe factors.
-    private static List<string> Sweeps(string factors)
+    // The recipes of 400 town sweeps, naming a recipe or none, against the industrial faction with the recipe factors.
+    private static List<string> Sweeps(string factors, string? recipe = null)
     {
         var content = ContractFixtures.Parse(factions: FactionFixtures.Factions(json => json
             .Replace("\"relations\": { \"militia\"", $"\"recipes\": {factors}, \"relations\": {{ \"militia\""))).Content!;
-        var sweep = content.Template("town-sweep")! with { Targets = ["industrial"] };
+        var sweep = content.Template("town-sweep")! with { Targets = ["industrial"], Recipe = recipe };
         var generator = new ContractGenerator(content, [sweep], recipes: ForceRecipeFixtures.Content());
         return Enumerable.Range(0, 100).SelectMany(seed => generator.Generate(seed, 4)).Select(c => c.Force!.Origin!.Recipe).ToList();
     }

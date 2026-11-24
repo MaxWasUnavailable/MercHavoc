@@ -18,16 +18,16 @@
 // contracts without a force take none.
 // "startUnits" (optional) makes a recipe field exactly that many units in its start, in place of the guardrails' minimum;
 // it has no reinforcements and isn't ambient, and a template that names it sets "maxSquadmates" to one less.
-// "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it), its "weight" among them
-// (times the target faction's factor, "recipes" in its file), a
-// "payMultiplier" on the contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and
-// "reinforcements" in the spawn grammar of forces.json, with a "pattern" (or a list to pick from) or a faction "squadTag"
-// instead of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its share
-// buys, up to "maxCopies". The start's shares add up to at most 1; a reinforcement's is at most 2. "minDifficulty" and
-// "chance" make a spawn conditional. A spawn the faction can't fill is left
-// out if it is "optional" or has a chance; otherwise the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range { "min", "max" } from difficulty 1 to 10. Recipes name objectives only as
-// "required" or "any", and place spawns at them only as "objectives"; their orders are defend, reinforce, hunt, assault,
-// guard and patrol.
+// "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it),
+// its "weight" among them (times the target faction's factor, "recipes" in its file), a "payMultiplier" on the
+// contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and "reinforcements" in the
+// spawn grammar of forces.json, with a "pattern" (or a list to pick from) or a faction "squadTag" instead of a squad,
+// and a budget "share" instead of a count: a spawn fields as many copies of its squad as its share buys, up to
+// "maxCopies". The start's shares add up to at most 1; a reinforcement's is at most 2. "minDifficulty" and "chance"
+// make a spawn conditional. A spawn the faction can't fill is left out if it is "optional" or has a chance; otherwise
+// the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range {
+// "min", "max" } from difficulty 1 to 10. Recipes name objectives only as "required" or "any", and place spawns at them
+// only as "objectives"; their orders are defend, reinforce, hunt, assault, guard and patrol.
 {
   "schemaVersion": 1,
   "budget": { "base": 70, "perDifficulty": 20 },
@@ -80,7 +80,7 @@
   //   60% losses): strikes, installations
   // - picketed (scouts that call in help at half losses): installations, recoveries; counterattack (a squad sent in once a
   //   required objective is done): installations, recoveries, assassinations
-  // - hunters (hunting parties at intervals) and rolling (a new squad whenever the field is nearly empty): strikes,
+  // - hunters (hunting parties at intervals) and rolling (a new squad whenever the force is all but destroyed): strikes,
   //   recoveries; drops (pods near the player): strikes
   // - ambush: strikes, installations, escorts; endless-waves: strikes, installations
   // - waves (assaulting squads): defences
@@ -143,7 +143,7 @@
         { "pattern": ["firebase", "strike", "patrol"], "share": 0.3, "order": "defend", "optional": true }
       ],
       "reinforcements": [
-        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 3, "when": { "forceDestroyedPercent": 60 }, "at": "sectors", "order": "hunt",
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "when": { "forceDestroyedPercent": 60 }, "at": "sectors", "order": "hunt",
           "notice": "Reserve rolling out." }
       ]
     },
@@ -151,7 +151,7 @@
       "id": "rolling", "label": "Rolling relief", "missionTypes": ["strike", "recovery"], "weight": 2,
       "start": [ { "pattern": "patrol", "share": 0.6, "at": "objectives", "order": "guard" } ],
       "reinforcements": [
-        { "pattern": "patrol", "share": 0.35, "maxCopies": 1, "when": { "enemiesAtMost": 1 }, "times": { "min": 2, "max": 4 }, "at": "waveArea",
+        { "pattern": "patrol", "share": 0.35, "maxCopies": 1, "when": { "forceDestroyedPercent": 90 }, "times": { "min": 2, "max": 4 }, "at": "waveArea",
           "order": "hunt", "delaySeconds": 10, "notice": "More of them." }
       ]
     },
@@ -160,12 +160,12 @@
       "start": [ { "pattern": "patrol", "share": 0.6, "order": "patrol" } ],
       "reinforcements": [
         { "pattern": ["picket", "patrol"], "share": 0.3, "maxCopies": 1, "when": { "everySeconds": 55 }, "times": { "min": 2, "max": 4 },
-          "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Pods." }
+          "at": "nearPlayer", "entry": "pod", "order": "hunt", "notice": "Pod." }
       ]
     },
     {
       "id": "pit", "label": "Pit waves", "missionTypes": [],
-      "start": [ { "pattern": "patrol", "share": 0.6, "order": "hunt" } ],
+      "start": [ { "pattern": "patrol", "share": 0.6, "at": "waveArea", "order": "hunt" } ],
       "reinforcements": [
         { "pattern": "wave", "share": 0.3, "maxCopies": 2, "when": { "everySeconds": 60 }, "times": 3, "at": "waveArea", "order": "hunt",
           "notice": "Next bout." },

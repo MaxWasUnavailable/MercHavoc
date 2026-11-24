@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Your base and your employer speak on the radio during contract missions (D65): on landing, fights, objectives and the end. They call units by their nickname or short designation. Lines are content you can rewrite; faction files take `short`.
 - `comms` lists, says, previews, raises, logs, checks and rereads (`reload`) the comms lines; `dump-state` shows `comms`.
 - Half the contracts are played on their map turned by 180 degrees, as the contract details and the tac map show it. `merc contract turn <n>` turns one on the board.
+- Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
 
 ### Changed
 - Contract templates are in `contracts/`, one file per mission type, every file read; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling. A template carries its own task lines (`briefing`), which take the place of the general ones of `briefings.json` and need a fallback line; a briefing line can be a text alone. Problems name the file, template and line. The contracts and their texts are the same; a board seed draws others.
