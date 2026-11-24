@@ -60,6 +60,9 @@ public enum TraitEffectKind
     /// <summary>Changes a weapon's recoil by a percentage.</summary>
     Recoil,
 
+    /// <summary>Changes the damage a weapon deals by a percentage.</summary>
+    Damage,
+
     /// <summary>Locks a weapon for a short time, by a percent chance per round fired.</summary>
     Jam,
 
@@ -90,6 +93,7 @@ public static class TraitTargets
         [TraitEffectKind.FireRate] = [TraitTarget.Weapon],
         [TraitEffectKind.Spread] = [TraitTarget.Weapon],
         [TraitEffectKind.Recoil] = [TraitTarget.Weapon],
+        [TraitEffectKind.Damage] = [TraitTarget.Weapon],
         [TraitEffectKind.Jam] = [TraitTarget.Weapon],
         [TraitEffectKind.Overheat] = [TraitTarget.Weapon],
         [TraitEffectKind.Strength] = [TraitTarget.Module],
@@ -186,6 +190,7 @@ public sealed record TraitEffect(
         TraitEffectKind.FireRate => $"fire rate {Percent(Amount)}",
         TraitEffectKind.Spread => $"spread {Percent(Amount)}",
         TraitEffectKind.Recoil => $"recoil {Percent(Amount)}",
+        TraitEffectKind.Damage => $"damage {Percent(Amount)}",
         TraitEffectKind.Jam => $"jams {Amount.ToString("0.#", CultureInfo.InvariantCulture)}%",
         TraitEffectKind.Overheat => $"overheats after {Amount:0} shot{(Amount == 1 ? "" : "s")}",
         TraitEffectKind.Strength => $"strength {Percent(Amount)}",

@@ -9,6 +9,8 @@
 //   Mini Jet).
 // - "spread": the spread (-20 is 20% tighter); not for the beams.
 // - "recoil": the recoil; not for weapons without any.
+// - "damage": all damage the weapon deals: its hits, explosions, sub-munitions and beam. Explosions and beam projectiles
+//   deal whole numbers; a percentage too small to change one isn't for that weapon.
 // Percentages of one kind add up and leave at least a tenth of the stat.
 // Two kinds lock the weapon for a while, its magazine kept; not for weapons whose every shot empties the magazine:
 // - "jam": a "percent" chance (above 0, at most 100) per round fired that it jams for 1.5 seconds. Chances add up.
@@ -28,6 +30,11 @@
       "id": "long-belt",
       "name": "Long belt",
       "effects": [ { "kind": "magazine", "percent": 100 }, { "kind": "reloadTime", "percent": 150 } ]
+    },
+    {
+      "id": "hot-loads",
+      "name": "Hot loads",
+      "effects": [ { "kind": "damage", "percent": 25 }, { "kind": "recoil", "percent": 50 } ]
     },
     {
       "id": "bare-barrel",

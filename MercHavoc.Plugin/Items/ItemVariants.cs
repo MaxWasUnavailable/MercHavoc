@@ -132,7 +132,7 @@ internal static class ItemVariants
         }
 
         if (template != null)
-            Object.Destroy(template);
+            WeaponTemplates.Destroy(template);
         Object.Destroy(copy);
         return null;
 

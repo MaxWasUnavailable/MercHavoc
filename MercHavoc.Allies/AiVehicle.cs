@@ -137,7 +137,7 @@ public sealed class AiVehicle : MonoBehaviour
     internal string? Flip { get; private set; }
 
     /// <summary>The inactive object holding the vehicle's flipped projectile templates; null on the player's side.</summary>
-    internal Transform? Templates => _templates;
+    public Transform? Templates => _templates;
 
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using MercHavoc.Common.Items;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -11,9 +12,9 @@ namespace MercHavoc.Allies.Sides;
 ///     Moves a unit hierarchy to the other side (<see cref="UnitSides.SwapLayer" />, <see cref="UnitSides.SwapMask" />) on
 ///     every object and in every serialized <see cref="LayerMask" /> of the game's components. The prefabs a unit spawns
 ///     at runtime (projectiles, their explosions and sub-munitions) are referenced from the same components, so each
-///     referenced prefab asset that carries a side is replaced by a flipped template clone kept under
-///     <see cref="Templates" />, an inactive object: an active template would be a live projectile that flies off and
-///     destroys itself.
+///     referenced prefab (<see cref="PrefabReferences" />) that carries a side is replaced by a flipped template clone
+///     kept under <see cref="Templates" />, an inactive object: an active template would be a live projectile that flies
+///     off and destroys itself.
 /// </summary>
 internal sealed class SideFlip
 {
@@ -58,7 +59,9 @@ internal sealed class SideFlip
 
         foreach (var component in root.GetComponentsInChildren<MonoBehaviour>(true))
             if (component != null && component.GetType().Assembly == GameAssembly)
-                FlipFields(component);
+                FlipMasks(component);
+
+        PrefabReferences.Replace(root, Flipped);
     }
 
     /// <summary>
@@ -113,52 +116,26 @@ internal sealed class SideFlip
     public string Describe() =>
         $"{Layers} object layer(s), {Masks} layer mask(s), {Prefabs.Count} prefab template(s) [{string.Join(", ", Prefabs)}]";
 
-    private void FlipFields(MonoBehaviour component)
+    private void FlipMasks(MonoBehaviour component)
     {
         for (var type = component.GetType(); type != null && type.Assembly == GameAssembly; type = type.BaseType)
         foreach (var field in type.GetFields(InstanceFields))
         {
-            if (field.FieldType == typeof(LayerMask))
-            {
-                var mask = (LayerMask)field.GetValue(component);
-                var swapped = UnitSides.SwapMask(mask.value);
-                if (swapped == mask.value)
-                    continue;
-                field.SetValue(component, (LayerMask)swapped);
-                Masks++;
-            }
-            else if (field.FieldType == typeof(GameObject))
-            {
-                if (Flipped(field.GetValue(component) as GameObject) is { } flipped)
-                    field.SetValue(component, flipped);
-            }
-            else if (typeof(Component).IsAssignableFrom(field.FieldType))
-            {
-                if (field.GetValue(component) is Component reference && reference != null && reference.transform.parent == null
-                    && Flipped(reference.gameObject) is { } flipped)
-                    field.SetValue(component, flipped.GetComponent(reference.GetType()));
-            }
-            else if (field.FieldType == typeof(GameObject[]))
-            {
-                if (field.GetValue(component) is GameObject[] prefabs)
-                    for (var i = 0; i < prefabs.Length; i++)
-                        if (Flipped(prefabs[i]) is { } flipped)
-                            prefabs[i] = flipped;
-            }
-            else if (field.FieldType == typeof(List<GameObject>))
-            {
-                if (field.GetValue(component) is List<GameObject> prefabs)
-                    for (var i = 0; i < prefabs.Count; i++)
-                        if (Flipped(prefabs[i]) is { } flipped)
-                            prefabs[i] = flipped;
-            }
+            if (field.FieldType != typeof(LayerMask))
+                continue;
+            var mask = (LayerMask)field.GetValue(component);
+            var swapped = UnitSides.SwapMask(mask.value);
+            if (swapped == mask.value)
+                continue;
+            field.SetValue(component, (LayerMask)swapped);
+            Masks++;
         }
     }
 
-    // A flipped template of a prefab asset that carries a side; null for scene objects and side-less prefabs.
-    private GameObject? Flipped(GameObject? prefab)
+    // A flipped template of a prefab that carries a side; null for a side-less prefab.
+    private GameObject? Flipped(GameObject prefab)
     {
-        if (prefab == null || prefab.scene.IsValid() || !NeedsFlip(prefab))
+        if (!NeedsFlip(prefab))
             return null;
         if (_flippedPrefabs.TryGetValue(prefab, out var flipped))
             return flipped;
@@ -178,26 +155,18 @@ internal sealed class SideFlip
         // Marked first, so a prefab that references itself (directly or through another) ends the search.
         _needsFlip[prefab] = false;
         needs = prefab.GetComponentsInChildren<Transform>(true).Any(t => UnitSides.SwapLayer(t.gameObject.layer) != t.gameObject.layer)
-                || prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c => c != null && c.GetType().Assembly == GameAssembly && CarriesSide(c));
+                || prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c => c != null && c.GetType().Assembly == GameAssembly && HasSidedMask(c))
+                || PrefabReferences.Of(prefab).Any(NeedsFlip);
         _needsFlip[prefab] = needs;
         return needs;
     }
 
-    private bool CarriesSide(MonoBehaviour component)
+    private static bool HasSidedMask(MonoBehaviour component)
     {
         for (var type = component.GetType(); type != null && type.Assembly == GameAssembly; type = type.BaseType)
-        foreach (var field in type.GetFields(InstanceFields))
-            switch (field.GetValue(component))
-            {
-                case LayerMask mask when UnitSides.CarriesSide(mask.value):
-                case GameObject go when IsSidedPrefab(go):
-                case Component reference when reference != null && reference.transform.parent == null && IsSidedPrefab(reference.gameObject):
-                case IEnumerable<GameObject> prefabs when prefabs.Any(IsSidedPrefab):
-                    return true;
-            }
+            if (type.GetFields(InstanceFields).Any(field => field.FieldType == typeof(LayerMask) && UnitSides.CarriesSide(((LayerMask)field.GetValue(component)).value)))
+                return true;
 
         return false;
     }
-
-    private bool IsSidedPrefab(GameObject? prefab) => prefab != null && !prefab.scene.IsValid() && NeedsFlip(prefab);
 }

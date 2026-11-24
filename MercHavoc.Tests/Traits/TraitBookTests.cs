@@ -81,7 +81,7 @@ public class TraitBookTests
             ("weapons.json", File("""
                 { "id": "everything", "name": "Everything", "effects": [
                   { "kind": "reloadTime", "percent": -15 }, { "kind": "magazine", "percent": 20, "amount": -2 }, { "kind": "magazine", "amount": 5 },
-                  { "kind": "fireRate", "percent": 10 }, { "kind": "spread", "percent": -25 }, { "kind": "recoil", "percent": 12.5 },
+                  { "kind": "fireRate", "percent": 10 }, { "kind": "spread", "percent": -25 }, { "kind": "recoil", "percent": 12.5 }, { "kind": "damage", "percent": 25 },
                   { "kind": "jam", "percent": 2.5 }, { "kind": "overheat", "shots": 40, "coolSeconds": 4.5 }
                 ] }
                 """, "weapon"))
@@ -96,10 +96,11 @@ public class TraitBookTests
             new TraitEffect(TraitEffectKind.FireRate, 10),
             new TraitEffect(TraitEffectKind.Spread, -25),
             new TraitEffect(TraitEffectKind.Recoil, 12.5),
+            new TraitEffect(TraitEffectKind.Damage, 25),
             new TraitEffect(TraitEffectKind.Jam, 2.5),
             new TraitEffect(TraitEffectKind.Overheat, 40, CoolSeconds: 4.5));
         book.Find("everything")!.Summary.Should().Be(
-            "Reload time -15%, magazine +20%, magazine -2, magazine +5, fire rate +10%, spread -25%, recoil +12.5%, jams 2.5%, overheats after 40 shots");
+            "Reload time -15%, magazine +20%, magazine -2, magazine +5, fire rate +10%, spread -25%, recoil +12.5%, damage +25%, jams 2.5%, overheats after 40 shots");
         book.Find("thick")!.Summary.Should().Be("Strength +20%, weight +10%");
     }
 

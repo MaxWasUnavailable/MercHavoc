@@ -4,7 +4,9 @@ using System.Linq;
 using Combat;
 using ManagerData;
 using MercHavoc.Allies;
+using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Items;
 using MercHavoc.Common.Requirements;
 using UnityEngine;
 
@@ -12,8 +14,10 @@ namespace MercHavoc.Plugin.Items;
 
 /// <summary>
 ///     <c>dump-state</c>'s <c>weapons</c>: the weapons of the player's unit and of every AI vehicle as spawned, by weapon
-///     mount, each with its item's identifier, magazine, reload time, shots per second, spread and recoil, and for a
-///     <see cref="FaultyWeapon" /> its rounds, jams and overheatings so far, its heat and whether it is locked.
+///     mount, each with its item's identifier, magazine, reload time, shots per second, spread, recoil and the damage
+///     of the weapon and of every prefab it spawns, and for a <see cref="FaultyWeapon" /> its rounds, jams and overheatings
+///     so far, its heat and whether it is locked. An enemy-side vehicle's spawned prefabs are listed after its weapons, as
+///     the flipped and scaled templates they are.
 /// </summary>
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner._weaponMountId))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
@@ -38,11 +42,11 @@ internal static class SpawnedWeapons
         var loadout = AiVehicles.PlayerLoadout;
         if (player != null && loadout != null)
             vehicles.Add($"player [{Describe(player.gameObject, loadout)}]");
-        vehicles.AddRange(AiVehicles.All.Select(vehicle => $"{vehicle.name} [{Describe(vehicle.gameObject, vehicle.Loadout)}]"));
+        vehicles.AddRange(AiVehicles.All.Select(vehicle => $"{vehicle.name} [{Describe(vehicle.gameObject, vehicle.Loadout)}]{Templates(vehicle)}"));
         return vehicles.Count == 0 ? "none" : string.Join("; ", vehicles);
     }
 
-    // "0: item:ac20-long | AC-20 Long Barrel 3/3 | reload 10 s | 1.2/s | spread 4 | recoil 12".
+    // "0: item:ac20-long | AC-20 Long Barrel 3/3 | reload 10 s | 1.2/s | spread 4 | recoil 12 | damage ProjectileHitHandler 35".
     private static string Describe(GameObject vehicle, PlayerLoadoutData loadout) =>
         string.Join(", ", vehicle.GetComponentsInChildren<P_WeaponSpawner>(true)
             .OrderBy(mount => mount._weaponMountId)
@@ -65,7 +69,18 @@ internal static class SpawnedWeapons
         var spread = projectile == null ? "none"
             : projectile.EnableDynamicSpread ? $"{Number(projectile.DynamicAccuracy.DefaultSpread)}-{Number(projectile.DynamicAccuracy.TargetSpread)}"
             : Number(projectile.Spread);
-        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}{Faults(weapon)}";
+        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}{Damage(PrefabReferences.Reachable(weapon.gameObject))}{Faults(weapon)}";
+    }
+
+    // " templates [20MM | damage ProjectileHitHandler 4.2 + ExplosionHandler 1]".
+    private static string Templates(AiVehicle vehicle) =>
+        vehicle.Templates == null ? "" : $" templates [{string.Join(", ", vehicle.Templates.Cast<Transform>().Select(template => template.name + Damage([template.gameObject])))}]";
+
+    // " | damage ProjectileHitHandler 35 + ExplosionHandler 5".
+    private static string Damage(IEnumerable<GameObject> roots)
+    {
+        var dealers = DamageScale.IsAvailable ? roots.SelectMany(DamageDealer.Below).ToList() : [];
+        return dealers.Count == 0 ? "" : $" | damage {string.Join(" + ", dealers.Select(dealer => $"{dealer.Kind} {Number(dealer.Damage)}"))}";
     }
 
     // " | rounds 212, jams 4, overheated 0, shown 25%, locked".
