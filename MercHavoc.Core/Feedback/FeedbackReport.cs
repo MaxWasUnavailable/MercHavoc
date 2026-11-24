@@ -180,7 +180,7 @@ public sealed class FeedbackReport
         {
             yield return $"{Formats.Clock((int)snapshot.Time)} played" + (mission.SecondsLeft is { } left ? $", {Formats.Clock((int)left)} left" : "") +
                          $", objective group {snapshot.Group}{(snapshot.ExtractionAvailable ? ", extraction open" : "")}";
-            foreach (var objective in mission.Contract.Objectives.Where(o => !o.Hidden || FeedbackData.Progress(snapshot, o) is not (null or ObjectiveProgress.Inactive)))
+            foreach (var objective in FeedbackData.Known(mission.Contract, snapshot))
                 yield return $"{_text.Clean(objective.Label)} ({_text.Clean(objective.Id)}{(objective.Required ? "" : ", bonus")}): " +
                              (FeedbackData.Progress(snapshot, objective)?.ToString().ToLowerInvariant() ?? "not found");
             yield return $"Force: {snapshot.ForceFielded} fielded, {snapshot.ForceDestroyed} destroyed, {snapshot.ForceLiving} alive";

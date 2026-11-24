@@ -36,6 +36,10 @@ internal sealed class FeedbackData
     public static ObjectiveProgress? Progress(MissionSnapshot snapshot, ContractObjective objective) =>
         snapshot.Objectives.FirstOrDefault(status => status.Id == objective.Id)?.Progress;
 
+    /// <summary>The objectives of <paramref name="contract" /> the player knows of: hidden ones once they have started in the mission.</summary>
+    public static IEnumerable<ContractObjective> Known(Contract contract, MissionSnapshot? snapshot) =>
+        contract.Objectives.Where(o => !o.Hidden || (snapshot != null && Progress(snapshot, o) is not (null or ObjectiveProgress.Inactive)));
+
     /// <summary>BepInEx's message <paramref name="problem" /> about <paramref name="plugin" />, without the plugin's name and version.</summary>
     public static string Problem(ReportedPlugin plugin, string problem) => problem.Replace($"[{plugin.Name} {plugin.Version}] ", "");
 
@@ -89,7 +93,7 @@ internal sealed class FeedbackData
         if ((outfit.Mission?.Contract ?? outfit.Contracts?.Accepted) is { } contract)
         {
             root["contract"] = Contract(contract);
-            root["objectives"] = List(contract.Objectives, objective => new JObject
+            root["objectives"] = List(Known(contract, outfit.Mission?.Snapshot), objective => new JObject
             {
                 ["id"] = _text.Clean(objective.Id),
                 ["label"] = _text.Clean(objective.Label),

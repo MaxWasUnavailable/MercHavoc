@@ -194,20 +194,20 @@ public sealed class ContractGenerator
         if (reputation != null)
             contract = contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
         if (!easy && !IsDuel(force, template))
-            contract = Twisted(contract, target, pay);
+            contract = Twisted(contract, template, target, pay);
         return BriefingText.Filled(contract, _content);
     }
 
     // The contract with a twist, or as it is when it gets none. pay is its unrounded pay.
-    private Contract Twisted(Contract contract, Faction target, double pay)
+    private Contract Twisted(Contract contract, ContractTemplate template, Faction target, double pay)
     {
         var random = SeededRandom.From($"{contract.Id}/twist");
         if (_twists == null || !random.Chance(_twists.Chance))
             return contract;
 
-        var draw = new TwistDraw(random, r => _generator?.Reinforcement(r, target, contract.Difficulty, random));
+        var draw = new TwistDraw(random, template, r => _generator?.Reinforcement(r, target, contract.Difficulty, random));
         var facts = BriefingCondition.Facts(contract, _content);
-        var open = _twists.Twists.Where(t => t.When.Matches(facts, contract.Difficulty)).ToList();
+        var open = _twists.Twists.Where(t => t.When.Matches(facts, contract.Difficulty) && !t.Except.Contains(template.Id)).ToList();
         while (open.Count > 0)
         {
             var twist = random.PickWeighted(open, t => t.Weight);

@@ -7,8 +7,9 @@ namespace MercHavoc.Core.Contracts;
 
 /// <summary>What a twist's change draws from.</summary>
 /// <param name="Random">The contract's sequence for its twist.</param>
+/// <param name="Template">The contract's template.</param>
 /// <param name="Field">Fields a reinforcement of the contract's target, or gives null when it can't.</param>
-public sealed record TwistDraw(SeededRandom Random, Func<RecipeReinforcement, ForceReinforcement?> Field);
+public sealed record TwistDraw(SeededRandom Random, ContractTemplate Template, Func<RecipeReinforcement, ForceReinforcement?> Field);
 
 /// <summary>
 ///     The one change a twist makes to a contract. A term (<see cref="IsTerm" />) is shown on the board; an event is met in
@@ -25,11 +26,14 @@ public abstract record TwistChange
 
 /// <summary>
 ///     A time limit shorter than the contract's own. A contract that asks to hold out (survive or protect objectives) takes
-///     none.
+///     none, nor does one of a template with <see cref="TooManyRequired" /> required objectives or more.
 /// </summary>
 /// <param name="Minutes">The range it is drawn from.</param>
 public sealed record TimeLimitTwist(IntRange Minutes) : TwistChange
 {
+    /// <summary>The required objectives of a template from which its contracts take none.</summary>
+    public const int TooManyRequired = 3;
+
     /// <inheritdoc />
     public override bool IsTerm => true;
 
@@ -37,6 +41,8 @@ public sealed record TimeLimitTwist(IntRange Minutes) : TwistChange
     public override Contract? Of(Contract contract, TwistDraw draw)
     {
         var limit = draw.Random.Range(Minutes.Min, Minutes.Max) * 60;
+        if (draw.Template.Objectives.Count(o => o.Required) >= TooManyRequired)
+            return null;
         return contract.Objectives.Any(o => o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Protect }) || contract.TimeLimitSeconds <= limit
             ? null
             : contract with { TimeLimitSeconds = limit };
@@ -72,7 +78,8 @@ public sealed record ObjectiveTwist(ObjectiveOption Objective) : TwistChange
 /// <summary>
 ///     A bonus objective offered once the job is done: a last stage of its own, hidden until it starts
 ///     (<see cref="ContractObjective.Hidden" />). Only a contract without stages and with one required objective takes it, as
-///     stages stand in for the mission's own objective groups, which can put several in order.
+///     stages stand in for the mission's own objective groups, which can put several in order. Templates whose bonus objectives
+///     the mission orders are left out by <see cref="Twist.Except" />.
 /// </summary>
 /// <param name="Objective">The objective, one the game mode adds, in <see cref="Stage" />.</param>
 public sealed record LastOrderTwist(ObjectiveOption Objective) : TwistChange
@@ -119,8 +126,9 @@ public sealed record ReinforcementTwist(RecipeReinforcement Reinforcement) : Twi
 /// <param name="Weight">Its weight among the twists a contract can have.</param>
 /// <param name="Pay">The factor on the contract's pay.</param>
 /// <param name="When">The contracts that can have it.</param>
+/// <param name="Except">Ids of the templates whose contracts don't have it.</param>
 /// <param name="Change">What it changes.</param>
-public sealed record Twist(string Id, string? Label, int Weight, double Pay, BriefingCondition When, TwistChange Change);
+public sealed record Twist(string Id, string? Label, int Weight, double Pay, BriefingCondition When, IReadOnlyList<string> Except, TwistChange Change);
 
 /// <summary>The twist content (<see cref="TwistFile" />).</summary>
 /// <param name="Chance">The probability that a contract has one, where one fits.</param>

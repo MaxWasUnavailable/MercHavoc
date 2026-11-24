@@ -130,8 +130,6 @@ internal static class ContractDetails
         Row(list, "Days", contract.Days.ToString());
         if (contract.MaxSquadmates is { } squadmates)
             Row(list, "Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}");
-        if (contract.Twist?.Label is { } twist)
-            Row(list, "Condition", twist);
         Spacer(list);
 
         Header(list, "Objectives", list._missionObjectivesHeaderType);

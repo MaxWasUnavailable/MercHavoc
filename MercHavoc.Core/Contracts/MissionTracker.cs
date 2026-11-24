@@ -11,7 +11,7 @@ public sealed record MissionReport(ContractEnding Ending, int BonusObjectivesCom
 /// <summary>Why the escape menu's Exit abandoned a contract.</summary>
 public enum ExitReason
 {
-    /// <summary>An objective of the contract, required or bonus, was not completed.</summary>
+    /// <summary>An objective of the contract, required or bonus, was not completed; hidden ones don't count.</summary>
     ObjectivesNotDone,
 
     /// <summary>Every objective was completed, but the contract has no force of its own, so only the extraction completes it.</summary>
@@ -41,7 +41,7 @@ public sealed class MissionTracker
 
     /// <summary>
     ///     Records leaving the mission through the escape menu's Exit: the contract is completed only when every one of
-    ///     its objectives, bonus ones included, is in <paramref name="completedObjectives" /> (by id) and the area is safe
+    ///     its objectives, bonus ones included but for hidden ones (<see cref="ContractObjective.Hidden" />), is in <paramref name="completedObjectives" /> (by id) and the area is safe
     ///     (<see cref="EnemyForce.AreaSafe" />); otherwise it is abandoned. A failure recorded before stays. An abandonment
     ///     keeps its <see cref="ExitReason" />: objectives left, then no force of its own, then enemies arriving, then
     ///     enemies alive.
@@ -50,7 +50,7 @@ public sealed class MissionTracker
     {
         if (Ending is not (null or ContractEnding.Completed))
             return;
-        ExitReason = !contract.Objectives.All(o => completedObjectives.Contains(o.Id)) ? Contracts.ExitReason.ObjectivesNotDone
+        ExitReason = !contract.Objectives.Where(o => !o.Hidden).All(o => completedObjectives.Contains(o.Id)) ? Contracts.ExitReason.ObjectivesNotDone
             : contract.Force == null ? Contracts.ExitReason.ExtractionRequired
             : !EnemyForce.Finite(contract, enemies) ? Contracts.ExitReason.EnemiesStillArriving
             : !EnemyForce.AreaSafe(contract, enemies) ? Contracts.ExitReason.EnemiesRemain

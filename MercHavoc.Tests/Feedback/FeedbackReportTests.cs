@@ -1,5 +1,6 @@
 using System.Linq;
 using FluentAssertions;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Feedback;
 using Newtonsoft.Json.Linq;
 
@@ -102,6 +103,26 @@ public class FeedbackReportTests
             "  Destroy Radar (Obj_Radar): completed\n  Destroy SAM (Obj_SAM, bonus): active\n" +
             "  Force: 9 fielded, 5 destroyed, 4 alive\n  Enemies alive: 4, kills: 5\n  Squadmates: 1 alive, 0 lost, unit health 62%\n" +
             "  Arriving: force respawn 'Patrol' #3\n");
+    }
+
+    [TestCase(null, false)]
+    [TestCase(ObjectiveProgress.Inactive, false)]
+    [TestCase(ObjectiveProgress.Active, true)]
+    public void Write_NamesAHiddenObjectiveOnceItHasStarted(ObjectiveProgress? progress, bool named)
+    {
+        var mission = FeedbackFixtures.Mission();
+        mission = mission with
+        {
+            Contract = mission.Contract with { Objectives = [..mission.Contract.Objectives, new ContractObjective("last", "Pick up the box", false, null) { Stage = 2, Hidden = true }] },
+            Snapshot = mission.Snapshot! with
+            {
+                Objectives = progress is { } p ? [..mission.Snapshot.Objectives, new ObjectiveStatus("last", false, p)] : mission.Snapshot.Objectives
+            }
+        };
+        var input = FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit(mission));
+
+        Report(input).Contains("Pick up the box (last, bonus)").Should().Be(named);
+        Data(input)["objectives"]!.Any(o => o["id"]!.Value<string>() == "last").Should().Be(named);
     }
 
     [Test]

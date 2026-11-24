@@ -36,6 +36,7 @@ public class TwistFileTests
     [TestCase("\"label\": \"No squad\", ", "", "needs a label")]
     [TestCase("\"No squad\"", "\"No squad for {map}\"", "label takes no placeholders")]
     [TestCase("\"maxSquadmates\": 0", "\"maxSquadmates\": 0, \"when\": { \"type\": \"picnic\" }", "condition 'type': no contract has 'picnic'")]
+    [TestCase("\"maxSquadmates\": 0", "\"maxSquadmates\": 0, \"except\": [\"town-picnic\"]", "except: there is no template 'town-picnic'")]
     [TestCase("\"maxSquadmates\": 0", "\"maxSquadmates\": 0, \"when\": { \"mood\": \"bad\" }", "unknown condition 'mood'")]
     public void Parse_LeavesOutOnlyATwistWithAProblem(string text, string broken, string problem)
     {
@@ -71,6 +72,7 @@ public class TwistFileTests
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion 2")]
     [TestCase("\"chance\": 1", "\"chance\": 1.2", "chance")]
     [TestCase("\"twists\": [", "\"twists\": ", "Invalid twist file")]
+    [TestCase("\"chance\": 1,", "\"chance\": 1 }", "there are no twists")]
     public void Parse_FailsOnAFileThatCantBeRead(string text, string broken, string problem)
     {
         var file = TwistFixtures.Parse(TwistFixtures.Json.Replace(text, broken));

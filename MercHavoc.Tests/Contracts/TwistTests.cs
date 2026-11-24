@@ -87,14 +87,39 @@ public class TwistTests
     }
 
     [Test]
-    public void TimeLimit_IsNoneForAContractThatHoldsOutOrIsShorterAlready()
+    public void TimeLimit_IsNoneForAContractThatHoldsOutIsShorterAlreadyOrHasMuchToDo()
     {
         var twist = new TimeLimitTwist(new IntRange(6, 8));
 
         twist.Of(ContractFixtures.Contract(360), Draw()).Should().BeNull();
         twist.Of(With(ObjectiveSpec.Survive(180)), Draw()).Should().BeNull();
         twist.Of(With(ObjectiveSpec.Protecting(new ProtectTerms(1, Seconds: 200))), Draw()).Should().BeNull();
-        twist.Of(ContractFixtures.Contract(900), Draw())!.TimeLimitSeconds.Should().BeInRange(360, 480);
+        twist.Of(ContractFixtures.Contract(900), Draw(required: 3)).Should().BeNull();
+        twist.Of(ContractFixtures.Contract(900), Draw(required: 2))!.TimeLimitSeconds.Should().BeInRange(360, 480);
+    }
+
+    [Test]
+    public void LastOrder_IsNoneForAStagedContract()
+    {
+        var twist = TwistFixtures.Only("order").Twists[0].Change;
+        var contract = ContractFixtures.Contract();
+        var staged = contract with { Objectives = [contract.Objectives[0], contract.Objectives[1] with { Stage = 2 }] };
+
+        twist.Of(contract, Draw())!.IsStaged.Should().BeTrue();
+        twist.Of(staged, Draw()).Should().BeNull();
+    }
+
+    [Test]
+    public void Generate_LeavesOutTheTemplatesATwistExcepts()
+    {
+        var solo = TwistFixtures.Only("solo");
+        var twists = solo with { Twists = [solo.Twists[0] with { Except = ["town-sweep"] }] };
+        var generator = new ContractGenerator(Content, Content.Templates, ForceFixtures.Content(), ForceRecipeFixtures.Content(), twists);
+
+        var contracts = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+
+        contracts.Where(c => c.Twist == null).Select(c => c.TemplateId).Distinct().Should().Equal("town-sweep");
+        contracts.Where(c => c.Twist != null).Select(c => c.TemplateId).Distinct().Should().Equal("gateway-raid");
     }
 
     [Test]
@@ -177,11 +202,16 @@ public class TwistTests
         var objectives = twists.Twists.Select(t => t.Change switch { ObjectiveTwist o => o.Objective, LastOrderTwist o => o.Objective, _ => null }).OfType<ObjectiveOption>().ToList();
 
         twists.Twists.Should().HaveCount(8);
+        objectives.SelectMany(o => new[] { o.Label, o.Spec!.DeliverLabel }).OfType<string>().Select(Item).Should().NotIntersectWith(
+            contracts.Templates.SelectMany(t => t.Objectives).SelectMany(o => new[] { o.Label, o.Spec?.DeliverLabel }).OfType<string>().Select(Item));
         objectives.Select(o => o.Id).Should().NotIntersectWith(contracts.Templates.SelectMany(t => t.Objectives).Select(o => o.Id));
         twists.Twists.SelectMany(t => new[] { t.Label, (t.Change as ReinforcementTwist)?.Reinforcement.Notice })
             .Concat(objectives.SelectMany(o => new[] { o.Label, o.Notice, o.Spec!.DeliverLabel }))
             .OfType<string>().Should().NotContain(t => Regex.IsMatch(t, @"\b(north|south|east|west)", RegexOptions.IgnoreCase));
     }
+
+    // What a label asks for: its last two words, as in "Pick up the map case".
+    private static string Item(string label) => string.Join(" ", label.Replace(" out", "").Split(' ').TakeLast(2));
 
     // Contracts of the fixture templates without twists and with the twist alone.
     private static List<(Contract Plain, Contract Twisted)> Pairs(string twist)
@@ -194,7 +224,9 @@ public class TwistTests
     private static Contract With(ObjectiveSpec spec) =>
         ContractFixtures.Contract(900) with { Objectives = [new ContractObjective("hold", "Hold", true, spec)] };
 
-    private static TwistDraw Draw(ForceReinforcement? fielded = null) => new(new SeededRandom(1), _ => fielded);
+    private static TwistDraw Draw(ForceReinforcement? fielded = null, int required = 1) => new(new SeededRandom(1),
+        Content.Template("gateway-raid")! with { Objectives = Enumerable.Range(1, required).Select(n => new ObjectiveOption($"o{n}", "Destroy Radar", true)).ToList() },
+        _ => fielded);
 
     private static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, TwistContent Twists) Shipped()
     {

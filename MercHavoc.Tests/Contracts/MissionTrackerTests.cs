@@ -39,6 +39,17 @@ public class MissionTrackerTests
     }
 
     [Test]
+    public void RecordExit_WithOnlyAHiddenObjectiveLeftIsCompleted()
+    {
+        var tracker = new MissionTracker();
+        var hidden = new ContractObjective("last", "Pick up the box", false, null) { Stage = 2, Hidden = true };
+
+        tracker.RecordExit(WithForce with { Objectives = [..WithForce.Objectives, hidden] }, EveryObjective, MissionEnemies.Cleared);
+
+        tracker.Ending.Should().Be(ContractEnding.Completed);
+    }
+
+    [Test]
     public void RecordExit_KeepsAFailureRecordedBefore()
     {
         var tracker = new MissionTracker();

@@ -13,7 +13,7 @@ namespace MercHavoc.Core.Contracts;
 ///     A parsed twist file: JSON with a <c>schemaVersion</c>, the <c>chance</c> of a contract having a twist and the
 ///     <c>twists</c>. A twist makes one change: <c>timeLimitMinutes</c>, <c>maxSquadmates</c> or <c>objective</c>, which are
 ///     terms and take a <c>label</c>, or <c>reinforcement</c> or <c>lastOrder</c>, which are events. Conditions are those of
-///     briefing lines; an objective is written as a template's, a reinforcement as a recipe's. Comments are allowed and
+///     briefing lines, and <c>except</c> lists templates; an objective is written as a template's, a reinforcement as a recipe's. Comments are allowed and
 ///     unknown fields are errors. A twist with a problem leaves out only itself.
 /// </summary>
 public sealed class TwistFile
@@ -59,16 +59,19 @@ public sealed class TwistFile
         if (file.Chance is not { } chance || chance is not (>= 0 and <= 1))
             return Failed("chance must be from 0 to 1");
 
+        if (file.Twists is not { Count: > 0 })
+            return Failed("there are no twists");
+
         var known = BriefingCondition.Known(contracts);
         var errors = new List<string>();
         var twists = new List<Twist>();
         var ids = new HashSet<string>();
-        foreach (var entry in file.Twists ?? [])
+        foreach (var entry in file.Twists)
         {
             var problems = new List<string>();
             var id = (entry as JObject)?.GetValue(nameof(TwistDto.Id), StringComparison.OrdinalIgnoreCase)?.ToString() ?? "";
             var twist = ToTwist(entry, known, recipes, problems);
-            if (!ids.Add(id))
+            if (id != "" && !ids.Add(id))
                 problems.Add("its id is used twice");
             errors.AddRange(problems.Select(p => $"line {((IJsonLineInfo)entry).LineNumber}: twist '{id}': {p}"));
             if (twist != null && problems.Count == 0)
@@ -104,6 +107,9 @@ public sealed class TwistFile
             problems.Add("pay must be positive");
         var when = BriefingLineDto.Condition(dto.When, known, problems);
 
+        var except = dto.Except ?? [];
+        problems.AddRange(except.Where(id => known["template"]?.Contains(id) == false).Select(id => $"except: there is no template '{id}'"));
+
         var changes = ToChanges(dto, recipes, problems).ToList();
         if (changes.Count != 1)
         {
@@ -118,7 +124,7 @@ public sealed class TwistFile
             problems.Add("an event is met in play, so it takes no label");
         if (label?.IndexOfAny(['{', '}']) >= 0)
             problems.Add("label takes no placeholders");
-        return new Twist(dto.Id, label, dto.Weight, dto.Pay, when, changes[0]);
+        return new Twist(dto.Id, label, dto.Weight, dto.Pay, when, except, changes[0]);
     }
 
     private static IEnumerable<TwistChange> ToChanges(TwistDto dto, ForceRecipes? recipes, List<string> problems)
@@ -207,6 +213,7 @@ public sealed class TwistFile
         public int Weight { get; set; } = 1;
         public double Pay { get; set; } = 1;
         public Dictionary<string, JToken>? When { get; set; }
+        public List<string>? Except { get; set; }
         public ContractFile.RangeDto? TimeLimitMinutes { get; set; }
         public int? MaxSquadmates { get; set; }
         public ContractFile.ObjectiveDto? Objective { get; set; }

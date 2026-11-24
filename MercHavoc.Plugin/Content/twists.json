@@ -1,16 +1,19 @@
 // Twists: one change some contracts have. Placeholder values, to be tuned in playtesting. "chance" is the probability that
 // a contract has one, where one fits; it is then picked by "weight". Duels and a board's easy contract have none.
-// "when" limits a twist to contracts that match, with the conditions of a template's briefing lines (contracts/_format.md).
+// "when" limits a twist to contracts that match, with the conditions of a template's briefing lines (contracts/_format.md),
+// and "except" lists templates whose contracts don't have it.
 // "pay" (default 1) is a factor on the contract's pay; bonuses stay as they are.
 // A twist makes one change. Terms are shown on the board, under their "label" (no placeholders):
-// - "timeLimitMinutes": a range; only where it is shorter than the contract's limit and nothing has to be held.
+// - "timeLimitMinutes": a range; only where it is shorter than the contract's limit, nothing has to be held and the template has
+//   at most two required objectives.
 // - "maxSquadmates": only where it is below the contract's own cap.
 // - "objective": a bonus objective more, written as a template's.
 // Events are met in play and have no label:
 // - "reinforcement": one more, written as a recipe's (force-recipes.json); finite, no "target" and no "tag". Contracts
 //   without a force take none, and with "contact" or "forceDestroyedPercent" those whose force has no start.
 // - "lastOrder": a bonus objective that shows once the job is done, with the extraction open and its "notice"; only where
-//   one objective is required and there are no stages.
+//   one objective is required and there are no stages. Its "except" needs the templates that can take one whose objectives
+//   the mission has in several groups ("merc contract missions"): all would be open from the start.
 // A twist's objective is a bonus objective of kind reach, work or recover, with an id no template uses, and names no
 // sector or site. A twist with a problem is left out, and the BepInEx log names it.
 {
@@ -39,8 +42,8 @@
       "reinforcement": { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 1, "when": { "forceDestroyedPercent": 40 }, "at": "nearPlayer", "entry": "pod",
         "order": "hunt", "notice": "Pods overhead." } },
     { "id": "last-order", "weight": 2,
-      "when": { "type": ["strike", "installations", "recovery", "assassination", "defence"] },
-      "lastOrder": { "id": "last-order", "kind": "recover", "label": "Pick up the code box", "deliverLabel": "Take the code box out", "place": "sectors",
-        "notice": "{employer} {employer:wants|want} the code box too." } }
+      "when": { "type": ["strike", "installations", "recovery", "assassination", "defence"] }, "except": ["signal-jam", "zwinger-artillery"],
+      "lastOrder": { "id": "last-order", "kind": "recover", "label": "Pick up the map case", "deliverLabel": "Take the map case out", "place": "sectors",
+        "notice": "{employer} {employer:wants|want} the map case too." } }
   ]
 }
