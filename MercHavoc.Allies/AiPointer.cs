@@ -34,6 +34,9 @@ internal sealed class AiPointer
         _templates.SetActive(false);
     }
 
+    /// <summary>The inactive object holding the prefab clones.</summary>
+    public Transform Templates => _templates.transform;
+
     /// <summary>Moves the pointer to <paramref name="position" />.</summary>
     public void MoveTo(Vector2 position) => _data.PointerPosition = position;
 

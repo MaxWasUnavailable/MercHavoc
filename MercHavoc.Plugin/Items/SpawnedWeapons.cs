@@ -16,8 +16,9 @@ namespace MercHavoc.Plugin.Items;
 ///     <c>dump-state</c>'s <c>weapons</c>: the weapons of the player's unit and of every AI vehicle as spawned, by weapon
 ///     mount, each with its item's identifier, magazine, reload time, shots per second, spread, recoil and the damage
 ///     of the weapon and of every prefab it spawns, and for a <see cref="FaultyWeapon" /> its rounds, jams and overheatings
-///     so far, its heat and whether it is locked. An enemy-side vehicle's spawned prefabs are listed after its weapons, as
-///     the flipped and scaled templates they are.
+///     so far, its heat and whether it is locked. After its weapons, an AI vehicle's own
+///     projectile templates are listed: an enemy-side vehicle's flipped and scaled ones, a squadmate's
+///     <see cref="AiVehicle.PointerTemplates" />.
 /// </summary>
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner._weaponMountId))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
@@ -73,8 +74,13 @@ internal static class SpawnedWeapons
     }
 
     // " templates [20MM | damage ProjectileHitHandler 4.2 + ExplosionHandler 1]".
-    private static string Templates(AiVehicle vehicle) =>
-        vehicle.Templates == null ? "" : $" templates [{string.Join(", ", vehicle.Templates.Cast<Transform>().Select(template => template.name + Damage([template.gameObject])))}]";
+    private static string Templates(AiVehicle vehicle)
+    {
+        var templates = new[] { vehicle.Templates, vehicle.PointerTemplates }.Where(holder => holder != null).SelectMany(holder => holder!.Cast<Transform>())
+            .Select(template => template.name + Damage(PrefabReferences.Reachable(template.gameObject)))
+            .ToList();
+        return templates.Count == 0 ? "" : $" templates [{string.Join(", ", templates)}]";
+    }
 
     // " | damage ProjectileHitHandler 35 + ExplosionHandler 5".
     private static string Damage(IEnumerable<GameObject> roots)

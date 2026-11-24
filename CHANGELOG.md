@@ -72,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Squadmates and force vehicles are placed on walkable ground within the map, not beyond its border.
-- AI vehicles' weapons on both sides set their shells off at the distance of the vehicle's own target, and their guided missiles steer to it, instead of following the player's pointer: grenade launchers, cluster launchers, MRLs, the Petard, FL4K, PL-Catapult, Dragon and Hedgehog, and the Missile Pod, QL-Missile, MML8, MML16, Flanker and Firecracker. Missiles whose target dies steer to where it was, or to the vehicle's next target.
+- AI vehicles' launchers set their shells off at their own target's distance and their guided missiles steer to it, instead of following the player's pointer.
 - Weapon and module stats scaled by an item variant's effects (reload time, fire rate delays, spread, recoil, module strength and weight) are rounded to five significant digits, so the game's stat panels read "0.88" instead of "0.8800001". Magazine and damage are unchanged.
 - Defence sites, the squad's drop beside them, site turrets and artillery, guard posts and drop pods stay on the map. Near a map's edge they could land on the walkable ground beyond it, past the border.
 - Checkpoint strike's region is the Canyons, as on the strategic map.

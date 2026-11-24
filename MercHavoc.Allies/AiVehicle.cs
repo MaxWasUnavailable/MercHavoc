@@ -140,6 +140,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The inactive object holding the vehicle's flipped projectile templates; null on the player's side.</summary>
     public Transform? Templates => _templates;
 
+    /// <summary>The inactive object holding the vehicle's clones of the projectiles that steer to a pointer.</summary>
+    public Transform? PointerTemplates => _pointer?.Templates;
+
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
         Index = index;
@@ -199,7 +202,7 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>
     ///     Multiplies the damage the vehicle deals by <paramref name="factor" />: its weapons' and that of its flipped
     ///     projectile templates, which are its own (<see cref="DamageScale" />). Enemy-side vehicles only, since a
-    ///     player-side vehicle fires shared projectile prefabs and templates. Returns what was scaled, for the log.
+    ///     player-side vehicle fires shared projectile prefabs and templates, its <see cref="PointerTemplates" /> aside. Returns what was scaled, for the log.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     ///     The vehicle is on the player's side, the factor isn't positive, or damage scaling is disabled.
