@@ -65,7 +65,7 @@ public static class BriefingText
         ["difficulty"] = contract.Difficulty.ToString(CultureInfo.InvariantCulture),
         ["days"] = contract.Days.ToString(CultureInfo.InvariantCulture),
         ["pay"] = Formats.Scrip(contract.Pay),
-        ["bonus"] = contract.Objectives.Any(o => !o.Required) ? Formats.Scrip(contract.BonusPerObjective) : null,
+        ["bonus"] = contract.Objectives.Any(o => o is { Required: false, Hidden: false }) ? Formats.Scrip(contract.BonusPerObjective) : null,
         ["salvage"] = $"{contract.SalvageSharePercent}%",
         ["timeLimit"] = contract.TimeLimitSeconds is { } seconds ? (seconds / 60).ToString(CultureInfo.InvariantCulture) : null
     };

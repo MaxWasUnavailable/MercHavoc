@@ -4,7 +4,7 @@ Every `*.json` file in this folder is read, in file-name order, and a template c
 
 A template with a problem is left out and the others are offered; the BepInEx log names the file, the line its block starts on and the template. A file that isn't valid JSON leaves out all its templates, and an id used twice the later one. A field given twice in a block has its last value, and numbers aren't quoted.
 
-Board size, pay and enemy scaling are in `../contracts.json`, the general briefing lines in `../briefings.json`, shared word lists in `../words.json`.
+Board size, pay and enemy scaling are in `../contracts.json`, the general briefing lines in `../briefings.json`, shared word lists in `../words.json`, and the changes some contracts have on top of their template in `../twists.json`.
 
 ## Texts
 

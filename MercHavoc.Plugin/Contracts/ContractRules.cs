@@ -15,8 +15,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The contract content shipped as data next to the plugin, read once at startup: the factions in
 ///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the board, pay and enemy scaling
 ///     in <see cref="FileName" />, the templates in <see cref="TemplatesFolderName" /> with the word lists of
-///     <see cref="WordsFileName" />, the briefings in <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" /> and the force
-///     recipes in <see cref="RecipesFileName" />.
+///     <see cref="WordsFileName" />, the briefings in <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" />, the force
+///     recipes in <see cref="RecipesFileName" /> and the twists in <see cref="TwistsFileName" />.
 /// </summary>
 internal static class ContractRules
 {
@@ -41,6 +41,9 @@ internal static class ContractRules
     /// <summary>The force recipe file's name.</summary>
     public const string RecipesFileName = "force-recipes.json";
 
+    /// <summary>The twist file's name.</summary>
+    public const string TwistsFileName = "twists.json";
+
     /// <summary>The faction folder's name; every <c>*.json</c> file in it is a faction.</summary>
     public const string FactionsFolderName = "factions";
 
@@ -61,6 +64,9 @@ internal static class ContractRules
 
     /// <summary>The force recipes, or null if they or the contract content couldn't be loaded; contracts then generate no force.</summary>
     public static ForceRecipes? Recipes { get; private set; }
+
+    /// <summary>The twists, without those that have problems; null if the file couldn't be read, and contracts then have none.</summary>
+    public static TwistContent? Twists { get; private set; }
 
     internal static void Initialize(ILogger logger, string folder)
     {
@@ -101,6 +107,7 @@ internal static class ContractRules
         logger.Info($"Loaded contract content: {Content.Templates.Count} template(s), {Content.Factions.Count} faction(s), " +
                     $"{Content.Employers.Count} of them employer(s), {Content.Factions.Sum(f => f.Units.Count)} catalogue unit(s)");
         LoadBriefings(logger, Path.Combine(folder, BriefingsFileName), Content);
+        LoadTwists(logger, Path.Combine(folder, TwistsFileName), Content);
     }
 
     private static IReadOnlyCollection<string> VariantIds() => UnitVariants.Parsed.All.Select(variant => variant.Id).ToList();
@@ -198,6 +205,24 @@ internal static class ContractRules
             logger.Error($"{BriefingsFileName} has problems; contracts have no briefings");
         else
             logger.Info($"Loaded briefing content: {Briefings.Parts.Count} part(s), {Briefings.Parts.Sum(p => p.Lines.Count)} line(s)");
+    }
+
+    private static void LoadTwists(ILogger logger, string path, ContractContent content)
+    {
+        if (Read(logger, path) is not { } json)
+        {
+            logger.Error("Contracts have no twists");
+            return;
+        }
+
+        var file = TwistFile.Parse(json, content, Recipes);
+        foreach (var error in file.Errors)
+            logger.Error($"{TwistsFileName}: {error}");
+        Twists = file.Content;
+        if (Twists == null)
+            logger.Error($"{TwistsFileName} has problems; contracts have no twists");
+        else
+            logger.Info($"Loaded twists: {Twists.Twists.Count}, on {Twists.Chance:0.##} of the contracts they fit");
     }
 
     private static string? Read(ILogger logger, string path)

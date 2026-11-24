@@ -204,6 +204,7 @@ internal sealed class FeedbackData
         ["bonusPerObjective"] = contract.BonusPerObjective,
         ["salvageShare"] = contract.SalvageSharePercent,
         ["maxSquadmates"] = contract.MaxSquadmates,
+        ["twist"] = contract.Twist is { } twist ? _text.Clean(twist.Id) : null,
         ["hostility"] = contract.Hostility.ToString(),
         ["force"] = contract.Force is { } force ? _text.Clean(force.Id) : null,
         ["recipe"] = contract.Force?.Origin is { } origin ? _text.Clean(origin.Recipe) : null

@@ -16,6 +16,7 @@ public class ContractsDocumentTests
         var accepted = ContractFixtures.Contract(600) with
         {
             Turned = true,
+            Twist = new ContractTwist("order", null),
             Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) with { Hostility = Hostility.KillSquad },
             Site = new ContractSite(313, 287),
             Objectives =
@@ -23,7 +24,8 @@ public class ContractsDocumentTests
                 new ContractObjective("escort", "Escort", true, null) { ToSite = true },
                 new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
                 new ContractObjective("relay", "Reach the relay", false, ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction), 40)),
-                new ContractObjective("depots", "Protect the depots", false, ObjectiveSpec.Protecting(new ProtectTerms(2, Losses: null, UntilCleared: true)))
+                new ContractObjective("depots", "Protect the depots", false, ObjectiveSpec.Protecting(new ProtectTerms(2, Losses: null, UntilCleared: true))),
+                new ContractObjective("order", "Reach the pump", false, ObjectiveSpec.Reach(ForcePlacement.Sectors)) { Stage = 2, Hidden = true }
             ]
         };
         var board = ContractFixtures.Contract() with

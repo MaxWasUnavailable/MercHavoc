@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Half the contracts are played on their map turned by 180 degrees, as the contract details and the tac map show it. `merc contract turn <n>` turns one on the board.
 - Five assassination contracts against human factions: destroy a whole command squad, led by a boss on the hardest. Recipe spawns take a `tag`, pattern slots a `minDifficulty`.
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
+- Twists: about a third of the contracts have one change, a term shown on the board or an event met in play (`twists.json`).
+- `merc contract template <n> <id> <twist>` posts a contract with a twist.
 - 25 contract templates: seven recoveries, five defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
 - Contract template `demo-unit`: destroy HIVE Industrial's DEMO Unit at DEMO Compound, a map new to contracts. Its kill is counted and leaves salvage.
 

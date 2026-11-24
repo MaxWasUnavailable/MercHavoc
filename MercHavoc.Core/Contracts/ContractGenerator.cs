@@ -40,6 +40,11 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///         template keeps it as made (<see cref="ContractTemplate.AsMade" />).
 ///     </para>
 ///     <para>
+///         Some contracts have a twist (<see cref="TwistContent" />), from a sequence of their own: at most one, of those whose
+///         conditions the contract meets and whose change it can take (<see cref="TwistChange" />), with the twist's factor on
+///         the pay. Duels and the easy contract of a board have none.
+///     </para>
+///     <para>
 ///         A target that keeps standing adds the spawns of its hostility (<see cref="Reputation.HostilityOf" />,
 ///         <see cref="ForceGenerator.HostilitySpawns" />) to the reinforcements of the force, from a sequence of their own,
 ///         so the force is the same without them. Duels (the mission type, or a recipe with
@@ -57,17 +62,20 @@ public sealed class ContractGenerator
     private readonly ForceGenerator? _generator;
     private readonly Dictionary<string, IReadOnlyList<string>> _targets = new();
     private readonly IReadOnlyList<ContractTemplate> _templates;
+    private readonly TwistContent? _twists;
 
     /// <summary>
     ///     Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates, with the
-    ///     hand-written forces of <paramref name="forces" /> and the recipes of <paramref name="recipes" />; without either,
-    ///     contracts field none of that kind.
+    ///     hand-written forces of <paramref name="forces" />, the recipes of <paramref name="recipes" /> and the twists of
+    ///     <paramref name="twists" />; without one of them, contracts have none of that kind.
     /// </summary>
     /// <exception cref="ArgumentException">No template can be offered.</exception>
-    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates, ForceContent? forces = null, ForceRecipes? recipes = null)
+    public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates, ForceContent? forces = null, ForceRecipes? recipes = null,
+        TwistContent? twists = null)
     {
         _content = content;
         _forces = forces;
+        _twists = twists;
         _generator = recipes == null ? null : new ForceGenerator(recipes);
 
         var withheld = new List<WithheldTarget>();
@@ -167,7 +175,7 @@ public sealed class ContractGenerator
 
         var (force, payFactor) = PickForce(id, template, target, difficulty, objectives);
         var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1);
-        var pay = Round((template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor);
+        var pay = (template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor;
         var bonus = Round(_content.Pay.BonusPerObjective * multiplier);
         var steps = difficulty - 1;
         var enemies = new EnemyMix(
@@ -177,7 +185,7 @@ public sealed class ContractGenerator
 
         var contract = new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
-            pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type,
+            Round(pay), bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type,
             template.AsMade == null && SeededRandom.From($"{id}/map").Chance(0.5))
         {
             Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value)),
@@ -185,7 +193,30 @@ public sealed class ContractGenerator
         };
         if (reputation != null)
             contract = contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
+        if (!easy && !IsDuel(force, template))
+            contract = Twisted(contract, target, pay);
         return BriefingText.Filled(contract, _content);
+    }
+
+    // The contract with a twist, or as it is when it gets none. pay is its unrounded pay.
+    private Contract Twisted(Contract contract, Faction target, double pay)
+    {
+        var random = SeededRandom.From($"{contract.Id}/twist");
+        if (_twists == null || !random.Chance(_twists.Chance))
+            return contract;
+
+        var draw = new TwistDraw(random, r => _generator?.Reinforcement(r, target, contract.Difficulty, random));
+        var facts = BriefingCondition.Facts(contract, _content);
+        var open = _twists.Twists.Where(t => t.When.Matches(facts, contract.Difficulty)).ToList();
+        while (open.Count > 0)
+        {
+            var twist = random.PickWeighted(open, t => t.Weight);
+            if (twist.Change.Of(contract, draw) is { } changed)
+                return changed with { Pay = Round(pay * twist.Pay), Twist = new ContractTwist(twist.Id, twist.Label) };
+            open.Remove(twist);
+        }
+
+        return contract;
     }
 
     // The force with the spawns of the target's hostility.
@@ -199,8 +230,8 @@ public sealed class ContractGenerator
         return spawns.Count == 0 ? force : force with { Reinforcements = force.Reinforcements.Concat(spawns).ToList(), Hostility = hostility };
     }
 
-    private bool IsDuel(ContractForce force, ContractTemplate template) =>
-        template.Type == ContractTemplate.DuelType || (force.Origin is { } origin && _generator?.Recipes.Recipe(origin.Recipe)?.StartUnits != null);
+    private bool IsDuel(ContractForce? force, ContractTemplate template) =>
+        template.Type == ContractTemplate.DuelType || (force?.Origin is { } origin && _generator?.Recipes.Recipe(origin.Recipe)?.StartUnits != null);
 
     // The template's employers hostile to one of its offered targets.
     private IReadOnlyList<Faction> Employers(ContractTemplate template) =>
@@ -286,7 +317,7 @@ public sealed class ContractGenerator
         return options.Where(chosen.Contains).Select(ToObjective).ToList();
     }
 
-    private static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice, ToSite = o.ToSite };
+    internal static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice, ToSite = o.ToSite };
 
     private int Round(double amount)
     {

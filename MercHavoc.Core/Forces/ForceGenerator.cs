@@ -59,15 +59,21 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     ///     What <paramref name="faction" /> sends on top of a contract's force at <paramref name="difficulty" /> by its
     ///     <paramref name="hostility" />, drawn from <paramref name="random" />; a spawn its catalogue can't fill is left out.
     /// </summary>
-    public IReadOnlyList<ForceReinforcement> HostilitySpawns(Hostility hostility, Faction faction, int difficulty, SeededRandom random)
-    {
-        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random);
-        return Recipes.Hostility
-            .Where(h => h.Levels.Contains(hostility) && Applies(h.Reinforcement.Spawn, difficulty, random))
-            .Select(h => Reinforcement(h.Reinforcement, context))
+    public IReadOnlyList<ForceReinforcement> HostilitySpawns(Hostility hostility, Faction faction, int difficulty, SeededRandom random) =>
+        Recipes.Hostility
+            .Where(h => h.Levels.Contains(hostility))
+            .Select(h => Reinforcement(h.Reinforcement, faction, difficulty, random))
             .OfType<ForceReinforcement>()
             .ToList();
-    }
+
+    /// <summary>
+    ///     <paramref name="reinforcement" /> as <paramref name="faction" /> fields it at <paramref name="difficulty" />, drawn
+    ///     from <paramref name="random" />; null when it isn't part of a force there or the catalogue can't fill it.
+    /// </summary>
+    public ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Faction faction, int difficulty, SeededRandom random) =>
+        Applies(reinforcement.Spawn, difficulty, random)
+            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random))
+            : null;
 
     // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails.
     private ContractForce? Draw(ForceRecipe recipe, IReadOnlyList<RecipeSpawn> spawns, IReadOnlyList<RecipeReinforcement> reinforcements, Context context)

@@ -284,7 +284,7 @@ public sealed class ForceRecipeFile
             dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies, dto.Tag);
     }
 
-    private static RecipeReinforcement ToReinforcement(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
+    internal static RecipeReinforcement ToReinforcement(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
     {
         var spawn = ToSpawn(dto, entry, false, patterns, problems);
         var when = ForceFile.Trigger(dto.When, entry, problems);
@@ -421,7 +421,7 @@ public sealed class ForceRecipeFile
         public List<ReinforcementDto>? Reinforcements { get; set; }
     }
 
-    private class SpawnDto
+    internal class SpawnDto
     {
         public JToken? Pattern { get; set; }
         public string? SquadTag { get; set; }
@@ -438,7 +438,7 @@ public sealed class ForceRecipeFile
         public string? Tag { get; set; }
     }
 
-    private class ReinforcementDto : SpawnDto
+    internal class ReinforcementDto : SpawnDto
     {
         public ForceFile.WhenDto? When { get; set; }
         public JToken? Times { get; set; }

@@ -68,11 +68,11 @@ internal static class MissionTemplates
     }
 
     /// <summary>
-    ///     The objective list of <paramref name="contract" /> as the mission HUD names them (the objective type's
-    ///     localized name, else its <c>Name</c>), with duplicates merged. An objective the game doesn't have keeps the
-    ///     contract's own label.
+    ///     The objectives <paramref name="contract" /> is posted with, without the hidden ones, as the mission HUD names them
+    ///     (the objective type's localized name, else its <c>Name</c>), with duplicates merged. An objective the game doesn't
+    ///     have keeps the contract's own label.
     /// </summary>
-    public static IReadOnlyList<ObjectiveLine> ObjectiveLines(Contract contract) => ObjectiveSummary.Lines(HudObjectives(contract));
+    public static IReadOnlyList<ObjectiveLine> ObjectiveLines(Contract contract) => ObjectiveSummary.Lines(HudObjectives(contract).Where(o => !o.Hidden));
 
     /// <summary>
     ///     The objectives of <paramref name="contract" />, each labelled as the mission HUD names it, unless that leaves

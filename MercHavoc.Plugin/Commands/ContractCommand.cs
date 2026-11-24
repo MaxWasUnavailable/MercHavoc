@@ -17,7 +17,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | places | template <n> <id> | turn <n> | " +
+        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | places | template <n> <id> [<twist>] | turn <n> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
@@ -59,8 +59,8 @@ internal static class ContractCommand
                 return Objective(args);
             case "template":
                 if (args.Count < 3 || !int.TryParse(args[1], out var slot))
-                    throw new CommandException("Usage: merc contract template <n> <template id>");
-                return $"{slot}: {Describe(OutfitContracts.Repost(slot, args[2]))}";
+                    throw new CommandException("Usage: merc contract template <n> <template id> [<twist id>]");
+                return $"{slot}: {Describe(OutfitContracts.Repost(slot, args[2], args.Count > 3 ? args[3] : null))}";
             case "turn":
                 if (args.Count < 2 || !int.TryParse(args[1], out var turned))
                     throw new CommandException("Usage: merc contract turn <n>");
@@ -216,7 +216,8 @@ internal static class ContractCommand
 
     private static string Describe(Contract c)
     {
-        var objectives = string.Join(", ", MissionTemplates.ObjectiveLines(c).Select(o => (c.IsStaged ? $"{o.Stage}: " : "") + (o.Required ? o.Text : $"{o.Text} (bonus)")));
+        var objectives = string.Join(", ", MissionTemplates.ObjectiveLines(c).Select(o => (c.IsStaged ? $"{o.Stage}: " : "") + (o.Required ? o.Text : $"{o.Text} (bonus)"))
+            .Concat(c.Objectives.Where(o => o.Hidden).Select(o => $"{o.Stage}: {o.Label} (hidden)")));
         var limit = c.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "none";
         var enemies = c.Enemies.EnemyType == null ? "map's own" : c.Enemies.EnemyType;
         var failures = string.Join(", ", c.FailureConditions());
@@ -224,7 +225,7 @@ internal static class ContractCommand
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
                $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | {DescribeStakes(c.Stakes)} | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +
-               $"force {DescribeForce(c.Force)} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | " +
+               $"force {DescribeForce(c.Force)} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | twist {(c.Twist == null ? "none" : $"{c.Twist.Id} ({c.Twist.Label ?? "event"})")} | " +
                $"briefing: {c.Briefing ?? "none"}";
     }
 

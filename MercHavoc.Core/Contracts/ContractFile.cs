@@ -40,7 +40,7 @@ public sealed class ContractFile
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
-    private static readonly JsonSerializer TemplateSerializer =
+    internal static readonly JsonSerializer TemplateSerializer =
         JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error, Converters = { new WholeNumberConverter() } });
 
     private ContractFile(ContractContent? content, IReadOnlyList<string> errors)
@@ -172,7 +172,7 @@ public sealed class ContractFile
     private static int LineOf(IJsonLineInfo json) => json.LineNumber;
 
     // The message without the advice Json.NET puts on lines between the problem and its place.
-    private static string OneLine(JsonException e)
+    internal static string OneLine(JsonException e)
     {
         var lines = e.Message.Split('\n').Select(l => l.Trim()).ToList();
         return lines.Count == 1 ? lines[0] : $"{lines[0]} {lines[lines.Count - 1]}";
@@ -388,7 +388,7 @@ public sealed class ContractFile
         };
     }
 
-    private static ObjectiveOption ToOption(ObjectiveDto o, IReadOnlyList<string> ids, List<string> errors)
+    internal static ObjectiveOption ToOption(ObjectiveDto o, IReadOnlyList<string> ids, List<string> errors)
     {
         var entry = $"objective '{o.Id}'";
         var notice = string.IsNullOrWhiteSpace(o.Notice) ? null : o.Notice;
@@ -660,7 +660,7 @@ public sealed class ContractFile
         public double PointLimitModifierPerDifficulty { get; set; }
     }
 
-    private sealed class RangeDto
+    internal sealed class RangeDto
     {
         public int Min { get; set; }
         public int Max { get; set; }
@@ -709,7 +709,7 @@ public sealed class ContractFile
         public double Y { get; set; }
     }
 
-    private sealed class ObjectiveDto
+    internal sealed class ObjectiveDto
     {
         [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Id { get; set; } = "";

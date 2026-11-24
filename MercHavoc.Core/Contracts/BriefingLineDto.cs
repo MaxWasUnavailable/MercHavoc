@@ -26,9 +26,17 @@ internal sealed class BriefingLineDto
         else
             problems.AddRange(BriefingText.Problems(Text, placeholders));
 
+        var when = Condition(When, known, problems);
+        errors.AddRange(problems);
+        return problems.Count > 0 ? null : new BriefingLine(when, Text!);
+    }
+
+    /// <summary>The conditions of <paramref name="when" /> on the values of <paramref name="known" />; their problems are added to <paramref name="problems" />.</summary>
+    internal static BriefingCondition Condition(Dictionary<string, JToken>? when, IReadOnlyDictionary<string, HashSet<string>?> known, List<string> problems)
+    {
         var values = new Dictionary<string, IReadOnlyList<string>>();
         IntRange? difficulty = null;
-        foreach (var condition in When ?? [])
+        foreach (var condition in when ?? [])
         {
             if (condition.Key == BriefingCondition.DifficultyKey)
                 difficulty = Difficulty(condition.Value, problems);
@@ -43,8 +51,7 @@ internal sealed class BriefingLineDto
             }
         }
 
-        errors.AddRange(problems);
-        return problems.Count > 0 ? null : new BriefingLine(new BriefingCondition(values, difficulty), Text!);
+        return new BriefingCondition(values, difficulty);
     }
 
     private static IReadOnlyList<string>? Strings(JToken token) => token.Type switch

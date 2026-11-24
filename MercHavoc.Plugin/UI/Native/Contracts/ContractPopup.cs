@@ -192,8 +192,8 @@ internal static class ContractPopup
             }
     }
 
-    // A copy of the list's mission button: the contract's name over its difficulty, mission type, employer, pay and what
-    // its target sends on top of its force, in the available colour.
+    // A copy of the list's mission button: the contract's name over its difficulty, mission type, employer, pay, condition
+    // and what its target sends on top of its force, in the available colour.
     private static Row AddRow(PrefabList builder, Contract contract)
     {
         var copy = NativeClone.Stage(builder.ListItemPrefab, $"{ModPrefix}Contract {contract.Name}");
@@ -210,9 +210,10 @@ internal static class ContractPopup
         var type = contract.Type == null ? "" : $"{ContractTemplate.TypeName(contract.Type)}, ";
         var difficulty = TextChips.Mark(HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)));
         var hostility = Hostilities.Label(contract.Hostility) is { } word ? $" {TextChips.Mark(HubRows.Toned(word, Hostilities.Tone(contract.Hostility)))}" : "";
+        var twist = contract.Twist?.Label is { } condition ? $" {TextChips.Mark(condition)}" : "";
         TextChips.Attach(text);
         text.margin += new Vector4(0f, 0f, RowMargin, 0f);
-        text.text = $"{contract.Name}\n<size=75%>{difficulty} {type}{contract.EmployerName}, {MercText.Scrip(contract.Pay)}{hostility}</size>";
+        text.text = $"{contract.Name}\n<size=75%>{difficulty} {type}{contract.EmployerName}, {MercText.Scrip(contract.Pay)}{twist}{hostility}</size>";
         if (background != null)
             background.color = color;
 

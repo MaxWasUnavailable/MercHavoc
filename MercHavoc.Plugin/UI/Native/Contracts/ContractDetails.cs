@@ -130,11 +130,15 @@ internal static class ContractDetails
         Row(list, "Days", contract.Days.ToString());
         if (contract.MaxSquadmates is { } squadmates)
             Row(list, "Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}");
+        if (contract.Twist?.Label is { } twist)
+            Row(list, "Condition", twist);
         Spacer(list);
 
         Header(list, "Objectives", list._missionObjectivesHeaderType);
-        foreach (var objective in MissionTemplates.ObjectiveLines(contract))
-            Row(list, !contract.IsStaged ? objective.Required ? "Objective" : "Bonus" : objective.Required ? $"Stage {objective.Stage}" : $"Stage {objective.Stage} Bonus",
+        var objectives = MissionTemplates.ObjectiveLines(contract);
+        var staged = objectives.Any(o => o.Stage > 1);
+        foreach (var objective in objectives)
+            Row(list, !staged ? objective.Required ? "Objective" : "Bonus" : objective.Required ? $"Stage {objective.Stage}" : $"Stage {objective.Stage} Bonus",
                 objective.Text);
         Row(list, "Time Limit", contract.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "None");
         Row(list, "Fails On", string.Join(", ", contract.FailureConditions().Select(MercText.Ending)));

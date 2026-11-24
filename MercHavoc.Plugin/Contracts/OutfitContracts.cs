@@ -141,7 +141,8 @@ internal static class OutfitContracts
                     { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
                     { } force => $"force '{force.Id}'",
                     null => "the map's own spawning"
-                }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}"));
+                }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}")
+                   + (contract.Twist == null ? "" : $", twist {contract.Twist.Id}"));
         }
 
         if (ContractRules.Content is { } contracts && ContractRules.Briefings is { } briefings)
@@ -177,10 +178,10 @@ internal static class OutfitContracts
 
     /// <summary>
     ///     Replaces the board's contract at <paramref name="index" /> with one generated from the template
-    ///     <paramref name="templateId" />, of any difficulty of its range, with the pay and stakes of the outfit's reputation,
-    ///     for testing; returns it.
+    ///     <paramref name="templateId" />, of any difficulty of its range, with the pay and stakes of the outfit's reputation
+    ///     and, where it fits, the twist <paramref name="twistId" /> (null for none), for testing; returns it.
     /// </summary>
-    public static Contract Repost(int index, string templateId)
+    public static Contract Repost(int index, string templateId, string? twistId = null)
     {
         var board = Board();
         if (index < 0 || index >= board.Count)
@@ -190,13 +191,16 @@ internal static class OutfitContracts
         var problems = MissionTemplates.Problems(template, content);
         if (problems.Count > 0)
             throw new InvalidOperationException($"Template '{templateId}' can't be played: {string.Join("; ", problems)}.");
+        var twist = twistId == null
+            ? null
+            : ContractRules.Twists?.Twist(twistId) ?? throw new InvalidOperationException($"There is no twist '{twistId}'.");
 
         var book = Book();
         var seed = DateTime.UtcNow.Ticks;
         ContractGenerator generator;
         try
         {
-            generator = new ContractGenerator(content, [template], InstalledForces(), ContractRules.Recipes);
+            generator = new ContractGenerator(content, [template], InstalledForces(), ContractRules.Recipes, twist == null ? null : new TwistContent(1, [twist]));
         }
         catch (ArgumentException)
         {
@@ -456,7 +460,7 @@ internal static class OutfitContracts
         ContractGenerator generator;
         try
         {
-            generator = new ContractGenerator(content, usable, InstalledForces(), ContractRules.Recipes);
+            generator = new ContractGenerator(content, usable, InstalledForces(), ContractRules.Recipes, ContractRules.Twists);
         }
         catch (ArgumentException)
         {

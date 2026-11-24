@@ -39,9 +39,10 @@ internal static class MissionDebrief
         NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending, run.ExitReason)}", record.Success ? null : NativeWidgets.RefusalColor);
 
         NativeWidgets.SubHeader(list, "Objectives");
-        foreach (var objective in ObjectiveLabels.Numbered(MissionTemplates.HudObjectives(run.Contract).OrderBy(o => o.Stage).ThenBy(o => o.Required ? 0 : 1).ToList()))
+        var met = MissionTemplates.HudObjectives(run.Contract).Where(o => !o.Hidden || State(o) != MissionObjective.ObjectiveState.inactive).ToList();
+        foreach (var objective in ObjectiveLabels.Numbered(met.OrderBy(o => o.Stage).ThenBy(o => o.Required ? 0 : 1).ToList()))
         {
-            var state = run.Objectives.TryGetValue(objective.Id, out var found) ? found : MissionObjective.ObjectiveState.inactive;
+            var state = State(objective);
             Line(list, objective.Required ? objective.Label : $"{objective.Label} (bonus)", Result(state), state switch
             {
                 MissionObjective.ObjectiveState.completed => HubRows.IncomeColor,
@@ -52,7 +53,7 @@ internal static class MissionDebrief
 
         NativeWidgets.SubHeader(list, "Pay");
         Line(list, "Pay", MercText.Scrip(record.Pay), HubRows.AmountColor(record.Pay));
-        if (run.Contract.Objectives.Any(o => !o.Required))
+        if (met.Any(o => !o.Required))
             Line(list, "Bonus", MercText.Scrip(record.Bonus), HubRows.AmountColor(record.Bonus));
         Line(list, record.EmployerName, MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
         Line(list, "Notoriety", MercText.Signed(record.NotorietyChange), HubRows.AmountColor(record.NotorietyChange));
@@ -62,6 +63,10 @@ internal static class MissionDebrief
         var kills = run.Outcome.Kills;
         NativeWidgets.SubHeader(list, "Enemies Destroyed");
         NativeWidgets.Label(list, kills.Count == 0 ? "None" : Counted(kills.Select(kill => kill.Name), name => name), kills.Count == 0 ? NativeWidgets.MutedColor : null);
+        return;
+
+        MissionObjective.ObjectiveState State(ContractObjective objective) =>
+            run.Objectives.TryGetValue(objective.Id, out var found) ? found : MissionObjective.ObjectiveState.inactive;
     }
 
     private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)

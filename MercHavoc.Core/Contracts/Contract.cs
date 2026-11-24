@@ -39,7 +39,15 @@ public sealed record ContractObjective(string Id, string Label, bool Required, O
 
     /// <summary>True for an escort of the mission that is brought to the contract's site (<see cref="Contract.Site" />).</summary>
     public bool ToSite { get; init; }
+
+    /// <summary>True when the player isn't told of it before its stage starts.</summary>
+    public bool Hidden { get; init; }
 }
+
+/// <summary>The twist a contract has (<see cref="Contracts.Twist" />).</summary>
+/// <param name="Id">The twist's content id.</param>
+/// <param name="Label">Its name for the player, or null when it is met in play.</param>
+public sealed record ContractTwist(string Id, string? Label);
 
 /// <summary>The enemy force of a contract's mission.</summary>
 /// <param name="EnemyType">The game's enemy type asset to field, or null for the map's own units.</param>
@@ -116,6 +124,9 @@ public sealed record Contract(
 
     /// <summary>The point of its map its objectives and force can name, or null for none.</summary>
     public ContractSite? Site { get; init; }
+
+    /// <summary>Its twist, or null for none. What the twist changes is in the contract's terms, objectives, force and pay.</summary>
+    public ContractTwist? Twist { get; init; }
 
     /// <summary>True when its objectives are played in more than one stage, one after the other.</summary>
     [JsonIgnore]
