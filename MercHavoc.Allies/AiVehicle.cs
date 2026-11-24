@@ -560,11 +560,12 @@ public sealed class AiVehicle : MonoBehaviour
         return aside is { } found ? AiSquads.Unity(found) : null;
     }
 
-    // Where the vehicle can stand by a point, with a straight way there and the target in sight from it; null for nowhere.
+    // Where the vehicle can stand by a point, far enough to drive to, with a straight way there and the target in sight from
+    // it; null for nowhere.
     private Vector2? FiringPlace(Vector2 position, Vector2 point)
     {
         var place = _navigator.Snap(point);
-        return _navigator.InSight(position, place) && InSight(place, _target!) ? place : null;
+        return (place - position).magnitude >= Arrived && _navigator.InSight(position, place) && InSight(place, _target!) ? place : null;
     }
 
     private void OnDamaged()

@@ -49,6 +49,9 @@ public class FiringLineTests
         Aside(Vector2.Zero, [Vector2.Zero], true, point => point.Y < 0f ? null : point).Should().BeNull();
         Aside(Vector2.Zero, [Vector2.Zero])!.Value.Y.Should().BeNegative();
         Aside(Vector2.Zero, [Vector2.Zero], true, _ => null).Should().BeNull();
+
+        Aside(Vector2.Zero, []).Should().BeNull();
+        Aside(Vector2.Zero, [Vector2.Zero], true, point => point.Y > 0f ? null : point)!.Value.Y.Should().BeNegative("it stood clear, so it may change side again");
     }
 
     [TestCase(15f, 6)]
