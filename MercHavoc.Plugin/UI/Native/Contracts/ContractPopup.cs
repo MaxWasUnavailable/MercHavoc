@@ -39,6 +39,9 @@ internal static class ContractPopup
     private const float RefusalHeight = 90f;
     private const float RefusalSize = 18f;
 
+    // Keeps a chip at a line's end inside the row, whose right edge lies a little under the list's scroll bar.
+    private const float RowMargin = 8f;
+
     private static readonly List<Row> Rows = [];
     private static readonly Vector3[] Corners = new Vector3[4];
     private static MissionInformationPanel? _details;
@@ -208,6 +211,7 @@ internal static class ContractPopup
         var difficulty = TextChips.Mark(HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)));
         var hostility = Hostilities.Label(contract.Hostility) is { } word ? $" {TextChips.Mark(HubRows.Toned(word, Hostilities.Tone(contract.Hostility)))}" : "";
         TextChips.Attach(text);
+        text.margin += new Vector4(0f, 0f, RowMargin, 0f);
         text.text = $"{contract.Name}\n<size=75%>{difficulty} {type}{contract.EmployerName}, {MercText.Scrip(contract.Pay)}{hostility}</size>";
         if (background != null)
             background.color = color;

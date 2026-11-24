@@ -100,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The two-armed CR-RK-34 Scavenger of Scavenger hunt leaves salvage: a loot table like the other Scavengers' (Scout Cannon, MRL10, Falcon pieces).
 - The escape menu no longer shows a second version line half hidden behind Continue.
 - The fighting distance of enemy vehicles counts the damage of their cluster weapons' sub-munitions, and `foe status` shows it.
+- "Kill squad" and "Reinforced" on a contract's row are no longer cut off at the row's right edge.
 
 ## [0.5.2] - 2026-11-17
 
