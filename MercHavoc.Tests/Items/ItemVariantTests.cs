@@ -120,6 +120,9 @@ public class ItemVariantTests
     }
 
     [Test]
+    public void Parse_TakesAPriceFactorUpToTheLimit() => Parse(Entry(price: ", \"priceFactor\": 100")).All.Single().PriceFactor.Should().Be(100);
+
+    [Test]
     public void Parse_TrimsTheName() => Parse(Entry(name: " Gun Long ")).All.Single().Name.Should().Be("Gun Long");
 
     [Test]

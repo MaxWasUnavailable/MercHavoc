@@ -22,9 +22,6 @@ public sealed class TraitBook
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
-    // The largest number of rounds a magazine effect can add or take.
-    private const int MaxRounds = 10000;
-
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
     private static readonly Dictionary<string, TraitEffectKind> Kinds = Enum.GetValues(typeof(TraitEffectKind)).Cast<TraitEffectKind>()
@@ -202,8 +199,8 @@ public sealed class TraitBook
             if (modifier == null)
                 errors.Add($"{where}: {(dto.Modifier == null ? "the modifier is missing" : $"'{dto.Modifier}' isn't a modifier a trait can add")}; " +
                            $"expected {string.Join(", ", allowed)}");
-            if (dto.Amount is null or 0)
-                errors.Add($"{where}: the amount is missing or 0");
+            if (!ContentNumber.IsAmount(dto.Amount ?? 0))
+                errors.Add($"{where}: the amount must be other than 0 and at most {ContentNumber.MaxAmount:0}");
             else if (modifier == "RecoilModifier" && dto.Amount < 0)
                 errors.Add($"{where}: a recoil amount multiplies the recoil and must be above 0");
             if (dto.Mounts is { Count: 0 } || (dto.Mounts ?? []).Any(mount => mount < 0) || (dto.Mounts ?? []).Distinct().Count() != (dto.Mounts?.Count ?? 0))
@@ -211,13 +208,13 @@ public sealed class TraitBook
         }
         else if (kind == TraitEffectKind.ChassisStat && dto.Amount != null)
         {
-            if (dto.Percent != null || dto.Amount == 0)
-                errors.Add($"{where}: a chassis stat effect takes either a percent or an amount other than 0");
+            if (dto.Percent != null || !ContentNumber.IsAmount(dto.Amount.Value))
+                errors.Add($"{where}: a chassis stat effect takes either a percent or an amount, other than 0 and at most {ContentNumber.MaxAmount:0}");
         }
         else if (kind == TraitEffectKind.Magazine && dto.Amount != null && !IsRounds(dto.Amount.Value))
-            errors.Add($"{where}: the amount must be a whole number of rounds other than 0, at most {MaxRounds}");
-        else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && !ContentFactor.IsValidPercent(dto.Percent ?? 0))
-            errors.Add($"{where}: the percent must be other than 0, above -100 and at most {ContentFactor.MaxPercent:0}");
+            errors.Add($"{where}: the amount must be a whole number of rounds other than 0, at most {ContentNumber.MaxAmount:0}");
+        else if ((dto.Percent != null || kind != TraitEffectKind.Magazine || dto.Amount == null) && !ContentNumber.IsPercent(dto.Percent ?? 0))
+            errors.Add($"{where}: the percent must be other than 0, above -100 and at most {ContentNumber.MaxPercent:0}");
 
         if (errors.Count > count)
             return [];
@@ -235,7 +232,7 @@ public sealed class TraitBook
         }
     }
 
-    private static bool IsRounds(double amount) => amount != 0 && amount % 1 == 0 && Math.Abs(amount) <= MaxRounds;
+    private static bool IsRounds(double amount) => ContentNumber.IsAmount(amount) && amount % 1 == 0;
 
     // The file's JSON shape. Field names match case-insensitively.
     private sealed class FileDto

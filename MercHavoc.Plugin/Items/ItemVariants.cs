@@ -38,14 +38,14 @@ internal static class ItemVariants
     private static ItemPropertyTypeData? _traitRow;
     private static bool _built;
 
-    /// <summary>The item variants with a copy, in load order; none until the game's items are loaded.</summary>
-    public static IReadOnlyList<ItemVariant> All => InPlay;
+    /// <summary>The item variants with a copy, in load order; none while the game's items aren't loaded.</summary>
+    public static IReadOnlyList<ItemVariant> All => Built(InPlay);
 
     /// <summary>The copies of <see cref="All" />, in the same order.</summary>
-    public static IReadOnlyList<ItemData> Copies => InPlayCopies;
+    public static IReadOnlyList<ItemData> Copies => Built(InPlayCopies);
 
     /// <summary>The problems found checking and copying the item variants; one with problems is left out.</summary>
-    public static IReadOnlyList<string> Problems => FoundProblems;
+    public static IReadOnlyList<string> Problems => Built(FoundProblems);
 
     /// <summary>False when the game lacks members the copies need; no item variant is in play then.</summary>
     public static bool IsEnabled => Features.IsEnabled(typeof(ItemVariants));
@@ -58,13 +58,14 @@ internal static class ItemVariants
     }
 
     /// <summary>
-    ///     Copies the item variants from <paramref name="items" />, the game's loaded items, once there are any; does nothing
-    ///     after that.
+    ///     The item variants' copies, made from <paramref name="items" />, the loaded items in the game's item list, the first
+    ///     time there are any. The list is the same in every scene, unlike the other items a scene loads. For
+    ///     <see cref="GameItems" />, whose lookup makes the copies; everything else reads <see cref="Copies" />.
     /// </summary>
-    public static void Build(IReadOnlyCollection<ItemData> items)
+    internal static IReadOnlyList<ItemData> Build(IReadOnlyCollection<ItemData> items)
     {
         if (_built || items.Count == 0 || !IsEnabled)
-            return;
+            return InPlayCopies;
         _built = true;
 
         try
@@ -74,11 +75,13 @@ internal static class ItemVariants
             var book = ItemVariantContent.Parsed.Checked(GameContent.Catalog(byGuid.Values), TraitContent.Book, guid => isSupport(byGuid[guid]));
             FoundProblems.AddRange(book.Errors);
             foreach (var itemVariant in book.All)
-                if (Copy(itemVariant, byGuid[itemVariant.Item]) is { } copy)
-                {
-                    InPlay.Add(itemVariant);
-                    InPlayCopies.Add(copy);
-                }
+            {
+                var copy = Copy(itemVariant, byGuid[itemVariant.Item]);
+                if (copy == null)
+                    continue;
+                InPlay.Add(itemVariant);
+                InPlayCopies.Add(copy);
+            }
         }
         catch (Exception e)
         {
@@ -88,9 +91,17 @@ internal static class ItemVariants
         foreach (var problem in FoundProblems)
             _logger.Error($"{ItemVariantContent.FolderName}: {problem}");
         _logger.Info($"{InPlay.Count} of {ItemVariantContent.Parsed.All.Count} item variant(s) in play");
+        return InPlayCopies;
     }
 
-    // The copy of baseItem for itemVariant; null, with the problem noted, if it can't be made or an effect changes nothing.
+    // The list, after an item lookup, which makes the copies.
+    private static IReadOnlyList<T> Built<T>(IReadOnlyList<T> list)
+    {
+        GameItems.Load();
+        return list;
+    }
+
+    // The copy of baseItem for itemVariant; null, with the problem noted, if it can't be made or has a trait that doesn't fit its base item.
     private static ItemData? Copy(ItemVariant itemVariant, ItemData baseItem)
     {
         var copy = Object.Instantiate(baseItem);
@@ -106,14 +117,14 @@ internal static class ItemVariants
                 .Concat(itemVariant.Traits.Select(trait => new ItemData.EquipmentProperty { PropertyTypeData = TraitRow, Name = trait.Name, Value = trait.Summary }))
                 .ToList();
 
-            var unchanged = Apply().ToList();
-            if (unchanged.Count == 0)
+            var problems = Apply().ToList();
+            if (problems.Count == 0)
             {
                 ItemCopies.Add(copy);
                 return copy;
             }
 
-            FoundProblems.Add($"Item variant '{itemVariant.Id}': {string.Join(", ", unchanged.Select(kind => kind.Name()))} changes nothing on {GameItems.DisplayName(baseItem)}");
+            FoundProblems.AddRange(problems.Select(problem => $"Item variant '{itemVariant.Id}' of {GameItems.DisplayName(baseItem)}: {problem}"));
         }
         catch (Exception e)
         {
@@ -125,7 +136,7 @@ internal static class ItemVariants
         Object.Destroy(copy);
         return null;
 
-        IEnumerable<TraitEffectKind> Apply()
+        IEnumerable<string> Apply()
         {
             switch (copy)
             {

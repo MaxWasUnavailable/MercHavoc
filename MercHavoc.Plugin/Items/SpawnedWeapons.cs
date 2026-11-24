@@ -16,6 +16,11 @@ namespace MercHavoc.Plugin.Items;
 /// </summary>
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner._weaponMountId))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.GetRoF))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.EnableDynamicSpread))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicAccuracy))]
+[RequiresMember(typeof(DynamicWeaponAccuracy), nameof(DynamicWeaponAccuracy.DefaultSpread))]
+[RequiresMember(typeof(DynamicWeaponAccuracy), nameof(DynamicWeaponAccuracy.TargetSpread))]
 [RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
 internal static class SpawnedWeapons
 {

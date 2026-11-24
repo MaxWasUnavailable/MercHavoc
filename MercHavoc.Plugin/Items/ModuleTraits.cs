@@ -14,11 +14,14 @@ namespace MercHavoc.Plugin.Items;
 [RequiresMember(typeof(ModuleItemData), nameof(ModuleItemData.VehicleModifiers))]
 [RequiresMember(typeof(ModuleItemData), nameof(ModuleItemData.WeaponMountModifiers))]
 [RequiresMember(typeof(ModuleItemData), nameof(ModuleItemData.Weight))]
+[RequiresMember(typeof(ModuleModifier), nameof(ModuleModifier.ModifierAmount))]
+[RequiresMember(typeof(VehicleModifier), nameof(VehicleModifier.ModifierAmount))]
+[RequiresMember(typeof(MountModifier), nameof(MountModifier.ModifierAmount))]
 internal static class ModuleTraits
 {
-    /// <summary>Applies <paramref name="traits" /> to <paramref name="copy" />; returns the effect kinds that changed nothing.</summary>
-    public static IEnumerable<TraitEffectKind> Apply(ModuleItemData copy, IReadOnlyList<Trait> traits) =>
-        ItemTraits.Unchanged(traits, (kind, factor) => kind switch
+    /// <summary>Applies <paramref name="traits" /> to <paramref name="copy" />; returns the problems found.</summary>
+    public static IEnumerable<string> Apply(ModuleItemData copy, IReadOnlyList<Trait> traits) =>
+        ItemTraits.Apply(traits, (kind, factor) => kind switch
         {
             TraitEffectKind.Strength => (copy.ModuleModifiers ?? []).Count(modifier => ItemTraits.Scale(ref modifier.ModifierAmount, factor))
                 + (copy.VehicleModifiers ?? []).Count(modifier => ItemTraits.Scale(ref modifier.ModifierAmount, factor))

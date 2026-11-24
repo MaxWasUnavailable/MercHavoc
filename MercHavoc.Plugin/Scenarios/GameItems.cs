@@ -40,8 +40,7 @@ internal sealed class GameItems
             if (!item.IsModded || listed.Count == 0 || listed.Contains(item))
                 _items.TryAdd(item.UnlockGuid, item);
 
-        ItemVariants.Build(_items.Values);
-        foreach (var copy in ItemVariants.Copies)
+        foreach (var copy in ItemVariants.Build(_items.Values.Where(listed.Contains).ToList()))
             _items.TryAdd(copy.UnlockGuid, copy);
     }
 

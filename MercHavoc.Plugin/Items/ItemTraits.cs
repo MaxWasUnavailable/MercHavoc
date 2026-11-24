@@ -10,11 +10,12 @@ internal static class ItemTraits
 {
     /// <summary>
     ///     Applies each effect kind of <paramref name="traits" /> once through <paramref name="apply" />, which takes the kind's
-    ///     factor and returns whether it changed anything; returns the kinds that changed nothing.
+    ///     factor and returns whether it changed anything; returns a problem for each kind that changed nothing.
     /// </summary>
-    public static IEnumerable<TraitEffectKind> Unchanged(IReadOnlyList<Trait> traits, Func<TraitEffectKind, float, bool> apply) =>
+    public static IEnumerable<string> Apply(IReadOnlyList<Trait> traits, Func<TraitEffectKind, float, bool> apply) =>
         traits.SelectMany(trait => trait.Effects).Select(effect => effect.Kind).Distinct().ToList()
             .Where(kind => !apply(kind, (float)TraitRules.Factor(traits, kind)))
+            .Select(kind => $"{kind.Name()} changes nothing")
             .ToList();
 
     /// <summary>Multiplies <paramref name="value" /> by <paramref name="factor" />; true if that changed it.</summary>

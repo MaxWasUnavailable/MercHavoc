@@ -54,8 +54,8 @@ internal static class UnitLoadouts
 
     /// <summary>
     ///     Writes <paramref name="loadout" /> into the manager's selection for <paramref name="vehicle" /> and empties the
-    ///     support slots, so selecting the chassis next applies the loadout. Its items are the game's and the item variants'
-    ///     copies (<see cref="ItemVariants" />).
+    ///     support slots, so selecting the chassis next applies the loadout. Its items come from the manager's item list and
+    ///     the item variants' copies (<see cref="ItemVariants.Copies" />); one in neither leaves its mount or slots empty.
     /// </summary>
     public static void Stage(PlayerLoadoutManager manager, VehicleItemData vehicle, UnitLoadout loadout)
     {

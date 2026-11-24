@@ -3,9 +3,11 @@
 // effect has a "kind" and a "percent" (above -100, at most 9900) that changes the weapon's stat:
 // - "reloadTime": the reload time (-15 is 15% shorter).
 // - "magazine": the rounds in the magazine, by "percent", by an "amount" of rounds added after the percentages, or both;
-//   at least 1 round is left.
-// - "fireRate": the shots per second, those of a salvo included; not for beams.
-// - "spread": the spread (-20 is 20% tighter); not for beams.
+//   at least 1 round is left. A weapon that fires its magazine in salvos must be left with whole salvos (the MRL10, in
+//   fives).
+// - "fireRate": the shots per second, those of a salvo included; not for the beams (BEAM, Plasma Cutter, Plasma Jet and
+//   Mini Jet).
+// - "spread": the spread (-20 is 20% tighter); not for the beams.
 // - "recoil": the recoil; not for weapons without any.
 // Percentages of one kind add up and leave at least a tenth of the stat.
 {

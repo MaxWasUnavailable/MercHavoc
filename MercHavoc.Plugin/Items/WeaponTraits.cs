@@ -12,7 +12,11 @@ namespace MercHavoc.Plugin.Items;
 ///     Applies weapon trait effects to a weapon item variant's copy and its template (<see cref="WeaponTemplates" />), whose
 ///     components hold the weapon's stats:
 ///     <list type="bullet">
-///         <item>reload time and magazine on <see cref="PlayerWeaponHandler" />, the item data following for the HUD;</item>
+///         <item>
+///             reload time and magazine on <see cref="PlayerWeaponHandler" />, the item data following for the HUD; a weapon
+///             that takes a round per projectile of a salvo must hold whole salvos, as it fires one out without checking
+///             its magazine;
+///         </item>
 ///         <item>
 ///             fire rate on <see cref="ProjectileWeaponHandler" />: every delay between shots, those within a salvo
 ///             included, is divided by the factor;
@@ -29,20 +33,31 @@ namespace MercHavoc.Plugin.Items;
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._fireDelay))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._salvoBuffer))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._fireAccuracy))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._salvoCount))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.OnProjectileSpawn))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.EnableDynamicFireRate))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicFireRate))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.EnableDynamicSpread))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicAccuracy))]
+[RequiresMember(typeof(DynamicWeaponFireRate), nameof(DynamicWeaponFireRate.StartFireRate))]
+[RequiresMember(typeof(DynamicWeaponFireRate), nameof(DynamicWeaponFireRate.EndFireRate))]
+[RequiresMember(typeof(DynamicWeaponAccuracy), nameof(DynamicWeaponAccuracy.DefaultSpread))]
+[RequiresMember(typeof(DynamicWeaponAccuracy), nameof(DynamicWeaponAccuracy.TargetSpread))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.ConsumeAmmo))]
+[RequiresMember(typeof(EquipmentItemData), nameof(EquipmentItemData.MaxAmmo))]
+[RequiresMember(typeof(EquipmentItemData), nameof(EquipmentItemData.ReloadTime))]
 [RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
 internal static class WeaponTraits
 {
-    /// <summary>Applies <paramref name="traits" /> to <paramref name="copy" /> and <paramref name="template" />; returns the effect kinds that changed nothing.</summary>
+    /// <summary>Applies <paramref name="traits" /> to <paramref name="copy" /> and <paramref name="template" />; returns the problems found.</summary>
     /// <exception cref="InvalidOperationException">The template isn't a weapon.</exception>
-    public static IEnumerable<TraitEffectKind> Apply(EquipmentItemData copy, GameObject template, IReadOnlyList<Trait> traits)
+    public static IEnumerable<string> Apply(EquipmentItemData copy, GameObject template, IReadOnlyList<Trait> traits)
     {
         var weapon = template.GetComponent<PlayerWeaponHandler>();
         if (weapon == null)
             throw new InvalidOperationException("its prefab isn't a weapon");
         var projectiles = template.GetComponentsInChildren<ProjectileWeaponHandler>(true);
-        return ItemTraits.Unchanged(traits, (kind, factor) =>
+        var problems = ItemTraits.Apply(traits, (kind, factor) =>
         {
             switch (kind)
             {
@@ -64,7 +79,16 @@ internal static class WeaponTraits
                     return false;
             }
         });
+        if (!TraitRules.Effects(traits, TraitEffectKind.Magazine).Any())
+            return problems;
+        return problems.Concat(projectiles
+            .Where(projectile => SpendsARoundPerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
+            .Select(projectile => $"a magazine of {weapon._maxAmmo} isn't a number of whole salvos of {projectile._salvoCount}"));
     }
+
+    private static bool SpendsARoundPerProjectile(ProjectileWeaponHandler projectile) =>
+        projectile._salvoCount > 1 && Enumerable.Range(0, projectile.OnProjectileSpawn.GetPersistentEventCount())
+            .Any(listener => projectile.OnProjectileSpawn.GetPersistentMethodName(listener) == nameof(PlayerWeaponHandler.ConsumeAmmo));
 
     private static bool ScaleDelays(ProjectileWeaponHandler projectile, float factor)
     {
