@@ -32,14 +32,18 @@ internal static class ItemVariantReport
         return string.Join("\n", lines);
     }
 
-    // "  item:ac20-long-barrel | AC-20 Long Barrel | base AC-20 (<guid>) | price x1.15 | market | traits [long-barrel: Spread -20%]".
+    // "  item:ac20-long-barrel | AC-20 Long Barrel | base AC-20 (<guid>) | price x1.15 | market | traits [long-barrel: Spread -20%] | jam 2% 1.5 s | heat 2 per shot, cools 25/s".
     private static string Describe(ItemVariant itemVariant)
     {
         var inPlay = ItemVariants.All.FirstOrDefault(other => other.Id == itemVariant.Id);
         var price = itemVariant.Price is { } fixedPrice ? $"price {fixedPrice}" : string.Format(CultureInfo.InvariantCulture, "price x{0:0.###}", itemVariant.PriceFactor);
         var places = itemVariant.Availability.Count == 0 ? "wrecks only" : string.Join(", ", itemVariant.Availability).ToLowerInvariant();
         var traits = inPlay != null ? UnitBayReport.Describe(inPlay.Traits) : $"traits [{string.Join("; ", itemVariant.TraitIds)}]";
-        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {traits}" +
+        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {traits}{Describe(itemVariant.Faults)}" +
                (inPlay == null ? " | left out" : "");
     }
+
+    private static string Describe(WeaponFaults faults) =>
+        (faults.Jam is { } jam ? string.Format(CultureInfo.InvariantCulture, " | jam {0:0.##}% {1:0.##} s", jam.ChancePercent, jam.ClearSeconds) : "") +
+        (faults.Heat is { } heat ? string.Format(CultureInfo.InvariantCulture, " | heat {0:0.##} per shot, cools {1:0.##}/s", heat.PerShot, heat.CoolPerSecond) : "");
 }

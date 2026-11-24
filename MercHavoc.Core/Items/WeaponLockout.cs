@@ -3,15 +3,13 @@ using System;
 namespace MercHavoc.Core.Items;
 
 /// <summary>
-///     The jams and the heat of one weapon, and whether they lock it. A jam locks it for <see cref="ClearSeconds" />. A round
-///     adds heat; heat falls steadily while the weapon isn't firing, and at the limit the weapon is locked until cold. A
-///     weapon that reloads isn't locked: a round that starts a reload locks nothing and ends a lockout.
+///     The jams and the heat of one weapon, and whether they lock it. A jam locks it for its clear time
+///     (<see cref="WeaponJam" />). A round adds heat (<see cref="WeaponHeat" />); heat falls steadily while the weapon isn't
+///     firing, and at the limit the weapon is locked until cold. A weapon that reloads isn't locked: a round that starts a
+///     reload locks nothing and ends a lockout.
 /// </summary>
 public sealed class WeaponLockout
 {
-    /// <summary>The seconds a jam locks a weapon.</summary>
-    public const double ClearSeconds = 1.5;
-
     /// <summary>
     ///     The seconds after the delay to the next shot is over before heat falls, so the frames between two shots of a weapon
     ///     fired without letting up don't cool it.
@@ -40,7 +38,7 @@ public sealed class WeaponLockout
     public bool IsLocked => _overheated || _clearing > 0;
 
     /// <summary>What the player sees, 0 to 1: the share of the heat limit, or while a jam locks the weapon, of its clear time if that is more.</summary>
-    public double Shown => Math.Max(_clearing / ClearSeconds, _faults.CanOverheat ? _heat / _faults.OverheatShots : 0);
+    public double Shown => Math.Max(_faults.Jam is { } jam ? _clearing / jam.ClearSeconds : 0, _heat / WeaponHeat.Limit);
 
     /// <summary>
     ///     A round is fired. <paramref name="roll" /> is a random number from 0 to 1, <paramref name="reloading" /> is true for
@@ -50,7 +48,7 @@ public sealed class WeaponLockout
     {
         Rounds++;
         _idle = 0;
-        _heat = Math.Min(_heat + 1, _faults.OverheatShots);
+        _heat = _faults.Heat?.AfterShot(_heat) ?? 0;
         if (reloading)
         {
             _clearing = 0;
@@ -58,13 +56,13 @@ public sealed class WeaponLockout
             return;
         }
 
-        if (!IsLocked && roll < _faults.JamChance)
+        if (!IsLocked && _faults.Jam is { } jam && roll < jam.ChancePercent / 100)
         {
             Jams++;
-            _clearing = ClearSeconds;
+            _clearing = jam.ClearSeconds;
         }
 
-        if (_faults.CanOverheat && _heat >= _faults.OverheatShots && !_overheated)
+        if (_heat >= WeaponHeat.Limit && !_overheated)
         {
             Overheats++;
             _overheated = true;
@@ -75,14 +73,14 @@ public sealed class WeaponLockout
     public void Pass(double seconds, bool firing)
     {
         _clearing = Math.Max(0, _clearing - seconds);
-        if (!_faults.CanOverheat)
+        if (_faults.Heat is not { } heat)
             return;
 
         var cools = IsLocked || (!firing && _idle >= CoolDelay);
         _idle = firing ? 0 : _idle + seconds;
         if (!cools)
             return;
-        _heat = Math.Max(0, _heat - seconds * _faults.OverheatShots / _faults.CoolSeconds);
+        _heat = Math.Max(0, _heat - seconds * heat.CoolPerSecond);
         if (_heat == 0)
             _overheated = false;
     }

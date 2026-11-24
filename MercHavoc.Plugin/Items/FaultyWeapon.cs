@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using MercHavoc.Common.Requirements;
@@ -18,21 +19,29 @@ namespace MercHavoc.Plugin.Items;
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._hasAmmo))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._hasEmptyShot))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._isReloading))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._maxAmmo))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.ConsumeAmmo))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.OnStartReload))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.Reload))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.OnShoot))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.OnProjectileSpawn))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._salvoCount))]
 [RequiresMember(typeof(BeamWeaponHandler), nameof(BeamWeaponHandler.OnDamageTick))]
 internal sealed class FaultyWeapon : MonoBehaviour
 {
-    // Unity copies serialized fields of simple types to the weapons spawned from the template.
+    // Unity copies serialized fields of simple types to the weapons spawned from the template. A jam chance or heat per
+    // shot of 0 is none.
     [SerializeField]
-    private float _jamChance;
+    private double _jamChancePercent;
 
     [SerializeField]
-    private int _overheatShots;
+    private double _jamClearSeconds;
 
     [SerializeField]
-    private float _coolSeconds;
+    private double _heatPerShot;
+
+    [SerializeField]
+    private double _coolPerSecond;
 
     private IWeaponHandler _handler = null!;
 
@@ -42,13 +51,30 @@ internal sealed class FaultyWeapon : MonoBehaviour
     /// <summary>Its jams and heat.</summary>
     public WeaponLockout Lockout { get; private set; } = null!;
 
-    /// <summary>Gives the weapon of <paramref name="template" /> the faults <paramref name="faults" />.</summary>
-    public static void Add(GameObject template, WeaponFaults faults)
+    /// <summary>
+    ///     Gives the weapon of <paramref name="template" />, its traits applied, the faults <paramref name="faults" />; returns
+    ///     the problems found. Faults change nothing on a weapon whose every shot empties the magazine, since reloading ends
+    ///     a lockout.
+    /// </summary>
+    public static IEnumerable<string> Apply(GameObject template, WeaponFaults faults)
     {
+        if (faults == WeaponFaults.None)
+            return [];
+
         var weapon = template.AddComponent<FaultyWeapon>();
-        weapon._jamChance = (float)faults.JamChance;
-        weapon._overheatShots = faults.OverheatShots;
-        weapon._coolSeconds = (float)faults.CoolSeconds;
+        weapon._jamChancePercent = faults.Jam?.ChancePercent ?? 0;
+        weapon._jamClearSeconds = faults.Jam?.ClearSeconds ?? 0;
+        weapon._heatPerShot = faults.Heat?.PerShot ?? 0;
+        weapon._coolPerSecond = faults.Heat?.CoolPerSecond ?? 0;
+
+        var problems = new List<string>();
+        if (RoundsPerShot(template) < template.GetComponent<PlayerWeaponHandler>()._maxAmmo)
+            return problems;
+        if (faults.Jam != null)
+            problems.Add("jam changes nothing");
+        if (faults.Heat != null)
+            problems.Add("heat changes nothing");
+        return problems;
     }
 
     /// <summary>True if the weapon takes a round per projectile of a salvo; false if it takes one per shot.</summary>
@@ -56,9 +82,15 @@ internal sealed class FaultyWeapon : MonoBehaviour
         Enumerable.Range(0, projectile.OnProjectileSpawn.GetPersistentEventCount())
             .Any(listener => projectile.OnProjectileSpawn.GetPersistentMethodName(listener) == nameof(PlayerWeaponHandler.ConsumeAmmo));
 
+    private static int RoundsPerShot(GameObject template) =>
+        template.GetComponentsInChildren<ProjectileWeaponHandler>(true)
+            .Where(TakesARoundPerProjectile).Select(projectile => projectile._salvoCount).DefaultIfEmpty(1).Max();
+
     private void Awake()
     {
-        Lockout = new WeaponLockout(new WeaponFaults(_jamChance, _overheatShots, _coolSeconds));
+        Lockout = new WeaponLockout(new WeaponFaults(
+            _jamChancePercent > 0 ? new WeaponJam(_jamChancePercent, _jamClearSeconds) : null,
+            _heatPerShot > 0 ? new WeaponHeat(_heatPerShot, _coolPerSecond) : null));
         Weapon = GetComponent<PlayerWeaponHandler>();
         _handler = GetComponent<IWeaponHandler>();
         // A runtime listener runs after the prefab's, so the round is already taken from the magazine.

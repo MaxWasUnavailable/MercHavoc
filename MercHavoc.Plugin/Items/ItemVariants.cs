@@ -16,8 +16,9 @@ namespace MercHavoc.Plugin.Items;
 /// <summary>
 ///     The item variants in play. Each one of the content files (<see cref="ItemVariantContent" />) that checks out against
 ///     the game's own items gets a runtime copy of its base item's data under its key, named after it, with its trait
-///     effects (<see cref="WeaponTraits" />, <see cref="ModuleTraits" />) and a stat row per trait; a weapon's copy has a
-///     prefab of its own (<see cref="WeaponTemplates" />). The base item never changes. Copies live for the session and are
+///     effects (<see cref="WeaponTraits" />, <see cref="ModuleTraits" />), a weapon's faults (<see cref="FaultyWeapon" />) and
+///     its stat rows (<see cref="ItemVariant.Rows" />); a weapon's copy has a prefab of its own
+///     (<see cref="WeaponTemplates" />). The base item never changes. Copies live for the session and are
 ///     registered with <see cref="ItemCopies" />; <see cref="GameItems" /> finds them by key, while the game's own item
 ///     lists never hold them. An item variant without a copy isn't in play: content naming its key fails its check.
 /// </summary>
@@ -35,7 +36,7 @@ internal static class ItemVariants
     private static readonly List<ItemData> InPlayCopies = [];
     private static readonly List<string> FoundProblems = [];
     private static ILogger _logger = null!;
-    private static ItemPropertyTypeData? _traitRow;
+    private static ItemPropertyTypeData? _statRow;
     private static bool _built;
 
     /// <summary>The item variants with a copy, in load order; none while the game's items aren't loaded.</summary>
@@ -101,7 +102,7 @@ internal static class ItemVariants
         return list;
     }
 
-    // The copy of baseItem for itemVariant; null, with the problem noted, if it can't be made or has a trait that doesn't fit its base item.
+    // The copy of baseItem for itemVariant; null, with the problem noted, if it can't be made or has a trait or fault that doesn't fit its base item.
     private static ItemData? Copy(ItemVariant itemVariant, ItemData baseItem)
     {
         var copy = Object.Instantiate(baseItem);
@@ -114,7 +115,7 @@ internal static class ItemVariants
             copy.ItemName = itemVariant.Name;
             copy.LocalizedNameString = new LocalizedString();
             copy.Properties = (copy.Properties ?? [])
-                .Concat(itemVariant.Traits.Select(trait => new ItemData.EquipmentProperty { PropertyTypeData = TraitRow, Name = trait.Name, Value = trait.Summary }))
+                .Concat(itemVariant.Rows.Select(row => new ItemData.EquipmentProperty { PropertyTypeData = StatRow, Name = row.Name, Value = row.Value }))
                 .ToList();
 
             var problems = Apply().ToList();
@@ -142,7 +143,7 @@ internal static class ItemVariants
             {
                 case EquipmentItemData weapon:
                     copy.ItemPrefab = template = WeaponTemplates.Create(baseItem.ItemPrefab);
-                    return WeaponTraits.Apply(weapon, template, itemVariant.Traits);
+                    return WeaponTraits.Apply(weapon, template, itemVariant.Traits).Concat(FaultyWeapon.Apply(template, itemVariant.Faults));
                 case ModuleItemData module:
                     return ModuleTraits.Apply(module, itemVariant.Traits);
                 default:
@@ -151,17 +152,17 @@ internal static class ItemVariants
         }
     }
 
-    private static ItemPropertyTypeData TraitRow
+    private static ItemPropertyTypeData StatRow
     {
         get
         {
-            if (_traitRow != null)
-                return _traitRow;
-            _traitRow = ScriptableObject.CreateInstance<ItemPropertyTypeData>();
-            _traitRow.name = "MercHavoc item trait";
-            _traitRow.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            _traitRow.PropertyType = ItemPropertyTypeData.Type.Property;
-            return _traitRow;
+            if (_statRow != null)
+                return _statRow;
+            _statRow = ScriptableObject.CreateInstance<ItemPropertyTypeData>();
+            _statRow.name = "MercHavoc item stat";
+            _statRow.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            _statRow.PropertyType = ItemPropertyTypeData.Type.Property;
+            return _statRow;
         }
     }
 }

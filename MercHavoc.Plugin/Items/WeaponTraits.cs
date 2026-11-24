@@ -4,7 +4,6 @@ using System.Linq;
 using Combat;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Requirements;
-using MercHavoc.Core.Items;
 using MercHavoc.Core.Traits;
 using UnityEngine;
 
@@ -27,9 +26,8 @@ namespace MercHavoc.Plugin.Items;
 ///         <item>recoil on <see cref="WeaponRecoilHandler" />;</item>
 ///         <item>
 ///             damage on every <see cref="DamageDealer" /> of the weapon and of the projectiles, explosions and
-///             sub-munitions it spawns, which become templates of its own; rounding must leave none as it is;
+///             sub-munitions it spawns, which become templates of its own; rounding must leave none as it is.
 ///         </item>
-///         <item>jams and overheating with a <see cref="FaultyWeapon" />, unless every shot empties the magazine, since reloading ends a lockout.</item>
 ///     </list>
 /// </summary>
 [Feature(ItemVariants.FeatureName)]
@@ -64,7 +62,6 @@ internal static class WeaponTraits
         if (weapon == null)
             throw new InvalidOperationException("its prefab isn't a weapon");
         var projectiles = template.GetComponentsInChildren<ProjectileWeaponHandler>(true);
-        var faulty = RoundsPerShot(projectiles) < TraitRules.Magazine(traits, weapon._maxAmmo);
         var keptDamage = new List<DamageDealer>();
         var problems = ItemTraits.Apply(traits, (kind, factor) =>
         {
@@ -86,25 +83,16 @@ internal static class WeaponTraits
                     return template.GetComponentsInChildren<WeaponRecoilHandler>(true).Count(recoil => ItemTraits.Scale(ref recoil._recoilForce, factor)) > 0;
                 case TraitEffectKind.Damage:
                     return ScaleDamage(template, TraitRules.Factor(traits, kind), keptDamage);
-                case TraitEffectKind.Jam:
-                case TraitEffectKind.Overheat:
-                    return faulty;
                 default:
                     return false;
             }
         }).Concat(keptDamage.Select(dealer => $"damage changes nothing on {dealer.Kind} {dealer.Damage}"));
-        var faults = WeaponFaults.Of(traits);
-        if (faults.JamChance > 0 || faults.CanOverheat)
-            FaultyWeapon.Add(template, faults);
         if (!TraitRules.Effects(traits, TraitEffectKind.Magazine).Any())
             return problems;
         return problems.Concat(projectiles
             .Where(projectile => FaultyWeapon.TakesARoundPerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
             .Select(projectile => $"a magazine of {weapon._maxAmmo} isn't a number of whole salvos of {projectile._salvoCount}"));
     }
-
-    private static int RoundsPerShot(IEnumerable<ProjectileWeaponHandler> projectiles) =>
-        projectiles.Where(FaultyWeapon.TakesARoundPerProjectile).Select(projectile => projectile._salvoCount).DefaultIfEmpty(1).Max();
 
     // True if that changed any damage; the rest, which rounding kept as it was, is added to kept.
     private static bool ScaleDamage(GameObject template, double factor, List<DamageDealer> kept)

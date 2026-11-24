@@ -63,12 +63,6 @@ public enum TraitEffectKind
     /// <summary>Changes the damage a weapon deals by a percentage.</summary>
     Damage,
 
-    /// <summary>Locks a weapon for a short time, by a percent chance per round fired.</summary>
-    Jam,
-
-    /// <summary>Locks a weapon that fires a number of rounds without letting up, until it is cold.</summary>
-    Overheat,
-
     /// <summary>Changes the amount of every modifier of a module by a percentage.</summary>
     Strength,
 
@@ -94,8 +88,6 @@ public static class TraitTargets
         [TraitEffectKind.Spread] = [TraitTarget.Weapon],
         [TraitEffectKind.Recoil] = [TraitTarget.Weapon],
         [TraitEffectKind.Damage] = [TraitTarget.Weapon],
-        [TraitEffectKind.Jam] = [TraitTarget.Weapon],
-        [TraitEffectKind.Overheat] = [TraitTarget.Weapon],
         [TraitEffectKind.Strength] = [TraitTarget.Module],
         [TraitEffectKind.Weight] = [TraitTarget.Module]
     };
@@ -140,22 +132,20 @@ public enum ChassisStat
 /// <summary>One effect of a trait.</summary>
 /// <param name="Kind">What the effect changes.</param>
 /// <param name="Amount">
-///     The change: the game's modifier amount for vehicle and mount modifiers, the rounds from cold to the limit for an
-///     overheat effect, an amount if <paramref name="Added" />, and a percentage otherwise.
+///     The change: the game's modifier amount for vehicle and mount modifiers, an amount if <paramref name="Added" />, and a
+///     percentage otherwise.
 /// </param>
 /// <param name="Stat">The chassis stat of a chassis stat effect; null otherwise.</param>
 /// <param name="Modifier">The game's name of the modifier of a vehicle or mount modifier effect; null otherwise.</param>
 /// <param name="Mounts">The weapon mounts a mount modifier applies to; null for every weapon mount.</param>
 /// <param name="Added">True for a chassis stat or magazine effect that adds <paramref name="Amount" /> rather than a percentage.</param>
-/// <param name="CoolSeconds">The seconds from the limit to cold of an overheat effect, null otherwise; not saved, since a saved unit only holds unit traits.</param>
 public sealed record TraitEffect(
     TraitEffectKind Kind,
     double Amount,
     ChassisStat? Stat = null,
     string? Modifier = null,
     IReadOnlyList<int>? Mounts = null,
-    bool Added = false,
-    [property: JsonIgnore] double? CoolSeconds = null)
+    bool Added = false)
 {
     /// <summary>
     ///     The vehicle modifiers a trait can add: those the game applies to a player vehicle (<c>ReloadSpeed</c> in
@@ -191,8 +181,6 @@ public sealed record TraitEffect(
         TraitEffectKind.Spread => $"spread {Percent(Amount)}",
         TraitEffectKind.Recoil => $"recoil {Percent(Amount)}",
         TraitEffectKind.Damage => $"damage {Percent(Amount)}",
-        TraitEffectKind.Jam => $"jams {Amount.ToString("0.#", CultureInfo.InvariantCulture)}%",
-        TraitEffectKind.Overheat => $"overheats after {Amount:0} shot{(Amount == 1 ? "" : "s")}",
         TraitEffectKind.Strength => $"strength {Percent(Amount)}",
         TraitEffectKind.Weight => $"weight {Percent(Amount)}",
         _ => throw new InvalidOperationException($"The effect kind {Kind} has no summary")

@@ -1,29 +1,51 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using MercHavoc.Core.Traits;
+using System.Globalization;
 
 namespace MercHavoc.Core.Items;
 
-/// <summary>What locks a weapon as it fires (<see cref="WeaponLockout" />).</summary>
-/// <param name="JamChance">The chance, 0 to 1, that a round jams it.</param>
-/// <param name="OverheatShots">The rounds from cold to its heat limit; 0 for a weapon that doesn't overheat.</param>
-/// <param name="CoolSeconds">The seconds from the limit to cold.</param>
-public sealed record WeaponFaults(double JamChance, int OverheatShots, double CoolSeconds)
-{
-    /// <summary>True if the weapon heats up.</summary>
-    public bool CanOverheat => OverheatShots > 0;
+/// <summary>How a weapon jams.</summary>
+/// <param name="ChancePercent">The chance, above 0 and at most 100, that a round jams it.</param>
+/// <param name="ClearSeconds">The seconds a jam locks it.</param>
+public sealed record WeaponJam(double ChancePercent, double ClearSeconds);
 
-    /// <summary>
-    ///     The faults <paramref name="traits" /> give a weapon: their jam chances added up, and of their overheat effects the
-    ///     fewest rounds and the longest cooling.
-    /// </summary>
-    public static WeaponFaults Of(IReadOnlyCollection<Trait> traits)
+/// <summary>How a weapon heats up and cools.</summary>
+/// <param name="PerShot">The heat a round adds; the weapon overheats at <see cref="Limit" />.</param>
+/// <param name="CoolPerSecond">The heat it loses per second while it cools.</param>
+public sealed record WeaponHeat(double PerShot, double CoolPerSecond)
+{
+    /// <summary>The heat at which every weapon overheats.</summary>
+    public const double Limit = 100;
+
+    // How close to the limit counts as at it, since added-up fractions may miss it.
+    private const double Tolerance = 1e-6;
+
+    /// <summary>The rounds that overheat the cold weapon, fired without letting up.</summary>
+    public int ShotsToLimit => (int)Math.Ceiling((Limit - Tolerance) / PerShot);
+
+    /// <summary>The heat after a round fired at <paramref name="heat" />, at most the <see cref="Limit" />.</summary>
+    public double AfterShot(double heat) => heat + PerShot >= Limit - Tolerance ? Limit : heat + PerShot;
+}
+
+/// <summary>What locks a weapon as it fires (<see cref="WeaponLockout" />).</summary>
+/// <param name="Jam">How it jams; null for a weapon that doesn't.</param>
+/// <param name="Heat">How it heats up; null for a weapon that doesn't.</param>
+public sealed record WeaponFaults(WeaponJam? Jam, WeaponHeat? Heat)
+{
+    /// <summary>The faults of a weapon that neither jams nor overheats.</summary>
+    public static WeaponFaults None { get; } = new(null, null);
+
+    /// <summary>The stat rows for the player, each a name and a value: "Jams", "2%" and "Overheats", "after 50 shots".</summary>
+    public IReadOnlyList<(string Name, string Value)> Rows
     {
-        var overheats = TraitRules.Effects(traits, TraitEffectKind.Overheat).ToList();
-        return new WeaponFaults(
-            Math.Min(1, TraitRules.Effects(traits, TraitEffectKind.Jam).Sum(effect => effect.Amount) / 100),
-            overheats.Count == 0 ? 0 : (int)overheats.Min(effect => effect.Amount),
-            overheats.Count == 0 ? 0 : overheats.Max(effect => effect.CoolSeconds ?? 0));
+        get
+        {
+            var rows = new List<(string, string)>();
+            if (Jam != null)
+                rows.Add(("Jams", $"{Jam.ChancePercent.ToString("0.#", CultureInfo.InvariantCulture)}%"));
+            if (Heat != null)
+                rows.Add(("Overheats", $"after {Heat.ShotsToLimit} shot{(Heat.ShotsToLimit == 1 ? "" : "s")}"));
+            return rows;
+        }
     }
 }

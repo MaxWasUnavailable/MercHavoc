@@ -1,10 +1,18 @@
-// Item variants of weapons: named builds of a stock weapon with traits, good or bad, each an item of its own. Every file
-// in this folder is read.
+// Item variants of weapons: named builds of a stock weapon, good or bad, with traits, a jam and heat of their own, each an
+// item of its own. Every file in this folder is read.
 //
 // An item variant has an "id" and a "name", each used once across all files, its base "item" (a weapon or module by the
-// game's identifier, the "guid" field in the dump-items output; no support item), and its "traits", at least one: ids
-// from traits/weapons.json for a weapon or traits/modules.json for a module. It is placed as its base item, by size and
-// type or slot cost.
+// game's identifier, the "guid" field in the dump-items output; no support item), and at least one of "traits", "jam" and
+// "heat". It is placed as its base item, by size and type or slot cost.
+// "traits" lists ids from traits/weapons.json for a weapon or traits/modules.json for a module.
+// "jam" and "heat" are for weapons, and not for one whose every shot empties the magazine. Both lock the weapon for a
+// while; it keeps its magazine. A shot is a round from the magazine, so a salvo may be several.
+// - "jam": each shot has a chance of "chancePercent" percent (above 0, at most 100) to jam the weapon for "clearSeconds"
+//   seconds (above 0, at most 10000).
+// - "heat": each shot adds "perShot" heat (0.01 to 100). At 100 the weapon overheats and is locked until it is back at 0.
+//   Heat falls by "coolPerSecond" a second (0.01 to 10000) while the weapon isn't firing.
+//   For N shots, fired without letting up, perShot = 100 / N; for S seconds from the limit to cold, coolPerSecond = 100 / S:
+//   50 shots and 4 seconds are "perShot": 2 and "coolPerSecond": 25.
 // "availability" (required) lists where it appears: "market", or nothing ([]) for one that only comes from wrecks.
 // Its price is either a "price" in Scrip or a "priceFactor" (at most 100), which multiplies the base item's market price.
 // An item variant with a trait effect that changes nothing on its base item, that leaves one of its damages unchanged or
@@ -13,7 +21,7 @@
 // don't take one. Changing an item variant here changes every one an outfit has; removing it makes them unknown items.
 //
 // { "id": "ac20-long-barrel", "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110", "name": "AC-20 Long Barrel",
-//   "traits": [ "long-barrel" ], "priceFactor": 1.15, "availability": [ "market" ] }
+//   "traits": [ "long-barrel" ], "jam": { "chancePercent": 1, "clearSeconds": 2 }, "priceFactor": 1.15, "availability": [ "market" ] }
 {
   "schemaVersion": 1,
   "itemVariants": [
@@ -21,7 +29,7 @@
       "id": "mg7-scrap",
       "item": "b6583316-5def-4a66-820a-3666f0d4ed30", // MG7
       "name": "MG7 Scrap-Built",
-      "traits": [ "worn-feed" ],
+      "jam": { "chancePercent": 2, "clearSeconds": 1.5 },
       "priceFactor": 0.6,
       "availability": [ "market" ]
     },
@@ -29,7 +37,9 @@
       "id": "hmg-long-belt",
       "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
       "name": "HMG Long Belt",
-      "traits": [ "long-belt", "bare-barrel", "worn-feed" ],
+      "traits": [ "long-belt", "bare-barrel" ],
+      "jam": { "chancePercent": 2, "clearSeconds": 1.5 },
+      "heat": { "perShot": 2, "coolPerSecond": 25 },
       "priceFactor": 1.3,
       "availability": [ "market" ]
     },
@@ -37,7 +47,7 @@
       "id": "ac20-hot",
       "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110", // AC-20
       "name": "AC-20 Hot-Loaded",
-      "traits": [ "hot-loads" ],
+      "traits": [ "hot-loads", "stiff-breech" ],
       "priceFactor": 1.25,
       "availability": [ "market" ]
     }

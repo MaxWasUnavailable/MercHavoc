@@ -1,6 +1,5 @@
 using FluentAssertions;
 using MercHavoc.Core.Items;
-using MercHavoc.Core.Traits;
 
 namespace MercHavoc.Tests.Items;
 
@@ -9,23 +8,34 @@ public class WeaponLockoutTests
     private const double Jam = 0;
     private const double NoJam = 0.99;
 
-    private static readonly WeaponFaults Jams = new(0.02, 0, 0);
-    private static readonly WeaponFaults Overheats = new(0, 4, 2);
+    private static readonly WeaponFaults Jams = new(new WeaponJam(2, 3), null);
+    private static readonly WeaponFaults Overheats = new(null, new WeaponHeat(25, 50));
 
-    private static Trait Weapon(string id, params TraitEffect[] effects) => new(id, id, "", effects, TraitTarget.Weapon);
+    [TestCase(100, "after 1 shot")]
+    [TestCase(40, "after 3 shots")]
+    [TestCase(33.3333333, "after 3 shots")]
+    [TestCase(2, "after 50 shots")]
+    [TestCase(0.16, "after 625 shots")]
+    [TestCase(0.01, "after 10000 shots")]
+    public void Heat_OverheatsAfterTheShotsItsRowShows(double perShot, string shown)
+    {
+        var faults = new WeaponFaults(null, new WeaponHeat(perShot, 25));
+        var lockout = new WeaponLockout(faults);
 
-    private static TraitEffect Overheat(int shots, double coolSeconds) => new(TraitEffectKind.Overheat, shots, CoolSeconds: coolSeconds);
+        for (var shot = 1; shot < faults.Heat!.ShotsToLimit; shot++)
+            lockout.Fire(NoJam, false);
+
+        lockout.IsLocked.Should().BeFalse();
+        lockout.Fire(NoJam, false);
+        lockout.IsLocked.Should().BeTrue();
+        faults.Rows.Should().Equal(("Overheats", shown));
+    }
 
     [Test]
-    public void Faults_AddUpJamsAndTakeTheWorstOverheat()
+    public void Faults_ShowARowEach()
     {
-        WeaponFaults.Of([
-            Weapon("a", new TraitEffect(TraitEffectKind.Jam, 2), Overheat(40, 3)),
-            Weapon("b", new TraitEffect(TraitEffectKind.Jam, 1), Overheat(30, 2)),
-            Weapon("c", new TraitEffect(TraitEffectKind.FireRate, 50))
-        ]).Should().Be(new WeaponFaults(0.03, 30, 3));
-        WeaponFaults.Of([Weapon("a", new TraitEffect(TraitEffectKind.Jam, 60)), Weapon("b", new TraitEffect(TraitEffectKind.Jam, 60))]).JamChance.Should().Be(1);
-        WeaponFaults.Of([]).Should().Be(new WeaponFaults(0, 0, 0));
+        new WeaponFaults(new WeaponJam(2.5, 1.5), new WeaponHeat(2, 25)).Rows.Should().Equal(("Jams", "2.5%"), ("Overheats", "after 50 shots"));
+        WeaponFaults.None.Rows.Should().BeEmpty();
     }
 
     [Test]
@@ -38,12 +48,27 @@ public class WeaponLockoutTests
         lockout.Fire(0.019, false);
         lockout.IsLocked.Should().BeTrue();
         lockout.Shown.Should().Be(1);
-        lockout.Pass(WeaponLockout.ClearSeconds / 2, false);
+        lockout.Pass(1.5, false);
         lockout.IsLocked.Should().BeTrue();
         lockout.Shown.Should().Be(0.5);
-        lockout.Pass(WeaponLockout.ClearSeconds / 2, false);
+        lockout.Pass(1.5, false);
         lockout.IsLocked.Should().BeFalse();
         (lockout.Rounds, lockout.Jams).Should().Be((2, 1));
+    }
+
+    [Test]
+    public void ARoundFiredDuringAJam_DoesntJamAgain()
+    {
+        var lockout = new WeaponLockout(Jams);
+        lockout.Fire(Jam, false);
+        lockout.Pass(1.5, false);
+
+        lockout.Fire(Jam, false);
+
+        lockout.Jams.Should().Be(1);
+        lockout.Shown.Should().Be(0.5);
+        lockout.Pass(1.5, false);
+        lockout.IsLocked.Should().BeFalse();
     }
 
     [Test]

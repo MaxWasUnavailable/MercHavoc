@@ -13,11 +13,11 @@ public enum ItemVariantAvailability
     Market
 }
 
-/// <summary>A named build of a stock weapon or module: its base item with traits, as an item of its own.</summary>
+/// <summary>A named build of a stock weapon or module: its base item with traits and a weapon's faults, as an item of its own.</summary>
 /// <param name="Id">Stable identifier; its <see cref="Key" /> is what stock and loadouts hold.</param>
 /// <param name="Item">Identifier of the base item.</param>
 /// <param name="Name">The display name.</param>
-/// <param name="TraitIds">The ids of its traits, defined in the trait files; at least one.</param>
+/// <param name="TraitIds">The ids of its traits, defined in the trait files; at least one for an item variant without <see cref="Faults" />.</param>
 /// <param name="Availability">Where it appears; none for an item variant that only comes from wrecks.</param>
 /// <param name="Price">Its fixed market price in Scrip, or null for one by <paramref name="PriceFactor" />.</param>
 /// <param name="PriceFactor">What the base item's market price is multiplied by, or null for a fixed <paramref name="Price" />.</param>
@@ -36,6 +36,12 @@ public sealed record ItemVariant(
     /// <summary>Its traits, looked up by <see cref="Checked" />; none until then.</summary>
     public IReadOnlyList<Trait> Traits { get; init; } = [];
 
+    /// <summary>How a weapon's item variant jams and overheats; <see cref="WeaponFaults.None" /> for one that doesn't, and for a module's.</summary>
+    public WeaponFaults Faults { get; init; } = WeaponFaults.None;
+
+    /// <summary>The stat rows for the player, each a name and a value: one per trait, then the faults'.</summary>
+    public IReadOnlyList<(string Name, string Value)> Rows => Traits.Select(trait => (trait.Name, trait.Summary)).Concat(Faults.Rows).ToList();
+
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);
 
@@ -44,9 +50,10 @@ public sealed record ItemVariant(
 
     /// <summary>
     ///     Checks the item variant against <paramref name="content" />: its base must be a weapon or module that isn't a
-    ///     support item (<paramref name="isSupport" />, by identifier), and each of its traits one in
-    ///     <paramref name="traits" /> for what the base is. Returns the item variant with its <see cref="Traits" /> and its
-    ///     base's identifier spelt as the game spells it, or null with the problems found.
+    ///     support item (<paramref name="isSupport" />, by identifier), each of its traits one in <paramref name="traits" /> for
+    ///     what the base is, and the base of one with <see cref="Faults" /> a weapon. Returns the
+    ///     item variant with its <see cref="Traits" /> and its base's identifier spelt as the game spells it, or null with
+    ///     the problems found.
     /// </summary>
     public ItemVariant? Checked(ContentCatalog content, TraitBook traits, Func<string, bool> isSupport, out IReadOnlyList<string> problems)
     {
@@ -64,6 +71,8 @@ public sealed record ItemVariant(
 
         var target = item.Kind == ContentKind.Equipment ? TraitTarget.Weapon : TraitTarget.Module;
         var resolved = TraitIds.Select(id => traits.Find(id, target, $"{target.Name()} variant", where, errors)).ToList();
+        if (target == TraitTarget.Module && Faults != WeaponFaults.None)
+            errors.Add($"{where}: a module variant doesn't take jam or heat");
         return errors.Count == 0 ? this with { Item = item.Guid, Traits = resolved.Select(trait => trait!).ToList() } : null;
     }
 }

@@ -27,8 +27,8 @@ public class ItemVariantTests
     ]);
 
     private static string Entry(string id = "gun-long", string item = Gun, string name = "Gun Long", string traits = "\"long-barrel\"",
-        string price = ", \"priceFactor\": 1.15", string availability = "[ \"market\" ]") => $$"""
-        { "id": "{{id}}", "item": "{{item}}", "name": "{{name}}", "traits": [ {{traits}} ], "availability": {{availability}}{{price}} }
+        string price = ", \"priceFactor\": 1.15", string availability = "[ \"market\" ]", string faults = "") => $$"""
+        { "id": "{{id}}", "item": "{{item}}", "name": "{{name}}", "traits": [ {{traits}} ], "availability": {{availability}}{{price}}{{faults}} }
         """;
 
     private static (string, string) File(string source, params string[] entries) => (source, $$"""
@@ -100,8 +100,51 @@ public class ItemVariantTests
             "weapons.json, item variant 'Bad Id': trait 'a' is listed more than once",
             "weapons.json, item variant 'Bad Id': availability 'scenarios' isn't a place; expected market",
             "weapons.json, item variant 'gun-longer': 'Item:gun-long' is an item variant; the base must be a stock item",
-            "weapons.json, item variant 'gun-plain': it has no traits",
+            "weapons.json, item variant 'gun-plain': it has no traits, jam or heat",
             "weapons.json, item variant 'gun-nowhere': the availability is missing; list market or nothing");
+    }
+
+    [Test]
+    public void Parse_ReadsJamAndHeat_WithOrWithoutTraits()
+    {
+        var book = Parse(
+            Entry(traits: "", faults: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""),
+            Entry("gun-hot", name: "Gun Hot", faults: """, "heat": { "perShot": 2, "coolPerSecond": 25 }"""),
+            $$"""{ "id": "gun-both", "item": "{{Gun}}", "name": "Gun Both", "price": 5, "availability": [], "jam": { "chancePercent": 0.5, "clearSeconds": 3 }, "heat": { "perShot": 100, "coolPerSecond": 0.01 } }""",
+            Entry("gun-sound", name: "Gun Sound"));
+
+        book.Errors.Should().BeEmpty();
+        book.All.Select(variant => variant.Faults).Should().Equal(
+            new WeaponFaults(new WeaponJam(2, 1.5), null),
+            new WeaponFaults(null, new WeaponHeat(2, 25)),
+            new WeaponFaults(new WeaponJam(0.5, 3), new WeaponHeat(100, 0.01)),
+            WeaponFaults.None);
+    }
+
+    [TestCase("""{ "clearSeconds": 1 }""", null, "the jam's chancePercent must be above 0 and at most 100")]
+    [TestCase("""{ "chancePercent": 101, "clearSeconds": 1 }""", null, "the jam's chancePercent must be above 0 and at most 100")]
+    [TestCase("""{ "chancePercent": 2 }""", null, "the jam's clearSeconds must be above 0 and at most 10000")]
+    [TestCase("""{ "chancePercent": 2, "clearSeconds": NaN }""", null, "the jam's clearSeconds must be above 0 and at most 10000")]
+    [TestCase(null, """{ "coolPerSecond": 25 }""", "the heat's perShot must be at least 0.01 and at most 100")]
+    [TestCase(null, """{ "perShot": 101, "coolPerSecond": 25 }""", "the heat's perShot must be at least 0.01 and at most 100")]
+    [TestCase(null, """{ "perShot": 2 }""", "the heat's coolPerSecond must be at least 0.01 and at most 10000")]
+    [TestCase(null, """{ "perShot": 2, "coolPerSecond": 0 }""", "the heat's coolPerSecond must be at least 0.01 and at most 10000")]
+    public void Parse_LeavesOutAJamOrHeatOutOfBounds(string? jam, string? heat, string error)
+    {
+        var book = Parse(Entry(faults: $", \"jam\": {jam ?? "null"}, \"heat\": {heat ?? "null"}"));
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().Equal($"weapons.json, item variant 'gun-long': {error}");
+    }
+
+    [Test]
+    public void Rows_ShowTheTraitsThenTheJamAndTheHeat()
+    {
+        var book = Check(Entry(traits: "\"long-barrel\", \"worn\"",
+            faults: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }"""));
+
+        book.All.Single().Rows.Should().Equal(
+            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
     }
 
     [Test]
@@ -153,7 +196,8 @@ public class ItemVariantTests
             Entry("railgun-long", "RAILGUN-guid", "Railgun Long"),
             Entry("gun-thick", name: "Gun Thick", traits: "\"thick\""),
             Entry("plate-long", Plate, "Plate Long"),
-            Entry("gun-gold", name: "Gun Gold", traits: "\"gold\", \"worn\""));
+            Entry("gun-gold", name: "Gun Gold", traits: "\"gold\", \"worn\""),
+            Entry("plate-jam", Plate, "Plate Jam", "\"thick\"", faults: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""));
 
         book.All.Should().BeEmpty();
         book.Errors.Should().Equal(
@@ -162,7 +206,8 @@ public class ItemVariantTests
             "Item variant 'railgun-long': 'railgun-guid' is a support item",
             "Item variant 'gun-thick': trait 'thick' is a module trait; a weapon variant takes weapon traits",
             "Item variant 'plate-long': trait 'long-barrel' is a weapon trait; a module variant takes module traits",
-            "Item variant 'gun-gold': unknown trait 'gold'");
+            "Item variant 'gun-gold': unknown trait 'gold'",
+            "Item variant 'plate-jam': a module variant doesn't take jam or heat");
     }
 
     [Test]
