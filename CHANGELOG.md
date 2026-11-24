@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dump-map` (DevTools) writes how the open mission scene's map is built to `dumps/map-<scene>.json`: grids and tilemaps with their tiles, colliders, destruction and light occluders, the A* graphs, AI sectors and wave areas, missions with spawn and exit points and objective targets, the camera bounds, lights, and the objects under each scene root.
 
 ### Changed
+- The game's own dialogue is silenced (D62), and the skip dialogue key does nothing while no line plays. `dump-state` shows `silenced-dialogue`.
 - Hand-written forces are checked for variants as faction catalogues are (D49): in `forces.json` an unknown variant id, an ambient force with variants and variants on convoy or escort orders are errors, and a force with a variant that can't be spawned isn't fielded. A template that lists forces of a target but has none left isn't offered against it.
 - The Hub's Ledger page is the Overview.
 - A contract board holds a map once and at most two contracts of a mission type while templates of others are left (D63).

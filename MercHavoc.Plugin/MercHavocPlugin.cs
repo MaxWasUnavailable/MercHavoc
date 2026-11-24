@@ -107,6 +107,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SquadPanel.Create(Log, Config);
         MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);
+        DialogueHandlerPatch.Initialize(Harmony);
 
         if (failures == 0)
             Log.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");

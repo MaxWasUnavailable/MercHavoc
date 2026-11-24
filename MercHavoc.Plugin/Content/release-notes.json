@@ -30,7 +30,8 @@
         "Hot-loaded weapons hit harder and kick harder. The first is an AC-20, and its stiff breech reloads slower.",
         "The market has filters: narrow chassis down by movement type and tier, weapons by type and size, modules by type, or show only what you can afford. The list shows how many entries match, and your filters stay put while you play the outfit.",
         "The vehicle builder no longer refits as you click: press Confirm, or close the builder, to see what goes on and comes off each mount with the refit's cost and days in work. Nothing is paid or taken from stock until you confirm; Cancel puts the unit back as it was, Back lets you keep fitting.",
-        "Hover over a tile in the market, the Unit Bay or the salvage after a contract to see its stats beside it: a weapon's or module's stat card, a chassis piece's chassis, or a unit's or variant's health, armor, shield, top speed, loadout and traits as fitted. Compare before you buy or pick without selecting each one."
+        "Hover over a tile in the market, the Unit Bay or the salvage after a contract to see its stats beside it: a weapon's or module's stat card, a chassis piece's chassis, or a unit's or variant's health, armor, shield, top speed, loadout and traits as fitted. Compare before you buy or pick without selecting each one.",
+        "The game's radio messages no longer play during missions."
       ],
       "general": []
     },
