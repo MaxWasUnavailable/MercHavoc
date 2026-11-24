@@ -18,7 +18,7 @@ internal sealed class BriefingLineDto
     ///     <paramref name="known" /> (<see cref="BriefingCondition.Known(ContractContent)" />); null, with the problems added
     ///     to <paramref name="errors" />, if it has any.
     /// </summary>
-    public BriefingLine? ToLine(IReadOnlyDictionary<string, HashSet<string>> known, IReadOnlyCollection<string> placeholders, List<string> errors)
+    public BriefingLine? ToLine(IReadOnlyDictionary<string, HashSet<string>?> known, IReadOnlyCollection<string> placeholders, List<string> errors)
     {
         var problems = new List<string>();
         if (Text == null)
@@ -38,7 +38,7 @@ internal sealed class BriefingLineDto
                 problems.Add($"condition '{condition.Key}' must be a text or a list of texts");
             else
             {
-                problems.AddRange(list.Where(v => !allowed.Contains(v)).Select(v => $"condition '{condition.Key}': no contract has '{v}'"));
+                problems.AddRange(list.Where(v => allowed?.Contains(v) == false).Select(v => $"condition '{condition.Key}': no contract has '{v}'"));
                 values[condition.Key] = list;
             }
         }

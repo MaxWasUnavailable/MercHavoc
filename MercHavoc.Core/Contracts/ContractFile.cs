@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using MercHavoc.Core.Factions;
@@ -39,16 +40,22 @@ public sealed class ContractFile
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
+    private static readonly JsonSerializer TemplateSerializer =
+        JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error, Converters = { new WholeNumberConverter() } });
+
     private ContractFile(ContractContent? content, IReadOnlyList<string> errors)
     {
         Content = content;
         Errors = errors;
     }
 
-    /// <summary>The content, or null if any file has problems.</summary>
+    /// <summary>
+    ///     The content, with the templates that have no problems; null if the settings file has any. A template with problems
+    ///     leaves out only itself, and a template file that can't be read as a whole only its templates.
+    /// </summary>
     public ContractContent? Content { get; }
 
-    /// <summary>Problems found in the files, each naming its file.</summary>
+    /// <summary>Problems found in the files, each naming its file, and for a template's, its line and the template.</summary>
     public IReadOnlyList<string> Errors { get; }
 
     /// <summary>
@@ -61,30 +68,37 @@ public sealed class ContractFile
     {
         var errors = new List<string>();
         var parsed = ParseSettings(settings.Json, errors);
+        if (errors.Count > 0)
+            parsed = null;
         errors = errors.Select(e => $"{settings.Source}: {e}").ToList();
 
         var read = new List<ContractTemplate>();
         var sources = new Dictionary<string, string>();
         foreach (var (source, json) in templates)
         {
-            var problems = new List<string>();
-            foreach (var template in ParseTemplates(json, factions, words, problems))
+            var fileErrors = new List<string>();
+            var entries = ParseEntries(json, fileErrors);
+            errors.AddRange(fileErrors.Select(e => $"{source}: {e}"));
+            foreach (var entry in entries)
             {
+                var problems = new List<string>();
+                var template = ParseTemplate(entry, factions, words, problems) with { Source = $"{source}:{LineOf(entry)}" };
                 if (sources.TryGetValue(template.Id, out var first))
-                    problems.Add($"template id '{template.Id}' is used twice, first in {first}");
-                else
-                    sources[template.Id] = source;
-                read.Add(template);
-            }
+                    problems.Add($"its id is used twice, first in {first}");
+                else if (template.Id != "")
+                    sources[template.Id] = template.Source;
 
-            errors.AddRange(problems.Select(e => $"{source}: {e}"));
+                errors.AddRange(problems.Select(p => new TemplateProblem(template, p).Located));
+                if (problems.Count == 0)
+                    read.Add(template);
+            }
         }
 
         if (read.Count == 0 && errors.Count == 0)
             errors.Add("there are no templates");
-        return errors.Count > 0 || parsed is not { } s
-            ? new ContractFile(null, errors)
-            : new ContractFile(new ContractContent(s.BoardSize, s.Pay, s.Enemies, factions, read), []);
+        return parsed is { } s
+            ? new ContractFile(new ContractContent(s.BoardSize, s.Pay, s.Enemies, factions, read, errors.Count > 0), errors)
+            : new ContractFile(null, errors);
     }
 
     private static (int BoardSize, PayScale Pay, EnemyScaling Enemies)? ParseSettings(string json, List<string> errors)
@@ -110,24 +124,58 @@ public sealed class ContractFile
         return (file.BoardSize, pay, enemies);
     }
 
-    private static IEnumerable<ContractTemplate> ParseTemplates(string json, IReadOnlyList<Faction> factions,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
+    // The entries of a file's templates; none, with the problem added, when the file as a whole can't be read.
+    private static IReadOnlyList<JToken> ParseEntries(string json, List<string> errors)
     {
-        if (Deserialize<TemplatesDto>(json, "contract template file", f => f.SchemaVersion, TemplatesSchemaVersion, errors) is not { } file)
+        if (Deserialize<TemplatesDto>(json, "contract template file", f => f.SchemaVersion, TemplatesSchemaVersion, errors) == null)
             return [];
 
-        var templates = new List<ContractTemplate>();
-        foreach (var dto in file.Templates ?? [])
+        using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
+        return JObject.Load(reader).GetValue(nameof(TemplatesDto.Templates), StringComparison.OrdinalIgnoreCase)?.Children().ToList() ?? [];
+    }
+
+    // The template of an entry; one with no more than its id, with the problem added, when its fields can't be read.
+    private static ContractTemplate ParseTemplate(JToken entry, IReadOnlyList<Faction> factions,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
+    {
+        try
         {
-            var problems = new List<string>();
-            var template = ToTemplate(dto, words, problems);
-            template = template with { Briefing = Briefing(dto, template, factions, problems) };
-            problems.AddRange(Check(template, factions));
-            errors.AddRange(problems.Select(e => $"template '{template.Id}': {e}"));
-            templates.Add(template);
+            var fields = Fields(entry);
+            var template = ToTemplate(fields, words, errors);
+            template = template with { Briefing = Briefing(fields, template, factions, errors) };
+            errors.AddRange(Check(template, factions));
+            return template;
+        }
+        catch (JsonException e)
+        {
+            errors.Add(OneLine(e));
+        }
+        catch (OverflowException)
+        {
+            errors.Add("a number is too large");
         }
 
-        return templates;
+        var id = (entry as JObject)?.GetValue(nameof(TemplateDto.Id), StringComparison.OrdinalIgnoreCase) is { Type: JTokenType.String } named ? (string)named! : "";
+        return new ContractTemplate(id, "", "", "", "", "", [], [], [], Range(null), 0, null, 0);
+    }
+
+    private static TemplateDto Fields(JToken entry)
+    {
+        if (entry is not JObject)
+            throw new JsonSerializationException("a template must be an object");
+        var fields = entry.ToObject<TemplateDto>(TemplateSerializer)!;
+        if (new IEnumerable<object?>?[] { fields.Employers, fields.Targets, fields.Objectives, fields.Forces }.Any(list => list?.Contains(null) == true))
+            throw new JsonSerializationException("an entry of employers, targets, objectives or forces is empty");
+        return fields;
+    }
+
+    private static int LineOf(IJsonLineInfo json) => json.LineNumber;
+
+    // The message without the advice Json.NET puts on lines between the problem and its place.
+    private static string OneLine(JsonException e)
+    {
+        var lines = e.Message.Split('\n').Select(l => l.Trim()).ToList();
+        return lines.Count == 1 ? lines[0] : $"{lines[0]} {lines[lines.Count - 1]}";
     }
 
     private static T? Deserialize<T>(string json, string what, Func<T, int> version, int expected, List<string> errors) where T : class
@@ -144,7 +192,7 @@ public sealed class ContractFile
         }
         catch (JsonException e)
         {
-            errors.Add($"Invalid {what}: {e.Message}");
+            errors.Add($"Invalid {what}: {OneLine(e)}");
         }
 
         return null;
@@ -563,7 +611,24 @@ public sealed class ContractFile
     private sealed class TemplatesDto
     {
         public int SchemaVersion { get; set; }
-        public List<TemplateDto>? Templates { get; set; }
+        public JArray? Templates { get; set; }
+    }
+
+    // Takes whole numbers only, where reading from a token rounds.
+    private sealed class WholeNumberConverter : JsonConverter
+    {
+        public override bool CanWrite => false;
+
+        public override bool CanConvert(Type objectType) => objectType == typeof(int) || objectType == typeof(int?);
+
+        public override object? ReadJson(JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer) => reader.TokenType switch
+        {
+            JsonToken.Null when objectType == typeof(int?) => null,
+            JsonToken.Integer when reader.Value is long and >= int.MinValue and <= int.MaxValue => Convert.ToInt32(reader.Value),
+            _ => throw new JsonSerializationException($"'{reader.Path}' must be a whole number, line {LineOf((IJsonLineInfo)reader)}")
+        };
+
+        public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer) => throw new NotSupportedException();
     }
 
     private sealed class PayDto
@@ -588,12 +653,24 @@ public sealed class ContractFile
 
     private sealed class TemplateDto
     {
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Id { get; set; } = "";
+
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Name { get; set; } = "";
+
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Mission { get; set; } = "";
+
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Region { get; set; } = "";
+
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Map { get; set; } = "";
+
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Native { get; set; } = "";
+
         public List<string>? Employers { get; set; }
         public List<string>? Targets { get; set; }
         public List<ObjectiveDto>? Objectives { get; set; }
@@ -612,8 +689,12 @@ public sealed class ContractFile
 
     private sealed class ObjectiveDto
     {
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Id { get; set; } = "";
+
+        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Label { get; set; } = "";
+
         public bool Required { get; set; }
         public string? Kind { get; set; }
         public int? Seconds { get; set; }

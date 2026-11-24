@@ -47,7 +47,10 @@ internal static class ContractRules
     /// <summary>The reputation content, or null if it or the factions couldn't be loaded; contracts are then unavailable.</summary>
     public static ReputationRules? Reputation { get; private set; }
 
-    /// <summary>The contract content, or null if it or the reputation content couldn't be loaded.</summary>
+    /// <summary>
+    ///     The contract content, with the templates that have no problems; null if its settings or the reputation content
+    ///     couldn't be loaded.
+    /// </summary>
     public static ContractContent? Content { get; private set; }
 
     /// <summary>The briefing content, or null if it or the contract content couldn't be loaded.</summary>
@@ -80,18 +83,24 @@ internal static class ContractRules
             LoadWords(logger, Path.Combine(folder, WordsFileName)));
         foreach (var error in file.Errors)
             logger.Error(error);
-        Content = file.Content;
-        if (Content == null)
+        if (file.Content is not { } content)
         {
-            logger.Error("The contract content has problems; no contracts are offered");
+            logger.Error($"{FileName} has problems; no contracts are offered");
             return;
         }
 
+        var problems = LoadForces(logger, Path.Combine(folder, ForcesFileName), content)
+            .Concat(LoadRecipes(logger, Path.Combine(folder, RecipesFileName), content)).ToList();
+        foreach (var problem in problems)
+            logger.Error(problem.Located);
+        Content = content.Without(problems);
+        if (Content.Templates.Count == 0)
+            logger.Error("No contract template is left; no contracts are offered");
+        else if (Content.IsPartial)
+            logger.Warn("The contract templates with problems are left out");
         logger.Info($"Loaded contract content: {Content.Templates.Count} template(s), {Content.Factions.Count} faction(s), " +
                     $"{Content.Employers.Count} of them employer(s), {Content.Factions.Sum(f => f.Units.Count)} catalogue unit(s)");
         LoadBriefings(logger, Path.Combine(folder, BriefingsFileName), Content);
-        LoadForces(logger, Path.Combine(folder, ForcesFileName), Content);
-        LoadRecipes(logger, Path.Combine(folder, RecipesFileName), Content);
     }
 
     private static IReadOnlyCollection<string> VariantIds() => UnitVariants.Parsed.All.Select(variant => variant.Id).ToList();
@@ -133,40 +142,44 @@ internal static class ContractRules
         return file.Rules;
     }
 
-    private static void LoadRecipes(ILogger logger, string path, ContractContent content)
+    // Returns the problems of templates with their recipes.
+    private static IReadOnlyList<TemplateProblem> LoadRecipes(ILogger logger, string path, ContractContent content)
     {
         if (Read(logger, path) is not { } json)
         {
             logger.Error("Contracts generate no forces");
-            return;
+            return [];
         }
 
         var file = ForceRecipeFile.Parse(json, content);
-        foreach (var error in file.Errors)
+        foreach (var error in file.FileErrors)
             logger.Error($"{RecipesFileName}: {error}");
         Recipes = file.Content;
         if (Recipes == null)
             logger.Error($"{RecipesFileName} has problems; contracts generate no forces");
         else
             logger.Info($"Loaded force recipes: {Recipes.Recipes.Count} recipe(s), {Recipes.Patterns.Count} squad pattern(s), {Recipes.Hostility.Count} hostility spawn(s)");
+        return file.TemplateProblems;
     }
 
-    private static void LoadForces(ILogger logger, string path, ContractContent content)
+    // Returns the problems of templates with their forces.
+    private static IReadOnlyList<TemplateProblem> LoadForces(ILogger logger, string path, ContractContent content)
     {
         if (Read(logger, path) is not { } json)
         {
             logger.Error("Contracts field no forces");
-            return;
+            return [];
         }
 
         var file = ForceFile.Parse(json, content, VariantIds());
-        foreach (var error in file.Errors)
+        foreach (var error in file.FileErrors)
             logger.Error($"{ForcesFileName}: {error}");
         Forces = file.Content;
         if (Forces == null)
             logger.Error($"{ForcesFileName} has problems; contracts field no forces");
         else
             logger.Info($"Loaded force content: {Forces.Forces.Count} force(s), {Forces.Squads.Count} squad(s)");
+        return file.TemplateProblems;
     }
 
     private static void LoadBriefings(ILogger logger, string path, ContractContent content)

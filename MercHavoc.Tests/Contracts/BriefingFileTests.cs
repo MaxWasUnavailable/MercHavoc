@@ -106,6 +106,21 @@ public class BriefingFileTests
     }
 
     [Test]
+    public void Parse_AcceptsConditionsOnWhatLeftOutTemplatesMayHave()
+    {
+        var partial = Content.Without([new TemplateProblem(Content.Templates[0], "broken")]);
+
+        BriefingFile.Parse(File("""
+            { "text": "Hit {target} at {map}." },
+            { "when": { "template": "gone", "type": "siege", "region": "Moon", "map": "Crater", "objective": "Destroy Moon" }, "text": "a" }
+            """), partial).Errors.Should().BeEmpty();
+        BriefingFile.Parse(File("""
+            { "text": "Hit {target} at {map}." },
+            { "when": { "employer": "guild" }, "text": "a" }
+            """), partial).Errors.Should().ContainSingle().Which.Should().Contain("'guild'");
+    }
+
+    [Test]
     public void Parse_MatchesDuelBriefingsToDuelContracts()
     {
         var content = ContractFixtures.Parse(ContractFixtures.WithDuels).Content!;

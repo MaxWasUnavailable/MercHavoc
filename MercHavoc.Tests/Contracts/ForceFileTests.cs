@@ -136,8 +136,11 @@ public class ForceFileTests
     {
         var file = ForceFixtures.Parse(contracts: ContractFixtures.Json.Replace(from, to));
 
-        file.Content.Should().BeNull();
+        file.Content.Should().NotBeNull();
+        file.FileErrors.Should().BeEmpty();
         file.Errors.Should().Contain(error);
+        file.TemplateProblems.Should().Contain(p => p.ToString() == error && p.Located == $"{p.Template.Source}: {error}")
+            .And.OnlyContain(p => p.Template.Source.StartsWith("templates.json:"));
     }
 
     [TestCase("{ \"afterSeconds\": 120 }", "{ \"afterSeconds\": 120, \"enemiesAtMost\": 2 }", "when needs exactly one of")]
@@ -312,7 +315,6 @@ public class ForceFileTests
 
         var file = ForceFixtures.Parse(forces, contracts);
 
-        file.Content.Should().BeNull();
         file.Errors.Should().Contain(error);
     }
 }

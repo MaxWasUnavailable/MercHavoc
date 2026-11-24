@@ -95,6 +95,9 @@ public sealed record ContractTemplate(
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Vars { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>Where the content files have it, as file and line, for problems.</summary>
+    public string Source { get; init; } = "";
+
     /// <summary>The lines that give its contracts' briefings their task; empty for the general ones (<see cref="BriefingContent" />).</summary>
     public IReadOnlyList<BriefingLine> Briefing { get; init; } = [];
 
@@ -123,6 +126,16 @@ public sealed record ContractTemplate(
     public static string TypeName(string type) => type == "" ? "" : char.ToUpperInvariant(type[0]) + type.Substring(1);
 }
 
+/// <summary>A problem of a template, which leaves it out.</summary>
+public sealed record TemplateProblem(ContractTemplate Template, string Problem)
+{
+    /// <summary>The problem with its template, file and line.</summary>
+    public string Located => $"{Template.Source}: {this}";
+
+    /// <summary>The problem with its template.</summary>
+    public override string ToString() => $"template '{Template.Id}': {Problem}";
+}
+
 /// <summary>How pay scales.</summary>
 /// <param name="PerDifficulty">Scrip added per difficulty level.</param>
 /// <param name="BonusPerObjective">Scrip per completed bonus objective, before the employer's multiplier.</param>
@@ -139,7 +152,8 @@ public sealed class ContractContent(
     PayScale pay,
     EnemyScaling enemies,
     IReadOnlyList<Faction> factions,
-    IReadOnlyList<ContractTemplate> templates)
+    IReadOnlyList<ContractTemplate> templates,
+    bool isPartial = false)
 {
     /// <summary>The number of contracts posted at a time.</summary>
     public int BoardSize { get; } = boardSize;
@@ -158,6 +172,19 @@ public sealed class ContractContent(
 
     /// <summary>All templates.</summary>
     public IReadOnlyList<ContractTemplate> Templates { get; } = templates;
+
+    /// <summary>
+    ///     True when templates are left out for their problems, so that other content can refer to what none of
+    ///     <see cref="Templates" /> has.
+    /// </summary>
+    public bool IsPartial { get; } = isPartial;
+
+    /// <summary>This content without the templates of <paramref name="problems" />.</summary>
+    public ContractContent Without(IReadOnlyCollection<TemplateProblem> problems)
+    {
+        var broken = problems.Select(p => p.Template.Id).ToHashSet();
+        return broken.Count == 0 ? this : new ContractContent(BoardSize, Pay, Enemies, Factions, Templates.Where(t => !broken.Contains(t.Id)).ToList(), true);
+    }
 
     /// <summary>
     ///     This content with every faction fielding only what is installed (<see cref="Faction.Available" />), so templates
@@ -182,7 +209,7 @@ public sealed class ContractContent(
         notes = changed.SelectMany(c => c.Notes).ToList();
         return changed.Zip(Factions, (c, faction) => ReferenceEquals(c.Faction, faction)).All(same => same)
             ? this
-            : new ContractContent(BoardSize, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates);
+            : new ContractContent(BoardSize, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates, IsPartial);
     }
 
     /// <summary>The faction with <paramref name="id" /> if it hires the outfit, or null.</summary>

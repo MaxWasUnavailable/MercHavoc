@@ -150,6 +150,8 @@ public class BriefingContentTests
         file.Content!.Write(contract, content).Should().Be("Job. HIVE Industrial keeps fuel drums at Small Town.");
         file.Content.Write(contract with { TargetId = "haven" }, content).Should().Be("Job. Ask for Ruis at Small Town.");
         file.Content.Write(contract with { TemplateId = "town-sweep" }, content).Should().Be("Job. Recover it.");
+        file.Content.Write(contract, content.Without([new TemplateProblem(content.Template("town-drop")!, "broken")]))
+            .Should().Be("Job. Recover it.", "a contract of a template that is left out takes the general lines");
     }
 
     [Test]

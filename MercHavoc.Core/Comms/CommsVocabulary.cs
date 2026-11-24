@@ -42,8 +42,11 @@ public sealed class CommsVocabulary(ContractContent contracts, StandingRules sta
     /// <summary>The contract content.</summary>
     public ContractContent Contracts { get; } = contracts;
 
-    /// <summary>Every value a situation can have per condition key matched against words (<see cref="CommsSituation.Facts" />).</summary>
-    public IReadOnlyDictionary<string, HashSet<string>> Known { get; } = new Dictionary<string, HashSet<string>>(BriefingCondition.Known(contracts))
+    /// <summary>
+    ///     Every value a situation can have per condition key matched against words (<see cref="CommsSituation.Facts" />); null,
+    ///     any value, as in <see cref="BriefingCondition.Known(ContractContent)" />.
+    /// </summary>
+    public IReadOnlyDictionary<string, HashSet<string>?> Known { get; } = new Dictionary<string, HashSet<string>?>(BriefingCondition.Known(contracts))
     {
         ["standing"] = standing.Bands.Select(b => b.Name).ToHashSet(),
         ["targetStanding"] = standing.Bands.Select(b => b.Name).ToHashSet(),

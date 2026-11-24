@@ -28,6 +28,15 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void GenerateBoard_FillsTheBoardFromTheTemplatesThatAreLeft()
+    {
+        var partial = Content.Without([new TemplateProblem(Content.Template("gateway-raid")!, "broken")]);
+
+        new ContractGenerator(partial, partial.Templates).GenerateBoard(7, 4, ReputationFixtures.Reputation(20)).Select(c => c.TemplateId)
+            .Should().HaveCount(4).And.OnlyContain(id => id == "town-sweep");
+    }
+
+    [Test]
     public void Generate_PicksAWordPerVarByTheContractIdAndFillsTheLabels()
     {
         var content = ContractFixtures.Parse(ContractFixtures.WithBriefing).Content!;

@@ -151,15 +151,22 @@ internal static class ContractFixtures
         return ContractFile.Parse(("contracts.json", settings.ToString()), [("templates.json", templates.ToString())], factions ?? FactionFixtures.Factions(), Words);
     }
 
-    public static ContractContent Content() => Parse().Content!;
+    public static ContractContent Content()
+    {
+        var file = Parse();
+        file.Errors.Should().BeEmpty();
+        return file.Content!;
+    }
 
-    /// <summary>The shipped contract content, read against the shipped factions.</summary>
+    /// <summary>The shipped contract content, read against the shipped factions; a problem in it fails the test.</summary>
     public static ContractFile Shipped()
     {
         var words = WordFile.Parse(File.ReadAllText(ContentPath("words.json")));
         words.Errors.Should().BeEmpty();
-        return ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))), FactionFixtures.FilesIn(ContentPath("contracts")),
+        var file = ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))), FactionFixtures.FilesIn(ContentPath("contracts")),
             FactionFixtures.ShippedFactions(), words.Lists);
+        file.Errors.Should().BeEmpty();
+        return file;
     }
 
     private static string ContentPath(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name);

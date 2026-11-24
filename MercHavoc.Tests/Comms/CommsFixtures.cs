@@ -71,11 +71,11 @@ internal static class CommsFixtures
         return file.Errors.Count == 0 ? file.Content! : throw new InvalidOperationException(string.Join("\n", file.Errors));
     }
 
-    /// <summary>The shipped comms files.</summary>
-    public static CommsFile Shipped()
+    /// <summary>The shipped comms files, read against <paramref name="contracts" /> or the shipped ones.</summary>
+    public static CommsFile Shipped(ContractContent? contracts = null)
     {
         var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
-        var contracts = ContractFixtures.Shipped().Content!;
+        contracts ??= ContractFixtures.Shipped().Content!;
         var forces = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts).Content!;
         var vocabulary = new CommsVocabulary(contracts, ReputationFixtures.Shipped().Rules!.Standing, ForceRecipeFixtures.Shipped(contracts).Content!, forces,
             VariantFixtures.ShippedBook().All.Select(v => v.ShortName).ToList());

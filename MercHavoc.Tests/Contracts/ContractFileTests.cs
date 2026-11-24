@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Comms;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
 using Newtonsoft.Json.Linq;
@@ -44,7 +45,7 @@ public class ContractFileTests
 
         var file = ContractFixtures.Parse(json);
 
-        file.Content.Should().BeNull();
+        file.Content!.Template("town-sweep").Should().BeNull();
         file.Errors.Should().Contain(e => e.Contains("town-sweep") && e.Contains("guild"))
             .And.Contain(e => e.Contains("town-sweep") && e.Contains("pirates"))
             .And.Contain(e => e.Contains("town-sweep") && e.Contains("heist"));
@@ -78,7 +79,6 @@ public class ContractFileTests
 
         var file = ContractFixtures.Parse(json);
 
-        file.Content.Should().BeNull();
         file.Errors.Should().ContainSingle().Which.Should().Contain("town-sweep").And.Contain("required objective");
     }
 
@@ -109,7 +109,6 @@ public class ContractFileTests
 
         var file = ContractFixtures.Parse(json);
 
-        file.Content.Should().BeNull();
         file.Errors.Should().HaveCount(4)
             .And.Contain(e => e.Contains("'hold'") && e.Contains("seconds"))
             .And.Contain(e => e.Contains("'relay'") && e.Contains("nearPlayer"))
@@ -311,26 +310,176 @@ public class ContractFileTests
     }
 
     [Test]
-    public void Parse_NamesTheFileAndTemplateOfAProblem()
+    public void Parse_LeavesOutOnlyWhatHasProblemsAndNamesWhereItIs()
     {
         var file = Parse(
-            ("a.json", Templates(Template("raid"), Template("hold").Replace("\"strike\"", "\"heist\""))),
-            ("b.json", Templates(Template("raid"))),
+            ("a.json", Templates(Template("raid"), Template("hold").Replace("\"strike\"", "\"heist\""), Template("sweep"))),
+            ("b.json", Templates(Template("raid"), Template("push"))),
             ("c.json", "{ nope"),
-            ("d.json", """{ "schemaVersion": 9, "templates": [] }"""));
+            ("d.json", """{ "schemaVersion": 9, "templates": [] }"""),
+            ("e.json", Templates()));
 
-        file.Content.Should().BeNull();
+        file.Content!.Templates.Select(t => (t.Id, t.Source)).Should().Equal(("raid", "a.json:2"), ("sweep", "a.json:14"), ("push", "b.json:8"));
+        file.Content.IsPartial.Should().BeTrue();
         file.Errors.Should().HaveCount(4)
-            .And.Contain(e => e.StartsWith("a.json: template 'hold': ") && e.Contains("'heist'"))
-            .And.Contain(e => e.StartsWith("b.json: ") && e.Contains("'raid'") && e.Contains("a.json"))
+            .And.Contain(e => e.StartsWith("a.json:8: template 'hold': ") && e.Contains("'heist'"))
+            .And.Contain(e => e.StartsWith("b.json:2: template 'raid': ") && e.Contains("used twice") && e.Contains("a.json:2"))
             .And.Contain(e => e.StartsWith("c.json: "))
             .And.Contain(e => e.StartsWith("d.json: ") && e.Contains("schemaVersion 9"));
     }
 
-    [Test]
-    public void Parse_RequiresATemplate()
+    [TestCase("\"days\": 2", "\"dayz\": 2", "line 12")]
+    [TestCase("\"days\": 2", "\"days\": true", "line 12")]
+    [TestCase("\"days\": 2", "\"days\": \"x\"", "line 12")]
+    [TestCase("\"days\": 2", "\"days\": 2, \"asMade\": []", "asMade")]
+    [TestCase("\"native\": \"industrial\"", "\"native\": []", "native")]
+    [TestCase("\"objectives\": [", "\"objectives\": [ [],", "objectives[0]")]
+    [TestCase("\"id\": \"hold\"", "\"bogus\": 1, \"id\": \"hold\"", "bogus")]
+    [TestCase("\"days\": 2", "\"days\": 2.5", "line 12")]
+    [TestCase("\"days\": 2", "\"days\": 99999999999", "line 12")]
+    [TestCase("\"employers\": [\"militia\"]", "\"employers\": { \"one\": [1] }", "line 10")]
+    [TestCase("\"name\": \"Town sweep\"", "\"name\": null", "'Name'")]
+    [TestCase("\"objectives\": [", "\"objectives\": [ null,", "objectives or forces is empty")]
+    [TestCase("\"targets\": [", "\"targets\": [ null, ", "targets")]
+    [TestCase("\"days\": 2", "\"days\": 2, \"briefing\": [ null ]", "briefing[0]")]
+    [TestCase("\"required\": true", "\"required\": true, \"kind\": \"protect\", \"sites\": 1, \"until\": 99999999999", "too large")]
+    public void Parse_LeavesOutATemplateThatCantBeRead(string from, string to, string problem)
     {
-        Parse(("a.json", Templates())).Errors.Should().ContainSingle().Which.Should().Contain("no templates");
+        var broken = Template("hold");
+        broken.Should().Contain(from);
+
+        var file = Parse(("a.json", Templates(Template("raid"), broken.Replace(from, to), Template("sweep"))));
+
+        file.Content!.Templates.Select(t => t.Id).Should().Equal("raid", "sweep");
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("a.json:8: template 'hold': ").And.Contain(problem).And.NotContain("\n");
+    }
+
+    [TestCase("\"days\": 2", "\"days\": true")]
+    [TestCase("\"days\": 2", "\"dayz\": 2")]
+    [TestCase("\"days\": 2", "\"days\": \"x\"")]
+    [TestCase("\"id\": ", "\"id\": [], \"map\": ")]
+    public void Parse_LeavesOutEveryTemplateThatCantBeRead(string from, string to)
+    {
+        var file = Parse(("a.json", Templates(Template("raid").Replace(from, to), Template("hold").Replace(from, to), Template("sweep"))));
+
+        file.Content!.Templates.Select(t => t.Id).Should().Equal("sweep");
+        file.Errors.Should().HaveCount(2).And.Contain(e => e.StartsWith("a.json:2: ")).And.Contain(e => e.StartsWith("a.json:8: "));
+    }
+
+    [Test]
+    public void Parse_NeverThrowsForAValueOfAnotherKind()
+    {
+        var rich = JObject.Parse(ContractFixtures.WithBriefing)["templates"]!.First!;
+        rich["objectives"]!.Last!.AddAfterSelf(JObject.Parse("""
+            { "id": "depots", "kind": "protect", "label": "Hold", "stage": 2, "notice": "Hold.", "within": 5, "sites": 2, "place": "sectors", "health": 400.5,
+              "lose": "all", "until": 240, "turrets": { "min": 2, "max": 6 }, "artillery": 1, "seconds": 3, "radius": 4, "clear": true, "tag": "a" }
+            """));
+        rich["timeLimitMinutes"] = JObject.Parse("""{ "min": 1, "max": 2 }""");
+        rich["forces"] = new JArray("haven-garrison");
+        rich["maxSquadmates"] = rich["recipe"] = rich["asMade"] = 1;
+        string[] values = ["null", "true", "2", "2.5", "1e300", "99999999999", "99999999999999999999", "\"\"", "\"x\"", "\"2026-01-01T00:00:00\"", "[]", "[null]", "[[]]", "{}", "{ \"a\": 1 }"];
+
+        foreach (var path in ((JObject)rich).Descendants().Where(t => t is not JProperty).Select(t => t.Path.Substring(rich.Path.Length + 1)).ToList())
+        foreach (var value in values)
+        {
+            var changed = (JObject)rich.DeepClone();
+            changed.SelectToken(path)?.Replace(JToken.Parse(value));
+
+            var file = Parse(("a.json", Templates(changed.ToString(), changed.ToString(), Template("sweep"))));
+
+            file.Content!.Template("sweep").Should().NotBeNull($"{path} = {value}");
+        }
+    }
+
+    [TestCase("\"days\": 2", "\"days\": 2, \"recipe\": null, \"timeLimitMinutes\": null, \"maxSquadmates\": null, \"vars\": null, \"briefing\": null")]
+    [TestCase("\"required\": true", "\"required\": true, \"kind\": null, \"within\": null, \"radius\": null")]
+    public void Parse_TakesANullForAFieldThatCanBeLeftOut(string from, string to)
+    {
+        var file = Parse(("a.json", Templates(Template("raid").Replace(from, to))));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Templates.Should().ContainSingle();
+    }
+
+    [TestCase("null")]
+    [TestCase("\"raid\"")]
+    [TestCase("[ { } ]")]
+    public void Parse_LeavesOutWhatIsNoTemplate(string entry)
+    {
+        var file = Parse(("a.json", Templates(Template("raid"), entry, Template("sweep"))));
+
+        file.Content!.Templates.Select(t => t.Id).Should().Equal("raid", "sweep");
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("a.json:8: ").And.Contain("object");
+    }
+
+    [TestCase("\"days\": 2", "\"days\" \"days\": 2")]
+    [TestCase("\"days\": 2", "\"days\": 2 2")]
+    [TestCase("\"basePay\": 2000", "\"basePay\": 2000 ]")]
+    [TestCase("\"name\": \"Town", "\"name\": \"Town\" \"")]
+    public void Parse_LeavesOutAFileThatIsntJson(string from, string to)
+    {
+        var broken = Template("hold");
+        broken.Should().Contain(from);
+
+        var file = Parse(("a.json", Templates(Template("raid"), broken.Replace(from, to), Template("sweep"))), ("b.json", Templates(Template("push"))));
+
+        file.Content!.Templates.Select(t => t.Id).Should().Equal("push");
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("a.json: ").And.Contain("line");
+    }
+
+    [Test]
+    public void Parse_KeepsTheFirstUseOfAnIdEvenWithProblems()
+    {
+        var file = Parse(("a.json", Templates(Template("raid").Replace("\"strike\"", "\"heist\""), Template("raid"))));
+
+        file.Content!.Templates.Should().BeEmpty();
+        file.Errors.Should().HaveCount(2).And.Contain(e => e.StartsWith("a.json:8: ") && e.Contains("a.json:2"));
+    }
+
+    [Test]
+    public void Parse_HasNoContentWhenTheSettingsHaveProblems()
+    {
+        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"boardSize\": 4", "\"boardSize\": 0"));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("contracts.json: ").And.Contain("boardSize");
+    }
+
+    [Test]
+    public void Parse_ReportsThatThereAreNoTemplates()
+    {
+        var file = Parse(("a.json", Templates()));
+
+        file.Content!.Templates.Should().BeEmpty();
+        file.Errors.Should().ContainSingle().Which.Should().Contain("no templates");
+    }
+
+    [Test]
+    public void Without_LeavesOutTheTemplatesOfTheProblems()
+    {
+        var content = ContractFixtures.Content();
+        var sweep = content.Template("town-sweep")!;
+
+        content.Without([]).Should().BeSameAs(content);
+        var partial = content.Without([new TemplateProblem(sweep, "one"), new TemplateProblem(sweep, "two")]);
+
+        partial.Templates.Select(t => t.Id).Should().Equal(content.Templates.Select(t => t.Id).Where(id => id != "town-sweep"));
+        (content.IsPartial, partial.IsPartial).Should().Be((false, true));
+    }
+
+    [TestCase("rearguard")]
+    [TestCase("")]
+    public void Shipped_HasNoFurtherProblemsWithATemplateOrEveryOneLeftOut(string leftOut)
+    {
+        var shipped = ContractFixtures.Shipped().Content!;
+        shipped.Templates.Should().Contain(t => leftOut == "" || t.Id == leftOut);
+
+        var contracts = shipped.Without(shipped.Templates.Where(t => leftOut == "" || t.Id == leftOut).Select(t => new TemplateProblem(t, "broken")).ToList());
+
+        BriefingFile.Parse(Content("briefings.json"), contracts).Errors.Should().BeEmpty();
+        ForceFile.Parse(Content("forces.json"), contracts).Errors.Should().BeEmpty();
+        ForceRecipeFixtures.Shipped(contracts).Errors.Should().BeEmpty();
+        CommsFixtures.Shipped(contracts).Errors.Should().BeEmpty();
     }
 
     [Test]
@@ -370,8 +519,9 @@ public class ContractFileTests
 
         var file = ContractFixtures.Parse(ContractFixtures.WithBriefing.Replace(from, to));
 
-        file.Content.Should().BeNull();
-        file.Errors.Should().ContainSingle().Which.Should().StartWith($"templates.json: template 'town-drop': {entry}").And.Contain(problem);
+        file.Content!.Template("town-drop").Should().BeNull();
+        file.Content.Template("town-sweep").Should().NotBeNull();
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("templates.json:4: template 'town-drop': " + entry).And.Contain(problem);
     }
 
     private static ContractFile Parse(params (string Source, string Json)[] templates)
@@ -381,8 +531,10 @@ public class ContractFileTests
         return ContractFile.Parse(("contracts.json", settings.ToString()), templates, FactionFixtures.Factions(), ContractFixtures.Words);
     }
 
-    private static string Templates(params string[] templates) => $$"""{ "schemaVersion": 1, "templates": [ {{string.Join(",", templates)}} ] }""";
+    // The first template is on line 2, and each starts a line.
+    private static string Templates(params string[] templates) => $$"""{ "schemaVersion": 1, "templates": [{{"\n" + string.Join(",\n", templates)}} ] }""";
 
+    // Six lines.
     private static string Template(string id) => $$"""
         {
           "id": "{{id}}", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",

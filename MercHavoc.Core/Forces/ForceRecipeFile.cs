@@ -32,17 +32,24 @@ public sealed class ForceRecipeFile
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
-    private ForceRecipeFile(ForceRecipes? content, IReadOnlyList<string> errors)
+    private ForceRecipeFile(ForceRecipes? content, IReadOnlyList<string> fileErrors, IReadOnlyList<TemplateProblem> templateProblems)
     {
         Content = content;
-        Errors = errors;
+        FileErrors = fileErrors;
+        TemplateProblems = templateProblems;
     }
 
-    /// <summary>The content, or null if the file has problems.</summary>
+    /// <summary>The content, or null if the file has problems of its own.</summary>
     public ForceRecipes? Content { get; }
 
-    /// <summary>Problems found in the file.</summary>
-    public IReadOnlyList<string> Errors { get; }
+    /// <summary>Problems of the file itself.</summary>
+    public IReadOnlyList<string> FileErrors { get; }
+
+    /// <summary>Problems of templates with their recipes, which leave out those templates.</summary>
+    public IReadOnlyList<TemplateProblem> TemplateProblems { get; }
+
+    /// <summary>All problems found.</summary>
+    public IReadOnlyList<string> Errors => [..FileErrors, ..TemplateProblems.Select(p => p.ToString())];
 
     /// <summary>Parses a force recipe file against <paramref name="contracts" />. Problems are reported in <see cref="Errors" />, never thrown.</summary>
     public static ForceRecipeFile Parse(string json, ContractContent contracts)
@@ -81,17 +88,18 @@ public sealed class ForceRecipeFile
 
         foreach (var faction in contracts.Factions)
             errors.AddRange(faction.RecipeFactors.Keys.Where(id => recipes.All(r => r.Id != id)).Select(id => $"faction '{faction.Id}': recipes: unknown recipe '{id}'"));
+        var problems = new List<TemplateProblem>();
         foreach (var template in contracts.Templates.Where(t => t.Recipe != null && t.Recipe != ContractTemplate.NoRecipe && recipes.All(r => r.Id != t.Recipe)))
-            errors.Add($"template '{template.Id}': unknown recipe '{template.Recipe}'");
+            problems.Add(new TemplateProblem(template, $"unknown recipe '{template.Recipe}'"));
         foreach (var template in contracts.Templates.Where(t => t.Recipe == null && t.Forces.Count == 0 && recipes.All(r => !r.MissionTypes.Contains(t.Type))))
-            errors.Add($"template '{template.Id}': no recipe is a default of type '{template.Type}'; it needs forces, a recipe or \"recipe\": \"none\"");
+            problems.Add(new TemplateProblem(template, $"no recipe is a default of type '{template.Type}'; it needs forces, a recipe or \"recipe\": \"none\""));
         foreach (var template in contracts.Templates.Where(t => t.Type == ContractTemplate.DuelType && t.Recipe == null && t.Forces.Count == 0))
-            errors.Add($"template '{template.Id}': a duel needs a recipe of its size or forces");
+            problems.Add(new TemplateProblem(template, "a duel needs a recipe of its size or forces"));
         foreach (var template in contracts.Templates)
             if (recipes.FirstOrDefault(r => r.Id == template.Recipe)?.StartUnits is { } size && template.MaxSquadmates != size - 1)
-                errors.Add($"template '{template.Id}': recipe '{template.Recipe}' fields {size} units, so maxSquadmates must be {size - 1}");
+                problems.Add(new TemplateProblem(template, $"recipe '{template.Recipe}' fields {size} units, so maxSquadmates must be {size - 1}"));
 
-        return errors.Count > 0 ? new ForceRecipeFile(null, errors) : new ForceRecipeFile(new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes), []);
+        return new ForceRecipeFile(errors.Count > 0 ? null : new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes), errors, problems);
     }
 
     private static List<DifficultyBand> Bands(List<BandDto> dtos, List<string> errors)
@@ -310,7 +318,7 @@ public sealed class ForceRecipeFile
         }
     }
 
-    private static ForceRecipeFile Failed(string error) => new(null, [error]);
+    private static ForceRecipeFile Failed(string error) => new(null, [error], []);
 
     // The file's JSON shape. Field names match case-insensitively.
     private sealed class FileDto

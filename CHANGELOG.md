@@ -49,7 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
 
 ### Changed
-- Contract templates are in `contracts/`, one file per mission type, every file read; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling. A template carries its own task lines (`briefing`), which take the place of the general ones of `briefings.json` and need a fallback line; a briefing line can be a text alone. Problems name the file, template and line. The contracts and their texts are the same; a board seed draws others.
+- Contract templates are in `contracts/`, one file per mission type; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling.
+- A contract template carries its own task lines, which take the place of the general ones.
+- A contract template with a problem is left out and the others are offered; the log names its file, line and id.
+- A board seed draws other contracts; the contracts and their texts are the same.
 - The game's own dialogue is silenced (D62), and the skip dialogue key does nothing while no line plays. `dump-state` shows `silenced-dialogue`.
 - Hand-written forces are checked for variants as faction catalogues are (D49): in `forces.json` an unknown variant id, an ambient force with variants and variants on convoy or escort orders are errors, and a force with a variant that can't be spawned isn't fielded. A template that lists forces of a target but has none left isn't offered against it.
 - Enemy vehicles fight at their faction's distance (D60): `fightingDistance` in faction files (5 to 60, 36 when left out), which a variant entry of the catalogue can set for itself. The Dune raiders close in to 15 units, the Planetary Militia to 36, the Free Systems Coalition to 48 and the United Earth Empire to 54; a unit whose damage comes mostly from short-ranged weapons closes in until they reach. Enemy vehicles at their distance step aside to stand 6 units apart. AI vehicles on both sides don't fire a weapon at a target out of its reach. `ally status` and `foe status` show the engage distance and each weapon's reach and damage, and `force catalogue` the fighting distances.

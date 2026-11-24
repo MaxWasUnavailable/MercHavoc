@@ -229,7 +229,7 @@ public sealed class CommsFile
                     problems.Add($"condition '{key}' doesn't go with {@event.Name}");
                 else
                 {
-                    problems.AddRange(values.Where(v => !known.Contains(v)).Select(v => $"condition '{key}': no contract has '{v}'"));
+                    problems.AddRange(values.Where(v => known?.Contains(v) == false).Select(v => $"condition '{key}': no contract has '{v}'"));
                     words[key] = values;
                 }
             }

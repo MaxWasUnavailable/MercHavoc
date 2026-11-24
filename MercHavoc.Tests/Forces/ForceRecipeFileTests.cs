@@ -170,6 +170,16 @@ public class ForceRecipeFileTests
     }
 
     [Test]
+    public void Parse_KeepsTheRecipesWhenATemplateHasAProblemWithThem()
+    {
+        var file = ForceRecipeFixtures.Parse(contracts: ContractFixtures.WithDuels.Replace("\"recipe\": \"duel-1\"", "\"recipe\": \"duel-9\""));
+
+        file.Content.Should().NotBeNull();
+        file.FileErrors.Should().BeEmpty();
+        file.TemplateProblems.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Template = new { Id = "arena-1v1" }, Problem = "unknown recipe 'duel-9'" });
+    }
+
+    [Test]
     public void Parse_ReadsTheHostilitySpawns()
     {
         var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHostility);

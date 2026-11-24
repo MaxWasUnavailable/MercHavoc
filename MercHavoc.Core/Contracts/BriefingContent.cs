@@ -44,30 +44,33 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
             ["objective"] = contract.Objectives.Where(o => o.Required).Select(o => o.Label).ToList()
         };
 
-    /// <summary>Every value a contract from <paramref name="content" /> can have per condition key.</summary>
-    public static IReadOnlyDictionary<string, HashSet<string>> Known(ContractContent content) =>
-        Known(content.Templates, content.Employers, content.Factions);
+    /// <summary>
+    ///     Every value a contract from <paramref name="content" /> can have per condition key; null, any value, for what comes
+    ///     from templates when some are left out (<see cref="ContractContent.IsPartial" />).
+    /// </summary>
+    public static IReadOnlyDictionary<string, HashSet<string>?> Known(ContractContent content) =>
+        Known(content.IsPartial ? null : content.Templates, content.Employers, content.Factions);
 
     /// <summary>
     ///     Every value a contract from <paramref name="template" /> can have per condition key, with its factions among
     ///     <paramref name="factions" />.
     /// </summary>
-    public static IReadOnlyDictionary<string, HashSet<string>> Known(ContractTemplate template, IReadOnlyList<Faction> factions) => Known(
+    public static IReadOnlyDictionary<string, HashSet<string>?> Known(ContractTemplate template, IReadOnlyList<Faction> factions) => Known(
         [template], factions.Where(f => template.Employers.Contains(f.Id)).ToList(), factions.Where(f => template.Targets.Contains(f.Id)).ToList());
 
     // A label with placeholders is no value: it reads differently from contract to contract.
-    private static IReadOnlyDictionary<string, HashSet<string>> Known(IReadOnlyList<ContractTemplate> templates, IReadOnlyList<Faction> employers,
-        IReadOnlyList<Faction> targets) => new Dictionary<string, HashSet<string>>
+    private static IReadOnlyDictionary<string, HashSet<string>?> Known(IReadOnlyList<ContractTemplate>? templates, IReadOnlyList<Faction> employers,
+        IReadOnlyList<Faction> targets) => new Dictionary<string, HashSet<string>?>
     {
-        ["template"] = templates.Select(t => t.Id).ToHashSet(),
-        ["type"] = templates.Select(t => t.Type).ToHashSet(),
+        ["template"] = templates?.Select(t => t.Id).ToHashSet(),
+        ["type"] = templates?.Select(t => t.Type).ToHashSet(),
         ["employer"] = employers.Select(e => e.Id).ToHashSet(),
         ["employerKind"] = employers.Select(e => e.Kind).Where(k => k != "").ToHashSet(),
         ["target"] = targets.Select(f => f.Id).ToHashSet(),
         ["targetKind"] = targets.Select(f => f.Kind).Where(k => k != "").ToHashSet(),
-        ["region"] = templates.Select(t => t.Region).ToHashSet(),
-        ["map"] = templates.Select(t => t.Map).ToHashSet(),
-        ["objective"] = templates.SelectMany(t => t.Objectives).Where(o => o.Required && !o.Label.Contains('{')).Select(o => o.Label).ToHashSet()
+        ["region"] = templates?.Select(t => t.Region).ToHashSet(),
+        ["map"] = templates?.Select(t => t.Map).ToHashSet(),
+        ["objective"] = templates?.SelectMany(t => t.Objectives).Where(o => o.Required && !o.Label.Contains('{')).Select(o => o.Label).ToHashSet()
     };
 
     private static IReadOnlyList<string> Set(string? value) => string.IsNullOrEmpty(value) ? [] : [value!];

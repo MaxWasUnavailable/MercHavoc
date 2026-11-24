@@ -27,17 +27,24 @@ public sealed class ForceFile
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
     private static readonly JsonSerializer Serializer = JsonSerializer.Create(Settings);
 
-    private ForceFile(ForceContent? content, IReadOnlyList<string> errors)
+    private ForceFile(ForceContent? content, IReadOnlyList<string> fileErrors, IReadOnlyList<TemplateProblem> templateProblems)
     {
         Content = content;
-        Errors = errors;
+        FileErrors = fileErrors;
+        TemplateProblems = templateProblems;
     }
 
-    /// <summary>The content, or null if the file has problems.</summary>
+    /// <summary>The content, or null if the file has problems of its own.</summary>
     public ForceContent? Content { get; }
 
-    /// <summary>Problems found in the file.</summary>
-    public IReadOnlyList<string> Errors { get; }
+    /// <summary>Problems of the file itself.</summary>
+    public IReadOnlyList<string> FileErrors { get; }
+
+    /// <summary>Problems of templates with the forces they list, which leave out those templates.</summary>
+    public IReadOnlyList<TemplateProblem> TemplateProblems { get; }
+
+    /// <summary>All problems found.</summary>
+    public IReadOnlyList<string> Errors => [..FileErrors, ..TemplateProblems.Select(p => p.ToString())];
 
     /// <summary>
     ///     Parses a force content file against <paramref name="contracts" />; a variant a squad fields must be one of
@@ -76,10 +83,9 @@ public sealed class ForceFile
         CheckIds("force", forces.Select(f => f.Id), errors);
         if (variants != null)
             errors.AddRange(UnknownVariants(squads, forces, variants));
-        foreach (var template in contracts.Templates)
-            errors.AddRange(Check(template, forces).Select(e => $"template '{template.Id}': {e}"));
+        var problems = contracts.Templates.SelectMany(t => Check(t, forces).Select(e => new TemplateProblem(t, e))).ToList();
 
-        return errors.Count > 0 ? new ForceFile(null, errors) : new ForceFile(new ForceContent(squads, forces), []);
+        return new ForceFile(errors.Count > 0 ? null : new ForceContent(squads, forces), errors, problems);
     }
 
     private static IEnumerable<string> UnknownVariants(IReadOnlyList<ForceSquad> squads, IReadOnlyList<ForceDefinition> forces,
@@ -422,7 +428,7 @@ public sealed class ForceFile
         }
     }
 
-    private static ForceFile Failed(string error) => new(null, [error]);
+    private static ForceFile Failed(string error) => new(null, [error], []);
 
     // The file's JSON shape. Field names match case-insensitively.
     private sealed class FileDto

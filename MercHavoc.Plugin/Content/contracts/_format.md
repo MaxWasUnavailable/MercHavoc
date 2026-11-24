@@ -2,6 +2,8 @@
 
 Every `*.json` file in this folder is read, in file-name order, and a template can be in any of them: the files group the templates by mission type. Each template id is used once across all files. A new contract is a copy of a template's block with an id of its own.
 
+A template with a problem is left out and the others are offered; the BepInEx log names the file, the line its block starts on and the template. A file that isn't valid JSON leaves out all its templates, and an id used twice the later one. A field given twice in a block has its last value, and numbers aren't quoted.
+
 Board size, pay and enemy scaling are in `../contracts.json`, the general briefing lines in `../briefings.json`, shared word lists in `../words.json`.
 
 ## Texts
