@@ -5,6 +5,7 @@ using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -26,10 +27,11 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | contest | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | catalogue <faction> | contest | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
-        "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, shows how " +
+        "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, lists a " +
+        "faction's catalogue as boards are generated from it with each unit's threat, shows how " +
         "near the force's units are to each objective's place, fields copies " +
         "of a squad through the force director, destroys the force's units (all, or a number) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
@@ -48,6 +50,8 @@ internal sealed class ForceCommand : ICommand
                     return ForceDirector.Status();
                 case "check":
                     return Check();
+                case "catalogue":
+                    return Catalogue(args);
                 case "contest":
                     return ObjectiveSpots.Report();
                 case "spawn":
@@ -88,6 +92,28 @@ internal sealed class ForceCommand : ICommand
                 : $"faction '{f.Id}' catalogue: {f.Units.Count} unit(s) available"));
         lines.Insert(0, $"{loaded.Count} unit group(s) loaded, {variants.All.Count} variant(s) available");
         lines.Add(ForceDirector.Status());
+        return string.Join("\n", lines);
+    }
+
+    // "  badger | variant:badger-g2 | tier 1 | line | threat 13 (38,000 Scrip) | from difficulty 1" per unit fielded.
+    private static string Catalogue(IReadOnlyList<string> args)
+    {
+        if (args.Count < 2)
+            throw new CommandException("Usage: force catalogue <faction>");
+        var faction = OutfitContracts.Installed().Faction(args[1]) ?? throw new CommandException($"No faction '{args[1]}'");
+        var listed = ContractRules.Content!.Faction(args[1])!;
+        var market = OutfitMarket.Current(out _);
+
+        string Source(CatalogueUnit unit) =>
+            unit.Variant is not { } variant ? ""
+            : listed.Unit(unit.Id) is { Threat: > 0 } ? " (set)"
+            : market?.FindVariant(variant) is { } offer ? FormattableString.Invariant($" ({offer.Price:N0} Scrip)")
+            : "";
+
+        var lines = new List<string> { FormattableString.Invariant($"faction '{faction.Id}': {faction.Units.Count} unit(s), vehicle damage x{faction.VehicleDamage:0.###}") };
+        lines.AddRange(faction.Units.Select(unit =>
+            $"  {unit.Id} | {unit.Group} | tier {unit.Tier} | {string.Join(", ", unit.Roles)} | threat {unit.Threat}{Source(unit)} | from difficulty {unit.MinDifficulty}"));
+        lines.AddRange(listed.Units.Where(unit => faction.Unit(unit.Id) == null).Select(unit => $"  {unit.Id} | {unit.Group} | left out"));
         return string.Join("\n", lines);
     }
 

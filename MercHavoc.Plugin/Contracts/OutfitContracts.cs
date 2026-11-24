@@ -131,7 +131,7 @@ internal static class OutfitContracts
         var changed = false;
         if (book.Accepted == null && book.Board.Count == 0)
         {
-            var content = Installed(ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log."));
+            var content = Installed();
             book.PostBoard(Generator(content), content.BoardSize);
             changed = true;
             _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
@@ -185,7 +185,7 @@ internal static class OutfitContracts
         var board = Board();
         if (index < 0 || index >= board.Count)
             throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
-        var content = Installed(ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log."));
+        var content = Installed();
         var template = content.Template(templateId) ?? throw new InvalidOperationException($"There is no template '{templateId}'.");
         var problems = MissionTemplates.Problems(template, content);
         if (problems.Count > 0)
@@ -387,12 +387,15 @@ internal static class OutfitContracts
             _logger.Warn($"Outfit '{ActiveOutfit.Name}' went bankrupt on {days.To} with {ActiveOutfit.Company?.Funds} Scrip");
     }
 
-    // The content with the factions fielding only what is installed: the variants that can be spawned, with threats from
-    // their market prices, and the modded units their catalogues draw (ModdedUnits.Drawable). A target that can no longer
-    // field a template's recipes isn't offered for it, so no contract posts a force that can't be spawned. Each entry left
-    // out is logged as info.
-    private static ContractContent Installed(ContractContent content)
+    /// <summary>
+    ///     The content boards are generated from, with the factions fielding only what is installed: the variants that can
+    ///     be spawned, with threats from their market prices, and the modded units their catalogues draw
+    ///     (<see cref="ModdedUnits.Drawable" />). A target that can no longer field a template's recipes isn't offered for
+    ///     it, so no contract posts a force that can't be spawned. Each entry left out is logged as info.
+    /// </summary>
+    public static ContractContent Installed()
     {
+        var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
         var variants = UnitVariants.Current;
         var market = OutfitMarket.Current(out _);
         var modded = ModdedUnits.Drawable.Select(entry => entry.AsCatalogueUnit()).Where(unit => unit != null).Select(unit => unit!).ToList();

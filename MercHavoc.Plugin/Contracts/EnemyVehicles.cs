@@ -10,6 +10,7 @@ using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 using MercHavoc.Damage;
@@ -313,17 +314,21 @@ internal static class EnemyVehicles
         return lines.Count == 0 ? "none" : string.Join("; ", lines);
     }
 
+    // "[8] 'Badger G-2 "Rivet Gun"' alive, score 2, marker on, fits item:hmg-long-belt, AC-20, Improvised Armor" per enemy
+    // vehicle, an item variant by its key.
     private static string Describe()
     {
         var vehicles = AiVehicles.OnSide(UnitSide.Enemy).ToList();
         if (vehicles.Count == 0)
             return "none";
+        var names = GameItems.Load();
         return string.Join("; ", vehicles.Select(v =>
         {
             var mark = v.GetComponent<EnemyVehicle>();
             var registered = mark == null ? "unregistered"
                 : $"score {(mark.Scoring == null ? "none" : mark.Scoring._scoreAmount.ToString())}, marker {(mark.Marker == null ? "none" : mark.Marker.activeInHierarchy ? "on" : "off")}";
-            return $"[{v.Index}] '{NameOf(v)}' {(EnemyUnits.Fighting(v) ? "alive" : "destroyed")}, {registered}";
+            var items = v.Loadout == null ? [] : UnitLoadouts.Read(v.Loadout).Items.Select(item => ItemKey.IsKey(item) ? item : names.Name(item));
+            return $"[{v.Index}] '{NameOf(v)}' {(EnemyUnits.Fighting(v) ? "alive" : "destroyed")}, {registered}, fits {string.Join(", ", items.DefaultIfEmpty("nothing"))}";
         }));
     }
 }
