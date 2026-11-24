@@ -50,6 +50,7 @@ internal sealed class FeedbackScreen : ModalScreen
     private FeedbackBuild _build = null!;
     private FeedbackOutfit _outfit = null!;
     private Func<string, string> _names = null!;
+    private IReadOnlyList<string> _identities = [];
     private DateTime _written;
     private bool _includeOutfit = true;
     private string _report = "";
@@ -77,8 +78,11 @@ internal sealed class FeedbackScreen : ModalScreen
     {
         if (_open != null)
             return;
-        _open = Open<FeedbackScreen>("MercHavoc.Feedback", WindowMin, WindowMax, _logger, screen => screen.Read(), canvas);
-        _open.CoverHud();
+        _open = Open<FeedbackScreen>("MercHavoc.Feedback", WindowMin, WindowMax, _logger, screen =>
+        {
+            screen.CoverHud();
+            screen.Read();
+        }, canvas);
     }
 
     protected override void Build(PageContext context)
@@ -140,9 +144,6 @@ internal sealed class FeedbackScreen : ModalScreen
         if (_kept)
             _draft = "";
         _kept = false;
-        SectionDamage.PaperDollHidden = _dollHidden;
-        foreach (var hider in _hudHiders.Where(h => h != null))
-            hider.enabled = true;
     }
 
     private void BuildForm(Transform column)
@@ -153,7 +154,7 @@ internal sealed class FeedbackScreen : ModalScreen
             _category = (FeedbackCategory)index;
             Changed();
         });
-        NativeFields.TextArea(column, "What happened?", _draft, MaxTextLength, text =>
+        NativeFields.TextArea(column, "Your feedback", _draft, MaxTextLength, text =>
         {
             _draft = text;
             Changed();
@@ -204,13 +205,14 @@ internal sealed class FeedbackScreen : ModalScreen
         _build = FeedbackSource.Build();
         _outfit = FeedbackSource.Outfit(Logger) ?? throw new InvalidOperationException("No outfit is being played.");
         _names = FeedbackSource.Names(Logger);
+        _identities = FeedbackSource.Identities();
         _written = DateTime.Now;
     }
 
     // The preview is the report itself, in parts of whole lines, as one text can't show that many letters.
     private void Refresh()
     {
-        _report = FeedbackReport.Write(new FeedbackInput(_category, _draft, _written, _build, _includeOutfit ? _outfit : null, _names, FeedbackSource.Identities()));
+        _report = FeedbackReport.Write(new FeedbackInput(_category, _draft, _written, _build, _includeOutfit ? _outfit : null, _names, _identities));
         var parts = Parts(_report);
         while (_previewParts.Count < parts.Count)
         {
@@ -265,6 +267,9 @@ internal sealed class FeedbackScreen : ModalScreen
 
     private void OnDisable()
     {
+        SectionDamage.PaperDollHidden = _dollHidden;
+        foreach (var hider in _hudHiders.Where(h => h != null))
+            hider.enabled = true;
         PlayerInputController.OnEscape -= OnEscape;
         PlayerInputController.OnBackAction -= OnEscape;
     }

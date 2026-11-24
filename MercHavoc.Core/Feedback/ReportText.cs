@@ -28,6 +28,11 @@ internal sealed class ReportText
 
     private static readonly Regex Space = new(@"[\s\p{Cc}]+");
 
+    private static readonly char[] LineEnds = ['\r', '\n', '\v', '\f', '\u0085', '\u2028', '\u2029'];
+
+    // What opens a code block, which only the report's data may.
+    private static readonly Regex Fence = new(@"([`~])\1{2,}");
+
     private readonly List<Regex> _patterns;
 
     /// <summary>
@@ -43,16 +48,18 @@ internal sealed class ReportText
     /// <summary>The first line of <paramref name="text" />, shortened and without anything private.</summary>
     public string Clean(string? text)
     {
-        var line = Name((text ?? "").Trim().Split('\r', '\n')[0]);
+        var line = Name((text ?? "").Trim().Split(LineEnds)[0]);
         foreach (var pattern in _patterns)
             line = pattern.Replace(line, Removed);
         return line.Length <= MaxLength ? line : line.Substring(0, MaxLength) + "...";
     }
 
-    /// <summary>The player's own <paramref name="name" /> of something, on one line.</summary>
-    public static string Name(string name) => Space.Replace(name, " ").Trim();
+    /// <summary>The player's own <paramref name="name" /> of something, on one line and without code fences.</summary>
+    public static string Name(string name) => Unfenced(Space.Replace(name, " ").Trim());
 
-    /// <summary>The player's own <paramref name="text" />, with plain line ends.</summary>
+    /// <summary>The player's own <paramref name="text" />, with plain line ends and without code fences.</summary>
     public static string Own(string text) =>
-        new string(text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\v', '\n').Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray()).Trim();
+        Unfenced(new string(text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\v', '\n').Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray()).Trim());
+
+    private static string Unfenced(string text) => Fence.Replace(text, "$1$1");
 }

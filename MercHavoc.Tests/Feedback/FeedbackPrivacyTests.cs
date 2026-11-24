@@ -27,8 +27,22 @@ public class FeedbackPrivacyTests
     [TestCase("made on desktop-42", "desktop-42")]
     [TestCase("ok\n[Error  :MercHavoc] NullReferenceException at Foo.Bar", "NullReferenceException")]
     [TestCase("ok\r[Info] Save1 loaded", "Save1")]
-    public void Write_LeavesOutWhatContentAndTheGameLeak(string hostile, string secret) =>
-        FeedbackReport.Write(FeedbackFixtures.Hostile(hostile)).Should().NotContainEquivalentOf(secret);
+    [TestCase("ok\v[Info] Save1 loaded", "Save1")]
+    [TestCase("ok\f[Info] Save1 loaded", "Save1")]
+    [TestCase("ok\u0085[Info] Save1 loaded", "Save1")]
+    [TestCase("ok\u2028[Info] Save1 loaded", "Save1")]
+    public void Write_LeavesOutWhatContentAndTheGameLeak(string hostile, string secret)
+    {
+        var report = FeedbackReport.Write(FeedbackFixtures.Hostile(hostile));
+
+        report.Should().NotContainEquivalentOf(secret);
+        FeedbackFixtures.Data(report)["units"]!.Should().ContainSingle();
+    }
+
+    [TestCase("Janeway")]
+    [TestCase("Trojane")]
+    public void Write_KeepsAWordThatHoldsAnIdentity(string name) =>
+        FeedbackReport.Write(FeedbackFixtures.Hostile(name) with { Identities = ["jane"] }).Should().Contain($"  1x {name}\n");
 
     [Test]
     public void Write_CutsTextOfContentShort() =>

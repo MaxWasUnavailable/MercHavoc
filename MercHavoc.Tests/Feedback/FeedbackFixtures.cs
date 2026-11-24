@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
@@ -11,6 +12,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Tests.Contracts;
 using MercHavoc.Tests.Reputations;
+using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Feedback;
 
@@ -71,6 +73,15 @@ internal static class FeedbackFixtures
             Outfit = new FeedbackOutfit("Dust Devils", company, new ContractBook(7, [contract], contract, reputation, [record]), mission),
             Names = _ => hostile
         };
+    }
+
+    /// <summary>The data block of <paramref name="report" />, which is its only code block.</summary>
+    public static JObject Data(string report)
+    {
+        var blocks = report.Split("```");
+        blocks.Should().HaveCount(3);
+        blocks[1].Should().StartWith("json\n");
+        return JObject.Parse(blocks[1].Substring("json".Length));
     }
 
     private static Company Company()

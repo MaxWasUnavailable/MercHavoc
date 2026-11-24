@@ -278,6 +278,7 @@ public class MarketTests
         // 24000 x 0.5 x 0.5 condition.
         entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 6000 });
         entry.Description.Should().Be("Sold unit #2 Rattler (Badger, 50% condition); 3 fitted items returned to stock");
+        Core.Economy.Market.IsUnitSale(entry).Should().BeTrue();
         company.Units.Should().ContainSingle().Which.Id.Should().Be(1);
         company.Stock.Count(Gun).Should().Be(4);
         company.Stock.Count(Plate).Should().Be(1);

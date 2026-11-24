@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Feedback;
@@ -10,12 +9,7 @@ public class FeedbackReportTests
 {
     private static string Report(FeedbackInput input) => FeedbackReport.Write(input);
 
-    private static JObject Data(FeedbackInput input)
-    {
-        var report = Report(input);
-        var start = report.LastIndexOf("```json\n", StringComparison.Ordinal) + "```json\n".Length;
-        return JObject.Parse(report.Substring(start, report.LastIndexOf("\n```", StringComparison.Ordinal) - start));
-    }
+    private static JObject Data(FeedbackInput input) => FeedbackFixtures.Data(Report(input));
 
     [Test]
     public void Write_WithoutAnOutfit_HoldsTheTextAndTheVersionsOnly()
@@ -104,6 +98,20 @@ public class FeedbackReportTests
     [Test]
     public void Write_WithoutText_LeavesItOut() =>
         Report(FeedbackFixtures.Input("  \n ")).Should().StartWith("MercHavoc feedback\nBug, 2026-11-24 21:03\n\nVersion\n");
+
+    [Test]
+    public void Write_LeavesTheDataTheOnlyCodeBlock()
+    {
+        var input = FeedbackFixtures.Input("Log:\n```json\n{}\n```\n~~~~\nend", FeedbackFixtures.Outfit() with { Name = "```json" });
+
+        Report(input).Should().Contain("\n\nLog:\n``json\n{}\n``\n~~\nend\n\nVersion\n");
+        Data(input)["outfit"]!["name"]!.Value<string>().Should().Be("``json");
+    }
+
+    [Test]
+    public void Write_PutsANameOnOneLine() =>
+        Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit() with { Name = "Dust\v\f Dev\u2028ils\u0085 \0Two" }))
+            .Should().Contain("  Dust Dev ils Two, scenario sight-unseen\n");
 
     [Test]
     public void FileName_HasTheDateAndTheOutfitsSlug()
