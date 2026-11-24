@@ -189,7 +189,7 @@ public class CommsFeedTests
     }
 
     [Test]
-    public void Tick_RaisesNothingButTheFailureOnceFailed()
+    public void Tick_SaysTheFailureOverTheLineInTheBoxAndNothingAfterIt()
     {
         Deploy();
         _feed.Note(CommsEvent.Inbound);
@@ -197,9 +197,10 @@ public class CommsFeedTests
         _feed.Note(CommsEvent.SiteLost);
         _feed.Note(CommsEvent.Failed);
 
-        Tick(2, Objectives(_mission, ObjectiveProgress.Failed, ObjectiveProgress.Active), _now with { BoxBusy = false }).Should().Be("failed");
+        Tick(2, Objectives(_mission, ObjectiveProgress.Failed, ObjectiveProgress.Active)).Should().Be("failed");
         _feed.Note(CommsEvent.SquadmateLost, s => s with { Squadmate = "Rook" });
         Tick(3).Should().BeNull();
+        Tick(9, now: _now with { BoxBusy = false }).Should().BeNull();
         _picker.Log.Select(e => (e.Event.Name, e.Outcome)).Should().Equal(
             ("deployed", CommsOutcome.Said), ("inbound", CommsOutcome.Over), ("failed", CommsOutcome.Said));
     }

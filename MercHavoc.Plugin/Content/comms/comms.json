@@ -34,7 +34,7 @@
     "site-lost": { "urgency": 1, "staleSeconds": 60 },
     "time-short": { "urgency": 2, "staleSeconds": 30, "seconds": 120 },
     "completed": { "wait": 2, "urgency": 3, "staleSeconds": 30 },
-    "failed": { "urgency": 3, "staleSeconds": 3 },
+    "failed": { "urgency": 3, "staleSeconds": 1 },
     "escort-moving": { "urgency": 2, "staleSeconds": 20 },
     "escort-armor": { "urgency": 2, "staleSeconds": 20 },
     "escort-half": { "urgency": 2, "staleSeconds": 20 },

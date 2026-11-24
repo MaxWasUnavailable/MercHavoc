@@ -59,11 +59,13 @@ oldest first. One that has waited for the box longer than its `staleSeconds` is 
 - `hull-low` once `hull-critical` can be said
 - an `escort-` event once a worse one can be said
 - `objective-done`, `time-short` and the `escort-` events once `completed` can be said
-- everything once the mission is failed (only `failed` follows), the main unit is destroyed or the end screen comes up
+- everything once the mission is failed, the main unit is destroyed or the end screen comes up
 
 Events that carry news have no `chance` and always speak, as long as they have a line left; the others have a `chance` and
 urgency 0. Give what can't wait an urgency of 3, what is soon out of date 2, and what stays true 1 with a long
-`staleSeconds`. That of `failed` is 3, as the end screen comes up 7 seconds after a failure. Short lines keep the queue short.
+`staleSeconds`. Short lines keep the queue short.
+
+`failed` doesn't queue: it cuts off the line in the box and is the last one said. The end screen comes up 7 seconds after the failure.
 
 `comms reload` in the debug channel reads these files while the game runs; `comms check` only checks them.
 
