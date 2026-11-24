@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Traits are defined in `traits/`, one file per target (`target`: `unit`, `weapon` or `module`): `traits.json` is `traits/units.json`, and `weapons.json` and `modules.json` are empty. Every file in the folder is read, a trait id is used once across them, and an effect kind the file's target doesn't take is an error. The error of a duplicate id names both files, and that of an unknown effect kind lists the kinds of the file's target. A chassis variant takes unit traits only, and item traits have no `description`.
 
 ### Fixed
+- Weapon and module stats scaled by an item variant's effects (reload time, fire rate delays, spread, recoil, module strength and weight) are rounded to five significant digits, so the game's stat panels read "0.88" instead of "0.8800001". Magazine and damage are unchanged.
 - Checkpoint strike's region is the Canyons, as on the strategic map.
 - The vehicle builder's top speed includes the unit's speed traits, as the spawned unit and the hover cards' Top Speed have it; the weight modifier beside it stays the change the loadout's weight makes.
 - Garrisons contest their contract's objectives: the garrison recipe's first start spawn guards posts at the objectives and its second patrols between them, instead of both holding the sectors' defend points, which on large maps could lie far from the objectives.

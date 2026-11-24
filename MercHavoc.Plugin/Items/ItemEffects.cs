@@ -18,11 +18,11 @@ internal static class ItemEffects
             .Select(kind => $"{kind.Name()} changes nothing")
             .ToList();
 
-    /// <summary>Multiplies <paramref name="value" /> by <paramref name="factor" />; true if that changed it.</summary>
+    /// <summary>Multiplies <paramref name="value" /> by <paramref name="factor" />, rounded as <see cref="StatRounding" /> does; true if that changed it.</summary>
     public static bool Scale(ref float value, float factor)
     {
         var was = value;
-        value *= factor;
+        value = (float)StatRounding.Round(value * factor);
         return value != was;
     }
 }

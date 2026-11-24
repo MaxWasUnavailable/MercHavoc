@@ -68,9 +68,9 @@ internal static class WeaponEffects
             switch (kind)
             {
                 case TraitEffectKind.ReloadTime:
-                    var reload = weapon._reloadTime;
-                    copy.ReloadTime = weapon._reloadTime = reload * factor;
-                    return weapon._reloadTime != reload;
+                    var scaled = ItemEffects.Scale(ref weapon._reloadTime, factor);
+                    copy.ReloadTime = weapon._reloadTime;
+                    return scaled;
                 case TraitEffectKind.Magazine:
                     var rounds = weapon._maxAmmo;
                     copy.MaxAmmo = weapon._currentAmmo = weapon._maxAmmo = TraitRules.Magazine(effects, rounds);
