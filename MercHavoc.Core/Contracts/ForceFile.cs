@@ -7,11 +7,11 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     A parsed force content file: JSON with a <c>schemaVersion</c>, <c>squads</c> (unit groups of a faction) and
+///     A parsed force content file: JSON with a <c>schemaVersion</c>, <c>squads</c> (unit groups and variants of a faction) and
 ///     <c>forces</c> (start spawns and reinforcements of squads). Comments are allowed and unknown fields are errors.
 ///     References are checked against each other and against the contract content: squad factions, and the forces, their
-///     factions and the objectives they name for every template that lists them. Unit group names are checked by the game
-///     mode in a mission.
+///     factions and the objectives they name for every template that lists them. Variant ids are checked against the
+///     variants given, unit group names by the game mode in a mission.
 /// </summary>
 public sealed class ForceFile
 {
@@ -39,8 +39,12 @@ public sealed class ForceFile
     /// <summary>Problems found in the file.</summary>
     public IReadOnlyList<string> Errors { get; }
 
-    /// <summary>Parses a force content file against <paramref name="contracts" />. Problems are reported in <see cref="Errors" />, never thrown.</summary>
-    public static ForceFile Parse(string json, ContractContent contracts)
+    /// <summary>
+    ///     Parses a force content file against <paramref name="contracts" />; a variant a squad fields must be one of
+    ///     <paramref name="variants" /> (ids match case-insensitively), or any variant without them. Problems are reported in
+    ///     <see cref="Errors" />, never thrown.
+    /// </summary>
+    public static ForceFile Parse(string json, ContractContent contracts, IReadOnlyCollection<string>? variants = null)
     {
         FileDto? file;
         try
@@ -58,7 +62,7 @@ public sealed class ForceFile
             return Failed($"Unsupported force file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
 
         var errors = new List<string>();
-        var squads = (file.Squads ?? []).Select(l => new ForceSquad(l.Id, l.Faction, l.Groups ?? [])).ToList();
+        var squads = (file.Squads ?? []).Select(l => new ForceSquad(l.Id, l.Faction, (l.Groups ?? []).Select(g => g ?? "").ToList())).ToList();
         CheckIds("squad", squads.Select(l => l.Id), errors);
         foreach (var squad in squads)
         {
@@ -70,10 +74,24 @@ public sealed class ForceFile
 
         var forces = (file.Forces ?? []).Select(f => ToForce(f, squads, errors)).ToList();
         CheckIds("force", forces.Select(f => f.Id), errors);
+        if (variants != null)
+            errors.AddRange(UnknownVariants(squads, forces, variants));
         foreach (var template in contracts.Templates)
             errors.AddRange(Check(template, forces).Select(e => $"template '{template.Id}': {e}"));
 
         return errors.Count > 0 ? new ForceFile(null, errors) : new ForceFile(new ForceContent(squads, forces), []);
+    }
+
+    private static IEnumerable<string> UnknownVariants(IReadOnlyList<ForceSquad> squads, IReadOnlyList<ForceDefinition> forces,
+        IReadOnlyCollection<string> variants)
+    {
+        var known = new HashSet<string>(variants, StringComparer.OrdinalIgnoreCase);
+        foreach (var squad in squads)
+        foreach (var variant in squad.Variants.Where(id => !known.Contains(id)))
+        {
+            var users = forces.Where(f => f.Spawns.Any(s => s.Squad == squad.Id)).Select(f => $"'{f.Id}'").ToList();
+            yield return $"squad '{squad.Id}'{(users.Count == 0 ? "" : $" of force {string.Join(", ", users)}")}: unknown variant '{variant}'";
+        }
     }
 
     private static ForceDefinition ToForce(ForceDto dto, IReadOnlyList<ForceSquad> squads, List<string> errors)
@@ -93,6 +111,13 @@ public sealed class ForceFile
         var factions = spawns.Select(s => squads.FirstOrDefault(l => l.Id == s.Squad)?.Faction).Where(f => f != null).Distinct().ToList();
         if (factions.Count > 1)
             problems.Add($"mixes the factions {string.Join(", ", factions)}");
+
+        var ofVariants = squads.Where(l => l.Variants.Any()).Select(l => l.Id).ToList();
+        if (dto.Ambient)
+            problems.AddRange(spawns.Select(s => s.Squad).Distinct().Where(ofVariants.Contains)
+                .Select(id => $"squad '{id}' fields variants, so the force can't be ambient"));
+        problems.AddRange(entries.Where(e => e.Spawn.Order is ForceOrder.Convoy or ForceOrder.Escort && ofVariants.Contains(e.Spawn.Squad))
+            .Select(e => $"{e.Entry}: squad '{e.Spawn.Squad}' fields variants, which can't drive as convoy or escort"));
 
         errors.AddRange(problems.Select(p => $"force '{dto.Id}': {p}"));
         return new ForceDefinition(dto.Id, factions.FirstOrDefault() ?? "", dto.Ambient, start, reinforcements);

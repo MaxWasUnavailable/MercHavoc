@@ -4,11 +4,15 @@ using System.Linq;
 
 namespace MercHavoc.Core.Contracts;
 
-/// <summary>Unit groups of one faction that a force spawns together.</summary>
+/// <summary>Units of one faction that a force spawns together.</summary>
 /// <param name="Id">Content id.</param>
 /// <param name="Faction">The faction's content id.</param>
-/// <param name="Groups">The game's unit group asset names.</param>
-public sealed record ForceSquad(string Id, string Faction, IReadOnlyList<string> Groups);
+/// <param name="Groups">Its units (<see cref="ForceUnit" />): the game's unit group asset names, or <c>variant:&lt;id&gt;</c>.</param>
+public sealed record ForceSquad(string Id, string Faction, IReadOnlyList<string> Groups)
+{
+    /// <summary>The ids of the variants it fields.</summary>
+    public IEnumerable<string> Variants => Groups.Select(ForceUnit.Variant).Where(id => id != null).Select(id => id!).Distinct();
+}
 
 /// <summary>A spawn of a force definition.</summary>
 /// <param name="Squad">The squad's id.</param>
@@ -54,6 +58,12 @@ public sealed record ForceDefinition(
     IReadOnlyList<SpawnDefinition> Start,
     IReadOnlyList<ReinforcementDefinition> Reinforcements)
 {
+    /// <summary>False when it is left out of contracts because a variant it fields can't be spawned (<see cref="ForceContent.Fielding" />).</summary>
+    public bool Spawnable { get; init; } = true;
+
+    /// <summary>Its start spawns, then its reinforcements' spawns.</summary>
+    public IEnumerable<SpawnDefinition> Spawns => Start.Concat(Reinforcements.Select(r => r.Spawn));
+
     /// <summary>The objective ids its spawns refer to, by placement or trigger.</summary>
     public IEnumerable<string> ObjectiveIds() =>
         Start.Select(s => ObjectiveOf(s.At))
@@ -63,7 +73,7 @@ public sealed record ForceDefinition(
             .Distinct();
 
     /// <summary>True when a spawn has units a destroy objective of <paramref name="tag" /> counts: tagged so, or a target for null.</summary>
-    public bool Fields(string? tag) => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => ForceSpawn.Counts(tag, s.Target, s.Tag));
+    public bool Fields(string? tag) => Spawns.Any(s => ForceSpawn.Counts(tag, s.Target, s.Tag));
 
     /// <summary>True when contracts field a finite number of its enemies (<see cref="ContractForce.IsFinite" />).</summary>
     public bool IsFinite =>
@@ -86,6 +96,25 @@ public sealed class ForceContent(IReadOnlyList<ForceSquad> squads, IReadOnlyList
 
     /// <summary>The force with <paramref name="id" />, or null.</summary>
     public ForceDefinition? Force(string id) => Forces.FirstOrDefault(f => f.Id == id);
+
+    /// <summary>
+    ///     This content with the forces that field a variant that isn't <paramref name="spawnable" /> left out of contracts
+    ///     (<see cref="ForceDefinition.Spawnable" />). <paramref name="notes" /> has one info line per force left out.
+    /// </summary>
+    public ForceContent Fielding(Func<string, bool> spawnable, out IReadOnlyList<string> notes)
+    {
+        var lines = new List<string>();
+        notes = lines;
+        return new ForceContent(Squads, Forces.Select(Checked).ToList());
+
+        ForceDefinition Checked(ForceDefinition force)
+        {
+            var missing = force.Spawns.SelectMany(s => Squad(s.Squad)!.Variants).FirstOrDefault(id => !spawnable(id));
+            if (missing != null)
+                lines.Add($"Force '{force.Id}' is left out: its variant '{missing}' can't be spawned");
+            return force with { Spawnable = missing == null };
+        }
+    }
 
     /// <summary>
     ///     <paramref name="force" /> as fielded by a contract of <paramref name="difficulty" /> with

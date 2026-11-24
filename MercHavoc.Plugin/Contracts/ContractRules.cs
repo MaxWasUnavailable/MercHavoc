@@ -86,12 +86,14 @@ internal static class ContractRules
         LoadRecipes(logger, Path.Combine(folder, RecipesFileName), Content);
     }
 
+    private static IReadOnlyCollection<string> VariantIds() => UnitVariants.Parsed.All.Select(variant => variant.Id).ToList();
+
     private static IReadOnlyList<Faction>? LoadFactions(ILogger logger, string folder)
     {
         if (ContentFolder.Read(folder, "factions", logger) is not { } files)
             return null;
 
-        var file = FactionFile.Parse(files, UnitVariants.Parsed.All.Select(variant => variant.Id).ToList());
+        var file = FactionFile.Parse(files, VariantIds());
         foreach (var error in file.Errors)
             logger.Error($"{FactionsFolderName}: {error}");
         return file.Factions;
@@ -137,7 +139,7 @@ internal static class ContractRules
             return;
         }
 
-        var file = ForceFile.Parse(json, content);
+        var file = ForceFile.Parse(json, content, VariantIds());
         foreach (var error in file.Errors)
             logger.Error($"{ForcesFileName}: {error}");
         Forces = file.Content;

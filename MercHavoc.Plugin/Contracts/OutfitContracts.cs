@@ -196,7 +196,7 @@ internal static class OutfitContracts
         ContractGenerator generator;
         try
         {
-            generator = new ContractGenerator(content, [template], ContractRules.Forces, ContractRules.Recipes);
+            generator = new ContractGenerator(content, [template], InstalledForces(), ContractRules.Recipes);
         }
         catch (ArgumentException)
         {
@@ -396,14 +396,32 @@ internal static class OutfitContracts
     public static ContractContent Installed()
     {
         var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
-        var variants = UnitVariants.Current;
         var market = OutfitMarket.Current(out _);
         var modded = ModdedUnits.Drawable.Select(entry => entry.AsCatalogueUnit()).Where(unit => unit != null).Select(unit => unit!).ToList();
         var available = content.Available(GameContent.Catalog(), out var notes)
-            .Fielding(id => variants.Find(id) is { } variant && EnemyVehicles.CanSpawn(variant), id => market?.FindVariant(id)?.Price, modded, out var fielding);
+            .Fielding(Spawnable(), id => market?.FindVariant(id)?.Price, modded, out var fielding);
         foreach (var note in notes.Concat(fielding))
             _logger.Info(note);
         return available;
+    }
+
+    // The hand-written forces, those whose variants can't be spawned left out of contracts; null when the content is unavailable.
+    private static ForceContent? InstalledForces()
+    {
+        if (ContractRules.Forces is not { } forces)
+            return null;
+
+        var available = forces.Fielding(Spawnable(), out var notes);
+        foreach (var note in notes)
+            _logger.Info(note);
+        return available;
+    }
+
+    // Whether a variant can be spawned, by id: the one rule for faction catalogues and hand-written forces.
+    private static Func<string, bool> Spawnable()
+    {
+        var variants = UnitVariants.Current;
+        return id => variants.Find(id) is { } variant && EnemyVehicles.CanSpawn(variant);
     }
 
     private static ContractGenerator Generator(ContractContent content)
@@ -426,15 +444,15 @@ internal static class OutfitContracts
         ContractGenerator generator;
         try
         {
-            generator = new ContractGenerator(content, usable, ContractRules.Forces, ContractRules.Recipes);
+            generator = new ContractGenerator(content, usable, InstalledForces(), ContractRules.Recipes);
         }
         catch (ArgumentException)
         {
-            throw new InvalidOperationException("No contract template can be offered against a target its catalogue can field; see the log.");
+            throw new InvalidOperationException("No contract template can be offered against a target that can field it; see the log.");
         }
 
         foreach (var withheld in generator.Withheld)
-            _logger.Info($"Contract template '{withheld.TemplateId}' isn't offered against '{withheld.FactionId}': its catalogue can't field the template's recipes");
+            _logger.Info($"Contract template '{withheld.TemplateId}' isn't offered against '{withheld.FactionId}': it can't field the template's forces or recipes");
         return generator;
     }
 

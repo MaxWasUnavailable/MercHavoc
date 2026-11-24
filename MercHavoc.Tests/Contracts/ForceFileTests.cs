@@ -1,6 +1,8 @@
 using System.IO;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Variants;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -41,6 +43,41 @@ public class ForceFileTests
 
         file.Content.Should().BeNull();
         file.Errors.Should().Contain(e => e.StartsWith(error));
+    }
+
+    [TestCase("\"Haven_Defense_Constable\"", "\"variant:no-such\"", "squad 'haven-patrol' of force 'haven-garrison': unknown variant 'no-such'")]
+    [TestCase("\"squads\": [", "\"squads\": [ { \"id\": \"spare\", \"faction\": \"haven\", \"groups\": [\"variant:no-such\"] },",
+        "squad 'spare': unknown variant 'no-such'")]
+    [TestCase("\"Industrial_Defense_Rivet\"", "\"variant:badger-g2\"",
+        "force 'industrial-patrol': squad 'industrial-crew' fields variants, so the force can't be ambient")]
+    public void Parse_ReportsVariantsAForceCantField(string from, string to, string error)
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace(from, to));
+
+        file.Content.Should().BeNull();
+        file.Errors.Should().Equal(error);
+    }
+
+    [Test]
+    public void Parse_ReportsVariantsOnConvoyAndEscortOrders()
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json
+            .Replace("\"Haven_Defense_Constable\"", "\"variant:badger-g2\"")
+            .Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"order\": \"convoy\"")
+            .Replace("\"delaySeconds\": 5", "\"order\": \"escort\""));
+
+        file.Errors.Should().Equal(
+            "force 'haven-garrison': start 1: squad 'haven-patrol' fields variants, which can't drive as convoy or escort",
+            "force 'haven-garrison': reinforcement 2: squad 'haven-patrol' fields variants, which can't drive as convoy or escort");
+    }
+
+    [Test]
+    public void Parse_TakesVariantsInOtherForces()
+    {
+        var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"Haven_Defense_Constable\"", "\"variant:Badger-G2\""));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Squad("haven-patrol")!.Variants.Should().Equal("Badger-G2");
     }
 
     [Test]
@@ -205,7 +242,8 @@ public class ForceFileTests
         var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
         var contracts = ContractFixtures.Shipped();
 
-        var file = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts.Content!);
+        var file = ForceFile.Parse(File.ReadAllText(Path.Combine(folder, "forces.json")), contracts.Content!,
+            VariantFixtures.ShippedBook().All.Select(v => v.Id).ToList());
 
         file.Errors.Should().BeEmpty();
         file.Content!.Forces.Should().NotBeEmpty();

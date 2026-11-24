@@ -1,4 +1,5 @@
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Factions;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -40,7 +41,7 @@ internal static class ForceFixtures
         """;
 
     public static ForceFile Parse(string json = Json, string contracts = ContractFixtures.Json) =>
-        ForceFile.Parse(json, ContractFixtures.Parse(contracts).Content!);
+        ForceFile.Parse(json, ContractFixtures.Parse(contracts).Content!, FactionFixtures.Variants);
 
     public static ForceContent Content() => Parse().Content!;
 

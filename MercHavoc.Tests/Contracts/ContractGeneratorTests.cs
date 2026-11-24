@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
@@ -216,6 +217,46 @@ public class ContractGeneratorTests
         notes.Should().HaveCount(5);
         generator.Withheld.Should().Equal(new WithheldTarget("raider-sweep", "raiders"));
         Enumerable.Range(0, 20).SelectMany(seed => generator.Generate(seed, 4)).Should().OnlyContain(c => c.TargetId == "industrial");
+    }
+
+    [Test]
+    public void Generate_OffersNoHandWrittenForceWhoseVariantsCantBeSpawned()
+    {
+        var content = ContractFile.Parse(ContractFixtures.WithRaiders
+                .Replace("[\"haven-garrison\", \"industrial-waves\", \"industrial-patrol\"]", "[]")
+                .Replace("\"id\": \"raider-sweep\",", "\"id\": \"raider-sweep\", \"forces\": [\"raid\", \"ambush\"],"),
+            FactionFixtures.HumanFactions()).Content!;
+        var forces = ForceFile.Parse("""
+            {
+              "schemaVersion": 1,
+              "squads": [
+                { "id": "technicals", "faction": "raiders", "groups": ["variant:technical-b1"] },
+                { "id": "badgers", "faction": "raiders", "groups": ["variant:technical-b1", "variant:badger-g2"] }
+              ],
+              "forces": [
+                { "id": "raid", "start": [ { "squad": "technicals" } ] },
+                { "id": "ambush", "start": [ { "squad": "technicals" } ], "reinforcements": [ { "squad": "badgers", "when": { "afterSeconds": 60 } } ] }
+              ]
+            }
+            """, content, FactionFixtures.Variants).Content!;
+
+        ContractGenerator Generator(Func<string, bool> spawnable, out IReadOnlyList<string> notes) =>
+            new(content, [content.Template("raider-sweep")!], forces.Fielding(spawnable, out notes), ForceRecipeFixtures.Content());
+        IEnumerable<string> Raids(ContractGenerator generator) =>
+            Enumerable.Range(0, 30).SelectMany(seed => generator.Generate(seed, 4)).Where(c => c.TargetId == "raiders").Select(c => c.Force!.Id).Distinct();
+
+        var all = Generator(_ => true, out var none);
+        var withoutBadgers = Generator(id => id != "badger-g2", out var one);
+        var withoutAny = Generator(_ => false, out var both);
+
+        none.Should().BeEmpty();
+        Raids(all).Should().BeEquivalentTo("raid", "ambush");
+        one.Should().Equal("Force 'ambush' is left out: its variant 'badger-g2' can't be spawned");
+        withoutBadgers.Withheld.Should().BeEmpty();
+        Raids(withoutBadgers).Should().Equal("raid");
+        both.Should().HaveCount(2);
+        withoutAny.Withheld.Should().Equal(new WithheldTarget("raider-sweep", "raiders"));
+        Raids(withoutAny).Should().BeEmpty();
     }
 
     [Test]

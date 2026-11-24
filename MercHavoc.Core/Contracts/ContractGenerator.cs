@@ -7,7 +7,7 @@ using MercHavoc.Core.Reputations;
 
 namespace MercHavoc.Core.Contracts;
 
-/// <summary>A target faction a template isn't offered against, because its catalogue can't field the template's recipes.</summary>
+/// <summary>A target faction a template isn't offered against, because it can't field the template's forces or recipes.</summary>
 /// <param name="TemplateId">The template.</param>
 /// <param name="FactionId">The faction.</param>
 public sealed record WithheldTarget(string TemplateId, string FactionId);
@@ -23,13 +23,14 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///     stakes, and what a hostile target sends on top of its force.
 ///     <para>
 ///         The force comes from a sequence seeded by the contract's id, so the rest of the board doesn't depend on it: a
-///         hand-written force of the target's faction among the template's (<see cref="ForceContent.Resolve" />); else one
-///         generated from the template's recipe, or a recipe of its mission type picked by weight, and the target's
-///         catalogue (<see cref="ForceGenerator" />), another of the type's recipes when that draw fields nothing; else
-///         none, and the map's own spawning. An ambient recipe keeps the map's own spawning, so it is used only against a
-///         target the map fields: its native faction, or one with an enemy type. A template isn't offered against a target
-///         whose catalogue can't field its recipes at every difficulty of its range, nor, without recipes or a hand-written
-///         force of it, against a target the map doesn't field, such as a faction of variants (<see cref="Withheld" />).
+///         hand-written force of the target's faction among the template's whose variants can be spawned
+///         (<see cref="ForceContent.Resolve" />); else one generated from the template's recipe, or a recipe of its mission
+///         type picked by weight, and the target's catalogue (<see cref="ForceGenerator" />), another of the type's recipes
+///         when that draw fields nothing; else none, and the map's own spawning. An ambient recipe keeps the map's own
+///         spawning, so it is used only against a target the map fields: its native faction, or one with an enemy type. A
+///         template isn't offered against a target none of whose listed hand-written forces can be spawned; with none
+///         listed, against one whose catalogue can't field its recipes at every difficulty of its range, nor, without
+///         recipes, against one the map doesn't field, such as a faction of variants (<see cref="Withheld" />).
 ///     </para>
 ///     <para>
 ///         A target that keeps standing adds the spawns of its hostility (<see cref="Reputation.HostilityOf" />,
@@ -186,6 +187,7 @@ public sealed class ContractGenerator
             .Select(e => e!)
             .ToList();
 
+    // The hand-written forces of the faction the template lists.
     private IReadOnlyList<ForceDefinition> HandWritten(ContractTemplate template, string faction) =>
         _forces == null ? [] : template.Forces.Select(_forces.Force).Where(f => f != null && f.Faction == faction).Select(f => f!).ToList();
 
@@ -197,14 +199,14 @@ public sealed class ContractGenerator
     // True when the map's own spawning fields the target: it is the map's native faction, or has an enemy type.
     private static bool MapFields(ContractTemplate template, Faction target) => target.Id == template.Native || target.EnemyType != null;
 
-    // Offered when a hand-written force of the faction is listed; else, with recipes, when the faction can field one at
-    // every difficulty; without recipes, when the map's own spawning fields it.
+    // With hand-written forces of the faction listed, offered when one of them can be spawned; else, with recipes, when
+    // the faction can field one at every difficulty; without recipes, when the map's own spawning fields it.
     private bool Offerable(ContractTemplate template, string factionId)
     {
         var faction = _content.Faction(factionId)!;
         var recipes = Recipes(template, faction);
-        if (HandWritten(template, factionId).Count > 0)
-            return true;
+        if (HandWritten(template, factionId) is { Count: > 0 } handWritten)
+            return handWritten.Any(f => f.Spawnable);
         if (recipes.Count == 0)
             return MapFields(template, faction);
         return Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1)
@@ -215,7 +217,7 @@ public sealed class ContractGenerator
         IReadOnlyList<ContractObjective> objectives)
     {
         var random = SeededRandom.From($"{id}/force");
-        var handWritten = HandWritten(template, target.Id);
+        var handWritten = HandWritten(template, target.Id).Where(f => f.Spawnable).ToList();
         if (handWritten.Count > 0)
             return (_forces!.Resolve(random.Pick(handWritten), difficulty, objectives.Select(o => o.Id).ToList(), random), 1);
 
