@@ -31,11 +31,15 @@ internal sealed class MarketFilterRow
         var row = NativeWidgets.Row(NativeWidgets.Row(parent, expandWidth: false), Spacing, false);
         Width(row, Columns * SubTabBar.ButtonWidth + (Columns - 1) * Spacing);
 
-        var search = NativeFields.SearchField(row, "Search", filter.Search, text =>
+        TMP_InputField search = null!;
+        search = NativeFields.SearchField(row, "Search", filter.Search, text =>
         {
             filter.Search = text;
+            NativeWidgets.Mark(search, filter.IsSearching);
             Changed?.Invoke();
         });
+        if (filter.IsSearching)
+            NativeWidgets.Mark(search, true);
         NativeWidgets.Layout(search).flexibleWidth = 1f;
 
         for (var facet = 0; facet < filter.Facets; facet++)
@@ -70,7 +74,8 @@ internal sealed class MarketFilterRow
             NativeWidgets.Mark(dropdown, picked != 0);
             Changed?.Invoke();
         });
-        NativeWidgets.Mark(dropdown, index != 0);
+        if (index != 0)
+            NativeWidgets.Mark(dropdown, true);
         Width(dropdown, SubTabBar.ButtonWidth);
     }
 

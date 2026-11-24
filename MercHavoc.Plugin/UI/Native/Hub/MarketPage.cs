@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
@@ -114,6 +115,19 @@ internal sealed class MarketPage : IHubPage
         // Filters the tiles in place, so the filter's controls keep their focus.
         bar.Changed += () =>
         {
+            try
+            {
+                Refresh();
+            }
+            catch (Exception e)
+            {
+                // Shown as a failed action, which rebuilds the page.
+                context.Run(() => ExceptionDispatchInfo.Capture(e).Throw());
+            }
+        };
+
+        void Refresh()
+        {
             shown = Shown();
             var selected = _selected;
             DropHiddenSelection();
@@ -128,7 +142,7 @@ internal sealed class MarketPage : IHubPage
 
             ShowTiles();
             list.anchoredPosition = Vector2.zero;
-        };
+        }
 
         HashSet<Entry> Shown() => [.. filter.Apply(entries, entry => entry.Listing, context.Company.Funds)];
 

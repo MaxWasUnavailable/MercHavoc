@@ -35,6 +35,9 @@ public sealed class MarketFilter
     /// <summary>The search text; blank searches for nothing.</summary>
     public string Search { get; set; } = "";
 
+    /// <summary>Whether the search text has a word to search for.</summary>
+    public bool IsSearching => Words().Length > 0;
+
     /// <summary>Whether only listings the funds cover are shown.</summary>
     public bool AffordableOnly { get; private set; }
 
@@ -62,7 +65,7 @@ public sealed class MarketFilter
 
     /// <summary>Whether anything narrows <paramref name="listings" />: a search text, a selected value or affordability.</summary>
     public bool IsActive(IReadOnlyCollection<FilterListing> listings) =>
-        AffordableOnly || Words().Length > 0 || Enumerable.Range(0, Facets).Any(facet => Selected(listings, facet) != null);
+        AffordableOnly || IsSearching || Enumerable.Range(0, Facets).Any(facet => Selected(listings, facet) != null);
 
     /// <summary>Selects <paramref name="label" /> for <paramref name="facet" />; null clears it.</summary>
     public void Select(int facet, string? label) => _selected[facet] = label;

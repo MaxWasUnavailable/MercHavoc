@@ -154,7 +154,8 @@ internal static class NativeWidgets
     public static Button FilterButton(Transform parent, string label, Action onClick, bool selected = false)
     {
         var button = MakeButton(Templates.FilterButton, parent, label, onClick, true);
-        Mark(button, selected);
+        if (selected)
+            Mark(button, true);
         return button;
     }
 

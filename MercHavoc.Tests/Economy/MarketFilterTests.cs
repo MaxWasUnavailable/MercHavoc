@@ -37,6 +37,16 @@ public class MarketFilterTests
     }
 
     [Test]
+    public void Select_OfTheSelectedValue_KeepsIt()
+    {
+        var filter = new MarketFilter(2);
+        filter.Select(Type, "Energy");
+        filter.Select(Type, "Energy");
+
+        filter.Apply(Listings, l => l, 0).Should().Equal(Laser);
+    }
+
+    [Test]
     public void Select_OfNull_ClearsTheValue()
     {
         var filter = new MarketFilter(2);
@@ -105,6 +115,7 @@ public class MarketFilterTests
     {
         var filter = new MarketFilter(0) { Search = "  " };
 
+        filter.IsSearching.Should().BeFalse();
         filter.IsActive(Listings).Should().BeFalse();
         filter.Apply(Listings, l => l, 0).Should().Equal(Listings);
     }

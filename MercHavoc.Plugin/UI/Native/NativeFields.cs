@@ -24,8 +24,11 @@ internal static class NativeFields
     private const float TextMargin = 10f;
     private const float FontSize = 18f;
     private const float ClearSize = 26f;
-    private const float PlaceholderAlpha = 0.5f;
+    private const float PlaceholderAlpha = 0.75f;
     private const float ListGap = 2f;
+    private const int MaxTextLength = 40;
+
+    private static readonly Color SelectionColor = new(0f, 0f, 0f, 0.3f);
 
     private static NativeTemplates Templates =>
         NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available once the native menu tabs were installed.");
@@ -149,12 +152,14 @@ internal static class NativeFields
         field.targetGraphic = box;
         field.pointSize = FontSize;
         field.lineType = TMP_InputField.LineType.SingleLine;
+        field.characterLimit = MaxTextLength;
         field.richText = false;
+        field.onFocusSelectAll = false;
         field.restoreOriginalTextOnEscape = false;
         field.customCaretColor = true;
         field.caretColor = text.color;
         field.caretWidth = 2;
-        field.selectionColor = NativeWidgets.SelectedColor;
+        field.selectionColor = SelectionColor;
         // Typed letters that are also navigation keys must not move the selection off the field.
         field.navigation = new Navigation { mode = Navigation.Mode.None };
         return null;
