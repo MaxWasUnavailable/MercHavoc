@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "uee", "name": "United Earth Empire", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.15,
   "employment": { "payMultiplier": 1.3, "standingGain": 2, "standingLoss": 3 },
-  "opposition": { "standingLoss": 5 },
+  "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "units": [
     { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line"] },

@@ -1,5 +1,6 @@
 using System.Linq;
 using FluentAssertions;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Reputations;
 
 namespace MercHavoc.Tests.Reputations;
@@ -55,6 +56,14 @@ public class ReputationFileTests
         var file = ReputationFixtures.Shipped();
 
         file.Errors.Should().BeEmpty();
-        file.Rules!.Factions.Where(f => f.Opposition != null).Select(f => f.Id).Should().BeEquivalentTo("militia", "uee", "coalition", "raiders");
+        file.Rules!.Factions.Where(f => f.Opposition != null).Select(f => (f.Id, f.Opposition)).Should().BeEquivalentTo(new (string, FactionOpposition?)[]
+        {
+            ("militia", new FactionOpposition(5, 2, null)),
+            ("uee", new FactionOpposition(5, 2, null)),
+            ("coalition", new FactionOpposition(5, 2, null)),
+            ("raiders", new FactionOpposition(5, 2, 10)),
+            ("hive-industrial", new FactionOpposition(5, 2, 2)),
+            ("hive-haven", new FactionOpposition(5, 2, 2)),
+        });
     }
 }

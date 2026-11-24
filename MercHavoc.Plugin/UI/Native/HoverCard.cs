@@ -25,7 +25,7 @@ internal enum HoverSide
 
 /// <summary>
 ///     The card a widget shows while the pointer is over it: the stats of a tile's unit or item (<see cref="StatCards" />;
-///     the market, the Unit Bay, the after-action report's salvage, the squad selection), or the number of a Ledger bar. On
+///     the market, the Unit Bay, the after-action report's salvage, the squad selection), or the number of an Overview bar. On
 ///     pointer enter, outside a drag, the widget's fill builds the card's rows in the Engineering tab's window, under the
 ///     nearest canvas that sorts on its own (the menu's root canvas, a modal screen's layer), so neither a scroll view's
 ///     mask nor a screen's layer hides it. It sits on its <see cref="HoverSide" /> of the widget, inside the canvas, and is

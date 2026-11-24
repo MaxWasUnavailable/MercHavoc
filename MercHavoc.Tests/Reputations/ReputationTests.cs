@@ -86,6 +86,32 @@ public class ReputationTests
         reputation.Settle(contract, false).Should().Be(preview);
     }
 
+    [TestCase("hive-industrial")]
+    [TestCase("hive-haven")]
+    [TestCase("raiders")]
+    public void Shipped_Settle_CostsStandingWithTheTarget_WhetherCompletedOrFailed(string target)
+    {
+        foreach (var (completed, change) in new[] { (true, -5), (false, -2) })
+        {
+            var reputation = Reputation.New(ReputationFixtures.Shipped().Rules!);
+
+            reputation.Settle(Posted(reputation, target: target), completed).Opposition.Should().Be(new OppositionChange(target, "The target", change));
+
+            reputation.StandingWith(target).Should().Be(change);
+        }
+    }
+
+    [Test]
+    public void Shipped_Recover_LetsHiveStandingRiseEveryTwoDays()
+    {
+        var reputation = Reputation.New(ReputationFixtures.Shipped().Rules!);
+        reputation.SetStanding("hive-haven", -40);
+
+        reputation.Recover(new CalendarDate(41));
+
+        reputation.StandingWith("hive-haven").Should().Be(-20);
+    }
+
     [Test]
     public void Settle_AgainstAFactionWithoutOpposition_KeepsNoStandingWithIt()
     {
@@ -160,7 +186,7 @@ public class ReputationTests
     [Test]
     public void Shipped_OfListsEveryEmployerAndOpposition() =>
         FactionStanding.Of(Reputation.New(ReputationFixtures.Shipped().Rules!)).Select(s => s.FactionId).Should().BeEquivalentTo(
-            "coalition", "haulers", "hive-broker", "holdouts", "militia", "raiders", "uee");
+            "coalition", "haulers", "hive-broker", "hive-haven", "hive-industrial", "holdouts", "militia", "raiders", "uee");
 
     [TestCase(-50, StatusTone.Alert)]
     [TestCase(-20, StatusTone.Alert)]

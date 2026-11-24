@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "militia", "name": "Planetary Militia", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.14,
   "employment": { "payMultiplier": 1.0, "standingGain": 3, "standingLoss": 2 },
-  "opposition": { "standingLoss": 5 },
+  "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "units": [
     { "id": "tt-boom", "variant": "tt-boom-b1", "tier": 1, "roles": ["line", "technical"] },

@@ -614,7 +614,7 @@ public class ContractGeneratorTests
         var forces = new ForceGenerator(recipes);
         var opposition = contracts.Factions.Where(f => f.Opposition != null).ToList();
 
-        opposition.Select(f => f.Id).Should().BeEquivalentTo("militia", "uee", "coalition", "raiders");
+        opposition.Select(f => f.Id).Should().BeEquivalentTo("militia", "uee", "coalition", "raiders", "hive-industrial", "hive-haven");
         foreach (var faction in opposition)
         foreach (var difficulty in Enumerable.Range(1, 10))
         foreach (var seed in Enumerable.Range(0, 100))

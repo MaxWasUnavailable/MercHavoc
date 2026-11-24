@@ -75,7 +75,7 @@ internal sealed class MenuOverlay : MonoBehaviour
         if (_failure != null)
             GUILayout.Label(_failure, style.Error);
         GUILayout.Space(12);
-        GUILayout.Label("Ledger", style.Heading);
+        GUILayout.Label("Recent Entries", style.Heading);
         foreach (var entry in company.Ledger.Recent(EndedLedgerEntries))
         {
             GUILayout.BeginHorizontal();

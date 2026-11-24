@@ -9,10 +9,10 @@ using UnityEngine;
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab's ledger: the balance, today's date, the next upkeep charge and the latest ledger entries, and beside
+///     The Hub tab's overview: the balance, today's date, the next upkeep charge and the latest ledger entries, and beside
 ///     them the notoriety, the standing per faction and the latest settled contracts.
 /// </summary>
-internal sealed class LedgerPage : IHubPage
+internal sealed class OverviewPage : IHubPage
 {
     private const int RecentEntries = 50;
     private const int RecentContracts = 5;
@@ -23,7 +23,7 @@ internal sealed class LedgerPage : IHubPage
     private const float CeilingWidth = 40f;
     private const float CardWidth = 110f;
 
-    public string Title => "Ledger";
+    public string Title => "Overview";
 
     public int Order => 20;
 
