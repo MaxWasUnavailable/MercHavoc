@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Reputations;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Contracts;
@@ -101,6 +102,10 @@ public sealed record Contract(
     /// <summary>True when the contract fields a force and that force is finite (<see cref="ContractForce.IsFinite" />).</summary>
     [JsonIgnore]
     public bool HasFiniteForce => Force is { IsFinite: true };
+
+    /// <summary>What the target faction sends on top of its force (<see cref="ContractForce.Hostility" />).</summary>
+    [JsonIgnore]
+    public Hostility Hostility => Force?.Hostility ?? Hostility.None;
 
     /// <summary>
     ///     Its destroy objectives whose units its force doesn't field (<see cref="ContractForce.Fields" />), all of them

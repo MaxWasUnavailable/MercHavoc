@@ -15,7 +15,8 @@ namespace MercHavoc.Tests.Forces;
 ///     A text report of the forces factions field, generated over many seeds per force recipe and difficulty: summary tables
 ///     per recipe, then per faction its catalogue and, per recipe and difficulty, the start's units, weapons, threat against
 ///     the budget, distinct entries and tier mix, the chassis and entries fielded, which units fill each pattern slot, what
-///     each reinforcement brings, the seeds that generate no force, and the entries never fielded. Shares are of the units
+///     each reinforcement brings, the seeds that generate no force, and the entries never fielded. A further table has the
+///     hostility spawns of the factions that keep standing. Shares are of the units
 ///     the start fields; the same input gives the same report.
 /// </summary>
 internal sealed class FactionReport
@@ -66,6 +67,7 @@ internal sealed class FactionReport
 
         foreach (var recipe in recipes)
             Summary(text, recipe, cells.Where(c => c.Recipe == recipe).ToList());
+        Hostility(text, fielding.Where(f => f.Opposition != null).ToList());
         foreach (var faction in fielding)
             Details(text, faction, cells.Where(c => c.Faction == faction).ToList());
         return text.ToString();
@@ -90,6 +92,32 @@ internal sealed class FactionReport
             text.AppendLine(Invariant($"| {cell.Faction.Id} | {cell.Difficulty} | {cell.Forces.Count}/{_seeds} | {cell.Units:0.0} | {cell.WeaponsText} | ") +
                             Invariant($"{cell.Threat:0}/{cell.Budget} | {cell.Distinct:0.0} | {cell.Tiers} | {Shares(cell.StartUnits.Select(Chassis), SummaryChassis)} | ") +
                             string.Join(" | ", roles) + " | " + string.Join("; ", reinforcements) + " |");
+        }
+    }
+
+    // The hostility spawns by faction, difficulty and pattern: the share of seeds that fill them, and what they field.
+    private void Hostility(StringBuilder text, IReadOnlyList<Faction> factions)
+    {
+        text.AppendLine().AppendLine("## Hostility spawns").AppendLine();
+        text.AppendLine("| Faction | d | Spawn | Filled | Units | Threat (min-max) | Of budget | Squads by tier | Top chassis |");
+        text.AppendLine("|---|---|---|---|---|---|---|---|---|");
+        foreach (var faction in factions)
+        foreach (var difficulty in _difficulties)
+        {
+            var byGroup = faction.Units.GroupBy(u => u.Group).ToDictionary(g => g.Key, g => g.First());
+            var spawns = Enumerable.Range(0, _seeds)
+                .SelectMany(seed => _generator.HostilitySpawns(Core.Reputations.Hostility.KillSquad, faction, difficulty, new SeededRandom(seed)))
+                .GroupBy(r => r.When);
+            foreach (var group in spawns.OrderBy(g => g.Key.Value))
+            {
+                var fielded = group.Select(r => r.Spawn.Groups.SelectMany(name => Enumerable.Repeat(byGroup[name], r.Spawn.Count)).ToList()).ToList();
+                var threats = fielded.Select(units => units.Sum(u => u.Threat)).ToList();
+                text.AppendLine(Invariant($"| {faction.Id} | {difficulty} | {string.Join("/", group.Select(r => r.Spawn.Squad).Distinct().OrderBy(id => id))} | {fielded.Count}/{_seeds} | ") +
+                                Invariant($"{fielded.Average(units => units.Sum(u => u.Units)):0.0} (max {fielded.Max(units => units.Sum(u => u.Units))}) | ") +
+                                Invariant($"{threats.Average():0} ({threats.Min()}-{threats.Max()}) | {100 * threats.Average() / _recipes.Budget.At(difficulty):0}% | ") +
+                                Shares(fielded.Select(units => string.Join("+", units.Select(u => u.Tier).OrderByDescending(t => t)))) + " | " +
+                                Shares(fielded.SelectMany(units => units).Select(Chassis), SummaryChassis) + " |");
+            }
         }
     }
 

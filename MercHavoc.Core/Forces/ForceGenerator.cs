@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Reputations;
 
 namespace MercHavoc.Core.Forces;
 
@@ -54,6 +55,20 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return fieldable;
     }
 
+    /// <summary>
+    ///     What <paramref name="faction" /> sends on top of a contract's force at <paramref name="difficulty" /> by its
+    ///     <paramref name="hostility" />, drawn from <paramref name="random" />; a spawn its catalogue can't fill is left out.
+    /// </summary>
+    public IReadOnlyList<ForceReinforcement> HostilitySpawns(Hostility hostility, Faction faction, int difficulty, SeededRandom random)
+    {
+        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random);
+        return Recipes.Hostility
+            .Where(h => h.Levels.Contains(hostility) && Applies(h.Reinforcement.Spawn, difficulty, random))
+            .Select(h => Reinforcement(h.Reinforcement, context))
+            .OfType<ForceReinforcement>()
+            .ToList();
+    }
+
     // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails.
     private ContractForce? Draw(ForceRecipe recipe, IReadOnlyList<RecipeSpawn> spawns, IReadOnlyList<RecipeReinforcement> reinforcements, Context context)
     {
@@ -66,13 +81,8 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         var fielded = new List<ForceReinforcement>();
         foreach (var reinforcement in reinforcements)
         {
-            var share = budget * reinforcement.Spawn.Share;
-            var firing = new Dictionary<string, int>();
-            var squad = Fill(reinforcement.Spawn, share, limits.MaxFiringUnits, firing, context);
-            var copies = squad == null ? 0 : Copies(squad, share, firing, int.MaxValue, limits.MaxFiringUnits, reinforcement.Spawn);
-            if (copies > 0)
-                fielded.Add(new ForceReinforcement(ToSpawn(reinforcement.Spawn, squad!, copies), reinforcement.When,
-                    Times(reinforcement.Times, context.Difficulty, context.Random), reinforcement.DelaySeconds, reinforcement.Notice));
+            if (Reinforcement(reinforcement, context) is { } filled)
+                fielded.Add(filled);
             else if (reinforcement.Spawn.Required(context.Difficulty))
                 return null;
         }
@@ -82,6 +92,20 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         var origin = new ForceOrigin(recipe.Id, recipe.Label, start.Sum(s => s.Copies), start.Sum(s => s.Copies * s.Squad.UnitCount),
             start.Sum(s => s.Copies * s.Squad.Threat));
         return new ContractForce(recipe.Id, context.Faction.Id, recipe.Ambient, start.Select(s => ToSpawn(s.Spawn, s.Squad, s.Copies)).ToList(), fielded, origin);
+    }
+
+    // The reinforcement as its share fills it per firing; null when the faction can't.
+    private ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Context context)
+    {
+        var share = Recipes.Budget.At(context.Difficulty) * reinforcement.Spawn.Share;
+        var maxUnits = Recipes.Guardrails.MaxFiringUnits;
+        var firing = new Dictionary<string, int>();
+        var squad = Fill(reinforcement.Spawn, share, maxUnits, firing, context);
+        var copies = squad == null ? 0 : Copies(squad, share, firing, int.MaxValue, maxUnits, reinforcement.Spawn);
+        return copies == 0
+            ? null
+            : new ForceReinforcement(ToSpawn(reinforcement.Spawn, squad!, copies), reinforcement.When,
+                Times(reinforcement.Times, context.Difficulty, context.Random), reinforcement.DelaySeconds, reinforcement.Notice);
     }
 
     private bool StartSizeFits(ForceRecipe recipe, int units) =>

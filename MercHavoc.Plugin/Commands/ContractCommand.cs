@@ -236,7 +236,7 @@ internal static class ContractCommand
             ? $"'{o.Kind}' ({o.Recipe}): {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}"
             : $"'{force.Id}' (hand-written)";
         return $"{kind}; start {(start == "" ? "none" : start)}; {force.Reinforcements.Count} reinforcement(s); " +
-               $"{(force.Ambient ? "ambient" : force.IsFinite ? "finite" : "endless")}";
+               $"hostility {force.Hostility}; {(force.Ambient ? "ambient" : force.IsFinite ? "finite" : "endless")}";
     }
 
     private static string Report()

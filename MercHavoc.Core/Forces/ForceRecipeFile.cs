@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Scenarios;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -12,10 +13,12 @@ namespace MercHavoc.Core.Forces;
 
 /// <summary>
 ///     A parsed force recipe file: JSON with a <c>schemaVersion</c>, the threat <c>budget</c>, the <c>difficulty</c>
-///     bands (tier ceiling and mix), the <c>guardrails</c>, faction-neutral <c>squadPatterns</c> and the <c>recipes</c>.
+///     bands (tier ceiling and mix), the <c>guardrails</c>, faction-neutral <c>squadPatterns</c>, the <c>hostility</c>
+///     spawns and the <c>recipes</c>.
 ///     A recipe spawn uses the force spawn grammar of <see cref="ForceFile" /> with a <c>pattern</c> (one or a list to
 ///     pick from) or a faction <c>squadTag</c> and a budget <c>share</c> instead of a squad and a count; recipes are
-///     faction- and map-neutral, so they name no objective of their own. Comments are allowed and unknown fields are
+///     faction- and map-neutral, so they name no objective of their own. A hostility spawn is a recipe reinforcement with
+///     the hostility <c>levels</c> it is sent at; it is finite and no target. Comments are allowed and unknown fields are
 ///     errors. Templates' <c>recipe</c> names are checked against the contract content, and a template whose type no
 ///     recipe is a default of needs a recipe or hand-written forces.
 /// </summary>
@@ -70,6 +73,7 @@ public sealed class ForceRecipeFile
 
         var patterns = (file.SquadPatterns ?? []).Select(p => ToPattern(p, errors)).ToList();
         CheckIds("squad pattern", patterns.Select(p => p.Id), errors);
+        var hostility = (file.Hostility ?? []).Select((h, i) => ToHostility(h, $"hostility {i + 1}", patterns, errors)).ToList();
         var recipes = (file.Recipes ?? []).Select(r => ToRecipe(r, patterns, guardrails, errors)).ToList();
         CheckIds("recipe", recipes.Select(r => r.Id), errors);
         if (recipes.Any(r => r.Id == ContractTemplate.NoRecipe))
@@ -85,7 +89,7 @@ public sealed class ForceRecipeFile
             if (recipes.FirstOrDefault(r => r.Id == template.Recipe)?.StartUnits is { } size && template.MaxSquadmates != size - 1)
                 errors.Add($"template '{template.Id}': recipe '{template.Recipe}' fields {size} units, so maxSquadmates must be {size - 1}");
 
-        return errors.Count > 0 ? new ForceRecipeFile(null, errors) : new ForceRecipeFile(new ForceRecipes(budget, bands, guardrails, patterns, recipes), []);
+        return errors.Count > 0 ? new ForceRecipeFile(null, errors) : new ForceRecipeFile(new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes), []);
     }
 
     private static List<DifficultyBand> Bands(List<BandDto> dtos, List<string> errors)
@@ -250,6 +254,22 @@ public sealed class ForceRecipeFile
         return new RecipeReinforcement(spawn, when, times, dto.DelaySeconds, string.IsNullOrWhiteSpace(dto.Notice) ? null : dto.Notice);
     }
 
+    private static HostilitySpawn ToHostility(HostilityDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
+    {
+        var names = dto.Levels ?? [];
+        var known = string.Join(" or ", ReputationFile.HostilityNames.Keys);
+        if (names.Count == 0)
+            problems.Add($"{entry}: levels needs {known}");
+        problems.AddRange(names.Where(n => !ReputationFile.HostilityNames.ContainsKey(n)).Select(n => $"{entry}: unknown level '{n}'; expected {known}"));
+
+        var reinforcement = ToReinforcement(dto, entry, patterns, problems);
+        if (reinforcement.Times == null || reinforcement.Spawn.Respawn is { Times: null })
+            problems.Add($"{entry}: times and respawn can't be \"{ForceFile.Forever}\"");
+        if (reinforcement.Spawn.Target)
+            problems.Add($"{entry}: can't be a target");
+        return new HostilitySpawn(names.Where(ReputationFile.HostilityNames.ContainsKey).Select(n => ReputationFile.HostilityNames[n]).ToList(), reinforcement);
+    }
+
     // A number, a { min, max } range scaled by difficulty, or "forever" (null); 1 when absent.
     private static IntRange? Times(JToken? token, string entry, List<string> problems)
     {
@@ -297,6 +317,7 @@ public sealed class ForceRecipeFile
         public List<BandDto>? Difficulty { get; set; }
         public GuardrailsDto? Guardrails { get; set; }
         public List<PatternDto>? SquadPatterns { get; set; }
+        public List<HostilityDto>? Hostility { get; set; }
         public List<RecipeDto>? Recipes { get; set; }
     }
 
@@ -366,11 +387,16 @@ public sealed class ForceRecipeFile
         public int? MaxCopies { get; set; }
     }
 
-    private sealed class ReinforcementDto : SpawnDto
+    private class ReinforcementDto : SpawnDto
     {
         public ForceFile.WhenDto? When { get; set; }
         public JToken? Times { get; set; }
         public double DelaySeconds { get; set; }
         public string? Notice { get; set; }
+    }
+
+    private sealed class HostilityDto : ReinforcementDto
+    {
+        public List<string>? Levels { get; set; }
     }
 }

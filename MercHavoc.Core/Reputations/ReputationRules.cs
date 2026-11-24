@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Factions;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 
 namespace MercHavoc.Core.Reputations;
 
 /// <summary>What a faction sends on top of its force as the opposing force of a contract, by how little it likes the outfit.</summary>
+[JsonConverter(typeof(StringEnumConverter))]
 public enum Hostility
 {
     /// <summary>Nothing.</summary>

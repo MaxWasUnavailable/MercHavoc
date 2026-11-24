@@ -19,8 +19,8 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///     difficulty of the template's range. An employer posts a template when it is hostile to one of its targets. The rest
 ///     is the same: a target the employer is hostile to, 2 to 3 of the template's objectives (fewer when it has fewer,
 ///     more when it has more that the game mode adds, which are always included) with at least one required, a time limit
-///     if the template has one, a salvage share, pay scaled by difficulty, employer, standing band and force recipe, and
-///     the stakes.
+///     if the template has one, a salvage share, pay scaled by difficulty, employer, standing band and force recipe, the
+///     stakes, and what a hostile target sends on top of its force.
 ///     <para>
 ///         The force comes from a sequence seeded by the contract's id, so the rest of the board doesn't depend on it: a
 ///         hand-written force of the target's faction among the template's (<see cref="ForceContent.Resolve" />); else one
@@ -30,6 +30,13 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///         target the map fields: its native faction, or one with an enemy type. A template isn't offered against a target
 ///         whose catalogue can't field its recipes at every difficulty of its range, nor, without recipes or a hand-written
 ///         force of it, against a target the map doesn't field, such as a faction of variants (<see cref="Withheld" />).
+///     </para>
+///     <para>
+///         A target that keeps standing adds the spawns of its hostility (<see cref="Reputation.HostilityOf" />,
+///         <see cref="ForceGenerator.HostilitySpawns" />) to the reinforcements of the force, from a sequence of their own,
+///         so the force is the same without them. Duels (the mission type, or a recipe with
+///         <see cref="ForceRecipe.StartUnits" />) and contracts without a force take none. They are kept with the contract,
+///         so a later change of standing doesn't move them.
 ///     </para>
 /// </summary>
 public sealed class ContractGenerator
@@ -152,8 +159,24 @@ public sealed class ContractGenerator
         var contract = new Contract(id, template.Id, template.Name, employer.Id, employer.Name, target.Id, target.Name,
             template.Mission, template.Region, template.Map, objectives, difficulty, enemies, timeLimit, template.Days,
             pay, bonus, salvage, ContractStakes.None, null, force, template.MaxSquadmates, template.Type);
-        return reputation == null ? contract : contract with { Stakes = reputation.StakesOf(contract, easy) };
+        return reputation == null
+            ? contract
+            : contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
     }
+
+    // The force with the spawns of the target's hostility.
+    private ContractForce? Reinforced(ContractForce? force, string id, ContractTemplate template, Faction target, int difficulty, Reputation reputation)
+    {
+        var hostility = reputation.HostilityOf(target.Id);
+        if (force == null || _generator == null || hostility == Hostility.None || IsDuel(force, template))
+            return force;
+
+        var spawns = _generator.HostilitySpawns(hostility, target, difficulty, SeededRandom.From($"{id}/hostility"));
+        return spawns.Count == 0 ? force : force with { Reinforcements = force.Reinforcements.Concat(spawns).ToList(), Hostility = hostility };
+    }
+
+    private bool IsDuel(ContractForce force, ContractTemplate template) =>
+        template.Type == ContractTemplate.DuelType || (force.Origin is { } origin && _generator?.Recipes.Recipe(origin.Recipe)?.StartUnits != null);
 
     // The template's employers hostile to one of its offered targets.
     private IReadOnlyList<Faction> Employers(ContractTemplate template) =>

@@ -14,7 +14,7 @@ public class ContractsDocumentTests
     {
         var accepted = ContractFixtures.Contract(600) with
         {
-            Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)),
+            Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) with { Hostility = Hostility.KillSquad },
             Objectives =
             [
                 new ContractObjective("hold", "Hold out", true, ObjectiveSpec.Survive(180)),
@@ -40,7 +40,7 @@ public class ContractsDocumentTests
 
         read.Failure.Should().Be(ContractsReadFailure.None);
         read.Book.Should().BeEquivalentTo(book);
-        json.Should().Contain("\"UnitLost\"");
+        json.Should().Contain("\"UnitLost\"").And.Contain("\"KillSquad\"");
     }
 
     [TestCase(1)]

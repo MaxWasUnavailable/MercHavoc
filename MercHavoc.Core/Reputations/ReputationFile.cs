@@ -20,7 +20,8 @@ public sealed class ReputationFile
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
-    private static readonly Dictionary<string, Hostility> HostilityNames = new()
+    /// <summary>The hostilities by their name in content.</summary>
+    internal static readonly IReadOnlyDictionary<string, Hostility> HostilityNames = new Dictionary<string, Hostility>
     {
         ["reinforcements"] = Hostility.Reinforcements, ["kill-squad"] = Hostility.KillSquad
     };

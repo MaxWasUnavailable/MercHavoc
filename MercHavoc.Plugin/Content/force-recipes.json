@@ -12,6 +12,10 @@
 // "squadPatterns": faction-neutral squads; a slot takes a "role" (or a list), an optional "tier" (1 to 4, "low" or
 // "ceiling"; drawn from the mix when left out, and stepped to the nearest tier the faction has) and "optional". A
 // pattern's "minDifficulty" (optional) is the lowest difficulty a spawn picks it at.
+// "hostility": what a target faction that keeps standing sends on top of its contract's force, from its own catalogue: a
+// reinforcement as a recipe's with the "levels" it is sent at ("reinforcements", "kill-squad": the "hostility" of the
+// standing's band in reputation.json). It is finite and no target, and left out when the faction can't fill it; duels and
+// contracts without a force take none.
 // "startUnits" (optional) makes a recipe field exactly that many units in its start, in place of the guardrails' minimum;
 // it has no reinforcements and isn't ambient, and a template that names it sets "maxSquadmates" to one less.
 // "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it), its "weight" among them, a
@@ -48,6 +52,9 @@
       { "role": ["assault", "line", "fire-support"], "tier": 3 }, { "role": ["line", "scout"], "tier": "low", "optional": true } ] },
     { "id": "heavy", "slots": [ { "role": ["assault", "line"], "tier": "ceiling" } ] },
     { "id": "boss", "slots": [ { "role": "boss", "tier": 4 } ] },
+    { "id": "kill-squad", "slots": [
+      { "role": ["assault", "line"], "tier": 3 }, { "role": ["assault", "fire-support", "line"], "tier": 3 },
+      { "role": "scout", "optional": true } ] },
     { "id": "escort", "slots": [ { "role": "scout" }, { "role": "line" } ] },
     { "id": "duelist", "slots": [ { "role": ["line", "assault", "fire-support", "scout"] } ] },
     { "id": "duel-pair", "slots": [ { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] },
@@ -55,6 +62,12 @@
       { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] },
       { "role": ["line", "assault", "fire-support", "scout"] }, { "role": ["line", "assault", "fire-support", "scout"] } ] },
     { "id": "wave", "slots": [ { "role": ["swarm", "line"] }, { "role": ["swarm", "line"] }, { "role": "fire-support", "optional": true } ] }
+  ],
+  "hostility": [
+    { "levels": ["reinforcements", "kill-squad"], "pattern": ["strike", "patrol"], "share": 0.3, "maxCopies": 2, "when": { "afterSeconds": 90 },
+      "at": "sectors", "order": "assault", "notice": "Reinforcements inbound." },
+    { "levels": ["kill-squad"], "pattern": "kill-squad", "share": 0.8, "maxCopies": 1, "when": { "afterSeconds": 150 },
+      "at": "sectors", "order": "hunt", "notice": "Kill squad inbound." }
   ],
   // Default recipes per mission type: garrison (squads guarding the objectives and patrolling between them), ambush and
   // endless waves for strikes and installations, garrison for recoveries and assassinations, ambush for escorts and waves

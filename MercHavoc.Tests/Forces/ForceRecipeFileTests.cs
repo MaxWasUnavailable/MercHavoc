@@ -4,6 +4,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Core.Forces;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Tests.Contracts;
 
 namespace MercHavoc.Tests.Forces;
@@ -167,6 +168,36 @@ public class ForceRecipeFileTests
         ForceRecipeFixtures.Parse(contracts: withoutRecipe).Errors.Should().ContainSingle()
             .Which.Should().Contain("arena-1v1").And.Contain("duel").And.Contain("recipe");
     }
+
+    [Test]
+    public void Parse_ReadsTheHostilitySpawns()
+    {
+        var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHostility);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Hostility.Should().HaveCount(2);
+        file.Content.Hostility[0].Levels.Should().Equal(Hostility.Reinforcements, Hostility.KillSquad);
+        file.Content.Hostility[1].Should().BeEquivalentTo(new
+        {
+            Levels = new[] { Hostility.KillSquad },
+            Reinforcement = new
+            {
+                Spawn = new { Patterns = new[] { "heavy" }, Share = 0.8, MaxCopies = 1, Order = ForceOrder.Hunt, Target = false },
+                When = new ForceTrigger(ForceTriggerKind.AfterSeconds, 150), Times = new IntRange(1, 1), Notice = "Kill squad inbound."
+            }
+        });
+        ForceRecipeFixtures.Content().Hostility.Should().BeEmpty();
+    }
+
+    [TestCase("\"levels\": [\"kill-squad\"]", "\"levels\": []", "levels")]
+    [TestCase("\"levels\": [\"kill-squad\"]", "\"levels\": [\"hunted\"]", "'hunted'")]
+    [TestCase("\"when\": { \"afterSeconds\": 150 }", "\"when\": { \"everySeconds\": 150 }, \"times\": \"forever\"", "forever")]
+    [TestCase("\"when\": { \"afterSeconds\": 150 }", "\"when\": { \"afterSeconds\": 150 }, \"respawn\": { \"times\": \"forever\" }", "forever")]
+    [TestCase("\"when\": { \"afterSeconds\": 150 }", "\"when\": { \"afterSeconds\": 150 }, \"target\": true", "target")]
+    [TestCase("\"pattern\": \"heavy\", \"share\": 0.8", "\"pattern\": \"giants\", \"share\": 0.8", "'giants'")]
+    public void Parse_ReportsBadHostilitySpawns(string entry, string bad, string error) =>
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHostility.Replace(entry, bad)).Errors.Should().ContainSingle()
+            .Which.Should().Contain("hostility 2").And.Contain(error);
 
     [Test]
     public void ShippedFile_ParsesAgainstTheShippedContracts()

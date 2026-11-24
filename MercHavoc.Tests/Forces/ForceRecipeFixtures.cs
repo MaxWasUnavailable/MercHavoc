@@ -78,6 +78,15 @@ internal static class ForceRecipeFixtures
             },
         """);
 
+    /// <summary><see cref="Json" /> with a patrol sent at both hostility levels and a heavy unit at the kill squad's only.</summary>
+    public static readonly string WithHostility = Json.Replace("\"recipes\": [", """
+        "hostility": [
+            { "levels": ["reinforcements", "kill-squad"], "pattern": "patrol", "share": 0.4, "maxCopies": 2, "when": { "afterSeconds": 90 }, "order": "assault", "notice": "Reinforcements inbound." },
+            { "levels": ["kill-squad"], "pattern": "heavy", "share": 0.8, "maxCopies": 1, "when": { "afterSeconds": 150 }, "order": "hunt", "notice": "Kill squad inbound." }
+          ],
+          "recipes": [
+        """);
+
     public static ForceRecipeFile Parse(string json = Json, string contracts = ContractFixtures.Json) =>
         ForceRecipeFile.Parse(json, ContractFixtures.Parse(contracts).Content!);
 

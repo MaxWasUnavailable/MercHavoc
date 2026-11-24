@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Reputations;
 
 namespace MercHavoc.Core.Forces;
 
@@ -86,6 +87,11 @@ public sealed record RecipeSpawn(
 /// <param name="Notice">Text shown to the player when it spawns, or null.</param>
 public sealed record RecipeReinforcement(RecipeSpawn Spawn, ForceTrigger When, IntRange? Times, double DelaySeconds, string? Notice = null);
 
+/// <summary>What a target faction sends on top of a contract's force at some levels of its hostility to the outfit.</summary>
+/// <param name="Levels">The hostilities it is sent at.</param>
+/// <param name="Reinforcement">What is sent; left out when the faction can't fill it.</param>
+public sealed record HostilitySpawn(IReadOnlyList<Hostility> Levels, RecipeReinforcement Reinforcement);
+
 /// <summary>How a contract's force is generated for a kind of mission.</summary>
 /// <param name="Id">Content id.</param>
 /// <param name="Label">The force kind, e.g. "Garrison with reinforcements".</param>
@@ -132,12 +138,13 @@ public sealed record ForceBudget(int Base, int PerDifficulty)
 /// <param name="MaxPodCopies">Squad copies a drop pod spawn fields at most.</param>
 public sealed record ForceGuardrails(int MaxLiving, int MaxStartUnits, int MaxFiringUnits, int MinStartUnits, int MaxStartSquads, int MaxPodCopies);
 
-/// <summary>The force recipe content (<see cref="ForceRecipeFile" />): budget, difficulty bands, guardrails, squad patterns and recipes.</summary>
+/// <summary>The force recipe content (<see cref="ForceRecipeFile" />): budget, difficulty bands, guardrails, squad patterns, hostility spawns and recipes.</summary>
 public sealed class ForceRecipes(
     ForceBudget budget,
     IReadOnlyList<DifficultyBand> difficulty,
     ForceGuardrails guardrails,
     IReadOnlyList<SquadPattern> patterns,
+    IReadOnlyList<HostilitySpawn> hostility,
     IReadOnlyList<ForceRecipe> recipes)
 {
     /// <summary>The start's threat budget.</summary>
@@ -151,6 +158,9 @@ public sealed class ForceRecipes(
 
     /// <summary>All squad patterns.</summary>
     public IReadOnlyList<SquadPattern> Patterns { get; } = patterns;
+
+    /// <summary>What hostile target factions send on top of a contract's force.</summary>
+    public IReadOnlyList<HostilitySpawn> Hostility { get; } = hostility;
 
     /// <summary>All recipes.</summary>
     public IReadOnlyList<ForceRecipe> Recipes { get; } = recipes;

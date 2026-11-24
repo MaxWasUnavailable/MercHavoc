@@ -141,7 +141,7 @@ internal static class OutfitContracts
                     { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
                     { } force => $"force '{force.Id}'",
                     null => "the map's own spawning"
-                }));
+                }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}"));
         }
 
         if (ContractRules.Content is { } contracts && ContractRules.Briefings is { } briefings)

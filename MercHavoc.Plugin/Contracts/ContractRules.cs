@@ -126,7 +126,7 @@ internal static class ContractRules
         if (Recipes == null)
             logger.Error($"{RecipesFileName} has problems; contracts generate no forces");
         else
-            logger.Info($"Loaded force recipes: {Recipes.Recipes.Count} recipe(s), {Recipes.Patterns.Count} squad pattern(s)");
+            logger.Info($"Loaded force recipes: {Recipes.Recipes.Count} recipe(s), {Recipes.Patterns.Count} squad pattern(s), {Recipes.Hostility.Count} hostility spawn(s)");
     }
 
     private static void LoadForces(ILogger logger, string path, ContractContent content)

@@ -279,6 +279,80 @@ public class ContractGeneratorTests
             .And.OnlyContain(pair => pair.First.Pay == pair.Second.Pay && pair.First.BonusPerObjective == pair.Second.BonusPerObjective);
     }
 
+    // The fixture bands' hostility: none from -4, reinforcements from -7, a kill squad below.
+    [TestCase(-4, Hostility.None, new string[0])]
+    [TestCase(-5, Hostility.Reinforcements, new[] { "patrol" })]
+    [TestCase(-7, Hostility.Reinforcements, new[] { "patrol" })]
+    [TestCase(-8, Hostility.KillSquad, new[] { "patrol", "heavy" })]
+    public void Generate_AddsTheHostilitySpawnsOfTheTargetsStandingToTheForce(int standing, Hostility hostility, string[] squads)
+    {
+        var (content, recipes) = Hostile(ContractFixtures.WithRaiders);
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: recipes);
+
+        var plain = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4)).ToList();
+        var contracts = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4, ReputationFixtures.Reputation(standings: ("raiders", standing)))).ToList();
+
+        contracts.Select(c => c.TargetId).Distinct().Should().BeEquivalentTo("raiders", "industrial");
+        foreach (var (contract, before) in contracts.Zip(plain))
+        {
+            var force = contract.Force!;
+            var own = before.Force!.Reinforcements.Count;
+            var raiders = contract.TargetId == "raiders";
+            force.Hostility.Should().Be(raiders ? hostility : Hostility.None);
+            force.Reinforcements.Skip(own).Select(r => r.Spawn.Squad).Should().Equal(raiders ? squads : []);
+            force.Reinforcements.Skip(own).Should().OnlyContain(r => r.Times == 1 && r.Spawn.Groups.All(g => ForceUnit.Variant(g) != null));
+            (contract with { Stakes = before.Stakes, Force = force with { Reinforcements = force.Reinforcements.Take(own).ToList(), Hostility = Hostility.None } })
+                .Should().BeEquivalentTo(before, o => o.WithStrictOrdering());
+        }
+    }
+
+    [Test]
+    public void Generate_AddsHostilitySpawnsToHandWrittenForcesAndNoneWithoutAForce()
+    {
+        var (content, recipes) = Hostile(ContractFixtures.WithRaiders
+            .Replace("[\"haven-garrison\", \"industrial-waves\", \"industrial-patrol\"]", "[]")
+            .Replace("\"id\": \"raider-sweep\",", "\"id\": \"raider-sweep\", \"forces\": [\"raid\"], \"recipe\": \"none\","));
+        var forces = ForceFile.Parse("""
+            {
+              "schemaVersion": 1,
+              "squads": [ { "id": "technicals", "faction": "raiders", "groups": ["variant:technical-b1"] } ],
+              "forces": [ { "id": "raid", "start": [ { "squad": "technicals", "count": 3 } ] } ]
+            }
+            """, content).Content!;
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], forces, recipes);
+
+        var contracts = Enumerable.Range(0, 20).SelectMany(seed => generator.Generate(seed, 4, ReputationFixtures.Reputation(standings: ("raiders", -10)))).ToList();
+
+        contracts.Where(c => c.TargetId == "raiders").Should().NotBeEmpty()
+            .And.OnlyContain(c => c.Force!.Id == "raid" && c.Force.Reinforcements.Count == 2 && c.Force.Hostility == Hostility.KillSquad);
+        contracts.Where(c => c.TargetId == "industrial").Should().NotBeEmpty().And.OnlyContain(c => c.Force == null);
+    }
+
+    [Test]
+    public void Generate_AddsNoHostilitySpawnsToDuels()
+    {
+        var (content, recipes) = Hostile(ContractFixtures.WithDuels.Replace("[\"industrial\", \"haven\"]", "[\"industrial\", \"raiders\"]"));
+        var generator = new ContractGenerator(content, content.Templates.Where(t => t.Type == "duel").ToList(), recipes: recipes);
+
+        var duels = Enumerable.Range(0, 50).SelectMany(seed => generator.Generate(seed, 4, ReputationFixtures.Reputation(standings: ("raiders", -10)))).ToList();
+
+        duels.Select(c => c.TargetId).Should().Contain("raiders");
+        duels.Should().OnlyContain(c => c.Force!.Reinforcements.Count == 0 && c.Force.Hostility == Hostility.None);
+    }
+
+    [Test]
+    public void Generate_LeavesOutHostilitySpawnsTheCatalogueCantFill()
+    {
+        var (content, _) = Hostile(ContractFixtures.WithRaiders);
+        var unaffordable = ForceRecipeFile.Parse(ForceRecipeFixtures.WithHostility.Replace("\"share\": 0.4, \"maxCopies\": 2", "\"share\": 0.01, \"maxCopies\": 2"), content).Content;
+        var generator = new ContractGenerator(content, [content.Template("raider-sweep")!], recipes: unaffordable);
+
+        var contracts = Enumerable.Range(0, 20).SelectMany(seed => generator.Generate(seed, 4, ReputationFixtures.Reputation(standings: ("raiders", -5)))).ToList();
+
+        contracts.Select(c => c.TargetId).Should().Contain("raiders");
+        contracts.Should().BeEquivalentTo(Enumerable.Range(0, 20).SelectMany(seed => generator.Generate(seed, 4)), o => o.WithStrictOrdering().Excluding(c => c.Stakes));
+    }
+
     // Under ceiling 5 the fixture bands offer: Hunted one below the ceiling, Hostile both evenly, Neutral the ceiling.
     [TestCase(-10, new[] { 4 }, 0.5)]
     [TestCase(-5, new[] { 4, 5 }, 1)]
@@ -534,6 +608,28 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_FillsTheHostilitySpawnsOfEveryOppositionAtEveryDifficulty()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var forces = new ForceGenerator(recipes);
+        var opposition = contracts.Factions.Where(f => f.Opposition != null).ToList();
+
+        opposition.Select(f => f.Id).Should().BeEquivalentTo("militia", "uee", "coalition", "raiders");
+        foreach (var faction in opposition)
+        foreach (var difficulty in Enumerable.Range(1, 10))
+        foreach (var seed in Enumerable.Range(0, 100))
+        {
+            var because = $"of {faction.Id} at difficulty {difficulty}, seed {seed}";
+            var reinforcements = forces.HostilitySpawns(Hostility.Reinforcements, faction, difficulty, new SeededRandom(seed));
+            var killSquad = forces.HostilitySpawns(Hostility.KillSquad, faction, difficulty, new SeededRandom(seed));
+
+            reinforcements.Select(r => r.Spawn.Order).Should().Equal([ForceOrder.Assault], because);
+            killSquad.Select(r => r.Spawn.Order).Should().Equal([ForceOrder.Assault, ForceOrder.Hunt], because);
+            killSquad[1].Spawn.Should().BeEquivalentTo(new { Squad = "kill-squad", Count = 1, Entry = ForceEntry.Ground }, because);
+        }
+    }
+
+    [Test]
     public void ShippedContent_FieldsMoreUnitsAtLowDifficultyWithTheBudgetVariants()
     {
         var (contracts, _, recipes, _) = Shipped();
@@ -549,6 +645,13 @@ public class ContractGeneratorTests
             double Units(Faction f) => Enumerable.Range(0, 200).Average(seed => forces.Generate(garrison, f, 1, new SeededRandom(seed))!.Origin!.StartUnits);
             Units(faction).Should().BeGreaterThan(Units(without), $"{faction.Id} fields more units with its budget variants");
         }
+    }
+
+    // The contracts of json among the human factions, with the recipes that list hostility spawns.
+    private static (ContractContent Contracts, ForceRecipes Recipes) Hostile(string json)
+    {
+        var contracts = ContractFile.Parse(json, FactionFixtures.HumanFactions()).Content!;
+        return (contracts, ForceRecipeFile.Parse(ForceRecipeFixtures.WithHostility, contracts).Content!);
     }
 
     private static Reputation ShippedReputation(int notoriety, int standing)

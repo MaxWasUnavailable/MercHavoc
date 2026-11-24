@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Reputations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
@@ -206,13 +207,15 @@ public sealed record ForceOrigin(string Recipe, string Kind, int StartSquads, in
 /// <param name="Start">What spawns when the mission starts.</param>
 /// <param name="Reinforcements">What spawns on mission events.</param>
 /// <param name="Origin">What a generated force came from; null for a hand-written force.</param>
+/// <param name="Hostility">The hostility whose spawns (<see cref="Forces.HostilitySpawn" />) are among its reinforcements.</param>
 public sealed record ContractForce(
     string Id,
     string Faction,
     bool Ambient,
     IReadOnlyList<ForceSpawn> Start,
     IReadOnlyList<ForceReinforcement> Reinforcements,
-    ForceOrigin? Origin)
+    ForceOrigin? Origin,
+    Hostility Hostility = Hostility.None)
 {
     /// <summary>
     ///     True when the force fields a finite number of enemies: it isn't ambient, nothing respawns without end and every
