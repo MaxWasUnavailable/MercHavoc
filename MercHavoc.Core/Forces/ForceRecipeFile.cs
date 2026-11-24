@@ -169,8 +169,8 @@ public sealed class ForceRecipeFile
     {
         var problems = new List<string>();
         var slots = (dto.Slots ?? []).Select((s, i) => ToSlot(s, $"slot {i + 1}", problems)).ToList();
-        if (slots.Count == 0 || slots.All(s => s.Optional))
-            problems.Add("needs a slot that isn't optional");
+        if (!slots.Any(s => !s.Optional && s.MinDifficulty <= Math.Max(1, dto.MinDifficulty)))
+            problems.Add("needs a slot that isn't optional, at its lowest difficulty too");
         if (dto.MinDifficulty is < 1 or > 10)
             problems.Add("minDifficulty must be from 1 to 10");
         errors.AddRange(problems.Select(p => $"squad pattern '{dto.Id}': {p}"));
@@ -195,7 +195,9 @@ public sealed class ForceRecipeFile
         };
         if (tier == null)
             problems.Add($"{entry}: tier must be from 1 to {CatalogueUnit.MaxTier}, \"low\" or \"ceiling\"");
-        return new SquadSlot(roles ?? [], tier ?? SlotTier.Drawn, dto.Optional);
+        if (dto.MinDifficulty is < 1 or > 10)
+            problems.Add($"{entry}: minDifficulty must be from 1 to 10");
+        return new SquadSlot(roles ?? [], tier ?? SlotTier.Drawn, dto.Optional, dto.MinDifficulty);
     }
 
     private static ForceRecipe ToRecipe(RecipeDto dto, IReadOnlyList<SquadPattern> patterns, ForceGuardrails guardrails, List<string> errors)
@@ -398,6 +400,7 @@ public sealed class ForceRecipeFile
         public JToken? Role { get; set; }
         public JToken? Tier { get; set; }
         public bool Optional { get; set; }
+        public int MinDifficulty { get; set; } = 1;
     }
 
     private sealed class RecipeDto

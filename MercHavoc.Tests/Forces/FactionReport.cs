@@ -255,11 +255,14 @@ internal sealed class FactionReport
                 .Where(s => _report._recipes.Pattern(s.Squad) != null)
                 .SelectMany(s => s.Groups.Select((group, i) => (Slots(_report._recipes.Pattern(s.Squad)!)[i], Unit(group))));
 
-        // The pattern's slots by the position of the squad's groups, which an unfilled slot before the last would shift.
-        private static IReadOnlyList<SquadSlot> Slots(SquadPattern pattern) =>
-            pattern.Slots.SkipLast(1).Any(s => s.Optional)
-                ? throw new InvalidOperationException($"Pattern '{pattern.Id}' has an optional slot before its last: its groups don't tell which slots they fill.")
-                : pattern.Slots;
+        // The pattern's slots at the difficulty by the position of the squad's groups, which an unfilled slot before a different one would shift.
+        private IReadOnlyList<SquadSlot> Slots(SquadPattern pattern)
+        {
+            var slots = pattern.Slots.Where(s => s.MinDifficulty <= Difficulty).ToList();
+            return slots.SkipWhile(s => !s.Optional).Select(Label).Distinct().Count() > 1
+                ? throw new InvalidOperationException($"Pattern '{pattern.Id}' has an optional slot before a different one: its groups don't tell which slots they fill.")
+                : slots;
+        }
 
         private static string Label(SquadSlot slot) =>
             (slot.Optional ? "opt-" : "") + string.Join("/", slot.Roles) +

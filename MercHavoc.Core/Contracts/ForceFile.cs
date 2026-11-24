@@ -332,7 +332,7 @@ public sealed class ForceFile
     private static IEnumerable<string> CheckDestroy(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
     {
         var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
-        var needsForces = template.Forces.Count > 0 && template.Recipe is null or ContractTemplate.NoRecipe;
+        var needsForces = template.Forces.Count > 0 && template.Recipe is (null or ContractTemplate.NoRecipe);
         foreach (var objective in template.Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy }))
         {
             var tag = objective.Spec!.Tag;

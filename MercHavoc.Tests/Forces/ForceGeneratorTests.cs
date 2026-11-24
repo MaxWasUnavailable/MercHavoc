@@ -109,6 +109,21 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_FillsASlotFromItsLowestDifficulty()
+    {
+        const string patrol = "\"id\": \"patrol\", \"slots\": [ { \"role\": \"line\" }, ";
+        var recipes = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit.Replace(patrol,
+            patrol + "{ \"role\": \"line\", \"tier\": \"low\", \"minDifficulty\": 5 }, ")).Content!;
+        recipes.Pattern("patrol")!.Slots.Should().HaveCount(4);
+        var generator = new ForceGenerator(recipes);
+
+        int Units(int difficulty) => generator.Generate(recipes.Recipe("hit")!, Faction("industrial"), difficulty, new SeededRandom(1))!.Start[0].Groups.Count;
+
+        Enumerable.Range(1, 4).Select(Units).Should().OnlyContain(units => units <= 3);
+        Enumerable.Range(5, 6).Select(Units).Should().OnlyContain(units => units >= 3);
+    }
+
+    [Test]
     public void Generate_TagsTheUnitsOfTaggedSpawns()
     {
         var recipes = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHit).Content!;

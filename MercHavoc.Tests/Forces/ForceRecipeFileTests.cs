@@ -91,6 +91,26 @@ public class ForceRecipeFileTests
             outside.Errors.Should().ContainSingle().Which.Should().Contain("'heavy'").And.Contain("minDifficulty");
     }
 
+    [TestCase("6", null)]
+    [TestCase("0", "slot 1: minDifficulty must be from 1 to 10")]
+    [TestCase("11", "slot 1: minDifficulty must be from 1 to 10")]
+    public void Parse_ReadsASlotsLowestDifficulty(string difficulty, string? problem)
+    {
+        const string slot = "{ \"role\": [\"scout\", \"swarm\"], \"optional\": true";
+
+        var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace(slot, slot + $", \"minDifficulty\": {difficulty}"));
+
+        if (problem == null)
+            file.Content!.Pattern("patrol")!.Slots.Select(s => s.MinDifficulty).Should().Equal(1, 1, 6);
+        else
+            file.Errors.Should().Equal($"squad pattern 'patrol': {problem.Replace("slot 1", "slot 3")}");
+    }
+
+    [Test]
+    public void Parse_NeedsASlotThatIsntOptionalFromThePatternsLowestDifficulty() =>
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"role\": \"boss\", \"tier\": 4", "\"role\": \"boss\", \"tier\": 4, \"minDifficulty\": 2"))
+            .Errors.Should().Equal("squad pattern 'boss': needs a slot that isn't optional, at its lowest difficulty too");
+
     [Test]
     public void Parse_LeavesTheColumnOrdersToHandWrittenForcesAndTakesAssault()
     {

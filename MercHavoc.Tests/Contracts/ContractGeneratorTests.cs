@@ -696,9 +696,11 @@ public class ContractGeneratorTests
             var because = $"{template.Id} against {target!.Id} at difficulty {difficulty}";
             squads.Should().OnlyContain(f => f != null && template.Objectives.All(o => o.Spec == null || f.Fields(o.Spec.Tag)), because);
             squads.Select(f => f!.Start.Single(s => s.Tag == "command")).Should().OnlyContain(s => s.Count == 1 && s.Groups.Count >= 2, because);
-            var bosses = target.Units.Where(u => u.Tier == 4 && u.MinDifficulty <= difficulty).Select(u => u.Group).ToList();
-            if (template.Recipe == "assassination-elite" && bosses.Count > 0)
-                squads.Count(f => f!.Start.SelectMany(s => s.Groups).Any(bosses.Contains)).Should().BeGreaterThan(80, because);
+            var tiers = target.Units.ToDictionary(u => u.Group, u => u.Tier);
+            var heavies = difficulty < 4 ? 0 : difficulty < 7 || template.Recipe == "assassination-elite" ? 1 : 2;
+            var bossLed = template.Recipe == "assassination-elite" && target.Units.Any(u => u.Tier == 4 && u.MinDifficulty <= difficulty);
+            squads.Select(f => f!.Start.Single(s => s.Tag == "command").Groups.Select(g => tiers[g]).ToList())
+                .Should().OnlyContain(s => bossLed ? s.Contains(4) : s.Count(t => t == 3) >= heavies, because);
         }
 
         Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => hits.Any(t => t.Id == c.TemplateId))

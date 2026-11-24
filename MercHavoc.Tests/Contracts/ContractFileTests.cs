@@ -259,6 +259,10 @@ public class ContractFileTests
             .Should().ContainSingle().Which.Should().Contain("'town-sweep'").And.Contain("asMade");
 
     [Test]
+    public void Shipped_GoesUpToDifficulty8WhereATemplateReaches5() =>
+        ContractFixtures.Shipped().Content!.Templates.Where(t => t.Difficulty.Max >= 5).Should().NotBeEmpty().And.OnlyContain(t => t.Difficulty.Max == 8);
+
+    [Test]
     public void Shipped_KeepsTheMapAsMadeWhereATemplateNamesACompassDirection() =>
         ContractFixtures.Shipped().Content!.Templates
             .Where(t => t.Objectives.SelectMany(o => new[] { o.Label, o.Spec?.DeliverLabel })

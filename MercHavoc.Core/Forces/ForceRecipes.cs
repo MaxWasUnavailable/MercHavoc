@@ -34,7 +34,8 @@ public sealed record SlotTier(SlotTierKind Kind, int Value = 0)
 /// <param name="Roles">The roles a unit filling it has one of.</param>
 /// <param name="Tier">How its tier is chosen.</param>
 /// <param name="Optional">True when the squad goes without it if it can't be filled or paid for.</param>
-public sealed record SquadSlot(IReadOnlyList<string> Roles, SlotTier Tier, bool Optional = false);
+/// <param name="MinDifficulty">The lowest contract difficulty the squad has it at.</param>
+public sealed record SquadSlot(IReadOnlyList<string> Roles, SlotTier Tier, bool Optional = false, int MinDifficulty = 1);
 
 /// <summary>A faction-neutral squad shape, filled from a faction's catalogue.</summary>
 /// <param name="Id">Content id.</param>

@@ -194,7 +194,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     private static Squad? FillPattern(SquadPattern pattern, double share, int maxUnits, IReadOnlyDictionary<string, int> used, Context context)
     {
         var picks = new List<(SquadSlot Slot, CatalogueUnit Unit)>();
-        foreach (var slot in pattern.Slots)
+        foreach (var slot in pattern.Slots.Where(s => s.MinDifficulty <= context.Difficulty))
         {
             if (PickUnit(slot, context, With(used, picks.Select(p => p.Unit))) is { } unit)
                 picks.Add((slot, unit));
