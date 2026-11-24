@@ -1,0 +1,68 @@
+# Contract templates
+
+Every `*.json` file in this folder is read, in file-name order, and a template can be in any of them: the files group the templates by mission type. Each template id is used once across all files. A new contract is a copy of a template's block with an id of its own.
+
+Board size, pay and enemy scaling are in `../contracts.json`, the general briefing lines in `../briefings.json`, shared word lists in `../words.json`.
+
+## Texts
+
+Briefing lines, objective labels and notices are written alike. Braces only enclose placeholders and forms.
+
+| Text | Placeholders |
+|---|---|
+| `briefing` lines, `../briefings.json` | all below; a template's lines also its `vars` |
+| objective `label` and `deliverLabel` | all but `{objective}` `{timeLimit}` `{bonus}`, and the `vars` |
+| `notice` (`../forces.json`, `../force-recipes.json`) | all but `{objective}` `{timeLimit}` `{bonus}`, no `vars` |
+| `name` | none |
+
+- **Placeholders:** `{contract}` `{employer}` `{target}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the game's objective labels ("Destroy Radar, Destroy SAM"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
+- **Forms:** faction names can be plural ("Dune raiders", `plural` in the faction file). A verb or pronoun agreeing with one is `{target:has|have}` or `{employer:its|their}`, singular before the bar and plural after it.
+- **Map names** read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
+
+### `briefing`
+
+The lines that tell the task; a contract's briefing takes one. They take the place of the `task` part of `../briefings.json`, whose lines are for templates without any.
+
+```jsonc
+"briefing": [
+  "{target} {target:has|have} massed at {map}.",
+  { "when": { "targetKind": "raiders", "difficulty": { "min": 6 } }, "text": "{target} hold {map}." }
+]
+```
+
+- `when` limits a line to contracts that match every condition it lists: a text, or a list of texts of which one must match. `difficulty` is `{ "min": n, "max": n }`, either one optional.
+- **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region`, `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
+- Of the lines that match, the ones with the most conditions are used, one picked per contract.
+- At least one line has no `when`, `{timeLimit}` or `{bonus}`.
+- The contract details list the objectives and terms beside the briefing; lines don't restate them. Keep a whole briefing under about 60 words, or it runs off the details panel.
+
+### `vars`
+
+Placeholders of the template's own (optional). Names are letters and digits. Each is a word, a list of words or a list of `../words.json`. A contract picks one word for each and keeps it, so `{goods}` reads the same in its briefing and its objectives. A word holds no braces and doesn't start with `@`.
+
+```jsonc
+"vars": { "goods": ["fuel drums", "shell crates"], "clerk": "@clerks" }
+```
+
+## Mission and objectives
+
+- `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required.
+- An objective with a `kind` is one the game mode adds to the mission, with an id of its own and a `label` for the HUD. Every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the mission when none of them is required, can't be more than 3.
+
+| Kind | Fields |
+|---|---|
+| `survive` | `seconds` to hold out once it is active |
+| `reach` | `place` and `radius` (default 30) |
+| `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). The template needs `forces`, one for each target faction, that field such units |
+| `recover` | the cargo's `place` (`label` is also the pick-up prompt), a `deliverTo` place (default `nearExtraction`), a `radius` around it (default 30) and a `deliverLabel`, the HUD name once the cargo is picked up |
+| `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each) or `structures` (a mission objective id), `lose` (`any`, `all` or a number), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets` and `artillery` |
+
+- Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`.
+- `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
+
+## Type, factions and force
+
+- `type` is the mission type, shown on the board and matched by briefings: `strike` (fight the target's forces), `installations` (destroy structures), `assassination` (destroy named units), `convoy` (stop a column before it leaves), `recovery` (collect or carry something out, or scan places), `defence` (protect sites against attackers), `escort` (bring the game's Tortoise through) or `duel` (fight a squad of the target's, as large as the player's own: the template's `maxSquadmates` is its size minus 1, and its `recipe` is the duel recipe of that size, which the recipes file checks).
+- `maxSquadmates` (0 to 3, optional) caps the squadmates that deploy beside the main unit.
+- Factions, employers and targets alike, are defined in `../factions/`. `native` is the faction the map fields by itself; another target faction is fielded through its `enemyType`, or, for a faction of variants (the human factions), only by the contract's force. A contract is posted by one of `employers` against one of `targets` the employer is hostile to.
+- The enemy force is a hand-written force of the target's faction among `forces` (`../forces.json`), else one generated from `recipe` or a default recipe of the mission `type` and the target's catalogue (`../force-recipes.json`). `"recipe": "none"` keeps the map's own spawning. A type without a default recipe (convoy) needs a hand-written force for every target.

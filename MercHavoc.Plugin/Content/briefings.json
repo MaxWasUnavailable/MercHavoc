@@ -1,19 +1,7 @@
-// Contract briefings, shown on the contract board. Format and rules: docs/plan/05-contracts.md, "Briefings".
-// The general lines. A contract template's own are its "briefing" (contracts/) and take the place of the part "task".
-// A briefing is one line of each part, in order. A line is a "text" with an optional "when", or a text alone. "when" limits a
-// line to contracts that match every condition it lists (a text, or a list of texts of which one must match; "difficulty" is
-// { "min": n, "max": n }). Of the lines that match, the ones with the most conditions are used, one picked per contract.
-// Every part needs a fallback line without conditions and without the optional placeholders {timeLimit} and {bonus}; an
-// empty text says nothing.
-// Placeholders: {contract} {employer} {target} {map} {region} {objective} {difficulty} {days} {pay} {bonus} {salvage}
-// {timeLimit}, and in a template's lines its vars (contracts.json). Conditions: template, type (the mission type), employer,
-// employerKind, target, targetKind, region, map, objective, difficulty.
-// Map names read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
-// {objective} is a list of the game's objective labels ("Destroy Radar, Destroy SAM").
-// Faction names can be plural ("Dune raiders", "plural" in its faction file): where a line can name one, a verb or pronoun
-// agreeing with it is a form, {target:has|have} or {employer:its|their}, singular before the bar and plural after it.
-// The contract details list the objectives and terms beside the briefing; lines don't restate them.
-// Keep a whole briefing under about 60 words, or it runs off the details panel.
+// The general lines of contract briefings, shown on the contract board. A briefing is one line of each part, in order. A
+// contract template's own lines are its "briefing" (contracts/) and take the place of the part "task".
+// A line is a "text" with an optional "when", or a text alone; placeholders, forms, conditions and how a line is picked are in
+// contracts/_format.md. Every part needs a fallback line without "when", {timeLimit} and {bonus}; an empty text says nothing.
 {
   "schemaVersion": 1,
   "parts": [

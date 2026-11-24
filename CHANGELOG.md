@@ -36,7 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `force catalogue <faction>` lists the units a faction fields on the next board with their threats, each from its variant's price or set, and those left out; `dump-state`'s `enemy-vehicles` shows each enemy vehicle's fitted items, item variants by their keys.
 - `ui hover /<path>` hovers an object by its path, for widgets that aren't buttons; the widget kit has a bar (`NativeWidgets.Bar`).
 - `dump-map` (DevTools) writes how the open mission scene's map is built to `dumps/map-<scene>.json`: grids and tilemaps with their tiles, colliders, destruction and light occluders, the A* graphs, AI sectors and wave areas, missions with spawn and exit points and objective targets, the camera bounds, lights, and the objects under each scene root.
-
 - Contract template `vars` (D64): placeholders of a template's own, each a word, a list of words or a list of the new `words.json` (`"@clerks"`), picked once per contract from its id and stored with it. `words.json` ships without lists.
 - Objective labels, `deliverLabel`s and reinforcement notices take the placeholders and forms of briefing lines.
 

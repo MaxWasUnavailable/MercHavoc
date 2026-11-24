@@ -1,4 +1,4 @@
-// Strike contracts: fight the target's forces. See contracts.json for the format.
+// Strike contracts: fight the target's forces. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [

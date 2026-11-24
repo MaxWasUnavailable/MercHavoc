@@ -1,4 +1,4 @@
-// Escort contracts: bring the game's Tortoise through. See contracts.json for the format.
+// Escort contracts: bring the game's Tortoise through. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [

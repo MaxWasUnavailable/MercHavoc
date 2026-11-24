@@ -1,4 +1,4 @@
-// Installations contracts: destroy structures. See contracts.json for the format.
+// Installations contracts: destroy structures. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [

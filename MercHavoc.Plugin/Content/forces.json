@@ -4,7 +4,7 @@
 // A squad is unit groups of one faction ("groups" are the game's UnitGroupData asset names, as `dump-enemies` lists
 // them; a force with a group the mission scene doesn't load falls back to the map's own spawning). A force spawns
 // copies of its squads at the start and as reinforcements. A template lists the forces its contracts can field
-// ("forces", see contracts.json); a contract fields one of those of its target's faction, ahead of a generated force
+// ("forces", contracts/*.json); a contract fields one of those of its target's faction, ahead of a generated force
 // (force-recipes.json).
 // Spawn fields: "squad", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>, objectives: each copy at a
@@ -21,7 +21,7 @@
 // "any"), objectiveFailed, objectiveGroup (the contract's objective groups, from 1, in the mission's order),
 // extractionAvailable, nearExtraction (a distance), enemiesAtMost (every active enemy unit on the map),
 // forceDestroyedPercent, unitHealthBelowPercent, squadmateLost), "times" (default 1, or "forever"), "delaySeconds" and
-// "notice" (shown to the player, with placeholders as in contracts.json).
+// "notice" (shown to the player, with placeholders, see contracts/_format.md).
 // A force is finite unless it is "ambient" (the map's own spawning keeps running) or anything in it repeats "forever".
 {
   "schemaVersion": 1,

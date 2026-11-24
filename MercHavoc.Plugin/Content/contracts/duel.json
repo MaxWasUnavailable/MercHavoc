@@ -1,4 +1,4 @@
-// Duel contracts: fight a squad of the target's, as large as the player's own. See contracts.json for the format.
+// Duel contracts: fight a squad of the target's, as large as the player's own. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [

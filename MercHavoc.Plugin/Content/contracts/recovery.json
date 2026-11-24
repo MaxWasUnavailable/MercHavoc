@@ -1,4 +1,4 @@
-// Recovery contracts: collect or carry something out, or scan places. See contracts.json for the format.
+// Recovery contracts: collect or carry something out, or scan places. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [

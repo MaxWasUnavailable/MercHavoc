@@ -102,6 +102,7 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
     ```
   - A var is a word, a list of words, or `"@name"` for a list of `words.json` (`WordFile`). Its name is letters and digits and not a placeholder's; a word holds no braces. The generator picks one word per var from a sequence seeded by the contract's id and the var's name and stores them with the contract (`Contract.Vars`), so a var reads the same wherever the contract uses it and adding one changes no other pick.
   - Labels and notices are filled as the contract is generated (`BriefingText.Filled`) and stored filled. They take every placeholder except `{objective}`, `{timeLimit}` and `{bonus}`; notices belong to no template, so they have no vars. A briefing's `when.objective` can't name a label with placeholders. Contract names take none.
+  - `contracts/_format.md`, deployed next to the template files, is the format reference for authors; the loader doesn't read it.
   - A `words.json` with problems has no lists, so each template that uses one is a problem too.
 - **Briefings** (a template's `briefing`, and `briefings.json`, parsed in Core by `BriefingFile` against the contract content; `BriefingContent`): a short text per contract, shown as the description of the contract details on the map ([11](11-ui.md)) and in `merc contract list`.
   - **Format.** A `schemaVersion` and an ordered list of `parts` (opening, task, intel, closing), each a `name` and `lines`. A line is a `text` with placeholders and an optional `when`, or the text alone:

@@ -33,7 +33,7 @@
         <ModContent Include="Content\scenarios.json"/>
         <ModContent Include="Content\economy.json"/>
         <ModContent Include="Content\contracts.json"/>
-        <ModContent Include="Content\contracts\*.json" Subfolder="contracts\"/>
+        <ModContent Include="Content\contracts\*.json;Content\contracts\_format.md" Subfolder="contracts\"/>
         <ModContent Include="Content\words.json"/>
         <ModContent Include="Content\reputation.json"/>
         <ModContent Include="Content\briefings.json"/>

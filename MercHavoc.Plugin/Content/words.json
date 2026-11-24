@@ -1,4 +1,4 @@
-// Words the contract templates share: lists by name, which a template's "vars" take as "@name" (contracts.json):
+// Words the contract templates share: lists by name, which a template's "vars" take as "@name" (contracts/*.json; format in contracts/_format.md):
 //   "lists": { "clerks": ["Ruis", "Old Temme"] }    "vars": { "clerk": "@clerks" }    {clerk}
 // A word is a text without braces that doesn't start with @.
 {

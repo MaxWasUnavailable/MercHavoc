@@ -1,4 +1,4 @@
-// Assassination contracts: destroy named units. See contracts.json for the format.
+// Assassination contracts: destroy named units. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [

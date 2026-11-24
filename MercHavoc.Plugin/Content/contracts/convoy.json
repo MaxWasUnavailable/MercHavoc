@@ -1,4 +1,4 @@
-// Convoy contracts: stop a column before it leaves. See contracts.json for the format.
+// Convoy contracts: stop a column before it leaves. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [
