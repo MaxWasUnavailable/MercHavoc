@@ -143,13 +143,15 @@ internal sealed partial class ForceDirector
             Contact = _contact = _contact || InCombat()
         };
 
-        // Whether a unit of the force is in combat, looked for only when a reinforcement waits for it.
+        // Whether a unit of the force is in combat, looked for only when a reinforcement waits for it. A vehicle's own brains
+        // are its point defences', whose targets aren't units.
         private bool InCombat()
         {
             if (Force.Reinforcements.All(r => r.When.Kind != ForceTriggerKind.Contact))
                 return false;
             var groups = _groups.Values.SelectMany(g => g).Where(Alive).ToList();
-            return groups.SelectMany(g => g.GetComponentsInChildren<UnitBrain>()).Any(b => b.CheckActiveCombat()) ||
+            return groups.SelectMany(g => g.GetComponentsInChildren<UnitBrain>())
+                       .Any(b => b.GetComponentInParent<AiVehicle>() == null && b.CheckActiveCombat()) ||
                    groups.SelectMany(g => g.GetComponentsInChildren<AiVehicle>()).Any(v => v.IsEngaged);
         }
 
