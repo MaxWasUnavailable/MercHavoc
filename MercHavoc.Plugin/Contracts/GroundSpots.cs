@@ -5,7 +5,7 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     Spots on the loaded scene's ground for what the game mode places (the squad's drop, drop pods, site turrets, the
-///     force's guard posts): walkable on the scene's A* graph and clear of colliders.
+///     force's guard posts): on the map, walkable on the scene's A* graph and clear of colliders.
 /// </summary>
 internal static class GroundSpots
 {
@@ -15,9 +15,11 @@ internal static class GroundSpots
     /// <summary>How far a spot may lie from the nearest walkable point of the scene's A* graph.</summary>
     public const float WalkableTolerance = 1f;
 
-    /// <summary>True when <paramref name="spot" /> is walkable ground on the scene's A* graph, or the scene has none.</summary>
+    /// <summary>True when <paramref name="spot" /> is on the map and walkable on the scene's A* graph, or the scene has none.</summary>
     public static bool Walkable(Vector2 spot)
     {
+        if (!MapBounds.Contains(spot))
+            return false;
         if (AstarPath.active == null)
             return true;
         var nearest = AstarPath.active.GetNearest(spot, NearestNodeConstraint.Walkable);

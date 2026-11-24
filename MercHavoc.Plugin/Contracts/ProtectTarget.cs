@@ -48,6 +48,9 @@ internal sealed class ProtectTarget : ContractTarget
     // Seconds between checks of whether the area is safe.
     private const float ClearedInterval = 1f;
 
+    // How far a built site keeps from the map's edge.
+    private const float EdgeMargin = 10f;
+
     private readonly List<(GameObject Site, HealthHandler? Health)> _sites = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
@@ -213,9 +216,11 @@ internal sealed class ProtectTarget : ContractTarget
             .ToList();
     }
 
-    // The walkable point of the scene's A* graph nearest a site's place, so that no site stands inside the map's geometry.
+    // The walkable point of the scene's A* graph nearest a site's place, so that no site stands inside the map's geometry
+    // or beyond its edge.
     private static Vector3 Walkable(Vector2 place)
     {
+        place = MapBounds.Clamp(place, EdgeMargin);
         if (AstarPath.active == null)
             return place;
         var nearest = AstarPath.active.GetNearest(place, NearestNodeConstraint.Walkable);
