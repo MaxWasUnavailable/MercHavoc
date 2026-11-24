@@ -77,8 +77,9 @@ internal sealed class LedgerPage : IHubPage
 
         NativeWidgets.Header(column, "Reputation");
         Notoriety(column, book.Reputation);
-        foreach (var standing in FactionStanding.Of(book.Reputation))
-            Standing(column, standing, book.Reputation.Rules.Standing.Cap);
+        var standings = FactionStanding.Of(book.Reputation);
+        for (var i = 0; i < standings.Count; i++)
+            Standing(column, standings[i], book.Reputation.Rules.Standing.Cap, i < standings.Count / 2 ? HoverSide.Below : HoverSide.Above);
 
         NativeWidgets.Spacer(column, 8f);
         NativeWidgets.Header(column, "Recently Settled");
@@ -106,11 +107,12 @@ internal sealed class LedgerPage : IHubPage
             NativeWidgets.Label(card, reputation.Notoriety.ToString());
             if (rules.NextCeiling(reputation.Notoriety) is { } next)
                 NativeWidgets.Label(card, $"{Difficulties.Label(next.Difficulty)} at {next.From}", NativeWidgets.MutedColor);
-        }, CardWidth);
+        }, CardWidth, HoverSide.Below);
     }
 
-    // The faction, its band's word and a bar from -cap to cap filled from its centre.
-    private static void Standing(Transform column, FactionStanding standing, int cap)
+    // The faction, its band's word and a bar from -cap to cap filled from its centre, with the number on a side where its
+    // card covers only other bars.
+    private static void Standing(Transform column, FactionStanding standing, int cap, HoverSide side)
     {
         var line = NativeWidgets.Row(column, 16f, false);
         HubRows.Add(line, new HubRows.Cell(standing.Name, NameWidth));
@@ -118,7 +120,7 @@ internal sealed class LedgerPage : IHubPage
         HubRows.Add(line, new HubRows.Cell(standing.Band, BandWidth, color));
         var bar = NativeWidgets.Bar(line, 0.5f, 0.5f + standing.Standing / (2f * cap), color ?? NativeWidgets.MutedColor, [0.5f]);
         bar.name += $" {standing.Name}";
-        HoverCard.Attach(bar.gameObject, standing.Name, card => NativeWidgets.Label(card, MercText.Signed(standing.Standing), color), CardWidth);
+        HoverCard.Attach(bar.gameObject, standing.Name, card => NativeWidgets.Label(card, MercText.Signed(standing.Standing), color), CardWidth, side);
     }
 
     private static string Changes(ContractRecord record) =>

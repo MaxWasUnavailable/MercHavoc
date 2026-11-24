@@ -16,16 +16,27 @@ internal sealed class TextChips : MonoBehaviour
 
     private readonly List<Image> _chips = [];
     private TMP_Text _text = null!;
+    private bool _changed = true;
 
     /// <summary><paramref name="part" /> as a part of a text that gets a chip.</summary>
     public static string Mark(string part) => MercText.NoBreak($"<link=\"chip\">{part}</link>");
 
     /// <summary>Draws chips behind the marked parts of <paramref name="text" />.</summary>
-    public static void Attach(TMP_Text text) => text.gameObject.AddComponent<TextChips>()._text = text;
+    public static void Attach(TMP_Text text)
+    {
+        var chips = text.gameObject.AddComponent<TextChips>();
+        chips._text = text;
+        // The text's layout is known once its mesh is built, during the canvas rebuild, where chips can't be placed.
+        text.OnPreRenderText += _ => chips._changed = true;
+    }
 
-    // The text's layout is known once its mesh is built, and changes with its width.
+    // Places the chips after the text's mesh was built: when it or its size changed.
     private void LateUpdate()
     {
+        if (!_changed)
+            return;
+        _changed = false;
+
         var info = _text.textInfo;
         for (var i = 0; i < info.linkCount; i++)
         {
