@@ -11,7 +11,7 @@
 | 7 | UI cost | High | Medium | IMGUI first, cloned native later ([11](11-ui.md)). |
 | 8 | Steam Auto-Cloud syncing the merc save root | Low | Low | Test across a sync. |
 
-Map repetition is **not** tracked as a risk (D11); procedural maps are a spike ([06](06-procedural-maps.md)).
+Map repetition is **not** tracked as a risk (D11); custom and procedural maps are exploratory ([06](06-procedural-maps.md)).
 
 ## After every game update
 1. `pwsh tools/decompile.ps1` and diff against the kept previous `.decomp-<stamp>`.

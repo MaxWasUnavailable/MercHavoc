@@ -1,24 +1,77 @@
-# 06 — Procedural / randomised maps (research spike)
+# 06 — Custom and procedural maps
 
-**Size:** spike S–M, full feature L · **Phase:** any time after P1 · **Exploratory (D11)**
+**Exploratory (D11), stages in D59** · feeds mission variety ([05](05-contracts.md))
 
-## Question
-How hard is it to build or randomise mission maps at runtime?
+Marks: *[game]* tried in the running game, *[code]* read from the decompiled code only.
 
-## Findings
-- Maps are 2D **Unity Tilemaps** with runtime destruction: `DestructibleTilemap` (+ `DestructibleTilemapAO`, `Destroyer`, `UnitCollisionDamageHandler`) calls `Tilemap.SetTile(s)` while playing, so the tilemaps are modifiable at runtime by design.
-- A **minimap is generated at runtime** (`MinimapGenerator`), as are shadow meshes (`ShadowMeshGenerator`). Both suggest no baked map-specific data for those.
-- Pathfinding: **AstarPathfindingProject**. Game code never calls `AstarPath.Scan()`, so graphs are probably scanned on load (an `AstarPath` setting) or prebaked. A runtime rescan is a supported A* API either way.
-- AI layout is scene MonoBehaviours: `AICommand` → `AICommandSector` (`SectorSpawnPoint`, `SectorDefensePoint`, `SectorBeaconPoint`, connected sectors, `SectorCollider`) plus wave spawn areas. All of these can be instantiated from code.
-- Lighting: FunkyCode Light2D with tilemap occlusion (`LightTilemapCollider`, `LightTilemapOcclusion2D`). Occluders need regenerating after tile changes.
-- Scene managers (HUD, camera, `MissionHandler`, `MissionPlayerSpawner`, extraction) live in each map scene.
+## How a map is built
+Structure of the 25 map scenes as `dump-map` (DevTools) writes it *[game]*:
+
+- **Terrain is free-placed objects.** Every map has a `Layout` root: map borders, ground textures with stamp sprites and path shapes, and `RockShapes` and compounds beside them. Rocks are `SpriteShapeController` splines with a `PolygonCollider2D` and a `LightCollider2D`; roads are sprite shapes without colliders; props (`O_*`) are sprites with colliders and health.
+- **Tilemaps are the buildings and walls, one small set each,** rotated at any angle: a floor, a `WallsTilemap` and a `WindowsTilemap` in 0.25-unit wall cells, 70 to 1,406 tilemaps a map, many of the window maps switched off. A map has 5 to 28 tile assets, all plain `Tile`s. Walls and windows each carry a `CompositeCollider2D`, a `DestructibleTilemap` (`Start` sets the composite to manual generation, `FixedUpdate` rebuilds it after damage) and a `LightCollider2D`; the `LightTilemapCollider2D`s some of them have are disabled on every map.
+- **A\*:** three `GridGraph`s of 700×700 units (nodes of 1, 2 and 4), whatever the map's bounds, scanned in `AstarPath.OnEnable` (`scanOnStartup`, no cached graph). The tutorial scene has five smaller ones. Game code never touches `AstarPath`; destruction updates it through `GraphUpdateScene.Apply` (`DestructibleGraphUpdater`). A full rescan takes 0.3 s on Sandy Road and 0.4 to 1.6 s on Dune Gateway, the busiest by graph updates.
+- **AI:** one `AICommand` with `AICommandSector`s (spawn, defend and beacon points, a `PlayerTrigger` polygon) and `WaveSpawnArea`s. `AICommandSector.Awake` collects the points from its children; `AICommand.Start` fills the sectors.
+- **Camera:** `CinemachineConfiner2D` on a polygon from (0, 0) to the map's size, from 350×250 and 550×200 up to 700×700 (the tutorial's is 250×200 from (100, 50)).
+- **Tac map:** `TacMapHandler.SetMapImage` shows `MapData.MapPreview`, one pixel per unit, origin at the bottom left. The image is an asset: `MinimapGenerator` and `CameraMinimapGenerator` are editor tools (context menu; the latter switches itself off in play mode). The radar works from markers alone.
+- **Not in use:** `ShadowMeshGenerator` is in no map. `DestructibleTilemapAO` is in the two Megacity maps only. `RandomObjectSpawner` has no runtime code *[code]*.
+- **Prefabs aren't loadable on their own:** buildings and props are instances baked into each scene, so a map can place only what its scene holds, or what is copied from another scene (below).
+
+## What can be rebuilt
+Everything is done on `SceneManager.sceneLoaded`, after the scene's `Awake` and `OnEnable` and before its first `Start`. Measured on Sandy Road at 350×350 unless noted *[game]*:
+
+| Part | How | Result | Time |
+|---|---|---|---|
+| Clearing the shell | switch off the layout's groups; keep borders, ground texture, managers | works; objective targets standing in the layout have to be moved out first, as `AssassinationTarget` counts an inactive target as destroyed | 4–65 ms |
+| Rocks | copy one, set its spline, `BakeMesh().Complete()`, `BakeCollider()` | drawn, solid, cast light shadows | 3–17 ms for 5–73 |
+| Buildings, walls, props | `Instantiate` the scene's own object at a place and angle | drawn, solid, lit, destructible; damage updates the A* graph | 25–150 ms for 11–83 |
+| New buildings from tiles | copy a building, clear its tilemaps, `SetTiles` with the game's tiles by name, `ProcessTilemapChanges` | same as above, but the cell size a copied grid reports before its first frame is not reliable: either the floor comes out twice too wide or the walls come out wrong, depending on how it is measured | 147 ms for 37,000 tiles |
+| A* | `AstarPath.Scan()`; `GridGraph.SetDimensions` for other sizes | all three grids; units path | 200–480 ms |
+| Sectors | reuse and copy `AICommandSector`s, set their points and polygon, `AICommand._sectors` | forces spawn and hold them | 11–27 ms, with spawns and targets |
+| Player spawn, exits | `MissionPlayerSpawner._spawnPoints`, `_exitPoints` | works | |
+| Objective structures | move `ObjectiveTarget.Target` | markers, tac map, radar and counters follow | |
+| Light occluders | `LightCollider2D.Initialize` | works | 1 ms |
+| Tac map image | draw the walkable nodes into a texture, set `MapData.MapPreview` | works, visibly cruder than the game's own image; the asset's own image has to be put back | 12–20 ms |
+| Bounds | confiner polygon, grid dimensions, `MapBorder` objects | 350×350 to 600×450 and 402×700 to 402×500 work | |
+| **Whole map** | | | **340–750 ms**, on top of the scene's load |
+
+- Renderers that haven't been drawn report no bounds, so pieces are measured by tilemap cells, sprites and spline points.
+- A moved or copied composite collider needs `GenerateGeometry` before the scan.
+- Frame times on a generated map have the game's own median (6.9 ms); one sample of a built map had a longer tail (p95 13.9 ms and at most 83 ms, against 6.9 and 10.5 on the map as made).
+- **Pieces from another map's scene** *[game]*: an additive load with its roots switched off at once, copies kept under an inactive object that survives scene loads, then unload: 2.9 s and about 100 MB for nine city buildings from Small Town, which then stood on Sandy Road. No exception in the log. Copying a whole `Buildings` group kept about 540 MB.
+
+**Seeds** *[game]*: the same seed gives the same A* graph hash on repeated loads and across game restarts. What the game draws itself isn't seeded: `MissionPlayerSpawner`, `MissionObjective.SelectTargets` (in `Awake`, before the map is built) and the sectors use `UnityEngine.Random`.
+
+**Saves** *[code]*: missions aren't saved while they run, and an accepted contract is kept in `Contracts.json`, so a save needs the map's version or the layout's name; a generated map needs its seed and the generator's version, and a changed generator changes the maps of accepted contracts.
+
+## What contracts need from a map
+- A `MissionHandler` whose `_missionData` is the selected mission (`MissionHandler.Start`), with its `MissionPlayerSpawner`, extraction and tac map markers: the shell scene brings them, so a map is played as one of its shell's missions.
+- `MissionData.MapData.MissionScene` names a scene of the build. Objective targets refer to scene objects; those can be moved.
+- Sector spawn points 175 units or more from the player's unit (`SectorSpawnPoint._minPlayerDistance`), and D53's 175 units from the sites. On a generated 350×350 map the road depot defence took its sites, dropped the squad 37 units from them and fielded its start 180 to 199 units away *[game]*. Maps under about 350 units a side leave little room for this.
+- Objective spots (D55), reach, recover and protect places come from the sectors' defend points and the targets, so they follow the layout.
+- Game mode objectives (destroy, survive, reach, recover, protect) need nothing of the map's own. The escort objective's `EscortController._escortPoints` and `CaptureTarget`'s drone exits are scene objects that have to be laid out with the map *[code]*.
 
 ## Approaches
-1. **Shell scene:** load an existing map, clear terrain tilemaps and sectors, generate a new tile layout from the game's own `TileBase` assets (`Resources.FindObjectsOfTypeAll<TileBase>()`, per biome), place sectors, spawns, objectives and extraction, rescan A*, regenerate the minimap, shadows and light occluders. This reuses all the managers.
-2. **Chunk remix:** cut rectangular chunks from existing maps (tile data + props + sector points) and stitch them together. More hand-made feel, but chunk seams are harder.
-3. **Light randomisation:** keep the maps, randomise spawn sectors, objective placement, extraction points and destructible clutter. Cheapest, and works with contracts right away.
 
-## Spike plan
-1. `dump-map` command: tilemap layers, tile asset names per layer, collider setup (Tilemap/Composite), A* graph type and settings, sector components, light occluders.
-2. In a shell scene, replace the terrain with a generated arena (noise-based walls + clutter), rescan A*, spawn a sector, and check enemies path and the player can fight.
-3. Estimate the effort of approaches 1–3.
+| Approach | Result | Gives | Effort | Risk |
+|---|---|---|---|---|
+| **Turned** by 180° | Sandy Road: 22–32 ms (up to 226 ms on the other maps tried) and a rescan of 0.3–1.0 s, the same walkable share (80.5 %), tac map redrawn. A turned Forest Factory ran its escort mission; its convoy was not followed to the end *[game]* | a second ground for each map that keeps the hand-made layout and its lettering | S | Low: scripted scene paths (escort, dialogue triggers) need checking per mission |
+| **Mirrored**, or turned and mirrored | Sandy Road in both: the same walkable share; on the mirrored one 290 wall tiles were destroyed and the A* graph followed. Mill, a dense town, mirrored: 96.5 % of the medium grid reachable, as on the map as made *[game]* | two more grounds a map | S | Low, but lettering (bay labels, floor numbers) and one-sided sprites are reversed |
+| **Light randomisation** | Seeded spawn, exits, sector points and objective structures on clear, reachable ground: 450 ms *[game]*. Removing and turning buildings leaves their ground marks | a new fight on known ground; structures land in the open and lose the meaning of their place | S | Low to medium; placement needs rules (near a compound, along a road) |
+| **Custom maps as data** | Hand-made layouts from JSON, and from a hand-written file in Tiled's format with object layers (polygons for rocks, named points for pieces, points for spawns, exits and targets) *[game]*; the Tiled editor itself was not used | one good map a layout; every mission type but escort on each | M for the builder, then 0.5–1 day a map | Medium: pieces are tied to the shell scene's; no preview outside the game |
+| **Painted buildings** | Rows of characters painted with the game's wall and floor tiles: a fort the AI fought in *[game]* | buildings the game doesn't have | S on top of the builder | Medium: the cell size above is unsolved |
+| **Generated maps** | Rocks, ridges, compounds, cover, sectors and sizes from a seed on desert, snow and forest shells *[game]*. Plays, but sparse and alike: 9 of 17 objective structures placed on Frozen Wastes and 9 of 39 on Forest Factory, buildings across the map edge on a 600×450 map | unlimited seeds, about one kind of map a biome until more rules are written | L to make them good | High: quality |
+| **Stitched compounds** | Swapping Dune Compound's four compounds: three overlaps, 17 rocks removed, reachable *[game]* | little: compounds are 120–250 units across and fit few places | M–L | High: seams, ground marks, sector shapes |
+| **Asset bundle scenes** | Not tried: needs a Unity editor of the game's version (6000.0.59). The bundles couldn't refer to the game's sprites and prefabs, which would have to be bound at runtime or shipped, and the latter isn't allowed *[code]* | free-form maps with own art | XL | High |
+
+Samples of 300 points a map (small grid): mean sight 64.6 and free radius 14.3 units on Sandy Road, 72–78 and 13–14 on generated maps, 75 and 15.6 on the layout in Tiled's format. Path length over straight line doesn't tell maps apart: a trip on open ground already averages about 1.27 on that four-neighbour grid, Sandy Road and its versions 1.33–1.46, the mirrored Mill 1.30, generated maps 1.29–1.31. At least 99 % of the walkable ground of each grid is reachable on every layout on Sandy Road and Dune Compound.
+
+Units were watched for 12 to 25 s a map, so "nothing stuck" is a short sample: none on the move was stuck, except perhaps two Augers at a painted fort's gap during a fight, which may have been holding to fire, and the count on the generated map's defence found no path agents.
+
+Not tested: a full contract played to the end by hand on a changed map (objectives were completed by command), escort to the finish, assassination targets that stand on a mirrored map, duels, long missions with many buildings destroyed, frame times on the densest map turned, and play on a modest machine.
+
+## Stages (D59)
+1. **Turned maps** (S, low risk): the contract's seed picks whether its map is as made or turned by 180°. Layout, missions and AI command are turned before the first `Start`, the A* graphs rescanned, the tac map image redrawn and the asset's own put back on exit. A map that can't be played turned is left out in content.
+2. **One hand-made trial map** (Sandy Road as the shell): planned to scale in 2D, then built piece by piece from a JSON layout that names the scene's own objects. The game mode has no custom map code until that map is judged.
+3. **Custom maps in the game mode** (M for the builder, then 0.5–1 day a map) if the trial map is liked: the builder, its layout format with content checks, the cell size of painted buildings, and a layout refused with a log line when it names a piece its shell lacks.
+
+Mirrored maps and seeded places are open and not taken up. Generated maps, stitched compounds and asset bundles are not pursued (bundles for now). No extracted game assets are shipped or committed.

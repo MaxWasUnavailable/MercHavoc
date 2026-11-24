@@ -131,9 +131,9 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
     <div class="phase"><span class="tag">P4 · Polish</span><h3>Native UI</h3>
       <ul><li>Cloned vanilla panels: tabs, top bar, strategic map, item cards</li><li>Gamepad navigation</li></ul>
       <div class="exit">Exit: looks like part of the game.</div></div>
-    <div class="phase"><span class="tag">Spike · after P1</span><h3>Procedural maps</h3>
-      <ul><li>dump-map</li><li>Generated arena in a shell scene, A* rescan</li><li>Estimate shell / chunk-remix / light randomisation</li></ul>
-      <div class="exit">Exit: an effort estimate backed by a working prototype.</div></div>
+    <div class="phase"><span class="tag">Exploratory · after P1</span><h3>Custom maps</h3>
+      <ul><li>Turned maps per contract</li><li>One hand-made trial map from a 2D plan</li></ul>
+      <div class="exit">Exit: the trial map played and judged.</div></div>
   </div>
 
   <h2>Feature breakdown</h2>
@@ -147,7 +147,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
       <tr><td><a href="03-component-damage.md">03 Component damage</a></td><td><span class="pill L">L</span></td><td>Feasible: arm hitboxes with the game's <code>UnitComponent</code>, pooled HP kept for death; turrets inside the hull outline need hit sharing.</td><td>P1</td></tr>
       <tr><td><a href="04-repair-loss-salvage-assembly.md">04 Repair &amp; loss</a></td><td><span class="pill M">M</span></td><td>Permadeath with recovery roll; N pieces build a stripped chassis.</td><td>P1</td></tr>
       <tr><td><a href="05-contracts.md">05 Contracts</a></td><td><span class="pill M">M</span></td><td>Mutate/restore template <code>MissionData</code>; runtime enemy lists; threat escalates over time.</td><td>P1→P2</td></tr>
-      <tr><td><a href="06-procedural-maps.md">06 Procedural maps</a></td><td><span class="pill M">spike</span></td><td>Runtime-mutable Tilemaps, runtime minimap/shadows, A* rescan possible.</td><td>spike</td></tr>
+      <tr><td><a href="06-procedural-maps.md">06 Custom &amp; procedural maps</a></td><td><span class="pill S">S</span></td><td>Maps are free-placed rocks, props and small tilemap buildings, all changeable before the scene's first <code>Start</code>; A* rescans in 0.2 to 1.6 s. The tac map is an image asset that has to be redrawn. Turned maps first, then a hand-made trial map (D59).</td><td>exploratory</td></tr>
       <tr><td><a href="07-reputation.md">07 Reputation</a></td><td><span class="pill S">S</span></td><td>No factions in code; employers are mod-defined.</td><td>P1→P2</td></tr>
       <tr><td><a href="08-salvage.md">08 Salvage</a></td><td><span class="pill M">M</span></td><td>Machine enemies; player-type enemies drop their real loadout.</td><td>P1</td></tr>
       <tr><td><a href="09-market.md">09 Market</a></td><td><span class="pill S">S</span></td><td>Prices derived from vanilla research costs with overrides in <code>market.json</code>.</td><td>P1→P2</td></tr>
