@@ -62,7 +62,7 @@ internal static class MapDump
             layer = LayerMask.LayerToName(tilemap.gameObject.layer),
             position = Vector(tilemap.transform.position),
             cellSize = Vector(tilemap.cellSize),
-            bounds = $"{bounds.xMin},{bounds.yMin} {bounds.size.x}x{bounds.size.y}",
+            bounds = FormattableString.Invariant($"{bounds.xMin},{bounds.yMin} {bounds.size.x}x{bounds.size.y}"),
             sorting = renderer == null ? null : $"{renderer.sortingLayerName} {renderer.sortingOrder}",
             material = renderer == null ? null : DumpFile.NameOf(renderer.sharedMaterial),
             tileCount = tiles.Count,
