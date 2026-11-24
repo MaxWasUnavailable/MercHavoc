@@ -14,7 +14,7 @@ public class FightingDistanceTests
 
     [Test]
     public void Of_ClosesInForTheWeaponsThatDealMostOfTheDamage() =>
-        FightingDistance.Of(54, [Cutter, Laser, Laser, Laser]).Should().Be(32 * FightingDistance.ReachFraction);
+        FightingDistance.Of(54, [Cutter, Laser, Laser, Laser]).Should().BeApproximately(27.2, 0.001);
 
     [Test]
     public void Of_LeavesAShortWeaponOutOfReachWhileTheOthersDealHalfOfTheDamage() =>

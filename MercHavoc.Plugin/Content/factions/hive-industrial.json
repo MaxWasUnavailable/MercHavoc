@@ -28,7 +28,8 @@
 // UseModdedUnits setting is on. "vehicleDamage" is the factor on the damage its variant units deal (default 0.14):
 // they fire the player's own weapons, which would otherwise kill a unit in seconds. HIVE units keep the game's damage.
 // "fightingDistance" (5 to 60, default 36) is how near its variant units come to an opponent in sight before they stop and
-// fire; a variant unit can set its own. A unit comes nearer when its weapons with half its damage don't reach that far.
+// fire; a variant unit can set its own. A unit fights no further out than 0.85 of the reach at which weapons with half of
+// its damage still hit.
 // Industrial_Defense_Scavenger-RK's prefab is a bare unit without a UnitGroup root, which no sector can be handed: it is a
 // boss only, since the boss spawn's hunt order steers units directly.
 {

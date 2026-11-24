@@ -15,9 +15,9 @@ namespace MercHavoc.Allies;
 ///     <list type="bullet">
 ///         <item>
 ///             reach: a beam's range; the range of a hitscan round or a beam projectile; how far a bolt, grenade, rocket or
-///             missile flies in its life (<see cref="ProjectileFlight" />, without its random variation) or a weapon that
-///             sets off its projectiles at a distance does at most (<see cref="DynamicWeaponRange" />); no limit for any
-///             other projectile;
+///             missile flies in its life (<see cref="ProjectileFlight" />, without its random variation), at most to the distance
+///             it goes off at by itself or the longest its weapon sets it off at (<see cref="DynamicWeaponRange" />); no limit
+///             for any other projectile;
 ///         </item>
 ///         <item>
 ///             damage: that of a shot and of everything its projectiles set off, once each (<see cref="DamageDealer" />), at
@@ -40,6 +40,8 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(GrenadeProjectileHandler), nameof(GrenadeProjectileHandler._speed))]
 [RequiresMember(typeof(GrenadeProjectileHandler), nameof(GrenadeProjectileHandler._deceleration))]
 [RequiresMember(typeof(GrenadeProjectileHandler), nameof(GrenadeProjectileHandler._maxLifeSpan))]
+[RequiresMember(typeof(GrenadeProjectileHandler), nameof(GrenadeProjectileHandler._hasMaxDistance))]
+[RequiresMember(typeof(GrenadeProjectileHandler), nameof(GrenadeProjectileHandler._maxDistance))]
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._speed))]
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._deceleration))]
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._dissipation))]
@@ -95,7 +97,11 @@ internal sealed class MountedWeapon
         if (projectile.TryGetComponent<BeamProjectileHandler>(out var beam))
             return beam._beamDistance;
         if (projectile.TryGetComponent<GrenadeProjectileHandler>(out var grenade))
-            return ProjectileFlight.Distance(grenade._speed, grenade._deceleration, grenade._maxLifeSpan);
+        {
+            var flight = ProjectileFlight.Distance(grenade._speed, grenade._deceleration, grenade._maxLifeSpan);
+            return grenade._hasMaxDistance ? Mathf.Min(flight, grenade._maxDistance) : flight;
+        }
+
         if (projectile.TryGetComponent<PlasmaProjectileHandler>(out var plasma))
             return ProjectileFlight.Distance(plasma._speed, plasma._dissipation ? plasma._deceleration : 0f, plasma._maxLifeSpan, plasma._dissipationDelay);
         if (projectile.TryGetComponent<BasicProjectileHandler>(out var basic))

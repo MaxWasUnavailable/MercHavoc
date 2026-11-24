@@ -55,6 +55,7 @@ public sealed class AiVehicle : MonoBehaviour
 
     private readonly List<Transform> _detached = [];
     private readonly StuckWatch _stuck = new(StuckWindow, StuckProgress);
+    private readonly FiringLine _line = new();
 
     private Transform _aim = null!;
     private AiNavigator _navigator = null!;
@@ -377,6 +378,9 @@ public sealed class AiVehicle : MonoBehaviour
             _targetVisible = true;
             return;
         }
+
+        // A vehicle that sees no one starts afresh on the next firing line.
+        _line.Reset();
     }
 
     // Terrain blocks sight; the first opponent hitbox on the way counts as seeing the target.
@@ -551,7 +555,16 @@ public sealed class AiVehicle : MonoBehaviour
         var others = AiVehicles.OnSide(Side)
             .Where(other => other.Index < Index && !other.IsDestroyed && !other.IsStoodDown)
             .Select(other => AiSquads.Numeric(other.Position));
-        return FiringLine.Aside(AiSquads.Numeric(position), AiSquads.Numeric(target), others, spacing, Index % 2 == 0) is { } aside ? AiSquads.Unity(aside) : null;
+        var aside = _line.Aside(AiSquads.Numeric(position), AiSquads.Numeric(target), others, spacing, Index % 2 == 0,
+            point => FiringPlace(position, AiSquads.Unity(point)) is { } place ? AiSquads.Numeric(place) : null);
+        return aside is { } found ? AiSquads.Unity(found) : null;
+    }
+
+    // Where the vehicle can stand by a point, with a straight way there and the target in sight from it; null for nowhere.
+    private Vector2? FiringPlace(Vector2 position, Vector2 point)
+    {
+        var place = _navigator.Snap(point);
+        return _navigator.InSight(position, place) && InSight(place, _target!) ? place : null;
     }
 
     private void OnDamaged()

@@ -40,7 +40,7 @@ public static class FightingDistance
         var needed = weapons.Sum(weapon => weapon.Damage) * DamageShare;
         if (needed <= 0)
             return wanted;
-        var limit = weapons.Where(weapon => weapon.Damage > 0).Select(weapon => weapon.Reach)
+        var limit = weapons.Select(weapon => weapon.Reach)
             .Where(reach => weapons.Where(weapon => weapon.Reach >= reach).Sum(weapon => weapon.Damage) >= needed)
             .Max();
         return Math.Min(wanted, limit * ReachFraction);
