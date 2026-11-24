@@ -1,0 +1,114 @@
+using System;
+using System.Linq;
+using FluentAssertions;
+using MercHavoc.Core.Feedback;
+using Newtonsoft.Json.Linq;
+
+namespace MercHavoc.Tests.Feedback;
+
+public class FeedbackReportTests
+{
+    private static string Report(FeedbackInput input) => FeedbackReport.Write(input);
+
+    private static JObject Data(FeedbackInput input)
+    {
+        var report = Report(input);
+        var start = report.LastIndexOf("```json\n", StringComparison.Ordinal) + "```json\n".Length;
+        return JObject.Parse(report.Substring(start, report.LastIndexOf("\n```", StringComparison.Ordinal) - start));
+    }
+
+    [Test]
+    public void Write_WithoutAnOutfit_HoldsTheTextAndTheVersionsOnly()
+    {
+        var report = Report(FeedbackFixtures.Input());
+
+        report.Should().StartWith("MercHavoc feedback\nBug, 2026-11-24 21:03\n\nThe radar never shows.\n\nVersion\n" +
+                                  "  MercHavoc 0.5.3, MechHavoc 0.4.1.0, build abc123\n  Features: 40 checked, 0 disabled\n\n```json\n");
+        Data(FeedbackFixtures.Input()).Properties().Select(p => p.Name).Should()
+            .Equal("schemaVersion", "category", "written", "mod", "game", "gameBuild", "features", "disabledFeatures");
+    }
+
+    [Test]
+    public void Write_NamesTheFeaturesTheSelfCheckDisabled()
+    {
+        var input = FeedbackFixtures.Input() with { Build = FeedbackFixtures.Build(new DisabledFeature("Squad drop", ["PodHandler.Drop", "PodHandler._pod"])) };
+
+        Report(input).Should().Contain("  Features: 40 checked, 1 disabled\n  Disabled: Squad drop, missing PodHandler.Drop, PodHandler._pod\n");
+        Data(input)["disabledFeatures"]!.ToString(Newtonsoft.Json.Formatting.None).Should()
+            .Be("""[{"name":"Squad drop","missing":["PodHandler.Drop","PodHandler._pod"]}]""");
+    }
+
+    [Test]
+    public void Write_OfAnOutfit_ReadsItsStatisticsUnitsAndStock()
+    {
+        var report = Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit()));
+
+        report.Should().Contain("\nOutfit\n  Dust Devils, scenario sight-unseen\n  Day 37 (month 2), 19,050 Scrip\n  Units: 2 owned, 2 lost, 1 sold\n")
+            .And.Contain("  Sale: 2x, +11,450\n")
+            .And.Contain("  Contracts: 5 settled, 2 completed, 2 failed, 1 abandoned\n  Notoriety 8, up to D3\n")
+            .And.Contain("  Planetary Militia: +6, Neutral\n")
+            .And.Contain("\nUnits\n  #1 Creaker: Scout Car (scout-car-h0), hull 55%, in work until Day 15 (month 1)\n" +
+                         "    left arm 30% (armor 0%), right arm destroyed\n    MG7, 2x Plating\n" +
+                         "  #2 Rattler: Scout Car, hull 100%, ready\n    nothing\n")
+            .And.Contain("\nStock\n  3x MG7\n  2x piece of Scout Car (scout-car-h0)\n");
+    }
+
+    [Test]
+    public void Write_OfAnOutfit_ReadsTheLastContractWithItsDebrief()
+    {
+        Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit())).Should().Contain(
+            "\nLast contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11 (month 1)\n  0 Scrip (bonus 0), standing -2, notoriety 0\n" +
+            "  #1 Creaker: returned\n  #4 Spare: lost, items lost: MG7\n  Destroyed: 2x Grunt, Badger\n  Salvage: 0 of 1 picked from 1, still open\n")
+            .And.NotContain("Current contract").And.NotContain("\nMission\n");
+    }
+
+    [Test]
+    public void Write_InAMission_ReadsTheContractItsObjectivesAndItsForce()
+    {
+        Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit(FeedbackFixtures.Mission()))).Should().Contain(
+            "\nCurrent contract\n  Gateway raid for Planetary Militia against HIVE Industrial (c-1, template gateway-raid)\n" +
+            "  D3 on Dune Gateway (SD_DuneGateway, turned), 10:00 limit, force none\n" +
+            "\nMission\n  Deployed: #1 Creaker, #2 Rattler\n  2:05 played, 7:54 left, objective group 1\n" +
+            "  Destroy Radar (Obj_Radar): completed\n  Destroy SAM (Obj_SAM, bonus): active\n" +
+            "  Force: 9 fielded, 5 destroyed, 4 alive\n  Enemies alive: 4, kills: 5\n  Squadmates: 1 alive, 0 lost, unit health 62%\n" +
+            "  Arriving: force respawn 'Patrol' #3\n");
+    }
+
+    [Test]
+    public void Write_OfAnOutfit_RepeatsItAsData()
+    {
+        var data = Data(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit(FeedbackFixtures.Mission())));
+
+        data["schemaVersion"]!.Value<int>().Should().Be(1);
+        data["outfit"]!.ToString(Newtonsoft.Json.Formatting.None).Should().Be(
+            """{"name":"Dust Devils","scenario":"sight-unseen","foundingSeed":"987654321","day":37,"funds":19050,"end":null,"unitsOwned":2,"unitsLost":2,"unitsSold":1,"contractsSettled":5,"contractsCompleted":2,"contractsFailed":2,"contractsAbandoned":1}""");
+        data["boardSeed"]!.Value<string>().Should().Be("4242");
+        data["units"]!.Should().HaveCount(2);
+        data["units"]![0]!["modules"]![1]!.ToString(Newtonsoft.Json.Formatting.None).Should().Be("""{"mount":0,"item":"plate-guid","name":"Plating","slot":1}""");
+        data["contract"]!["template"]!.Value<string>().Should().Be("gateway-raid");
+        data["contract"]!["turned"]!.Value<bool>().Should().BeTrue();
+        data["objectives"]!.Select(o => o["progress"]!.Value<string>()).Should().Equal("Completed", "Active");
+        data["mission"]!["forceLiving"]!.Value<int>().Should().Be(4);
+        data["lastContract"]!["ending"]!.Value<string>().Should().Be("UnitLost");
+    }
+
+    [Test]
+    public void Write_WithoutReadableContracts_SaysSo()
+    {
+        var input = FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit() with { Contracts = null });
+
+        Report(input).Should().Contain("  Contracts: not readable\n").And.NotContain("Last contract");
+        Data(input).ContainsKey("reputation").Should().BeFalse();
+    }
+
+    [Test]
+    public void Write_WithoutText_LeavesItOut() =>
+        Report(FeedbackFixtures.Input("  \n ")).Should().StartWith("MercHavoc feedback\nBug, 2026-11-24 21:03\n\nVersion\n");
+
+    [Test]
+    public void FileName_HasTheDateAndTheOutfitsSlug()
+    {
+        FeedbackReport.FileName(FeedbackFixtures.Written, "Dust-Devils").Should().Be("feedback-20261124-210312-Dust-Devils.txt");
+        FeedbackReport.FileName(FeedbackFixtures.Written, null).Should().Be("feedback-20261124-210312.txt");
+    }
+}

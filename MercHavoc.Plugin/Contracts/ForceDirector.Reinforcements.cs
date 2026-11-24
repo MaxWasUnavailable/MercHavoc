@@ -130,7 +130,7 @@ internal sealed partial class ForceDirector
             }
         }
 
-        private MissionSnapshot Snapshot() => MissionWatch.Snapshot(contract) with
+        public MissionSnapshot Snapshot() => MissionWatch.Snapshot(contract) with
         {
             ForceLiving = Living(),
             ForceFielded = _fieldedUnits,

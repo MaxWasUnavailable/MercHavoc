@@ -19,11 +19,16 @@ internal sealed class EscapeGuard : MonoBehaviour
 {
     private const int HeldFrames = 3;
 
+    private static int _held;
+
     private readonly List<PanelNavigation> _navigation = [];
     private Func<bool> _busy = null!;
     private Action _release = null!;
     private GameObject? _block;
     private int _heldUntil;
+
+    /// <summary>True while Escape and Back are a control's.</summary>
+    public static bool Holding => _held > 0;
 
     /// <summary>Guards <paramref name="control" /> while <paramref name="busy" />; Escape and Back call <paramref name="release" />.</summary>
     public static void Attach(Component control, Func<bool> busy, Action release)
@@ -68,6 +73,7 @@ internal sealed class EscapeGuard : MonoBehaviour
     {
         _block = new GameObject("MercHavoc.EscapeGuard", typeof(RectTransform));
         _block.transform.SetParent(transform, false);
+        _held++;
         foreach (var navigation in FindObjectsByType<PanelNavigation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             navigation._blockList.Add(_block);
@@ -83,6 +89,7 @@ internal sealed class EscapeGuard : MonoBehaviour
             if (navigation != null)
                 navigation._blockList.Remove(_block);
         _navigation.Clear();
+        _held--;
         Destroy(_block);
         _block = null;
     }

@@ -216,6 +216,9 @@ internal sealed partial class ForceDirector : MonoBehaviour
     /// <summary>The running contract's force in the field, for testing.</summary>
     public static string Status() => _field?.Status() ?? "No contract force is being fielded";
 
+    /// <summary>The running mission of <paramref name="contract" /> now, with its force if one is being fielded.</summary>
+    public static MissionSnapshot Snapshot(Contract contract) => _field?.Snapshot() ?? MissionWatch.Snapshot(contract);
+
     /// <summary>The living units of the force's groups in the field.</summary>
     public static IReadOnlyList<EnemyUnit> Units() => _field?.Units() ?? [];
 

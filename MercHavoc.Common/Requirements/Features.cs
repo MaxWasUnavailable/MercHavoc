@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using MercHavoc.Common.Patching;
 
@@ -19,6 +20,9 @@ public static class Features
     ///     failed, or if no self-check has run for that assembly yet.
     /// </summary>
     public static bool IsEnabled(Type type) => Reports.TryGetValue(type.Assembly, out var report) && report.IsEnabled(type);
+
+    /// <summary>The features checked so far, of every assembly.</summary>
+    public static IReadOnlyList<FeatureCheck> All => Reports.Values.SelectMany(report => report.Features).ToList();
 
     internal static void Publish(Assembly assembly, SelfCheckReport report) => Reports[assembly] = report;
 }

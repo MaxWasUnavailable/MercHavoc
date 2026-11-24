@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.UI.Native;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.UI;
@@ -49,7 +50,7 @@ internal sealed class HudNotices : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Lines.Count == 0 || !ContractRun.Playing)
+        if (Lines.Count == 0 || !ContractRun.Playing || ModalScreen.AnyOpen)
             return;
 
         var (style, screenWidth) = MenuStyle.Begin();

@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
-///     A modal window over the main game menu's tabs: the last child of <see cref="MenuTabs.Canvas" />, a dimmed
+///     A modal window over the main game menu's tabs, or over another canvas: the canvas's last child, a dimmed
 ///     full-screen layer that takes every pointer press, and over it the Engineering tab's window with a refusal line (its
 ///     height reserved, so a refusal doesn't move the page) and the page. While it is open the tabs take no input
 ///     (<see cref="MenuTabs.Blocked" />, its own <see cref="CanvasGroup" /> ignores the parent groups) and it is in the
@@ -27,9 +27,12 @@ internal abstract class ModalScreen : MonoBehaviour
     private const float RefusalLineHeight = 26f;
     private const int SortingOrder = 100;
     private static readonly Color DimColor = new(0f, 0f, 0f, 0.75f);
+    private static int _openScreens;
 
     private readonly ScrollPositions _scroll = new();
     private readonly List<PanelNavigation> _navigation = [];
+    private CanvasGroup? _cover;
+    private bool _ownCover;
     private RectTransform _frame = null!;
     private RectTransform _pageRoot = null!;
     private TMP_Text _notice = null!;
@@ -38,18 +41,22 @@ internal abstract class ModalScreen : MonoBehaviour
     private bool _built;
     private bool _scrollToTop;
 
+    /// <summary>True while a modal screen is open.</summary>
+    public static bool AnyOpen => _openScreens > 0;
+
     /// <summary>The log the screen's failures go to.</summary>
     protected ILogger Logger { get; private set; } = null!;
 
     /// <summary>
     ///     Opens a screen of type <typeparamref name="T" /> named <paramref name="name" /> over the tabs, its window spanning
     ///     <paramref name="min" /> to <paramref name="max" /> of the screen, set up by <paramref name="setUp" /> before its
-    ///     first build.
+    ///     first build. With <paramref name="over" /> it opens over that root canvas instead, whose other controls take no
+    ///     input meanwhile.
     /// </summary>
     /// <exception cref="InvalidOperationException">The tabs aren't installed, or the screen couldn't be built; nothing is left open.</exception>
-    protected static T Open<T>(string name, Vector2 min, Vector2 max, ILogger logger, Action<T> setUp) where T : ModalScreen
+    protected static T Open<T>(string name, Vector2 min, Vector2 max, ILogger logger, Action<T> setUp, Canvas? over = null) where T : ModalScreen
     {
-        var canvas = MenuTabs.Canvas ?? throw new InvalidOperationException("The merc menu tabs are not installed.");
+        var canvas = over != null ? over : MenuTabs.Canvas ?? throw new InvalidOperationException("The merc menu tabs are not installed.");
         var host = new GameObject(name, typeof(RectTransform));
         try
         {
@@ -93,6 +100,8 @@ internal abstract class ModalScreen : MonoBehaviour
             }
 
             MenuTabs.Blocked = true;
+            if (over != null)
+                screen.Cover(over);
             var eventSystem = EventSystem.current;
             if (eventSystem != null)
                 eventSystem.SetSelectedGameObject(null);
@@ -144,6 +153,7 @@ internal abstract class ModalScreen : MonoBehaviour
                 navigation._blockList.Remove(gameObject);
         _navigation.Clear();
         MenuTabs.Blocked = false;
+        Uncover();
         try
         {
             MenuTabs.Refresh();
@@ -154,6 +164,10 @@ internal abstract class ModalScreen : MonoBehaviour
             Destroy(gameObject);
         }
     }
+
+    private void Awake() => _openScreens++;
+
+    private void OnDestroy() => _openScreens--;
 
     protected virtual void LateUpdate()
     {
@@ -197,6 +211,25 @@ internal abstract class ModalScreen : MonoBehaviour
         }
 
         _scroll.Restore(_pageRoot);
+    }
+
+    private void Cover(Canvas canvas)
+    {
+        _cover = canvas.GetComponent<CanvasGroup>();
+        _ownCover = _cover == null;
+        if (_ownCover)
+            _cover = canvas.gameObject.AddComponent<CanvasGroup>();
+        _cover!.interactable = false;
+    }
+
+    private void Uncover()
+    {
+        if (_cover == null)
+            return;
+        _cover.interactable = true;
+        if (_ownCover)
+            Destroy(_cover);
+        _cover = null;
     }
 
     private void Clear()

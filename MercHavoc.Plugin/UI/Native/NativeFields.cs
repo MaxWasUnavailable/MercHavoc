@@ -11,9 +11,9 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
-///     The widget kit's input widgets: a dropdown copied from the game's display settings and a search field made of the
-///     same box, both the height of a <see cref="NativeWidgets.FilterButton" />. While a field is focused or a list is
-///     open, Escape and Back only leave it (<see cref="EscapeGuard" />).
+///     The widget kit's input widgets: a dropdown copied from the game's display settings, and a search field and a
+///     text area made of the same box; the dropdown and the search field are the height of a
+///     <see cref="NativeWidgets.FilterButton" />. While a field is focused or a list is open, Escape and Back only leave it (<see cref="EscapeGuard" />).
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._toggleInteractable))]
@@ -27,6 +27,7 @@ internal static class NativeFields
     private const float PlaceholderAlpha = 0.75f;
     private const float ListGap = 2f;
     private const int MaxTextLength = 40;
+    private const float MinAreaHeight = 120f;
 
     private static readonly Color SelectionColor = new(0f, 0f, 0f, 0.3f);
 
@@ -60,7 +61,7 @@ internal static class NativeFields
     /// </summary>
     public static TMP_InputField SearchField(Transform parent, string placeholder, string text, Action<string> onChange)
     {
-        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "search field", PrepareSearchField);
+        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "search field", copy => PrepareTextField(copy, ClearSize, false));
         var copy = NativeClone.Stage(prepared, $"MercHavoc.SearchField {placeholder}");
         var field = copy.GetComponent<TMP_InputField>();
         ((TMP_Text)field.placeholder).text = placeholder;
@@ -84,6 +85,25 @@ internal static class NativeFields
             onChange(value);
         });
         field.onSubmit.AddListener(_ => Leave(field));
+        EscapeGuard.Attach(field, () => field.isFocused, () => Leave(field));
+        return field;
+    }
+
+    /// <summary>
+    ///     A text field of several lines that takes the height its container leaves, holding <paramref name="text" /> of at
+    ///     most <paramref name="maxLength" /> characters, with <paramref name="placeholder" /> while it is empty; each change
+    ///     of its text runs <paramref name="onChange" />. Enter starts a line.
+    /// </summary>
+    public static TMP_InputField TextArea(Transform parent, string placeholder, string text, int maxLength, Action<string> onChange)
+    {
+        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "text area", copy => PrepareTextField(copy, 0f, true));
+        var copy = NativeClone.Stage(prepared, "MercHavoc.TextArea");
+        var field = copy.GetComponent<TMP_InputField>();
+        ((TMP_Text)field.placeholder).text = placeholder;
+        field.characterLimit = maxLength;
+        field.SetTextWithoutNotify(text);
+        NativeClone.Place(copy, parent);
+        field.onValueChanged.AddListener(value => onChange(value));
         EscapeGuard.Attach(field, () => field.isFocused, () => Leave(field));
         return field;
     }
@@ -117,11 +137,14 @@ internal static class NativeFields
         return null;
     }
 
-    // The dropdown's box without its arrow and list, with a text field in place of the dropdown.
-    private static object? PrepareSearchField(GameObject copy)
+    // The dropdown's box without its arrow and list, with a text field in place of the dropdown, leaving room at the right.
+    private static object? PrepareTextField(GameObject copy, float rightRoom, bool lines)
     {
         NativeClone.Strip(copy);
-        FixHeight(copy);
+        if (lines)
+            FillHeight(copy);
+        else
+            FixHeight(copy);
         var dropdown = copy.GetComponent<TMP_Dropdown>();
         var text = dropdown.captionText;
         var box = dropdown.targetGraphic;
@@ -132,10 +155,11 @@ internal static class NativeFields
 
         var area = (RectTransform)new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D)).transform;
         area.SetParent(copy.transform, false);
-        Stretch(area, new Vector2(TextMargin, 2f), new Vector2(-TextMargin - ClearSize, -2f));
+        var margin = lines ? TextMargin : 2f;
+        Stretch(area, new Vector2(TextMargin, margin), new Vector2(-TextMargin - rightRoom, -margin));
         text.fontSize = FontSize;
-        text.alignment = TextAlignmentOptions.Left;
-        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.alignment = lines ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Left;
+        text.textWrappingMode = lines ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Overflow;
         text.text = "";
         text.transform.SetParent(area, false);
@@ -151,7 +175,7 @@ internal static class NativeFields
         field.placeholder = placeholder;
         field.targetGraphic = box;
         field.pointSize = FontSize;
-        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.lineType = lines ? TMP_InputField.LineType.MultiLineNewline : TMP_InputField.LineType.SingleLine;
         field.characterLimit = MaxTextLength;
         field.richText = false;
         field.onFocusSelectAll = false;
@@ -169,6 +193,13 @@ internal static class NativeFields
     {
         var layout = NativeWidgets.Layout(copy.transform);
         layout.minHeight = layout.preferredHeight = ((RectTransform)Templates.FilterButton.transform).rect.height;
+    }
+
+    private static void FillHeight(GameObject copy)
+    {
+        var layout = NativeWidgets.Layout(copy.transform);
+        layout.minHeight = layout.preferredHeight = MinAreaHeight;
+        layout.flexibleHeight = 1f;
     }
 
     private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)

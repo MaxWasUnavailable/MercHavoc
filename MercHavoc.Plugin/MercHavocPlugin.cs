@@ -12,6 +12,7 @@ using MercHavoc.Damage;
 using MercHavoc.Plugin.Comms;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Debriefs;
+using MercHavoc.Plugin.Feedback;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Patches;
@@ -23,6 +24,7 @@ using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.UI.Native.AfterAction;
 using MercHavoc.Plugin.UI.Native.Contracts;
 using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.UI.Native.Feedback;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
@@ -106,6 +108,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SquadSelection.Initialize(Log);
         SquadSelectionScreen.Initialize(Log);
         UI.Native.UnitBay.RefitScreen.Initialize(Log);
+        FeedbackScreen.Initialize(Log, Path.Combine(Paths.ConfigPath, "MercHavoc", FeedbackFolder.FolderName));
         StatusBar.Initialize();
         if (SquadDeployment.IsAvailable)
             SquadKeys.Initialize(Log, Path.Combine(Paths.ConfigPath, "MercHavoc", SquadKeys.FileName));

@@ -61,6 +61,8 @@ public sealed record MarketVariant(Variant Variant, int Price);
 /// <remarks>A refused trade throws <see cref="InvalidOperationException" /> with a player-facing message and changes nothing.</remarks>
 public sealed class Market
 {
+    private const string UnitSale = "Sold unit ";
+
     private readonly Dictionary<string, MarketItem> _items = new(StringComparer.OrdinalIgnoreCase);
     private readonly PricingRules _rules;
     private readonly Dictionary<string, MarketVariant> _variants = new(StringComparer.OrdinalIgnoreCase);
@@ -231,8 +233,12 @@ public sealed class Market
         var locked = lockedCount == 0 ? "" : $", with {lockedCount} locked item{(lockedCount == 1 ? "" : "s")}";
         var returned = fitted.Count == 0 ? "" : $"; {fitted.Count} fitted item{(fitted.Count == 1 ? "" : "s")} returned to stock";
         return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, price,
-            $"Sold unit {unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition{locked}){returned}");
+            $"{UnitSale}{unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition{locked}){returned}");
     }
+
+    /// <summary>True if <paramref name="entry" /> is the sale of a unit (<see cref="SellUnit" />).</summary>
+    internal static bool IsUnitSale(LedgerEntry entry) =>
+        entry.Kind == LedgerEntryKind.Sale && entry.Description.StartsWith(UnitSale, StringComparison.Ordinal);
 
     // What the market sells: every listing and purchase asks these. Prices, and what the market buys, don't depend on them.
     private static bool Sells(MarketItem item) => item.Listed;

@@ -13,6 +13,7 @@ using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
+using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.Units;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 using UnityEngine;
@@ -80,6 +81,12 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>The running contract's remaining time in seconds, or null without a running time limit.</summary>
     public static float? RemainingSeconds => _run is { Deadline: { } deadline, Tracker.Ending: null } ? Math.Max(0, deadline - Time.time) : null;
+
+    /// <summary>How the running contract's mission ended, or null while it is open or none is running.</summary>
+    public static ContractEnding? Ending => _run?.Tracker.Ending;
+
+    /// <summary>The enemies destroyed in the running contract's mission.</summary>
+    public static int Kills => _run?.Kills.Count ?? 0;
 
     /// <summary>Raised with the contract once its mission is being played.</summary>
     public static event Action<Contract>? MissionStarted;
@@ -440,7 +447,7 @@ internal sealed class ContractRun : MonoBehaviour
 
     private static void DrawTab()
     {
-        if (_run is not { Started: true, Concluded: null } run)
+        if (_run is not { Started: true, Concluded: null } run || ModalScreen.AnyOpen)
             return;
 
         var clock = RemainingSeconds is { } seconds ? ContractClock.Read(seconds) : null;

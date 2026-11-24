@@ -32,6 +32,9 @@ From a build, or by hand:
    - `MaxWasUnavailable.MercHavoc`: the game mode.
    - `MaxWasUnavailable.MercHavoc.DevTools`: optional developer tools.
 
+## Feedback
+The Feedback button in the escape menu saves a report as a text file in `BepInEx/config/MercHavoc/feedback/`, or copies it. Nothing is sent: hand the file or the text over yourself.
+
 ## Building
 1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props` and set `MECHHAVOC_DIR`.
 2. `just build` (or `dotnet build`; `just --list` shows the other commands). If BepInEx is installed in that game folder, each plugin is deployed into its own folder automatically.
