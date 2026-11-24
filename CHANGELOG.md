@@ -98,6 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Briefings agree with plural faction names: "Holdout settlements want a score settled", "Dune raiders send a squad". A faction file's `"plural": true` marks a name that reads as a plural (the Hauler convoys, the Holdout settlements and the Dune raiders), and a briefing line writes a verb or pronoun agreeing with a faction as a form, `{target:has|have}` or `{employer:its|their}`. A shipped-content test fails a line that follows a plural faction name with a singular verb.
 - `force status` shows the distance of hunting and assaulting vehicle forces from the player's unit or the nearest protect site instead of NaN.
 - The two-armed CR-RK-34 Scavenger of Scavenger hunt leaves salvage: a loot table like the other Scavengers' (Scout Cannon, MRL10, Falcon pieces).
+- The escape menu no longer shows a second version line half hidden behind Continue.
 
 ## [0.5.2] - 2026-11-17
 

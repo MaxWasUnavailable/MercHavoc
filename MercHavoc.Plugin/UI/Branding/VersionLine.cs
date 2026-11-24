@@ -23,12 +23,13 @@ internal static class VersionLine
 
     /// <summary>
     ///     Adds the line under each of the game's version texts in <paramref name="scene" />, active or not; false if
-    ///     there is none. <paramref name="onClick" />, if given, runs when the line is clicked.
+    ///     there is none. A text whose handler is disabled stays empty and gets no line. <paramref name="onClick" />, if given, runs when the line is clicked.
     /// </summary>
     public static bool TryAdd(Scene scene, Action? onClick)
     {
         var sources = scene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<VersionTextHandler>(true))
+            .Where(handler => handler.enabled)
             .Select(handler => handler._text)
             .Where(text => text != null)
             .ToList();
