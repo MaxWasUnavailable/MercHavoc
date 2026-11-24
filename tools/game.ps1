@@ -1,7 +1,7 @@
 # Runs in-game tests in copies of the game, one owner per copy: deploys the plugins into it, runs it and stops it.
 # The copies are the folders of .game/ in the main checkout (tools/game-copies.ps1 makes them). The locks live in the
 # repository's common git directory. Copies and locks are shared by all worktrees. With -Install, or without copies, the
-# game install itself is used.
+# game install itself is used. A copy runs on a hidden Windows desktop, out of the way of the one in use, unless -Visible.
 #
 #   pwsh tools/game.ps1 start -Owner T-003 [-TimeoutMinutes 30]   # wait for a free copy, deploy, launch, wait for BepInEx
 #   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the owner's game, release its copy
@@ -14,7 +14,8 @@ param(
     [string]$Line,
     [int]$TimeoutMinutes = 30,
     [int]$StaleMinutes = 45,
-    [switch]$Install
+    [switch]$Install,
+    [switch]$Visible
 )
 
 $ErrorActionPreference = 'Stop'
@@ -129,6 +130,50 @@ function Exit-Slot($Slot) {
     $true
 }
 
+# Starts the game on a desktop of its own, which is gone once the last game on it has ended.
+function Start-Hidden([string]$Exe, [string]$Arguments, [string]$WorkingDirectory) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+
+public static class HiddenDesktop
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct StartupInfo
+    {
+        public int cb; public string reserved, desktop, title;
+        public int x, y, xSize, ySize, xChars, yChars, fill, flags;
+        public short show, cbReserved2;
+        public IntPtr reserved2, input, output, error;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessInformation { public IntPtr process, thread; public int processId, threadId; }
+
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern IntPtr CreateDesktop(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool CreateProcess(string exe, string command, IntPtr process, IntPtr thread, bool inherit, uint flags,
+        IntPtr environment, string directory, ref StartupInfo startup, out ProcessInformation information);
+
+    // The desktop's handle stays open until this process ends, by when the game has its window on it.
+    public static void Start(string exe, string arguments, string directory)
+    {
+        const string Name = "MercHavocTests";
+        if (CreateDesktop(Name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero) == IntPtr.Zero)
+            throw new Win32Exception();
+        var startup = new StartupInfo { cb = Marshal.SizeOf(typeof(StartupInfo)), desktop = Name };
+        ProcessInformation information;
+        if (!CreateProcess(null, "\"" + exe + "\" " + arguments, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, directory, ref startup, out information))
+            throw new Win32Exception();
+    }
+}
+'@
+    [HiddenDesktop]::Start($Exe, $Arguments, $WorkingDirectory)
+}
+
 switch ($Command) {
     'status' {
         foreach ($slot in $allSlots) {
@@ -156,13 +201,15 @@ switch ($Command) {
             # Removed first so the ready marker can only come from this session's log.
             $log = Join-Path $slot.Dir 'BepInEx\LogOutput.log'
             if (Test-Path $log) { Remove-Item $log }
-            $launch = @{ FilePath = (Join-Path $slot.Dir 'MechHavoc.exe'); WorkingDirectory = $slot.Dir }
-            if ($slot.Name -ne 'install') {
+            $exe = Join-Path $slot.Dir 'MechHavoc.exe'
+            if ($slot.Name -eq 'install') { Start-Process $exe -WorkingDirectory $slot.Dir }
+            else {
                 # Without the app id Steam starts the install in the copy's place.
                 Set-Content (Join-Path $slot.Dir 'steam_appid.txt') '3237920' -NoNewline
-                $launch.ArgumentList = '-logFile', "`"$(Join-Path $slot.Dir 'Player.log')`""
+                $arguments = "-logFile `"$(Join-Path $slot.Dir 'Player.log')`""
+                if ($Visible) { Start-Process $exe $arguments -WorkingDirectory $slot.Dir }
+                else { Start-Hidden $exe $arguments $slot.Dir }
             }
-            Start-Process @launch
             $deadline = (Get-Date).AddMinutes(3)
             while ($true) {
                 if ((Test-Path $log) -and
