@@ -360,67 +360,97 @@ public static class ObjectivePlaces
     /// <summary>How far apart sites and spots are put around a place when the placement gives too few places.</summary>
     public const float SiteSpacing = 20f;
 
+    // The rings around a place that are searched for room.
+    private const int MaxRings = 5;
+
     /// <summary>
-    ///     The positions of <paramref name="count" /> spots of a work objective, clear of the spots other objectives already
-    ///     hold (<paramref name="taken" />): the first as <see cref="Pick" /> picks it among the free places, the others any
-    ///     free places from a sequence seeded by <paramref name="seed" />. When there are too few, the rest go on rings
-    ///     <see cref="SiteSpacing" /> apart around the first (around the picked place when none is free).
+    ///     The positions of <paramref name="count" /> spots of a work objective, each where <paramref name="ground" /> puts
+    ///     its place, clear of each other and of the spots other objectives already hold (<paramref name="taken" />): the
+    ///     first as <see cref="Pick" /> picks it among the free places, the others any free places from a sequence seeded by
+    ///     <paramref name="seed" />. When there are too few, the rest go on rings <see cref="SiteSpacing" /> apart around the
+    ///     first (around the picked place when none is free).
     /// </summary>
     public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> places, Vector2? player, string seed, int count,
-        IReadOnlyCollection<Vector2>? taken = null)
+        Func<Vector2, Vector2> ground, IReadOnlyCollection<Vector2>? taken = null)
     {
-        var occupied = (taken ?? []).ToList();
-        var free = places.Where(p => IsFree(p, occupied)).ToList();
+        var layout = new Layout(count, ground, taken);
+        var free = places.Where(layout.HasRoomAt).ToList();
         var pool = free.Count > 0 ? free : places;
         var anchor = pool[Pick(pool, player, seed)];
         var random = SeededRandom.From($"{seed}/spots");
-        var spots = new List<Vector2>();
-        for (Vector2? next = free.Count > 0 ? anchor : null; next is { } spot && spots.Count < count;)
+        for (Vector2? next = free.Count > 0 ? anchor : null; next is { } spot && !layout.IsFull;)
         {
-            spots.Add(spot);
-            occupied.Add(spot);
-            free.RemoveAll(p => !IsFree(p, occupied));
+            layout.Add(spot);
+            free.RemoveAll(p => !layout.HasRoomAt(p));
             next = free.Count > 0 ? random.Pick(free) : null;
         }
 
-        FillRings(spots, occupied, anchor, count);
-        return spots;
+        return layout.FillAround(anchor);
     }
 
     /// <summary>
-    ///     The positions of <paramref name="count" /> sites of a protect objective, clear of the sites other objectives
-    ///     already hold (<paramref name="taken" />): the first free place as <see cref="Pick" /> picks it, or with
-    ///     <paramref name="nearPlayer" /> the free place nearest the player's unit, then the free places nearest it. When
-    ///     there are too few, the rest go on rings <see cref="SiteSpacing" /> apart around the first (around the picked
-    ///     place when none is free).
+    ///     The positions of <paramref name="count" /> sites of a protect objective, each where <paramref name="ground" /> puts
+    ///     its place, clear of each other and of the sites other objectives already hold (<paramref name="taken" />): the
+    ///     first free place as <see cref="Pick" /> picks it, or with <paramref name="nearPlayer" /> the free place nearest the
+    ///     player's unit, then the free places nearest it. When there are too few, the rest go on rings
+    ///     <see cref="SiteSpacing" /> apart around the first (around the picked place when none is free).
     /// </summary>
     public static IReadOnlyList<Vector2> Sites(IReadOnlyList<Vector2> places, Vector2? player, string seed, int count,
-        IReadOnlyCollection<Vector2>? taken = null, bool nearPlayer = false)
+        Func<Vector2, Vector2> ground, IReadOnlyCollection<Vector2>? taken = null, bool nearPlayer = false)
     {
-        var occupied = (taken ?? []).ToList();
-        var free = places.Where(p => IsFree(p, occupied)).Distinct().ToList();
+        var layout = new Layout(count, ground, taken);
+        var free = places.Where(layout.HasRoomAt).Distinct().ToList();
         var pool = free.Count > 0 ? free : places;
         var anchor = nearPlayer && player is { } unit ? pool.OrderBy(p => Vector2.Distance(p, unit)).First() : pool[Pick(pool, player, seed)];
-        var sites = free.OrderBy(p => Vector2.Distance(p, anchor)).Take(count).ToList();
-        occupied.AddRange(sites);
-        FillRings(sites, occupied, anchor, count);
-        return sites;
+        foreach (var place in free.OrderBy(p => Vector2.Distance(p, anchor)))
+            layout.AddIfRoom(place);
+        return layout.FillAround(anchor);
     }
 
-    private static bool IsFree(Vector2 place, IEnumerable<Vector2> occupied) => occupied.All(o => Vector2.Distance(place, o) >= SiteSpacing / 2);
+    /// <summary>
+    ///     True when <paramref name="positions" /> are clear of each other and of <paramref name="taken" />, which
+    ///     <see cref="Sites" /> and <see cref="Spots" /> give unless the ground has no room around the place.
+    /// </summary>
+    public static bool AreSpaced(IReadOnlyList<Vector2> positions, IReadOnlyCollection<Vector2>? taken = null) =>
+        positions.Select((p, i) => Clearance(p, positions.Skip(i + 1).Concat(taken ?? []))).All(c => c >= SiteSpacing / 2);
 
-    // Adds free places on rings around the anchor until there are count.
-    private static void FillRings(List<Vector2> places, List<Vector2> occupied, Vector2 anchor, int count)
+    private static float Clearance(Vector2 position, IEnumerable<Vector2> others) =>
+        others.Select(o => Vector2.Distance(position, o)).DefaultIfEmpty(float.MaxValue).Min();
+
+    // The positions of an objective as they are picked, each on the ground of its place.
+    private sealed class Layout(int count, Func<Vector2, Vector2> ground, IEnumerable<Vector2>? taken)
     {
-        for (var ring = 1; places.Count < count; ring++)
-        for (var step = 0; step < 6 * ring && places.Count < count; step++)
+        private readonly List<Vector2> _positions = [];
+        private readonly List<Vector2> _taken = (taken ?? []).ToList();
+
+        public bool IsFull => _positions.Count >= count;
+
+        public bool HasRoomAt(Vector2 place) => ClearanceAt(place) >= SiteSpacing / 2;
+
+        public void Add(Vector2 place) => _positions.Add(ground(place));
+
+        public void AddIfRoom(Vector2 place)
         {
-            var angle = 2 * Math.PI * step / (6 * ring);
-            var place = anchor + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * SiteSpacing * ring;
-            if (!IsFree(place, occupied))
-                continue;
-            places.Add(place);
-            occupied.Add(place);
+            if (!IsFull && HasRoomAt(place))
+                Add(place);
         }
+
+        // Fills up with the places on rings around the anchor, then, without room there, with those that stand farthest apart.
+        public IReadOnlyList<Vector2> FillAround(Vector2 anchor)
+        {
+            foreach (var place in Rings(anchor))
+                AddIfRoom(place);
+            while (!IsFull)
+                Add(Rings(anchor).OrderByDescending(ClearanceAt).First());
+            return _positions;
+        }
+
+        private float ClearanceAt(Vector2 place) => Clearance(ground(place), _positions.Concat(_taken));
+
+        private static IEnumerable<Vector2> Rings(Vector2 anchor) =>
+            from ring in Enumerable.Range(1, MaxRings)
+            from step in Enumerable.Range(0, 6 * ring)
+            let angle = 2 * Math.PI * step / (6 * ring)
+            select anchor + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * SiteSpacing * ring;
     }
 }

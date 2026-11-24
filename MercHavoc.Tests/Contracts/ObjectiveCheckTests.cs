@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Numerics;
 using FluentAssertions;
@@ -15,6 +16,8 @@ public class ObjectiveCheckTests
 
     private static ObjectiveCheck Destroy() =>
         ObjectiveCheck.For(new ContractObjective("mark", "Assassinate the foreman", true, ObjectiveSpec.Destroy("target-squad")));
+
+    private static Vector2 AsIs(Vector2 place) => place;
 
     private static ObjectiveInput Tally(TargetTally targets) => new(1, null) { Targets = targets };
 
@@ -135,10 +138,10 @@ public class ObjectiveCheckTests
     {
         Vector2[] places = [new(500, 0), new(-700, 0), new(520, 30), new(-720, 40), new(480, -60), new(-680, -50)];
 
-        var sites = ObjectivePlaces.Sites(places, new Vector2(10, 10), "c-1/depots", 3);
+        var sites = ObjectivePlaces.Sites(places, new Vector2(10, 10), "c-1/depots", 3, AsIs);
 
         sites.Should().HaveCount(3).And.OnlyHaveUniqueItems();
-        sites.Should().BeEquivalentTo(ObjectivePlaces.Sites(places, new Vector2(10, 10), "c-1/depots", 3), o => o.WithStrictOrdering());
+        sites.Should().BeEquivalentTo(ObjectivePlaces.Sites(places, new Vector2(10, 10), "c-1/depots", 3, AsIs), o => o.WithStrictOrdering());
         sites[0].Should().Be(places[ObjectivePlaces.Pick(places, new Vector2(10, 10), "c-1/depots")]);
         sites.Skip(1).Should().OnlyContain(s => Vector2.Distance(s, sites[0]) < 100);
     }
@@ -146,7 +149,7 @@ public class ObjectiveCheckTests
     [Test]
     public void ProtectSites_SurroundTheOnlyPlaceWhenThereAreTooFew()
     {
-        var sites = ObjectivePlaces.Sites([new Vector2(300, 0)], null, "c-1/depots", 3);
+        var sites = ObjectivePlaces.Sites([new Vector2(300, 0)], null, "c-1/depots", 3, AsIs);
 
         sites.Should().HaveCount(3).And.OnlyHaveUniqueItems();
         sites[0].Should().Be(new Vector2(300, 0));
@@ -158,7 +161,7 @@ public class ObjectiveCheckTests
     {
         Vector2[] places = [new(500, 0), new(100, 0), new(-700, 0), new(130, 10)];
 
-        var sites = ObjectivePlaces.Sites(places, new Vector2(0, 0), "c-1/depots", 2, nearPlayer: true);
+        var sites = ObjectivePlaces.Sites(places, new Vector2(0, 0), "c-1/depots", 2, AsIs, nearPlayer: true);
 
         sites.Should().Equal(new Vector2(100, 0), new Vector2(130, 10));
     }
@@ -168,10 +171,45 @@ public class ObjectiveCheckTests
     {
         Vector2[] places = [new(300, 0), new(600, 0)];
 
-        var sites = ObjectivePlaces.Sites(places, null, "c-1/spare", 2, [new Vector2(300, 0), new Vector2(600, 0)]);
+        var sites = ObjectivePlaces.Sites(places, null, "c-1/spare", 2, AsIs, [new Vector2(300, 0), new Vector2(600, 0)]);
 
         sites.Should().HaveCount(2).And.OnlyHaveUniqueItems();
         sites.Should().OnlyContain(s => places.All(p => Vector2.Distance(s, p) >= ObjectivePlaces.SiteSpacing / 2));
+    }
+
+    [Test]
+    public void SitesAndSpots_KeepTheirSpacingAtTheEdgeOfTheMap()
+    {
+        var map = new MapExtent(Vector2.Zero, new Vector2(700, 400));
+        Vector2[] exit = [new(698, 204)];
+
+        var sites = ObjectivePlaces.Sites(exit, null, "c-1/depots", 6, p => map.Clamp(p, 10));
+        var spots = ObjectivePlaces.Spots(exit, null, "c-1/taps", 6, p => map.Clamp(p, 10));
+
+        sites.Should().HaveCount(6).And.OnlyContain(s => map.Clamp(s, 10) == s);
+        sites[0].Should().Be(new Vector2(690, 204));
+        spots.Should().Equal(sites);
+        ObjectivePlaces.AreSpaced(sites).Should().BeTrue();
+    }
+
+    [Test]
+    public void SitesAndSpots_StandOnTheGroundOfTheirPlaces()
+    {
+        Vector2[] places = [new(500, 0), new(505, 0), new(540, 0)];
+
+        ObjectivePlaces.Sites(places, Vector2.Zero, "c-1/depots", 2, p => p + new Vector2(0, 30), nearPlayer: true)
+            .Should().Equal(new Vector2(500, 30), new Vector2(540, 30));
+        ObjectivePlaces.Spots([new Vector2(300, 0)], null, "c-1/taps", 3, p => p + new Vector2(0, 30))
+            .Should().Equal(ObjectivePlaces.Spots([new Vector2(300, 0)], null, "c-1/taps", 3, AsIs).Select(p => p + new Vector2(0, 30)));
+    }
+
+    [Test]
+    public void Sites_AreReportedWhereTheGroundHasNoRoomForThem()
+    {
+        var sites = ObjectivePlaces.Sites([new Vector2(300, 0)], null, "c-1/depots", 3, p => new Vector2(300, Math.Clamp(p.Y, 0, 12)));
+
+        sites.Should().HaveCount(3);
+        ObjectivePlaces.AreSpaced(sites).Should().BeFalse();
     }
 
     [Test]
@@ -315,12 +353,12 @@ public class ObjectiveCheckTests
     {
         Vector2[] places = [new(0, 0), new(500, 0), new(0, 600), new(-700, 0), new(-700, 4)];
 
-        var spots = ObjectivePlaces.Spots(places, new Vector2(10, 10), "c-1/taps", 3, [new Vector2(500, 2)]);
+        var spots = ObjectivePlaces.Spots(places, new Vector2(10, 10), "c-1/taps", 3, AsIs, [new Vector2(500, 2)]);
 
-        spots.Should().Equal(ObjectivePlaces.Spots(places, new Vector2(10, 10), "c-1/taps", 3, [new Vector2(500, 2)]));
+        spots.Should().Equal(ObjectivePlaces.Spots(places, new Vector2(10, 10), "c-1/taps", 3, AsIs, [new Vector2(500, 2)]));
         spots.Should().HaveCount(3).And.BeSubsetOf(places).And.NotContain(new Vector2(500, 0));
         spots.SelectMany((s, i) => spots.Skip(i + 1).Select(o => Vector2.Distance(s, o))).Should().OnlyContain(d => d >= ObjectivePlaces.SiteSpacing / 2);
-        ObjectivePlaces.Spots([new Vector2(300, 0)], null, "c-1/taps", 4).Should().HaveCount(4).And.OnlyHaveUniqueItems();
+        ObjectivePlaces.Spots([new Vector2(300, 0)], null, "c-1/taps", 4, AsIs).Should().HaveCount(4).And.OnlyHaveUniqueItems();
     }
 
     [Test]

@@ -38,6 +38,13 @@ internal static class ScenePlaces
     /// <summary>The Core vector of a scene position.</summary>
     public static Numerics.Vector2 ToVector(Vector2 position) => new(position.x, position.y);
 
+    /// <summary>Warns when the places of objective <paramref name="objectiveId" /> overlap each other or those <paramref name="taken" /> by others.</summary>
+    public static void WarnOfCrowding(string objectiveId, IReadOnlyList<Numerics.Vector2> places, IReadOnlyCollection<Numerics.Vector2> taken)
+    {
+        if (!ObjectivePlaces.AreSpaced(places, taken))
+            MercHavocPlugin.Log.Warn($"Objective '{objectiveId}': the map has no room to keep its {places.Count} places apart");
+    }
+
     private static string Describe(ForcePlacement placement) => placement.Kind switch
     {
         ForcePlacementKind.Sector => $"sector '{placement.Target}'",

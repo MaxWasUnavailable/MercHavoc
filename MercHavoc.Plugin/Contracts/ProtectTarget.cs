@@ -209,9 +209,11 @@ internal sealed class ProtectTarget : ContractTarget
             candidates = [player is { } at ? (Vector3)at : transform.position];
         }
 
+        var taken = TakenSites();
         var positions = ObjectivePlaces.Sites(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(),
-            player is { } from ? ScenePlaces.ToVector(from) : null, Seed, _terms.Sites, TakenSites(), nearPlayer);
-        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", GroundSpots.OnGround(p), (float)_terms.Health))
+            player is { } from ? ScenePlaces.ToVector(from) : null, Seed, _terms.Sites, p => ScenePlaces.ToVector(GroundSpots.OnGround(p)), taken, nearPlayer);
+        ScenePlaces.WarnOfCrowding(Objective.Id, positions, taken);
+        return positions.Select((p, i) => ProtectSite.Build($"MercHavoc site {Objective.Id} {i + 1}", new Vector2(p.X, p.Y), (float)_terms.Health))
             .ToList();
     }
 

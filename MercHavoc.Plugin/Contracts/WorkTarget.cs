@@ -50,10 +50,10 @@ internal sealed class WorkTarget : PlacedTarget
             .Where(t => t != null && t != this && t.IsPlaced)
             .SelectMany(t => t._spots.Select(s => ScenePlaces.ToVector(s.Position)))
             .ToList();
-        return ObjectivePlaces.Spots(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(), player is { } from ? ScenePlaces.ToVector(from) : null,
-                Seed, _spots.Count, taken)
-            .Select(p => (Vector3)GroundSpots.OnGround(p))
-            .ToList();
+        var spots = ObjectivePlaces.Spots(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(), player is { } from ? ScenePlaces.ToVector(from) : null,
+            Seed, _spots.Count, p => ScenePlaces.ToVector(GroundSpots.OnGround(p)), taken);
+        ScenePlaces.WarnOfCrowding(Objective.Id, spots, taken);
+        return spots.Select(p => new Vector3(p.X, p.Y)).ToList();
     }
 
     /// <inheritdoc />
