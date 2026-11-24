@@ -92,7 +92,7 @@ internal static class WeaponTraits
                 default:
                     return false;
             }
-        }).Concat(keptDamage.Select(dealer => $"damage changes nothing on a {dealer.Kind} of {dealer.Damage}"));
+        }).Concat(keptDamage.Select(dealer => $"damage changes nothing on {dealer.Kind} {dealer.Damage}"));
         var faults = WeaponFaults.Of(traits);
         if (faults.JamChance > 0 || faults.CanOverheat)
             FaultyWeapon.Add(template, faults);

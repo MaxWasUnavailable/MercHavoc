@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Combat;
+using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using UnityEngine;
 
@@ -14,8 +15,14 @@ namespace MercHavoc.Allies.Sides;
 ///     its flight), explosions (<see cref="ExplosionHandler" />), beam projectiles (<see cref="BeamProjectileHandler" />)
 ///     and beam weapons (<see cref="BeamWeaponHandler" />). Player weapons carry their damage only there: no item or mount
 ///     modifier changes it. A dissipating plasma bolt's damage is rounded up to a whole number each tick, so a scaled bolt
-///     can deal up to 1 more than its share. <see cref="DamageScale" /> checks the fields.
+///     can deal up to 1 more than its share.
 /// </summary>
+[Feature(DamageScale.FeatureName)]
+[RequiresMember(typeof(ProjectileHitHandler), nameof(ProjectileHitHandler._damage))]
+[RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._damageDissipationRate))]
+[RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionDamage))]
+[RequiresMember(typeof(BeamProjectileHandler), nameof(BeamProjectileHandler._damage))]
+[RequiresMember(typeof(BeamWeaponHandler), nameof(BeamWeaponHandler._damage))]
 public sealed class DamageDealer
 {
     private readonly Component _component;

@@ -197,7 +197,7 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>
     ///     Multiplies the damage the vehicle deals by <paramref name="factor" />: its weapons' and that of its flipped
     ///     projectile templates, which are its own (<see cref="DamageScale" />). Enemy-side vehicles only, since a
-    ///     player-side vehicle fires the game's shared projectile prefabs. Returns what was scaled, for the log.
+    ///     player-side vehicle fires shared projectile prefabs and templates. Returns what was scaled, for the log.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     ///     The vehicle is on the player's side, the factor isn't positive, or damage scaling is disabled.
@@ -205,7 +205,7 @@ public sealed class AiVehicle : MonoBehaviour
     public string ScaleDamage(double factor)
     {
         if (_templates == null)
-            throw new InvalidOperationException($"{name} is on the player's side, whose projectiles are the game's shared prefabs");
+            throw new InvalidOperationException($"{name} is on the player's side, whose projectiles are shared");
         if (factor <= 0)
             throw new InvalidOperationException($"Damage factor {factor} isn't positive");
         if (!DamageScale.IsAvailable)

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Combat;
 using MercHavoc.Common.Requirements;
 using UnityEngine;
 
@@ -11,11 +10,6 @@ namespace MercHavoc.Allies.Sides;
 ///     vehicle or one item variant may be scaled, never the shared prefab assets.
 /// </summary>
 [Feature(FeatureName)]
-[RequiresMember(typeof(ProjectileHitHandler), nameof(ProjectileHitHandler._damage))]
-[RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._damageDissipationRate))]
-[RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionDamage))]
-[RequiresMember(typeof(BeamProjectileHandler), nameof(BeamProjectileHandler._damage))]
-[RequiresMember(typeof(BeamWeaponHandler), nameof(BeamWeaponHandler._damage))]
 public static class DamageScale
 {
     /// <summary>The self-check feature of damage scaling.</summary>
