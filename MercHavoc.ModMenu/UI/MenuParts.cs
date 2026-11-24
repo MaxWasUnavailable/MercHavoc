@@ -1,0 +1,445 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Common.Gui;
+using MercHavoc.Common.Requirements;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace MercHavoc.ModMenu.UI;
+
+/// <summary>
+///     The mods screen's widgets, copies of the parts of the game's options panel (<see cref="SettingsPanel" />), which the
+///     title screen, the main game menu and every mission have. All texts are shown as they are, without rich text tags.
+/// </summary>
+[Feature(ModsButtons.FeatureName)]
+[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._resolutionDropdown))]
+[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._volumeSliderMaster))]
+[RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._toggleInteractable))]
+internal sealed class MenuParts : IDisposable
+{
+    /// <summary>The height of a line of widgets.</summary>
+    public const float LineHeight = 30f;
+
+    private const float FontSize = 18f;
+    private const float MaxListHeight = 12f * LineHeight;
+    private const float TextMargin = 10f;
+    private const float ScrollbarGap = 6f;
+
+    /// <summary>The colour of secondary text.</summary>
+    public static readonly Color MutedColor = new(0.7f, 0.7f, 0.7f);
+
+    /// <summary>The colour of a problem.</summary>
+    public static readonly Color ProblemColor = new(1f, 0.45f, 0.4f);
+
+    private static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
+    private static readonly Color SelectionColor = new(0f, 0f, 0f, 0.3f);
+
+    private readonly IReadOnlyDictionary<string, GameObject> _templates;
+    private readonly Dictionary<string, GameObject> _prepared = new();
+
+    public MenuParts(Canvas canvas)
+    {
+        var templates = Templates(canvas);
+        if (templates.FirstOrDefault(template => template.Value == null).Key is { } missing)
+            throw new InvalidOperationException($"The options panel has no {missing}.");
+        _templates = templates.ToDictionary(template => template.Key, template => template.Value!);
+    }
+
+    /// <summary>The name of a part the options panel under <paramref name="canvas" /> doesn't have, or null if it has all.</summary>
+    public static string? Missing(Canvas canvas) => Templates(canvas).FirstOrDefault(template => template.Value == null).Key;
+
+    /// <summary>Destroys the parts prepared for copying.</summary>
+    public void Dispose()
+    {
+        foreach (var part in _prepared.Values.Where(part => part != null))
+            Object.Destroy(part);
+        _prepared.Clear();
+    }
+
+    /// <summary>A container that stacks its children, each as wide as it is.</summary>
+    public static RectTransform Column(Transform parent, float spacing)
+    {
+        var rect = Rect(parent, "MercHavoc.Column");
+        Configure(rect.gameObject.AddComponent<VerticalLayoutGroup>(), spacing);
+        return rect;
+    }
+
+    /// <summary>A container that places its children side by side, at their preferred widths and what is flexible.</summary>
+    public static RectTransform Row(Transform parent, float spacing)
+    {
+        var rect = Rect(parent, "MercHavoc.Row");
+        var group = rect.gameObject.AddComponent<HorizontalLayoutGroup>();
+        Configure(group, spacing);
+        group.childForceExpandWidth = false;
+        return rect;
+    }
+
+    /// <summary>A space of <paramref name="width" /> and a line's height in a row, whose children fill it.</summary>
+    public static RectTransform Slot(Transform parent, float width)
+    {
+        var slot = Rect(parent, "MercHavoc.Slot");
+        Size(slot, width, LineHeight);
+        return slot;
+    }
+
+    /// <summary>The layout element of <paramref name="widget" />, added if it has none.</summary>
+    public static LayoutElement Layout(Component widget)
+    {
+        var layout = widget.GetComponent<LayoutElement>();
+        return layout != null ? layout : widget.gameObject.AddComponent<LayoutElement>();
+    }
+
+    /// <summary>Fixes the size of <paramref name="widget" /> in a container; its width only if it isn't 0.</summary>
+    public static void Size(Component widget, float width, float height)
+    {
+        var layout = Layout(widget);
+        if (width > 0f)
+            layout.minWidth = layout.preferredWidth = width;
+        layout.minHeight = layout.preferredHeight = height;
+        layout.flexibleWidth = 0f;
+    }
+
+    /// <summary>Makes <paramref name="widget" /> take the width its row leaves.</summary>
+    public static void Widen(Component widget)
+    {
+        var layout = Layout(widget);
+        layout.minWidth = layout.preferredWidth = 0f;
+        layout.flexibleWidth = 1f;
+    }
+
+    /// <summary>The options window: its background, border and title bar.</summary>
+    public RectTransform Window(Transform parent)
+    {
+        var copy = Copy("window", parent, prune: part =>
+        {
+            for (var i = part.transform.childCount - 1; i >= 0; i--)
+                if (part.transform.GetChild(i).GetComponent<Image>() == null)
+                    Object.DestroyImmediate(part.transform.GetChild(i).gameObject);
+        });
+        var rect = (RectTransform)copy.transform;
+        Stretch(rect);
+        return rect;
+    }
+
+    /// <summary>A wrapping text.</summary>
+    public TMP_Text Text(Transform parent, string text, float size = FontSize, Color? color = null)
+    {
+        var label = Copy("text", parent, part => Plain(part.GetComponent<TMP_Text>(), TextAlignmentOptions.TopLeft)).GetComponent<TMP_Text>();
+        label.text = text;
+        label.fontSize = size;
+        label.textWrappingMode = TextWrappingModes.Normal;
+        if (color is { } c)
+            label.color = c;
+        return label;
+    }
+
+    /// <summary>A section's title, underlined.</summary>
+    public void Section(Transform parent, string title)
+    {
+        var copy = Copy("section title", parent, part => Plain(part.GetComponentInChildren<TMP_Text>(true), null));
+        Size(copy.transform, 0f, LineHeight);
+        copy.GetComponentInChildren<TMP_Text>(true).text = title;
+    }
+
+    /// <summary>A button that runs <paramref name="onClick" />.</summary>
+    public Button Button(Transform parent, string label, Action onClick)
+    {
+        var copy = Copy("button", parent, part =>
+        {
+            var text = part.GetComponentInChildren<TMP_Text>(true);
+            Plain(text, null);
+            text.fontSize = FontSize;
+        });
+        Stretch((RectTransform)copy.transform);
+        copy.GetComponentInChildren<TMP_Text>(true).text = label;
+        var button = copy.GetComponent<Button>();
+        button.onClick.AddListener(() => onClick());
+        return button;
+    }
+
+    /// <summary>A button of a list, its label at the left, filled while it is <paramref name="selected" />.</summary>
+    public Button Entry(Transform parent, string label, Action onClick, bool selected)
+    {
+        var button = Button(parent, label, onClick);
+        Size(button, 0f, LineHeight + 6f);
+        var text = button.GetComponentInChildren<TMP_Text>(true);
+        text.alignment = TextAlignmentOptions.Left;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.margin = new Vector4(TextMargin, 0f, TextMargin, 0f);
+        if (selected)
+        {
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic.color = SelectedColor;
+        }
+
+        return button;
+    }
+
+    /// <summary>A check box at the left of <paramref name="slot" />.</summary>
+    public Toggle Check(Transform slot, bool on, Action<bool> onChange)
+    {
+        var copy = Copy("check box", slot);
+        var rect = (RectTransform)copy.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        var toggle = copy.GetComponent<Toggle>();
+        toggle.SetIsOnWithoutNotify(on);
+        toggle.onValueChanged.AddListener(value => onChange(value));
+        return toggle;
+    }
+
+    /// <summary>A slider filling its slot but for <paramref name="room" /> at the right.</summary>
+    public Slider Slider(Transform slot, float room)
+    {
+        var copy = Copy("slider", slot);
+        var rect = (RectTransform)copy.transform;
+        rect.anchorMin = new Vector2(0f, 0.5f);
+        rect.anchorMax = new Vector2(1f, 0.5f);
+        rect.pivot = new Vector2(0f, 0.5f);
+        rect.offsetMin = new Vector2(0f, -10f);
+        rect.offsetMax = new Vector2(-room, 10f);
+        return copy.GetComponent<Slider>();
+    }
+
+    /// <summary>A dropdown of <paramref name="options" /> filling its slot; picking another runs <paramref name="onSelect" />.</summary>
+    public TMP_Dropdown Dropdown(Transform slot, IReadOnlyList<string> options, int selected, Action<int> onSelect)
+    {
+        var copy = Copy("dropdown", slot, PrepareDropdown);
+        Stretch((RectTransform)copy.transform);
+        var dropdown = copy.GetComponent<TMP_Dropdown>();
+        dropdown.ClearOptions();
+        dropdown.AddOptions(options.ToList());
+        dropdown.SetValueWithoutNotify(selected);
+        dropdown.RefreshShownValue();
+        dropdown.template.sizeDelta = new Vector2(dropdown.template.sizeDelta.x, Mathf.Min(options.Count * LineHeight, MaxListHeight));
+        dropdown.onValueChanged.AddListener(index => onSelect(index));
+        return dropdown;
+    }
+
+    /// <summary>
+    ///     A text field, the dropdown's box, filling its slot. Escape gives it back the text it had; leaving it any other way
+    ///     runs <paramref name="onDone" /> with its text.
+    /// </summary>
+    public TMP_InputField Field(Transform slot, string text, string placeholder, Action<string> onDone)
+    {
+        var copy = Copy("field", slot, PrepareField, template: "dropdown");
+        Stretch((RectTransform)copy.transform);
+        var field = copy.GetComponent<TMP_InputField>();
+        ((TMP_Text)field.placeholder).text = placeholder;
+        field.SetTextWithoutNotify(text);
+        field.onSubmit.AddListener(_ => Leave(field));
+        field.onEndEdit.AddListener(value => onDone(value));
+        return field;
+    }
+
+    /// <summary>Gives <paramref name="field" /> back the text it had, as its own Escape does, and takes the focus off it.</summary>
+    public static void Cancel(TMP_InputField field)
+    {
+        field.ProcessEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Escape });
+        Leave(field);
+    }
+
+    /// <summary>Takes the focus off <paramref name="field" />. Left selected, it would take the focus back on the next Enter.</summary>
+    private static void Leave(TMP_InputField field)
+    {
+        field.DeactivateInputField();
+        var events = EventSystem.current;
+        if (events != null && events.currentSelectedGameObject == field.gameObject)
+            events.SetSelectedGameObject(null);
+    }
+
+    /// <summary>A scroll view filling the space its container leaves; returns the content to add widgets to.</summary>
+    public RectTransform ScrollList(Transform parent, float spacing)
+    {
+        var copy = Copy("scroll list", parent, prune: PrepareScrollList);
+        Stretch((RectTransform)copy.transform);
+        var layout = Layout(copy.transform);
+        layout.flexibleWidth = layout.flexibleHeight = 1f;
+        var content = copy.GetComponent<ScrollRect>().content;
+        content.GetComponent<VerticalLayoutGroup>().spacing = spacing;
+        return content;
+    }
+
+    private static Dictionary<string, GameObject?> Templates(Canvas canvas)
+    {
+        var settings = canvas.GetComponentInChildren<SettingsPanel>(true);
+        var dropdown = settings == null ? null : settings._resolutionDropdown;
+        var toggle = settings == null ? null : settings.GetComponentInChildren<SettingToggleItem>(true);
+        var credits = Named<RectTransform>(settings, "Credits");
+        return new Dictionary<string, GameObject?>
+        {
+            ["window"] = ObjectOf(Named<RectTransform>(settings, "ContentWindow")),
+            ["text"] = ObjectOf(dropdown == null ? null : dropdown.transform.parent.parent.GetComponentInChildren<TMP_Text>(true)),
+            ["section title"] = ObjectOf(Named<RectTransform>(settings, "SubHeader_Display")),
+            ["button"] = ObjectOf(Named<Button>(settings, "CloseButton")),
+            ["check box"] = ObjectOf(toggle == null ? null : toggle.GetComponentInChildren<Toggle>(true)),
+            ["slider"] = ObjectOf(settings == null ? null : settings._volumeSliderMaster),
+            ["dropdown"] = ObjectOf(dropdown),
+            ["scroll list"] = ObjectOf(credits == null ? null : credits.GetComponentInChildren<ScrollRect>(true))
+        };
+    }
+
+    private static T? Named<T>(Component? root, string name) where T : Component =>
+        root == null ? null : root.GetComponentsInChildren<T>(true).FirstOrDefault(part => part.name == name);
+
+    private static GameObject? ObjectOf(Component? component) => component == null ? null : component.gameObject;
+
+    // A copy of a part that is made once: pruned, stripped of game behaviour, then shaped.
+    private GameObject Copy(string part, Transform parent, Action<GameObject>? shape = null, Action<GameObject>? prune = null, string? template = null)
+    {
+        if (!_prepared.TryGetValue(part, out var prepared))
+        {
+            prepared = NativeClone.Stage(_templates[template ?? part], $"MercHavoc.{part}");
+            prune?.Invoke(prepared);
+            NativeClone.Strip(prepared);
+            shape?.Invoke(prepared);
+            _prepared[part] = prepared;
+        }
+
+        var copy = NativeClone.Stage(prepared, prepared.name);
+        NativeClone.Place(copy, parent);
+        return copy;
+    }
+
+    private static void Plain(TMP_Text text, TextAlignmentOptions? alignment)
+    {
+        text.richText = false;
+        text.parseCtrlCharacters = false;
+        text.enableAutoSizing = false;
+        text.raycastTarget = false;
+        text.margin = Vector4.zero;
+        if (alignment is { } a)
+            text.alignment = a;
+    }
+
+    private static void PrepareDropdown(GameObject copy)
+    {
+        var dropdown = copy.GetComponent<TMP_Dropdown>();
+        Plain(dropdown.captionText, null);
+        Plain(dropdown.itemText, null);
+        dropdown.captionText.fontSize = dropdown.itemText.fontSize = FontSize;
+        // An ellipsised line that is taller than its rect isn't drawn, so the caption has the box's whole height.
+        var caption = dropdown.captionText.rectTransform;
+        caption.offsetMin = new Vector2(caption.offsetMin.x, 0f);
+        caption.offsetMax = new Vector2(caption.offsetMax.x, 0f);
+        dropdown.captionText.textWrappingMode = TextWrappingModes.NoWrap;
+        dropdown.captionText.overflowMode = TextOverflowModes.Ellipsis;
+        var item = dropdown.template.GetComponentInChildren<Toggle>(true);
+        var itemRect = (RectTransform)item.transform;
+        itemRect.sizeDelta = new Vector2(itemRect.sizeDelta.x, LineHeight);
+        var content = (RectTransform)itemRect.parent;
+        content.sizeDelta = new Vector2(content.sizeDelta.x, LineHeight);
+        // The chosen item stays clickable, so picking it again closes the list.
+        foreach (var setter in item.GetComponents<ButtonDataSetter>())
+            setter._toggleInteractable = false;
+    }
+
+    // The dropdown's box without its arrow and list, with a text field in place of the dropdown.
+    private static void PrepareField(GameObject copy)
+    {
+        var dropdown = copy.GetComponent<TMP_Dropdown>();
+        var text = dropdown.captionText;
+        var box = dropdown.targetGraphic;
+        Object.DestroyImmediate(dropdown);
+        for (var i = copy.transform.childCount - 1; i >= 0; i--)
+            if (copy.transform.GetChild(i) != text.transform)
+                Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
+
+        var area = Rect(copy.transform, "Text Area");
+        area.gameObject.AddComponent<RectMask2D>();
+        area.offsetMin = new Vector2(TextMargin, 2f);
+        area.offsetMax = new Vector2(-TextMargin, -2f);
+        Plain(text, TextAlignmentOptions.Left);
+        text.fontSize = FontSize;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow;
+        text.text = "";
+        text.transform.SetParent(area, false);
+        Stretch(text.rectTransform);
+        var placeholder = Object.Instantiate(text.gameObject, area, false).GetComponent<TMP_Text>();
+        placeholder.name = "Placeholder";
+        placeholder.alpha = 0.75f;
+        placeholder.transform.SetAsFirstSibling();
+
+        var field = copy.AddComponent<TMP_InputField>();
+        field.textViewport = area;
+        field.textComponent = text;
+        field.placeholder = placeholder;
+        field.targetGraphic = box;
+        field.pointSize = FontSize;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.richText = false;
+        field.onFocusSelectAll = true;
+        field.restoreOriginalTextOnEscape = true;
+        field.customCaretColor = true;
+        field.caretColor = text.color;
+        field.caretWidth = 2;
+        field.selectionColor = SelectionColor;
+        // Typed letters that are also navigation keys must not move the selection off the field.
+        field.navigation = new Navigation { mode = Navigation.Mode.None };
+    }
+
+    // The scroll view with an empty content that stacks its widgets, and its vertical bar only.
+    private static void PrepareScrollList(GameObject copy)
+    {
+        var scroll = copy.GetComponent<ScrollRect>();
+        var viewport = scroll.viewport;
+        for (var i = viewport.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(viewport.GetChild(i).gameObject);
+        scroll.horizontal = false;
+        if (scroll.horizontalScrollbar != null)
+            Object.DestroyImmediate(scroll.horizontalScrollbar.gameObject);
+        scroll.horizontalScrollbar = null;
+        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+        scroll.verticalScrollbarSpacing = ScrollbarGap;
+        if (scroll.verticalScrollbar != null)
+        {
+            var bar = (RectTransform)scroll.verticalScrollbar.transform;
+            bar.sizeDelta = new Vector2(bar.sizeDelta.x, 0f);
+            bar.anchoredPosition = new Vector2(bar.anchoredPosition.x, 0f);
+        }
+
+        Stretch(viewport);
+        // While the bar shows, the scroll view narrows the viewport about its pivot; pivoted at its top left, it gives up
+        // the width on the bar's side only.
+        viewport.pivot = new Vector2(0f, 1f);
+        var content = Rect(viewport, "MercHavoc.ScrollContent");
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(0.5f, 1f);
+        content.offsetMin = content.offsetMax = Vector2.zero;
+        Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), 0f);
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        scroll.content = content;
+    }
+
+    private static void Configure(HorizontalOrVerticalLayoutGroup group, float spacing)
+    {
+        group.spacing = spacing;
+        group.childControlWidth = group.childControlHeight = true;
+        group.childForceExpandWidth = true;
+        group.childForceExpandHeight = false;
+        group.childAlignment = TextAnchor.UpperLeft;
+    }
+
+    private static RectTransform Rect(Transform parent, string name)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        Stretch(rect);
+        return rect;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+}

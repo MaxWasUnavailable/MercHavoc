@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-namespace MercHavoc.Plugin.UI.Native;
+namespace MercHavoc.Common.Gui;
 
 /// <summary>
 ///     Copies parts of the game's UI without their game behaviour. A copy is made under an inactive staging object, so
@@ -20,7 +20,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     the copy (in nested serializable objects, arrays and lists too), so the copy never writes into the game's own UI.
 ///     Only then is the copy moved to its parent and activated.
 /// </summary>
-internal static class NativeClone
+public static class NativeClone
 {
     private const int MaxSeverDepth = 4;
 
@@ -38,7 +38,7 @@ internal static class NativeClone
     }
 
     /// <summary>
-    ///     Like <see cref="Instantiate" /> for a template that stays as it is (<see cref="NativeTemplates" />): the stripped
+    ///     Like <see cref="Instantiate" /> for a template that stays as it is: the stripped
     ///     copy is made once and each call copies that.
     /// </summary>
     public static GameObject InstantiateCached(GameObject template, Transform parent, string name, params Type[] keep)

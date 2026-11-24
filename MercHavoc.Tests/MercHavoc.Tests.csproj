@@ -45,6 +45,7 @@
         <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj"/>
         <ProjectReference Include="..\MercHavoc.Core\MercHavoc.Core.csproj"/>
         <ProjectReference Include="..\MercHavoc.Damage.Core\MercHavoc.Damage.Core.csproj"/>
+        <ProjectReference Include="..\MercHavoc.ModMenu\MercHavoc.ModMenu.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

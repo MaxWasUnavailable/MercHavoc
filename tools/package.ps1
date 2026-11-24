@@ -18,9 +18,10 @@ if (-not $Version) {
 $artifacts = Join-Path $root 'artifacts'
 $stage = Join-Path $artifacts "MercHavoc-$Version"
 $zip = Join-Path $artifacts "MercHavoc-$Version.zip"
-$project = Join-Path $root 'MercHavoc.Plugin\MercHavoc.Plugin.csproj'
+# The game mode's project builds the library plugins it references; DevTools isn't among them.
+$projects = @('MercHavoc.Plugin\MercHavoc.Plugin.csproj', 'MercHavoc.ModMenu\MercHavoc.ModMenu.csproj') | ForEach-Object { Join-Path $root $_ }
 # Player-facing plugin folders; DevTools is a developer plugin and never ships.
-$packagedPlugins = @('MaxWasUnavailable.MercHavoc.Common', 'MaxWasUnavailable.MercHavoc.Allies', 'MaxWasUnavailable.MercHavoc.Damage', 'MaxWasUnavailable.MercHavoc')
+$packagedPlugins = @('MaxWasUnavailable.MercHavoc.Common', 'MaxWasUnavailable.MercHavoc.Allies', 'MaxWasUnavailable.MercHavoc.Damage', 'MaxWasUnavailable.MercHavoc.ModMenu', 'MaxWasUnavailable.MercHavoc')
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -82,14 +83,17 @@ function Test-Package {
 }
 
 Write-Step 'Clean the Release outputs'
-Invoke-Checked 'Cleaning the Release outputs failed.' { dotnet clean $project -c Release --nologo -v:q -p:DeployToGame=false }
+foreach ($project in $projects) {
+    Invoke-Checked 'Cleaning the Release outputs failed.' { dotnet clean $project -c Release --nologo -v:q -p:DeployToGame=false }
+}
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
 Write-Step "Build Release into artifacts/MercHavoc-$Version.zip"
-# The game mode project builds the library plugins it references; DevTools isn't among them.
-Invoke-Checked 'The Release build failed.' {
-    dotnet build $project -c Release --no-incremental --nologo -v:q -clp:NoSummary -p:DeployToGame=false -p:PackageDir=$stage -p:Version=$Version
+foreach ($project in $projects) {
+    Invoke-Checked 'The Release build failed.' {
+        dotnet build $project -c Release --no-incremental --nologo -v:q -clp:NoSummary -p:DeployToGame=false -p:PackageDir=$stage -p:Version=$Version
+    }
 }
 [IO.File]::WriteAllText((Join-Path $stage 'README.txt'), (Get-PackageReadme), [Text.UTF8Encoding]::new($false))
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)

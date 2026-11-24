@@ -29,11 +29,15 @@ From a build, or by hand:
    - `MaxWasUnavailable.MercHavoc.Common`: shared library, required by the others.
    - `MaxWasUnavailable.MercHavoc.Allies`: AI-driven vehicles on either side, required by the game mode.
    - `MaxWasUnavailable.MercHavoc.Damage`: per-section damage for player vehicles, required by the game mode.
+   - `MaxWasUnavailable.MercHavoc.ModMenu`: the Mods button, for any BepInEx mod; needs only Common.
    - `MaxWasUnavailable.MercHavoc`: the game mode.
    - `MaxWasUnavailable.MercHavoc.DevTools`: optional developer tools.
 
 ## Feedback
 The Feedback button in the escape menu saves a report as a text file in `BepInEx/config/MercHavoc/feedback/`, or copies it. Nothing is sent: hand the file or the text over yourself.
+
+## Mods and their settings
+The Mods button on the title screen and in the escape menu lists the installed BepInEx mods and changes their settings. [docs/modmenu.md](docs/modmenu.md) tells modders how to mark settings and how to give a mod a switch.
 
 ## Building
 1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props` and set `MECHHAVOC_DIR`.

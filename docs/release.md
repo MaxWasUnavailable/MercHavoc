@@ -25,7 +25,7 @@ On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, in
 4. Accept a contract on the Strategic Map and run it to the after-action report; confirm the report.
 5. Return to the title screen through the escape menu's Exit to Title in the game menu and continue the outfit with the title screen's Continue: the date, Scrip, units and fits are as they were.
 6. `just game-stop release`; `Compare-Object $before (Get-Save1Hashes)` prints nothing.
-7. In `<game>\BepInEx\LogOutput.log`: no errors from a MercHavoc source, and each `Self-check on game build ...` line (Allies, Damage, the game mode, DevTools) ends in `0 missing`.
+7. In `<game>\BepInEx\LogOutput.log`: no errors from a MercHavoc source, and each `Self-check on game build ...` line (Allies, Damage, ModMenu, the game mode, DevTools) ends in `0 missing`.
 
 The debug channel's `merc` and `gui` commands can drive steps 3 to 5 (`just cmd "help" release`).
 

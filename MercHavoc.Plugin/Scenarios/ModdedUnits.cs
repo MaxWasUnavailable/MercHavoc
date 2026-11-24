@@ -17,19 +17,18 @@ namespace MercHavoc.Plugin.Scenarios;
 /// </summary>
 internal static class ModdedUnits
 {
-    private static ConfigEntry<bool>? _enabled;
     private static VariantBook? _for;
     private static VariantBook? _extended;
     private static IReadOnlyList<DerivedEntry> _entries = [];
 
     /// <summary>True if the derived entries are in use.</summary>
-    public static bool Enabled => _enabled?.Value ?? false;
+    public static bool Enabled { get; private set; }
 
     internal static void Initialize(ILogger logger, ConfigFile config)
     {
-        _enabled = config.Bind("Content", "UseModdedUnits", false,
+        Enabled = config.Bind("Content", "UseModdedUnits", false,
             "Derives a tier, roles, a threat, a price and a stock build for installed modded chassis that no variant file covers, " +
-            "and puts them on the market and in the units that faction catalogues may draw. Read at startup.");
+            "and puts them on the market and in the units that faction catalogues may draw. Read at startup.").Value;
         ModRefresh.Refreshed += () =>
         {
             _for = null;

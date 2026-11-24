@@ -1,5 +1,6 @@
 using System.IO;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using MercHavoc.Common;
 using MercHavoc.Common.Commands;
@@ -30,17 +31,17 @@ public sealed class DevToolsPlugin : BaseUnityPlugin
         ILogger logger = new BepInExLoggerAdapter(Logger);
 
         var suppressStats = Config.Bind("Steam", "SuppressStats", true,
-            "Skip the game's Steam stat increments so development sessions don't alter the player's stats.").Value;
+            Advanced("Skip the game's Steam stat increments so development sessions don't alter the player's stats.")).Value;
         SteamStatIteratorPatch.Configure(suppressStats, logger);
         UnityEngine.Application.runInBackground = Config.Bind("Session", "RunInBackground", true,
-            "Keep the game running while its window is unfocused, so scene loads and the command channel don't stall.").Value;
-        if (Config.Bind("Session", "Muted", false, "Play no sound.").Value)
+            Advanced("Keep the game running while its window is unfocused, so scene loads and the command channel don't stall.")).Value;
+        if (Config.Bind("Session", "Muted", false, Advanced("Play no sound.")).Value)
             UnityEngine.AudioListener.volume = 0f;
         var failures = Patcher.ApplyPatches(typeof(DevToolsPlugin).Assembly, new Harmony(MyPluginInfo.PLUGIN_GUID), logger);
         if (failures > 0) logger.Error($"{failures} DevTools patch(es) failed to apply");
 
         var enabled = Config.Bind("CommandChannel", "Enabled", ChannelEnabledByDefault,
-            "Run debug commands appended to BepInEx/config/MercHavoc/commands.txt; results go to responses.txt next to it and to the log.").Value;
+            Advanced("Run debug commands appended to BepInEx/config/MercHavoc/commands.txt; results go to responses.txt next to it and to the log.")).Value;
         if (!enabled)
         {
             logger.Info("Command channel disabled");
@@ -53,4 +54,7 @@ public sealed class DevToolsPlugin : BaseUnityPlugin
         CommandChannel.Create(logger);
         logger.Info($"Command channel listening on {DevToolsPaths.CommandFile}");
     }
+
+    // A development setting, which the mod menu shows among the advanced ones only.
+    private static ConfigDescription Advanced(string description) => new(description, null, "Advanced");
 }

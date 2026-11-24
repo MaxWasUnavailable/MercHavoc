@@ -7,7 +7,7 @@ namespace MercHavoc.Common.Gui;
 /// <summary>
 ///     Runs an <c>OnGUI</c> draw path so that a failure in it is logged once rather than on every IMGUI event, and
 ///     leaves <c>GUI.matrix</c>, <c>GUI.enabled</c> and <c>GUI.color</c> as it found them. A failure is logged again only
-///     after the path has drawn without one.
+///     after the path has drawn without one. While a screen covers the HUD (<see cref="HudCover" />) the path doesn't run.
 /// </summary>
 public sealed class GuiGuard(ILogger logger, string what, Action draw)
 {
@@ -16,6 +16,9 @@ public sealed class GuiGuard(ILogger logger, string what, Action draw)
     /// <summary>Runs the draw path; call from <c>OnGUI</c>.</summary>
     public void Run()
     {
+        if (HudCover.Active)
+            return;
+
         var matrix = GUI.matrix;
         var enabled = GUI.enabled;
         var color = GUI.color;

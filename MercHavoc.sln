@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MercHavoc.Damage.Core", "Me
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MercHavoc.Damage", "MercHavoc.Damage\MercHavoc.Damage.csproj", "{7FF3429C-A8CB-4BD5-BA19-0E2D3185BA3E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MercHavoc.ModMenu", "MercHavoc.ModMenu\MercHavoc.ModMenu.csproj", "{F94905CF-6B77-4993-AFCC-A0259B080B80}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -125,6 +127,18 @@ Global
 		{7FF3429C-A8CB-4BD5-BA19-0E2D3185BA3E}.Release|x64.Build.0 = Release|Any CPU
 		{7FF3429C-A8CB-4BD5-BA19-0E2D3185BA3E}.Release|x86.ActiveCfg = Release|Any CPU
 		{7FF3429C-A8CB-4BD5-BA19-0E2D3185BA3E}.Release|x86.Build.0 = Release|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Debug|x64.Build.0 = Debug|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Debug|x86.Build.0 = Debug|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Release|x64.ActiveCfg = Release|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Release|x64.Build.0 = Release|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Release|x86.ActiveCfg = Release|Any CPU
+		{F94905CF-6B77-4993-AFCC-A0259B080B80}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
