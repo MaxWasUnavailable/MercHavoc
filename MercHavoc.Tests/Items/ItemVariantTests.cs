@@ -347,7 +347,7 @@ public class ItemVariantTests
             .ToList();
         var fielded = FactionFixtures.ShippedFactions().SelectMany(faction => faction.Units).Select(unit => unit.Variant).ToList();
 
-        wreckOnly.Should().NotBeEmpty();
+        wreckOnly.Should().BeEquivalentTo("item:amr-big-bore", "item:half-charge", "item:siege-rail", "item:ready-rack", "item:sawn-off");
         carriers.Where(fit => fielded.Contains(fit.Unit.Id)).Select(fit => fit.Item).Distinct().Should().BeEquivalentTo(wreckOnly);
         carriers.Where(fit => fit.Unit.AppearsIn(VariantAvailability.Market)).Select(fit => (fit.Unit.Id, fit.Item))
             .Should().BeEmpty("the market sells a unit with the items it carries");
