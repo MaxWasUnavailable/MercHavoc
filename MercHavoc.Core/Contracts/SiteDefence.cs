@@ -84,13 +84,20 @@ public static class SiteTurrets
     /// <summary>Three rings 12 units apart from 12 beyond the sites, 24 spots each; turrets 10 from the sites and each other.</summary>
     public static readonly FixtureRings Layout = new(12f, 12f, 3, 24, 10f);
 
+    /// <summary>The least distance between a turret and where an escort stops.</summary>
+    public const float EscortClearance = 20f;
+
     /// <summary>How many turrets <paramref name="terms" /> place at <paramref name="difficulty" /> (<see cref="SiteFixtures.Count" />).</summary>
     public static int Count(ProtectTerms terms, int difficulty) => SiteFixtures.Count(terms.Turrets, terms, difficulty, MaxTurrets);
 
-    /// <summary>Up to <paramref name="count" /> turret spots on the <see cref="Layout" /> (<see cref="SiteFixtures.Spots" />).</summary>
+    /// <summary>
+    ///     Up to <paramref name="count" /> turret spots on the <see cref="Layout" /> (<see cref="SiteFixtures.Spots" />), clear
+    ///     of where an escort stops (<paramref name="escortStop" />).
+    /// </summary>
     public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> avoid, float avoidRadius,
-        Func<Vector2, bool> usable) =>
-        SiteFixtures.Spots(sites, count, turn, Layout, [], avoid, avoidRadius, usable);
+        Func<Vector2, bool> usable, Vector2? escortStop = null) =>
+        SiteFixtures.Spots(sites, count, turn, Layout, [], avoid, avoidRadius,
+            spot => (escortStop is not { } stop || Vector2.Distance(stop, spot) >= EscortClearance) && usable(spot));
 }
 
 /// <summary>

@@ -59,6 +59,23 @@ public class ContractSiteTests
     }
 
     [Test]
+    public void Parse_ReportsADeliveryToAMissingSite()
+    {
+        var json = Json.Replace(Site, "").Replace(", \"escortTo\": \"site\"", "").Replace(
+            "\"kind\": \"protect\", \"label\": \"Hold the yard\", \"sites\": 1, \"place\": \"site\", \"until\": 60",
+            "\"kind\": \"recover\", \"label\": \"Find\", \"deliverLabel\": \"Bring\", \"place\": \"sectors\", \"deliverTo\": \"site\"");
+
+        ContractFixtures.Parse(json).Errors.Should().ContainSingle().Which.Should().Contain("'yard'").And.Contain("names the site");
+    }
+
+    [Test]
+    public void Parse_ReportsASecondEscortToTheSite()
+    {
+        ContractFixtures.Parse(Json.Replace("\"label\": \"Destroy Turret\", \"required\": false", "\"label\": \"Destroy Turret\", \"required\": false, \"escortTo\": \"site\""))
+            .Errors.Should().ContainSingle().Which.Should().Contain("west-yard").And.Contain("more than one escortTo");
+    }
+
+    [Test]
     public void ForceFile_SpawnsAtTheSiteOfATemplateThatHasOne()
     {
         var placed = ForceFixtures.Json.Replace("\"at\": \"nearObjective:Obj_Radar\"", "\"at\": \"site\"");
@@ -68,12 +85,13 @@ public class ContractSiteTests
         ForceFixtures.Parse(placed).Errors.Should().ContainSingle().Which.Should().Contain("'gateway-raid'").And.Contain("the site");
     }
 
-    [Test]
-    public void ForceRecipeFile_SpawnsAtTheSiteOfTemplatesThatHaveOne()
+    [TestCase("\"start\": [ { \"pattern\": \"patrol\", \"share\": 1, \"at\": \"site\" } ]")]
+    [TestCase("\"start\": [ { \"pattern\": \"patrol\", \"share\": 1 } ], \"reinforcements\": [ { \"pattern\": \"patrol\", \"share\": 1, \"at\": \"site\", \"when\": { \"afterSeconds\": 5 } } ]")]
+    public void ForceRecipeFile_SpawnsAtTheSiteOfTemplatesThatHaveOne(string spawns)
     {
-        var recipes = ForceRecipeFixtures.Json.Replace("\"recipes\": [", """
+        var recipes = ForceRecipeFixtures.Json.Replace("\"recipes\": [", $$"""
             "recipes": [
-                { "id": "relay", "label": "Relay", "missionTypes": [], "weight": 1, "payMultiplier": 1, "start": [ { "pattern": "patrol", "share": 1, "at": "site" } ] },
+                { "id": "relay", "label": "Relay", "missionTypes": [], "weight": 1, "payMultiplier": 1, {{spawns}} },
             """);
         var contracts = Json.Replace("\"recipe\": \"garrison\"", "\"recipe\": \"relay\"");
 
@@ -93,11 +111,11 @@ public class ContractSiteTests
     [Test]
     public void On_TurnsWithTheMap()
     {
-        var map = new MapExtent(Vector2.Zero, new Vector2(700, 600));
+        var map = new MapExtent(new Vector2(100, 50), new Vector2(800, 650));
         var site = new ContractSite(313, 287);
 
         site.On(map, false).Should().Be(new Vector2(313, 287));
-        site.On(map, true).Should().Be(new Vector2(387, 313));
+        site.On(map, true).Should().Be(new Vector2(587, 413));
     }
 
     private static readonly Vector2[] Path = [new(209, 301), new(309, 301), new(672, 271)];
@@ -108,6 +126,24 @@ public class ContractSiteTests
     public void Route(float x, float y, int kept)
     {
         EscortRoute.To(new Vector2(67, 301), Path, new Vector2(x, y)).Should().Equal([.. Path.Take(kept), new Vector2(x, y)]);
+    }
+
+    // A path that bends back below the line of its first stretch, with the site beside its second, and the same backwards.
+    [Test]
+    public void Route_MeasuresToTheStretchNotItsLine()
+    {
+        var start = new Vector2(31, 136);
+        Vector2[] bent = [new(278, 156), new(677, 209)];
+        EscortRoute.To(start, bent, new Vector2(535, 160)).Should().Equal(new Vector2(278, 156), new Vector2(535, 160));
+
+        Vector2[] mirrored = [new(278, 156), new(31, 136)];
+        EscortRoute.To(new Vector2(677, 209), mirrored, new Vector2(535, 160)).Should().Equal(new Vector2(535, 160));
+    }
+
+    [Test]
+    public void Route_FromItsFirstWaypointGoesOnAlongThePath()
+    {
+        EscortRoute.To(Path[0], Path, new Vector2(405, 255)).Should().Equal(Path[0], Path[1], new Vector2(405, 255));
     }
 
     [Test]

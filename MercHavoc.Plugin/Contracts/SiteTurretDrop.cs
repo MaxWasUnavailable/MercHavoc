@@ -44,7 +44,7 @@ internal static class SiteTurretDrop
 
     /// <summary>
     ///     Drops <paramref name="count" /> turrets around <paramref name="sites" />, clear of the squad around
-    ///     <paramref name="player" />, their kinds and spread picked from a sequence seeded by <paramref name="seed" />;
+    ///     <paramref name="player" /> and of where the contract's escort stops, their kinds and spread picked from a sequence seeded by <paramref name="seed" />;
     ///     logs what it dropped for objective <paramref name="objective" />; returns the turrets' spots.
     /// </summary>
     public static IReadOnlyList<Vector2> Drop(string objective, IReadOnlyList<Vector2> sites, int count, Vector2? player, string seed)
@@ -61,7 +61,8 @@ internal static class SiteTurretDrop
             var random = SeededRandom.From($"{seed}/turrets");
             var layers = strikes.Select(s => (int)s.Pod._collisionLayers).Aggregate(0, (all, l) => all | l);
             var spots = SiteTurrets.Spots(sites.Select(ScenePlaces.ToVector).ToList(), count, random.Range(0, 99) / 100f,
-                player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance, spot => GroundSpots.Clear(new Vector2(spot.X, spot.Y), SpotClearance, layers));
+                player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance, spot => GroundSpots.Clear(new Vector2(spot.X, spot.Y), SpotClearance, layers),
+                ContractRun.EscortSite is { } stop ? ScenePlaces.ToVector(stop) : null);
             var templates = new GameObject("MercHavoc site turret templates");
             templates.SetActive(false);
             Object.Destroy(templates, TemplateSeconds);

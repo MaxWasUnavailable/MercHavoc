@@ -74,9 +74,10 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ]
 ```
 
-- `site` (optional) is a point of the map as made, in the coordinates `merc contract places` lists; it is turned with the map and moved to the nearest walkable ground. The template's objectives name it as `place` or `deliverTo`, its forces and recipes as `at`.
+- `site` (optional) is a point of the map as made, in the coordinates `merc contract places` lists on a contract whose map is as made; it is turned with the map and moved to the nearest walkable ground. The template's objectives name it as `place` or `deliverTo`, its forces and recipes as `at`.
 - `"escortTo": "site"`, on an escort of the mission: the Tortoise follows its own path as far as the stretch nearest the site, then drives to the site and stays there, which completes the objective. The site is marked until then.
-- The Tortoise moves while the player's unit is near it, and its loss before it arrives fails the objective. Escorts are in stage 1.
+- The Tortoise moves while the player's unit is near it, and its loss before it arrives fails the objective. Escorts are in stage 1, and a template has one `escortTo` at most.
+- Built sites keep 10 off the spot where the Tortoise stops, and turrets 20. A required `protect` at the site in stage 1 drops the squad there, away from the Tortoise.
 
 ### Stages
 

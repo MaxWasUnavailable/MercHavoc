@@ -58,6 +58,20 @@ public class SiteDefenceTests
         SiteTurrets.Spots(Sites, 3, 0f, [], 0f, _ => false).Should().BeEmpty();
     }
 
+    [TestCase(0f)]
+    [TestCase(0.4f)]
+    [TestCase(0.7f)]
+    public void TurretSpots_KeepOffTheEscortsStop(float turn)
+    {
+        var stop = new Vector2(20, 20);
+        IReadOnlyList<Vector2> depots = [new(40, 20), new(30, 37)];
+
+        var spots = SiteTurrets.Spots(depots, 8, turn, [], 0f, _ => true, stop);
+
+        spots.Should().HaveCount(8).And.OnlyContain(s => Vector2.Distance(s, stop) >= 20f);
+        SiteTurrets.Spots(depots, 8, turn, [], 0f, _ => true).Should().Contain(s => Vector2.Distance(s, stop) < 20f);
+    }
+
     [TestCase(1, 300, 0)]
     [TestCase(5, 300, 1)]
     [TestCase(10, 300, 2)]

@@ -18,7 +18,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     <para>
 ///         The route (<see cref="ConvoyRoute" />) is planned when the first convoy or escort copy is fielded: the longest of
 ///         the map's escort paths (<see cref="EscortController._escortPoints" />, the waypoints of the game's escort
-///         missions, which every mission on the map loads), else two spawn points of the sectors and wave areas. Convoy and
+///         missions, which every mission on the map loads; an escort brought to the contract's site has its path replaced by
+///         the one there), else two spawn points of the sectors and wave areas. Convoy and
 ///         escort copies spawn at the spawn point nearest the route's start; each of their game units gets a
 ///         <see cref="ColumnBehaviour" /> in place of its own behaviours. Twice a second each convoy unit is sent on to the
 ///         next route point it hasn't reached (<see cref="RouteProgress" />), and each escort to its slot around the

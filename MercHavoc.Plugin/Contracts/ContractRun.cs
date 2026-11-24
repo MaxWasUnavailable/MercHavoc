@@ -88,26 +88,14 @@ internal sealed class ContractRun : MonoBehaviour
     /// <summary>The enemies destroyed in the running contract's mission.</summary>
     public static int Kills => _run?.Kills.Count ?? 0;
 
-    /// <summary>The stage being played (<see cref="MissionStages.Current" />); 0 without a running contract.</summary>
-    public static int Stage => _run?.Stages.Current ?? 0;
-
     /// <summary>Where the running contract's site is in its loaded mission scene, or null without one.</summary>
     public static Vector2? Site => _run?.Site.Position;
 
     /// <summary>The site, when an escort of the running contract is brought to it, else null.</summary>
     public static Vector2? EscortSite => Contract is { } contract && contract.Objectives.Any(o => o.ToSite) ? Site : null;
 
-    /// <summary>The escorted unit the running contract brought to its site (<see cref="SceneSite.Arrived" />), or null.</summary>
-    public static GameObject? ArrivedEscort => _run?.Site.Arrived;
-
     /// <summary>Raised with the contract once its mission is being played.</summary>
     public static event Action<Contract>? MissionStarted;
-
-    /// <summary>
-    ///     Raised with the running contract and the stage, from 1, as it starts. Stages passed in one frame, whose objectives
-    ///     are all done already, raise it only for the last of them.
-    /// </summary>
-    public static event Action<Contract, int>? StageStarted;
 
     /// <summary>Raised with an enemy destroyed in the running contract's mission.</summary>
     public static event Action<Kill>? Destroyed;
@@ -421,7 +409,7 @@ internal sealed class ContractRun : MonoBehaviour
         }
         catch (Exception e)
         {
-            _logger.Error($"Contract '{run.Contract.Name}': could not add its site and objectives to the mission; the mission fails", e);
+            _logger.Error($"Contract '{run.Contract.Name}': could not prepare the mission for it; the mission fails", e);
         }
 
         run.ObjectivesMissing = true;
@@ -464,8 +452,8 @@ internal sealed class ContractRun : MonoBehaviour
 
         run.CountBonusObjectives();
         run.Site.Update();
-        if (run.Handler() is { } handler && handler != null && run.Stages.Update(handler, run.Objectives()) is { } stage)
-            StageStarted?.Invoke(run.Contract, stage);
+        if (run.Handler() is { } handler && handler != null)
+            run.Stages.Update(handler, run.Objectives());
         if (run.Deadline is not { } deadline || run.Tracker.Ending != null || Time.time < deadline)
             return;
 

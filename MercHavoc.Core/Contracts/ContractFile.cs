@@ -312,6 +312,8 @@ public sealed class ContractFile
             foreach (var objective in template.Objectives.Where(o => o.ToSite || o.Spec?.Place?.Kind == ForcePlacementKind.Site ||
                                                                      o.Spec?.DeliverTo?.Kind == ForcePlacementKind.Site))
                 yield return $"objective '{objective.Id}' names the site, which the template doesn't have";
+        if (template.Objectives.Count(o => o.ToSite) > 1)
+            yield return "has more than one escortTo";
         foreach (var objective in template.Objectives.Where(o => o.ToSite && o.Stage > 1))
             yield return $"objective '{objective.Id}': an escort can only be in stage 1";
         if (!template.Objectives.Any(o => o.Required))

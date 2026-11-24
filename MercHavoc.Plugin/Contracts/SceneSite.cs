@@ -4,8 +4,10 @@ using System.Linq;
 using AI.Units;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using Pathfinding;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
+using Numerics = System.Numerics;
 
 namespace MercHavoc.Plugin.Contracts;
 
@@ -24,19 +26,19 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(EscortTarget), nameof(EscortTarget._controller))]
 [RequiresMember(typeof(EscortController), nameof(EscortController._escortPoints))]
 [RequiresMember(typeof(EscortController), nameof(EscortController._escorteeBehaviour))]
+[RequiresMember(typeof(EscortController), nameof(EscortController._pointReachedDistance))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
 internal sealed class SceneSite(Contract contract, ILogger logger)
 {
+    // How far from the content's point the site may be put without a warning.
+    private const float SnapTolerance = 5f;
+
     private MissionObjective? _objective;
     private EscortTarget? _escort;
     private MarkerTarget? _marker;
 
     /// <summary>Where the site is, or null without one or before its mission scene is loaded.</summary>
     public Vector2? Position { get; private set; }
-
-    /// <summary>The unit brought to the site, once it has arrived; null before, and once it is destroyed.</summary>
-    public GameObject? Arrived =>
-        _objective != null && _objective.State == MissionObjective.ObjectiveState.completed && Escorted is { } unit ? unit : null;
 
     private GameObject? Escorted => _escort != null && _escort.Target != null && _escort.Target.activeInHierarchy ? _escort.Target : null;
 
@@ -50,13 +52,19 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
             return;
         if (MapBounds.Current is not { } map)
             throw new InvalidOperationException("The scene has no camera bounds.");
-        var at = GroundSpots.OnGround(site.On(map, TurnedMap.IsTurned));
+        var point = site.On(map, TurnedMap.IsTurned);
+        var at = GroundSpots.OnGround(point);
         Position = at;
         logger.Info($"Contract '{contract.Name}': the site is at ({at.x:0}, {at.y:0})");
+        if (Numerics.Vector2.Distance(point, ScenePlaces.ToVector(at)) > SnapTolerance)
+            logger.Warn($"Contract '{contract.Name}': the site ({site.X:0}, {site.Y:0}) isn't on the map's ground and was moved");
 
-        foreach (var escort in contract.Objectives.Where(o => o.ToSite))
-            Lead(objectives.FirstOrDefault(o => o.MissionObjectiveData.name == escort.Id) ??
-                 throw new InvalidOperationException($"The mission has no objective '{escort.Id}'."), at);
+        if (contract.Objectives.FirstOrDefault(o => o.ToSite) is not { } escort)
+            return;
+        var objective = objectives.FirstOrDefault(o => o.MissionObjectiveData.name == escort.Id);
+        if (objective == null)
+            throw new InvalidOperationException($"The mission has no objective '{escort.Id}'.");
+        Lead(objective, at);
     }
 
     /// <summary>Takes the site's marker away once the escort is decided.</summary>
@@ -101,6 +109,20 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
         objective.Targets = [.. objective.Targets, _marker];
         logger.Info($"Contract '{contract.Name}': escort '{objective.MissionObjectiveData.name}' drives from ({start.x:0}, {start.y:0}) by " +
                     string.Join(", ", route.Select(p => $"({p.X:0}, {p.Y:0})")));
+        if (!InReach(target.Target, site, controller._pointReachedDistance))
+            logger.Warn($"Contract '{contract.Name}': the site is out of reach of escort '{objective.MissionObjectiveData.name}', whose grid has no ground there");
+    }
+
+    // True when the unit's own grids have walkable ground within reach of the site, or the scene or the unit has none.
+    private static bool InReach(GameObject? unit, Vector2 site, float reach)
+    {
+        var follower = unit == null ? null : unit.GetComponentInChildren<FollowerEntity>(true);
+        if (follower == null || AstarPath.active == null)
+            return true;
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = follower.pathfindingSettings.graphMask;
+        var nearest = AstarPath.active.GetNearest(site, constraint);
+        return nearest.node != null && Vector2.Distance(nearest.position, site) <= reach;
     }
 
     private static Vector2 Of(GameObject unit)
