@@ -202,7 +202,7 @@ internal sealed class FeedbackScreen : ModalScreen
 
     private void Read()
     {
-        _build = FeedbackSource.Build();
+        _build = FeedbackSource.Build(Logger);
         _outfit = FeedbackSource.Outfit(Logger) ?? throw new InvalidOperationException("No outfit is being played.");
         _names = FeedbackSource.Names(Logger);
         _identities = FeedbackSource.Identities();

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Plugins;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Feedback;
@@ -14,15 +15,16 @@ namespace MercHavoc.Plugin.Feedback;
 
 /// <summary>
 ///     Reads what a feedback report holds from the running game: the mod and game versions with the self-check's result,
-///     and the outfit being played with its contract's mission. What can't be read is logged and left out.
+///     the installed mods, and the outfit being played with its contract's mission. What can't be read is logged and left out.
 /// </summary>
 internal static class FeedbackSource
 {
-    /// <summary>The mod and game running.</summary>
-    public static FeedbackBuild Build() => new(MyPluginInfo.PLUGIN_VERSION, Application.version, GameBuild.Guid, Features.All.Count,
+    /// <summary>The mod and game running, and the mods installed.</summary>
+    public static FeedbackBuild Build(ILogger logger) => new(MyPluginInfo.PLUGIN_VERSION, Application.version, GameBuild.Guid, Features.All.Count,
         Features.All.Where(feature => !feature.IsEnabled)
             .Select(feature => new DisabledFeature(feature.Name, feature.Requirements.Where(r => !r.IsMet).Select(r => r.Member).ToList()))
-            .ToList());
+            .ToList(),
+        Read("installed mods", Plugins, logger));
 
     /// <summary>The outfit being played, or null without one.</summary>
     public static FeedbackOutfit? Outfit(ILogger logger) =>
@@ -40,6 +42,10 @@ internal static class FeedbackSource
 
     /// <summary>The names of the player's account and machine.</summary>
     public static IReadOnlyList<string> Identities() => [Environment.UserName, Environment.MachineName, Environment.UserDomainName];
+
+    private static IReadOnlyList<ReportedPlugin> Plugins() => InstalledPlugins.All()
+        .Select(plugin => new ReportedPlugin(plugin.Guid, plugin.Name, plugin.Version, plugin.Loaded, plugin.Problem?.Split('\n') ?? []))
+        .ToList();
 
     private static FeedbackMission? Mission(ILogger logger) =>
         ContractRun.Playing && ContractRun.Contract is { } contract

@@ -29,7 +29,8 @@ internal static class FeedbackFixtures
     public static FeedbackInput Input(string text = "The radar never shows.", FeedbackOutfit? outfit = null) => new(
         FeedbackCategory.Bug, text, Written, Build(), outfit, item => ItemNames.TryGetValue(item, out var name) ? name : item, ["jdoe", "DESKTOP-42"]);
 
-    public static FeedbackBuild Build(params DisabledFeature[] disabled) => new("0.5.3", "0.4.1.0", "abc123", 40, disabled);
+    public static FeedbackBuild Build(params DisabledFeature[] disabled) => new("0.5.3", "0.4.1.0", "abc123", 40, disabled,
+        [new ReportedPlugin("a.one", "One", "1.0.0", true, [])]);
 
     public static FeedbackOutfit Outfit(FeedbackMission? mission = null)
     {
@@ -69,7 +70,8 @@ internal static class FeedbackFixtures
         var mission = new FeedbackMission(contract, new MissionSnapshot { Objectives = [new ObjectiveStatus(hostile, true, ObjectiveProgress.Active)] }, null, null, 0, 1, [], [hostile]);
         return Input("Mine") with
         {
-            Build = new FeedbackBuild(hostile, hostile, hostile, 2, [new DisabledFeature(hostile, [hostile])]),
+            Build = new FeedbackBuild(hostile, hostile, hostile, 2, [new DisabledFeature(hostile, [hostile])],
+                [new ReportedPlugin(hostile, hostile, hostile, true, [hostile]), new ReportedPlugin(null, hostile, hostile, false, [hostile, $"[{hostile} {hostile}] {hostile}"])]),
             Outfit = new FeedbackOutfit("Dust Devils", company, new ContractBook(7, [contract], contract, reputation, [record]), mission),
             Names = _ => hostile
         };

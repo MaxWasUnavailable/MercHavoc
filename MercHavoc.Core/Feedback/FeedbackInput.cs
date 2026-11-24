@@ -38,13 +38,28 @@ public sealed record FeedbackInput(
     Func<string, string> Names,
     IReadOnlyList<string> Identities);
 
-/// <summary>The mod and game a report was written in.</summary>
+/// <summary>The mod and game a report was written in, and the mods installed.</summary>
 /// <param name="Mod">The mod's version.</param>
 /// <param name="Game">The game's version.</param>
 /// <param name="GameBuild">The game's build id.</param>
 /// <param name="Features">How many features the startup self-check checked.</param>
 /// <param name="Disabled">The features it disabled.</param>
-public sealed record FeedbackBuild(string Mod, string Game, string GameBuild, int Features, IReadOnlyList<DisabledFeature> Disabled);
+/// <param name="Plugins">The BepInEx plugins installed, or null when they can't be read.</param>
+public sealed record FeedbackBuild(
+    string Mod,
+    string Game,
+    string GameBuild,
+    int Features,
+    IReadOnlyList<DisabledFeature> Disabled,
+    IReadOnlyList<ReportedPlugin>? Plugins);
+
+/// <summary>An installed BepInEx plugin. Its texts are the plugin author's.</summary>
+/// <param name="Id">Its GUID, or null when it isn't known.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Version">Its version, or empty when it isn't known.</param>
+/// <param name="Loaded">True if BepInEx loaded it.</param>
+/// <param name="Problems">BepInEx's messages about it, which name it as "[name version]".</param>
+public sealed record ReportedPlugin(string? Id, string Name, string Version, bool Loaded, IReadOnlyList<string> Problems);
 
 /// <summary>A feature the startup self-check disabled.</summary>
 /// <param name="Name">The feature's name.</param>

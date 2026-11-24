@@ -12,13 +12,13 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Feedback;
 
 /// <summary>
-///     The JSON block of a <see cref="FeedbackReport" />: the build and the running outfit as data, with a schema version.
-///     One line per property of the outfit, and one per element of a list.
+///     The JSON block of a <see cref="FeedbackReport" />: the build, the installed mods and the running outfit as data, with a
+///     schema version. One line per property of the outfit, and one per element of a list.
 /// </summary>
 internal sealed class FeedbackData
 {
     /// <summary>The version of the block's form.</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     private readonly FeedbackInput _input;
     private readonly ReportText _text;
@@ -36,6 +36,9 @@ internal sealed class FeedbackData
     public static ObjectiveProgress? Progress(MissionSnapshot snapshot, ContractObjective objective) =>
         snapshot.Objectives.FirstOrDefault(status => status.Id == objective.Id)?.Progress;
 
+    /// <summary>BepInEx's message <paramref name="problem" /> about <paramref name="plugin" />, without the plugin's name and version.</summary>
+    public static string Problem(ReportedPlugin plugin, string problem) => problem.Replace($"[{plugin.Name} {plugin.Version}] ", "");
+
     private JObject Root()
     {
         var build = _input.Build;
@@ -50,6 +53,8 @@ internal sealed class FeedbackData
             ["features"] = build.Features,
             ["disabledFeatures"] = List(build.Disabled, f => new JObject { ["name"] = _text.Clean(f.Name), ["missing"] = List(f.Missing, m => _text.Clean(m)) })
         };
+        if (build.Plugins is { } plugins)
+            root["mods"] = List(plugins, Plugin);
         if (_input.Outfit is not { } outfit)
             return root;
 
@@ -98,6 +103,15 @@ internal sealed class FeedbackData
             root["mission"] = Mission(mission);
         return root;
     }
+
+    private JObject Plugin(ReportedPlugin plugin) => new()
+    {
+        ["id"] = plugin.Id == null ? null : _text.Clean(plugin.Id),
+        ["name"] = _text.Clean(plugin.Name),
+        ["version"] = _text.Clean(plugin.Version),
+        ["loaded"] = plugin.Loaded,
+        ["problems"] = List(plugin.Problems, problem => _text.Clean(Problem(plugin, problem)))
+    };
 
     private JObject Outfit(FeedbackOutfit outfit)
     {

@@ -13,7 +13,7 @@ using MercHavoc.Damage.Core;
 namespace MercHavoc.Core.Feedback;
 
 /// <summary>
-///     A player's feedback as the text file they hand over: what they wrote, the mod and game, the running outfit for
+///     A player's feedback as the text file they hand over: what they wrote, the mod and game, the installed mods, the running outfit for
 ///     reading, and the same once more as a JSON block (<see cref="FeedbackData" />). Nothing in it but the player's own
 ///     words (their text, the outfit's and the units' names) can name a person or a machine (<see cref="ReportText" />).
 /// </summary>
@@ -45,6 +45,7 @@ public sealed class FeedbackReport
             report.Append($"\n{own}\n");
 
         Section(report, "Version", Version(_input.Build));
+        Section(report, "Mods", Mods(_input.Build.Plugins));
         if (_input.Outfit is { } outfit)
         {
             Section(report, "Outfit", Outfit(outfit));
@@ -75,6 +76,23 @@ public sealed class FeedbackReport
         yield return $"Features: {build.Features} checked, {build.Disabled.Count} disabled";
         foreach (var feature in build.Disabled)
             yield return $"Disabled: {_text.Clean(feature.Name)}, missing {string.Join(", ", feature.Missing.Select(_text.Clean))}";
+    }
+
+    private IEnumerable<string> Mods(IReadOnlyList<ReportedPlugin>? plugins)
+    {
+        if (plugins == null)
+        {
+            yield return "not readable";
+            yield break;
+        }
+
+        foreach (var plugin in plugins)
+        {
+            yield return $"{_text.Clean(plugin.Name)} {_text.Clean(plugin.Version)}".TrimEnd() +
+                         (plugin.Id == null ? "" : $" ({_text.Clean(plugin.Id)})") + (plugin.Loaded ? "" : ", not loaded");
+            foreach (var problem in plugin.Problems)
+                yield return $"  {_text.Clean(FeedbackData.Problem(plugin, problem))}";
+        }
     }
 
     private IEnumerable<string> Outfit(FeedbackOutfit outfit)

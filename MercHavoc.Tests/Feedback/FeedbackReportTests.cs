@@ -17,9 +17,9 @@ public class FeedbackReportTests
         var report = Report(FeedbackFixtures.Input());
 
         report.Should().StartWith("MercHavoc feedback\nBug, 2026-11-24 21:03\n\nThe radar never shows.\n\nVersion\n" +
-                                  "  MercHavoc 0.5.3, MechHavoc 0.4.1.0, build abc123\n  Features: 40 checked, 0 disabled\n\n```json\n");
+                                  "  MercHavoc 0.5.3, MechHavoc 0.4.1.0, build abc123\n  Features: 40 checked, 0 disabled\n\nMods\n  One 1.0.0 (a.one)\n\n```json\n");
         Data(FeedbackFixtures.Input()).Properties().Select(p => p.Name).Should()
-            .Equal("schemaVersion", "category", "written", "mod", "game", "gameBuild", "features", "disabledFeatures");
+            .Equal("schemaVersion", "category", "written", "mod", "game", "gameBuild", "features", "disabledFeatures", "mods");
     }
 
     [Test]
@@ -30,6 +30,42 @@ public class FeedbackReportTests
         Report(input).Should().Contain("  Features: 40 checked, 1 disabled\n  Disabled: Squad drop, missing PodHandler.Drop, PodHandler._pod\n");
         Data(input)["disabledFeatures"]!.ToString(Newtonsoft.Json.Formatting.None).Should()
             .Be("""[{"name":"Squad drop","missing":["PodHandler.Drop","PodHandler._pod"]}]""");
+    }
+
+    [Test]
+    public void Write_ListsTheModsWithTheirProblems()
+    {
+        var input = FeedbackFixtures.Input() with
+        {
+            Build = FeedbackFixtures.Build() with
+            {
+                Plugins =
+                [
+                    new ReportedPlugin("a.one", "One", "1.0.0", true, []),
+                    new ReportedPlugin("a.two", "Two", "2.1.0", true, ["Plugin [Two 2.1.0] targets a wrong version of BepInEx"]),
+                    new ReportedPlugin(null, "Gone", "0.3.0", false, ["Plugin [Gone 0.3.0] is old", "Could not load [Gone 0.3.0] because it has missing dependencies: a.three"]),
+                    new ReportedPlugin(null, "Unknown plugin", "", false, [])
+                ]
+            }
+        };
+
+        Report(input).Should().Contain(
+            "\nMods\n  One 1.0.0 (a.one)\n  Two 2.1.0 (a.two)\n    Plugin targets a wrong version of BepInEx\n" +
+            "  Gone 0.3.0, not loaded\n    Plugin is old\n    Could not load because it has missing dependencies: a.three\n  Unknown plugin, not loaded\n\n");
+        Data(input)["mods"]!.Select(mod => mod.ToString(Newtonsoft.Json.Formatting.None)).Should().Equal(
+            """{"id":"a.one","name":"One","version":"1.0.0","loaded":true,"problems":[]}""",
+            """{"id":"a.two","name":"Two","version":"2.1.0","loaded":true,"problems":["Plugin targets a wrong version of BepInEx"]}""",
+            """{"id":null,"name":"Gone","version":"0.3.0","loaded":false,"problems":["Plugin is old","Could not load because it has missing dependencies: a.three"]}""",
+            """{"id":null,"name":"Unknown plugin","version":"","loaded":false,"problems":[]}""");
+    }
+
+    [Test]
+    public void Write_WithoutReadableMods_SaysSo()
+    {
+        var input = FeedbackFixtures.Input() with { Build = FeedbackFixtures.Build() with { Plugins = null } };
+
+        Report(input).Should().Contain("\nMods\n  not readable\n");
+        Data(input).ContainsKey("mods").Should().BeFalse();
     }
 
     [Test]
@@ -73,7 +109,7 @@ public class FeedbackReportTests
     {
         var data = Data(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit(FeedbackFixtures.Mission())));
 
-        data["schemaVersion"]!.Value<int>().Should().Be(1);
+        data["schemaVersion"]!.Value<int>().Should().Be(2);
         data["outfit"]!.ToString(Newtonsoft.Json.Formatting.None).Should().Be(
             """{"name":"Dust Devils","scenario":"sight-unseen","foundingSeed":"987654321","day":37,"funds":19050,"end":null,"unitsOwned":2,"unitsLost":2,"unitsSold":1,"contractsSettled":5,"contractsCompleted":2,"contractsFailed":2,"contractsAbandoned":1}""");
         data["boardSeed"]!.Value<string>().Should().Be("4242");
