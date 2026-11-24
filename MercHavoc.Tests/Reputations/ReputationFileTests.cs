@@ -62,8 +62,8 @@ public class ReputationFileTests
             ("uee", new FactionOpposition(5, 2, null)),
             ("coalition", new FactionOpposition(5, 2, null)),
             ("raiders", new FactionOpposition(5, 2, 10)),
-            ("hive-industrial", new FactionOpposition(5, 2, 2)),
-            ("hive-haven", new FactionOpposition(5, 2, 2)),
+            ("hive-industrial", new FactionOpposition(5, 2, 7)),
+            ("hive-haven", new FactionOpposition(5, 2, 7)),
         });
     }
 }

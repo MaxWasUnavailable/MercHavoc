@@ -104,6 +104,8 @@ public class ContractBookTests
         company.Date.Should().Be(new CalendarDate(4));
     }
 
+    [TestCase(ContractEnding.UnitLost, "failed, unit lost")]
+    [TestCase(ContractEnding.ObjectiveFailed, "failed, objective failed")]
     [TestCase(ContractEnding.TimeLimitExpired, "failed, time ran out")]
     [TestCase(ContractEnding.Withdrawn, "abandoned")]
     public void Settle_Failure_PaysNothingAndCostsStanding(ContractEnding ending, string outcome)

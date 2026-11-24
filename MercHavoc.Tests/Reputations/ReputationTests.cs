@@ -102,12 +102,12 @@ public class ReputationTests
     }
 
     [Test]
-    public void Shipped_Recover_LetsHiveStandingRiseEveryTwoDays()
+    public void Shipped_Recover_LetsHiveStandingRiseOnceAWeek()
     {
         var reputation = Reputation.New(ReputationFixtures.Shipped().Rules!);
         reputation.SetStanding("hive-haven", -40);
 
-        reputation.Recover(new CalendarDate(41));
+        reputation.Recover(new CalendarDate(141));
 
         reputation.StandingWith("hive-haven").Should().Be(-20);
     }

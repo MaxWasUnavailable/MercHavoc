@@ -3,7 +3,7 @@
 {
   "schemaVersion": 1,
   "id": "hive-haven", "name": "HIVE Haven", "kind": "hive", "enemyType": "EnemyTypeData_Haven",
-  "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 2 },
+  "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 7 },
   "relations": {
     "hive-industrial": "allied",
     "militia": "hostile", "uee": "hostile", "coalition": "hostile", "holdouts": "hostile", "haulers": "hostile"

@@ -61,8 +61,8 @@ Drawing the difficulty before the template keeps added templates from shifting t
 
 ### Opposing factions
 - **Who keeps standing as an opposing force**: a faction whose file has an `opposition` block: the Militia, the UEE, the Coalition, the Dune raiders and both HIVE strains. The HIVE broker, the Haulers and the Holdouts are never targets; their standing only decides their offers.
-- **How it falls**: completing a contract against such a faction costs `opposition.standingLoss` (5) with it, failing one `opposition.failedStandingLoss` (2).
-- **How it recovers**: an employer by working for it; a faction that hires no one by 1 every `opposition.recoveryDays` of the calendar while it is below 0, counted from the founding day: the raiders every 10 days (day 11, 21 and so on), the HIVE strains every 2. 57 to 67 % of the contracts offered are against a strain from ceiling 4 on, so with a slow recovery every outfit would be Hunted by both for good (Simulated, HIVE grudges).
+- **How it falls**: completing a contract against such a faction costs `opposition.standingLoss` (5) with it, failing one `opposition.failedStandingLoss` (2), on top of what failing costs with the employer (1 with the Holdouts, 2 with the Militia and the Haulers, 3 with the UEE and the Coalition, 4 with the HIVE broker).
+- **How it recovers**: an employer by working for it; a faction that hires no one by 1 every `opposition.recoveryDays` of the calendar while it is below 0, counted from the founding day: the raiders every 10 days (day 11, 21 and so on), the HIVE strains every 7 (day 8, 15 and so on). A completed contract against a strain takes 35 days to forget, and 57 to 67 % of the contracts offered are against one from ceiling 4 on, so an outfit that takes work as it comes ends up Hunted by both (Simulated, HIVE grudges).
 
 A faction that is both employer and target has one standing: an outfit hunted by the Militia still gets its cheap work.
 
@@ -124,9 +124,43 @@ At 40 or higher a faction's market stock opens to the outfit. Reputation answers
 - **New outfit.** A first board is 1.5 on average (5.0 without the ramp). Ten contracts earn 73,000 Scrip (122,000 without), 108,000 when the best paid is always taken. Duels are 18 % of a first board: nine templates reach difficulty 1, one of them a duel, and another eleven reach 2, one of them a duel.
 - **Established.** Every board keeps one easy contract; from notoriety 90, succeeding 40 % of the time brings the ceiling from 8 to 7.4 after 5 contracts, 6.4 after 20 and 4.8 after 40.
 - **Specialist.** Taking one employer's contracts first: the Militia 16 / 30 / 48 after 10 / 20 / 40 contracts, the Coalition 14 / 25 / 44, the Haulers 9 / 18 / 35. Favoured comes after about 26 contracts for the Militia, 31 for the Coalition and 46 for the Haulers. The Militia specialist is at -19 with the Coalition and -17 with the raiders after 40 contracts, -33 and -25 after 80, the Coalition specialist at -26 with the Militia and -33 with the UEE after 40; someone who goes after the raiders is at -20 after 7 contracts and -40 after 14. An outfit that picks at random is at -20 or lower with a human faction in 47 % of the runs after 40.
-- **Hostility on the board.** An outfit that picks at random finds reinforcements or a kill squad on 0.7 / 3.6 / 8.6 % of the contracts offered after 10 / 20 / 40 (a kill squad on 0 / 0 / 0.4 %), and on 14 % after 80 (3 %); 3 / 13 / 29 / 48 % of its boards hold one. HIVE sends those of 0.2 / 1.2 / 3.5 / 4.2 % of the contracts. For the Militia specialist it is 16 % of the offers and 18 % of the contracts taken after 40. Someone who goes after the raiders has it on 14 % of the offers and 51 % of the contracts taken after 10 *(1200 outfits for the random picker, 600 for the others)*.
-- **HIVE grudges.** With the random picker a strain is Cold or worse in 33 / 45 / 50 / 49 % of the runs after 10 / 20 / 40 / 80, Hostile in at most 7 % and almost never Hunted. An outfit that takes a HIVE contract whenever one is offered is at -20 with a strain after about 20 and finds a HIVE squad on 4 / 19 / 39 / 49 % of the offers (a kill squad on 0 / 0.7 / 9.6 / 27 %); one that only goes after HIVE Industrial is at -20 with it after 8 contracts and at -40 after 17. The days are the contracts' own (about 3.5 each); a day spent waiting after every contract cuts the HIVE-first outfit's share to 5 / 11 / 15 % after 20 / 40 / 80. From -50 a strain leaves Hunted after 22 days and Hostile after 62. Recovery every 10 days would have the random picker at about -40 with both strains after 40 contracts, and recovery every 3 days would put a HIVE squad on 24 % of its offers after 40 and 41 % after 80 *(1200 outfits; 600 for the HIVE-first and one strain, 300 with waiting and other recoveries)*.
-- **Failing.** At 70 % the ceiling is 4.2 after 20 contracts and 5.1 after 40. At 50 % notoriety settles around 9 (ceiling 3) and stays there, the employers that are also targets turn Hostile (the Coalition -32, the UEE -27 after 80), the raiders are at -41 and the HIVE broker Cold (-10). Reinforcements or a kill squad are then on 18 % of the offers after 40 and 35 % after 80 (10 and 24 % if failing cost nothing with the target). At 40 % for one employer the ceiling stays at 2 or 3. An employer at -30 worked for at 85 % is Neutral or better after about 16 contracts (the Militia), 19 (the Coalition) or 41 (the UEE).
+- **Hostility on the board.** An outfit that picks at random finds reinforcements or a kill squad on 4 / 29 / 61 % of the contracts offered after 10 / 20 / 40 (a kill squad on 0 / 1 / 28 %), and on 69 % after 80 (60 %); 13 / 72 / 98 / 100 % of its boards hold one. HIVE sends those of 3 / 26 / 55 / 59 % of the contracts; if HIVE kept no standing it would be 0.5 / 2 / 5 / 10 %. For the Militia specialist it is 65 % of the offers and 71 % of the contracts taken after 40. Someone who goes after the raiders has it on 14 % of the offers and 51 % of the contracts taken after 10 *(1200 outfits for the random picker, 600 for the others)*.
+- **HIVE grudges.** The standing with the strains as Neutral or better / Cold / Hostile / Hunted in % (over both strains), and the offers with a HIVE squad, in brackets with a kill squad:
+
+  | Contracts settled | 10 | 20 | 40 | 80 | 160 |
+  |---|---|---|---|---|---|
+  | Random | 26 / 68 / 6 / 0 | 5 / 49 / 44 / 2 | 0 / 7 / 46 / 46 | 0 / 0 / 2 / 98 | 0 / 0 / 0 / 100 |
+  | offers | 3 % (0) | 26 % (1) | 55 % (28) | 59 % (58) | 60 % (60) |
+  | HIVE-first | 2 / 52 / 47 / 0 | 0 / 5 / 55 / 40 | 0 / 0 / 2 / 99 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+  | offers | 25 % (0) | 55 % (23) | 60 % (59) | 59 % (59) | 60 % (60) |
+  | Industrial-only (HIVE Industrial alone) | 0 / 2 / 79 / 20 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+  | offers | 27 % (6) | 30 % (30) | 30 % (30) | 29 % (29) | 30 % (30) |
+  | Failing half the time | 44 / 55 / 1 / 0 | 17 / 70 / 13 / 0 | 3 / 41 / 50 / 5 | 0 / 6 / 41 / 52 | 0 / 0 / 2 / 97 |
+  | offers | 1 % (0) | 6 % (0) | 24 % (3) | 37 % (21) | 36 % (35) |
+
+  Median contracts to -20 and -40 with a strain: about 20 and 40 for the random picker, 10 and 21 for HIVE-first, 6 and 12 for Industrial-only and 35 and 73 failing half the time. Both strains are Hunted in 96 % of the random picker's runs after 80, 97 % of HIVE-first's after 40, and 25 % and 95 % of the half-failing outfit's after 80 and 160. An outfit that takes work against people whenever it is offered is Neutral with the strains in 78 % of the cases after 80 and never Hunted; one that only avoids marked contracts is Hunted by a strain in 62 % after 80.
+
+  A strain at -50 leaves Hunted after 71 to 77 days without a contract against it and Hostile after 211 to 217, about 21 and 61 contracts. The days are the contracts' own (about 3.5 each).
+
+  Days waited after every contract lower this. With one day the random picker's strains are Hunted in 30 / 92 / 100 % after 40 / 80 / 160 and HIVE-first's in 96 / 100 / 100 %; with three days 11 / 61 / 93 % and 85 / 100 / 100 %.
+
+  Other losses for the HIVE strains (completed / failed), the same recovery: strains Hunted in %, then the offers with a HIVE squad, in brackets with a kill squad.
+
+  | Contracts settled | 10 | 20 | 40 | 80 | 160 |
+  |---|---|---|---|---|---|
+  | 3 / 1, random | 0, 0 % (0) | 0, 2 % (0) | 0, 20 % (0) | 24, 50 % (14) | 90, 60 % (54) |
+  | HIVE-first | 0, 1 % (0) | 0, 25 % (0) | 28, 57 % (18) | 98, 59 % (58) | 100, 60 % (60) |
+  | Industrial-only (HIVE Industrial alone) | 0, 12 % (0) | 32, 30 % (9) | 100, 30 % (30) | 100, 29 % (29) | 100, 30 % (30) |
+  | failing half the time | 0, 0 % (0) | 0, 0 % (0) | 0, 1 % (0) | 0, 9 % (0) | 10, 22 % (4) |
+  | 2 / 1, random | 0, 0 % (0) | 0, 0 % (0) | 0, 1 % (0) | 0, 6 % (0) | 3, 27 % (2) |
+  | HIVE-first | 0, 0 % (0) | 0, 1 % (0) | 0, 23 % (0) | 25, 56 % (15) | 97, 60 % (58) |
+  | Industrial-only (HIVE Industrial alone) | 0, 0 % (0) | 0, 24 % (0) | 85, 30 % (26) | 100, 29 % (29) | 100, 30 % (30) |
+  | failing half the time | 0, 0 % (0) | 0, 0 % (0) | 0, 0 % (0) | 0, 0 % (0) | 0, 1 % (0) |
+
+  With one day waited after every contract, the random picker's strains are Hunted in 6 / 50 % after 80 / 160 at 3 / 1 and none at 2 / 1, HIVE-first's in 86 / 100 % and 1 / 55 %. With three days none of the random picker's is at either, and HIVE-first's are in 34 / 87 % at 3 / 1 and none at 2 / 1.
+
+  *(1200 outfits, 600 for failing half the time and for avoiding or preferring work, 300 with waiting.)*
+- **Failing.** At 70 % the ceiling is 4.2 after 20 contracts and 5.1 after 40. At 50 % notoriety settles around 9 (ceiling 3) and stays there, the employers that are also targets turn Hostile (the Coalition -32, the UEE -27 after 80), the raiders are at -41, the HIVE strains at -38 and the HIVE broker Cold (-10), while the Haulers (+4) and the Holdouts (+11), who are never targets, still rise. Reinforcements or a kill squad are then on 42 % of the offers after 40 and 72 % after 80 (20 and 48 % if failing cost nothing with the target). At 40 % for one employer the ceiling stays at 2 or 3. An employer at -30 worked for at 85 % is Neutral or better after about 16 contracts (the Militia), 19 (the Coalition) or 41 (the UEE).
 - **An employer's offers** at ceiling 5 (Militia, mean difficulty and pay): Hunted 3.0, 4,300; Hostile 3.3, 6,900; Cold 3.9, 10,300; Neutral 4.3, 11,000; Trusted 4.7, 11,800; Favoured 4.8, 12,100.
 
 Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 / 68 / 45 % one below, at, one above and two above a strength of 2.5 + 0.1 per contract, and 20 % further above, ceiling 8 comes after 49 contracts instead of 45 *(median, 1200 outfits)*.

@@ -30,7 +30,7 @@
 {
   "schemaVersion": 1,
   "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive",
-  "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 2 },
+  "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 7 },
   "relations": {
     "hive-haven": "allied",
     "militia": "hostile", "uee": "hostile", "coalition": "hostile", "holdouts": "hostile", "haulers": "hostile"
