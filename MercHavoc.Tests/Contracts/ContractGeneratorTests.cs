@@ -730,21 +730,23 @@ public class ContractGeneratorTests
         board.Where(c => c.Force?.Origin?.Recipe == "endless-waves").Should().NotBeEmpty().And.OnlyContain(c => !c.Force!.IsFinite);
     }
 
-    [Test]
-    public void ShippedContent_OffersEveryTargetGarrisonsUpToDifficulty8ThatFieldItsBosses()
+    [TestCase("garrison")]
+    [TestCase("counterattack")]
+    [TestCase("last-ring")]
+    public void ShippedContent_OffersEveryTargetForcesUpToDifficulty8ThatFieldItsBosses(string recipeId)
     {
         var (contracts, _, recipes, generator) = Shipped();
         var forces = new ForceGenerator(recipes);
-        var garrison = recipes.Recipe("garrison")!;
+        var recipe = recipes.Recipe(recipeId)!;
 
         foreach (var faction in contracts.Factions.Where(f => f.Units.Count > 0))
         {
-            var garrisoned = contracts.Templates.Where(t => t.Targets.Contains(faction.Id) && recipes.For(t).Contains(garrison)).ToList();
+            var fought = contracts.Templates.Where(t => t.Targets.Contains(faction.Id) && recipes.For(t).Contains(recipe)).ToList();
             foreach (var difficulty in new[] { 6, 7, 8 })
-                garrisoned.Should().Contain(t => t.Difficulty.Min <= difficulty && t.Difficulty.Max >= difficulty, $"{faction.Id} is a target at difficulty {difficulty}");
+                fought.Should().Contain(t => t.Difficulty.Min <= difficulty && t.Difficulty.Max >= difficulty, $"{faction.Id} is a target at difficulty {difficulty}");
 
             List<string> Bosses(int difficulty) => Enumerable.Range(0, 300)
-                .SelectMany(seed => forces.Generate(garrison, faction, difficulty, new SeededRandom(seed))!.Reinforcements)
+                .SelectMany(seed => forces.Generate(recipe, faction, difficulty, new SeededRandom(seed))!.Reinforcements)
                 .Where(r => r.Spawn.Squad == "boss").SelectMany(r => r.Spawn.Groups).Distinct().ToList();
             foreach (var difficulty in new[] { 6, 7, 8 })
                 Bosses(difficulty).Should().BeEquivalentTo(faction.Units.Where(u => u.Tier == 4 && u.MinDifficulty <= difficulty).Select(u => u.Group),
