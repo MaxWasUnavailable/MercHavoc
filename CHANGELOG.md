@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dump-map` (DevTools) writes how the open mission scene's map is built to `dumps/map-<scene>.json`: grids and tilemaps with their tiles, colliders, destruction and light occluders, the A* graphs, AI sectors and wave areas, missions with spawn and exit points and objective targets, the camera bounds, lights, and the objects under each scene root.
 - Contract template `vars` (D64): placeholders of a template's own, each a word, a list of words or a list of the new `words.json` (`"@clerks"`), picked once per contract from its id and stored with it. `words.json` ships without lists.
 - Objective labels, `deliverLabel`s and reinforcement notices take the placeholders and forms of briefing lines.
-- Comms (D65): in a contract's mission the outfit's base and its employer say lines in the game's comms box, on 19 events from the landing to the mission's end. Their 53 lines are content in `comms/*.md`, with the speakers, contacts, chances and spacing in `comms.json` and a writer's guide in `_format.md`. Nothing is said over the end screen or once the main unit is destroyed. Faction files take `short`, how people say the name ("the Militia").
+- Your base and your employer speak on the radio during contract missions (D65): on landing, fights, objectives and the end. Lines are content you can rewrite; faction files take `short`.
 - `comms` lists, says, previews, raises, logs, checks and rereads (`reload`) the comms lines; `dump-state` shows `comms`.
 
 ### Changed

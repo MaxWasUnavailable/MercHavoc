@@ -59,6 +59,15 @@ public class CommsPickerTests
     }
 
     [Test]
+    public void Raise_PassesOverTheChanceWhenCertain()
+    {
+        var picker = Picker(to: "\"completed\": { \"chance\": 0 }");
+        picker.Raise(CommsEvent.Completed, Situation, 0, certain: true);
+
+        Text(picker.Update(0, false)).Should().Be("Come in.");
+    }
+
+    [Test]
     public void Update_HoldsALineBackUntilTheGapSinceTheLastOneIsOver()
     {
         var picker = Picker();

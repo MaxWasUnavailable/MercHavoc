@@ -151,15 +151,41 @@ public class CommsFeedTests
     public void Tick_RaisesQuietWhenNothingHappenedForAWhile()
     {
         Deploy();
-        Tick(10, now: _now with { Durability = 290 });
-        Tick(20, now: _now with { BoxBusy = true });
-        Tick(21, now: _now with { BoxBusy = false });
-        _feed.Stir();
+
+        Tick(74).Should().BeNull();
+        Tick(75).Should().Be("quiet");
+        Tick(76).Should().BeNull();
+    }
+
+    [TestCase("stir")]
+    [TestCase("damage")]
+    [TestCase("busy box")]
+    [TestCase("noted event")]
+    public void Tick_CountsQuietFromTheLastThingThatHappened(string what)
+    {
+        Deploy();
+        Tick(29).Should().BeNull();
+        switch (what)
+        {
+            case "stir":
+                _feed.Stir();
+                break;
+            case "damage":
+                _now = _now with { Durability = 290 };
+                break;
+            case "busy box":
+                _now = _now with { BoxBusy = true };
+                break;
+            case "noted event":
+                _feed.Note(CommsEvent.SiteLost);
+                break;
+        }
+
         Tick(30);
+        Tick(31, now: _now with { BoxBusy = false });
 
         Tick(104).Should().BeNull();
         Tick(105).Should().Be("quiet");
-        Tick(106).Should().BeNull();
     }
 
     [Test]
@@ -193,10 +219,12 @@ public class CommsFeedTests
         _feed.Note(CommsEvent.Inbound);
         Tick(1, now: _now with { BoxBusy = true });
         _feed.UnitLost();
-        _feed.Note(CommsEvent.Failed);
+        _feed.Note(CommsEvent.SiteLost);
 
-        Tick(2, now: _now with { BoxBusy = false }).Should().BeNull();
-        Tick(3).Should().BeNull();
+        Tick(2, Objectives(_mission, ObjectiveProgress.Completed, ObjectiveProgress.Active), _now with { BoxBusy = false }).Should().BeNull();
+        _feed.Note(CommsEvent.Failed);
+        Tick(3, _mission with { HealthPercent = 10 }).Should().BeNull();
+        Tick(4).Should().BeNull();
         _feed.StartMission();
         Deploy();
     }

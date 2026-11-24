@@ -28,6 +28,9 @@ internal static class CommsBox
     private static DialogueData? _line;
     private static Sprite? _portrait;
 
+    /// <summary>True while the scene has a box.</summary>
+    public static bool IsPresent => Box() != null;
+
     /// <summary>True while a line is in the box.</summary>
     public static bool IsBusy => Box() is { } box && box.IsPlaying;
 

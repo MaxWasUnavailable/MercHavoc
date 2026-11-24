@@ -22,7 +22,7 @@ public sealed record CommsMoment(CommsSituation Situation, MissionSnapshot Missi
     /// <summary>The seconds left of the time limit; null without a running one.</summary>
     public double? SecondsLeft { get; init; }
 
-    /// <summary>True while a line is in the box.</summary>
+    /// <summary>True while no line can be put in the box: there is one in it, or no box.</summary>
     public bool BoxBusy { get; init; }
 }
 

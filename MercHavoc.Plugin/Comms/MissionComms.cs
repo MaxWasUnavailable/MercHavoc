@@ -64,6 +64,9 @@ internal sealed class MissionComms : MonoBehaviour
     private static CommsSituation? _mission;
     private static string _said = "nothing";
 
+    // True once a missing box was logged in the mission.
+    private static bool _boxWarned;
+
     private float _nextTick;
 
     /// <summary>True if comms can be said.</summary>
@@ -171,11 +174,14 @@ internal sealed class MissionComms : MonoBehaviour
     private static void OnMissionStarted(Contract contract)
     {
         _mission = null;
+        _boxWarned = false;
         try
         {
             UseContent();
             _feed?.StartMission();
             _mission = _feed == null ? null : Situation(contract);
+            if (_mission == null)
+                _logger.Warn("The mission has no comms: there is no comms content");
         }
         catch (Exception e)
         {
@@ -228,8 +234,15 @@ internal sealed class MissionComms : MonoBehaviour
         _nextTick = Time.time + TickInterval;
         try
         {
-            if (_feed!.Tick(Moment(_mission)) is { } line)
-                Say(line);
+            var moment = Moment(_mission);
+            if (moment.InControl && !_boxWarned && !CommsBox.IsPresent)
+            {
+                _boxWarned = true;
+                _logger.Warn("The mission has no comms box; lines that find none are dropped");
+            }
+
+            if (_feed!.Tick(moment) is { } line && !Say(line))
+                _logger.Warn($"Comms {line.Line.Event.Name} ({line.Line.Source}) found no box");
         }
         catch (Exception e)
         {
@@ -247,7 +260,7 @@ internal sealed class MissionComms : MonoBehaviour
             Durability = health == null ? null : health._currentHealth + health._currentArmor + health._currentShield,
             NearestEnemy = NearestEnemy,
             SecondsLeft = ContractRun.RemainingSeconds,
-            BoxBusy = CommsBox.IsBusy
+            BoxBusy = CommsBox.IsBusy || !CommsBox.IsPresent
         };
     }
 
