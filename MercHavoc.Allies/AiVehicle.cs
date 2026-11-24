@@ -67,6 +67,7 @@ public sealed class AiVehicle : MonoBehaviour
     private TurretHandler[] _turrets = [];
 
     private Transform? _templates;
+    private AiPointer? _pointer;
     private Collider2D? _target;
     private bool _targetVisible;
     private Vector2 _backOff;
@@ -165,6 +166,7 @@ public sealed class AiVehicle : MonoBehaviour
         _weapons = GetComponentsInChildren<PlayerWeaponHandler>().Select(handler => new MountedWeapon(handler)).ToArray();
         foreach (var weapon in _weapons)
             PrepareWeapon(weapon);
+        TakePointer();
         enabled = true;
     }
 
@@ -283,6 +285,17 @@ public sealed class AiVehicle : MonoBehaviour
         Flip = flip.Describe();
     }
 
+    // Points the weapons at what the vehicle aims at instead of the player's pointer; after the side flip, whose templates
+    // are the projectiles of an enemy-side vehicle.
+    private void TakePointer()
+    {
+        _pointer = new AiPointer($"{name} pointer templates");
+        _pointer.MoveTo(_aim.position);
+        _pointer.Attach(gameObject);
+        if (_templates != null)
+            _pointer.Attach(_templates.gameObject);
+    }
+
     private void PrepareWeapon(MountedWeapon weapon)
     {
         var handler = weapon.Handler;
@@ -317,8 +330,11 @@ public sealed class AiVehicle : MonoBehaviour
             Act(Behaviour.Decide(Order, Situation()));
         }
 
+        // Without a target in sight the pointer stays where the last one was.
         var engaging = _target != null && _targetVisible;
         _aim.position = engaging ? _target!.bounds.center : AimWhenIdle();
+        if (engaging)
+            _pointer!.MoveTo(_aim.position);
         foreach (var turret in _turrets)
             if (turret is P_TurretHandler)
                 turret.Target = _aim;
@@ -606,6 +622,7 @@ public sealed class AiVehicle : MonoBehaviour
         AiVehicles.Release(transform, _detached);
         if (_templates != null)
             Destroy(_templates.gameObject);
+        _pointer?.Destroy();
         if (Loadout != null)
             Destroy(Loadout);
     }
