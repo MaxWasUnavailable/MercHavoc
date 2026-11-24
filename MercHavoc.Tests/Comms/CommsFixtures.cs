@@ -14,7 +14,7 @@ namespace MercHavoc.Tests.Comms;
 
 /// <summary>
 ///     Shared comms settings over the contracts of <see cref="ContractFixtures.WithRaiders" />, whose raiders are "the
-///     raiders" for short. Every event is certain and has no wait.
+///     raiders" for short. Every event is certain, has no wait and no urgency, and goes stale after a minute.
 /// </summary>
 internal static class CommsFixtures
 {
@@ -34,7 +34,6 @@ internal static class CommsFixtures
         {
           // Comments are allowed.
           "schemaVersion": 1,
-          "limits": { "gapSeconds": 25, "staleSeconds": 6 },
           "speakers": {
             "ops": { "name": "<Base> Ops", "color": "#102030" },
             "bay": { "name": "<Base> Bay", "color": "#203040" },
@@ -47,7 +46,12 @@ internal static class CommsFixtures
         }
         """;
 
-    private static string Rules(string name) => Thresholds.TryGetValue(name, out var threshold) ? $"{{ {threshold} }}" : "{ }";
+    private static string Rules(string name, string rules = "\"staleSeconds\": 60") =>
+        Thresholds.TryGetValue(name, out var threshold) ? $"{{ {rules}, {threshold} }}" : $"{{ {rules} }}";
+
+    /// <summary><paramref name="settings" /> with <paramref name="rules" />, in JSON and without its threshold, for <paramref name="event" />.</summary>
+    public static string With(string settings, CommsEvent @event, string rules) =>
+        settings.Replace($"\"{@event.Name}\": {Rules(@event.Name)}", $"\"{@event.Name}\": {Rules(@event.Name, rules)}");
 
     /// <summary><paramref name="contract" />, or <see cref="Contract" />, with a main unit and an outfit.</summary>
     public static CommsSituation Situation(Contract? contract = null) => new(contract ?? Contract, Contracts) { Unit = "Creaker", Outfit = "Dust Dogs" };

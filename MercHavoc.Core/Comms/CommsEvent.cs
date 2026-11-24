@@ -26,7 +26,7 @@ public sealed record CommsEvent(string Name)
     public static readonly CommsEvent HullLow = new("hull-low") { Threshold = "below" };
 
     /// <summary>The main unit's health is critical.</summary>
-    public static readonly CommsEvent HullCritical = new("hull-critical") { Threshold = "below" };
+    public static readonly CommsEvent HullCritical = new("hull-critical") { Threshold = "below", Overtakes = [HullLow] };
 
     /// <summary>A section of the main unit is destroyed.</summary>
     public static readonly CommsEvent SectionLost = new("section-lost") { Placeholders = ["section"] };
@@ -46,9 +46,6 @@ public sealed record CommsEvent(string Name)
     /// <summary>The time limit is close.</summary>
     public static readonly CommsEvent TimeShort = new("time-short") { Threshold = "seconds" };
 
-    /// <summary>The mission is completed and the extraction open.</summary>
-    public static readonly CommsEvent Completed = new("completed");
-
     /// <summary>The mission is failed.</summary>
     public static readonly CommsEvent Failed = new("failed") { MaxLength = 50 };
 
@@ -56,13 +53,19 @@ public sealed record CommsEvent(string Name)
     public static readonly CommsEvent EscortMoving = new("escort-moving");
 
     /// <summary>An escorted vehicle's armor is gone.</summary>
-    public static readonly CommsEvent EscortArmor = new("escort-armor");
+    public static readonly CommsEvent EscortArmor = new("escort-armor") { Overtakes = [EscortMoving] };
 
     /// <summary>An escorted vehicle is down to half.</summary>
-    public static readonly CommsEvent EscortHalf = new("escort-half");
+    public static readonly CommsEvent EscortHalf = new("escort-half") { Overtakes = [EscortMoving, EscortArmor] };
 
     /// <summary>An escorted vehicle is about to be lost.</summary>
-    public static readonly CommsEvent EscortCritical = new("escort-critical");
+    public static readonly CommsEvent EscortCritical = new("escort-critical") { Overtakes = [EscortMoving, EscortArmor, EscortHalf] };
+
+    /// <summary>The mission is completed and the extraction open.</summary>
+    public static readonly CommsEvent Completed = new("completed")
+    {
+        Overtakes = [ObjectiveDone, TimeShort, EscortMoving, EscortArmor, EscortHalf, EscortCritical]
+    };
 
     /// <summary>Every event.</summary>
     public static readonly IReadOnlyList<CommsEvent> All =
@@ -76,6 +79,9 @@ public sealed record CommsEvent(string Name)
 
     /// <summary>The condition keys only lines of events that list them can use.</summary>
     public IReadOnlyList<string> Conditions { get; init; } = [];
+
+    /// <summary>The events whose waiting lines are out of date once this one has happened.</summary>
+    public IReadOnlyList<CommsEvent> Overtakes { get; init; } = [];
 
     /// <summary>The name in the settings of the threshold it is raised at, or null if it has none.</summary>
     public string? Threshold { get; init; }

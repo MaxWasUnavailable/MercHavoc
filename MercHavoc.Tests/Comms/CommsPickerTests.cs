@@ -22,12 +22,19 @@ public class CommsPickerTests
 
     private static readonly CommsSituation Situation = CommsFixtures.Situation();
 
-    private static CommsPicker Picker(string lines = Lines, string from = "\"completed\": { }", string to = "\"completed\": { \"always\": true }")
+    // A line per event.
+    private static readonly string AllLines = string.Join("\n", CommsEvent.All.Select(e => $"# {e.Name}\n- ops: {e.Name}"));
+
+    // A picker of the lines, with rules of their own for some events.
+    private static CommsPicker Picker(string lines = Lines, params (CommsEvent Event, string Rules)[] rules)
     {
-        var picker = new CommsPicker(CommsFixtures.Content(lines, CommsFixtures.Settings.Replace(from, to)), new SeededRandom(1));
+        var settings = rules.Aggregate(CommsFixtures.Settings, (json, r) => CommsFixtures.With(json, r.Event, r.Rules));
+        var picker = new CommsPicker(CommsFixtures.Content(lines, settings), new SeededRandom(1));
         picker.StartMission();
         return picker;
     }
+
+    private static CommsPicker Picker(CommsEvent @event, string rules) => Picker(Lines, (@event, rules));
 
     private static string? Text(CommsSpoken? spoken) => spoken?.Messages[0].Text;
 
@@ -54,74 +61,86 @@ public class CommsPickerTests
     [Test]
     public void Raise_KeepsToTheEventsChance()
     {
-        Missions(Picker(to: "\"completed\": { \"chance\": 0 }"), 20, CommsEvent.Completed).Should().AllSatisfy(t => t.Should().BeNull());
-        Missions(Picker(to: "\"completed\": { \"chance\": 0.5 }"), 200, CommsEvent.Completed).Count(t => t != null).Should().BeInRange(70, 130);
+        Missions(Picker(CommsEvent.Completed, "\"chance\": 0, \"staleSeconds\": 9"), 20, CommsEvent.Completed).Should().AllSatisfy(t => t.Should().BeNull());
+        Missions(Picker(CommsEvent.Completed, "\"chance\": 0.5, \"staleSeconds\": 9"), 200, CommsEvent.Completed).Count(t => t != null).Should().BeInRange(70, 130);
     }
 
     [Test]
     public void Raise_PassesOverTheChanceWhenCertain()
     {
-        var picker = Picker(to: "\"completed\": { \"chance\": 0 }");
+        var picker = Picker(CommsEvent.Completed, "\"chance\": 0, \"staleSeconds\": 9");
         picker.Raise(CommsEvent.Completed, Situation, 0, certain: true);
 
         Text(picker.Update(0, false)).Should().Be("Come in.");
     }
 
     [Test]
-    public void Update_HoldsALineBackUntilTheGapSinceTheLastOneIsOver()
+    public void Update_QueuesLinesAndSaysTheMostUrgentThenTheOldestOnceTheBoxIsFree()
     {
-        var picker = Picker();
-        picker.Raise(CommsEvent.Deployed, Situation, 0);
-        picker.Update(0, false).Should().NotBeNull();
-        picker.Update(8, true).Should().BeNull();
-        picker.Raise(CommsEvent.Quiet, Situation, 30);
+        var picker = Picker(AllLines, (CommsEvent.SquadmateLost, "\"urgency\": 1, \"staleSeconds\": 60"),
+            (CommsEvent.SiteLost, "\"urgency\": 1, \"staleSeconds\": 60"), (CommsEvent.HullCritical, "\"urgency\": 2, \"staleSeconds\": 60"));
+        CommsEvent[] raised = [CommsEvent.SectionLost, CommsEvent.SiteLost, CommsEvent.SquadmateLost, CommsEvent.FirstKill, CommsEvent.HullCritical];
+        for (var i = 0; i < raised.Length; i++)
+            picker.Raise(raised[i], Situation, i);
 
-        picker.Update(32, false).Should().BeNull("the box was busy until 8");
-        Text(picker.Update(33, false)).Should().Be("Nothing.");
-    }
-
-    [Test]
-    public void Update_SaysAnAlwaysEventsLineInTheGapAheadOfOthers()
-    {
-        var picker = Picker();
-        picker.Raise(CommsEvent.Deployed, Situation, 0);
-        picker.Update(0, false);
-        picker.Raise(CommsEvent.Quiet, Situation, 5);
-        picker.Raise(CommsEvent.Completed, Situation, 6);
-
-        picker.Update(6, true).Should().BeNull("another line is in the box");
-        Text(picker.Update(7, false)).Should().Be("Come in.");
+        picker.Waiting.Select(w => w.Event).Should().Equal(raised);
+        picker.Update(9, true).Should().BeNull("another line is in the box");
+        Enumerable.Range(10, 6).Select(i => Text(picker.Update(i, false))).Should().Equal(
+            "hull-critical", "site-lost", "squadmate-lost", "section-lost", "first-kill", null);
+        picker.Waiting.Should().BeEmpty();
     }
 
     [Test]
     public void Update_WaitsBeforeSpeakingWhenTheEventAsksTo()
     {
-        var picker = Picker(to: "\"completed\": { \"wait\": 2 }");
+        var picker = Picker(CommsEvent.Completed, "\"wait\": 2, \"staleSeconds\": 9");
         picker.Raise(CommsEvent.Completed, Situation, 10);
 
         picker.Update(11.9, false).Should().BeNull();
         Text(picker.Update(12, false)).Should().Be("Come in.");
     }
 
-    [Test]
-    public void Update_DropsALineThatWaitedTooLong()
+    [TestCase(8, "Come in.")]
+    [TestCase(8.1, null)]
+    public void Update_DropsALineThatWaitedLongerThanItsEventsLimit(double time, string? said)
     {
-        var picker = Picker();
-        picker.Raise(CommsEvent.Deployed, Situation, 0);
-
-        picker.Update(6, true).Should().BeNull();
-        picker.Update(6.1, false).Should().BeNull();
-    }
-
-    [TestCase("\"always\": true", "Come in.")]
-    [TestCase("\"always\": true, \"staleSeconds\": 3", null)]
-    public void Update_HoldsAnAlwaysEventsLineForTheBoxUnlessItHasALimit(string rules, string? said)
-    {
-        var picker = Picker(to: $"\"completed\": {{ {rules} }}");
+        var picker = Picker(CommsEvent.Completed, "\"wait\": 2, \"staleSeconds\": 6");
         picker.Raise(CommsEvent.Completed, Situation, 0);
 
-        picker.Update(9, true).Should().BeNull();
-        Text(picker.Update(9.1, false)).Should().Be(said);
+        picker.Update(time, true).Should().BeNull();
+        Text(picker.Update(time, false)).Should().Be(said);
+    }
+
+    [Test]
+    public void Update_DropsALineOvertakenByANewerOne()
+    {
+        var picker = Picker(AllLines);
+        picker.Raise(CommsEvent.HullLow, Situation, 1);
+        picker.Raise(CommsEvent.ObjectiveDone, Situation, 2);
+        picker.Raise(CommsEvent.HullCritical, Situation, 2);
+        picker.Raise(CommsEvent.Completed, Situation, 2);
+
+        Text(picker.Update(3, false)).Should().Be("hull-critical");
+        Text(picker.Update(4, false)).Should().Be("completed");
+        picker.Update(5, false).Should().BeNull();
+        picker.Log.Take(2).Should().Equal(
+            new CommsLogEntry(1, 3, CommsEvent.HullLow, CommsOutcome.Overtaken, null), new CommsLogEntry(2, 3, CommsEvent.ObjectiveDone, CommsOutcome.Overtaken, null));
+    }
+
+    [TestCase(1, 2, "", "objective-done", TestName = "Update_SaysALineWhoseOvertakerStillWaits")]
+    [TestCase(3, 2, "", "completed", "objective-done", TestName = "Update_SaysALineNewerThanItsOvertaker")]
+    [TestCase(1, 0, "\n## employer: broker", "objective-done", TestName = "Update_SaysALineWhoseOvertakerHasNoLine")]
+    public void Update_SaysALineThatIsNotOvertaken(double raised, double wait, string condition, params string[] said)
+    {
+        var picker = Picker(AllLines.Replace("# completed", "# completed" + condition), (CommsEvent.Completed, $"\"wait\": {wait}, \"urgency\": 1, \"staleSeconds\": 60"));
+        picker.Raise(CommsEvent.Completed, Situation, 1);
+        picker.Raise(CommsEvent.ObjectiveDone, Situation, raised);
+
+        picker.Update(raised, false);
+        picker.Update(3, false);
+        picker.Update(4, false);
+
+        picker.Log.Where(e => e.Outcome == CommsOutcome.Said).Select(e => e.Event.Name).Take(said.Length).Should().Equal(said);
     }
 
     [Test]
@@ -165,7 +184,7 @@ public class CommsPickerTests
     [Test]
     public void Log_TellsWhatWasSaidAndWhyALineWasDropped()
     {
-        var picker = Picker(to: "\"completed\": { \"chance\": 0 }");
+        var picker = Picker(CommsEvent.Completed, "\"chance\": 0, \"staleSeconds\": 9");
         picker.Raise(CommsEvent.Completed, Situation, 1);
         picker.Raise(CommsEvent.Failed, Situation, 2);
         picker.Update(2, false);
@@ -173,12 +192,12 @@ public class CommsPickerTests
         picker.Update(3, false);
         picker.Raise(CommsEvent.Quiet, Situation, 4);
         picker.Raise(CommsEvent.Deployed, Situation, 5);
-        picker.Update(20, false);
+        picker.Update(70, false);
 
-        picker.Log.Select(e => (e.Time, e.Event.Name, e.Outcome, e.Line?.Source)).Should().Equal(
-            (1, "completed", CommsOutcome.Chance, null), (2, "failed", CommsOutcome.NoLine, null),
-            (3, "deployed", CommsOutcome.Said, "fight.md:2"), (20, "quiet", CommsOutcome.Late, null),
-            (20, "deployed", CommsOutcome.NoLine, null));
+        picker.Log.Select(e => (e.Raised, e.Time, e.Event.Name, e.Outcome, e.Line?.Source)).Should().Equal(
+            (1, 1, "completed", CommsOutcome.Chance, null), (2, 2, "failed", CommsOutcome.NoLine, null),
+            (3, 3, "deployed", CommsOutcome.Said, "fight.md:2"), (4, 70, "quiet", CommsOutcome.Late, null),
+            (5, 70, "deployed", CommsOutcome.NoLine, null));
         picker.StartMission();
         picker.Log.Should().BeEmpty();
     }

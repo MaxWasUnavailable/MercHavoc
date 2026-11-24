@@ -29,7 +29,7 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 
 ## Events
 
-`chance`, `wait` and the numbers below are in `comms.json`; a `chance` of 0 silences an event.
+`chance`, `wait`, `urgency`, `staleSeconds` and the numbers below are in `comms.json`; a `chance` of 0 silences an event.
 
 - `deployed`: the squad is down and you have control
 - `quiet`: no line, other event or damage to your squad for a while (`afterSeconds`, 75)
@@ -51,10 +51,19 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 - `escort-half`: it is down to half
 - `escort-critical`: it is down to less than a quarter
 
-Two lines are at least `gapSeconds` apart, and a line that has to wait longer than `staleSeconds` for that or for the box is
-dropped. Events with `always` (`completed`, `failed`, `escort-critical`) skip the gap and wait for the box as long as it
-takes, except `failed`: it has a `staleSeconds` of its own (3, from the moment of failing), as the end screen comes up
-7 seconds after a failure. A failure drops every line still waiting, and nothing is said once the main unit is destroyed.
+## The queue
+
+Lines follow each other without a pause. When the box is free, the waiting event with the highest `urgency` speaks, the
+oldest first. One that has waited for the box longer than its `staleSeconds` is dropped, and so is one that is out of date:
+
+- `hull-low` once `hull-critical` can be said
+- an `escort-` event once a worse one can be said
+- `objective-done`, `time-short` and the `escort-` events once `completed` can be said
+- everything once the mission is failed (only `failed` follows), the main unit is destroyed or the end screen comes up
+
+Events that carry news have no `chance` and always speak, as long as they have a line left; the others have a `chance` and
+urgency 0. Give what can't wait an urgency of 3, what is soon out of date 2, and what stays true 1 with a long
+`staleSeconds`. That of `failed` is 3, as the end screen comes up 7 seconds after a failure. Short lines keep the queue short.
 
 `comms reload` in the debug channel reads these files while the game runs; `comms check` only checks them.
 

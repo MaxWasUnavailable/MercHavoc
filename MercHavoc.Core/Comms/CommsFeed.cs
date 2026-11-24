@@ -30,7 +30,7 @@ public sealed record CommsMoment(CommsSituation Situation, MissionSnapshot Missi
 ///     Turns a mission into comms events for a <see cref="CommsPicker" />. What the game tells of is noted
 ///     (<see cref="Note" />) and raised on the next <see cref="Tick" />; the rest is read off the moments it is fed. Nothing
 ///     but a failure is raised before the main unit is under control, when what was noted until then follows. A failure
-///     drops the lines still waiting, and nothing is raised after it. Once the main unit is lost nothing more is said.
+///     drops the lines still waiting, and nothing is raised after it. Once ended, nothing more is said.
 /// </summary>
 public sealed class CommsFeed(CommsPicker picker)
 {
@@ -67,19 +67,19 @@ public sealed class CommsFeed(CommsPicker picker)
     /// <summary>Notes that there is fighting, such as a squadmate hit.</summary>
     public void Stir() => _stirred = true;
 
-    /// <summary>Notes that the main unit is lost.</summary>
-    public void UnitLost() => _over = true;
+    /// <summary>Ends the mission at mission time <paramref name="now" />, dropping what waits: the main unit is lost, or the end screen shows.</summary>
+    public void End(double now)
+    {
+        _over = true;
+        picker.Drop(now);
+    }
 
     /// <summary>The line to say at <paramref name="now" />, or null for none.</summary>
     public CommsSpoken? Tick(CommsMoment now)
     {
         var time = now.Mission.Time;
         if (_over)
-        {
-            _noted.Clear();
-            picker.Drop(time);
             return null;
-        }
 
         if (!_failed && _noted.Any(n => n.Event == CommsEvent.Failed))
         {

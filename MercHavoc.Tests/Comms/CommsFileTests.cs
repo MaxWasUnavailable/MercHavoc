@@ -122,21 +122,21 @@ public class CommsFileTests
     }
 
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion")]
-    [TestCase("\"gapSeconds\": 25", "\"gapSeconds\": -1", "gapSeconds")]
     [TestCase("\"#102030\"", "\"blue\"", "speaker 'ops': the color must be #RRGGBB")]
     [TestCase("\"<Base> Bay\"", "\"\"", "speaker 'bay': the name is missing")]
     [TestCase("\"{employer}\"", "\"{boss}\"", "speaker 'client': unknown placeholder {boss}")]
     [TestCase("\"bay\":", "\"the_bay\":", "speaker 'the_bay': the id must be")]
     [TestCase("\"client\":", "\"customer\":", "there is no speaker 'client'")]
     [TestCase("\"contacts\": { \"militia\"", "\"contacts\": { \"pirates\"", "contact 'pirates': no such employer")]
-    [TestCase("\"deployed\": { }", "\"deployed\": { \"chance\": 2 }", "event 'deployed': chance must be from 0 to 1")]
-    [TestCase("\"deployed\": { }", "\"deployed\": { \"wait\": -2 }", "event 'deployed': wait can't be negative")]
-    [TestCase("\"deployed\": { }", "\"deployed\": { \"staleSeconds\": -2 }", "event 'deployed': staleSeconds can't be negative")]
-    [TestCase("\"deployed\": { }", "\"deployed\": { \"below\": 5 }", "event 'deployed': it takes no below")]
-    [TestCase("\"below\": 50", "", "event 'hull-low': below must be above 0")]
-    [TestCase("\"deployed\": { }", "\"landed\": { }", "unknown event 'landed'")]
-    [TestCase("\"deployed\": { },", "", "event 'deployed' is missing")]
-    [TestCase("\"limits\"", "\"limit\"", "Invalid")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 }", "\"deployed\": { \"chance\": 2 }", "event 'deployed': chance must be from 0 to 1")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 }", "\"deployed\": { \"wait\": -2 }", "event 'deployed': wait can't be negative")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 }", "\"deployed\": { \"staleSeconds\": -2 }", "event 'deployed': staleSeconds is required and can't be negative")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 }", "\"deployed\": { \"wait\": 1 }", "event 'deployed': staleSeconds is required and can't be negative")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 }", "\"deployed\": { \"below\": 5 }", "event 'deployed': it takes no below")]
+    [TestCase(", \"below\": 50", "", "event 'hull-low': below must be above 0")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 }", "\"landed\": { }", "unknown event 'landed'")]
+    [TestCase("\"deployed\": { \"staleSeconds\": 60 },", "", "event 'deployed' is missing")]
+    [TestCase("\"speakers\"", "\"speaker\"", "Invalid")]
     public void Parse_ReportsProblemsInTheSettings(string from, string to, string problem)
     {
         var file = CommsFixtures.Parse("# deployed\n- ops: Read you.", CommsFixtures.Settings.Replace(from, to));
@@ -149,15 +149,12 @@ public class CommsFileTests
     public void Parse_ReadsTheSettings()
     {
         var settings = CommsFixtures.Content("", "\uFEFF" + CommsFixtures.Settings
-            .Replace("\"completed\": { }", "\"completed\": { \"chance\": 0.9, \"wait\": 2, \"always\": true }")
-            .Replace("\"failed\": { }", "\"failed\": { \"always\": true, \"staleSeconds\": 3 }")).Settings;
+            .Replace("\"completed\": { \"staleSeconds\": 60 }", "\"completed\": { \"chance\": 0.9, \"wait\": 2, \"urgency\": 1, \"staleSeconds\": 3 }")).Settings;
 
-        settings.GapSeconds.Should().Be(25);
         settings.Speakers["ops"].Should().Be(new CommsSpeaker("<Base> Ops", "#102030"));
         settings.Contacts["militia"].Name.Should().Be("<Militia> Sgt.");
-        settings.Rules(CommsEvent.Completed).Should().Be(new CommsEventRules(0.9, 2, true, null, null));
-        settings.Rules(CommsEvent.Failed).Should().Be(new CommsEventRules(1, 0, true, 3, null));
-        settings.Rules(CommsEvent.Quiet).Should().Be(new CommsEventRules(1, 0, false, 6, 75));
+        settings.Rules(CommsEvent.Completed).Should().Be(new CommsEventRules(0.9, 2, 1, 3, null));
+        settings.Rules(CommsEvent.Quiet).Should().Be(new CommsEventRules(1, 0, 0, 60, 75));
     }
 
     [Test]

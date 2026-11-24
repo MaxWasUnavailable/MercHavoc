@@ -13,7 +13,7 @@ public class CommsFeedTests
 
     private static readonly ContractObjective Bonus = new("crates", "Crates", false, null);
 
-    // A line per event, with the placeholder the event has of its own, and no gap between lines.
+    // A line per event, with the placeholder the event has of its own.
     private static readonly string Lines = string.Join("\n", CommsEvent.All.Select(e =>
         $"# {e.Name}\n- ops: {e.Name}{string.Concat(e.Placeholders.Select(p => $" {{{p}}}"))}{(e == CommsEvent.ObjectiveDone ? " {bonus}" : "")}"));
 
@@ -25,7 +25,7 @@ public class CommsFeedTests
     [SetUp]
     public void StartMission()
     {
-        _picker = new CommsPicker(CommsFixtures.Content(Lines, CommsFixtures.Settings.Replace("\"gapSeconds\": 25", "\"gapSeconds\": 0")), new SeededRandom(1));
+        _picker = new CommsPicker(CommsFixtures.Content(Lines), new SeededRandom(1));
         _feed = new CommsFeed(_picker);
         _feed.StartMission();
         var contract = CommsFixtures.Contract with { Objectives = [Main, Bonus], BonusPerObjective = 100 };
@@ -213,12 +213,13 @@ public class CommsFeedTests
     }
 
     [Test]
-    public void Tick_SaysNothingOnceTheMainUnitIsLost()
+    public void Tick_SaysNothingOnceEnded()
     {
         Deploy();
         _feed.Note(CommsEvent.Inbound);
         Tick(1, now: _now with { BoxBusy = true });
-        _feed.UnitLost();
+        _feed.End(1);
+        _picker.Log.Last().Should().Be(new CommsLogEntry(1, 1, CommsEvent.Inbound, CommsOutcome.Over, null));
         _feed.Note(CommsEvent.SiteLost);
 
         Tick(2, Objectives(_mission, ObjectiveProgress.Completed, ObjectiveProgress.Active), _now with { BoxBusy = false }).Should().BeNull();

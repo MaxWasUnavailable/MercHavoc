@@ -75,8 +75,11 @@ internal sealed class CommsCommand : ICommand
         return $"Raised {@event.Name}; see comms log";
     }
 
-    private static string Log() => Joined(MissionComms.Log.Select(e =>
-        $"{e.Time.ToString("0.0", CultureInfo.InvariantCulture)}s {e.Event.Name}: {e.Outcome}{(e.Line is { } line ? $" {line.Source}" : "")}"), "no events");
+    private static string Log() => Joined(MissionComms.Log
+        .Select(e => $"{Seconds(e.Raised)} {e.Event.Name}: {e.Outcome}{(e.Time > e.Raised ? $" after {Seconds(e.Time - e.Raised)}" : "")}{(e.Line is { } line ? $" {line.Source}" : "")}")
+        .Concat(MissionComms.Waiting.Select(w => $"{Seconds(w.Raised)} {w.Event.Name}: waiting")), "no events");
+
+    private static string Seconds(double seconds) => $"{seconds.ToString("0.0", CultureInfo.InvariantCulture)}s";
 
     private static string Reload()
     {

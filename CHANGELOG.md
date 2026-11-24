@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dump-map` (DevTools) writes how the open mission scene's map is built to `dumps/map-<scene>.json`: grids and tilemaps with their tiles, colliders, destruction and light occluders, the A* graphs, AI sectors and wave areas, missions with spawn and exit points and objective targets, the camera bounds, lights, and the objects under each scene root.
 - Contract template `vars` (D64): placeholders of a template's own, each a word, a list of words or a list of the new `words.json` (`"@clerks"`), picked once per contract from its id and stored with it. `words.json` ships without lists.
 - Objective labels, `deliverLabel`s and reinforcement notices take the placeholders and forms of briefing lines.
-- Your base and your employer speak on the radio during contract missions (D65): on landing, fights, objectives and the end. They call units by their nickname or short designation. Lines are content you can rewrite; faction files take `short`.
+- Your base and employer speak on the radio in contract missions (D65), one line after another, and call units by nickname or short designation. Lines are content; faction files take `short`.
 - `comms` lists, says, previews, raises, logs, checks and rereads (`reload`) the comms lines; `dump-state` shows `comms`.
 - Half the contracts are played on their map turned by 180 degrees, as the contract details and the tac map show it. `merc contract turn <n>` turns one on the board.
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.

@@ -109,6 +109,9 @@ internal sealed class MissionComms : MonoBehaviour
     /// <summary>What became of this mission's events, or of the last mission's.</summary>
     public static IReadOnlyList<CommsLogEntry> Log => _picker?.Log ?? [];
 
+    /// <summary>The events of the mission whose line waits, and when they were raised.</summary>
+    public static IReadOnlyList<(double Raised, CommsEvent Event)> Waiting => _picker?.Waiting ?? [];
+
     /// <summary>Takes a line of the game's that was silenced, by asset name.</summary>
     internal static void NoteSilenced(string line)
     {
@@ -209,7 +212,7 @@ internal sealed class MissionComms : MonoBehaviour
     {
         if (_mission == null)
             return;
-        _feed?.UnitLost();
+        _feed?.End(Time.timeSinceLevelLoad);
         CommsBox.Stop();
     }
 
@@ -226,6 +229,7 @@ internal sealed class MissionComms : MonoBehaviour
         if (!ContractRun.Playing)
         {
             _mission = null;
+            _feed?.End(Time.timeSinceLevelLoad);
             CommsBox.Stop();
             return;
         }
