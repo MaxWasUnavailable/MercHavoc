@@ -2,17 +2,20 @@
 
 A mercenary-company total conversion for MechHavoc, built as a BepInEx 5 mod.
 
-Run a company of mech pilots: take contracts, keep your units patched up between missions, lose them for good when they're totaled, rebuild from salvage and trade on regional markets.
+Run a company of mech pilots: take contracts, keep your units patched up between missions, lose them for good when they're totaled, rebuild from salvage and trade on the market.
 
-> **Status:** early development, not playable yet. See [docs/plan](docs/plan/index.html) for the roadmap.
+> **Status:** early development; playable, balance unfinished. See [docs/plan](docs/plan/index.html) for the roadmap.
 
-## Features (planned)
+## Features
 - Replaces the campaign: the title screen's Continue, New Game and Load Game run your mercenary outfits, in multiple save slots. The vanilla campaign isn't reachable while the mod is installed, and your regular MechHavoc save is never touched.
-- Procedurally generated contracts across the strategic map's regions.
-- Owned units with per-section damage, repair time and costs.
-- Permadeath for totaled units, recovery from salvage pieces.
-- Regional markets, employers and reputation.
-- AI squadmates and pilots.
+- Contracts across the strategic map's regions, generated from content files: employers, targets, objectives, pay and difficulty by your notoriety and standing.
+- Owned units with per-section damage, repair time and costs, and refits that show their cost before you confirm.
+- Permadeath for totaled units, and salvage whose chassis pieces you assemble into new units.
+- Named chassis variants and weapon variants with traits, jams and heat.
+- Factions with their own units, fighting ranges and grudges.
+- AI squadmates with orders, and comms from your base and your employers.
+
+Planned: regional markets, world events, pilots and a campaign layer.
 
 ## Compatibility
 MechHavoc build `3750163f58d0481eb12aa4bc14787a7f` (Unity 6000.0.59), BepInEx 5.4.23.6.

@@ -73,7 +73,7 @@ Not tested: a full contract played to the end by hand on a changed map, assassin
 
 ## Stages (D59)
 1. **Turned maps**: in the game mode ([05](05-contracts.md), Turned maps).
-2. **One hand-made trial map** (Sandy Road as the shell): planned to scale in 2D, then built piece by piece from a JSON layout that names the scene's own objects. Its layout builder is not part of the game mode, which has no custom map code until that map is judged.
-3. **Custom maps in the game mode** (M for the builder, then 0.5–1 day a map) if the trial map is liked: the builder, its layout format with content checks, the cell size of painted buildings, and a layout refused with a log line when it names a piece its shell lacks.
+2. **One hand-made trial map** (Sandy Road as the shell): planned to scale in 2D, then built piece by piece from a JSON layout that names the scene's own objects. Its layout builder is not part of the game mode. Two more maps, for interceptions and for an escort into a compound, are planned and built the same way.
+3. **Custom maps in the game mode** (M for the builder, then 0.5–1 day a map): the builder, its layout format with content checks, the cell size of painted buildings, and a layout refused with a log line when it names a piece its shell lacks.
 
 Mirrored maps and seeded places are open and not taken up. Generated maps, stitched compounds and asset bundles are not pursued (bundles for now). No extracted game assets are shipped or committed.
