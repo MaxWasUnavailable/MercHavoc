@@ -31,7 +31,8 @@
 - bay: That's the panel we just put on.
 
 # hull-critical
-- ops: Is something hanging off you?
+- ops: {unit}, Base. I can see right through you.
+- ops: {unit}, you're coming apart.
 
 # section-lost
 - bay: I only did that {section} last week.
