@@ -337,7 +337,7 @@ public sealed class AiVehicle : MonoBehaviour
         }
 
         // Without a target in sight the pointer stays where the last one was.
-        var engaging = _target != null && _targetVisible;
+        var engaging = IsEngaged;
         _aim.position = engaging ? _target!.bounds.center : AimWhenIdle();
         if (engaging)
             _pointer!.MoveTo(_aim.position);

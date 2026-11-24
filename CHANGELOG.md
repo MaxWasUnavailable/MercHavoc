@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Contracts can have up to four stages (`stage` on a template's objectives), each announced on the HUD as it starts. What later stages target stands from the start and counts when destroyed early.
+- Contracts can have up to four stages (`stage` on a template's objectives). What later stages target stands from the start.
 - Objective time limits (`within`), and reach objectives to stay at (`seconds`) and keep clear of enemies (`clear`).
 - `work` objectives: up to four marked spots to interact with and stay at.
 - Reinforcement triggers `contact` and `pickedUp`.
@@ -79,7 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI vehicles' launchers set their shells off at their own target's distance and their guided missiles steer to it, instead of following the player's pointer.
 - Weapon and module stats scaled by an item variant's effects (reload time, fire rate delays, spread, recoil, module strength and weight) are rounded to five significant digits, so the game's stat panels read "0.88" instead of "0.8800001". Magazine and damage are unchanged.
 - Defence sites, the squad's drop beside them, site turrets and artillery, guard posts and drop pods stay on the map. Near a map's edge they could land on the walkable ground beyond it, past the border.
-- A failed objective of the game mode's keeps no marker on the tac map, radar and HUD.
+- Failed objectives lose their markers.
 - Checkpoint strike's region is the Canyons, as on the strategic map.
 - The vehicle builder's top speed includes the unit's speed traits, as the spawned unit and the hover cards' Top Speed have it; the weight modifier beside it stays the change the loadout's weight makes.
 - Garrisons contest their contract's objectives: the garrison recipe's first start spawn guards posts at the objectives and its second patrols between them, instead of both holding the sectors' defend points, which on large maps could lie far from the objectives.

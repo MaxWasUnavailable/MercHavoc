@@ -321,7 +321,8 @@ public sealed class ForceFile
             yield return error;
     }
 
-    // Every contract of a template with a destroy objective fields a force with units the objective counts.
+    // Every contract of a template with a destroy objective fields a force with units the objective counts, which for a
+    // required one don't all come after it.
     private static IEnumerable<string> CheckDestroy(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
     {
         var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
@@ -332,6 +333,12 @@ public sealed class ForceFile
                 yield return $"destroy objective '{objective.Id}': no force for target faction '{faction}'";
             foreach (var force in listed.Where(f => template.Targets.Contains(f.Faction) && !f.Fields(tag)))
                 yield return $"destroy objective '{objective.Id}': force '{force.Id}' has no {(tag == null ? "target spawn" : $"spawn tagged '{tag}'")}";
+            foreach (var force in listed.Where(f => objective.Required && template.Targets.Contains(f.Faction) && f.Fields(tag)))
+            {
+                bool Counts(SpawnDefinition spawn) => ForceSpawn.Counts(tag, spawn.Target, spawn.Tag);
+                if (!force.Start.Any(Counts) && force.Reinforcements.Where(r => Counts(r.Spawn)).All(r => ComesAfter(r.When, objective, template)))
+                    yield return $"destroy objective '{objective.Id}': force '{force.Id}' fields what it counts only after the objective";
+            }
         }
     }
 
@@ -353,26 +360,38 @@ public sealed class ForceFile
                 yield return $"protect objective '{objective.Id}': force '{force.Id}' isn't finite, so the area is never cleared";
             foreach (var (force, reinforcement) in listed.SelectMany(f => f.Reinforcements.Select(r => (f, r))))
             {
-                if (WaitsOn(reinforcement.When, objective, template))
+                if (objective.Required && WaitsOn(reinforcement.When, objective, template))
                     yield return $"protect objective '{objective.Id}': force '{force.Id}' reinforcement '{reinforcement.Spawn.Squad}' " +
                                  $"waits for {Key(reinforcement.When.Kind)}, which comes only after the objective, so the area is never cleared";
             }
         }
     }
 
-    private static bool WaitsOn(ForceTrigger when, ObjectiveOption objective, ContractTemplate template)
+    // True when a firing of the trigger waits for a required objective, whatever fires it before.
+    private static bool WaitsOn(ForceTrigger when, ObjectiveOption objective, ContractTemplate template) =>
+        Causes(when, template) is { } causes ? causes.Any(o => HeldUp(o, objective)) : FollowsStage(when, objective);
+
+    // True when the trigger fires only after a required objective.
+    private static bool ComesAfter(ForceTrigger when, ObjectiveOption objective, ContractTemplate template) =>
+        Causes(when, template) is { } causes ? causes.All(o => HeldUp(o, objective)) : FollowsStage(when, objective);
+
+    // The objectives of the template that can fire an objective trigger, or null for the other kinds.
+    private static List<ObjectiveOption>? Causes(ForceTrigger when, ContractTemplate template) =>
+        when.Kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp
+            ? template.Objectives
+                .Where(o => when.Kind != ForceTriggerKind.PickedUp || o.Spec?.Kind == ObjectiveKind.Recover)
+                .Where(o => when.ObjectiveId == null ? when.Objective == ForceTrigger.Any || o.Required : o.Id == when.ObjectiveId)
+                .ToList()
+            : null;
+
+    private static bool HeldUp(ObjectiveOption other, ObjectiveOption objective) => other.Id == objective.Id || other.Stage > objective.Stage;
+
+    private static bool FollowsStage(ForceTrigger when, ObjectiveOption objective) => when.Kind switch
     {
-        var later = template.Objectives.Where(o => o.Stage > objective.Stage).ToList();
-        return objective.Required && when.Kind switch
-        {
-            ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed =>
-                when.ObjectiveId == null || when.ObjectiveId == objective.Id || later.Any(o => o.Id == when.ObjectiveId),
-            ForceTriggerKind.PickedUp => later.Any(o => o.Spec?.Kind == ObjectiveKind.Recover && (when.ObjectiveId == null || o.Id == when.ObjectiveId)),
-            ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.NearExtraction => true,
-            ForceTriggerKind.ObjectiveGroup => when.Value > objective.Stage,
-            _ => false
-        };
-    }
+        ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.NearExtraction => true,
+        ForceTriggerKind.ObjectiveGroup => when.Value > objective.Stage,
+        _ => false
+    };
 
     private static T? ToObject<T>(JToken token, string entry, List<string> problems) where T : class
     {

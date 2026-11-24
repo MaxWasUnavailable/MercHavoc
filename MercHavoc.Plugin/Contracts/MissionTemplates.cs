@@ -17,6 +17,9 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(MissionDataManager), nameof(MissionDataManager._missionData))]
 internal static class MissionTemplates
 {
+    // The name of the game's objective type of every escort.
+    private const string EscortType = "Escort Tortoise";
+
     /// <summary>The game's mission with asset name <paramref name="name" />, or null if missions aren't loaded or there is none.</summary>
     public static MissionData? Find(string name)
     {
@@ -38,7 +41,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{template.Mission}' not found"];
 
-        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec)).ToList();
+        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage)).ToList();
         problems.AddRange(template.Targets
             .Where(t => t != template.Native)
             .Select(content.Faction)
@@ -54,7 +57,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{contract.Mission}' not found"];
 
-        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec)).ToList();
+        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage)).ToList();
         problems.AddRange(contract.UnfieldedObjectives()
             .Select(o => o.Spec!.Kind == ObjectiveKind.Destroy
                 ? $"objective '{o.Id}' is a Destroy objective, but the contract's force fields none of its units"
@@ -98,7 +101,7 @@ internal static class MissionTemplates
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec)
+    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec, int stage)
     {
         var objective = mission.GetMissionObjectives().FirstOrDefault(o => o != null && o.name == id);
         if (spec != null)
@@ -118,6 +121,8 @@ internal static class MissionTemplates
             yield return $"objective '{id}' not found in mission '{mission.name}'";
         else if ((objective.ObjectiveType == MissionObjectiveData.ObjectiveTypes.Main) != required)
             yield return $"objective '{id}' is a {objective.ObjectiveType} objective; the template has it as {(required ? "required" : "a bonus")}";
+        if (spec == null && stage > 1 && objective != null && objective.ObjectiveTypeData != null && objective.ObjectiveTypeData.Name == EscortType)
+            yield return $"objective '{id}' is an escort, which can't wait for stage {stage}";
     }
 }
 

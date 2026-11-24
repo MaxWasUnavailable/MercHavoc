@@ -305,6 +305,10 @@ public sealed class ContractFile
             yield return $"stage {stage} needs a required objective, as every stage before the last does";
         foreach (var objective in template.Objectives.Where(o => o.Stage > 1 && o.Spec?.Protect?.Structures != null))
             yield return $"objective '{objective.Id}': structures can be protected only in stage 1";
+        // The mission is completed as soon as such a stage starts, which completes a protect objective.
+        if (!template.Objectives.Any(o => o.Stage == last && o.Required))
+            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec?.Protect != null))
+                yield return $"objective '{objective.Id}': a last stage without a required objective takes no protect";
     }
 
     private static ContractTemplate ToTemplate(TemplateDto t, IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
@@ -348,6 +352,9 @@ public sealed class ContractFile
             problems.Add("within needs kind reach, destroy, recover or work");
         if (o.Within is < 1)
             problems.Add("within must be seconds of at least 1");
+        var takes = o.Kind switch { "reach" => o.Seconds ?? 0, "work" => (o.Sites ?? 1) * (o.Seconds ?? 0), _ => 0 };
+        if (o.Within >= 1 && o.Within <= takes)
+            problems.Add($"within must be more than the {takes} seconds it takes");
         if (o.Clear != null && o.Kind != "reach")
             problems.Add("clear needs kind reach");
         if (o.Prompt != null && o.Kind != "work")

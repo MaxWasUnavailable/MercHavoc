@@ -143,8 +143,11 @@ internal sealed partial class ForceDirector
             Contact = _contact = _contact || InCombat()
         };
 
+        // Whether a unit of the force is in combat, looked for only when a reinforcement waits for it.
         private bool InCombat()
         {
+            if (Force.Reinforcements.All(r => r.When.Kind != ForceTriggerKind.Contact))
+                return false;
             var groups = _groups.Values.SelectMany(g => g).Where(Alive).ToList();
             return groups.SelectMany(g => g.GetComponentsInChildren<UnitBrain>()).Any(b => b.CheckActiveCombat()) ||
                    groups.SelectMany(g => g.GetComponentsInChildren<AiVehicle>()).Any(v => v.IsEngaged);

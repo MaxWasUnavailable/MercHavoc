@@ -20,10 +20,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///     the objective. A waiting objective has its objects switched on at the start and is itself disabled, so it doesn't
 ///     switch them off again, and enabled once the handler has activated it. Its targets, objects of their own, count what
 ///     is destroyed or collected meanwhile, so it completes as soon as it is active. It has no markers before: those come
-///     with its activation (<c>ObjectiveTacMapMarker</c>). An elimination has no objects, and an escort's would set off
+///     with its activation (<c>ObjectiveTacMapMarker</c>). An elimination targets no object, and an escort's would set off
 ///     without its objective, so both wait as the game has them wait.
 /// </remarks>
-[Feature(ContractObjectives.FeatureName)]
+[Feature(ContractRun.FeatureName)]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._active))]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._objGroupIndex))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
@@ -55,12 +55,12 @@ internal sealed class MissionStages(Contract contract, ILogger logger)
                 continue;
             }
 
+            _waiting.Add(objective);
             objective.enabled = false;
             foreach (var shown in (objective._objectiveObjects ?? []).Where(o => o != null))
                 shown.SetActive(true);
             foreach (var target in objective.Targets.Where(t => t != null))
                 target.gameObject.SetActive(selected.Contains(target));
-            _waiting.Add(objective);
             logger.Info($"Contract '{contract.Name}': the {selected.Count} target(s) of later objective '{id}' stand from the start");
         }
     }

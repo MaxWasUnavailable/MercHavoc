@@ -58,7 +58,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 | `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each) or `structures` (a mission objective id), `lose` (`any`, `all` or a number), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets` and `artillery` |
 | `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over) and `prompt` (default the `label`) |
 
-- `within` (reach, destroy, recover and work): seconds after the objective activates until it fails, counted down on the HUD. A required one that fails fails the mission, a bonus one only itself.
+- `within` (reach, destroy, recover and work): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
 - Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`.
 - `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
 
@@ -71,11 +71,11 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ]
 ```
 
-- `stage` (1 to 4, default 1), on any objective: a stage starts once the required objectives of the one before are done, so every stage before the last needs one. A last stage of bonus objectives only is an offer: the extraction is open meanwhile.
+- `stage` (1 to 4, default 1), on any objective: a stage starts once the required objectives of the one before are done, so every stage before the last needs one. A last stage of bonus objectives only is an offer: the extraction is open meanwhile. It takes no `protect`, which would be completed at once.
 - Every contract takes all of a staged template's objectives, at most 6.
 - `notice`: a line shown as the objective's stage starts (stage 2 and later). Without any in a stage, its objectives are named.
-- What a later stage's mission objectives target stands from the start, and counts when destroyed early. Escorts belong in stage 1; a protect objective with `structures` can only be in it.
-- Forces and recipes wait for a stage with `"objectiveGroup": n`.
+- What a later stage's mission objectives target stands from the start, and counts when destroyed early. Escorts and protect objectives with `structures` can only be in stage 1.
+- Forces and recipes wait for a stage with `"objectiveGroup": n`. A wave a later stage's destroy objective counts needs a `tag` of its own: the objective completes as its stage starts when everything it counts so far is already destroyed.
 
 ## Type, factions and force
 

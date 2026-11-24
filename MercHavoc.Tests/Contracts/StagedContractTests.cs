@@ -50,6 +50,9 @@ public class StagedContractTests
     [TestCase("\"label\": \"Destroy SAM\"", "\"label\": \"Destroy SAM\", \"within\": 60", "'Obj_SAM'", "within")]
     [TestCase("\"within\": 120", "\"within\": 0", "'out'", "within")]
     [TestCase("\"within\": 120", "\"clear\": true", "'out'", "seconds")]
+    [TestCase("\"within\": 120", "\"within\": 120, \"seconds\": 120", "'out'", "more than the 120")]
+    [TestCase("\"seconds\": 4", "\"seconds\": 4, \"within\": 12", "'taps'", "more than the 12")]
+
     [TestCase("\"label\": \"Destroy Radar\"", "\"label\": \"Destroy Radar\", \"notice\": \"Go.\"", "'Obj_Radar'", "notice")]
     [TestCase("\"place\": \"sectors\"", "\"place\": \"nearObjective:out\"", "'taps'", "later stage")]
     public void Parse_ReportsBadStagesAndParameters(string from, string to, string entry, string problem)
@@ -59,6 +62,32 @@ public class StagedContractTests
         var file = ContractFixtures.Parse(Json(Objectives.Replace(from, to)));
 
         file.Errors.Should().ContainSingle().Which.Should().Contain("burn-and-run").And.Contain(entry).And.Contain(problem);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Parse_ReportsAProtectInALastStageWithoutARequiredObjective(bool required)
+    {
+        var json = Json(Objectives
+            .Replace("\"within\": 120, \"required\": true", $"\"within\": 120, \"required\": {(required ? "true" : "false")}")
+            .Replace("\"kind\": \"reach\", \"label\": \"Look around\", \"place\": \"waveArea\"", "\"kind\": \"protect\", \"label\": \"Look after\", \"sites\": 1, \"until\": 60"));
+
+        var errors = ContractFixtures.Parse(json).Errors;
+
+        if (required)
+            errors.Should().BeEmpty();
+        else
+            errors.Should().ContainSingle().Which.Should().Contain("'look'").And.Contain("last stage");
+    }
+
+    [Test]
+    public void Parse_ReadsAReachThatHasToBeClear()
+    {
+        var file = ContractFixtures.Parse(Json(Objectives.Replace("\"within\": 120", "\"within\": 121, \"seconds\": 120, \"clear\": true")));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("burn-and-run")!.Objectives[4].Spec.Should()
+            .Be(ObjectiveSpec.Reach(new ForcePlacement(ForcePlacementKind.NearExtraction)) with { Within = 121, Seconds = 120, Clear = true });
     }
 
     [Test]
@@ -136,6 +165,9 @@ public class StagedContractTests
     [TestCase("\"objectiveCompleted\": \"Obj_Radar\"", true)]
     [TestCase("\"objectiveCompleted\": \"relay\"", false)]
     [TestCase("\"contact\": true", true)]
+    [TestCase("\"pickedUp\": \"cargo\"", false)]
+    [TestCase("\"pickedUp\": \"any\"", false)]
+    [TestCase("\"pickedUp\": \"required\"", true)]
     public void ForceFile_RejectsOnlyTriggersOfLaterStagesUnderAClearedDefence(string when, bool accepted)
     {
         var contracts = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"templates\": [", """
@@ -146,7 +178,8 @@ public class StagedContractTests
                   "objectives": [
                     { "id": "Obj_Radar", "label": "Destroy Radar", "required": true },
                     { "id": "depots", "kind": "protect", "sites": 2, "until": "cleared", "label": "Hold", "required": true, "stage": 2 },
-                    { "id": "relay", "kind": "reach", "place": "sectors", "label": "Reach", "required": true, "stage": 3 }
+                    { "id": "relay", "kind": "reach", "place": "sectors", "label": "Reach", "required": true, "stage": 3 },
+                    { "id": "cargo", "kind": "recover", "place": "sectors", "label": "Find", "deliverLabel": "Bring", "required": false, "stage": 3 }
                   ],
                   "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 3000, "forces": ["held"]
                 },
@@ -160,6 +193,34 @@ public class StagedContractTests
             errors.Should().ContainSingle().Which.Should().Contain("'depots'").And.Contain("never cleared");
     }
 
+    [TestCase("\"objectiveGroup\": 2", true)]
+    [TestCase("\"objectiveCompleted\": \"mark\"", true)]
+    [TestCase("\"objectiveCompleted\": \"required\"", false)]
+    [TestCase("\"afterSeconds\": 5", false)]
+    public void ForceFile_ReportsADestroyObjectiveWhoseUnitsComeOnlyAfterIt(string when, bool reported)
+    {
+        var contracts = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"templates\": [", """
+            "templates": [
+                {
+                  "id": "yard-hit", "name": "Yard hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+                  "native": "industrial", "employers": ["broker"], "targets": ["haven"],
+                  "objectives": [
+                    { "id": "Obj_Radar", "label": "Destroy Radar", "required": true },
+                    { "id": "mark", "kind": "destroy", "tag": "yard", "label": "Clear the yard", "required": true },
+                    { "id": "relay", "kind": "reach", "place": "sectors", "label": "Reach", "required": true, "stage": 2 }
+                  ],
+                  "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 3000, "forces": ["held"]
+                },
+            """)).Content!;
+
+        var errors = Held(when, "haven", contracts, ", \"tag\": \"yard\"").Errors.Where(e => e.Contains("yard-hit")).ToList();
+
+        if (reported)
+            errors.Should().ContainSingle().Which.Should().Contain("'mark'").And.Contain("only after");
+        else
+            errors.Should().BeEmpty();
+    }
+
     [Test]
     public void ForceFile_ReportsAPickUpOfAnotherKindOfObjective()
     {
@@ -170,11 +231,11 @@ public class StagedContractTests
             .Should().ContainSingle().Which.Should().Contain("'relay'").And.Contain("recover");
     }
 
-    private static ForceFile Held(string when, string faction, ContractContent contracts) => ForceFile.Parse($$"""
+    private static ForceFile Held(string when, string faction, ContractContent contracts, string tag = "") => ForceFile.Parse($$"""
         {
           "schemaVersion": 1,
           "squads": [ { "id": "squad", "faction": "{{faction}}", "groups": ["Group"] } ],
-          "forces": [ { "id": "held", "start": [ { "squad": "squad" } ], "reinforcements": [ { "squad": "squad", "when": { {{when}} } } ] } ]
+          "forces": [ { "id": "held", "start": [ { "squad": "squad" } ], "reinforcements": [ { "squad": "squad", "when": { {{when}} }{{tag}} } ] } ]
         }
         """, contracts);
 

@@ -59,6 +59,9 @@ internal sealed class ProtectTarget : ContractTarget
     /// <summary>Raised when a site is lost.</summary>
     public static event Action? SiteLost;
 
+    /// <summary>True once its sites are set up.</summary>
+    public bool IsPlaced => _placed;
+
     /// <summary>The positions of the sites still standing of the running contract's active protect objectives.</summary>
     public static IEnumerable<Vector2> StandingSites() =>
         ContractRun.Objectives()

@@ -235,6 +235,16 @@ public class ObjectiveCheckTests
     }
 
     [Test]
+    public void ReachWithSeconds_RunsWithEnemiesInsideUnlessItHasToBeClear()
+    {
+        var check = ObjectiveCheck.For(new ContractObjective("uplink", "Hold the uplink", true, ObjectiveSpec.Reach(ForcePlacement.Sectors, 30) with { Seconds = 90 }));
+
+        check.Update(new ObjectiveInput(40, 20) { Contested = true });
+
+        check.Should().BeEquivalentTo(new { Label = "Hold the uplink 0:50", Progress = 40 });
+    }
+
+    [Test]
     public void Within_CountsDownAndFailsTheObjectiveOnceItRunsOut()
     {
         var check = ObjectiveCheck.For(new ContractObjective("out", "Get out", true, ObjectiveSpec.Reach(ForcePlacement.Sectors) with { Within = 120 }));
@@ -277,12 +287,14 @@ public class ObjectiveCheckTests
         check.Should().BeEquivalentTo(new { Label = "Cut the line", Progress = 0, Working = (int?)null });
 
         check.Update(AtSpots(0, 2, 200) with { WorkStarted = 0 });
-        check.Update(AtSpots(4, 2, 200));
+        check.Update(AtSpots(3, 2, 200));
+        check.Should().BeEquivalentTo(new { Label = "Cut the line 0:01", Progress = 0 });
+        check.Update(AtSpots(1, 2, 200) with { WorkStarted = 0 });
         check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Label = "Cut the line", Progress = 1 });
         check.IsDone(0).Should().BeTrue();
 
-        check.Update(AtSpots(4, 2, 2) with { WorkStarted = 0 });
-        check.Progress.Should().Be(1);
+        check.Update(AtSpots(1, 2, 2) with { WorkStarted = 0 });
+        check.Should().BeEquivalentTo(new { Progress = 1, Working = (int?)null });
         check.Update(AtSpots(4, 2, 2) with { WorkStarted = 1 });
 
         check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Completed, Progress = 2 });
