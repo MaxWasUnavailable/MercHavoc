@@ -26,7 +26,7 @@
       "availability": [ "market" ],
       "traits": [ "braced-mounts" ],
       "weapons": [
-        { "mount": 0, "item": "d8eb560b-9dcd-4bc7-9829-c15130962149" }, // Hooligan 20 mm
+        { "mount": 0, "item": "item:hooligan-clip" }, // Hooligan Clip
         { "mount": 1, "item": "fcef35ee-d780-42ff-95c8-da80e8cf3209" }, // Hooligan 25 mm
         { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
@@ -48,7 +48,7 @@
       "traits": [ "fussy-systems" ],
       "weapons": [
         { "mount": 0, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
-        { "mount": 1, "item": "3ca28054-6d27-4500-95db-b6257037cc61" }, // Petard
+        { "mount": 1, "item": "item:half-charge" }, // Half Charge
         { "mount": 2, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
         { "mount": 3, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
       ],

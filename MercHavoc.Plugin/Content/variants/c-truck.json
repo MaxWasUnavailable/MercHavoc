@@ -39,7 +39,7 @@
       "availability": [ "market", "scenarios" ],
       "traits": [ "cheap-to-run" ],
       "weapons": [
-        { "mount": 0, "item": "4308b9ae-38e1-4daa-bd09-a0091a06b748" }, // AGL Thumper
+        { "mount": 0, "item": "item:agl-carpet" }, // AGL Carpet
         { "mount": 1, "item": "27c2da9d-a63d-4d6c-bfda-35cf7bc38118" } // GL40
       ],
       "modules": [

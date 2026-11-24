@@ -6,6 +6,8 @@ using MercHavoc.Core.Items;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Factions;
+using MercHavoc.Tests.Variants;
 using static MercHavoc.Tests.Scenarios.TestContent;
 
 namespace MercHavoc.Tests.Items;
@@ -331,4 +333,28 @@ public class ItemVariantTests
         users.Select(user => traits.Find(user.Key)?.Target).Should().NotContain([null, TraitTarget.Unit]);
         traits.All.Where(trait => trait.Target != TraitTarget.Unit).Should().OnlyContain(trait => users[trait.Id].Count() > 1);
     }
+
+    [Test]
+    public void ShippedWreckOnlyItemVariants_AreFittedOnlyToFieldedUnitsTheMarketDoesntSell()
+    {
+        var wreckOnly = ItemVariantBook.Parse(ItemVariantFixtures.ShippedFiles("item-variants")).All
+            .Where(item => !item.AppearsIn(ItemVariantAvailability.Market))
+            .Select(item => item.Key)
+            .ToList();
+        var carriers = VariantFixtures.ShippedBook().All
+            .SelectMany(unit => unit.Loadout.Items.Distinct(), (unit, item) => (Unit: unit, Item: item))
+            .Where(fit => wreckOnly.Contains(fit.Item, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        var fielded = FactionFixtures.ShippedFactions().SelectMany(faction => faction.Units).Select(unit => unit.Variant).ToList();
+
+        wreckOnly.Should().NotBeEmpty();
+        carriers.Where(fit => fielded.Contains(fit.Unit.Id)).Select(fit => fit.Item).Distinct().Should().BeEquivalentTo(wreckOnly);
+        carriers.Where(fit => fit.Unit.AppearsIn(VariantAvailability.Market)).Select(fit => (fit.Unit.Id, fit.Item))
+            .Should().BeEmpty("the market sells a unit with the items it carries");
+    }
+
+    [Test]
+    public void ShippedVariants_NameShippedItemVariants() =>
+        VariantFixtures.ShippedBook().All.SelectMany(unit => unit.Loadout.Items).Where(ItemKey.IsKey)
+            .Should().BeSubsetOf(ItemVariantBook.Parse(ItemVariantFixtures.ShippedFiles("item-variants")).All.Select(item => item.Key));
 }

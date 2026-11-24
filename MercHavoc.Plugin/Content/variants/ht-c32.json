@@ -25,7 +25,7 @@
       "availability": [ "market" ],
       "traits": [ "tuned-drive" ],
       "weapons": [
-        { "mount": 0, "item": "c754663e-0efd-441d-9f07-46d2d1b877f6" }, // PL-S-Repeater
+        { "mount": 0, "item": "item:gale-repeater" }, // Gale Repeater
         { "mount": 1, "item": "c754663e-0efd-441d-9f07-46d2d1b877f6" }, // PL-S-Repeater
         { "mount": 2, "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5" }, // PL-L
         { "mount": 3, "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5" } // PL-L

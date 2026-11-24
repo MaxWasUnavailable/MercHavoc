@@ -46,7 +46,7 @@
         { "mount": 0, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" }, // AMR
         { "mount": 1, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" }, // AMR
         { "mount": 2, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" }, // Seek-R
-        { "mount": 3, "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09" } // Scout Cannon
+        { "mount": 3, "item": "item:ready-rack" } // Ready Rack
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I

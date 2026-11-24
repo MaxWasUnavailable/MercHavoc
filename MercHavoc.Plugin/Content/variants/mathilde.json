@@ -27,7 +27,7 @@
       "availability": [ "market" ],
       "traits": [ "reinforced-plating" ],
       "weapons": [
-        { "mount": 0, "item": "831d4dac-a988-4e7b-aee1-a50f630397a9" }, // Combat Cannon
+        { "mount": 0, "item": "item:long-slide" }, // Long Slide
         { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" }, // Twin HMG
         { "mount": 2, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
         { "mount": 3, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG

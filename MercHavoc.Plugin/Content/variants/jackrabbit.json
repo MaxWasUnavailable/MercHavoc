@@ -42,8 +42,8 @@
       "availability": [ "market", "scenarios" ],
       "traits": [ "tuned-drive", "patchwork-frame" ],
       "weapons": [
-        { "mount": 0, "item": "f37bcda4-e740-499e-a0a7-558accb83119" }, // QL-Missile
-        { "mount": 1, "item": "f37bcda4-e740-499e-a0a7-558accb83119" }, // QL-Missile
+        { "mount": 0, "item": "item:ql-slam-fire" }, // QL Slam-Fire
+        { "mount": 1, "item": "item:ql-slam-fire" }, // QL Slam-Fire
         { "mount": 2, "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e" }, // AC-20-Canister
         { "mount": 3, "item": "62153ed4-20f9-426e-8ae9-7ade1cb52315" } // Seek-R
       ],

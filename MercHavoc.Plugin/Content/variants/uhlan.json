@@ -45,7 +45,7 @@
       "weapons": [
         { "mount": 0, "item": "b3fa3f55-d9ed-455b-8b9a-ee18331eabbc" }, // AB-Rocket
         { "mount": 1, "item": "b3fa3f55-d9ed-455b-8b9a-ee18331eabbc" }, // AB-Rocket
-        { "mount": 2, "item": "ad384ef8-23df-437c-9e2d-6408028158d5" }, // AMR
+        { "mount": 2, "item": "item:amr-big-bore" }, // AMR Big Bore
         { "mount": 3, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" } // RPG
       ],
       "modules": [

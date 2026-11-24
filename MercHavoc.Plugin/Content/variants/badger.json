@@ -51,7 +51,7 @@
       "traits": [ "reinforced-plating", "quick-loaders" ],
       "weapons": [
         { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" }, // MG7
-        { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+        { "mount": 1, "item": "item:mg7-scrap" } // MG7 Scrap-Built
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
@@ -65,7 +65,7 @@
       "traits": [ "patchwork-frame", "common-parts" ],
       "weapons": [
         { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
-        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
+        { "mount": 1, "item": "item:odd-couple" } // Odd Couple
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor

@@ -24,7 +24,7 @@
     { "id": "mr-riggs-b3", "variant": "mr-riggs-b3", "tier": 3, "roles": ["assault", "line"], "minDifficulty": 4 },
     { "id": "mathilde-e3", "variant": "mathilde-e3", "tier": 3, "roles": ["assault", "line"], "minDifficulty": 4 },
     { "id": "lancer-b2", "variant": "lancer-b2", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
-    { "id": "marauder-s4", "variant": "marauder-s4", "tier": 4, "roles": ["boss", "assault"], "threat": 162, "minDifficulty": 8, "maxPerForce": 1 },
+    { "id": "marauder-s4", "variant": "marauder-s4", "tier": 4, "roles": ["boss", "assault"], "threat": 161, "minDifficulty": 8, "maxPerForce": 1 },
     { "id": "marauder-h1", "variant": "marauder-h1", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

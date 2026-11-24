@@ -25,7 +25,7 @@
       "price": 8500,
       "traits": [ "patchwork-frame", "worn-parts" ],
       "weapons": [
-        { "mount": 0, "item": "4283f0eb-349b-4951-ade8-97aaef95b999" } // AC-20-HB
+        { "mount": 0, "item": "item:double-tap" } // Double Tap
       ]
     },
     {

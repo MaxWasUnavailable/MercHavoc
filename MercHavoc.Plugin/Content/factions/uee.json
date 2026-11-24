@@ -27,6 +27,6 @@
     { "id": "photon-e2", "variant": "photon-e2", "tier": 3, "roles": ["fire-support"], "minDifficulty": 6 },
     { "id": "goblin", "variant": "goblin-e1", "tier": 3, "roles": ["assault"], "minDifficulty": 6 },
     { "id": "valkyr", "variant": "valkyr-e1", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 7, "maxPerForce": 1 },
-    { "id": "valkyr-l3", "variant": "valkyr-l3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 169, "minDifficulty": 8, "maxPerForce": 1 }
+    { "id": "valkyr-l3", "variant": "valkyr-l3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 172, "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

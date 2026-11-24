@@ -45,8 +45,8 @@
       "availability": [ "market", "scenarios" ],
       "traits": [ "long-range-radar" ],
       "weapons": [
-        { "mount": 0, "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e" }, // BEAM
-        { "mount": 1, "item": "09e4dc04-48bc-4f64-8ffe-6d0fdf65a6d0" }, // L-Focus
+        { "mount": 0, "item": "item:beam-overdrive" }, // BEAM Overdrive
+        { "mount": 1, "item": "item:bare-lens" }, // Bare Lens
         { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
         { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
       ],

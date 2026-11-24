@@ -48,7 +48,7 @@
       "weapons": [
         { "mount": 0, "item": "6055a9f5-0efc-4319-b290-e437cc18ce86" }, // Coilgun
         { "mount": 1, "item": "6055a9f5-0efc-4319-b290-e437cc18ce86" }, // Coilgun
-        { "mount": 2, "item": "af1f70f2-dc3d-4b19-9889-1c8a02c3a5ae" } // RC-Large
+        { "mount": 2, "item": "item:siege-rail" } // Siege Rail
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor

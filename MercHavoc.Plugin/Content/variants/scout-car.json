@@ -35,8 +35,8 @@
       "weapons": [
         { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
-        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
-        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+        { "mount": 2, "item": "item:bottle-rocket" }, // Bottle Rocket
+        { "mount": 3, "item": "item:bottle-rocket" } // Bottle Rocket
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
@@ -50,7 +50,7 @@
       "price": 14500,
       "traits": [ "patchwork-frame", "worn-parts" ],
       "weapons": [
-        { "mount": 0, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+        { "mount": 0, "item": "item:mg7-scrap" } // MG7 Scrap-Built
       ]
     },
     {

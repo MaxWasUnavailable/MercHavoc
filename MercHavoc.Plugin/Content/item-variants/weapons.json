@@ -40,6 +40,7 @@
 {
   "schemaVersion": 1,
   "itemVariants": [
+    // The raiders' scrap: cheap and crude, with jams and spread.
     {
       "id": "mg7-scrap",
       "item": "b6583316-5def-4a66-820a-3666f0d4ed30", // MG7
@@ -48,6 +49,69 @@
       "priceFactor": 0.6,
       "availability": [ "market" ]
     },
+    {
+      "id": "nail-thrower",
+      "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716", // Breacher
+      "name": "Nail Thrower",
+      "effects": [ { "kind": "damage", "percent": -35 }, { "kind": "magazine", "percent": 100 }, { "kind": "spread", "percent": 40 } ],
+      "jam": { "chancePercent": 5, "clearSeconds": 1.5 },
+      "priceFactor": 0.6,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "gl20-tin-cans",
+      "item": "3f3aad1d-1cf3-4a51-aca9-6555cd5275f1", // GL20
+      "name": "GL20 Tin Cans",
+      "effects": [ { "kind": "damage", "percent": -25 }, { "kind": "magazine", "percent": 50 } ],
+      "jam": { "chancePercent": 5, "clearSeconds": 1.5 },
+      "priceFactor": 0.65,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "odd-couple",
+      "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42", // Twin HMG
+      "name": "Odd Couple",
+      "effects": [ { "kind": "magazine", "percent": -20 }, { "kind": "reloadTime", "percent": -50 }, { "kind": "spread", "percent": 50 } ],
+      "jam": { "chancePercent": 2, "clearSeconds": 1.5 },
+      "priceFactor": 0.7,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "double-tap",
+      "item": "4283f0eb-349b-4951-ade8-97aaef95b999", // AC-20-HB
+      "name": "Double Tap",
+      "effects": [ { "kind": "magazine", "percent": 100 }, { "kind": "reloadTime", "percent": 125 } ],
+      "jam": { "chancePercent": 4, "clearSeconds": 1.5 },
+      "priceFactor": 0.75,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "scrap-shot",
+      "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e", // AC-20-Canister
+      "name": "Scrap Shot",
+      "effects": [ { "kind": "damage", "percent": -25 }, { "kind": "reloadTime", "percent": -20 }, { "kind": "spread", "percent": 60 } ],
+      "priceFactor": 0.7,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "bottle-rocket",
+      "item": "b9094303-44af-4fbf-a6c3-c46a0513f643", // Rocket Pod
+      "name": "Bottle Rocket",
+      "effects": [ { "kind": "damage", "percent": -40 }, { "kind": "reloadTime", "percent": -30 }, { "kind": "spread", "percent": 200 } ],
+      "priceFactor": 0.6,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "salvage-torch",
+      "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8", // Plasma Cutter
+      "name": "Salvage Torch",
+      "effects": [ { "kind": "damage", "percent": -35 }, { "kind": "magazine", "percent": 200 } ],
+      "jam": { "chancePercent": 0.5, "clearSeconds": 1.5 },
+      "priceFactor": 0.65,
+      "availability": [ "market" ]
+    },
+
+    // The raiders' other builds: hot, wild or long to reload.
     {
       "id": "hmg-long-belt",
       "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
@@ -59,11 +123,262 @@
       "availability": [ "market" ]
     },
     {
+      "id": "agl-carpet",
+      "item": "4308b9ae-38e1-4daa-bd09-a0091a06b748", // AGL Thumper
+      "name": "AGL Carpet",
+      "effects": [ { "kind": "fireRate", "percent": 30 }, { "kind": "magazine", "percent": 50 }, { "kind": "reloadTime", "percent": 80 }, { "kind": "spread", "percent": 150 } ],
+      "priceFactor": 0.95,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "sawn-off",
+      "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0", // Buckshot Cannon
+      "name": "Sawn-Off",
+      "effects": [ { "kind": "damage", "percent": -25 }, { "kind": "reloadTime", "percent": -20 }, { "kind": "spread", "percent": 150 }, { "kind": "recoil", "percent": -30 } ],
+      "priceFactor": 0.8,
+      "availability": []
+    },
+    {
+      "id": "cherry-barrel",
+      "item": "31072595-a339-40b4-b3d1-ae6cae2b7d0a", // RG-Buzzsaw
+      "name": "Cherry Barrel",
+      "effects": [ { "kind": "damage", "percent": 40 } ],
+      "heat": { "perShot": 1, "coolPerSecond": 25 },
+      "priceFactor": 1.15,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "jet-afterburn",
+      "item": "4bbec506-8b48-4d79-b071-a469660a127f", // Mini Jet
+      "name": "Jet Afterburn",
+      "effects": [ { "kind": "damage", "percent": -30 }, { "kind": "recoil", "percent": 150 } ],
+      "priceFactor": 1,
+      "availability": [ "market" ]
+    },
+
+    // The Militia's: heavy, slow shots.
+    {
+      "id": "hmg-slow-hand",
+      "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
+      "name": "HMG Slow Hand",
+      "effects": [ { "kind": "damage", "percent": 100 }, { "kind": "fireRate", "percent": -50 }, { "kind": "magazine", "percent": -40 } ],
+      "traits": [ "stiff-breech" ],
+      "priceFactor": 1.15,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "mg7-deadeye",
+      "item": "b6583316-5def-4a66-820a-3666f0d4ed30", // MG7
+      "name": "MG7 Deadeye",
+      "effects": [ { "kind": "damage", "percent": 70 }, { "kind": "fireRate", "percent": -45 }, { "kind": "spread", "percent": -60 } ],
+      "priceFactor": 1.3,
+      "availability": [ "market" ]
+    },
+    {
       "id": "ac20-hot",
       "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110", // AC-20
       "name": "AC-20 Hot-Loaded",
-      "effects": [ { "kind": "damage", "percent": 25 }, { "kind": "reloadTime", "percent": 35 }, { "kind": "recoil", "percent": 50 } ],
+      "effects": [ { "kind": "damage", "percent": 25 }, { "kind": "recoil", "percent": 50 } ],
+      "traits": [ "stiff-breech" ],
       "priceFactor": 1.25,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "hooligan-clip",
+      "item": "d8eb560b-9dcd-4bc7-9829-c15130962149", // Hooligan 20 mm
+      "name": "Hooligan Clip",
+      "effects": [ { "kind": "magazine", "percent": -75 }, { "kind": "reloadTime", "percent": -75 } ],
+      "priceFactor": 1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "amr-big-bore",
+      "item": "ad384ef8-23df-437c-9e2d-6408028158d5", // AMR
+      "name": "AMR Big Bore",
+      "effects": [ { "kind": "damage", "percent": 60 }, { "kind": "magazine", "percent": -50 }, { "kind": "reloadTime", "percent": 25 }, { "kind": "recoil", "percent": 100 } ],
+      "priceFactor": 1.2,
+      "availability": []
+    },
+    {
+      "id": "half-charge",
+      "item": "3ca28054-6d27-4500-95db-b6257037cc61", // Petard
+      "name": "Half Charge",
+      "effects": [ { "kind": "damage", "percent": -45 }, { "kind": "reloadTime", "percent": -40 }, { "kind": "recoil", "percent": -50 } ],
+      "priceFactor": 0.85,
+      "availability": []
+    },
+    {
+      "id": "long-slide",
+      "item": "831d4dac-a988-4e7b-aee1-a50f630397a9", // Combat Cannon
+      "name": "Long Slide",
+      "effects": [ { "kind": "reloadTime", "percent": 20 }, { "kind": "recoil", "percent": -65 } ],
+      "priceFactor": 1.05,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "mrl20-full-rack",
+      "item": "3b2db141-7513-41d8-9243-1958c8fd09d2", // MRL20
+      "name": "MRL20 Full Rack",
+      "effects": [ { "kind": "magazine", "percent": 100 }, { "kind": "reloadTime", "percent": 110 }, { "kind": "spread", "percent": 40 } ],
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+
+    // The UEE's: tuned lasers, plasma and rails.
+    {
+      "id": "l16-flash",
+      "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f", // L-16
+      "name": "L-16 Flash",
+      "effects": [ { "kind": "damage", "percent": -20 }, { "kind": "fireRate", "percent": 100 }, { "kind": "spread", "percent": 60 } ],
+      "priceFactor": 1.1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "bare-lens",
+      "item": "09e4dc04-48bc-4f64-8ffe-6d0fdf65a6d0", // L-Focus
+      "name": "Bare Lens",
+      "effects": [ { "kind": "damage", "percent": 50 } ],
+      "heat": { "perShot": 0.4167, "coolPerSecond": 25 },
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "beam-overdrive",
+      "item": "63530f65-eeaf-4a75-9e59-e16e0cb9390e", // BEAM
+      "name": "BEAM Overdrive",
+      "effects": [ { "kind": "damage", "percent": 60 } ],
+      "heat": { "perShot": 2.8572, "coolPerSecond": 25 },
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "pl-l-surge",
+      "item": "7ebf93f4-3647-48a4-8f71-4a54d8284de5", // PL-L
+      "name": "PL-L Surge",
+      "effects": [ { "kind": "damage", "percent": 80 }, { "kind": "reloadTime", "percent": 90 }, { "kind": "recoil", "percent": 60 } ],
+      "priceFactor": 1.15,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "gale-repeater",
+      "item": "c754663e-0efd-441d-9f07-46d2d1b877f6", // PL-S-Repeater
+      "name": "Gale Repeater",
+      "effects": [ { "kind": "fireRate", "percent": 40 }, { "kind": "magazine", "percent": 50 } ],
+      "heat": { "perShot": 7.1429, "coolPerSecond": 33.3333 },
+      "priceFactor": 1.15,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "snap-rail",
+      "item": "929024c0-37d1-4d3a-b592-4fbefa380465", // Rail Cannon
+      "name": "Snap Rail",
+      "effects": [ { "kind": "damage", "percent": -40 }, { "kind": "reloadTime", "percent": -40 }, { "kind": "recoil", "percent": -50 } ],
+      "priceFactor": 0.95,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "siege-rail",
+      "item": "af1f70f2-dc3d-4b19-9889-1c8a02c3a5ae", // RC-Large
+      "name": "Siege Rail",
+      "effects": [ { "kind": "damage", "percent": 50 }, { "kind": "reloadTime", "percent": 75 }, { "kind": "recoil", "percent": 40 } ],
+      "priceFactor": 1.2,
+      "availability": []
+    },
+
+    // The Coalition's: a rush or a second load, then a long reload.
+    {
+      "id": "ql-slam-fire",
+      "item": "f37bcda4-e740-499e-a0a7-558accb83119", // QL-Missile
+      "name": "QL Slam-Fire",
+      "effects": [ { "kind": "fireRate", "percent": 100 }, { "kind": "reloadTime", "percent": 50 }, { "kind": "spread", "percent": 150 } ],
+      "jam": { "chancePercent": 3, "clearSeconds": 1.5 },
+      "priceFactor": 1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "mrl10-ripple",
+      "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", // MRL10
+      "name": "MRL10 Ripple",
+      "effects": [ { "kind": "fireRate", "percent": -70 }, { "kind": "spread", "percent": -60 } ],
+      "priceFactor": 1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "mrl4-stovepipe",
+      "item": "53d78f95-6657-4642-8b04-c87887fda6d3", // MRL4
+      "name": "MRL4 Stovepipe",
+      "effects": [ { "kind": "magazine", "percent": 100 }, { "kind": "reloadTime", "percent": 120 } ],
+      "jam": { "chancePercent": 6, "clearSeconds": 1.5 },
+      "priceFactor": 0.85,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "rcl-over-under",
+      "item": "4e726cf4-94e6-481e-a645-cb7d11acf5e6", // RCL
+      "name": "RCL Over-Under",
+      "effects": [ { "kind": "magazine", "amount": 1 }, { "kind": "reloadTime", "percent": 110 } ],
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "ready-rack",
+      "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09", // Scout Cannon
+      "name": "Ready Rack",
+      "effects": [ { "kind": "fireRate", "percent": -75 }, { "kind": "magazine", "amount": 2 }, { "kind": "reloadTime", "percent": 200 } ],
+      "priceFactor": 1.3,
+      "availability": []
+    },
+    {
+      "id": "double-booster",
+      "item": "098ea30d-e081-4e36-8aac-fcb0c153b9fd", // Rocket Booster
+      "name": "Double Booster",
+      "effects": [ { "kind": "magazine", "amount": 1 }, { "kind": "reloadTime", "percent": 120 } ],
+      "priceFactor": 1.4,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "plasma-spitter",
+      "item": "a31ccc1e-3769-436e-bb9d-fbea5f5c61e9", // PL-L Scatter
+      "name": "Plasma Spitter",
+      "effects": [ { "kind": "magazine", "percent": 200 }, { "kind": "reloadTime", "percent": 140 } ],
+      "jam": { "chancePercent": 3, "clearSeconds": 1.5 },
+      "priceFactor": 1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "hotwired-coil",
+      "item": "6055a9f5-0efc-4319-b290-e437cc18ce86", // Coilgun
+      "name": "Hotwired Coil",
+      "effects": [ { "kind": "fireRate", "percent": 35 }, { "kind": "spread", "percent": 100 } ],
+      "jam": { "chancePercent": 8, "clearSeconds": 1.5 },
+      "priceFactor": 0.75,
+      "availability": [ "market" ]
+    },
+
+    // No faction's.
+    {
+      "id": "breacher-choke",
+      "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716", // Breacher
+      "name": "Breacher Choke",
+      "effects": [ { "kind": "magazine", "percent": -40 }, { "kind": "reloadTime", "percent": -30 }, { "kind": "spread", "percent": -60 } ],
+      "priceFactor": 1.15,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "rg1-redline",
+      "item": "c1a578a1-61a0-497a-853c-ad90135d5465", // RG-1
+      "name": "RG-1 Redline",
+      "effects": [ { "kind": "fireRate", "percent": 30 }, { "kind": "spread", "percent": 25 } ],
+      "heat": { "perShot": 0.6667, "coolPerSecond": 25 },
+      "priceFactor": 1.1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "fan-hammer",
+      "item": "a4952459-b89d-4868-b961-cb73d5dedcfd", // 6 Shooter
+      "name": "Fan Hammer",
+      "effects": [ { "kind": "fireRate", "percent": 80 }, { "kind": "reloadTime", "percent": 60 }, { "kind": "spread", "percent": 150 } ],
+      "priceFactor": 1,
       "availability": [ "market" ]
     }
   ]

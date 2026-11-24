@@ -24,7 +24,7 @@
       "availability": [ "market" ],
       "traits": [ "tuned-drive" ],
       "weapons": [
-        { "mount": 0, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
+        { "mount": 0, "item": "item:l16-flash" }, // L-16 Flash
         { "mount": 1, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
         { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
         { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod

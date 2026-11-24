@@ -44,7 +44,7 @@
       "traits": [ "reinforced-plating" ],
       "weapons": [
         { "mount": 0, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "locked": true }, // MRL10
-        { "mount": 1, "item": "4e726cf4-94e6-481e-a645-cb7d11acf5e6" }, // RCL
+        { "mount": 1, "item": "item:rcl-over-under" }, // RCL Over-Under
         { "mount": 2, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" }, // Missile Pod
         { "mount": 3, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" } // Missile Pod
       ],

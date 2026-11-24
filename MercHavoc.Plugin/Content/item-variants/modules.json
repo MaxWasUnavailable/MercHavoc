@@ -4,5 +4,49 @@
 // - "weight": its weight.
 {
   "schemaVersion": 1,
-  "itemVariants": []
+  "itemVariants": [
+    // The raiders'.
+    {
+      "id": "scrap-cladding",
+      "item": "a826eed2-5e1d-452d-a52e-3665de482e53", // Improvised Armor
+      "name": "Scrap Cladding",
+      "effects": [ { "kind": "strength", "percent": -30 }, { "kind": "weight", "percent": -60 } ],
+      "priceFactor": 0.6,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "concrete-slabs",
+      "item": "a826eed2-5e1d-452d-a52e-3665de482e53", // Improvised Armor
+      "name": "Concrete Slabs",
+      "effects": [ { "kind": "strength", "percent": 60 }, { "kind": "weight", "percent": 200 } ],
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+
+    // No faction's.
+    {
+      "id": "ceramic-plating",
+      "item": "38726261-a2f2-4483-b868-52a3b37d95f9", // Plasteel Plating I
+      "name": "Ceramic Plating",
+      "effects": [ { "kind": "strength", "percent": -20 }, { "kind": "weight", "percent": -50 } ],
+      "priceFactor": 1.1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "gutted-frame",
+      "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9", // LW Structure I
+      "name": "Gutted Frame",
+      "effects": [ { "kind": "strength", "percent": 140 }, { "kind": "weight", "percent": 75 } ],
+      "priceFactor": 2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "whip-antenna",
+      "item": "4195953c-839b-470e-9b90-be59663a313a", // Amplifier I
+      "name": "Whip Antenna",
+      "effects": [ { "kind": "strength", "percent": 60 }, { "kind": "weight", "percent": 400 } ],
+      "priceFactor": 1.4,
+      "availability": [ "market" ]
+    }
+  ]
 }

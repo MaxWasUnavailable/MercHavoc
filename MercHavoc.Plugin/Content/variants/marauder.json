@@ -87,7 +87,7 @@
       "traits": [ "sealed-mount" ],
       "weapons": [
         { "mount": 0, "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0" }, // Buckshot Cannon
-        { "mount": 1, "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0" }, // Buckshot Cannon
+        { "mount": 1, "item": "item:sawn-off" }, // Sawn-Off
         { "mount": 2, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
       ],
       "modules": [

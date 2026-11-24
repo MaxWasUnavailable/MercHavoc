@@ -3,5 +3,11 @@
 {
   "schemaVersion": 1,
   "target": "weapon",
-  "traits": []
+  "traits": [
+    {
+      "id": "stiff-breech",
+      "name": "Stiff breech",
+      "effects": [ { "kind": "reloadTime", "percent": 35 } ]
+    }
+  ]
 }

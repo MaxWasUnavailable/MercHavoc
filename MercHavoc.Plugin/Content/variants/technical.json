@@ -24,7 +24,7 @@
       "availability": [ "market" ],
       "traits": [ "loose-mounts" ],
       "weapons": [
-        { "mount": 0, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 0, "item": "item:mrl4-stovepipe" }, // MRL4 Stovepipe
         { "mount": 1, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" } // MRL4
       ],
       "modules": [
@@ -41,7 +41,7 @@
       "traits": [ "cheap-to-run" ],
       "weapons": [
         { "mount": 0, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
-        { "mount": 1, "item": "a31ccc1e-3769-436e-bb9d-fbea5f5c61e9" } // PL-L Scatter
+        { "mount": 1, "item": "item:plasma-spitter" } // Plasma Spitter
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
@@ -58,7 +58,7 @@
       "availability": [ "market", "scenarios" ],
       "traits": [ "sealed-mount" ],
       "weapons": [
-        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+        { "mount": 0, "item": "item:hmg-long-belt" } // HMG Long Belt
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
