@@ -154,7 +154,7 @@ internal static class SquadDeployment
             {
                 var loadout = UnitLoadouts.Build(UnitVehicles.For(unit, vehicle), unit.Loadout, items.All);
                 loadout.name = $"MercHavoc squadmate {unit}";
-                var ally = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(player.transform.position), UnitSide.Player, player.transform,
+                var ally = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(player.transform.position, GroundSpots.Walkable), UnitSide.Player, player.transform,
                     $"MercHavoc squadmate {unit} ({vehicle.ItemName})");
                 UnitHull.Apply(ally.Health, unit);
                 Squadmates.Add(new Squadmate(unit.Id, ally));

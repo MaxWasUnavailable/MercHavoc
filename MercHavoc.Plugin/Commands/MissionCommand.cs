@@ -169,7 +169,7 @@ internal sealed class MissionCommand : ICommand
         var distance = faction?.FightingDistanceOf(variant.Id) ?? FightingDistance.Default;
         try
         {
-            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset), damage, distance);
+            var vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(player + offset, GroundSpots.Walkable), damage, distance);
             vehicle.Command(AiOrder.Engage);
             return $"{vehicle.Describe()}\nkill name '{EnemyVehicles.NameOf(vehicle)}'";
         }

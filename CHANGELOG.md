@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Traits are defined in `traits/`, one file per target (`target`: `unit`, `weapon` or `module`): `traits.json` is `traits/units.json`, and `weapons.json` and `modules.json` are empty. Every file in the folder is read, a trait id is used once across them, and an effect kind the file's target doesn't take is an error. The error of a duplicate id names both files, and that of an unknown effect kind lists the kinds of the file's target. A chassis variant takes unit traits only, and item traits have no `description`.
 
 ### Fixed
+- Squadmates and force vehicles are placed on walkable ground within the map, not beyond its border.
 - Weapon and module stats scaled by an item variant's effects (reload time, fire rate delays, spread, recoil, module strength and weight) are rounded to five significant digits, so the game's stat panels read "0.88" instead of "0.8800001". Magazine and damage are unchanged.
 - Defence sites, the squad's drop beside them, site turrets and artillery, guard posts and drop pods stay on the map. Near a map's edge they could land on the walkable ground beyond it, past the border.
 - Checkpoint strike's region is the Canyons, as on the strategic map.

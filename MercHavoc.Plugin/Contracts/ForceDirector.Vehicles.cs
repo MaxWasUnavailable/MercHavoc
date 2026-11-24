@@ -66,7 +66,7 @@ internal sealed partial class ForceDirector
             AiVehicle vehicle;
             try
             {
-                vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(at), VehicleDamage,
+                vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), VehicleDamage,
                     Target?.FightingDistanceOf(variant.Id) ?? FightingDistance.Default);
             }
             catch (Exception e)

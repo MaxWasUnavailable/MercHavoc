@@ -6,6 +6,7 @@ using ManagerData;
 using MercHavoc.Allies.Isolation;
 using MercHavoc.Allies.Patches;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Driving;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using UnityEngine;
@@ -174,19 +175,16 @@ public static class AiVehicles
         return UnitSides.OfLayer(component.gameObject.layer);
     }
 
-    /// <summary>A spot near <paramref name="center" /> clear of terrain and units.</summary>
-    public static Vector2 FreeSpotNear(Vector2 center)
+    /// <summary>
+    ///     A spot near <paramref name="center" /> clear of terrain and units and, when given, accepted by
+    ///     <paramref name="placeable" /> (on the map, walkable); when no clear spot is accepted, the first clear one.
+    /// </summary>
+    public static Vector2 FreeSpotNear(Vector2 center, Func<Vector2, bool>? placeable = null)
     {
-        for (var ring = 1; ring <= 4; ring++)
-        for (var step = 0; step < 8; step++)
-        {
-            var angle = step * Mathf.PI / 4f + ring * 0.4f;
-            var spot = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (8f * ring);
-            if (Physics2D.OverlapCircle(spot, 4f, BlockingMask) == null)
-                return spot;
-        }
-
-        return center + Vector2.right * 10f;
+        var spot = FreeSpots.Near(new System.Numerics.Vector2(center.x, center.y),
+            s => Physics2D.OverlapCircle(new Vector2(s.X, s.Y), 4f, BlockingMask) == null,
+            s => placeable == null || placeable(new Vector2(s.X, s.Y)));
+        return new Vector2(spot.X, spot.Y);
     }
 
     internal static void OnDamaged(AiVehicle vehicle) => Raise(Damaged, vehicle, nameof(Damaged));
