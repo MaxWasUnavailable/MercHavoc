@@ -35,6 +35,7 @@ public class ForceFileTests
         "squad 'haven-patrol': unknown faction 'pirates'")]
     [TestCase("\"squad\": \"haven-heavy\"", "\"squad\": \"industrial-crew\"", "force 'haven-garrison': mixes the factions")]
     [TestCase("\"groups\": [\"Haven_Reinforcement_Peacekeeper\"]", "\"groups\": []", "squad 'haven-heavy': needs unit group names")]
+    [TestCase("\"groups\": [\"Haven_Reinforcement_Peacekeeper\"]", "\"groups\": [null]", "squad 'haven-heavy': needs unit group names")]
     [TestCase("{ \"id\": \"haven-heavy\"", "{ \"id\": \"haven-patrol\"", "squad id 'haven-patrol' is used twice")]
     [TestCase("\"id\": \"industrial-patrol\"", "\"id\": \"industrial-waves\"", "force id 'industrial-waves' is used twice")]
     public void Parse_ReportsBrokenReferencesInTheFile(string from, string to, string error)
