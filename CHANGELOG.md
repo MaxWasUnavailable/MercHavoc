@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Five assassination contracts against human factions: destroy a whole command squad, led by a boss on the hardest. Recipe spawns take a `tag`, pattern slots a `minDifficulty`.
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
 - 25 contract templates: seven recoveries, five defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
+- Contract template `demo-unit`: destroy HIVE Industrial's DEMO Unit at DEMO Compound, a map new to contracts. Its kill is counted and leaves salvage.
 
 ### Changed
 - Contract templates are in `contracts/`, one file per mission type; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling.

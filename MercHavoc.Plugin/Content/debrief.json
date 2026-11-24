@@ -10,6 +10,8 @@
 // of the pool (rounded) is how many pieces the outfit picks. "piecesPerChassis" chassis pieces (or the chassis's own
 // number in "chassisPieces") make a full set, which the Unit Bay assembles into a stripped unit: nothing fitted, a wreck
 // at "strippedCondition" that needs repair and fitting before it deploys.
+// corelessUnits: the HIVE units without a core whose destruction counts as a kill, by the name of their object in the
+// mission's scene. The value is the name the kill is shown by and the key of its loot table.
 // lootTables: by HIVE unit (the game's core name of the unit, as in the dump-enemies output). Each entry drops an
 // "item" or a "chassisPiece" (keyed by the game's identifier, the "guid" field in the dump-items output), or nothing
 // without either, with a "weight" against the table's other entries. HIVE units without a table drop nothing.
@@ -37,6 +39,7 @@
     ],
     "wreckPieces": 1
   },
+  "corelessUnits": { "E_DemolitionWorker": "DEMO Unit" },
   "lootTables": {
     // HIVE Industrial
     "SK-LW-13 Swarf": [
@@ -129,6 +132,12 @@
       { "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09", "weight": 1 }, // Scout Cannon
       { "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "weight": 2 }, // MRL10
       { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "weight": 4 }
+    ],
+    "DEMO Unit": [
+      { "item": "c9383fea-389c-4641-a454-fd17e75f3460", "weight": 2 }, // GL40-AB
+      { "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8", "weight": 1 }, // Plasma Cutter
+      { "chassisPiece": "49ee721e-15fc-454b-8455-778d3f1befdf", "weight": 1 }, // Mathilde
       { "weight": 4 }
     ],
     "TM-PL-19 Pylon-PL": [

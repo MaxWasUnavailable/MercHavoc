@@ -114,6 +114,33 @@ public class DebriefFileTests
         Enumerable.Range(0, 50).SelectMany(seed => new CoreKill(core).RollSalvage(rules, new SeededRandom(seed))).Should().NotBeEmpty();
     }
 
+    [Test]
+    public void KillOf_IsTheNamedUnitsKill_AndNullForAnyOther()
+    {
+        var rules = DebriefFile.Parse(WithUnits("""{ "E_Walker": "Walker" }""")).Rules!;
+
+        rules.KillOf("E_Walker").Should().Be(new CoreKill("Walker"));
+        rules.KillOf("E_Tank").Should().BeNull();
+        DebriefFile.Parse(File()).Rules!.KillOf("E_Walker").Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_RejectsAUnitWithoutAName() =>
+        DebriefFile.Parse(WithUnits("""{ "E_Walker": " " }""")).Errors.Should().Equal("corelessUnits 'E_Walker' has no name");
+
+    [Test]
+    public void ShippedFile_GivesTheDemoUnitAKillWithSalvage()
+    {
+        var rules = Shipped().Rules!;
+
+        var kill = rules.KillOf("E_DemolitionWorker")!;
+
+        kill.Name.Should().Be("DEMO Unit");
+        Enumerable.Range(0, 50).SelectMany(seed => kill.RollSalvage(rules, new SeededRandom(seed))).Should().NotBeEmpty();
+    }
+
+    private static string WithUnits(string units) => File().Replace("\"lootTables\"", $"\"corelessUnits\": {units}, \"lootTables\"");
+
     private static DebriefFile Shipped() =>
         DebriefFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "debrief.json")));
 }

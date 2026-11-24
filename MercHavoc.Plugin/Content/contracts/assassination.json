@@ -17,6 +17,21 @@
       ]
     },
     {
+      "id": "demo-unit", "name": "Wrecking machine", "mission": "SD_DemoBoss", "region": "Open Dunes", "map": "DEMO Compound", "type": "assassination",
+      "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "Obj_DemoBoss_Boss", "label": "Destroy DEMO Unit", "required": true },
+        { "id": "Obj_DemoBoss_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "Obj_DemoBoss_Turrets", "label": "Destroy Turret", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "{target} {target:keeps|keep} a DEMO Unit at {map}. Scrap it before it is sent to bring down another settlement.",
+        "{employer} lost two depots to a {target} DEMO Unit. It is back at {map}. Scrap it.",
+        { "when": { "employer": "haulers" }, "text": "A {target} DEMO Unit has been dropping rock on the dune road. It parks at {map}. Scrap it there." }
+      ]
+    },
+    {
       "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [

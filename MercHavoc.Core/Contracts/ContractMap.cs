@@ -46,6 +46,10 @@ public static class ContractMap
         return Enumerable.Range(0, board.Count).Where(i => names.Contains(board[i].Mission)).ToList();
     }
 
+    /// <summary>The region of the <paramref name="listed" /> mission nearest to <paramref name="location" />, or null when none is listed.</summary>
+    public static T? RegionOf<T>(MapPoint location, IEnumerable<(T Region, MapPoint Location)> listed) where T : class =>
+        listed.OrderBy(m => m.Location.DistanceTo(location)).Select(m => m.Region).FirstOrDefault();
+
     /// <summary>
     ///     A pin per map with contracts, in the order of each map's first contract; a contract whose mission has no site
     ///     gets none. Each pin, a square as wide as <paramref name="spacing" />, keeps that spacing from the pins before it

@@ -68,7 +68,7 @@ Contract enemies are generated per contract from faction catalogues instead of w
   | CR-EX-34 Scavenger | 4550/3600, 3 weapons (one artillery, 250), speed 3 | "a new prototype HIVE unit" (`SD_Scavenged`, objective type "Destroy Prototype"); the only `EX` designation | `Industrial_Reinforcement_Scavenger`; the Scavenged prototype is the same unit placed in Dune Compound |
   | CR-RK-34 Scavenger-RK | 5250/3850, 4 (two artillery, 250), speed 3 | "Destroy Prototype" at Ice Circle, "Destroy Scavenger" at Respite and PMO OS-4 | `Industrial_Defense_Scavenger-RK`; also placed in those three scenes |
   | CR-RK-34 Scavenger (`Unit_Industrial_Scavenger-2Arms`) | 4400/3050, 6 (range 65 to 75), speed 4 | "Destroy Prototype" at Ice Circle (`FW_Guardnt`) | nothing: an object of Ice Circle alone, which no unit group references |
-  | DEMO Unit (`E_DemolitionWorker`) | none (older enemy system, no `UnitComponent`) | `SD_DemoBoss` | nothing: an object of the old DEMO Compound scene |
+  | DEMO Unit (`E_DemolitionWorker`) | none (older enemy system, no `UnitComponent`) | `SD_DemoBoss` | nothing: an object of the old DEMO Compound scene, where `demo-unit` has it as its target |
 
   *(`dump-enemies` on every mission scene but the tutorial's, whose objects are the older `E_` ones; object and core names of every scene and shared asset file.)* HIVE Haven has no experimental unit. A force can only field the prefab of a loaded `UnitGroupData` (`ForceDirector.LoadedGroups`), so the first two are fielded, as bosses.
 - `UnitCost` misjudges some groups: slow swarms are cheap for their health (Workhands 70 for three units, Enforcement 100 for four) and drones are dear (Hounds 225 for 75 structure and armor in all).

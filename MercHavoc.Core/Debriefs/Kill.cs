@@ -14,7 +14,7 @@ public abstract record Kill(string Name)
 }
 
 /// <summary>A destroyed HIVE unit, which drops one entry of the loot table of its core name.</summary>
-/// <param name="CoreName">The game's core name of the unit, its loot table's key.</param>
+/// <param name="CoreName">The game's core name of the unit (of one without a core, its name in <see cref="DebriefRules.CorelessUnits" />), its loot table's key.</param>
 public sealed record CoreKill(string CoreName) : Kill(CoreName)
 {
     /// <inheritdoc />

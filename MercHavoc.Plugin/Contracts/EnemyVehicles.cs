@@ -39,7 +39,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     </list>
 ///     At its death (<see cref="AiVehicles.Destroyed" />, raised from its health's <see cref="HealthHandler.OnDeath" />) the
 ///     radar marker and the lights that were on go off, the kill feed shows "[name] Destroyed" as for a core
-///     (<see cref="HudCombatLogHandler.HandleCoreDestroyed" />), and the running contract counts the kill
+///     (<see cref="KillFeed" />), and the running contract counts the kill
 ///     (<see cref="ContractRun.RecordKill" />) with its wreck (<see cref="Wreck" />), which its salvage is rolled from, and
 ///     the game gets the elimination score
 ///     (<see cref="EliminationScoringHandler.Score()" />), which elimination objectives and the AI command's threat level add
@@ -52,7 +52,6 @@ namespace MercHavoc.Plugin.Contracts;
 ///     is disabled, still counts as an enemy alive.
 /// </remarks>
 [Feature(FeatureName)]
-[RequiresMember(typeof(HudCombatLogHandler), nameof(HudCombatLogHandler.HandleCoreDestroyed))]
 [RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._callOnDisable))]
 [RequiresMember(typeof(EliminationScoringHandler), nameof(EliminationScoringHandler._scoreAmount))]
 internal static class EnemyVehicles
@@ -199,11 +198,7 @@ internal static class EnemyVehicles
             foreach (var light in mark.Lights.Where(l => l != null))
                 light.enabled = false;
         });
-        Step(vehicle, "show it in the kill feed", () =>
-        {
-            foreach (var feed in Object.FindObjectsByType<HudCombatLogHandler>(FindObjectsSortMode.None).Where(f => f.isActiveAndEnabled))
-                feed.HandleCoreDestroyed(name);
-        });
+        Step(vehicle, "show it in the kill feed", () => KillFeed.Show(name));
         Step(vehicle, "count the kill", () => ContractRun.RecordKill(new VehicleKill(name, Wreck(vehicle))));
         Step(vehicle, "score the elimination", () =>
         {

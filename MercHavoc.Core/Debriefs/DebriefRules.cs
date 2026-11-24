@@ -43,6 +43,12 @@ public sealed record SalvageRules(
 /// <param name="Loot">What destroyed HIVE units drop.</param>
 public sealed record DebriefRules(LossRules Losses, SalvageRules Salvage, LootTables Loot)
 {
+    /// <summary>The names, by the game's object name, of HIVE units without a core whose destruction counts as a kill.</summary>
+    public IReadOnlyDictionary<string, string> CorelessUnits { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The kill of the coreless unit with object name <paramref name="unit" />, or null when it isn't one of <see cref="CorelessUnits" />.</summary>
+    public CoreKill? KillOf(string unit) => CorelessUnits.TryGetValue(unit, out var name) ? new CoreKill(name) : null;
+
     /// <summary>These rules with every loot entry, in the tables and in the contract reward, that requires an item <paramref name="content" /> lacks taken out.</summary>
     public DebriefRules Available(ContentCatalog content) =>
         this with { Salvage = Salvage with { ContractReward = LootTables.Available(Salvage.ContractReward, content) }, Loot = Loot.Available(content) };

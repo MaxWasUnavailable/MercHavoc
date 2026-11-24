@@ -10,7 +10,7 @@ namespace MercHavoc.Core.Debriefs;
 ///     A parsed debrief content file: JSON with a <c>schemaVersion</c>, the <c>losses</c> rules (recovery chances on a
 ///     completed and a failed contract, a wreck's condition, item survival chances), the <c>salvage</c> rules (pieces
 ///     per chassis, a stripped unit's condition, the contract reward table, the chassis pieces an enemy vehicle's wreck
-///     leaves) and the <c>lootTables</c> by HIVE core name. A
+///     leaves), the <c>corelessUnits</c>' names by object name and the <c>lootTables</c> by HIVE core name. A
 ///     loot entry names an <c>item</c> or a <c>chassisPiece</c> by the game's identifier, or neither for nothing, with
 ///     a <c>weight</c>, and may list the modded items it needs in <c>requires</c>; it can't name an item variant. Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall
 ///     back to a default.
@@ -80,6 +80,9 @@ public sealed class DebriefFile
         var pieces = salvage.ChassisPieces ?? new Dictionary<string, int>();
         errors.AddRange(pieces.Where(p => p.Value < 1).Select(p => $"salvage.chassisPieces '{p.Key}' must be at least 1"));
 
+        var units = file.CorelessUnits ?? new Dictionary<string, string>();
+        errors.AddRange(units.Where(u => string.IsNullOrWhiteSpace(u.Value)).Select(u => $"corelessUnits '{u.Key}' has no name"));
+
         var reward = Entries("salvage.contractReward", salvage.ContractReward, errors);
         var tables = (file.LootTables ?? new Dictionary<string, List<EntryDto>?>())
             .ToDictionary(t => t.Key, t => Entries($"lootTables '{t.Key}'", t.Value, errors));
@@ -89,7 +92,7 @@ public sealed class DebriefFile
             : new DebriefFile(new DebriefRules(
                 new LossRules(recovery.Completed, recovery.Failed, losses.WreckCondition, losses.ItemSurvival, losses.SectionItemSurvival),
                 new SalvageRules(salvage.PiecesPerChassis, pieces, salvage.StrippedCondition, reward, salvage.WreckPieces ?? 0),
-                new LootTables(tables)), []);
+                new LootTables(tables)) { CorelessUnits = units }, []);
     }
 
     private static IReadOnlyList<LootEntry> Entries(string where, List<EntryDto>? entries, List<string> errors)
@@ -124,6 +127,7 @@ public sealed class DebriefFile
         public int SchemaVersion { get; set; }
         public LossesDto? Losses { get; set; }
         public SalvageDto? Salvage { get; set; }
+        public Dictionary<string, string>? CorelessUnits { get; set; }
         public Dictionary<string, List<EntryDto>?>? LootTables { get; set; }
     }
 

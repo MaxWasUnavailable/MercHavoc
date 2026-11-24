@@ -34,6 +34,16 @@ public class ContractMapTests
     }
 
     [Test]
+    public void RegionOf_IsTheRegionOfTheListedMissionNearestOnTheMap()
+    {
+        var listed = new[] { ("Dunes", new MapPoint(300, 200)), ("Grid", new MapPoint(900, 250)), ("Canyons", new MapPoint(285, 450)) };
+
+        ContractMap.RegionOf(new MapPoint(355, 175), listed).Should().Be("Dunes");
+        ContractMap.RegionOf(new MapPoint(700, 250), listed).Should().Be("Grid");
+        ContractMap.RegionOf(new MapPoint(355, 175), Array.Empty<(string, MapPoint)>()).Should().BeNull();
+    }
+
+    [Test]
     public void Pins_HoldTheContractsOfEachMap_InBoardOrder_AndLeaveOutContractsWithoutASite()
     {
         var pins = ContractMap.Pins(Board, Sites, Spacing);

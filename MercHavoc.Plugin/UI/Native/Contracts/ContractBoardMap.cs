@@ -119,9 +119,28 @@ internal static class ContractBoardMap
             return;
         }
 
+        ListMissions(notes);
         var popup = transforms.Select(t => t.GetComponent<MissionPanelHandler>()).FirstOrDefault(p => p != null && p._locationSpecific);
         _view = ContractMapView.Create(notes, crosshair, popup);
     }
+
+    // Lists the templates' missions that no region lists in the region of the listed mission nearest on the map.
+    private static void ListMissions(List<LocationNote> notes)
+    {
+        var listed = notes.SelectMany(n => n._missions.Where(m => m != null && m.MapData != null).Select(m => (Note: n, Mission: m))).ToList();
+        var places = listed.Select(l => (l.Note, Place(l.Mission))).ToList();
+        var names = new HashSet<string>(listed.Select(l => l.Mission.name));
+        foreach (var name in (ContractRules.Content?.Templates ?? []).Select(t => t.Mission).Where(names.Add))
+        {
+            var mission = MissionTemplates.Find(name);
+            if (mission == null || mission.MapData == null || ContractMap.RegionOf(Place(mission), places) is not { } note)
+                continue;
+            note._missions.Add(mission);
+            _logger.Info($"Listed mission '{name}' in region '{note.name}'");
+        }
+    }
+
+    private static MapPoint Place(MissionData mission) => new(mission.MapData.MapLocation.x, mission.MapData.MapLocation.y);
 
     private static string Describe()
     {
