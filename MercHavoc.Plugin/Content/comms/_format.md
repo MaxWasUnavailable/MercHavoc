@@ -1,0 +1,77 @@
+# Writing comms lines
+
+Every `*.md` file in this folder is read, in any layout; a file starting with `_` is not. Split them as you like.
+
+    # event
+    Plain text like this is a note to yourself. It is ignored.
+    - speaker: A line.
+    - speaker: A line the next one answers.
+      other: The answer. Indent it.
+
+    ## employer: militia | uee; difficulty: 6+
+    - client: Only for those employers, at difficulty 6 or more.
+
+    ## any
+    - ops: Back to no conditions.
+
+- `# event` says when the lines under it can be said. The events are listed below.
+- `## key: value | value; key: value` limits the lines under it up to the next heading. Every key has to match, with one
+  of its values. A new `# event` starts without conditions.
+- `- speaker: text` is a line. Speakers are in `comms.json`; `client` is the contact of the contract's employer.
+- Errors, so that no line gets lost: a row starting with `-` that isn't `- speaker: text` (no speaker, no space after the
+  `-`), a `*` or `+` bullet, an indented row under a line that isn't an answer, any other heading (`###`, `#event`). A line
+  of dashes (`---`) is a note. A line with an error is left out, and so are the lines under a heading with one: up to the next heading
+  for conditions, up to the next `# event` for the others.
+- All lines that match are in the draw. Each key makes a line count once more, so specific lines come up more often.
+- A line is said at most once a mission, and lines not said yet come first. There is no limit on lines a mission.
+- At most 110 characters a message, 50 under `# failed` (the end screen follows). No accents or curly quotes, no `<`.
+- The box types 20 characters a second and stops half a second at every `.` `,` `!` `:`. An ellipsis costs a second and a half.
+
+## Events
+
+`chance`, `wait` and the numbers below are in `comms.json`; a `chance` of 0 silences an event.
+
+- `deployed`: the squad is down and you have control
+- `quiet`: no kill, damage or line for a while (`afterSeconds`, 75)
+- `first-contact`: the first enemy comes near (`distance`, 80 units)
+- `first-kill`: the first enemy is destroyed
+- `inbound`: enemy reinforcements arrive
+- `hull-low`: the main unit's health falls under a percentage (`below`, 50)
+- `hull-critical`: the same, lower (`below`, 20)
+- `section-lost`: the main unit loses a weapon section
+- `squadmate-lost`: a squadmate is destroyed
+- `objective-done`: an objective is completed, bonus ones too
+- `objective-failed`: an objective is failed, bonus ones too
+- `site-lost`: a site to protect is destroyed
+- `time-short`: the time limit is close (`seconds` left, 120)
+- `completed`: the mission is completed and the extraction opens
+- `failed`: the mission is failed, other than by losing the main unit
+- `escort-moving`: the escorted vehicle sets off
+- `escort-armor`: its armor is gone
+- `escort-half`: it is down to half
+- `escort-critical`: it is down to a quarter
+
+Two lines are at least `gapSeconds` apart, and a line that has to wait longer than `staleSeconds` for that or for the box is
+dropped. Events with `always` (`completed`, `failed`, `escort-critical`) skip the gap and wait for the box as long as it
+takes, except `failed`: it has a `staleSeconds` of its own (3, from the moment of failing), as the end screen comes up
+7 seconds after a failure.
+
+## Conditions
+
+- As in briefings: `template`, `type`, `employer`, `employerKind`, `target`, `targetKind`, `region`, `map`, `objective` (a main
+  objective of the contract)
+- `standing`, `targetStanding`: the words of the Overview (`Hostile`, `Trusted`), with the employer and with the target
+- Numbers, as `5`, `6+`, `-4` or `1-4`: `difficulty`; `hull` in percent; `squad`, the squadmates alive; `time`, the minutes left
+- Only under some events: `bonus` (`yes`, `no`) objective-done, objective-failed; `inbound` (a squad pattern of
+  `force-recipes.json` or a squad of `forces.json` or a faction) inbound
+
+## Placeholders
+
+- As in briefings: `{contract} {employer} {target} {map} {region} {difficulty} {pay} {bonus} {salvage} {timeLimit}`
+- `{employer.short} {target.short}`: the way people say it ("the Militia", "HIVE"), capitalised at the start of a sentence, which
+  is also after an abbreviation: "Sgt. {employer.short}" becomes "Sgt. The Militia"
+- `{unit}` the main unit's name, `{outfit}` the outfit's
+- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost; `{section}`
+  section-lost ("left arm", capitalised as the short names are); `{kill}` first-kill
+- `{target:is|are}`: singular or plural, by the name. Works for employer and target.
+- A line with a placeholder that has no value (`{bonus}` without bonus objectives) stays out of the draw.

@@ -9,7 +9,7 @@ namespace MercHavoc.Core.Factions;
 
 /// <summary>
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
-///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
+///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>short</c> (how people say the name), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
 ///     <c>opposition</c> terms if it keeps standing as the opposing force, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
@@ -92,6 +92,8 @@ public sealed class FactionFile
             problems.Add(ContentId.Rule);
         if (string.IsNullOrWhiteSpace(file.Name))
             problems.Add("the name is missing");
+        if (file.Short != null && string.IsNullOrWhiteSpace(file.Short))
+            problems.Add("the short name is blank");
         if (file.VehicleDamage is <= 0)
             problems.Add("vehicleDamage must be positive");
 
@@ -139,6 +141,7 @@ public sealed class FactionFile
             DrawsModdedUnits = file.DrawsModdedUnits,
             VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage,
             Plural = file.Plural,
+            Short = file.Short,
             Opposition = opposition
         };
     }
@@ -193,6 +196,7 @@ public sealed class FactionFile
         public string Name { get; set; } = "";
         public string Kind { get; set; } = "";
         public bool Plural { get; set; }
+        public string? Short { get; set; }
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
         public double? VehicleDamage { get; set; }

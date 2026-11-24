@@ -78,6 +78,18 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheShortName()
+    {
+        string Short(string value) => $"\"name\": \"Planetary Militia\", \"short\": \"{value}\"";
+
+        var file = FactionFile.Parse(FactionFixtures.Files(json => json.Replace("\"name\": \"Planetary Militia\"", Short("the Militia"))));
+        file.Factions!.Select(f => f.Short).Should().Equal(null, null, "the Militia", null);
+
+        FactionFile.Parse(FactionFixtures.Files(json => json.Replace("\"name\": \"Planetary Militia\"", Short(" "))))
+            .Errors.Should().ContainSingle().Which.Should().Contain("short name");
+    }
+
+    [Test]
     public void Parse_ReadsWhetherTheNameIsPlural()
     {
         var factions = FactionFile.Parse(FactionFixtures.HumanFiles(), FactionFixtures.Variants).Factions!;

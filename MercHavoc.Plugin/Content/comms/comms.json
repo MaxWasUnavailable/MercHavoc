@@ -1,0 +1,45 @@
+// Who speaks in missions, and how often. The lines are in the *.md files of this folder (_format.md says how to write them).
+// speakers: "name" is the box's header, "color" its tint. contacts: who "client" is for an employer; an employer without
+// one uses the "client" speaker. limits: the seconds between two lines, and the seconds a line may wait for that and for the
+// box before it is dropped. events: the "chance" (1 when left out, 0 for never) that the event says anything, "wait" seconds
+// before speaking, "always" for an event that gapSeconds doesn't hold back and that isn't dropped, "staleSeconds" in place of
+// the limit; some take a threshold. Every event is listed.
+{
+  "schemaVersion": 1,
+  "limits": { "gapSeconds": 25, "staleSeconds": 6 },
+  "speakers": {
+    "ops": { "name": "<Base> Dobbs", "color": "#1F3A44" },
+    "bay": { "name": "<Base> Sunny", "color": "#4A3A14" },
+    "driver": { "name": "Tortoise", "color": "#1D2E16" },
+    "client": { "name": "{employer}", "color": "#2A2A2A" }
+  },
+  "contacts": {
+    "militia": { "name": "<Militia> Sgt. Penhale", "color": "#243A1C" },
+    "uee": { "name": "<UEE> Contract Desk 4", "color": "#38231F" },
+    "hive-broker": { "name": "<No ID>", "color": "#161616" },
+    "coalition": { "name": "<Coalition> Gate Nine", "color": "#2E1F3A" },
+    "holdouts": { "name": "Mrs. Adair", "color": "#3A2E1F" },
+    "haulers": { "name": "Truck Eleven", "color": "#3A3414" }
+  },
+  "events": {
+    "deployed": { "chance": 0.8, "wait": 1 },
+    "quiet": { "chance": 0.4, "afterSeconds": 75 },
+    "first-contact": { "chance": 0.5, "distance": 80 },
+    "first-kill": { "chance": 0.2 },
+    "inbound": { "chance": 0.5 },
+    "hull-low": { "chance": 0.5, "below": 50 },
+    "hull-critical": { "chance": 0.8, "below": 20 },
+    "section-lost": { "chance": 0.5 },
+    "squadmate-lost": { "chance": 0.9 },
+    "objective-done": { "chance": 0.35 },
+    "objective-failed": { "chance": 0.8 },
+    "site-lost": { "chance": 0.6 },
+    "time-short": { "chance": 0.5, "seconds": 120 },
+    "completed": { "chance": 0.9, "wait": 2, "always": true },
+    "failed": { "chance": 0.8, "always": true, "staleSeconds": 3 },
+    "escort-moving": { "chance": 0.7 },
+    "escort-armor": { "chance": 0.7 },
+    "escort-half": { "chance": 0.9 },
+    "escort-critical": { "always": true }
+  }
+}

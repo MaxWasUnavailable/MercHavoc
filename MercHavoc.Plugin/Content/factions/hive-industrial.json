@@ -7,6 +7,8 @@
 // completed against it, "failedStandingLoss" (default 0) for one that failed, and a standing below 0 rises by 1 every
 // "recoveryDays" days (default: not by itself). Standing is in reputation.json.
 // "plural": true marks a name that reads as a plural ("Dune raiders"), so briefings agree with it.
+// "short" is how people say the name ("the Militia") in comms lines, which capitalise it at the start of a sentence;
+// without it they say the name.
 // "relations" gives its relation toward other factions by id: hostile, neutral (the default) or allied. An employer
 // offers contracts against the factions it is hostile to, on the templates that list them as targets; only the
 // employer's own relations count, so a target's relations toward it don't matter.
@@ -29,7 +31,7 @@
 // boss only, since the boss spawn's hunt order steers units directly.
 {
   "schemaVersion": 1,
-  "id": "hive-industrial", "name": "HIVE Industrial", "kind": "hive",
+  "id": "hive-industrial", "name": "HIVE Industrial", "short": "HIVE", "kind": "hive",
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 7 },
   "relations": {
     "hive-haven": "allied",

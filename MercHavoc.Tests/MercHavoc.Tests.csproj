@@ -36,6 +36,7 @@
         <None Include="..\MercHavoc.Plugin\Content\item-variants\*.json" LinkBase="Content\item-variants" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\variants\*.json" LinkBase="Content\variants" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\factions\*.json" LinkBase="Content\factions" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\comms\*.json;..\MercHavoc.Plugin\Content\comms\*.md" LinkBase="Content\comms" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Damage\Content\sections.json" Link="Content\sections.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Damage\Content\section-pictures.json" Link="Content\section-pictures.json" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
