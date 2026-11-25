@@ -270,9 +270,40 @@ public class ForceFileTests
         file.Content.Resolve(garrison, 1, ["Obj_Radar"], SeededRandom.From("x"))!.Start[0].Speed.Should().Be(0.8);
     }
 
+    [Test]
+    public void Parse_ReadsColumnsAndTheirReactionsToContact()
+    {
+        var json = ForceFixtures.Json
+            .Replace("\"count\": { \"min\": 1, \"max\": 4 }",
+                "\"count\": { \"min\": 1, \"max\": 4 }, \"order\": \"convoy\", \"speed\": 0.25, \"column\": \"first\", \"onContact\": { \"speed\": 1.5, \"split\": { \"fromDifficulty\": 5 } }")
+            .Replace("\"delaySeconds\": 5", "\"delaySeconds\": 5, \"order\": \"escort\", \"column\": \"first\", \"onContact\": { \"hunt\": 0.5 }");
+
+        var file = ForceFixtures.Parse(json);
+
+        file.Errors.Should().BeEmpty();
+        var garrison = file.Content!.Force("haven-garrison")!;
+        var force = file.Content.Resolve(garrison, 1, ["Obj_Radar"], SeededRandom.From("x"))!;
+        var spawns = force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).ToList();
+        spawns.Select(s => s.OnContact).Should().Equal(new ContactReaction(1.5, 5), null, new ContactReaction(Hunt: 0.5));
+        spawns.Select(s => s.Column).Should().Equal("first", null, "first");
+    }
+
     [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"at\": \"waveArea\"", "start 1: a convoy or escort spawn enters at its route's start, so it has no at")]
     [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"speed\": 0", "start 1: speed must be above 0 and at most 2")]
-    [TestCase("\"order\": \"convoy\"", "\"order\": \"hunt\"", "reinforcement 2: an escort spawn needs a convoy spawn in its force")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"hunt\"", "reinforcement 2: an escort spawn needs a convoy spawn of its column in its force")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"column\": \"rear\"", "reinforcement 2: an escort spawn needs a convoy spawn of its column in its force")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"column\": \"\"", "start 1: column can't be empty")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"hunt\", \"column\": \"rear\"", "reinforcement 2: column is only for convoy and escort spawns")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"hunt\", \"onContact\": { \"speed\": 1.5 }", "reinforcement 2: onContact is only for convoy and escort spawns")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"onContact\": { }", "start 1: onContact needs speed, split or hunt")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"onContact\": { \"speed\": 0 }", "start 1: onContact speed must be above 0 and, times the spawn's speed, at most 2")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"speed\": 1.5, \"onContact\": { \"speed\": 1.5 }", "start 1: onContact speed must be above 0 and, times the spawn's speed, at most 2")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"escort\", \"onContact\": { \"split\": { } }", "reinforcement 2: onContact split is only for convoy spawns")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"onContact\": { \"split\": { \"fromDifficulty\": 11 } }", "start 1: onContact split fromDifficulty must be from 1 to 10")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"onContact\": { \"hunt\": 0.5 }", "start 1: onContact hunt is only for escort spawns")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"onContact\": { \"split\": { \"fromDifficulty\": 0 } }", "start 1: onContact split fromDifficulty must be from 1 to 10")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"escort\", \"onContact\": { \"hunt\": 0 }", "reinforcement 2: onContact hunt must be above 0 and at most 1")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"escort\", \"onContact\": { \"hunt\": 1.1 }", "reinforcement 2: onContact hunt must be above 0 and at most 1")]
     [TestCase("\"order\": \"escort\"", "\"order\": \"hunt\", \"speed\": 1.2", "reinforcement 2: speed is only for convoy and escort spawns")]
     public void Parse_ChecksConvoyAndEscortSpawns(string from, string to, string error)
     {

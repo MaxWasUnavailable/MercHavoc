@@ -24,14 +24,14 @@
 // "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it),
 // its "weight" among them (times the target faction's factor, "recipes" in its file), a "payMultiplier" on the
 // contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and "reinforcements" in the
-// spawn grammar of forces.json ("tag" and "speed" included), with a "pattern" (or a list to pick from) or a faction
+// spawn grammar of forces.json ("tag", "speed", "column" and "onContact" included), with a "pattern" (or a list to pick from) or a faction
 // "squadTag" instead of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its
 // share buys, up to "maxCopies". The start's shares add up to at most 1; a reinforcement's is at most 2. "minDifficulty" and "chance"
 // make a spawn conditional. A spawn the faction can't fill is left out if it is "optional" or has a chance; otherwise
 // the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range {
 // "min", "max" } from difficulty 1 to 10. Recipes name objectives only as "required" or "any", and place spawns at them
-// only as "objectives" or "site" (for templates that have one); an escort spawn needs a convoy spawn in every force that
-// fields it.
+// only as "objectives" or "site" (for templates that have one); an escort spawn needs a convoy spawn of its column in every
+// force that fields it.
 {
   "schemaVersion": 1,
   "budget": { "base": 70, "perDifficulty": 20 },

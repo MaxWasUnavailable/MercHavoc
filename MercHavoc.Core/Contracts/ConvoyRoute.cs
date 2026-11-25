@@ -11,6 +11,15 @@ namespace MercHavoc.Core.Contracts;
 /// </summary>
 public static class ConvoyRoute
 {
+    /// <summary>How far apart the ends of a route and of its second way are at least, and a unit that takes it from its end.</summary>
+    public const float MinApart = 175f;
+
+    /// <summary>How far an edge point is at least from a route whose second way ends there, so it isn't on the route's own way.</summary>
+    public const float MinAside = 100f;
+
+    // How far apart two ways that start together start at most.
+    private const float Together = 40f;
+
     /// <summary>
     ///     The route on a map with the escort paths <paramref name="paths" /> (each in its driving order) and the edge points
     ///     <paramref name="edges" /> (spawn points), with the player's unit at <paramref name="player" />. The longest escort
@@ -29,6 +38,48 @@ public static class ConvoyRoute
         var pair = candidates.SelectMany((a, i) => candidates.Skip(i + 1).Select(b => (A: a, B: b)))
             .OrderByDescending(p => Vector2.Distance(p.A, p.B)).FirstOrDefault();
         return pair == default || pair.A == pair.B ? [] : FromFarther([pair.A, pair.B], player);
+    }
+
+    /// <summary>
+    ///     The second way of a column on <paramref name="route" /> that a unit at <paramref name="from" /> can take
+    ///     (<see cref="CanTake" />), ending <see cref="MinApart" /> or more from the route's end: another of the map's escort
+    ///     <paramref name="paths" /> that starts where the route does, the longest; else to the edge point of
+    ///     <paramref name="edges" /> farthest from the route, at least <see cref="MinAside" /> and <see cref="MinApart" /> from
+    ///     its start; else back to the route's start. Empty when there is none.
+    /// </summary>
+    public static IReadOnlyList<Vector2> SecondWay(IReadOnlyList<Vector2> route, IReadOnlyList<IReadOnlyList<Vector2>> paths, IReadOnlyList<Vector2> edges,
+        Vector2 from)
+    {
+        if (route.Count == 0)
+            return [];
+        var start = route[0];
+        var end = route[route.Count - 1];
+        bool Apart(Vector2 point) => Vector2.Distance(from, point) >= MinApart && Vector2.Distance(end, point) >= MinApart;
+
+        var fork = paths.Where(p => p.Count >= 2).SelectMany(p => new[] { p, p.Reverse().ToList() })
+            .Where(p => Vector2.Distance(p[0], start) <= Together && Apart(p[p.Count - 1]))
+            .OrderByDescending(Length).FirstOrDefault();
+        if (fork != null)
+            return fork;
+
+        var aside = edges.Where(e => Apart(e) && Vector2.Distance(e, start) >= MinApart && DistanceTo(route, e) >= MinAside).ToList();
+        if (aside.Count > 0)
+            return [aside.OrderByDescending(e => DistanceTo(route, e)).First()];
+        return Apart(start) ? [start] : [];
+    }
+
+    /// <summary>True when a unit at <paramref name="position" /> has <see cref="MinApart" /> or more to the end of <paramref name="way" />.</summary>
+    public static bool CanTake(IReadOnlyList<Vector2> way, Vector2 position) => way.Count > 0 && Vector2.Distance(way[way.Count - 1], position) >= MinApart;
+
+    // The distance from a point to the nearest place on the route.
+    private static float DistanceTo(IReadOnlyList<Vector2> route, Vector2 point) =>
+        route.Zip(route.Skip(1), (a, b) => Vector2.Distance(point, Vector2.Lerp(a, b, Along(point, a, b)))).DefaultIfEmpty(Vector2.Distance(point, route[0])).Min();
+
+    /// <summary>How far along the leg from <paramref name="start" /> to <paramref name="end" /> the place nearest to <paramref name="position" /> is, from 0 to 1.</summary>
+    internal static float Along(Vector2 position, Vector2 start, Vector2 end)
+    {
+        var leg = end - start;
+        return leg == Vector2.Zero ? 0f : Math.Clamp(Vector2.Dot(position - start, leg) / leg.LengthSquared(), 0f, 1f);
     }
 
     /// <summary>The length of the route through <paramref name="points" />.</summary>
@@ -54,6 +105,9 @@ public sealed class RouteProgress(IReadOnlyList<Vector2> route, float reach = Ro
     /// <summary>The point the unit drives to.</summary>
     public Vector2 Destination => route[_next];
 
+    /// <summary>The route's last point.</summary>
+    public Vector2 End => route[route.Count - 1];
+
     /// <summary>True once the unit has reached the route's last point.</summary>
     public bool Arrived { get; private set; }
 
@@ -77,7 +131,7 @@ public sealed class RouteProgress(IReadOnlyList<Vector2> route, float reach = Ro
         if (_next >= route.Count - 1)
             return;
         var (leg, along) = Enumerable.Range(_next, route.Count - 1 - _next)
-            .Select(i => (Leg: i, Along: Along(position, route[i], route[i + 1])))
+            .Select(i => (Leg: i, Along: ConvoyRoute.Along(position, route[i], route[i + 1])))
             .OrderBy(l => Vector2.Distance(position, Vector2.Lerp(route[l.Leg], route[l.Leg + 1], l.Along)))
             .First();
         _next = along > 0f ? leg + 1 : leg;
@@ -97,11 +151,4 @@ public sealed class RouteProgress(IReadOnlyList<Vector2> route, float reach = Ro
 
     /// <summary>The way a unit at <paramref name="position" /> has left to the route's end, straight from point to point.</summary>
     public float Remaining(Vector2 position) => Vector2.Distance(position, Destination) + ConvoyRoute.Length(route.Skip(_next).ToList());
-
-    // How far along a leg the place nearest to the position is, from 0 at its start to 1 at its end.
-    private static float Along(Vector2 position, Vector2 start, Vector2 end)
-    {
-        var leg = end - start;
-        return leg == Vector2.Zero ? 0f : Math.Clamp(Vector2.Dot(position - start, leg) / leg.LengthSquared(), 0f, 1f);
-    }
 }

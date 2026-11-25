@@ -63,6 +63,8 @@ public sealed record SquadPattern(string Id, IReadOnlyList<SquadSlot> Slots, int
 /// <param name="MaxCopies">How many copies of its squad it fields at most; null for as many as its share buys.</param>
 /// <param name="Tag">The name destroy objectives count its units by (<see cref="ForceSpawn.Tag" />), or null.</param>
 /// <param name="Speed">The factor on its units' speed (<see cref="ForceSpawn.Speed" />).</param>
+/// <param name="OnContact">What its units do from contact on (<see cref="ForceSpawn.OnContact" />), or null.</param>
+/// <param name="Column">The column its units are in (<see cref="ForceSpawn.Column" />), or null.</param>
 public sealed record RecipeSpawn(
     IReadOnlyList<string> Patterns,
     string? SquadTag,
@@ -77,7 +79,9 @@ public sealed record RecipeSpawn(
     bool Optional = false,
     int? MaxCopies = null,
     string? Tag = null,
-    double Speed = 1)
+    double Speed = 1,
+    ContactReaction? OnContact = null,
+    string? Column = null)
 {
     /// <summary>
     ///     True when a draw at <paramref name="difficulty" /> that can't fill it gives no force: it isn't optional and is

@@ -12,7 +12,10 @@
 // near an objective, hold: guard a post, with at site one there, without being called away, patrol: walk a route
 // through posts near the objectives, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
 // convoy's lead and hunt once the convoy is gone; default defend; convoy and escort spawns enter at the route's start, so
-// they take no "at", and take a "speed" factor, above 0 and at most 2), "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once
+// they take no "at", and take a "speed" factor, above 0 and at most 2, a "column", the name of the column they are in (escorts
+// keep to the convoy of theirs; default the unnamed one), and "onContact", what they do once a unit of their column sees the player's
+// side, is hit or is destroyed: "speed", a factor on their speed, for convoys "split": { "fromDifficulty": n }, the rear half
+// takes a second way from that contract difficulty on (default 1), for escorts "hunt", the share of them that hunts), "respawn" ({ "times": n or "forever", "delaySeconds" }: spawn again once
 // all of its units are destroyed), "target" (its units count for the contract's elimination objectives; default true
 // for a start spawn without "respawn", false otherwise; a spawn with "respawn" can't be a target), "tag" (a name the
 // contract's destroy objectives count its units by; a spawn with "respawn" can't have one) and "entry" (ground: at a
@@ -94,7 +97,8 @@
         { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 2 }, "order": "escort" }
       ],
       "reinforcements": [
-        { "squad": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy-2", "when": { "afterSeconds": 150 }, "notice": "Second column on the road." }
+        { "squad": "industrial-crawler-convoy", "order": "convoy", "column": "second", "tag": "convoy-2", "when": { "afterSeconds": 150 }, "notice": "Second column on the road." },
+        { "squad": "industrial-convoy-guard", "order": "escort", "column": "second", "when": { "afterSeconds": 150 } }
       ]
     },
     {

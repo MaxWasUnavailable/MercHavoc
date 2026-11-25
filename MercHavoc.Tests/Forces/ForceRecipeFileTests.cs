@@ -176,8 +176,10 @@ public class ForceRecipeFileTests
     [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"respawn\": { \"times\": 1 }", "recipe 'column': start 1: a spawn that respawns can't have a tag")]
     [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"at\": \"sectors\"", "recipe 'column': start 1: a convoy or escort spawn enters at its route's start, so it has no at")]
     [TestCase("\"speed\": 1.5", "\"speed\": 3", "recipe 'column': start 1: speed must be above 0 and at most 2")]
-    [TestCase("\"order\": \"convoy\", \"speed\": 1.5", "\"order\": \"hunt\"", "recipe 'column': start 2: an escort spawn needs a convoy spawn in every force that fields it")]
-    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"minDifficulty\": 4", "recipe 'column': start 2: an escort spawn needs a convoy spawn in every force that fields it")]
+    [TestCase("\"order\": \"convoy\", \"speed\": 1.5", "\"order\": \"hunt\"", "recipe 'column': start 2: an escort spawn needs a convoy spawn of its column in every force that fields it")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"minDifficulty\": 4", "recipe 'column': start 2: an escort spawn needs a convoy spawn of its column in every force that fields it")]
+    [TestCase("\"order\": \"escort\", \"column\": \"freight\"", "\"order\": \"escort\"", "recipe 'column': start 2: an escort spawn needs a convoy spawn of its column in every force that fields it")]
+    [TestCase("\"order\": \"escort\"", "\"order\": \"escort\", \"onContact\": { \"split\": { } }", "recipe 'column': start 2: onContact split is only for convoy spawns")]
     [TestCase("\"order\": \"convoy\", \"speed\": 1.5", "\"speed\": 1.5", "recipe 'column': start 1: speed is only for convoy and escort spawns")]
     public void Parse_ReportsBadColumns(string entry, string bad, string error)
     {

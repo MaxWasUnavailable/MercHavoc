@@ -21,7 +21,7 @@ public sealed class ForceFile
     /// <summary>The <c>times</c> value of a reinforcement or respawn without end.</summary>
     public const string Forever = "forever";
 
-    /// <summary>The largest speed factor of a convoy or escort spawn.</summary>
+    /// <summary>The largest speed factor of a convoy or escort spawn, its factor on contact included.</summary>
     public const double MaxSpeed = 2;
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
@@ -110,8 +110,8 @@ public sealed class ForceFile
         var spawns = entries.Select(e => e.Spawn).ToList();
         if (spawns.Count == 0)
             problems.Add("needs a start spawn or a reinforcement");
-        if (spawns.All(s => s.Order != ForceOrder.Convoy))
-            problems.AddRange(entries.Where(e => e.Spawn.Order == ForceOrder.Escort).Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn in its force"));
+        problems.AddRange(entries.Where(e => e.Spawn.Order == ForceOrder.Escort && !spawns.Any(s => s.Order == ForceOrder.Convoy && s.Column == e.Spawn.Column))
+            .Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn of its column in its force"));
 
         problems.AddRange(spawns.Select(s => s.Squad).Distinct().Where(id => squads.All(l => l.Id != id)).Select(id => $"unknown squad '{id}'"));
         var factions = spawns.Select(s => squads.FirstOrDefault(l => l.Id == s.Squad)?.Faction).Where(f => f != null).Distinct().ToList();
@@ -148,8 +148,9 @@ public sealed class ForceFile
             problems.Add($"{entry}: tag can't be empty");
         else if (dto.Tag != null && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't have a tag");
-        CheckColumn(order, dto.At, dto.Speed, entry, problems);
-        return new SpawnDefinition(dto.Squad, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1);
+        CheckColumn(order, dto, entry, problems);
+        return new SpawnDefinition(dto.Squad, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1,
+            OnContact(order, dto, entry, problems), dto.Column);
     }
 
     private static ReinforcementDefinition ToReinforcement(ReinforcementDto dto, string entry, List<string> problems)
@@ -236,16 +237,42 @@ public sealed class ForceFile
         }
     }
 
-    // A convoy or escort spawn has no place of its own, and only one has a speed.
-    internal static void CheckColumn(ForceOrder order, string? at, double? speed, string entry, List<string> problems)
+    // A convoy or escort spawn has no place of its own, and only one has a speed, a column and reactions to contact.
+    internal static void CheckColumn(ForceOrder order, ColumnDto dto, string entry, List<string> problems)
     {
         var column = order is ForceOrder.Convoy or ForceOrder.Escort;
-        if (column && at != null)
+        if (column && dto.At != null)
             problems.Add($"{entry}: a convoy or escort spawn enters at its route's start, so it has no at");
-        if (speed != null && !column)
+        if (dto.Speed != null && !column)
             problems.Add($"{entry}: speed is only for convoy and escort spawns");
-        else if (speed is <= 0 or > MaxSpeed)
+        else if (dto.Speed is <= 0 or > MaxSpeed)
             problems.Add($"{entry}: speed must be above 0 and at most {MaxSpeed}");
+        if (dto.Column != null && !column)
+            problems.Add($"{entry}: column is only for convoy and escort spawns");
+        else if (dto.Column == "")
+            problems.Add($"{entry}: column can't be empty");
+    }
+
+    // What a convoy or escort spawn does from contact on.
+    internal static ContactReaction? OnContact(ForceOrder order, ColumnDto dto, string entry, List<string> problems)
+    {
+        if (dto.OnContact is not { } reaction)
+            return null;
+        if (order is not (ForceOrder.Convoy or ForceOrder.Escort))
+            problems.Add($"{entry}: onContact is only for convoy and escort spawns");
+        if (reaction is { Speed: null, Split: null, Hunt: null })
+            problems.Add($"{entry}: onContact needs speed, split or hunt");
+        if (reaction.Speed is <= 0 || reaction.Speed * (dto.Speed ?? 1) > MaxSpeed)
+            problems.Add($"{entry}: onContact speed must be above 0 and, times the spawn's speed, at most {MaxSpeed}");
+        if (reaction.Split != null && order == ForceOrder.Escort)
+            problems.Add($"{entry}: onContact split is only for convoy spawns");
+        if (reaction.Split is { FromDifficulty: < 1 or > 10 })
+            problems.Add($"{entry}: onContact split fromDifficulty must be from 1 to 10");
+        if (reaction.Hunt != null && order == ForceOrder.Convoy)
+            problems.Add($"{entry}: onContact hunt is only for escort spawns");
+        if (reaction.Hunt is <= 0 or > 1)
+            problems.Add($"{entry}: onContact hunt must be above 0 and at most 1");
+        return new ContactReaction(reaction.Speed ?? 1, reaction.Split?.FromDifficulty, reaction.Hunt ?? 0);
     }
 
     internal static ForceEntry Entry(string? kind, string entry, List<string> problems)
@@ -493,17 +520,36 @@ public sealed class ForceFile
         public List<ReinforcementDto>? Reinforcements { get; set; }
     }
 
-    private class SpawnDto
+    // A spawn's place, and what a convoy or escort spawn takes.
+    internal class ColumnDto
+    {
+        public string? At { get; set; }
+        public double? Speed { get; set; }
+        public string? Column { get; set; }
+        public OnContactDto? OnContact { get; set; }
+    }
+
+    internal sealed class OnContactDto
+    {
+        public double? Speed { get; set; }
+        public SplitDto? Split { get; set; }
+        public double? Hunt { get; set; }
+    }
+
+    internal sealed class SplitDto
+    {
+        public int FromDifficulty { get; set; } = 1;
+    }
+
+    private class SpawnDto : ColumnDto
     {
         public string Squad { get; set; } = "";
         public JToken? Count { get; set; }
-        public string? At { get; set; }
         public string? Order { get; set; }
         public RespawnDto? Respawn { get; set; }
         public bool? Target { get; set; }
         public string? Entry { get; set; }
         public string? Tag { get; set; }
-        public double? Speed { get; set; }
     }
 
     private sealed class ReinforcementDto : SpawnDto

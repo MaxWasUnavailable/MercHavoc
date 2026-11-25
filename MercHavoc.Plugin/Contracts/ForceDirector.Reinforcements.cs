@@ -212,13 +212,13 @@ internal sealed partial class ForceDirector
             }
         }
 
-        // Sends the units of the hunting copies' living groups, and of the escorts once their convoy is gone, to points
-        // around the player's unit; the vehicles of reinforcing copies too, which no sector moves.
+        // Sends the units of the hunting copies' living groups, and the escorts that left their columns, to points around the
+        // player's unit; the vehicles of reinforcing copies too, which no sector moves.
         private void Hunt()
         {
             if (PlayerUnit.Position() is not { } target)
                 return;
-            foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt || c.Spawn.Order == ForceOrder.Escort && ConvoyGone))
+            foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt))
             {
                 foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
                 foreach (var unit in group.GetComponentsInChildren<Unit>().Where(u => u._unitPosition != null))
@@ -226,6 +226,8 @@ internal sealed partial class ForceDirector
                 SteerVehicles(copy, target, HuntSpread);
             }
 
+            foreach (var escort in _convoys.Values.SelectMany(c => c.Escorts).Where(e => e.Living && e.Released))
+                escort.SendTo(target + Random.insideUnitCircle * HuntSpread);
             foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Reinforce))
                 SteerVehicles(copy, target, HuntSpread);
         }

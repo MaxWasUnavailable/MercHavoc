@@ -153,6 +153,7 @@ public class ForceGeneratorTests
             column.Groups.Distinct().Should().ContainSingle();
             column.GroupTags.Should().HaveCount(column.Groups.Count).And.StartWith(["marked", "plain", "marked"]);
             force.Start[1].GroupTags.Should().BeNull();
+            force.Start.Select(s => (s.Column, s.OnContact)).Should().Equal(("freight", new ContactReaction(1.2, 1)), ("freight", new ContactReaction(Hunt: 0.5)));
             force.Counted("marked").Should().BeGreaterThanOrEqualTo(2);
             force.Counted("plain").Should().BeGreaterThanOrEqualTo(1);
             force.Start.Sum(s => s.Count * s.Groups.Sum(g => Faction("industrial").Units.Single(u => u.Group == g).Threat)).Should()

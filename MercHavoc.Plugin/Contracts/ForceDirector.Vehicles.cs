@@ -29,7 +29,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         round its copy's post for <see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Hold" /> and
 ///         <see cref="ForceOrder.Patrol" /> (the posts part, which has a holding one stay there); the hunt
 ///         and assault steering move the goals of <see cref="ForceOrder.Hunt" />, <see cref="ForceOrder.Reinforce" /> and
-///         <see cref="ForceOrder.Assault" /> copies, and of escorts once their convoy is gone, as they send game units.
+///         <see cref="ForceOrder.Assault" /> copies, and of escorts that hunt, as they send game units.
 ///         The vehicles of convoys and escorts drive to their goals without engaging (the convoy part). A goal goes when its
 ///         vehicle is destroyed or stood
 ///         down, and every goal when the force stops being fielded.

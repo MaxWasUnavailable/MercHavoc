@@ -23,11 +23,27 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(UnitStateMachine), nameof(UnitStateMachine._defaultState))]
 [RequiresMember(typeof(UnitBrain), nameof(UnitBrain.SetMovePosition))]
 [RequiresMember(typeof(UnitBrain), nameof(UnitBrain.SetMoveSpeedModifier))]
+[RequiresMember(typeof(UnitBrain), nameof(UnitBrain._followerEntity))]
 internal sealed class ColumnBehaviour : UnitBehaviour
 {
     private readonly List<UnitBehaviour> _own = [];
     private UnitStateMachine _machine = null!;
     private float _speed = 1f;
+
+    /// <summary>The factor on the unit's speed.</summary>
+    public float Speed
+    {
+        get => _speed;
+        set
+        {
+            _speed = value;
+            if (!Released)
+                UnitBrain.SetMoveSpeedModifier(_speed);
+        }
+    }
+
+    /// <summary>The speed the unit drives at with a free way, in units per second; 0 without a pathfinder.</summary>
+    public float DrivingSpeed => (Object)UnitBrain._followerEntity == null ? 0f : UnitBrain._followerEntity.maxSpeed;
 
     /// <summary>Where the unit drives to, or null to hold where it is.</summary>
     public Vector2? Destination { get; set; }

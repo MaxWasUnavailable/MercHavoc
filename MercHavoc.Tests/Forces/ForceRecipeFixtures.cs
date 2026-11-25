@@ -107,8 +107,9 @@ internal static class ForceRecipeFixtures
             {
               "id": "column", "label": "Column", "missionTypes": [],
               "start": [
-                { "pattern": "freight", "share": 0.7, "maxCopies": 1, "order": "convoy", "speed": 1.5, "target": false },
-                { "pattern": "duel-pair-pattern", "share": 0.3, "order": "escort" }
+                { "pattern": "freight", "share": 0.7, "maxCopies": 1, "order": "convoy", "speed": 1.5, "target": false,
+                  "column": "freight", "onContact": { "speed": 1.2, "split": {} } },
+                { "pattern": "duel-pair-pattern", "share": 0.3, "order": "escort", "column": "freight", "onContact": { "hunt": 0.5 } }
               ]
             },
         """).Replace("\"squadPatterns\": [", """

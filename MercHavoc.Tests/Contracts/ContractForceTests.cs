@@ -201,13 +201,15 @@ public class ContractForceTests
     }
 
     [Test]
-    public void GroupTags_AreKeptWithTheContract()
+    public void GroupTagsAndColumns_AreKeptWithTheContract()
     {
-        var spawn = ForceFixtures.Spawn() with { GroupTags = ["marked", null] };
+        var spawn = ForceFixtures.Spawn() with { GroupTags = ["marked", null], Column = "rear", OnContact = new ContactReaction(1.5, 5, 0.5) };
 
         var read = JsonConvert.DeserializeObject<ForceSpawn>(JsonConvert.SerializeObject(spawn))!;
 
         read.GroupTags.Should().Equal("marked", null);
+        read.Column.Should().Be("rear");
+        read.OnContact.Should().Be(new ContactReaction(1.5, 5, 0.5));
         read.Counts("marked").Should().BeTrue();
         read.Counts("plain").Should().BeFalse();
     }

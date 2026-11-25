@@ -93,8 +93,8 @@ public enum ForceOrder
     Convoy,
 
     /// <summary>
-    ///     Keep station around the lead of the force's convoy (<see cref="EscortFormation" />), firing on what they see; close
-    ///     on the player's unit once no convoy unit is left in the field.
+    ///     Keep station around the lead of their column's convoy (<see cref="ForceSpawn.Column" />, <see cref="EscortFormation" />),
+    ///     firing on what they see; close on the player's unit once no convoy unit of it is left in the field.
     /// </summary>
     Escort,
 
@@ -179,6 +179,15 @@ public sealed record ForceSpawn(
     ///     when no group has one. A spawn that respawns has none.
     /// </summary>
     public IReadOnlyList<string?>? GroupTags { get; init; }
+
+    /// <summary>What its units do from their column's contact on, for <see cref="ForceOrder.Convoy" /> and <see cref="ForceOrder.Escort" />; null for nothing new.</summary>
+    public ContactReaction? OnContact { get; init; }
+
+    /// <summary>
+    ///     The column its units are in, for <see cref="ForceOrder.Convoy" /> and <see cref="ForceOrder.Escort" />: escorts keep to
+    ///     the convoy units of theirs. Null for the force's unnamed one.
+    /// </summary>
+    public string? Column { get; init; }
 
     /// <summary>The tags some of its units are counted by, each once.</summary>
     [JsonIgnore]

@@ -26,6 +26,8 @@ public sealed record ForceSquad(string Id, string Faction, IReadOnlyList<string>
 /// <param name="Entry">How they enter the map.</param>
 /// <param name="Tag">The name destroy objectives count its units by (<see cref="ForceSpawn.Tag" />), or null.</param>
 /// <param name="Speed">The factor on its units' speed (<see cref="ForceSpawn.Speed" />).</param>
+/// <param name="OnContact">What its units do from contact on (<see cref="ForceSpawn.OnContact" />), or null.</param>
+/// <param name="Column">The column its units are in (<see cref="ForceSpawn.Column" />), or null.</param>
 public sealed record SpawnDefinition(
     string Squad,
     IntRange Count,
@@ -35,7 +37,9 @@ public sealed record SpawnDefinition(
     bool Target = false,
     ForceEntry Entry = ForceEntry.Ground,
     string? Tag = null,
-    double Speed = 1)
+    double Speed = 1,
+    ContactReaction? OnContact = null,
+    string? Column = null)
 {
     /// <summary>Its copies at <paramref name="difficulty" />; a fraction is rounded up with that probability.</summary>
     internal double Copies(int difficulty) => Count.Min + (Count.Max - Count.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
@@ -166,6 +170,10 @@ public sealed class ForceContent(IReadOnlyList<ForceSquad> squads, IReadOnlyList
         var whole = (int)Math.Floor(scaled);
         var count = whole + (random.Chance(scaled - whole) ? 1 : 0);
         return new ForceSpawn(spawn.Squad, Squad(spawn.Squad)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag,
-            spawn.Speed);
+            spawn.Speed)
+        {
+            OnContact = spawn.OnContact,
+            Column = spawn.Column
+        };
     }
 }

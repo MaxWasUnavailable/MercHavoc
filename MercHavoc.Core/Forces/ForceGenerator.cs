@@ -314,7 +314,9 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     private static ForceSpawn ToSpawn(RecipeSpawn spawn, Squad squad, int copies) =>
         new(squad.Id, squad.Units.Select(u => u.Group).ToList(), copies, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag, spawn.Speed)
         {
-            GroupTags = squad.Tags
+            GroupTags = squad.Tags,
+            OnContact = spawn.OnContact,
+            Column = spawn.Column
         };
 
     // Scaled from the minimum at difficulty 1 to the maximum at 10, a fraction rounded up with that probability; null for without end.

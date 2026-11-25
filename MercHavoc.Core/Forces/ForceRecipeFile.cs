@@ -242,8 +242,9 @@ public sealed class ForceRecipeFile
         var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", patterns, problems)).ToList();
         var spawns = start.Select((s, i) => (Entry: $"start {i + 1}", Spawn: s))
             .Concat(reinforcements.Select((r, i) => (Entry: $"reinforcement {i + 1}", r.Spawn))).ToList();
-        problems.AddRange(spawns.Where(e => e.Spawn.Order == ForceOrder.Escort && !spawns.Any(c => c.Spawn.Order == ForceOrder.Convoy && c.Spawn.Required(e.Spawn.MinDifficulty)))
-            .Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn in every force that fields it"));
+        problems.AddRange(spawns.Where(e => e.Spawn.Order == ForceOrder.Escort && !spawns.Any(c =>
+                c.Spawn.Order == ForceOrder.Convoy && c.Spawn.Column == e.Spawn.Column && c.Spawn.Required(e.Spawn.MinDifficulty)))
+            .Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn of its column in every force that fields it"));
         if (!dto.Ambient && start.Count == 0)
             problems.Add("needs a start spawn unless it is ambient");
         if (start.Count + reinforcements.Count == 0)
@@ -289,7 +290,8 @@ public sealed class ForceRecipeFile
         if (at.Kind == ForcePlacementKind.NearObjective)
             problems.Add($"{entry}: a recipe can't spawn near a named objective");
         var order = ForceFile.Order(dto.Order, entry, problems);
-        ForceFile.CheckColumn(order, dto.At, dto.Speed, entry, problems);
+        ForceFile.CheckColumn(order, dto, entry, problems);
+        var onContact = ForceFile.OnContact(order, dto, entry, problems);
         var entryKind = ForceFile.Entry(dto.Entry, entry, problems);
         ForceRespawn? respawn = null;
         if (dto.Respawn != null)
@@ -306,7 +308,7 @@ public sealed class ForceRecipeFile
         else if (respawn != null && (dto.Tag != null || HasTags(names, patterns)))
             problems.Add($"{entry}: a spawn that respawns can't have a tag");
         return new RecipeSpawn(names, dto.SquadTag, dto.Share, at, order, entryKind, respawn, dto.Target ?? (start && respawn == null),
-            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies, dto.Tag, dto.Speed ?? 1);
+            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies, dto.Tag, dto.Speed ?? 1, onContact, dto.Column);
     }
 
     // True when a slot of one of the patterns has a tag.
@@ -461,12 +463,11 @@ public sealed class ForceRecipeFile
         public List<ReinforcementDto>? Reinforcements { get; set; }
     }
 
-    internal class SpawnDto
+    internal class SpawnDto : ForceFile.ColumnDto
     {
         public JToken? Pattern { get; set; }
         public string? SquadTag { get; set; }
         public double Share { get; set; }
-        public string? At { get; set; }
         public string? Order { get; set; }
         public string? Entry { get; set; }
         public ForceFile.RespawnDto? Respawn { get; set; }
@@ -476,7 +477,6 @@ public sealed class ForceRecipeFile
         public bool Optional { get; set; }
         public int? MaxCopies { get; set; }
         public string? Tag { get; set; }
-        public double? Speed { get; set; }
     }
 
     internal class ReinforcementDto : SpawnDto
