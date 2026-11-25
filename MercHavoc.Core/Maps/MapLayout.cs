@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Maps;
 
@@ -80,8 +79,8 @@ public sealed record MapLayout
     internal MapLayout Unfolded() => this with
     {
         Lines = [.. Lines, .. Compounds.SelectMany(c => c.Lines.Select(l => l with { Points = l.Points.Select(c.Place).ToList() }))],
-        Pieces = [.. Pieces, .. Compounds.SelectMany(c => c.Pieces.Select(p => p with { X = c.Place(p.At).X, Y = c.Place(p.At).Y, Rotation = p.Rotation + c.Rotation }))],
-        Buildings = [.. Buildings, .. Compounds.SelectMany(c => c.Buildings.Select(b => b with { X = c.Place(b.At).X, Y = c.Place(b.At).Y, Rotation = b.Rotation + c.Rotation }))],
+        Pieces = [.. Pieces, .. Compounds.SelectMany(c => c.Pieces.Select(p => p with { X = c.Place(p.At()).X, Y = c.Place(p.At()).Y, Rotation = p.Rotation + c.Rotation }))],
+        Buildings = [.. Buildings, .. Compounds.SelectMany(c => c.Buildings.Select(b => b with { X = c.Place(b.At()).X, Y = c.Place(b.At()).Y, Rotation = b.Rotation + c.Rotation }))],
         Compounds = []
     };
 }
@@ -102,15 +101,14 @@ public record MapPlace
     public float Rotation { get; init; }
 
     /// <summary>Its position.</summary>
-    [JsonIgnore]
-    public Vector2 At => new(X, Y);
+    public Vector2 At() => new(X, Y);
 
     /// <summary>The world position of <paramref name="point" />, given in the place's own unturned units.</summary>
     public Vector2 Place(Vector2 point)
     {
         var angle = Rotation * Math.PI / 180;
         float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
-        return At + new Vector2(point.X * cos - point.Y * sin, point.X * sin + point.Y * cos);
+        return At() + new Vector2(point.X * cos - point.Y * sin, point.X * sin + point.Y * cos);
     }
 }
 
@@ -184,12 +182,10 @@ public sealed record MapBuilding : MapPlace
     public IReadOnlyList<float> Size { get; init; } = [];
 
     /// <summary>Its width and height.</summary>
-    [JsonIgnore]
-    public Vector2 Extent => Size.Count == 2 ? new Vector2(Size[0], Size[1]) : new Vector2(Rows.Max(r => r.Length), Rows.Count) * Cell;
+    public Vector2 Extent() => Size.Count == 2 ? new Vector2(Size[0], Size[1]) : new Vector2(Rows.Max(r => r.Length), Rows.Count) * Cell;
 
     /// <summary>The tiles it paints with, in the legend and <see cref="Under" />.</summary>
-    [JsonIgnore]
-    public IEnumerable<string> Tiles => Legend.Values.Select(v => v.Substring(v.IndexOf(':') + 1)).Concat(Under == "" ? [] : [Under]);
+    public IEnumerable<string> Tiles() => Legend.Values.Select(v => v.Substring(v.IndexOf(':') + 1)).Concat(Under == "" ? [] : [Under]);
 
     /// <summary>
     ///     The tile it has of <paramref name="kind" /> at (<paramref name="x" />, <paramref name="y" />) from its bottom left

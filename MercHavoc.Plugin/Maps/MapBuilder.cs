@@ -40,7 +40,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     public IEnumerable<string> Missing() =>
         layout.Pieces.Select(p => p.Name).Concat(layout.Buildings.Select(b => b.Template)).Distinct().Where(n => shell.Find(n) == null).Select(n => $"piece '{n}'")
             .Concat(layout.Lines.Select(l => l.Name).Distinct().Where(n => shell.Line(n) == null).Select(n => $"line '{n}'"))
-            .Concat(layout.Buildings.SelectMany(b => b.Tiles).Distinct().Where(n => shell.Tile(n) == null).Select(n => $"tile '{n}'"))
+            .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => shell.Tile(n) == null).Select(n => $"tile '{n}'"))
             .Concat(layout.Rocks.Count > 0 && shell.Rock == null ? ["a rock"] : [])
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
@@ -67,7 +67,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             Place(shell.Find(piece.Name)!, piece);
         foreach (var building in layout.Buildings)
             Paint(shell.Find(building.Template)!, building);
-        foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At, new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
+        foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At(), new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
 
         // The game rebuilds destructible tilemaps' composites only after damage.
@@ -91,9 +91,10 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         foreach (var (target, place) in _objectives.SelectMany(o => TargetsOf(o).Zip(PlacesOf(o), (t, p) => (t, p))))
             Move(target, place);
 
-        // A column takes the longest escort path of the scene, so the shell's own give way.
+        // A column takes the longest escort path of the scene, so the shell's own give way, and only an escort has the layout's.
+        var escorts = mission._objectives.Any(o => o != null && (o.Targets ?? []).Any(t => t is EscortTarget));
         foreach (var controller in Object.FindObjectsByType<EscortController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            controller._escortPoints = Markers(layout.Escort, "Escort point");
+            controller._escortPoints = escorts ? Markers(layout.Escort, "Escort point") : [];
         if (convoy.Count == 0)
             return;
         var host = new GameObject("Convoy");
@@ -105,14 +106,37 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     /// <summary>Scans the pathfinding and lights the map.</summary>
     public void Finish()
     {
-        Physics2D.SyncTransforms();
-        AstarPath.active.Scan();
+        Scan();
         foreach (var occluder in _root.GetComponentsInChildren<LightCollider2D>())
             occluder.Initialize();
         foreach (var occluder in _root.GetComponentsInChildren<LightTilemapCollider2D>().Where(o => o.enabled))
             occluder.Initialize();
         Light2D.ForceUpdateAll();
     }
+
+    // What the mission switches off until its objectives start stands for the scan, with nothing of it working. Units aren't
+    // obstacles.
+    private void Scan()
+    {
+        var off = _objectives.Where(o => TargetsOf(o).All(t => UnitOf(t.Target) == null))
+            .SelectMany(o => TargetsOf(o).Select(t => t.Target).Concat(o._objectiveObjects ?? [])).Where(o => o != null)
+            .SelectMany(o => o.GetComponentsInParent<Transform>(true)).Select(t => t.gameObject).Where(o => !o.activeSelf).Distinct().ToList();
+        var working = off.SelectMany(o => o.GetComponentsInChildren<Behaviour>(true)).Where(b => b != null && b.enabled && b is not Collider2D).Distinct().ToList();
+        working.ForEach(b => b.enabled = false);
+        off.ForEach(o => o.SetActive(true));
+        try
+        {
+            Physics2D.SyncTransforms();
+            AstarPath.active.Scan();
+        }
+        finally
+        {
+            off.ForEach(o => o.SetActive(false));
+            working.ForEach(b => b.enabled = true);
+        }
+    }
+
+    private static Unit? UnitOf(GameObject target) => target.GetComponentInParent<Unit>(true);
 
     private static IReadOnlyList<ObjectiveTarget> TargetsOf(MissionObjective objective) =>
         (objective.Targets ?? []).Where(t => t != null && t.Target != null).GroupBy(t => t.Target).Select(g => g.First()).ToList();
@@ -122,10 +146,10 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     // The mission's objects that stand in the layout are kept: an objective counts a target that is switched off as destroyed.
     private void Clear()
     {
-        var kept = _objectives.SelectMany(o => TargetsOf(o).Select(t => t.Target).Concat(o._objectiveObjects ?? [])).Concat(mission._missionObjects ?? [])
-            .Where(o => o != null && o.transform.IsChildOf(shell.Root)).Distinct().ToList();
-        foreach (var o in kept)
-            o.transform.SetParent(_root, true);
+        var kept = _objectives.SelectMany(o => TargetsOf(o).Select(t => UnitOf(t.Target) is { } unit && unit != null ? unit.gameObject : t.Target).Concat(o._objectiveObjects ?? []))
+            .Concat(mission._missionObjects ?? []).Where(o => o != null && o.transform.IsChildOf(shell.Root)).Select(o => o.transform).Distinct().ToList();
+        foreach (var outermost in kept.Where(k => !kept.Any(other => other != k && k.IsChildOf(other))).ToList())
+            outermost.SetParent(_root, true);
 
         foreach (var group in shell.Root.Cast<Transform>().ToList())
             if (!ShellPieces.IsKept(group))
@@ -212,7 +236,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     // A copy of the template with its tilemaps painted anew.
     private void Paint(ShellPieces.Piece template, MapBuilding building)
     {
-        var extent = new Vector2(building.Extent.X, building.Extent.Y);
+        var extent = new Vector2(building.Extent().X, building.Extent().Y);
         var copy = Object.Instantiate(template.Source, Vector3.zero, Quaternion.identity, _root);
         copy.name = building.Id;
         // A grid that was never active reports a cell size of 1 whatever it is.
@@ -349,10 +373,13 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     // isn't beside it.
     private void Move(ObjectiveTarget target, MapPlace place)
     {
-        var at = ToUnity(place.At);
-        var unit = target.Target.GetComponentInParent<Unit>(true);
+        var at = ToUnity(place.At());
+        var unit = UnitOf(target.Target);
         var moved = unit != null ? unit.transform : target is DroneCollectTarget ? target.transform : target.Target.transform;
         moved.SetPositionAndRotation(at, Quaternion.Euler(0, 0, place.Rotation));
+        // An obstacle that finds itself away from where it was switched on updates the graphs by itself from then on.
+        foreach (var obstacle in moved.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>(true))
+            obstacle._startPosition = obstacle.transform.position;
         if (target is not DroneCollectTarget collection)
             return;
         collection._droneSpawnPoint.position = collection._droneExitPoint.position = layout.Sectors.SelectMany(s => s.Spawn).Concat(layout.Exits)

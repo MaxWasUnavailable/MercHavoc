@@ -37,6 +37,8 @@ namespace MercHavoc.Plugin.Maps;
 [RequiresMember(typeof(MissionPlayerSpawner), nameof(MissionPlayerSpawner._exitPoints))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._missionObjects))]
+[RequiresMember(typeof(MissionHandler), nameof(MissionHandler._objectives))]
+[RequiresMember(typeof(DynamicObstaclePathfindingUpdater), nameof(DynamicObstaclePathfindingUpdater._startPosition))]
 [RequiresMember(typeof(EscortController), nameof(EscortController._escortPoints))]
 [RequiresMember(typeof(DroneCollectTarget), nameof(DroneCollectTarget._droneSpawnPoint))]
 [RequiresMember(typeof(DroneCollectTarget), nameof(DroneCollectTarget._droneExitPoint))]
@@ -67,7 +69,7 @@ internal static class BuiltMap
             return;
         }
 
-        PieceImports.Initialize(logger, MapLayouts.All);
+        PieceImports.Initialize(logger);
         SceneManager.sceneLoaded += OnSceneLoaded;
         SceneLoadManager.OnSelectedMissionSceneLoaded += OnMissionLoaded;
         DebugState.Register("built-map", () => _last);

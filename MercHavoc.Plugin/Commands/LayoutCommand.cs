@@ -58,17 +58,9 @@ internal sealed class LayoutCommand : ICommand
     private static string Pieces()
     {
         var shell = new ShellPieces(SceneManager.GetActiveScene());
-        var tiles = shell.Root.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true).SelectMany(UsedTiles).Distinct();
         return string.Join("\n", shell.PieceNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"\"{n}\": {Size(shell.Find(n)!)},")
             .Concat(shell.LineNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"line \"{n}\""))
-            .Concat(tiles.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"tile \"{n}\"")));
-    }
-
-    private static IEnumerable<string> UsedTiles(UnityEngine.Tilemaps.Tilemap tilemap)
-    {
-        var used = new UnityEngine.Tilemaps.TileBase[tilemap.GetUsedTilesCount()];
-        tilemap.GetUsedTilesNonAlloc(used);
-        return used.Where(t => t != null).Select(t => t.name);
+            .Concat(shell.TileNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"tile \"{n}\"")));
     }
 
     // The unturned size of a piece's solid parts around its centre.
@@ -97,7 +89,7 @@ internal sealed class LayoutCommand : ICommand
     {
         var places = layout.Exits.Select(p => ("exit", p))
             .Concat(layout.Sectors.SelectMany(s => s.Spawn.Select(p => ($"{s.Name} spawn", p)).Concat(s.Defend.Select(p => ($"{s.Name} defend", p)))))
-            .Concat(layout.Targets.SelectMany(t => t.Value.Select(p => (t.Key, p.At))))
+            .Concat(layout.Targets.SelectMany(t => t.Value.Select(p => (t.Key, p.At()))))
             .Concat(layout.Convoys.SelectMany(c => c).Select(p => ("convoy", p))).Concat(layout.Escort.Select(p => ("escort", p)))
             .Select(p => (Name: $"{p.Item1} ({p.Item2.X:0}, {p.Item2.Y:0})", At: OnMap(layout, p.Item2))).ToList();
         var start = OnMap(layout, layout.Spawns[0]);

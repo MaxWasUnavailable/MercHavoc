@@ -195,7 +195,7 @@
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 7000,
       "briefing": [
         "{target} has two Scavengers taking {map} apart, one at the works and one in the yard. Destroy both.",
-        "Two {target} Scavengers have the road at {map} closed. Neither is to leave."
+        "Two {target} Scavengers have the road at {map} closed. Destroy them both."
       ]
     },
     {

@@ -28,7 +28,7 @@ internal sealed class ShellPieces
     private readonly Dictionary<string, List<Transform>> _pieces = new();
     private readonly Dictionary<string, GameObject> _lines = new();
     private readonly Dictionary<string, Piece?> _measured = new();
-    private Dictionary<string, TileBase>? _tiles;
+    private readonly Lazy<Dictionary<string, TileBase>> _tiles;
 
     public ShellPieces(Scene scene)
     {
@@ -39,6 +39,7 @@ internal sealed class ShellPieces
         // A shape with cached geometry draws that instead of its points.
         Rock = shapes.Where(s => s.name.StartsWith("RockShape", StringComparison.Ordinal) && s.GetComponent<PolygonCollider2D>() != null)
             .OrderBy(s => s.GetComponent("SpriteShapeGeometryCache") == null ? 0 : 1).FirstOrDefault()?.gameObject;
+        _tiles = new Lazy<Dictionary<string, TileBase>>(Tiles);
         AddBuildings();
         AddProps();
         AddLines(shapes);
@@ -59,6 +60,9 @@ internal sealed class ShellPieces
     /// <summary>The names of the lines, for authoring.</summary>
     public IEnumerable<string> LineNames => _lines.Keys;
 
+    /// <summary>The names of the tiles, for authoring.</summary>
+    public IEnumerable<string> TileNames => _tiles.Value.Keys;
+
     /// <summary>The piece of the name, or null.</summary>
     public Piece? Find(string name)
     {
@@ -71,10 +75,22 @@ internal sealed class ShellPieces
     public GameObject? Line(string name) => _lines.TryGetValue(name, out var line) ? line : null;
 
     /// <summary>The tile of the name, or null.</summary>
-    public TileBase? Tile(string name)
+    public TileBase? Tile(string name) => _tiles.Value.TryGetValue(name, out var tile) ? tile : null;
+
+    // The tiles the scene's own tilemaps are painted with.
+    private Dictionary<string, TileBase> Tiles()
     {
-        _tiles ??= Resources.FindObjectsOfTypeAll<TileBase>().GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
-        return _tiles.TryGetValue(name, out var tile) ? tile : null;
+        var tiles = new Dictionary<string, TileBase>();
+        foreach (var tilemap in Root.GetComponentsInChildren<Tilemap>(true))
+        {
+            var used = new TileBase[tilemap.GetUsedTilesCount()];
+            tilemap.GetUsedTilesNonAlloc(used);
+            foreach (var tile in used)
+                if (tile != null && !tiles.ContainsKey(tile.name))
+                    tiles[tile.name] = tile;
+        }
+
+        return tiles;
     }
 
     private void AddBuildings()

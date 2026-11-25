@@ -77,7 +77,7 @@ public static class MapPicture
 
         public void Paint(MapBuilding building, string kind, (byte, byte, byte) colour)
         {
-            var size = building.Extent;
+            var size = building.Extent();
             Cells(size.X, size.Y, (x, y) =>
             {
                 if (building.Tile(kind, x, y) != null)

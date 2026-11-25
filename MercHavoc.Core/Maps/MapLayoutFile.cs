@@ -24,8 +24,14 @@ public sealed class MapLayoutFile
     /// <summary>The most width and height of a map: the game's A* graphs are no larger.</summary>
     public const int MaxSize = 700;
 
+    /// <summary>The largest scale of a piece.</summary>
+    public const float MaxScale = 10f;
+
     /// <summary>How far from the map's edge enemies enter: their groups appear up to about 20 from their spawn point.</summary>
     public const float EntryMargin = 30f;
+
+    // How far beyond the map's edge its terrain reaches.
+    private const float TerrainMargin = 20f;
 
     private static readonly Regex Colour = new(@"^#[0-9A-Fa-f]{6}\z");
 
@@ -101,19 +107,20 @@ public sealed class MapLayoutFile
         return layout.Pieces.Select(p => p.Name).Concat(layout.Buildings.Select(b => b.Template)).Distinct().Where(n => !shell.HasPiece(n))
             .Select(n => $"the shell '{layout.Shell}' has no piece '{n}'")
             .Concat(layout.Lines.Select(l => l.Name).Distinct().Where(n => !shell.Lines.Contains(n)).Select(n => $"the shell '{layout.Shell}' has no line '{n}'"))
-            .Concat(layout.Buildings.SelectMany(b => b.Tiles).Distinct().Where(n => !shell.Tiles.Contains(n)).Select(n => $"the shell '{layout.Shell}' has no tile '{n}'"))
+            .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => !shell.Tiles.Contains(n)).Select(n => $"the shell '{layout.Shell}' has no tile '{n}'"))
             .Concat(layout.Guns.Select(g => g.Name).Distinct().Where(n => !layout.Imports.ContainsKey(n)).Select(n => $"gun '{n}' isn't imported"))
-            .Concat(layout.Imports.Keys.Where(n => layout.Guns.All(g => g.Name != n)).Select(n => $"import '{n}' isn't used"));
+            .Concat(layout.Imports.Keys.Where(n => layout.Guns.All(g => g.Name != n)).Select(n => $"import '{n}' isn't used"))
+            .Concat(layout.Imports.Where(i => i.Value == layout.Shell).Select(i => $"import '{i.Key}' is of the shell itself"));
     }
 
     private static IEnumerable<string> CheckParts(MapLayout layout)
     {
-        foreach (var rock in layout.Rocks.Where(r => r.Points.Count < 3 || r.Round is < 0 or > 1))
+        foreach (var rock in layout.Rocks.Where(r => r.Points.Distinct().Count() < 3 || r.Round is < 0 or > 1))
             yield return $"rock '{rock.Id}' needs three points or more and a round from 0 to 1";
         foreach (var line in layout.Lines.Where(l => l.Points.Count < (l.Closed ? 3 : 2) || l.Width <= 0))
             yield return $"line '{line.Id}' needs two points or more, three when it is closed, and a width above 0";
-        foreach (var piece in layout.Pieces.Where(p => p.Scale <= 0))
-            yield return $"piece '{piece.Id}' needs a scale above 0";
+        foreach (var piece in layout.Pieces.Where(p => p.Scale is <= 0 or > MaxScale))
+            yield return $"piece '{piece.Id}' needs a scale above 0, up to {MaxScale}";
         foreach (var building in layout.Buildings)
         {
             if (building.Cell <= 0 || building.Cell % 0.25f != 0)
@@ -127,7 +134,17 @@ public sealed class MapLayoutFile
             }
             else if (building.Rows.Count == 0 || building.Rows.Any(r => r.Any(c => c != ' ' && !building.Legend.ContainsKey(c.ToString()))))
                 yield return $"building '{building.Id}' needs rows of spaces and its legend's characters";
+            if (building.Size.Any(s => s > MaxSize) || building.Rows.Count * building.Cell > MaxSize || building.Rows.Any(r => r.Length * building.Cell > MaxSize))
+                yield return $"building '{building.Id}' is larger than any map";
         }
+
+        var terrain = new MapExtent(new Vector2(-TerrainMargin), new Vector2(layout.Width + TerrainMargin, layout.Height + TerrainMargin));
+        var parts = layout.Rocks.SelectMany(r => r.Points.Select(p => ($"rock '{r.Id}'", p)))
+            .Concat(layout.Lines.SelectMany(l => l.Points.Select(p => ($"line '{l.Id}'", p))))
+            .Concat(layout.Pieces.Select(p => ($"piece '{p.Id}'", p.At())))
+            .Concat(layout.Buildings.Select(b => ($"building '{b.Id}'", b.At())));
+        foreach (var (what, at) in parts.Where(p => !terrain.Contains(p.Item2)))
+            yield return FormattableString.Invariant($"{what} ({at.X}, {at.Y}) is off the map");
     }
 
     private static IEnumerable<string> CheckPlaces(MapLayout layout)
@@ -141,8 +158,8 @@ public sealed class MapLayoutFile
             .Concat(layout.Exits.Select(p => ("exit", p, MapExtent.SiteMargin)))
             .Concat(layout.Convoys.SelectMany(c => c).Select(p => ("convoy point", p, 0f)))
             .Concat(layout.Escort.Select(p => ("escort point", p, MapExtent.SiteMargin)))
-            .Concat(layout.Targets.SelectMany(t => t.Value.Select(p => ($"target of '{t.Key}'", p.At, MapExtent.SiteMargin))))
-            .Concat(layout.Guns.Select(g => ("gun", g.At, MapExtent.SiteMargin)))
+            .Concat(layout.Targets.SelectMany(t => t.Value.Select(p => ($"target of '{t.Key}'", p.At(), MapExtent.SiteMargin))))
+            .Concat(layout.Guns.Select(g => ("gun", g.At(), MapExtent.SiteMargin)))
             .Concat(layout.Sectors.SelectMany(s => s.Spawn.Select(p => ($"spawn of sector '{s.Name}'", p, EntryMargin))))
             .Concat(layout.Sectors.SelectMany(s => s.Defend.Select(p => ($"defend point of sector '{s.Name}'", p, MapExtent.SiteMargin))));
         var map = new MapExtent(Vector2.Zero, new Vector2(layout.Width, layout.Height));

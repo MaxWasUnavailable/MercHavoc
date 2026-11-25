@@ -38,13 +38,21 @@ internal static class MapFixtures
           "targets": { "Obj_Cargo": [ { "x": 120, "y": 240, "rotation": 90 } ] },
           "imports": { "Pylon": "M_Path" },
           "guns": [ { "id": "gun", "name": "Pylon", "x": 250, "y": 50 } ],
-          "rocks": [ { "id": "rock", "points": [[100, 100], [120, 100], [120, 120], [100, 120]] } ],
-          "lines": [ { "id": "road", "name": "Track", "points": [[20, 160], [380, 160]], "road": true } ],
-          "pieces": [ { "id": "hut", "name": "Hut", "x": 200, "y": 100, "rotation": 90 } ],
+          "rocks": [ { "id": "rock", "points": [[100, 100], [120, 100], [120, 120], [110, 110], [100, 120]] } ],
+          "lines": [
+            { "id": "road", "name": "Track", "points": [[20, 160], [380, 160]], "road": true },
+            { "id": "track", "name": "Track", "points": [[20, 180], [380, 180]] }
+          ],
+          "pieces": [
+            { "id": "hut", "name": "Hut", "x": 200, "y": 100, "rotation": 90 },
+            { "id": "bridge", "name": "Highway", "x": 200, "y": 200 },
+            { "id": "big crate", "name": "Crate", "x": 250, "y": 250, "scale": 3 }
+          ],
           "buildings": [ { "id": "floor", "template": "Hut", "x": 300, "y": 100, "cell": 2, "legend": { "s": "floor:Slab" }, "size": [20, 10] } ],
           "compounds": [
             {
               "id": "yard", "x": 100, "y": 300, "rotation": 90,
+              "lines": [ { "id": "yard line", "name": "Track", "points": [[0, 0], [10, 0]] } ],
               "pieces": [ { "id": "crate", "name": "Crate", "x": 10, "y": 0 } ],
               "buildings": [ { "id": "shed", "template": "Hut", "x": 0, "y": 10, "cell": 2, "legend": { "#": "wall:Brick", ".": "floor:Slab" }, "under": "Slab", "rows": ["###", "#.#", "# #"] } ]
             }

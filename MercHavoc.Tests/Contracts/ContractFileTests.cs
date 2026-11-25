@@ -6,6 +6,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Tests.Comms;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
+using MercHavoc.Tests.Maps;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
@@ -290,6 +291,10 @@ public class ContractFileTests
     [TestCase("\"layout\": \"quarry\"", "\"layout\": \"quarry\", \"map\": \"Small Town\"", "leave map out")]
     [TestCase("\"Obj_Cargo\"", "\"Obj_Radar\"", "no targets of objective 'Obj_Radar'")]
     [TestCase("sector:Sector_Pit", "sector:Sector_Mill", "no sector 'Sector_Mill'")]
+    [TestCase("\"sites\": 2, \"until\": 180, \"place\": \"sector:Sector_Pit\"", "\"structures\": \"Obj_Radar\", \"until\": 180", "no targets of objective 'Obj_Radar'")]
+    [TestCase("\"kind\": \"protect\", \"label\": \"Hold the pit\", \"required\": true, \"sites\": 2, \"until\": 180, \"place\": \"sector:Sector_Pit\"",
+        "\"kind\": \"recover\", \"label\": \"Take it\", \"deliverLabel\": \"Bring it\", \"required\": true, \"place\": \"sector:Sector_Pit\", \"deliverTo\": \"sector:Sector_Mill\"",
+        "no sector 'Sector_Mill'")]
     public void Parse_LeavesOutATemplateItsLayoutDoesNotFit(string from, string to, string problem)
     {
         ContractFixtures.OnLayout.Should().Contain(from);
@@ -301,6 +306,15 @@ public class ContractFileTests
 
         file.Errors.Should().ContainSingle().Which.Should().Contain("'quarry-hold'").And.Contain(problem);
         file.Content!.Templates.Select(t => t.Id).Should().Equal("gateway-raid", "town-sweep");
+    }
+
+    [Test]
+    public void Parse_LeavesOutAConvoyTemplateOnALayoutWithoutConvoys()
+    {
+        var convoy = ContractFixtures.OnLayout.Replace("\"type\": \"defence\"", "\"type\": \"convoy\"");
+
+        ContractFixtures.Parse(convoy).Errors.Should().BeEmpty();
+        ContractFixtures.Parse(convoy, layout: MapFixtures.Layout() with { Convoys = [] }).Errors.Should().ContainSingle().Which.Should().Contain("has no convoys");
     }
 
     [Test]

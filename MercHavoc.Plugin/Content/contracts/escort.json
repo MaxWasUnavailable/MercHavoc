@@ -145,7 +145,7 @@
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
         "One Tortoise is due in the gun yard at {map}, and {target} holds the lane. Bring it in.",
-        "The gun yard at {map} is waiting for a Tortoise. {target} is waiting for it too, all along the lane."
+        "The gun yard at {map} is waiting for a Tortoise, and {target} has crews along the lane to it."
       ]
     }
   ]

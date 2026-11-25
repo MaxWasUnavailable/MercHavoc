@@ -16,10 +16,12 @@ public class MapLayoutFileTests
         layout.Spawns.Should().Equal(new Vector2(30, 40));
         layout.Sectors[0].Should().BeEquivalentTo(new { Name = "Sector_Pit", Priority = 2, Connected = new[] { "Sector_Yard" } });
         layout.Targets["Obj_Cargo"].Should().ContainSingle().Which.Rotation.Should().Be(90);
-        layout.Pieces.Select(p => p.Id).Should().Equal("hut", "crate");
-        layout.Pieces[1].At.Should().BeEquivalentTo(new { X = 100f, Y = 310f }, o => o.ComparingByMembers<Vector2>().Using<float>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01f)).WhenTypeIs<float>());
-        layout.Pieces[1].Rotation.Should().Be(90);
+        layout.Pieces.Select(p => p.Id).Should().Equal("hut", "bridge", "big crate", "crate");
+        layout.Pieces[3].At().Should().BeEquivalentTo(new { X = 100f, Y = 310f }, o => o.ComparingByMembers<Vector2>().Using<float>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01f)).WhenTypeIs<float>());
+        layout.Pieces[3].Rotation.Should().Be(90);
         layout.Buildings[1].X.Should().BeApproximately(90, 0.01f);
+        layout.Buildings[1].Rotation.Should().Be(90);
+        Vector2.Distance(layout.Lines[2].Points[1], new Vector2(100, 310)).Should().BeLessThan(0.01f);
     }
 
     [TestCase("\"name\": \"Hut\"", "\"name\": \"Tower\"", "no piece 'Tower'")]
@@ -40,10 +42,26 @@ public class MapLayoutFileTests
     [TestCase("\"size\": [20, 10]", "\"size\": [20]", "size is a width and a height")]
     [TestCase("\"#B88F52\"", "\"sand\"", "colours")]
     [TestCase("\"width\": 400", "\"width\": 900", "width and height")]
-    [TestCase("[[100, 100], [120, 100], [120, 120], [100, 120]]", "[[100, 100], [120, 100]]", "rock 'rock'")]
+    [TestCase("[[100, 100], [120, 100], [120, 120], [110, 110], [100, 120]]", "[[100, 100], [120, 100], [120, 100]]", "rock 'rock'")]
     [TestCase("[100, 100], [120, 100]", "[100, 100, 5], [120, 100]", "must be a point")]
     [TestCase("\"name\": \"Quarry\"", "\"name\": null", "'name' is null")]
     [TestCase("\"name\": \"Quarry\"", "\"title\": \"Quarry\"", "title")]
+    [TestCase("\"x\": 200, \"y\": 100, \"rotation\": 90", "\"at\": [200, 100]", "at")]
+    [TestCase("\"cell\": 2, \"legend\": { \"s\"", "\"extent\": [20, 10], \"legend\": { \"s\"", "extent")]
+    [TestCase("\"cell\": 2, \"legend\": { \"s\"", "\"tiles\": [\"Slab\"], \"legend\": { \"s\"", "tiles")]
+    [TestCase("\"width\": 400", "\"width\": 99999999999999999999999", "'width' is out of range")]
+    [TestCase("\"width\": 400", "\"width\": NaN", "'width' is out of range")]
+    [TestCase("\"width\": 400", "\"width\": 400.5", "must be a whole number")]
+    [TestCase("\"width\": 400", "\"width\": 400, \"width\": 500", "width")]
+    [TestCase("\"x\": 200, \"y\": 100", "\"x\": 2000, \"y\": 100", "piece 'hut' (2000, 100) is off the map")]
+    [TestCase("\"size\": [20, 10]", "\"size\": [2000, 10]", "building 'floor' is larger")]
+    [TestCase("\"scale\": 3", "\"scale\": 300", "piece 'big crate' needs a scale")]
+    [TestCase("\"under\": \"Slab\"", "\"under\": \"Gravel\"", "no tile 'Gravel'")]
+    [TestCase("[[20, 200], [380, 200]]", "[[20, 200]]", "a convoy or an escort needs two points")]
+    [TestCase("\"x\": 120, \"y\": 240", "\"x\": 5, \"y\": 240", "target of 'Obj_Cargo' (5, 240)")]
+    [TestCase("\"defend\": [[300, 250]]", "\"defend\": [[395, 250]]", "defend point of sector 'Sector_Pit'")]
+    [TestCase("\"name\": \"Sector_Yard\"", "\"name\": \"sector_pit\"", "sector names must be unique")]
+    [TestCase("\"Pylon\": \"M_Path\"", "\"Pylon\": \"M_Town\"", "of the shell itself")]
     public void Parse_RefusesALayoutWithAProblem(string from, string to, string problem)
     {
         MapFixtures.Json.Should().Contain(from);
@@ -65,6 +83,8 @@ public class MapLayoutFileTests
 
     [TestCase("{")]
     [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Hut": [10] } } } }""")]
+    [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Hut": [10, -10] } } } }""")]
+    [TestCase("""{ "schemaVersion": 99999999999999999999999, "shells": {} }""")]
     [TestCase("""{ "schemaVersion": 2, "shells": {} }""")]
     public void ParseShells_ReportsProblems(string json) => MapShellFile.Parse(json).Should().BeEquivalentTo(new { Shells = new { Count = 0 }, Errors = new { Count = 1 } });
 
@@ -74,7 +94,12 @@ public class MapLayoutFileTests
     [TestCase(3f, 3f, "wall", null)]
     [TestCase(3f, 1f, "floor", null)]
     [TestCase(3f, 5f, "wall", "Brick")]
+    [TestCase(5f, 3f, "window", null)]
     public void Tile_IsWhatTheRowsPaint(float x, float y, string kind, string? tile) => MapFixtures.Layout().Buildings[1].Tile(kind, x, y).Should().Be(tile);
+
+    [Test]
+    public void Tile_IsNothingBeyondAShortRow() =>
+        MapFixtures.Parse(MapFixtures.Json.Replace("\"# #\"", "\"#\"")).Layouts[0].Buildings[1].Tile("wall", 5, 1).Should().BeNull();
 
     [Test]
     public void Shipped_HasNoProblems() => MapFixtures.Shipped().Layouts.Should().NotBeEmpty();

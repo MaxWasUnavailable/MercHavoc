@@ -54,7 +54,7 @@
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "forces": ["industrial-convoy"],
       "briefing": [
-        "A {target} column takes the winter road through {map} tonight. Past the fork it can go two ways. Let it take neither.",
+        "A {target} column is taking the winter road through {map}. It can turn either way at the fork. Destroy it before it leaves.",
         "{target} crawlers are on the ice road at {map} with guns around them. Destroy the convoy."
       ]
     }

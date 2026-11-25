@@ -180,6 +180,8 @@ public sealed class ContractFile
             from place in new[] { objective.Spec?.Place, objective.Spec?.DeliverTo }
             where place?.Kind == ForcePlacementKind.Sector && !layout.Sectors.Any(s => string.Equals(s.Name, place.Target, StringComparison.OrdinalIgnoreCase))
             select $"objective '{objective.Id}': the layout '{layout.Id}' has no sector '{place.Target}'");
+        if (template.Type == ContractTemplate.ConvoyType && layout.Convoys.Count == 0)
+            errors.Add($"the layout '{layout.Id}' has no convoys");
         return template with { Map = layout.Name };
     }
 

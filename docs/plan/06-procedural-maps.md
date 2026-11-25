@@ -81,9 +81,9 @@ A layout is a JSON file in `Content/maps/`, described with a guide in `_format.m
   - The shell's layout groups are switched off but for borders, lighting and ground texture. Objective targets, objective objects and mission objects that stand in them are moved out first.
   - Painted buildings are measured after their copy is switched on: a grid that was never active reports a cell size of 1, and a tilemap that is switched off has no grid. Sprite shapes get bounds of their own (`SetLocalAABB`): one that hasn't been drawn keeps its template's and is culled by them.
   - Sectors, their points and areas, player spawn, extraction and the escort's way are the shell's own objects, moved. A target that is a unit is moved by its `Unit` root; a collection (`DroneCollectTarget`) as a whole, with its drones' way to an entry near it (they fly along the grids). Wave areas and escort paths of the shell are emptied, so that a force's `waveArea` falls back to the sectors and a column takes one of the layout's convoys, which the contract's id picks.
-  - The grids are sized to the map and scanned once.
+  - The grids are sized to the map and scanned once. What the mission switches off until its objectives start is switched on around the scan with its components off, so the ground under objective structures isn't free; units aren't obstacles and stay off.
 - **Nothing leaks:** everything built is in the scene and goes with it. `MapData`, its preview and the other assets aren't touched: the tac map's and the contract details' image components are given the layout's picture (`MapPicture`, drawn from the layout by Core at a pixel a unit, once a session), which also sizes their windows.
-- **Units from other scenes** (`PieceImports`): a layout's `imports` are copied from their scene as the main game menu first loads, by an additive load whose roots are switched off in `sceneLoaded`, and kept switched off for the session, one copy a unit. Holloway's Pylons take 2 to 3 s and about 90 MB. Its four guns are shown by copies of the Pylon's sprites with a collider, so nothing of them works or can be destroyed; where a contract has a gun of its own (D83), that one stands instead.
+- **Units from other scenes** (`PieceImports`, on `SceneImport` as imported units are, D85): a layout's `imports` are copied from their scene behind the loading screen of its first mission, and kept for the session, one copy a unit. Holloway's Pylons take 2 to 3 s and about 90 MB. A unit that can't be imported has the layout refused. Its four guns are shown by copies of the Pylon's sprites with a collider, so nothing of them works or can be destroyed; where a contract has a gun of its own (D83), that one stands instead.
 - **Turned** (D59): a built map is turned like any other. `TurnedMap` runs after the build, turns the built terrain and the places with the scene's roots, and the tac map's and the board's picture with them.
 - **Debug commands:** `layout pieces`, `layout reach`, `layout shot`.
 
@@ -93,7 +93,7 @@ Each layout serves the missions of its shell: *Weighbridge* (Sandy Road, 440×36
 
 | Map | Build | Places reached on every grid | Mean frame, its shell's | 95th percentile, its shell's |
 |---|---|---|---|---|
-| Weighbridge | 0.54–0.62 s | 39 of 39 | 8.8–9.3 ms, 7.7 | 20.8 ms, 13.9 |
+| Weighbridge | 0.53–0.64 s | 39 of 39 | 8.8–9.3 ms, 7.7 | 20.8 ms, 13.9 |
 | Cold Fork | 0.64–0.87 s | 67 of 67 | 11.7 ms, 11.2 | 27.8 ms, 27.8 |
 | Holloway | 0.86–1.02 s | 40 of 40 | 9.4 ms, 9.3 | 20.8 ms, 27.8 |
 

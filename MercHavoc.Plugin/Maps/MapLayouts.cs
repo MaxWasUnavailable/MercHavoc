@@ -89,8 +89,6 @@ internal static class MapLayouts
             yield return $"map layout '{id}' is refused; see the log";
         if (mission.MapData == null || mission.MapData.MissionScene != layout.Shell)
             yield return $"map layout '{id}' is built in {layout.Shell}, which isn't the scene of mission '{mission.name}'";
-        foreach (var unit in layout.Imports.Keys.Where(u => PieceImports.Find(u) == null))
-            yield return $"map layout '{id}' needs unit '{unit}', which isn't imported (yet)";
     }
 
     /// <summary>

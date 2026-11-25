@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using ILogger = MercHavoc.Common.Logging.ILogger;
 using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -12,7 +13,30 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>Takes objects from a scene other than the one shown.</summary>
 internal static class SceneImport
 {
+    /// <summary>Seconds the loading screen waits for imports before the mission loads without them.</summary>
+    public const float Timeout = 30f;
+
     private static Transform? _holder;
+
+    /// <summary>The scene <paramref name="name" /> as the game spells it, which loaded scenes are told by, or null when it has none.</summary>
+    public static string? NameInGame(string name) =>
+        Enumerable.Range(0, SceneManager.sceneCountInBuildSettings)
+            .Select(i => System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)))
+            .FirstOrDefault(s => s.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>One step of <paramref name="import" /> (<see cref="Run" />); false when it is over or fails, which is logged as <paramref name="failure" />.</summary>
+    public static bool Step(IEnumerator import, ILogger logger, string failure)
+    {
+        try
+        {
+            return import.MoveNext();
+        }
+        catch (Exception e)
+        {
+            logger.Error(failure, e);
+            return false;
+        }
+    }
 
     /// <summary>
     ///     Loads the scene <paramref name="name" /> beside the loaded ones, with its objects switched off before their first

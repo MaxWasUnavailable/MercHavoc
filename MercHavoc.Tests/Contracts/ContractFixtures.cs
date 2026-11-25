@@ -4,6 +4,7 @@ using FluentAssertions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Maps;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Tests.Factions;
@@ -158,13 +159,13 @@ internal static class ContractFixtures
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Words =
         new Dictionary<string, IReadOnlyList<string>> { ["clerks"] = ["Ruis", "Temme", "Vann"] };
 
-    public static ContractFile Parse(string json = Json, IReadOnlyList<Faction>? factions = null)
+    public static ContractFile Parse(string json = Json, IReadOnlyList<Faction>? factions = null, MapLayout? layout = null)
     {
         var settings = JObject.Parse(json);
         var templates = new JObject { ["schemaVersion"] = ContractFile.TemplatesSchemaVersion, ["templates"] = settings["templates"] };
         settings.Remove("templates");
         return ContractFile.Parse(("contracts.json", settings.ToString()), [("templates.json", templates.ToString())], factions ?? FactionFixtures.Factions(), Words,
-            [MapFixtures.Layout()]);
+            [layout ?? MapFixtures.Layout()]);
     }
 
     public static ContractContent Content()

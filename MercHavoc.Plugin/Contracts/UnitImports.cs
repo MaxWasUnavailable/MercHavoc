@@ -38,9 +38,6 @@ internal static class UnitImports
     /// <summary>The unit import file's name.</summary>
     public const string FileName = "unit-imports.json";
 
-    // Seconds the loading screen waits for imports before the mission loads without them.
-    private const float Timeout = 30f;
-
     private static readonly Dictionary<string, UnitGroupData> Groups = new();
     private static readonly HashSet<string> Failed = [];
 
@@ -72,11 +69,7 @@ internal static class UnitImports
         var file = UnitImportFile.Parse(json);
         foreach (var error in file.Errors)
             logger.Error($"{FileName}: {error}");
-        var scenes = Enumerable.Range(0, SceneManager.sceneCountInBuildSettings)
-            .Select(i => Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i))).ToList();
-        // With the scene's name as the game spells it, which loaded scenes are told by.
-        _imports = file.Imports.Select(import => import with { Scene = scenes.Find(s => s.Equals(import.Scene, StringComparison.OrdinalIgnoreCase)) ?? "" })
-            .Where(import => import.Scene != "").ToList();
+        _imports = file.Imports.Select(import => import with { Scene = SceneImport.NameInGame(import.Scene) ?? "" }).Where(import => import.Scene != "").ToList();
         foreach (var import in file.Imports.Where(import => _imports.All(i => i.Id != import.Id)))
             logger.Error($"{FileName}: import '{import.Id}': the game has no scene '{import.Scene}'");
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -106,12 +99,12 @@ internal static class UnitImports
 
     private static IEnumerator ImportThen(IEnumerator load, IReadOnlyList<UnitImport> wanted)
     {
-        var deadline = Time.realtimeSinceStartup + Timeout;
+        var deadline = Time.realtimeSinceStartup + SceneImport.Timeout;
         foreach (var scene in wanted.GroupBy(i => i.Scene))
         {
             var started = Time.realtimeSinceStartup;
             var import = SceneImport.Run(scene.Key, loaded => Take(loaded, scene));
-            while (Time.realtimeSinceStartup < deadline && Step(import))
+            while (Time.realtimeSinceStartup < deadline && SceneImport.Step(import, _logger, "Could not import a force's units"))
                 yield return null;
             Conclude(scene, started);
         }
@@ -119,19 +112,6 @@ internal static class UnitImports
         yield return Resources.UnloadUnusedAssets();
         while (load.MoveNext())
             yield return load.Current;
-    }
-
-    private static bool Step(IEnumerator import)
-    {
-        try
-        {
-            return import.MoveNext();
-        }
-        catch (Exception e)
-        {
-            _logger.Error("Could not import a force's units", e);
-            return false;
-        }
     }
 
     // A contract on the units' own map: they are copied from its scene before anything there starts.

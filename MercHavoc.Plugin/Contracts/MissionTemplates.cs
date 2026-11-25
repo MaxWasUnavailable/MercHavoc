@@ -42,7 +42,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{template.Mission}' not found"];
 
-        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
+        var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite, template.Layout)).ToList();
         problems.AddRange(MapLayouts.Problems(template.Layout, mission));
         problems.AddRange(template.Targets
             .Where(t => t != template.Native)
@@ -59,7 +59,7 @@ internal static class MissionTemplates
         if (mission == null)
             return [$"mission '{contract.Mission}' not found"];
 
-        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
+        var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite, contract.Layout)).ToList();
         problems.AddRange(MapLayouts.Problems(contract.Layout, mission));
         problems.AddRange(contract.UnfieldedObjectives()
             .Select(o => o.Spec!.CountsUnits
@@ -104,7 +104,7 @@ internal static class MissionTemplates
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec, int stage, bool toSite)
+    private static IEnumerable<string> ObjectiveProblems(MissionData mission, string id, bool required, ObjectiveSpec? spec, int stage, bool toSite, string? layout)
     {
         var objective = mission.GetMissionObjectives().FirstOrDefault(o => o != null && o.name == id);
         if (spec != null)
@@ -127,6 +127,8 @@ internal static class MissionTemplates
         var escort = spec == null && objective != null && objective.ObjectiveTypeData != null && objective.ObjectiveTypeData.Name == EscortType;
         if (escort && stage > 1)
             yield return $"objective '{id}' is an escort, which can't wait for stage {stage}";
+        if (escort && MapLayouts.Find(layout) is { Escort.Count: 0 })
+            yield return $"objective '{id}' is an escort, for which map layout '{layout}' has no way";
         if (toSite && objective != null && !escort)
             yield return $"objective '{id}' has escortTo, but isn't an escort";
     }

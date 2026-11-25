@@ -56,11 +56,13 @@ public sealed class MapShellFile
             return Failed($"unsupported shell file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
 
         var errors = (from shell in file.Shells
-            from piece in shell.Value.Pieces.Select(p => (p.Key, Fits: p.Value.Count is 0 or 2)).Concat(shell.Value.Roads.Select(r => (r.Key, Fits: r.Value.Count == 2)))
+            from piece in shell.Value.Pieces.Select(p => (p.Key, Fits: p.Value.Count is 0 or 2 && p.Value.All(IsSize))).Concat(shell.Value.Roads.Select(r => (r.Key, Fits: r.Value.Count == 2 && r.Value.All(IsSize))))
             where !piece.Fits
             select $"shell '{shell.Key}': piece '{piece.Key}' needs a width and a height").ToArray();
         return errors.Length > 0 ? Failed(errors) : new MapShellFile(file.Shells, []);
     }
+
+    private static bool IsSize(float size) => size is > 0 and <= MapLayoutFile.MaxSize;
 
     private static MapShellFile Failed(params string[] errors) => new(new Dictionary<string, MapShell>(), errors);
 

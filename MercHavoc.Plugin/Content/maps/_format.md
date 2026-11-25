@@ -12,7 +12,7 @@ Coordinates are world units from the bottom left corner of the map, `[x, y]`; ro
 |---|---|
 | `id`* `name`* | content id, and the name on the board, in briefings and labels |
 | `shell`* | the map scene it is built in; `../map-shells.json` lists what a layout can use of it. The scene's look, light, weather and missions come with it |
-| `width`* `height`* | 300 to 700 |
+| `width`* `height`* | 300 to 700. Terrain can reach 20 beyond the edge |
 | `ground`* `road`* | colours (`#RRGGBB`) of the picture on the tac map and the board. Floors, walls, pieces and rocks have fixed colours |
 
 ## Terrain
@@ -31,10 +31,10 @@ Coordinates are world units from the bottom left corner of the map, `[x, y]`; ro
 |---|---|
 | `spawns`* `exits`* | where the player's unit starts and the extraction is; one is picked |
 | `sectors`* | `name`, `area`, `spawn` (where enemies enter, 30 or more from the map's edge), `defend` (what they hold, and where contracts place things), `connected`, `priority` (2). Templates and forces name them as `sector:<name>` |
-| `convoys` | ways a column can take, each from its start to its end; a contract picks one |
+| `convoys` | which a convoy template needs: ways a column can take, each from its start to its end; a contract picks one |
 | `escort` | the way of the mission's Tortoise, from its start to its last point |
-| `targets` | places for the targets of a mission's own objective, by its asset name, one for each target (`[]` for an objective without any, such as an elimination). A template can use only the mission objectives listed here |
-| `imports` `guns` | units copied from other scenes, by name and scene, and where they stand, out of order. An import adds 2 to 3 s to the first load of the main menu |
+| `targets` | places for the targets of a mission's own objective, by its asset name, one for each target (`[]` for an objective without any, such as an elimination). A template can use only the mission objectives listed here, and an escort only with an `escort` way |
+| `imports` `guns` | units copied from other scenes, by name and scene, and where they stand, out of order. An import adds 2 to 3 s to the loading screen of the layout's first mission |
 
 Every spawn needs a sector spawn 175 or more away, which is how near to the player's unit enemies enter.
 
