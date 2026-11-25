@@ -135,6 +135,18 @@
         "Four roads meet at {map}. {employer} {employer:wants|want} a Tortoise in the middle and {target} off all four.",
         "People are walking out of {map}. A Tortoise in the court gives {target} something else to shoot at."
       ]
+    },
+    {
+      "id": "gun-yard-run", "name": "Gun yard run", "mission": "OS_MilitiaEscort", "region": "Outskirts", "layout": "holloway", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "briefing": [
+        "One Tortoise is due in the gun yard at {map}, and {target} holds the lane. Bring it in.",
+        "The gun yard at {map} is waiting for a Tortoise. {target} is waiting for it too, all along the lane."
+      ]
     }
   ]
 }

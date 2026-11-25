@@ -142,6 +142,19 @@
         "The road crew at {map} keeps its food and fuel for the winter in three stores. {target} {target:is|are} coming for them.",
         "{target} {target:has|have} found the road camp at {map}. The sledges need five more minutes to load."
       ]
+    },
+    {
+      "id": "yard-stores", "name": "Yard stores", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Yard", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "briefing": [
+        "The stores in the yard at {map} are paid for and not yet collected. {target} {target:has|have} heard.",
+        "{employer} {employer:has|have} stores behind the walls at {map}. {target} {target:is|are} coming over them tonight."
+      ]
     }
   ]
 }

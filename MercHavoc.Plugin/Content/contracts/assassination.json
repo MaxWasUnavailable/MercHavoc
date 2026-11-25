@@ -197,6 +197,18 @@
         "{target} has two Scavengers taking {map} apart, one at the works and one in the yard. Destroy both.",
         "Two {target} Scavengers have the road at {map} closed. Neither is to leave."
       ]
+    },
+    {
+      "id": "yard-scavenger", "name": "Yard Scavenger", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "assassination",
+      "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "OBJ01-Scavenger", "label": "Destroy Scavenger", "required": true }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "A {target} Scavenger has walled itself in at {map}. Go in after it.",
+        "{target} moved a Scavenger into the gun yard at {map}. {employer} {employer:wants|want} the yard back without it."
+      ]
     }
   ]
 }

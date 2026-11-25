@@ -255,6 +255,19 @@
         "The ice works at {map} were abandoned with the crates still packed. Collect them before {target} {target:does|do}.",
         "{target} {target:is|are} stripping the ice works at {map}. {employer} {employer:wants|want} the crates that are left."
       ]
+    },
+    {
+      "id": "dump-ledger", "name": "Dump ledger", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "ledger", "kind": "recover", "label": "Recover the ledger", "deliverLabel": "Deliver the ledger", "required": true,
+          "place": "sector:Sector_Dump", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "The garrison that left {map} threw its ledger on the dump. {target} {target:is|are} still searching the yard for it.",
+        "Somebody paid for {map}, and the ledger says who. It is on the dump behind the yard, past {target}."
+      ]
     }
   ]
 }
