@@ -157,18 +157,51 @@ public class ForceTargetsTests
     }
 
     [Test]
+    public void Mark_CountsAUnitByTheTagOfItsGroupAlone()
+    {
+        var targets = new ForceTargets();
+        targets.Fielded(Escort, [20, 21, 22]);
+        targets.Mark("marked", 21);
+
+        targets.Destroy(20).Should().BeFalse();
+        targets.Destroy(21).Should().BeTrue();
+
+        targets.Tally("marked").Should().Be(new TargetTally(1, 1));
+        targets.Tally("plain").Should().Be(new TargetTally(0, 0));
+    }
+
+    [Test]
+    public void GroupTags_AreUnfieldableAndMissedAsTheSpawnsTagIs()
+    {
+        var column = ForceFixtures.Spawn() with { GroupTags = ["marked", null] };
+        var unrouted = new ForceTargets();
+        var unspawned = new ForceTargets();
+        var missed = new ForceTargets();
+
+        unrouted.Unfieldable(column);
+        unspawned.StartFielded([column]);
+        missed.Missed(column, ["marked", null]);
+        missed.StartFielded([column]);
+
+        unrouted.Tally("marked").Unfieldable.Should().BeTrue();
+        unspawned.Tally("marked").Unfieldable.Should().BeTrue();
+        missed.Tally("marked").Should().Be(new TargetTally(1, 0, Missed: 1));
+    }
+
+    [Test]
     public void Missed_UnitsThatFailedToSpawnCountButCanNeverBeDestroyed()
     {
         var targets = new ForceTargets();
         targets.Fielded(Target, [10]);
-        targets.Missed(Target.Spawn, 1);
-        targets.Missed(Marked.Spawn with { Target = true }, 2);
+        targets.Missed(Target.Spawn, [null]);
+        targets.Missed(Marked.Spawn with { Target = true }, [null, null]);
 
         targets.Destroy(10).Should().BeTrue();
 
         targets.Total.Should().Be(4);
         targets.Eliminated.Should().BeFalse();
-        targets.Tally("target-squad").Should().Be(new TargetTally(2, 0));
+        targets.Tally("target-squad").Should().Be(new TargetTally(2, 0, Missed: 2));
+        targets.Tally(null).Should().Be(new TargetTally(4, 1, Missed: 3));
         targets.StartFielded([Marked.Spawn with { Target = true }]).Should().BeFalse();
         targets.GivenUp.Should().BeFalse();
     }

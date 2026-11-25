@@ -18,10 +18,10 @@ namespace MercHavoc.Core.Forces;
 ///     A recipe spawn uses the force spawn grammar of <see cref="ForceFile" /> with a <c>pattern</c> (one or a list to
 ///     pick from) or a faction <c>squadTag</c> and a budget <c>share</c> instead of a squad and a count; recipes are
 ///     faction- and map-neutral, so they name no objective of their own. A hostility spawn is a recipe reinforcement with
-///     the hostility <c>levels</c> it is sent at; it is finite, no target and has no tag. Comments are allowed and unknown
+///     the hostility <c>levels</c> it is sent at; it is finite, no target, has no tag and is in no column. Comments are allowed and unknown
 ///     fields are errors. Templates' <c>recipe</c> names and factions' recipe factors are checked against the contract
 ///     content, a template whose type no recipe is a default of needs a recipe or hand-written forces, and the recipe of a
-///     template with a destroy objective (those of its type, when it has no forces either) fields what the objective counts.
+///     template with an objective that counts units (those of its type, when it has no forces either) fields as many as it needs.
 /// </summary>
 public sealed class ForceRecipeFile
 {
@@ -101,7 +101,7 @@ public sealed class ForceRecipeFile
                 problems.Add(new TemplateProblem(template, $"recipe '{template.Recipe}' fields {size} units, so maxSquadmates must be {size - 1}"));
 
         var content = new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes);
-        problems.AddRange(contracts.Templates.SelectMany(t => CheckDestroy(t, content).Select(e => new TemplateProblem(t, e))));
+        problems.AddRange(contracts.Templates.SelectMany(t => CheckUnits(t, content).Select(e => new TemplateProblem(t, e))));
         foreach (var template in contracts.Templates.Where(t => t.Site == null))
             problems.AddRange(content.For(template).Where(r => r.SpawnsAtSite)
                 .Select(r => new TemplateProblem(template, $"recipe '{r.Id}' spawns at the site, which it doesn't have")));
@@ -109,25 +109,35 @@ public sealed class ForceRecipeFile
         return new ForceRecipeFile(errors.Count > 0 ? null : content, errors, problems);
     }
 
-    // Every force of a recipe the template can field has units its destroy objectives count, which for a required one don't
-    // all come after it. A template with forces and no recipe of its own lists one for each target (ForceFile).
-    private static IEnumerable<string> CheckDestroy(ContractTemplate template, ForceRecipes recipes)
+    // Every force of a recipe the template can field has as many units its objectives count as they need, at every difficulty
+    // of the template, which for a required one don't all come after it. A template with forces and no recipe of its own lists
+    // one for each target (ForceFile).
+    private static IEnumerable<string> CheckUnits(ContractTemplate template, ForceRecipes recipes)
     {
         if (template.Recipe == null && template.Forces.Count > 0)
-            yield break;
-        var difficulty = template.Difficulty.Min;
-        foreach (var objective in template.Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy }))
-        foreach (var recipe in recipes.For(template))
-        {
-            var tag = objective.Spec!.Tag;
-            var waves = recipe.Reinforcements.Where(r => r.Spawn.Fields(tag, difficulty)).Select(r => r.When).ToList();
-            if (recipe.Start.Any(s => s.Fields(tag, difficulty)))
-                continue;
-            if (waves.Count == 0)
-                yield return $"destroy objective '{objective.Id}': recipe '{recipe.Id}' has no {ForceFile.Counted(tag)} that every force fields at difficulty {difficulty}";
-            else if (ForceFile.ComeAfter(waves, objective, template))
-                yield return $"destroy objective '{objective.Id}': recipe '{recipe.Id}' fields what it counts only after the objective";
-        }
+            return [];
+        return from objective in template.Objectives.Where(o => o.Spec is { CountsUnits: true })
+            from recipe in recipes.For(template)
+            let problem = Enumerable.Range(template.Difficulty.Min, Math.Max(0, template.Difficulty.Max - template.Difficulty.Min + 1))
+                .Select(d => UnitProblem(objective, recipe, d, template, recipes)).FirstOrDefault(p => p != null)
+            where problem != null
+            select $"{template.KindName(objective.Id)} objective '{objective.Id}': recipe '{recipe.Id}' {problem}";
+    }
+
+    private static string? UnitProblem(ObjectiveOption objective, ForceRecipe recipe, int difficulty, ContractTemplate template, ForceRecipes recipes)
+    {
+        var spec = objective.Spec!;
+        var start = recipe.Start.Sum(s => recipes.Counted(s, spec.Tag, difficulty));
+        var waves = recipe.Reinforcements.Where(r => !spec.NeedsNumber || r.When.IsCertain(objective.Stage))
+            .Select(r => (r.When, Units: recipes.Counted(r.Spawn, spec.Tag, difficulty))).Where(w => w.Units > 0).ToList();
+        var fielded = start + waves.Sum(w => w.Units);
+        if (ForceFile.MayNeverCome(recipe.Reinforcements.Where(r => recipes.CanCount(r.Spawn, spec.Tag)).Select(r => r.When), objective) is { } wave)
+            return wave;
+        if (fielded == 0)
+            return $"has no {ForceFile.Counted(spec.Tag)} that every force fields at difficulty {difficulty}";
+        if (fielded < spec.NeedsUnits)
+            return ForceFile.TooFew(fielded, spec, difficulty);
+        return start == 0 && ForceFile.ComeAfter(waves.Select(w => w.When), objective, template) ? "fields what it counts only after the objective" : null;
     }
 
     private static List<DifficultyBand> Bands(List<BandDto> dtos, List<string> errors)
@@ -172,6 +182,14 @@ public sealed class ForceRecipeFile
     {
         var problems = new List<string>();
         var slots = (dto.Slots ?? []).Select((s, i) => ToSlot(s, $"slot {i + 1}", problems)).ToList();
+        for (var i = 0; i < slots.Count; i++)
+        {
+            if (slots[i].Same && i == 0)
+                problems.Add("slot 1: same needs a slot before it");
+            if (!slots[i].Same && slots.Skip(i + 1).FirstOrDefault() is { Same: true } && (slots[i].Optional || slots[i].MinDifficulty > Math.Max(1, dto.MinDifficulty)))
+                problems.Add($"slot {i + 1}: a slot others are the same as isn't optional and is there from the pattern's lowest difficulty");
+        }
+
         if (!slots.Any(s => !s.Optional && s.MinDifficulty <= Math.Max(1, dto.MinDifficulty)))
             problems.Add("needs a slot that isn't optional, at its lowest difficulty too");
         if (dto.MinDifficulty is < 1 or > 10)
@@ -182,9 +200,13 @@ public sealed class ForceRecipeFile
 
     private static SquadSlot ToSlot(SlotDto dto, string entry, List<string> problems)
     {
-        var roles = Names(dto.Role);
-        if (roles == null || roles.Count == 0)
+        var roles = dto.Same ? [] : Names(dto.Role);
+        if (dto.Same && (dto.Role != null || dto.Tier != null))
+            problems.Add($"{entry}: a slot with same takes no role or tier");
+        else if (!dto.Same && (roles == null || roles.Count == 0))
             problems.Add($"{entry}: role must be a role or a list of roles");
+        if (dto.Tag == "")
+            problems.Add($"{entry}: tag can't be empty");
         foreach (var role in (roles ?? []).Where(r => !UnitRoles.All.Contains(r)))
             problems.Add($"{entry}: unknown role '{role}'; expected {string.Join(", ", UnitRoles.All)}");
 
@@ -200,7 +222,7 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: tier must be from 1 to {CatalogueUnit.MaxTier}, \"low\" or \"ceiling\"");
         if (dto.MinDifficulty is < 1 or > 10)
             problems.Add($"{entry}: minDifficulty must be from 1 to 10");
-        return new SquadSlot(roles ?? [], tier ?? SlotTier.Drawn, dto.Optional, dto.MinDifficulty);
+        return new SquadSlot(roles ?? [], tier ?? SlotTier.Drawn, dto.Optional, dto.MinDifficulty, dto.Tag, dto.Same);
     }
 
     private static ForceRecipe ToRecipe(RecipeDto dto, IReadOnlyList<SquadPattern> patterns, ForceGuardrails guardrails, List<string> errors)
@@ -218,6 +240,10 @@ public sealed class ForceRecipeFile
 
         var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", true, patterns, problems)).ToList();
         var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", patterns, problems)).ToList();
+        var spawns = start.Select((s, i) => (Entry: $"start {i + 1}", Spawn: s))
+            .Concat(reinforcements.Select((r, i) => (Entry: $"reinforcement {i + 1}", r.Spawn))).ToList();
+        problems.AddRange(spawns.Where(e => e.Spawn.Order == ForceOrder.Escort && !spawns.Any(c => c.Spawn.Order == ForceOrder.Convoy && c.Spawn.Required(e.Spawn.MinDifficulty)))
+            .Select(e => $"{e.Entry}: an escort spawn needs a convoy spawn in every force that fields it"));
         if (!dto.Ambient && start.Count == 0)
             problems.Add("needs a start spawn unless it is ambient");
         if (start.Count + reinforcements.Count == 0)
@@ -263,8 +289,7 @@ public sealed class ForceRecipeFile
         if (at.Kind == ForcePlacementKind.NearObjective)
             problems.Add($"{entry}: a recipe can't spawn near a named objective");
         var order = ForceFile.Order(dto.Order, entry, problems);
-        if (order is ForceOrder.Convoy or ForceOrder.Escort)
-            problems.Add($"{entry}: a recipe's order is defend, reinforce, hunt, assault, guard, patrol or hold, not '{dto.Order}'");
+        ForceFile.CheckColumn(order, dto.At, dto.Speed, entry, problems);
         var entryKind = ForceFile.Entry(dto.Entry, entry, problems);
         ForceRespawn? respawn = null;
         if (dto.Respawn != null)
@@ -278,13 +303,17 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: a spawn that respawns can't be a target");
         if (dto.Tag == "")
             problems.Add($"{entry}: tag can't be empty");
-        else if (dto.Tag != null && respawn != null)
+        else if (respawn != null && (dto.Tag != null || HasTags(names, patterns)))
             problems.Add($"{entry}: a spawn that respawns can't have a tag");
         return new RecipeSpawn(names, dto.SquadTag, dto.Share, at, order, entryKind, respawn, dto.Target ?? (start && respawn == null),
-            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies, dto.Tag);
+            dto.MinDifficulty, dto.Chance, dto.Optional, dto.MaxCopies, dto.Tag, dto.Speed ?? 1);
     }
 
-    internal static RecipeReinforcement ToReinforcement(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
+    // True when a slot of one of the patterns has a tag.
+    private static bool HasTags(IReadOnlyList<string> names, IReadOnlyList<SquadPattern> patterns) =>
+        patterns.Where(p => names.Contains(p.Id)).Any(p => p.Slots.Any(s => s.Tag != null));
+
+    private static RecipeReinforcement ToReinforcement(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
     {
         var spawn = ToSpawn(dto, entry, false, patterns, problems);
         var when = ForceFile.Trigger(dto.When, entry, problems);
@@ -299,6 +328,21 @@ public sealed class ForceRecipeFile
         return new RecipeReinforcement(spawn, when, times, dto.DelaySeconds, string.IsNullOrWhiteSpace(dto.Notice) ? null : dto.Notice);
     }
 
+    // A reinforcement that comes on top of any contract's force: it is finite, no target, has no tag and is in no column.
+    internal static RecipeReinforcement ToExtra(ReinforcementDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
+    {
+        var reinforcement = ToReinforcement(dto, entry, patterns, problems);
+        if (reinforcement.Times == null || reinforcement.Spawn.Respawn is { Times: null })
+            problems.Add($"{entry}: times and respawn can't be \"{ForceFile.Forever}\"");
+        if (reinforcement.Spawn.Target)
+            problems.Add($"{entry}: can't be a target");
+        if (reinforcement.Spawn.Tag != null || HasTags(reinforcement.Spawn.Patterns, patterns))
+            problems.Add($"{entry}: can't have a tag");
+        if (reinforcement.Spawn.Order is ForceOrder.Convoy or ForceOrder.Escort)
+            problems.Add($"{entry}: can't be a convoy or an escort");
+        return reinforcement;
+    }
+
     private static HostilitySpawn ToHostility(HostilityDto dto, string entry, IReadOnlyList<SquadPattern> patterns, List<string> problems)
     {
         var names = dto.Levels ?? [];
@@ -307,13 +351,7 @@ public sealed class ForceRecipeFile
             problems.Add($"{entry}: levels needs {known}");
         problems.AddRange(names.Where(n => !ReputationFile.HostilityNames.ContainsKey(n)).Select(n => $"{entry}: unknown level '{n}'; expected {known}"));
 
-        var reinforcement = ToReinforcement(dto, entry, patterns, problems);
-        if (reinforcement.Times == null || reinforcement.Spawn.Respawn is { Times: null })
-            problems.Add($"{entry}: times and respawn can't be \"{ForceFile.Forever}\"");
-        if (reinforcement.Spawn.Target)
-            problems.Add($"{entry}: can't be a target");
-        if (reinforcement.Spawn.Tag != null)
-            problems.Add($"{entry}: can't have a tag");
+        var reinforcement = ToExtra(dto, entry, patterns, problems);
         if (reinforcement.Spawn.At.Kind == ForcePlacementKind.Site)
             problems.Add($"{entry}: can't spawn at the site, which most contracts don't have");
         return new HostilitySpawn(names.Where(ReputationFile.HostilityNames.ContainsKey).Select(n => ReputationFile.HostilityNames[n]).ToList(), reinforcement);
@@ -406,6 +444,8 @@ public sealed class ForceRecipeFile
         public JToken? Tier { get; set; }
         public bool Optional { get; set; }
         public int MinDifficulty { get; set; } = 1;
+        public string? Tag { get; set; }
+        public bool Same { get; set; }
     }
 
     private sealed class RecipeDto
@@ -436,6 +476,7 @@ public sealed class ForceRecipeFile
         public bool Optional { get; set; }
         public int? MaxCopies { get; set; }
         public string? Tag { get; set; }
+        public double? Speed { get; set; }
     }
 
     internal class ReinforcementDto : SpawnDto

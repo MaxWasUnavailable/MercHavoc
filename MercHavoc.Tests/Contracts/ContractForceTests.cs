@@ -1,6 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -134,6 +135,81 @@ public class ContractForceTests
         contract.UnfieldedObjectives().Should().Equal(mark, targets);
         (contract with { Force = ForceFixtures.Force() }).UnfieldedObjectives().Should().Equal(mark, targets);
         (contract with { Force = tagged }).UnfieldedObjectives().Should().BeEmpty();
+    }
+
+    [Test]
+    public void UnfieldedObjectives_AreThoseThatNeedMoreUnitsThanTheForceFields()
+    {
+        ContractObjective Freight(int? need) => new("freight", "Stop the marked haulers", true, ObjectiveSpec.Destroy("marked") with { Need = need });
+        var spare = new ContractObjective("plain", "Leave the plain haulers", false, ObjectiveSpec.Spare("plain", 2));
+        var column = ForceFixtures.Spawn() with { Count = 1, Groups = ["A", "A", "A"], GroupTags = ["marked", "plain", "marked"] };
+        var contract = ContractFixtures.Contract() with { Force = ForceFixtures.Force() with { Start = [column] } };
+
+        (contract with { Objectives = [Freight(null), Freight(2)] }).UnfieldedObjectives().Should().BeEmpty();
+        (contract with { Objectives = [Freight(3), spare] }).UnfieldedObjectives().Should().HaveCount(2);
+        (contract with { Objectives = [Freight(4), spare], Force = ForceFixtures.Force() with { Start = [column with { Count = 2 }] } })
+            .UnfieldedObjectives().Should().BeEmpty();
+    }
+
+    [Test]
+    public void UnfieldedObjectives_CountTheWavesThatComeWhateverHappensForANumber()
+    {
+        var freight = new ContractObjective("freight", "Stop the marked haulers", true, ObjectiveSpec.Destroy("marked") with { Need = 2 });
+        var all = freight with { Spec = ObjectiveSpec.Destroy("marked") };
+        var wave = ForceFixtures.Force().Reinforcements[0] with { Spawn = ForceFixtures.Spawn() with { Count = 2, Tag = "marked" } };
+
+        bool Fields(ContractObjective objective, ForceTriggerKind kind, double value = 2) => !(ContractFixtures.Contract() with
+        {
+            Objectives = [objective],
+            Force = ForceFixtures.Force() with { Start = [], Reinforcements = [wave with { When = new ForceTrigger(kind, value) }] }
+        }).UnfieldedObjectives().Any();
+
+        Fields(freight, ForceTriggerKind.AfterSeconds).Should().BeTrue();
+        Fields(freight, ForceTriggerKind.EverySeconds).Should().BeTrue();
+        Fields(freight, ForceTriggerKind.EnemiesAtMost).Should().BeFalse();
+        Fields(freight, ForceTriggerKind.ObjectiveGroup).Should().BeFalse();
+        Fields(freight with { Stage = 2 }, ForceTriggerKind.ObjectiveGroup).Should().BeTrue();
+        Fields(all, ForceTriggerKind.EnemiesAtMost).Should().BeTrue();
+    }
+
+    [Test]
+    public void MostCounted_CountsEveryUnitAndFiringUpToTheCap()
+    {
+        var wave = ForceFixtures.Force().Reinforcements[0] with { Spawn = ForceFixtures.Spawn() with { Count = 1, GroupTags = ["marked"] }, Times = 3 };
+        var force = ForceFixtures.Force() with { Start = [ForceFixtures.Spawn() with { Count = 2, Tag = "marked" }], Reinforcements = [wave] };
+
+        force.MostCounted("marked", _ => 4, 30).Should().Be(11);
+        force.MostCounted("marked", _ => 4, 10).Should().Be(10);
+        (force with { Reinforcements = [wave with { Times = null }] }).MostCounted("marked", _ => 4, 30).Should().Be(30);
+        force.MostCounted("plain", _ => 4, 30).Should().Be(0);
+    }
+
+    [Test]
+    public void MarksEach_ForATagAnObjectiveNeedsANumberOfOrReveals()
+    {
+        ContractObjective Objective(string id, ObjectiveSpec spec) => new(id, id, false, spec);
+        var contract = ContractFixtures.Contract() with
+        {
+            Objectives =
+            [
+                Objective("some", ObjectiveSpec.Destroy("marked") with { Need = 2 }), Objective("all", ObjectiveSpec.Destroy("marked")),
+                Objective("seen", ObjectiveSpec.Destroy("crates") with { Reveal = new MarkReveal(1, 90) }), Objective("squad", ObjectiveSpec.Destroy("squad"))
+            ]
+        };
+
+        new[] { "marked", "crates", "squad" }.Select(contract.MarksEach).Should().Equal(true, true, false);
+    }
+
+    [Test]
+    public void GroupTags_AreKeptWithTheContract()
+    {
+        var spawn = ForceFixtures.Spawn() with { GroupTags = ["marked", null] };
+
+        var read = JsonConvert.DeserializeObject<ForceSpawn>(JsonConvert.SerializeObject(spawn))!;
+
+        read.GroupTags.Should().Equal("marked", null);
+        read.Counts("marked").Should().BeTrue();
+        read.Counts("plain").Should().BeFalse();
     }
 
     [Test]

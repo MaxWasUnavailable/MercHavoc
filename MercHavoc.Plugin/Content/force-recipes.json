@@ -11,8 +11,10 @@
 // (maxPodCopies).
 // "squadPatterns": faction-neutral squads; a slot takes a "role" (or a list), an optional "tier" (1 to 4, "low" or
 // "ceiling"; drawn from the mix when left out, and stepped to the nearest tier the faction has), "optional" and a
-// "minDifficulty" (optional) from which the squad has it. A pattern's "minDifficulty" (optional) is the lowest difficulty
-// a spawn picks it at.
+// "minDifficulty" (optional) from which the squad has it. A slot's "tag" (optional) is a name destroy objectives count one
+// unit of its group by, the largest. A slot with "same": true has no role or tier: it takes the unit of the slot before it,
+// so the first of such slots can't be optional or come in later than the pattern. A pattern's "minDifficulty" (optional)
+// is the lowest difficulty a spawn picks it at.
 // "hostility": what a target faction that keeps standing sends on top of its contract's force, from its own catalogue: a
 // reinforcement as a recipe's with the "levels" it is sent at ("reinforcements", "kill-squad": the "hostility" of the
 // standing's band in reputation.json). It is finite and no target, and left out when the faction can't fill it; duels and
@@ -22,14 +24,14 @@
 // "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it),
 // its "weight" among them (times the target faction's factor, "recipes" in its file), a "payMultiplier" on the
 // contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and "reinforcements" in the
-// spawn grammar of forces.json ("tag" included), with a "pattern" (or a list to pick from) or a faction "squadTag" instead
-// of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its share buys, up to
-// "maxCopies". The start's shares add up to at most 1; a reinforcement's is at most 2. "minDifficulty" and "chance"
+// spawn grammar of forces.json ("tag" and "speed" included), with a "pattern" (or a list to pick from) or a faction
+// "squadTag" instead of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its
+// share buys, up to "maxCopies". The start's shares add up to at most 1; a reinforcement's is at most 2. "minDifficulty" and "chance"
 // make a spawn conditional. A spawn the faction can't fill is left out if it is "optional" or has a chance; otherwise
 // the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range {
 // "min", "max" } from difficulty 1 to 10. Recipes name objectives only as "required" or "any", and place spawns at them
-// only as "objectives" or "site" (for templates that have one); their orders are defend, reinforce, hunt, assault, guard, hold
-// and patrol.
+// only as "objectives" or "site" (for templates that have one); an escort spawn needs a convoy spawn in every force that
+// fields it.
 {
   "schemaVersion": 1,
   "budget": { "base": 70, "perDifficulty": 20 },

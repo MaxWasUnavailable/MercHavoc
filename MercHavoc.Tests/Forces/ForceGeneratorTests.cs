@@ -137,6 +137,51 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_FillsAColumnWithOneUnitAndTagsItsSlots()
+    {
+        var recipes = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn).Content!;
+        var generator = new ForceGenerator(recipes);
+        var columns = (from difficulty in Enumerable.Range(1, 10)
+            from seed in Enumerable.Range(0, 100)
+            select (Difficulty: difficulty, Force: generator.Generate(recipes.Recipe("column")!, Faction("industrial"), difficulty, new SeededRandom(seed)))).ToList();
+
+        columns.Should().OnlyContain(c => c.Force != null);
+        foreach (var (difficulty, force) in columns)
+        {
+            var column = force!.Start[0];
+            column.Should().BeEquivalentTo(new { Count = 1, Order = ForceOrder.Convoy, Speed = 1.5, Target = false, Tag = (string?)null });
+            column.Groups.Distinct().Should().ContainSingle();
+            column.GroupTags.Should().HaveCount(column.Groups.Count).And.StartWith(["marked", "plain", "marked"]);
+            force.Start[1].GroupTags.Should().BeNull();
+            force.Counted("marked").Should().BeGreaterThanOrEqualTo(2);
+            force.Counted("plain").Should().BeGreaterThanOrEqualTo(1);
+            force.Start.Sum(s => s.Count * s.Groups.Sum(g => Faction("industrial").Units.Single(u => u.Group == g).Threat)).Should()
+                .BeLessThanOrEqualTo(recipes.Budget.At(difficulty));
+        }
+
+        columns.Select(c => c.Force!.Start[0].Groups.Count).Distinct().Should().BeEquivalentTo([3, 4, 5]);
+        columns.Select(c => c.Force!.Start[0].Groups[0]).Distinct().Should().HaveCountGreaterThan(2);
+    }
+
+    [TestCase(10, 3, true)]
+    [TestCase(10, 2, false)]
+    [TestCase(17, null, false)]
+    public void Generate_GivesNoColumnWhenItsRequiredSlotsCantBeFilled(int threat, int? maxPerForce, bool fields)
+    {
+        var recipes = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn).Content!;
+        var faction = Faction("industrial") with
+        {
+            Units =
+            [
+                new CatalogueUnit("hauler", "Hauler", 1, 1, ["line"], threat, MaxPerForce: maxPerForce),
+                new CatalogueUnit("guard", "Guard", 1, 1, ["scout"], 5)
+            ]
+        };
+
+        new ForceGenerator(recipes).CanField(recipes.Recipe("column")!, faction, 1).Should().Be(fields);
+    }
+
+    [Test]
     public void Generate_GivesTheSameForceForTheSameSeed()
     {
         var recipe = Recipes.Recipe("garrison")!;

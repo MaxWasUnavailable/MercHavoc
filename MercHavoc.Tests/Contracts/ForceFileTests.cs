@@ -315,6 +315,90 @@ public class ForceFileTests
             errors.Should().Equal("template 'foreman-hit': destroy objective 'mark': no force for target faction 'industrial'");
     }
 
+    [TestCase(2, "\"count\": 2", "")]
+    [TestCase(3, "\"count\": 2", "force 'haven-garrison' fields 2 of the 3 units it needs at difficulty 1")]
+    public void Parse_ChecksThatAForceFieldsTheUnitsADestroyObjectiveNeeds(int need, string count, string error)
+    {
+        var contracts = ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }",
+            $"foreman\", \"required\": true, \"tag\": \"marked\", \"need\": {need} }}");
+        var forces = ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }", $"{count}, \"tag\": \"marked\"");
+
+        var errors = ForceFixtures.Parse(forces, contracts).Errors;
+
+        if (error == "")
+            errors.Should().BeEmpty();
+        else
+            errors.Should().Equal($"template 'foreman-hit': destroy objective 'mark': {error}");
+    }
+
+    [TestCase("{ \"afterSeconds\": 120 }", 2, "")]
+    [TestCase("{ \"everySeconds\": 120 }", 2, "")]
+    [TestCase("{ \"objectiveGroup\": 1 }", 2, "")]
+    [TestCase("{ \"afterSeconds\": 120 }", 3, "fields 2 of the 3 units it needs at difficulty 1")]
+    [TestCase("{ \"objectiveGroup\": 2 }", 1, "objectiveGroup")]
+    [TestCase("{ \"extractionAvailable\": true }", 1, "extractionAvailable")]
+    [TestCase("{ \"forceDestroyedPercent\": 90 }", 1, "forceDestroyedPercent")]
+    [TestCase("{ \"squadmateLost\": true }", 1, "squadmateLost")]
+    [TestCase("{ \"unitHealthBelowPercent\": 20 }", 1, "unitHealthBelowPercent")]
+    [TestCase("{ \"objectiveFailed\": \"any\" }", 1, "objectiveFailed")]
+    [TestCase("{ \"enemiesAtMost\": 2 }", 1, "enemiesAtMost")]
+    [TestCase("{ \"contact\": true }", 1, "contact")]
+    public void Parse_TakesANeededWaveThatComesWhateverHappens(string when, int need, string problem)
+    {
+        var contracts = ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }",
+            $"foreman\", \"required\": true, \"tag\": \"marked\", \"need\": {need} }}");
+        var forces = ForceFixtures.Json
+            .Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"tag\": \"marked\"")
+            .Replace("\"when\": { \"afterSeconds\": 120 }", $"\"tag\": \"marked\", \"when\": {when}");
+
+        var errors = ForceFixtures.Parse(forces, contracts).Errors;
+
+        if (problem == "")
+            errors.Should().BeEmpty();
+        else
+            errors.Should().ContainSingle().Which.Should().StartWith("template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' ").And.Contain(problem);
+    }
+
+    [TestCase("\"tag\": \"marked\"", "fields 0 of the 1 units it needs at difficulty 1")]
+    [TestCase("\"tag\": \"marked\", \"need\": 1", "fields 0 of the 1 units it needs at difficulty 1")]
+    public void Parse_ReportsASpawnThatCanComeToNoCopies(string mark, string error)
+    {
+        var contracts = ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", $"foreman\", \"required\": true, {mark} }}");
+        var forces = ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 0, \"max\": 9 }, \"tag\": \"marked\"");
+
+        ForceFixtures.Parse(forces, contracts).Errors.Should().Equal($"template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' {error}");
+    }
+
+    [Test]
+    public void Parse_CountsNoSpawnForANeedThatComesToACopyOnlyByChance()
+    {
+        var contracts = ContractFixtures.WithDestroy
+            .Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"marked\", \"need\": 2 }")
+            .Replace("\"difficulty\": { \"min\": 1, \"max\": 2 }, \"days\": 2, \"basePay\": 3000", "\"difficulty\": { \"min\": 3, \"max\": 8 }, \"days\": 2, \"basePay\": 3000");
+        var forces = ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": { \"min\": 1, \"max\": 4 }, \"tag\": \"marked\"");
+
+        ForceFixtures.Parse(forces, contracts).Errors.Should().ContainSingle().Which.Should().EndWith("fields 1 of the 2 units it needs at difficulty 3");
+    }
+
+    [Test]
+    public void Parse_CountsNoSpawnForANeedThatNamesAnObjective()
+    {
+        var contracts = ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }",
+            "foreman\", \"required\": true, \"tag\": \"marked\", \"need\": 1 }");
+        var forces = ForceFixtures.Json.Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"at\": \"nearObjective:Obj_Radar\", \"tag\": \"marked\"");
+
+        ForceFixtures.Parse(forces, contracts).Errors.Should().ContainSingle().Which.Should().EndWith("fields 0 of the 1 units it needs at difficulty 1");
+    }
+
+    [Test]
+    public void Parse_LetsACountOfAllTakeWavesThatMayNeverCome()
+    {
+        var contracts = ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"marked\" }");
+        var forces = ForceFixtures.Json.Replace("\"when\": { \"afterSeconds\": 120 }", "\"tag\": \"marked\", \"when\": { \"enemiesAtMost\": 2 }");
+
+        ForceFixtures.Parse(forces, contracts).Errors.Should().BeEmpty();
+    }
+
     [TestCase("foreman\", \"required\": true }", "foreman\", \"required\": true, \"tag\": \"target-squad\" }", "", "",
         "template 'foreman-hit': destroy objective 'mark': force 'haven-garrison' has no spawn tagged 'target-squad'")]
     [TestCase("", "", "\"count\": { \"min\": 1, \"max\": 4 }", "\"count\": 1, \"target\": false",

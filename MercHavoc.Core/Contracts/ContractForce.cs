@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Reputations;
@@ -170,15 +171,32 @@ public sealed record ForceSpawn(
     string? Tag,
     double Speed)
 {
+    /// <summary>
+    ///     For each of its groups, a name objectives count one of the group's units by, the largest, or null for none; null
+    ///     when no group has one. A spawn that respawns has none.
+    /// </summary>
+    public IReadOnlyList<string?>? GroupTags { get; init; }
+
+    /// <summary>The tags some of its units are counted by, each once.</summary>
+    [JsonIgnore]
+    public IEnumerable<string> Tags => (GroupTags ?? []).Append(Tag).OfType<string>().Distinct();
+
     /// <summary>True when it respawns without end.</summary>
     [JsonIgnore]
     public bool RespawnsEndlessly => Respawn is { Times: null };
 
-    /// <summary>True when a destroy objective of <paramref name="tag" /> counts its units: tagged so, or a target for null.</summary>
-    public bool Counts(string? tag) => Counts(tag, Target, Tag);
+    /// <summary>True when an objective of <paramref name="tag" /> counts units of it: tagged so, or targets for null.</summary>
+    public bool Counts(string? tag) => tag == null ? Target : Tags.Contains(tag);
 
     /// <summary>
-    ///     True when a destroy objective of <paramref name="tag" /> counts the units of a spawn that is a
+    ///     How many units of it an objective of <paramref name="tag" /> counts, a group being as many as
+    ///     <paramref name="units" /> says, one without it.
+    /// </summary>
+    public int Counted(string? tag, Func<string, int>? units = null) =>
+        Count * (Counts(tag, Target, Tag) ? Groups.Sum(g => units?.Invoke(g) ?? 1) : tag == null ? 0 : (GroupTags ?? []).Count(t => t == tag));
+
+    /// <summary>
+    ///     True when a destroy objective of <paramref name="tag" /> counts all the units of a spawn that is a
     ///     <paramref name="target" /> or not and has <paramref name="spawnTag" />.
     /// </summary>
     internal static bool Counts(string? tag, bool target, string? spawnTag) => tag == null ? target : spawnTag == tag;
@@ -255,4 +273,24 @@ public sealed record ContractForce(
     ///     (<see cref="ForceSpawn.Counts(string)" />).
     /// </summary>
     public bool Fields(string? tag) => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.Counts(tag));
+
+    /// <summary>
+    ///     At least how many units an objective of <paramref name="tag" /> counts once the start and each reinforcement were
+    ///     fielded once; with <paramref name="stage" /> only the reinforcements that come whatever happens, for an objective of
+    ///     that stage (<see cref="ForceTrigger.IsCertain" />).
+    /// </summary>
+    public int Counted(string? tag, int? stage = null) =>
+        Start.Sum(s => s.Counted(tag)) + Reinforcements.Where(r => stage == null || r.When.IsCertain(stage.Value)).Sum(r => r.Spawn.Counted(tag));
+
+    /// <summary>
+    ///     At most how many units an objective of <paramref name="tag" /> counts in all firings, a group being as many as
+    ///     <paramref name="units" /> says, up to <paramref name="cap" />.
+    /// </summary>
+    public int MostCounted(string? tag, Func<string, int> units, int cap)
+    {
+        long fielded = Start.Sum(s => s.Counted(tag, units));
+        foreach (var wave in Reinforcements)
+            fielded += (long)wave.Spawn.Counted(tag, units) * (wave.Times ?? cap);
+        return (int)Math.Min(fielded, cap);
+    }
 }

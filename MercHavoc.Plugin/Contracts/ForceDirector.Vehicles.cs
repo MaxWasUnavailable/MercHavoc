@@ -97,11 +97,12 @@ internal sealed partial class ForceDirector
             }
         }
 
-        // Counts the copy's variants that failed to spawn: they keep its targets and tags from completing.
-        private void Miss(ForceCopy copy, int units)
+        // Counts the copy's variants that failed to spawn, by their places among the spawn's groups: they keep its targets and
+        // tags from completing.
+        private void Miss(ForceCopy copy, IReadOnlyCollection<int> places)
         {
-            Targets.Missed(copy.Spawn, units);
-            var line = $"force squad '{copy.Spawn.Squad}' #{copy.Id}: {units} variant unit(s) failed to spawn";
+            Targets.Missed(copy.Spawn, places.Select(p => copy.Spawn.GroupTags?[p]).ToList());
+            var line = $"force squad '{copy.Spawn.Squad}' #{copy.Id}: {places.Count} variant unit(s) failed to spawn";
             _missed.Add(line);
             _logger.Error($"Force '{Force.Id}': {line}; the objectives counting them can't be completed");
         }

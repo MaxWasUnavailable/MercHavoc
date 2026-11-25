@@ -176,17 +176,10 @@ public sealed class TwistFile
         return objective;
     }
 
-    // Finite and no target, as it comes on top of the contract's force.
     private static RecipeReinforcement ToReinforcement(ForceRecipeFile.ReinforcementDto dto, ForceRecipes? recipes, List<string> problems)
     {
         const string entry = "reinforcement";
-        var reinforcement = ForceRecipeFile.ToReinforcement(dto, entry, recipes?.Patterns ?? [], problems);
-        if (reinforcement.Times == null || reinforcement.Spawn.Respawn is { Times: null })
-            problems.Add($"{entry}: times and respawn can't be \"{ForceFile.Forever}\"");
-        if (reinforcement.Spawn.Target)
-            problems.Add($"{entry}: can't be a target");
-        if (reinforcement.Spawn.Tag != null)
-            problems.Add($"{entry}: can't have a tag");
+        var reinforcement = ForceRecipeFile.ToExtra(dto, entry, recipes?.Patterns ?? [], problems);
         if (IsOfAMap(reinforcement.Spawn.At))
             problems.Add($"{entry}: {NoPlaceOfAMap}");
         return reinforcement;

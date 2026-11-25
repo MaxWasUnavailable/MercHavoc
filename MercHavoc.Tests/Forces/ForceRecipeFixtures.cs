@@ -99,6 +99,29 @@ internal static class ForceRecipeFixtures
             },
         """;
 
+    /// <summary>
+    ///     <see cref="Json" /> with a recipe <c>column</c>: a convoy of three to five units of one kind, the first and third
+    ///     tagged <c>marked</c> and the second <c>plain</c>, and its escorts.
+    /// </summary>
+    public static readonly string WithColumn = With(Json, """
+            {
+              "id": "column", "label": "Column", "missionTypes": [],
+              "start": [
+                { "pattern": "freight", "share": 0.7, "maxCopies": 1, "order": "convoy", "speed": 1.5, "target": false },
+                { "pattern": "duel-pair-pattern", "share": 0.3, "order": "escort" }
+              ]
+            },
+        """).Replace("\"squadPatterns\": [", """
+        "squadPatterns": [
+            { "id": "freight", "slots": [
+              { "role": ["line", "swarm"], "tag": "marked" }, { "same": true, "tag": "plain" }, { "same": true, "tag": "marked" },
+              { "same": true, "tag": "plain", "optional": true }, { "same": true, "tag": "marked", "optional": true } ] },
+        """);
+
+    /// <summary><see cref="WithColumn" /> with a reinforcement in its recipe.</summary>
+    public static string WithWave(string reinforcement) =>
+        WithColumn.Replace("\"label\": \"Column\", \"missionTypes\": [],", $"\"label\": \"Column\", \"missionTypes\": [], \"reinforcements\": [ {reinforcement} ],");
+
     /// <summary><see cref="Json" /> with <see cref="Hit" />.</summary>
     public static readonly string WithHit = With(Json, Hit);
 

@@ -50,6 +50,7 @@ internal abstract class ContractTarget : EliminationTarget
         ObjectiveKind.Recover => typeof(RecoverTarget),
         ObjectiveKind.Protect => typeof(ProtectTarget),
         ObjectiveKind.Work => typeof(WorkTarget),
+        ObjectiveKind.Spare => typeof(SpareTarget),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No target for this kind")
     };
 
@@ -107,7 +108,15 @@ internal abstract class ContractTarget : EliminationTarget
     /// <summary>What the objective's check reads from the mission this frame, or null while it isn't ready to be checked.</summary>
     protected abstract ObjectiveInput? Input();
 
-    private bool Active()
+    /// <summary>True once the mission is completed.</summary>
+    protected static bool MissionCompleted()
+    {
+        var handler = ContractRun.Handler();
+        return handler != null && handler._completed;
+    }
+
+    /// <summary>True while the objective is played.</summary>
+    protected bool Active()
     {
         if (_missionObjective == null)
             _missionObjective = GetComponentInParent<MissionObjective>();

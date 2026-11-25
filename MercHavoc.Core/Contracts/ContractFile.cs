@@ -338,8 +338,11 @@ public sealed class ContractFile
             yield return problem;
         foreach (var problem in kinds.Where(o => o.Spec!.Protect != null).SelectMany(o => CheckHold(template, o, o.Spec!.Protect!)))
             yield return problem;
-        if (kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) && template.Forces.Count == 0 && template.Recipe == ContractTemplate.NoRecipe)
-            yield return "a destroy objective needs forces or a recipe that field what it counts";
+        foreach (var tag in kinds.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy, Tag: not null }).GroupBy(o => o.Spec!.Tag)
+                     .Where(g => g.Select(o => o.Spec!.Reveal).Distinct().Count() > 1).Select(g => g.Key))
+            yield return $"its destroy objectives of tag '{tag}' must have the same reveal";
+        if (kinds.Any(o => o.Spec!.CountsUnits) && template.Forces.Count == 0 && template.Recipe == ContractTemplate.NoRecipe)
+            yield return $"a {(kinds.Any(o => o.Spec!.Kind == ObjectiveKind.Destroy) ? "destroy" : "spare")} objective needs forces or a recipe that field what it counts";
         if (template.MaxSquadmates is < 0)
             yield return "maxSquadmates can't be negative";
         foreach (var objective in kinds.Where(o => o.Spec!.Protect is { UntilCleared: true } && template.Forces.Count == 0))
@@ -375,10 +378,10 @@ public sealed class ContractFile
             yield return $"stage {stage} needs a required objective, as every stage before the last does";
         foreach (var objective in template.Objectives.Where(o => o.Stage > 1 && o.Spec?.Protect?.Structures != null))
             yield return $"objective '{objective.Id}': structures can be protected only in stage 1";
-        // The mission is completed as soon as such a stage starts, which completes a protect objective.
+        // The mission is completed as soon as such a stage starts, which completes a protect or spare objective.
         if (!template.Objectives.Any(o => o.Stage == last && o.Required))
-            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec?.Protect != null))
-                yield return $"objective '{objective.Id}': a last stage without a required objective takes no protect";
+            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec is { Kind: ObjectiveKind.Protect or ObjectiveKind.Spare }))
+                yield return $"objective '{objective.Id}': a last stage without a required objective takes no {template.KindName(objective.Id)}";
     }
 
     private static ContractTemplate ToTemplate(TemplateDto t, IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
@@ -434,6 +437,16 @@ public sealed class ContractFile
             problems.Add("clear needs kind reach");
         if (o.Prompt != null && o.Kind != "work")
             problems.Add("prompt needs kind work");
+        if ((o.Need != null || o.Reveal != null) && o.Kind != "destroy")
+            problems.Add("need and reveal need kind destroy");
+        else if ((o.Need != null || o.Reveal != null) && string.IsNullOrEmpty(o.Tag))
+            problems.Add("need and reveal need a tag");
+        if (o.Need is < 1)
+            problems.Add("need must be at least 1");
+        if (o.Reveal is { FromDifficulty: < 1 or > 10 })
+            problems.Add("reveal.fromDifficulty must be from 1 to 10");
+        if (o.Reveal is { Within: <= 0 })
+            problems.Add("reveal.within must be positive");
         if (o.Sites != null && o.Kind is not ("protect" or "work"))
             problems.Add("sites need kind protect or work");
         switch (o.Kind)
@@ -495,13 +508,25 @@ public sealed class ContractFile
                     problems.Add("destroy's tag can't be empty; leave it out to count the force's targets");
                 if (o.DeliverTo != null || o.DeliverLabel != null)
                     problems.Add("only recover takes deliverTo and deliverLabel");
-                spec = ObjectiveSpec.Destroy(o.Tag);
+                spec = ObjectiveSpec.Destroy(o.Tag) with { Need = o.Need, Reveal = o.Reveal == null ? null : new MarkReveal(o.Reveal.FromDifficulty, o.Reveal.Within) };
+                break;
+            case "spare":
+                if (o.Seconds != null || o.Place != null || o.Radius != null || o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("spare takes no seconds, place, radius, deliverTo or deliverLabel");
+                if (string.IsNullOrEmpty(o.Tag))
+                    problems.Add("spare needs a tag");
+                if (o.Required)
+                    problems.Add("spare can only be a bonus objective");
+                var losses = o.Lose switch { null => 1, { Type: JTokenType.Integer } n => (int)n, _ => 0 };
+                if (losses < 1)
+                    problems.Add($"lose must be a number of at least 1, not '{o.Lose}'");
+                spec = ObjectiveSpec.Spare(o.Tag ?? "", losses);
                 break;
             case "protect":
                 spec = Protect(o, ids, problems);
                 break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect or work");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work or spare");
                 break;
         }
 
@@ -531,7 +556,7 @@ public sealed class ContractFile
             yield return "unit";
         if (o.Health != null)
             yield return "health";
-        if (o.Lose != null)
+        if (o.Lose != null && o.Kind != "spare")
             yield return "lose";
         if (o.Until != null)
             yield return "until";
@@ -733,6 +758,12 @@ public sealed class ContractFile
         public double Y { get; set; }
     }
 
+    internal sealed class RevealDto
+    {
+        public int FromDifficulty { get; set; } = 1;
+        public double Within { get; set; } = MarkReveal.DefaultWithin;
+    }
+
     internal sealed class ObjectiveDto
     {
         [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
@@ -753,6 +784,8 @@ public sealed class ContractFile
         public string? Notice { get; set; }
         public string? EscortTo { get; set; }
         public int? Within { get; set; }
+        public int? Need { get; set; }
+        public RevealDto? Reveal { get; set; }
         public bool? Clear { get; set; }
         public string? Prompt { get; set; }
         public int? Sites { get; set; }

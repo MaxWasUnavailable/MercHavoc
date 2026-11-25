@@ -59,8 +59,8 @@ internal static class MissionTemplates
 
         var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
         problems.AddRange(contract.UnfieldedObjectives()
-            .Select(o => o.Spec!.Kind == ObjectiveKind.Destroy
-                ? $"objective '{o.Id}' is a Destroy objective, but the contract's force fields none of its units"
+            .Select(o => o.Spec!.CountsUnits
+                ? $"objective '{o.Id}' is a {o.Spec.Kind} objective, but the contract's force fields fewer than the {o.Spec.NeedsUnits} unit(s) it needs"
                 : $"objective '{o.Id}' is a Protect objective until cleared, but the contract fields no finite force"));
         if (contract.Enemies.EnemyType is { } enemyType && FindEnemyType(enemyType) == null)
             problems.Add($"enemy type '{enemyType}' not found");
@@ -108,8 +108,8 @@ internal static class MissionTemplates
         {
             if (!ContractObjectives.Available)
                 yield return $"objective '{id}' is a {spec.Kind} objective, but feature '{ContractObjectives.FeatureName}' is disabled";
-            if (spec.Kind == ObjectiveKind.Destroy && !Features.IsEnabled(typeof(ForceDirector)))
-                yield return $"objective '{id}' is a Destroy objective, but feature '{ForceDirector.FeatureName}' is disabled";
+            if (spec.CountsUnits && !Features.IsEnabled(typeof(ForceDirector)))
+                yield return $"objective '{id}' is a {spec.Kind} objective, but feature '{ForceDirector.FeatureName}' is disabled";
             if (spec.Protect is { UntilCleared: true } && !Features.IsEnabled(typeof(ForceDirector)))
                 yield return $"objective '{id}' is a Protect objective until cleared, but feature '{ForceDirector.FeatureName}' is disabled";
             if (objective != null)

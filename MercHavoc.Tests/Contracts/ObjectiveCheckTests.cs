@@ -254,6 +254,90 @@ public class ObjectiveCheckTests
         check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Failed, Progress = 1, Quota = 2 });
     }
 
+    private static ObjectiveCheck DestroyNeeding(int need) =>
+        ObjectiveCheck.For(new ContractObjective("freight", "Stop the marked haulers", true, ObjectiveSpec.Destroy("marked") with { Need = need }));
+
+    [Test]
+    public void DestroyWithANeed_CompletesOnceAsManyAreDestroyed()
+    {
+        var check = DestroyNeeding(2);
+
+        check.Update(Tally(new TargetTally(3, 1, Escaped: 1)));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 1, Quota = 2 });
+
+        check.Update(Tally(new TargetTally(3, 2, Escaped: 1)));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Completed, Progress = 2, Quota = 2 });
+    }
+
+    [Test]
+    public void DestroyWithANeed_ShowsNoMoreThanItNeeds()
+    {
+        var check = DestroyNeeding(2);
+
+        check.Update(Tally(new TargetTally(3, 3)));
+
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Completed, Progress = 2, Quota = 2 });
+    }
+
+    [Test]
+    public void DestroyWithANeed_FailsOnceOnlyUnitsThatFailedToSpawnCouldReachIt()
+    {
+        var check = DestroyNeeding(2);
+
+        check.Update(Tally(new TargetTally(3, 1, Missed: 1)));
+        check.State.Should().Be(ObjectiveCheckState.Active);
+        check.Update(Tally(new TargetTally(3, 1, Escaped: 1, Missed: 1, Coming: true)));
+        check.State.Should().Be(ObjectiveCheckState.Active);
+
+        check.Update(Tally(new TargetTally(3, 1, Escaped: 1, Missed: 1)));
+        check.State.Should().Be(ObjectiveCheckState.Failed);
+    }
+
+    [Test]
+    public void DestroyWithANeed_FailsOnceTooFewAreLeftAndNoMoreCanCome()
+    {
+        var check = DestroyNeeding(2);
+
+        check.Update(Tally(new TargetTally(0, 0, Coming: true)));
+        check.Update(Tally(new TargetTally(1, 0, Coming: true)));
+        check.Update(Tally(new TargetTally(3, 1, Escaped: 2, Coming: true)));
+        check.State.Should().Be(ObjectiveCheckState.Active);
+
+        check.Update(Tally(new TargetTally(3, 1, Escaped: 2)));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Failed, Progress = 1, Quota = 2 });
+    }
+
+    private static ObjectiveCheck Spare(int losses) =>
+        ObjectiveCheck.For(new ContractObjective("plain", "Leave the plain haulers", false, ObjectiveSpec.Spare("plain", losses)));
+
+    [Test]
+    public void Spare_FailsOnceItsLossesAreReached()
+    {
+        var check = Spare(2);
+
+        check.Update(new ObjectiveInput(1, null));
+        check.Update(Tally(new TargetTally(3, 1)));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 2, Quota = 3 });
+
+        check.Update(Tally(new TargetTally(3, 2)) with { MissionCompleted = true });
+        check.State.Should().Be(ObjectiveCheckState.Failed);
+    }
+
+    [Test]
+    public void Spare_CompletesWithTheMissionOnceItsUnitsWereFielded()
+    {
+        var check = Spare(1);
+        var unfieldable = Spare(1);
+
+        check.Update(Tally(new TargetTally(0, 0)) with { MissionCompleted = true });
+        check.State.Should().Be(ObjectiveCheckState.Active);
+        check.Update(Tally(new TargetTally(2, 0, Escaped: 1)) with { MissionCompleted = true });
+        unfieldable.Update(Tally(new TargetTally(0, 0, Unfieldable: true)) with { MissionCompleted = true });
+
+        check.State.Should().Be(ObjectiveCheckState.Completed);
+        unfieldable.State.Should().Be(ObjectiveCheckState.Failed);
+    }
+
     [Test]
     public void ReachWithSeconds_CountsOnlyInsideTheRadiusAndNotWhileContested()
     {

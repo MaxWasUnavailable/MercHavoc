@@ -300,10 +300,4 @@ internal sealed class ProtectTarget : ContractTarget
         _areaSafe = EnemyForce.AreaSafe(contract, EnemySpawns.Current());
         return _areaSafe;
     }
-
-    private static bool MissionCompleted()
-    {
-        var handler = ContractRun.Handler();
-        return handler != null && handler._completed;
-    }
 }

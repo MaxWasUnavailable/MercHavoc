@@ -35,7 +35,11 @@ public sealed record SpawnDefinition(
     bool Target = false,
     ForceEntry Entry = ForceEntry.Ground,
     string? Tag = null,
-    double Speed = 1);
+    double Speed = 1)
+{
+    /// <summary>Its copies at <paramref name="difficulty" />; a fraction is rounded up with that probability.</summary>
+    internal double Copies(int difficulty) => Count.Min + (Count.Max - Count.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
+}
 
 /// <summary>A reinforcement of a force definition.</summary>
 /// <param name="Spawn">What spawns.</param>
@@ -74,6 +78,19 @@ public sealed record ForceDefinition(
 
     /// <summary>True when a spawn has units a destroy objective of <paramref name="tag" /> counts: tagged so, or a target for null.</summary>
     public bool Fields(string? tag) => Spawns.Any(s => ForceSpawn.Counts(tag, s.Target, s.Tag));
+
+    /// <summary>
+    ///     At least how many units <paramref name="objective" /> counts in every contract of <paramref name="difficulty" />, a
+    ///     group being one or more. One that needs a number of them doesn't count spawns that name an objective, which a
+    ///     contract can lack, and reinforcements that may never come (<see cref="ForceTrigger.IsCertain" />).
+    /// </summary>
+    internal int Counted(ObjectiveOption objective, int difficulty, IReadOnlyList<ForceSquad> squads)
+    {
+        var (tag, number) = (objective.Spec!.Tag, objective.Spec.NeedsNumber);
+        return Start.Concat(Reinforcements.Where(r => !number || r.When.IsCertain(objective.Stage)).Select(r => r.Spawn))
+            .Where(s => ForceSpawn.Counts(tag, s.Target, s.Tag) && !(number && ObjectiveOf(s.At) != null))
+            .Sum(s => (int)Math.Floor(s.Copies(difficulty)) * (squads.FirstOrDefault(l => l.Id == s.Squad)?.Groups.Count ?? 0));
+    }
 
     /// <summary>True when contracts field a finite number of its enemies (<see cref="ContractForce.IsFinite" />).</summary>
     public bool IsFinite =>
@@ -145,7 +162,7 @@ public sealed class ForceContent(IReadOnlyList<ForceSquad> squads, IReadOnlyList
 
     private ForceSpawn ResolveSpawn(SpawnDefinition spawn, int difficulty, SeededRandom random)
     {
-        var scaled = spawn.Count.Min + (spawn.Count.Max - spawn.Count.Min) * (Math.Clamp(difficulty, 1, 10) - 1) / 9.0;
+        var scaled = spawn.Copies(difficulty);
         var whole = (int)Math.Floor(scaled);
         var count = whole + (random.Chance(scaled - whole) ? 1 : 0);
         return new ForceSpawn(spawn.Squad, Squad(spawn.Squad)!.Groups, count, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag,

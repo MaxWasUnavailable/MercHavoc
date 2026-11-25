@@ -112,12 +112,10 @@ public class ForceRecipeFileTests
             .Errors.Should().Equal("squad pattern 'boss': needs a slot that isn't optional, at its lowest difficulty too");
 
     [Test]
-    public void Parse_LeavesTheColumnOrdersToHandWrittenForcesAndTakesAssault()
+    public void Parse_TakesAssaultSpawns()
     {
-        var convoy = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"order\": \"hunt\" }", "\"order\": \"convoy\" }"));
         var assault = ForceRecipeFixtures.Parse(ForceRecipeFixtures.Json.Replace("\"order\": \"hunt\" }", "\"order\": \"assault\" }"));
 
-        convoy.Errors.Should().ContainSingle().Which.Should().Contain("'duel'").And.Contain("convoy");
         assault.Errors.Should().BeEmpty();
         assault.Content!.Recipe("duel")!.Start[0].Order.Should().Be(ForceOrder.Assault);
     }
@@ -155,6 +153,140 @@ public class ForceRecipeFileTests
         json.Should().Contain(entry);
 
         ForceRecipeFixtures.Parse(json.Replace(entry, bad)).Errors.Should().Equal(error);
+    }
+
+    [Test]
+    public void Parse_ReadsColumns()
+    {
+        var file = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Pattern("freight")!.Slots.Select(s => (s.Tag, s.Same, s.Optional)).Should().Equal(
+            ("marked", false, false), ("plain", true, false), ("marked", true, false), ("plain", true, true), ("marked", true, true));
+        file.Content.Recipe("column")!.Start.Select(s => (s.Order, s.Speed)).Should().Equal((ForceOrder.Convoy, 1.5), (ForceOrder.Escort, 1));
+    }
+
+    [TestCase("{ \"same\": true, \"tag\": \"plain\" }", "{ \"same\": true, \"tag\": \"\" }", "squad pattern 'freight': slot 2: tag can't be empty")]
+    [TestCase("{ \"same\": true, \"tag\": \"plain\" }", "{ \"same\": true, \"role\": \"line\" }", "squad pattern 'freight': slot 2: a slot with same takes no role or tier")]
+    [TestCase("{ \"role\": [\"line\", \"swarm\"], \"tag\": \"marked\" }", "{ \"same\": true }", "squad pattern 'freight': slot 1: same needs a slot before it")]
+    [TestCase("\"swarm\"], \"tag\": \"marked\" }", "\"swarm\"], \"tag\": \"marked\" }, { \"role\": \"line\", \"optional\": true }",
+        "squad pattern 'freight': slot 2: a slot others are the same as isn't optional and is there from the pattern's lowest difficulty")]
+    [TestCase("\"swarm\"], \"tag\": \"marked\" }", "\"swarm\"], \"tag\": \"marked\" }, { \"role\": \"line\", \"minDifficulty\": 2 }",
+        "squad pattern 'freight': slot 2: a slot others are the same as isn't optional and is there from the pattern's lowest difficulty")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"respawn\": { \"times\": 1 }", "recipe 'column': start 1: a spawn that respawns can't have a tag")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"at\": \"sectors\"", "recipe 'column': start 1: a convoy or escort spawn enters at its route's start, so it has no at")]
+    [TestCase("\"speed\": 1.5", "\"speed\": 3", "recipe 'column': start 1: speed must be above 0 and at most 2")]
+    [TestCase("\"order\": \"convoy\", \"speed\": 1.5", "\"order\": \"hunt\"", "recipe 'column': start 2: an escort spawn needs a convoy spawn in every force that fields it")]
+    [TestCase("\"order\": \"convoy\"", "\"order\": \"convoy\", \"minDifficulty\": 4", "recipe 'column': start 2: an escort spawn needs a convoy spawn in every force that fields it")]
+    [TestCase("\"order\": \"convoy\", \"speed\": 1.5", "\"speed\": 1.5", "recipe 'column': start 1: speed is only for convoy and escort spawns")]
+    public void Parse_ReportsBadColumns(string entry, string bad, string error)
+    {
+        ForceRecipeFixtures.WithColumn.Should().Contain(entry);
+
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn.Replace(entry, bad)).Errors.Should().Contain(error);
+    }
+
+    [TestCase("convoy")]
+    [TestCase("escort")]
+    public void Parse_ReportsAHostilitySpawnInAColumn(string order) =>
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithHostility.Replace("\"order\": \"hunt\", \"notice\": \"Kill squad", $"\"order\": \"{order}\", \"notice\": \"Kill squad"))
+            .Errors.Should().Equal("hostility 2: can't be a convoy or an escort");
+
+    [TestCase("\"afterSeconds\": 60", "\"share\": 0.5", 4, "")]
+    [TestCase("\"everySeconds\": 60", "\"share\": 0.5", 4, "")]
+    [TestCase("\"objectiveGroup\": 1", "\"share\": 0.5", 4, "")]
+    [TestCase("\"afterSeconds\": 60", "\"share\": 0.5", 5, "fields 4 of the 5 units it needs at difficulty 2")]
+    [TestCase("\"afterSeconds\": 60", "\"share\": 0.5, \"chance\": 0.5", 4, "fields 2 of the 4 units it needs at difficulty 2")]
+    [TestCase("\"objectiveGroup\": 2", "\"share\": 0.5", 2, "objectiveGroup")]
+    [TestCase("\"extractionAvailable\": true", "\"share\": 0.5", 2, "extractionAvailable")]
+    [TestCase("\"forceDestroyedPercent\": 90", "\"share\": 0.5", 2, "forceDestroyedPercent")]
+    [TestCase("\"objectiveCompleted\": \"any\"", "\"share\": 0.5, \"optional\": true", 2, "objectiveCompleted")]
+    public void Parse_TakesANeededWaveThatComesWhateverHappens(string when, string spawn, int need, string problem)
+    {
+        foreach (var required in new[] { "true", "false" })
+        {
+            var json = ForceRecipeFixtures.WithWave($"{{ \"pattern\": \"freight\", {spawn}, \"maxCopies\": 1, \"order\": \"convoy\", \"when\": {{ {when} }} }}");
+            var contracts = HitTemplate("marked", "column").Replace("\"tag\": \"marked\"", $"\"tag\": \"marked\", \"need\": {need}")
+                .Replace("\"label\": \"Hit\", \"required\": true", $"\"label\": \"Hit\", \"required\": {required}")
+                .Replace("\"label\": \"Destroy Radar\", \"required\": false }, //1", "\"label\": \"Destroy Radar\", \"required\": true },")
+                .Replace("{ \"id\": \"leave\", \"kind\": \"reach\", \"place\": \"nearExtraction\", \"label\": \"Leave\", \"required\": false }",
+                    "{ \"id\": \"leave\", \"kind\": \"reach\", \"place\": \"nearExtraction\", \"label\": \"Leave\", \"required\": true }");
+
+            var errors = ForceRecipeFixtures.Parse(json, contracts).Errors;
+
+            if (problem == "")
+                errors.Should().BeEmpty();
+            else
+                errors.Should().ContainSingle().Which.Should().StartWith("template 'hit': destroy objective 'mark': recipe 'column' ").And.Contain(problem);
+        }
+    }
+
+    [Test]
+    public void Parse_CountsNoSlotOfAHigherDifficulty()
+    {
+        var json = ForceRecipeFixtures.WithColumn.Replace("{ \"same\": true, \"tag\": \"marked\" }", "{ \"same\": true, \"tag\": \"marked\", \"minDifficulty\": 3 }");
+        var contracts = HitTemplate("marked", "column").Replace("\"tag\": \"marked\"", "\"tag\": \"marked\", \"need\": 2");
+
+        ForceRecipeFixtures.Parse(json, contracts).Errors.Should().ContainSingle().Which.Should().EndWith("fields 1 of the 2 units it needs at difficulty 2");
+    }
+
+    [Test]
+    public void Parse_ReportsAHostilitySpawnWhoseSquadHasTags()
+    {
+        var json = ForceRecipeFixtures.WithHostility
+            .Replace("{ \"role\": \"boss\", \"tier\": 4 }", "{ \"role\": \"boss\", \"tier\": 4, \"tag\": \"boss\" }")
+            .Replace("\"pattern\": \"heavy\", \"share\": 0.8", "\"pattern\": [\"heavy\", \"boss\"], \"share\": 0.8");
+
+        ForceRecipeFixtures.Parse(json).Errors.Should().Equal("hostility 2: can't have a tag");
+    }
+
+    [TestCase("\"tag\": \"marked\", \"need\": 2", "")]
+    [TestCase("\"tag\": \"plain\"", "")]
+    [TestCase("\"tag\": \"marked\", \"need\": 3", "recipe 'column' fields 2 of the 3 units it needs at difficulty 2")]
+    [TestCase("\"tag\": \"crates\", \"need\": 1", "recipe 'column' has no spawn tagged 'crates' that every force fields at difficulty 2")]
+    public void Parse_ChecksThatEveryColumnFieldsTheUnitsADestroyObjectiveNeeds(string mark, string error)
+    {
+        var contracts = HitTemplate("marked", "column").Replace("\"tag\": \"marked\"", mark);
+
+        var errors = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn, contracts).Errors;
+
+        if (error == "")
+            errors.Should().BeEmpty();
+        else
+            errors.Should().Equal($"template 'hit': destroy objective 'mark': {error}");
+    }
+
+    [Test]
+    public void Parse_ChecksTheUnitsAnObjectiveNeedsAtEveryDifficultyOfItsTemplate()
+    {
+        var json = ForceRecipeFixtures.WithColumn
+            .Replace("\"pattern\": \"freight\"", "\"pattern\": [\"freight\", \"light\"]")
+            .Replace("\"squadPatterns\": [", "\"squadPatterns\": [ { \"id\": \"light\", \"minDifficulty\": 4, \"slots\": [ { \"role\": \"line\", \"tag\": \"marked\" } ] },");
+        var contracts = HitTemplate("marked", "column").Replace("\"tag\": \"marked\"", "\"tag\": \"marked\", \"need\": 2");
+
+        ForceRecipeFixtures.Parse(json, contracts).Errors.Should().Equal(
+            "template 'hit': destroy objective 'mark': recipe 'column' fields 1 of the 2 units it needs at difficulty 4");
+    }
+
+    [TestCase("\"forceDestroyedPercent\": 50", 1)]
+    [TestCase("\"afterSeconds\": 50", 0)]
+    public void Parse_CountsOnlyWavesThatComeWhateverHappensForASpareObjective(string when, int errors)
+    {
+        var json = ForceRecipeFixtures.WithWave($"{{ \"pattern\": \"freight\", \"share\": 0.5, \"maxCopies\": 1, \"order\": \"convoy\", \"when\": {{ {when} }} }}");
+        var contracts = HitTemplate("marked", "column").Replace("\"id\": \"look\", \"kind\": \"reach\", \"place\": \"sectors\"",
+            "\"id\": \"look\", \"kind\": \"spare\", \"tag\": \"plain\", \"lose\": 2");
+
+        ForceRecipeFixtures.Parse(json, contracts).Errors.Should().HaveCount(errors);
+    }
+
+    [Test]
+    public void Parse_ChecksThatEveryColumnFieldsTheUnitsASpareObjectiveNeeds()
+    {
+        var contracts = HitTemplate("marked", "column").Replace("\"id\": \"look\", \"kind\": \"reach\", \"place\": \"sectors\"",
+            "\"id\": \"look\", \"kind\": \"spare\", \"tag\": \"plain\", \"lose\": 2");
+
+        ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn, contracts).Errors.Should().Equal(
+            "template 'hit': spare objective 'look': recipe 'column' fields 1 of the 2 units it needs at difficulty 2");
     }
 
     [Test]

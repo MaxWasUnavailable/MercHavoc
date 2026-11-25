@@ -46,10 +46,12 @@ namespace MercHavoc.Plugin.Contracts;
 ///     </para>
 ///     <para>
 ///         The units of copies of target spawns (<see cref="ForceSpawn.Target" />) and of tagged spawns
-///         (<see cref="ForceSpawn.Tag" />) are tracked as <see cref="Targets" /> from when they are fielded, by the instance
+///         (<see cref="ForceSpawn.Tag" />), and the largest unit of each tagged group (<see cref="ForceSpawn.GroupTags" />;
+///         by <see cref="CoreComponent._maxHealth" />, the first of equals), are tracked as <see cref="Targets" /> from when
+///         they are fielded, by the instance
 ///         id of their core or vehicle (<see cref="EnemyUnit.Id" />); one counts as destroyed once its death has run (its
 ///         <see cref="CoreComponent" />'s, or its vehicle's <see cref="HealthHandler.OnDeath" />) or it is gone. Destroy
-///         objectives read them through <see cref="Tally" /> and <see cref="TargetPosition" />.
+///         objectives read them through <see cref="Tally" /> and <see cref="Counted" />.
 ///     </para>
 /// </remarks>
 [Feature(FeatureName)]
@@ -67,6 +69,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._exitObject))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
+[RequiresMember(typeof(CoreComponent), nameof(CoreComponent._maxHealth))]
 internal sealed partial class ForceDirector : MonoBehaviour
 {
     /// <summary>The self-check feature of contract forces.</summary>
@@ -113,7 +116,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         {
             null => null,
             { FieldsForce: false } => Unfieldable,
-            _ => _field.Force.Fields(tag) ? _field.Targets.Tally(tag) : Unfieldable
+            _ => _field.Force.Fields(tag) ? _field.Targets.Tally(tag) with { Coming = _field.Coming(tag) } : Unfieldable
         };
     }
 
@@ -137,8 +140,11 @@ internal sealed partial class ForceDirector : MonoBehaviour
         };
     }
 
-    /// <summary>Where a living unit a destroy objective of <paramref name="tag" /> counts is, or null when none is in the field.</summary>
-    public static Vector3? TargetPosition(string? tag) => _field?.TargetPosition(tag);
+    /// <summary>The living units in the field that an objective of <paramref name="tag" /> counts, in the order they were fielded.</summary>
+    public static IReadOnlyList<EnemyUnit> Counted(string? tag) => _field?.Counted(tag) ?? [];
+
+    /// <summary>At most how many units of <paramref name="force" /> an objective of <paramref name="tag" /> counts at once.</summary>
+    public static int MostCounted(ContractForce force, string? tag) => force.MostCounted(tag, Field.GroupUnits, Field.Cap.Max);
 
     internal static void Initialize(ILogger logger)
     {
@@ -276,7 +282,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private readonly Dictionary<int, List<GameObject>> _groups = new();
         private readonly Dictionary<int, int> _load = new();
         private readonly HashSet<string> _warned = [];
-        private readonly Dictionary<int, (EnemyUnit Unit, ForceSpawn Spawn)> _targetUnits = new();
+        private readonly List<CountedUnit> _targetUnits = [];
         private Dictionary<string, UnitGroupData> _data = new();
         private ForcePlan? _plan;
         private float? _playingSince;
@@ -372,7 +378,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         }
 
         // The most force units alive at once: the recipes' maxLiving.
-        private static LivingCap Cap => ContractRules.Recipes is { } recipes ? new LivingCap(recipes.Guardrails.MaxLiving) : LivingCap.Default;
+        public static LivingCap Cap => ContractRules.Recipes is { } recipes ? new LivingCap(recipes.Guardrails.MaxLiving) : LivingCap.Default;
 
         // The force's units alive and those in drop pods still coming down.
         private int Living() => Units().Count + _landing.Values.Sum(l => l.Units);
@@ -382,7 +388,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private int CopyUnits(ForceCopy copy) => copy.Spawn.Groups.Sum(GroupUnits);
 
         // The units a unit group spawns: its catalogue entry's count, else one, as for a variant.
-        private static int GroupUnits(string group) =>
+        public static int GroupUnits(string group) =>
             ContractRules.Content?.Factions.SelectMany(f => f.Units).FirstOrDefault(u => u.Group == group)?.Units ?? 1;
 
         // Logs the first time a spawn waits for room under the cap.
@@ -411,9 +417,10 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // that spawns nothing is withdrawn, so it neither counts as destroyed nor respawns.
         private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn, Vector2 at, PostPlan? plan)
         {
-            var missed = copy.Spawn.Groups.Count(g => ForceUnit.Variant(g) != null);
-            var spawned = site == null || spawn == null ? new List<GameObject>() : SpawnGroups(copy, site, spawn, at, out missed);
-            if (missed > 0)
+            var missed = Enumerable.Range(0, copy.Spawn.Groups.Count).Where(i => ForceUnit.Variant(copy.Spawn.Groups[i]) != null).ToList();
+            var groups = site == null || spawn == null ? new Dictionary<int, GameObject>() : SpawnGroups(copy, site, spawn, at, out missed);
+            var spawned = groups.Values.ToList();
+            if (missed.Count > 0)
                 Miss(copy, missed);
             if (spawned.Count == 0)
             {
@@ -425,7 +432,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             }
 
             _groups[copy.Id] = spawned;
-            TrackTargets(copy, spawned);
+            TrackTargets(copy, groups);
             FormColumn(copy, spawned);
             Post(copy, at, plan);
             CopySpawned(spawned, plan == null || at == (Vector2)site!.Point.transform.position ? site!.Area : null);
@@ -436,19 +443,21 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return spawned.Count;
         }
 
-        // Spawns the copy's groups with spawn and its variants near at; missed is the number of variants that failed to spawn.
-        private List<GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn, Vector2 at, out int missed)
+        // Spawns the copy's groups with spawn and its variants near at, by their places among the spawn's groups; missed are
+        // the places of the variants that failed to spawn.
+        private Dictionary<int, GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn, Vector2 at, out List<int> missed)
         {
-            var spawned = new List<GameObject>();
-            missed = 0;
-            foreach (var name in copy.Spawn.Groups)
+            var spawned = new Dictionary<int, GameObject>();
+            missed = [];
+            for (var place = 0; place < copy.Spawn.Groups.Count; place++)
             {
+                var name = copy.Spawn.Groups[place];
                 if (ForceUnit.Variant(name) is { } variant)
                 {
                     if (SpawnVariant(variant, at) is { } vehicle)
-                        spawned.Add(vehicle);
+                        spawned[place] = vehicle;
                     else
-                        missed++;
+                        missed.Add(place);
                     continue;
                 }
 
@@ -457,7 +466,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 var group = spawn(data.Prefab);
                 if (group == null)
                     continue;
-                spawned.Add(group);
+                spawned[place] = group;
                 if (group.TryGetComponent<UnitGroup>(out var unitGroup) && site.Sector != null)
                 {
                     unitGroup.UnitValue = data.UnitCost;
@@ -503,33 +512,47 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
         private static bool Alive(GameObject group) => group != null && EnemyUnits.In(group).Any();
 
-        // Counts the units of a fielded copy as targets if its spawn is one, and by its tag if it has one.
-        private void TrackTargets(ForceCopy copy, IEnumerable<GameObject> groups)
+        // Counts the units of a fielded copy, its groups by their places, as targets if its spawn is one, by its tag if it has
+        // one, and the largest unit of each group by the group's.
+        private void TrackTargets(ForceCopy copy, IReadOnlyDictionary<int, GameObject> groups)
         {
-            if (!copy.Spawn.Target && copy.Spawn.Tag == null)
-                return;
-            var units = groups.SelectMany(EnemyUnits.In).ToList();
-            foreach (var unit in units)
-                _targetUnits[unit.Id] = (unit, copy.Spawn);
-            Targets.Fielded(copy, units.Select(u => u.Id));
+            var all = copy.Spawn.Target || copy.Spawn.Tag != null;
+            foreach (var (place, group) in groups)
+            {
+                var units = EnemyUnits.In(group).ToList();
+                var mark = copy.Spawn.GroupTags?[place];
+                var marked = mark == null ? null : units.OrderByDescending(u => u.Core == null ? 0f : u.Core._maxHealth).FirstOrDefault();
+                if (marked != null)
+                    Targets.Mark(mark!, marked.Id);
+                if (all)
+                    Targets.Fielded(copy, units.Select(u => u.Id));
+                _targetUnits.AddRange(units.Where(u => all || u == marked)
+                    .Select(u => new CountedUnit(u, copy.Spawn.Target, new[] { copy.Spawn.Tag, u == marked ? mark : null }.OfType<string>().Distinct().ToList())));
+            }
         }
+
+        // True while units a destroy objective of tag counts can still be fielded.
+        public bool Coming(string? tag) =>
+            !Started || Roster.Alive.Any(c => Landing(c.Id) && c.Spawn.Counts(tag)) ||
+            _schedule != null && Force.Reinforcements.Any(r => r.Spawn.Counts(tag)) &&
+            _schedule.Pending.Select(p => p.Reinforcement).Concat(_schedule.Waiting).Any(r => r.Spawn.Counts(tag));
 
         // Counts the target and tagged units destroyed since the last check.
         public void CheckTargets()
         {
-            foreach (var (id, spawn) in _targetUnits.Where(u => !u.Value.Unit.Alive)
-                         .Select(u => (u.Key, u.Value.Spawn)).ToList())
+            foreach (var gone in _targetUnits.Where(u => !u.Unit.Alive).ToList())
             {
-                _targetUnits.Remove(id);
-                if (!Targets.Destroy(id))
+                _targetUnits.Remove(gone);
+                if (!Targets.Destroy(gone.Unit.Id))
                     continue;
-                if (spawn.Target)
+                if (gone.Target)
                     _logger.Info($"Force '{Force.Id}': target {Targets.Destroyed}/{Targets.Total} destroyed" +
                                  (Targets.Eliminated ? "; every target is destroyed" : ""));
-                if (spawn.Tag is not { } tag)
-                    continue;
-                var tally = Targets.Tally(tag);
-                _logger.Info($"Force '{Force.Id}': '{tag}' unit {tally.Destroyed}/{tally.Fielded} destroyed");
+                foreach (var tag in gone.Tags)
+                {
+                    var tally = Targets.Tally(tag);
+                    _logger.Info($"Force '{Force.Id}': '{tag}' unit {tally.Destroyed}/{tally.Fielded} destroyed");
+                }
             }
         }
 
@@ -543,22 +566,18 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 _logger.Warn($"Force '{Force.Id}': none of its '{tag}' spawns was fielded and none can be; their destroy objectives fail");
         }
 
-        // The position of a living unit counted for tag (EnemyUnit.Position).
-        public Vector3? TargetPosition(string? tag)
-        {
-            var unit = _targetUnits.Values.FirstOrDefault(u => u.Spawn.Counts(tag) && u.Unit.Alive).Unit;
-            return unit is { Alive: true } ? unit.Position : null;
-        }
+        public IReadOnlyList<EnemyUnit> Counted(string? tag) =>
+            _targetUnits.Where(u => (tag == null ? u.Target : u.Tags.Contains(tag)) && u.Unit.Alive).Select(u => u.Unit).ToList();
 
         public string TargetStatus()
         {
             var targets = !Force.HasTargets ? "Targets: none; elimination objectives count the game's score"
                 : Targets.GivenUp ? "Targets: none fielded; elimination objectives count the game's score"
                 : $"Targets: {Targets.Destroyed}/{Targets.Total} destroyed";
-            var tags = Force.Start.Concat(Force.Reinforcements.Select(r => r.Spawn)).Select(s => s.Tag).Where(t => t != null).Distinct().Select(Tagged);
+            var tags = Force.Start.Concat(Force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Tags).Distinct().Select(Tagged);
             return string.Join("; ", tags.Prepend(targets));
 
-            string Tagged(string? tag)
+            string Tagged(string tag)
             {
                 var tally = Targets.Tally(tag);
                 return tally.Unfieldable ? $"'{tag}' unfieldable" : $"'{tag}' {tally.Destroyed}/{tally.Fielded} destroyed";
@@ -673,6 +692,14 @@ internal sealed partial class ForceDirector : MonoBehaviour
             ProtectTarget.StandingSites().Select(s => new Numerics.Vector2(s.x, s.y)).ToList();
 
         private static Numerics.Vector2 ToVector(Vector3 position) => new(position.x, position.y);
+    }
+
+    // A unit in the field that is a target or counted by tags.
+    private sealed class CountedUnit(EnemyUnit unit, bool target, IReadOnlyList<string> tags)
+    {
+        public EnemyUnit Unit { get; } = unit;
+        public bool Target { get; } = target;
+        public IReadOnlyList<string> Tags { get; } = tags;
     }
 
     // A spawn point, the sector its groups join, its sector's or wave area's key for spreading, and its name for the log.

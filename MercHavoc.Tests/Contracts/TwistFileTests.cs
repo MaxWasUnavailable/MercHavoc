@@ -1,6 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Tests.Forces;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -58,6 +59,8 @@ public class TwistFileTests
     [TestCase("\"contact\": true }", "\"objectiveCompleted\": \"Obj_Radar\" }", "a recipe names objectives only")]
     [TestCase("\"order\": \"hunt\"", "\"order\": \"hunt\", \"tag\": \"late\"", "can't have a tag")]
     [TestCase("\"order\": \"hunt\"", "\"order\": \"hunt\", \"target\": true", "can't be a target")]
+    [TestCase("\"order\": \"hunt\"", "\"order\": \"convoy\"", "can't be a convoy or an escort")]
+    [TestCase("\"order\": \"hunt\"", "\"order\": \"escort\"", "can't be a convoy or an escort")]
     [TestCase("{ \"contact\": true }", "{ \"everySeconds\": 60 }, \"times\": \"forever\"", "can't be \"forever\"")]
     [TestCase("\"pay\": 1.1", "\"label\": \"Alarm\"", "takes no label")]
     [TestCase("\"pay\": 1.1", "\"id\": \"clock\"", "its id is used twice")]
@@ -67,6 +70,15 @@ public class TwistFileTests
 
         file.Errors.Should().Contain(e => e.Contains(problem));
         file.Content!.Twists.Should().HaveCount(4);
+    }
+
+    [Test]
+    public void Parse_ReportsAReinforcementWhoseSquadHasTags()
+    {
+        var recipes = ForceRecipeFixtures.Parse(ForceRecipeFixtures.WithColumn).Content;
+        var json = TwistFixtures.Json.Replace("\"pattern\": \"patrol\"", "\"pattern\": [\"patrol\", \"freight\"]");
+
+        TwistFile.Parse(json, ContractFixtures.Content(), recipes).Errors.Should().ContainSingle().Which.Should().EndWith("reinforcement: can't have a tag");
     }
 
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion 2")]

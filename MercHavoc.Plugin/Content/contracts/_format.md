@@ -55,10 +55,11 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 |---|---|
 | `survive` | `seconds` to hold out once it is active |
 | `reach` | `place` and `radius` (default 30); optional `seconds` to stay inside in all, and `clear` (true: they stand still while an enemy is inside) |
-| `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` or `../force-recipes.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). Every force the template can field needs such units: a `forces` entry for each target faction, else the `recipe` (without both, every default recipe of the type), in a spawn that isn't `optional`, has no `chance` and no `minDifficulty` above the template's lowest |
+| `destroy` | optional `tag`: it counts the units of the contract's force whose spawns have that tag in `../forces.json` or `../force-recipes.json` (without one, the force's targets), completes once every one fielded is destroyed, and fails once one escapes (a convoy unit at its route's end). Every force the template can field needs such units: a `forces` entry for each target faction, else the `recipe` (without both, every default recipe of the type), in a spawn that isn't `optional`, has no `chance` and no `minDifficulty` above the template's lowest. With a tag, optional `need` and `reveal` (Marked units) |
 | `recover` | the cargo's `place` (`label` is also the pick-up prompt), a `deliverTo` place (default `nearExtraction`), a `radius` around it (default 30) and a `deliverLabel`, the HUD name once the cargo is picked up |
 | `protect` | `sites` (1 to 4 depots, placed by `place`, `health` each), `structures` (a mission objective id) or `unit` (an escort, below), `lose` (`any`, `all` or a number; not with `unit`), `until` (seconds, or `cleared`), which a required one needs, and optional `turrets`, `artillery` and `guns` |
 | `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over) and `prompt` (default the `label`) |
+| `spare` | `tag` and `lose` (default 1); only as a bonus: it fails once `lose` units with the tag are destroyed, and completes with the mission |
 
 - `within` (reach, destroy, recover and work): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
 - Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>`, `nearExtraction`, `site`.
@@ -83,6 +84,20 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 - Spawns of the force with `"at": "site", "order": "hold"` guard the site and aren't called away by the Tortoise, which calls every other unit within 200 as it drives; they do fight and follow what they see. One without a clear post holds its sector and is called away, as any fielded within 175 of a standing protect site is, so it belongs in the start.
 - Built sites keep 10 off the spot where the Tortoise stops, and turrets and `guns` 20. A required `protect` at the site in stage 1 drops the squad there, away from the Tortoise.
 
+### Marked units
+
+```jsonc
+{ "id": "freight", "kind": "destroy", "label": "Stop the marked haulers", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+{ "id": "all", "kind": "destroy", "label": "Stop every marked hauler", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+{ "id": "plain", "kind": "spare", "label": "Leave the plain haulers", "tag": "plain", "lose": 2, "required": false }
+```
+
+- `need`: how many of the tagged units complete it. It fails once too many have escaped, or failed to spawn, to reach that number.
+- `reveal`: from difficulty `fromDifficulty` (default 1) a tagged unit is marked only once the player's unit or any player-side AI vehicle is within `within` (default 90) and sees it, and then stays marked; below that, from the start. Objectives of one tag have the same `reveal`.
+- Where an objective has `need` or `reveal`, each unit of its tag is marked, otherwise one at a time. Of the objectives of a tag only one marks at once: a required one, else the first.
+- Every force the template can field has as many units with the tag as `need` (`lose`) asks for, at every difficulty, in slots and spawns that can't be left out, one copy of each. Only waves that come whatever happens count: `afterSeconds`, `everySeconds` and `objectiveGroup` up to the objective's stage. With a `need` no other wave has the tag.
+- The tags are on the slots of the recipe's patterns (`../force-recipes.json`), where `same` slots make the decoys look alike; of a group of several units only the largest counts. A spawn's `tag` counts all its units.
+
 ### Stages
 
 ```jsonc
@@ -92,7 +107,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ]
 ```
 
-- `stage` (1 to 4, default 1), on any objective: a stage starts once the required objectives of the one before are done, so every stage before the last needs one. A last stage of bonus objectives only is an offer: the extraction is open meanwhile. It takes no `protect`, which would be completed at once.
+- `stage` (1 to 4, default 1), on any objective: a stage starts once the required objectives of the one before are done, so every stage before the last needs one. A last stage of bonus objectives only is an offer: the extraction is open meanwhile. It takes no `protect` or `spare`, which would be completed at once.
 - Every contract takes all of a staged template's objectives, at most 6.
 - `notice`: a line shown as the objective's stage starts (stage 2 and later). Without any in a stage, its objectives are named.
 - What a later stage's mission objectives target stands from the start, and counts when destroyed early. Escorts and protect objectives with `structures` can only be in stage 1.
@@ -104,4 +119,4 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 - `maxSquadmates` (0 to 3, optional) caps the squadmates that deploy beside the main unit.
 - A contract's map is as made or turned by 180 degrees. `asMade` (optional, the reason) keeps the template's as made, such as where a label or briefing line names a compass direction.
 - Factions, employers and targets alike, are defined in `../factions/`. `native` is the faction the map fields by itself; another target faction is fielded through its `enemyType`, or, for a faction of variants (the human factions), only by the contract's force. A contract is posted by one of `employers` against one of `targets` the employer is hostile to.
-- The enemy force is a hand-written force of the target's faction among `forces` (`../forces.json`), else one generated from `recipe` or a default recipe of the mission `type` and the target's catalogue (`../force-recipes.json`). `"recipe": "none"` keeps the map's own spawning. A type without a default recipe (convoy) needs a hand-written force for every target.
+- The enemy force is a hand-written force of the target's faction among `forces` (`../forces.json`), else one generated from `recipe` or a default recipe of the mission `type` and the target's catalogue (`../force-recipes.json`). `"recipe": "none"` keeps the map's own spawning. A type without a default recipe (convoy) needs a `recipe`, or a hand-written force for every target.

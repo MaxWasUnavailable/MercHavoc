@@ -141,17 +141,23 @@ public sealed record Contract(
     public Hostility Hostility => Force?.Hostility ?? Hostility.None;
 
     /// <summary>
-    ///     Its destroy objectives whose units its force doesn't field (<see cref="ContractForce.Fields" />), all of them
-    ///     when it fields no force, and its protect objectives until cleared when it fields no finite force
+    ///     Its objectives that count units its force doesn't field enough of (<see cref="ContractForce.Counted" />), all of
+    ///     them when it fields no force, and its protect objectives until cleared when it fields no finite force
     ///     (<see cref="HasFiniteForce" />), whose area would never be cleared. Such a contract can't be played.
     /// </summary>
     public IEnumerable<ContractObjective> UnfieldedObjectives() =>
         Objectives.Where(o => o.Spec switch
         {
-            { Kind: ObjectiveKind.Destroy } spec => Force?.Fields(spec.Tag) != true,
+            { CountsUnits: true } spec => (Force?.Counted(spec.Tag, spec.NeedsNumber ? o.Stage : null) ?? 0) < spec.NeedsUnits,
             { Protect.UntilCleared: true } => !HasFiniteForce,
             _ => false
         });
+
+    /// <summary>
+    ///     True when each unit its destroy objectives of <paramref name="tag" /> count is marked, as one of them needs a number
+    ///     of them or reveals them, else one at a time.
+    /// </summary>
+    public bool MarksEach(string? tag) => Objectives.Any(o => o.Spec is { Kind: ObjectiveKind.Destroy, MarksEach: true } spec && spec.Tag == tag);
 
     /// <summary>The endings that fail this contract.</summary>
     public IReadOnlyList<ContractEnding> FailureConditions() =>

@@ -6,7 +6,7 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     The counted units of a contract's force in the field: its targets (the units of copies of
 ///     <see cref="ForceSpawn.Target" /> spawns), which the contract's elimination objectives count, and the units of tagged
-///     spawns (<see cref="ForceSpawn.Tag" />), which its destroy objectives count (<see cref="Tally" />). Units count from
+///     spawns and groups (<see cref="ForceSpawn.Tags" />), which its destroy objectives count (<see cref="Tally" />). Units count from
 ///     when they are fielded, so a reinforcement adds to the total when it arrives.
 /// </summary>
 public sealed class ForceTargets
@@ -36,8 +36,8 @@ public sealed class ForceTargets
     public bool GivenUp { get; private set; }
 
     /// <summary>
-    ///     The tags of start spawns none of whose units was fielded and that no reinforcement carries, so their units can't
-    ///     be destroyed (<see cref="StartFielded" />), and of spawns made <see cref="Unfieldable" />.
+    ///     The tags of start spawns none of whose tagged units was fielded and that no reinforcement carries, so their units
+    ///     can't be destroyed (<see cref="StartFielded" />), and of spawns made <see cref="Unfieldable" />.
     /// </summary>
     public IReadOnlyCollection<string> UnfieldableTags => _unfieldableTags;
 
@@ -53,20 +53,19 @@ public sealed class ForceTargets
         var later = reinforcements?.ToList() ?? [];
         GivenUp = Total == 0 && spawns.Any(s => s.Target);
         _targetsUnfieldable = GivenUp && !later.Any(s => s.Target);
-        _unfieldableTags.UnionWith(spawns.Where(s => s.Tag != null).Select(s => s.Tag!)
+        _unfieldableTags.UnionWith(spawns.SelectMany(s => s.Tags)
             .Where(tag => !_tagged.ContainsKey(tag) && !_missedTagged.ContainsKey(tag) && !later.Any(s => s.Counts(tag))));
         return GivenUp;
     }
 
     /// <summary>
     ///     Makes the units of <paramref name="spawn" /> unfieldable as the objectives counting them need them, such as a
-    ///     convoy that can't be routed: its tag, and the targets when it is a target, so destroy objectives counting them
+    ///     convoy that can't be routed: its tags, and the targets when it is a target, so destroy objectives counting them
     ///     fail whatever is in the field.
     /// </summary>
     public void Unfieldable(ForceSpawn spawn)
     {
-        if (spawn.Tag is { } tag)
-            _unfieldableTags.Add(tag);
+        _unfieldableTags.UnionWith(spawn.Tags);
         if (spawn.Target)
             _targetsUnfieldable = true;
     }
@@ -78,24 +77,24 @@ public sealed class ForceTargets
         if (copy.Spawn.Target)
             _units.UnionWith(ids);
         if (copy.Spawn.Tag is { } tag)
-        {
-            if (!_tagged.TryGetValue(tag, out var tagged))
-                _tagged[tag] = tagged = [];
-            tagged.UnionWith(ids);
-        }
+            Tagged(tag).UnionWith(ids);
     }
 
+    /// <summary>Counts the unit <paramref name="unit" /> by its group's <paramref name="tag" /> (<see cref="ForceSpawn.GroupTags" />).</summary>
+    public void Mark(string tag, int unit) => Tagged(tag).Add(unit);
+
     /// <summary>
-    ///     Counts <paramref name="units" /> units of <paramref name="spawn" /> that failed to spawn as targets and by tag
-    ///     where its spawn is. They can never be destroyed, so the objectives counting them never complete, but nor are the
-    ///     targets given up or the tag unfieldable: the contract ends only through withdrawal or its time limit.
+    ///     Counts units of <paramref name="spawn" /> that failed to spawn, one for each of <paramref name="groupTags" /> (the
+    ///     tag of its group, or null), as targets and by tag where they are. They can never be destroyed, so objectives that
+    ///     ask for every unit never complete, but nor are the targets given up or the tag unfieldable: the contract ends only
+    ///     through withdrawal or its time limit. One that needs a number of units fails once the others can't reach it.
     /// </summary>
-    public void Missed(ForceSpawn spawn, int units)
+    public void Missed(ForceSpawn spawn, IReadOnlyCollection<string?> groupTags)
     {
         if (spawn.Target)
-            _missedTargets += units;
-        if (spawn.Tag is { } tag)
-            _missedTagged[tag] = (_missedTagged.TryGetValue(tag, out var missed) ? missed : 0) + units;
+            _missedTargets += groupTags.Count;
+        foreach (var tag in groupTags.SelectMany(t => new[] { t, spawn.Tag }.OfType<string>().Distinct()))
+            _missedTagged[tag] = (_missedTagged.TryGetValue(tag, out var missed) ? missed : 0) + 1;
     }
 
     /// <summary>Counts the unit <paramref name="unit" /> as destroyed; true when it is counted and wasn't destroyed or gone before.</summary>
@@ -104,13 +103,20 @@ public sealed class ForceTargets
     /// <summary>Counts the unit <paramref name="unit" /> as escaped; true when it is counted and wasn't destroyed or gone before.</summary>
     public bool Escape(int unit) => Counted(unit) && !_destroyed.Contains(unit) && _escaped.Add(unit);
 
-    /// <summary>The units a destroy objective of <paramref name="tag" /> counts: those of spawns with the tag, or the targets for null.</summary>
+    /// <summary>The units an objective of <paramref name="tag" /> counts: those with the tag, or the targets for null.</summary>
     public TargetTally Tally(string? tag)
     {
         IReadOnlyCollection<int> units = tag == null ? _units : _tagged.TryGetValue(tag, out var tagged) ? tagged : [];
         var missed = tag == null ? _missedTargets : _missedTagged.TryGetValue(tag, out var count) ? count : 0;
         return new TargetTally(units.Count + missed, units.Count(_destroyed.Contains), units.Count(_escaped.Contains),
-            tag == null ? _targetsUnfieldable : _unfieldableTags.Contains(tag));
+            tag == null ? _targetsUnfieldable : _unfieldableTags.Contains(tag), Missed: missed);
+    }
+
+    private HashSet<int> Tagged(string tag)
+    {
+        if (!_tagged.TryGetValue(tag, out var tagged))
+            _tagged[tag] = tagged = [];
+        return tagged;
     }
 
     private bool Counted(int unit) => _units.Contains(unit) || _tagged.Values.Any(t => t.Contains(unit));

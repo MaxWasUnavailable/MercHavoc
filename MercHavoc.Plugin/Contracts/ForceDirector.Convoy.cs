@@ -192,7 +192,7 @@ internal sealed partial class ForceDirector
         private void Escape(Column column)
         {
             var id = column.Unit.Id;
-            _targetUnits.Remove(id);
+            _targetUnits.RemoveAll(u => u.Unit.Id == id);
             var counted = Targets.Escape(id);
             _escaped++;
             _escapedByCopy[column.Copy] = (_escapedByCopy.TryGetValue(column.Copy, out var escaped) ? escaped : 0) + 1;

@@ -35,7 +35,9 @@ public sealed record SlotTier(SlotTierKind Kind, int Value = 0)
 /// <param name="Tier">How its tier is chosen.</param>
 /// <param name="Optional">True when the squad goes without it if it can't be filled or paid for.</param>
 /// <param name="MinDifficulty">The lowest contract difficulty the squad has it at.</param>
-public sealed record SquadSlot(IReadOnlyList<string> Roles, SlotTier Tier, bool Optional = false, int MinDifficulty = 1);
+/// <param name="Tag">The name destroy objectives count the largest unit of its group by (<see cref="ForceSpawn.GroupTags" />), or null.</param>
+/// <param name="Same">True when it is filled with the unit of the slot before it, whatever its roles and tier.</param>
+public sealed record SquadSlot(IReadOnlyList<string> Roles, SlotTier Tier, bool Optional = false, int MinDifficulty = 1, string? Tag = null, bool Same = false);
 
 /// <summary>A faction-neutral squad shape, filled from a faction's catalogue.</summary>
 /// <param name="Id">Content id.</param>
@@ -60,6 +62,7 @@ public sealed record SquadPattern(string Id, IReadOnlyList<SquadSlot> Slots, int
 /// </param>
 /// <param name="MaxCopies">How many copies of its squad it fields at most; null for as many as its share buys.</param>
 /// <param name="Tag">The name destroy objectives count its units by (<see cref="ForceSpawn.Tag" />), or null.</param>
+/// <param name="Speed">The factor on its units' speed (<see cref="ForceSpawn.Speed" />).</param>
 public sealed record RecipeSpawn(
     IReadOnlyList<string> Patterns,
     string? SquadTag,
@@ -73,19 +76,14 @@ public sealed record RecipeSpawn(
     double Chance = 1,
     bool Optional = false,
     int? MaxCopies = null,
-    string? Tag = null)
+    string? Tag = null,
+    double Speed = 1)
 {
     /// <summary>
     ///     True when a draw at <paramref name="difficulty" /> that can't fill it gives no force: it isn't optional and is
     ///     part of every force of that difficulty, without a chance.
     /// </summary>
     public bool Required(int difficulty) => !Optional && difficulty >= MinDifficulty && Chance >= 1;
-
-    /// <summary>
-    ///     True when every force of <paramref name="difficulty" /> has units of it that a destroy objective of
-    ///     <paramref name="tag" /> counts (<see cref="ForceSpawn.Counts(string)" />).
-    /// </summary>
-    public bool Fields(string? tag, int difficulty) => Required(difficulty) && ForceSpawn.Counts(tag, Target, Tag);
 }
 
 /// <summary>A reinforcement of a force recipe.</summary>
@@ -186,6 +184,27 @@ public sealed class ForceRecipes(
 
     /// <summary>The recipe with <paramref name="id" />, or null.</summary>
     public ForceRecipe? Recipe(string id) => Recipes.FirstOrDefault(r => r.Id == id);
+
+    /// <summary>
+    ///     At least how many units of <paramref name="spawn" /> that a destroy objective of <paramref name="tag" /> counts
+    ///     every force of <paramref name="difficulty" /> fields: those of one copy of its pattern with the fewest.
+    /// </summary>
+    public int Counted(RecipeSpawn spawn, string? tag, int difficulty)
+    {
+        if (!spawn.Required(difficulty))
+            return 0;
+        var all = ForceSpawn.Counts(tag, spawn.Target, spawn.Tag);
+        if (spawn.SquadTag != null)
+            return all ? 1 : 0;
+        return spawn.Patterns.Select(Pattern).OfType<SquadPattern>().Where(p => p.MinDifficulty <= difficulty)
+            .Select(p => p.Slots.Count(s => !s.Optional && s.MinDifficulty <= difficulty && (all || tag != null && s.Tag == tag)))
+            .DefaultIfEmpty(0).Min();
+    }
+
+    /// <summary>True when an objective of <paramref name="tag" /> can count units of <paramref name="spawn" />.</summary>
+    public bool CanCount(RecipeSpawn spawn, string? tag) =>
+        ForceSpawn.Counts(tag, spawn.Target, spawn.Tag) ||
+        tag != null && spawn.Patterns.Select(Pattern).OfType<SquadPattern>().Any(p => p.Slots.Any(s => s.Tag == tag));
 
     /// <summary>
     ///     The recipes a contract of <paramref name="template" /> picks from: its own recipe, none for

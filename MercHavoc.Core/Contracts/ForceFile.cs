@@ -83,7 +83,7 @@ public sealed class ForceFile
         CheckIds("force", forces.Select(f => f.Id), errors);
         if (variants != null)
             errors.AddRange(UnknownVariants(squads, forces, variants));
-        var problems = contracts.Templates.SelectMany(t => Check(t, forces).Select(e => new TemplateProblem(t, e))).ToList();
+        var problems = contracts.Templates.SelectMany(t => Check(t, forces, squads).Select(e => new TemplateProblem(t, e))).ToList();
 
         return new ForceFile(errors.Count > 0 ? null : new ForceContent(squads, forces), errors, problems);
     }
@@ -150,13 +150,7 @@ public sealed class ForceFile
             problems.Add($"{entry}: tag can't be empty");
         else if (dto.Tag != null && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't have a tag");
-        var column = order is ForceOrder.Convoy or ForceOrder.Escort;
-        if (column && dto.At != null)
-            problems.Add($"{entry}: a convoy or escort spawn enters at its route's start, so it has no at");
-        if (dto.Speed != null && !column)
-            problems.Add($"{entry}: speed is only for convoy and escort spawns");
-        else if (dto.Speed is <= 0 or > MaxSpeed)
-            problems.Add($"{entry}: speed must be above 0 and at most {MaxSpeed}");
+        CheckColumn(order, dto.At, dto.Speed, entry, problems);
         return new SpawnDefinition(dto.Squad, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1);
     }
 
@@ -244,6 +238,18 @@ public sealed class ForceFile
         }
     }
 
+    // A convoy or escort spawn has no place of its own, and only one has a speed.
+    internal static void CheckColumn(ForceOrder order, string? at, double? speed, string entry, List<string> problems)
+    {
+        var column = order is ForceOrder.Convoy or ForceOrder.Escort;
+        if (column && at != null)
+            problems.Add($"{entry}: a convoy or escort spawn enters at its route's start, so it has no at");
+        if (speed != null && !column)
+            problems.Add($"{entry}: speed is only for convoy and escort spawns");
+        else if (speed is <= 0 or > MaxSpeed)
+            problems.Add($"{entry}: speed must be above 0 and at most {MaxSpeed}");
+    }
+
     internal static ForceEntry Entry(string? kind, string entry, List<string> problems)
     {
         switch (kind)
@@ -302,7 +308,7 @@ public sealed class ForceFile
         return triggers[0].Trigger;
     }
 
-    private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
+    private static IEnumerable<string> Check(ContractTemplate template, IReadOnlyList<ForceDefinition> forces, IReadOnlyList<ForceSquad> squads)
     {
         foreach (var id in template.Forces)
         {
@@ -327,32 +333,55 @@ public sealed class ForceFile
                 yield return $"force '{id}' spawns at the site, which it doesn't have";
         }
 
-        foreach (var error in CheckDestroy(template, forces).Concat(CheckCleared(template, forces)))
+        foreach (var error in CheckUnits(template, forces, squads).Concat(CheckCleared(template, forces)))
             yield return error;
     }
 
-    // Every hand-written force of a template with a destroy objective has units the objective counts, which for a required one
-    // don't all come after it. A target without a force leaves them to the template's recipe (ForceRecipeFile).
-    private static IEnumerable<string> CheckDestroy(ContractTemplate template, IReadOnlyList<ForceDefinition> forces)
+    // Every hand-written force of a template with an objective that counts units has units it counts, which for a required one
+    // don't all come after it, and as many as it needs, all of them certain for a need. A target without a force leaves them to
+    // the template's recipe (ForceRecipeFile).
+    private static IEnumerable<string> CheckUnits(ContractTemplate template, IReadOnlyList<ForceDefinition> forces, IReadOnlyList<ForceSquad> squads)
     {
         var listed = template.Forces.Select(id => forces.FirstOrDefault(f => f.Id == id)).Where(f => f != null).Select(f => f!).ToList();
         var needsForces = template.Forces.Count > 0 && template.Recipe is (null or ContractTemplate.NoRecipe);
-        foreach (var objective in template.Objectives.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy }))
+        foreach (var objective in template.Objectives.Where(o => o.Spec is { CountsUnits: true }))
         {
-            var tag = objective.Spec!.Tag;
+            var spec = objective.Spec!;
+            var tag = spec.Tag;
+            var named = $"{template.KindName(objective.Id)} objective '{objective.Id}'";
             foreach (var faction in template.Targets.Where(t => needsForces && listed.All(f => f.Faction != t)))
-                yield return $"destroy objective '{objective.Id}': no force for target faction '{faction}'";
+                yield return $"{named}: no force for target faction '{faction}'";
             foreach (var force in listed.Where(f => template.Targets.Contains(f.Faction) && !f.Fields(tag)))
-                yield return $"destroy objective '{objective.Id}': force '{force.Id}' has no {Counted(tag)}";
+                yield return $"{named}: force '{force.Id}' has no {Counted(tag)}";
             foreach (var force in listed.Where(f => template.Targets.Contains(f.Faction) && f.Fields(tag)))
             {
                 bool Counts(SpawnDefinition spawn) => ForceSpawn.Counts(tag, spawn.Target, spawn.Tag);
-                var waves = force.Reinforcements.Where(r => Counts(r.Spawn)).Select(r => r.When);
+                var waves = force.Reinforcements.Where(r => Counts(r.Spawn)).Select(r => r.When).ToList();
+                var difficulty = template.Difficulty.Min;
+                var fielded = force.Counted(objective, difficulty, squads);
                 if (!force.Start.Any(Counts) && ComeAfter(waves, objective, template))
-                    yield return $"destroy objective '{objective.Id}': force '{force.Id}' fields what it counts only after the objective";
+                    yield return $"{named}: force '{force.Id}' fields what it counts only after the objective";
+                else if (MayNeverCome(waves, objective) is { } wave)
+                    yield return $"{named}: force '{force.Id}' {wave}";
+                else if (fielded < spec.NeedsUnits)
+                    yield return $"{named}: force '{force.Id}' {TooFew(fielded, spec, difficulty)}";
             }
         }
     }
+
+    /// <summary>
+    ///     What a force does, as content errors name it, when one of <paramref name="triggers" />, those of the waves
+    ///     <paramref name="objective" /> counts, isn't certain to fire while it has a need: it would wait for units that may
+    ///     never come. Null when none.
+    /// </summary>
+    internal static string? MayNeverCome(IEnumerable<ForceTrigger> triggers, ObjectiveOption objective) =>
+        objective.Spec!.Need != null && triggers.FirstOrDefault(when => !when.IsCertain(objective.Stage)) is { } uncertain
+            ? $"has a wave it counts that may never come, on {Key(uncertain.Kind)}; a need takes afterSeconds, everySeconds or a stage already started"
+            : null;
+
+    /// <summary>What a force does, as content errors name it, that fields too few units for an objective.</summary>
+    internal static string TooFew(int fielded, ObjectiveSpec spec, int difficulty) =>
+        $"fields {fielded} of the {spec.NeedsUnits} units it needs at difficulty {difficulty}";
 
     // A protect objective until cleared completes once the force has fielded its units, nothing more can arrive and none
     // is left, so every contract of the template fields a finite force. A required one also holds up what comes after it,

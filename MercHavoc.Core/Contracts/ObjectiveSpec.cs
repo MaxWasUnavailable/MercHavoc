@@ -33,7 +33,13 @@ public enum ObjectiveKind
     ///     Interact with each of <see cref="ObjectiveSpec.Sites" /> spots at <see cref="ObjectiveSpec.Place" /> with the player's
     ///     unit and stay at it for <see cref="ObjectiveSpec.Seconds" />.
     /// </summary>
-    Work
+    Work,
+
+    /// <summary>
+    ///     Leave the units of the contract's force tagged <see cref="ObjectiveSpec.Tag" /> alone: it fails once
+    ///     <see cref="ObjectiveSpec.Losses" /> of them are destroyed.
+    /// </summary>
+    Spare
 }
 
 /// <summary>An objective the game mode adds to a contract's mission, with its parameters (<see cref="ObjectiveCheck" />).</summary>
@@ -46,8 +52,8 @@ public enum ObjectiveKind
 /// </param>
 /// <param name="Radius">Reach: how close the player's unit has to come. Recover: how close to the delivery point.</param>
 /// <param name="Tag">
-///     Destroy: the tag of the force spawns (<see cref="ForceSpawn.Tag" />) whose units it counts; null for the force's
-///     targets (<see cref="ForceSpawn.Target" />).
+///     Destroy and spare: the tag of the units it counts (<see cref="ForceSpawn.Tag" />, <see cref="ForceSpawn.GroupTags" />);
+///     null for the force's targets (<see cref="ForceSpawn.Target" />).
 /// </param>
 /// <param name="DeliverTo">Recover: where the cargo is delivered, in the same grammar as <paramref name="Place" />.</param>
 /// <param name="DeliverLabel">Recover: the objective's name on the mission HUD once the cargo is picked up.</param>
@@ -103,6 +109,34 @@ public sealed record ObjectiveSpec(
     /// <summary>Work each of <paramref name="sites" /> spots at <paramref name="place" /> for <paramref name="seconds" />.</summary>
     public static ObjectiveSpec Work(ForcePlacement place, int sites, int seconds, string? prompt = null) =>
         new(ObjectiveKind.Work, seconds, place) { Sites = sites, Prompt = prompt };
+
+    /// <summary>Destroy: how many of the units it counts complete it, or null for all of them.</summary>
+    public int? Need { get; init; }
+
+    /// <summary>Destroy: when the marks of the units it counts show; null for from the start.</summary>
+    public MarkReveal? Reveal { get; init; }
+
+    /// <summary>Destroy: true when each of the units it counts is marked, else one at a time.</summary>
+    [JsonIgnore]
+    internal bool MarksEach => Need != null || Reveal != null;
+
+    /// <summary>Spare: how many destroyed units fail it.</summary>
+    public int Losses { get; init; }
+
+    /// <summary>True when it counts units of the contract's force.</summary>
+    [JsonIgnore]
+    public bool CountsUnits => Kind is ObjectiveKind.Destroy or ObjectiveKind.Spare;
+
+    /// <summary>True when it needs a number of units rather than whatever its force fields.</summary>
+    [JsonIgnore]
+    public bool NeedsNumber => Need != null || Kind == ObjectiveKind.Spare;
+
+    /// <summary>The fewest units its force has to field for it: 0 when it counts none.</summary>
+    [JsonIgnore]
+    public int NeedsUnits => Kind switch { ObjectiveKind.Destroy => Need ?? 1, ObjectiveKind.Spare => Losses, _ => 0 };
+
+    /// <summary>Leave the units tagged <paramref name="tag" /> alone: <paramref name="losses" /> destroyed fail it.</summary>
+    public static ObjectiveSpec Spare(string tag, int losses) => new(ObjectiveKind.Spare, Tag: tag) { Losses = losses };
 
     /// <summary>Protect: what it protects and what decides it; null for the other kinds.</summary>
     public ProtectTerms? Protect { get; init; }

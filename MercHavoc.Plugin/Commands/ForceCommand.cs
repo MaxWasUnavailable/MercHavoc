@@ -27,13 +27,13 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | catalogue <faction> | contest | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | catalogue <faction> | contest | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] [tag] | escape | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, lists a " +
         "faction's catalogue as boards are generated from it with each unit's threat, shows how " +
         "near the force's units are to each objective's place, fields copies " +
-        "of a squad through the force director, destroys the force's units (all, or a number) through their essential " +
+        "of a squad through the force director, destroys the force's units (all, or a number, or those with a tag) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, gives a board contract a force or adds a " +
         "reinforcement to it (with a loaded outfit).";
 
@@ -57,7 +57,7 @@ internal sealed class ForceCommand : ICommand
                 case "spawn":
                     return Spawn(args);
                 case "kill":
-                    return Kill(args.Count > 1 ? Number(args[1]) : int.MaxValue);
+                    return Kill(args.Count > 1 ? Number(args[1]) : int.MaxValue, args.Count > 2 ? args[2] : null);
                 case "escape":
                     return $"{ForceDirector.EscapeConvoy()} convoy unit(s) escaped";
                 case "attach":
@@ -136,9 +136,9 @@ internal sealed class ForceCommand : ICommand
     }
 
     // Destroys up to count of the force's units through their own death flow (EnemyUnit.Kill).
-    private static string Kill(int count)
+    private static string Kill(int count, string? tag)
     {
-        var units = ForceDirector.Units().Take(count).ToList();
+        var units = (tag == null ? ForceDirector.Units() : ForceDirector.Counted(tag)).Take(count).ToList();
         foreach (var unit in units)
             unit.Kill();
         return $"Destroyed {units.Count} unit(s) of the force";

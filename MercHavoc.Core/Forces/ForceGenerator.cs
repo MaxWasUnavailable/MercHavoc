@@ -11,11 +11,12 @@ namespace MercHavoc.Core.Forces;
 ///     Generates a contract's force from a recipe and the target faction's catalogue, seeded. The start spends the
 ///     difficulty's budget (<see cref="ForceBudget" />) and each reinforcement firing its share on top. A spawn picks one
 ///     of its patterns open at the difficulty and fills it slot by slot: a tier from the difficulty's mix unless the slot
-///     names one, capped at the ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of that tier picked
-///     evenly. A squad over its share, or over the units one spawn may field, drops its optional slots, then swaps a unit
-///     for a cheaper or smaller one of the same roles. It is copied as often as its share buys, within the guardrails.
-///     A draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't
-///     fill a reinforcement it requires (<see cref="RecipeSpawn.Required" />), is drawn again, up to 20 times, then gives no
+///     names one, capped at the ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of
+///     that tier picked evenly; a slot that is the same takes the unit of the slot before it. A squad over its share, or over
+///     the units one spawn may field, drops its optional slots, then swaps a unit for a cheaper or smaller one of the same
+///     roles, with the slots that are the same as it. It is copied as often as its share buys, within the guardrails. A
+///     draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't fill a
+///     reinforcement it requires (<see cref="RecipeSpawn.Required" />), is drawn again, up to 20 times, then gives no
 ///     force; a reinforcement that isn't required and can't be filled is left out.
 /// </summary>
 public sealed class ForceGenerator(ForceRecipes recipes)
@@ -199,12 +200,19 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     // units are swapped for cheaper (or, over the unit limit, smaller) ones that are no larger (or no costlier).
     private static Squad? FillPattern(SquadPattern pattern, double share, int maxUnits, IReadOnlyDictionary<string, int> used, Context context)
     {
-        var picks = new List<(SquadSlot Slot, CatalogueUnit Unit)>();
-        foreach (var slot in pattern.Slots.Where(s => s.MinDifficulty <= context.Difficulty))
+        var picks = new List<Pick>();
+        var slots = pattern.Slots.Where(s => s.MinDifficulty <= context.Difficulty).ToList();
+        for (var i = 0; i < slots.Count; i++)
         {
-            if (PickUnit(slot, context, With(used, picks.Select(p => p.Unit))) is { } unit)
-                picks.Add((slot, unit));
-            else if (!slot.Optional)
+            var taken = With(used, picks.Select(p => p.Unit));
+            var run = slots[i].Same ? picks.Last().Run : i;
+            var needed = 1 + slots.Skip(i + 1).TakeWhile(s => s.Same).Count(s => !s.Optional);
+            var unit = !slots[i].Same ? PickUnit(slots[i], context, taken, needed)
+                : Room(picks.Last().Unit, taken) > 0 ? picks.Last().Unit
+                : null;
+            if (unit != null)
+                picks.Add(new Pick(slots[i], unit, run));
+            else if (!slots[i].Optional)
                 return null;
         }
 
@@ -213,7 +221,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             var overShare = picks.Sum(p => p.Unit.Threat) > share;
             var overUnits = picks.Sum(p => p.Unit.Units) > maxUnits;
             if (!overShare && !overUnits)
-                return new Squad(pattern.Id, picks.Select(p => p.Unit).ToList());
+                return new Squad(pattern.Id, picks.Select(p => p.Unit).ToList()) { Tags = picks.Any(p => p.Slot.Tag != null) ? picks.Select(p => p.Slot.Tag).ToList() : null };
 
             Func<CatalogueUnit, int> size = overShare ? u => u.Threat : u => u.Units;
             Func<CatalogueUnit, int> other = overShare ? u => u.Units : u => u.Threat;
@@ -226,29 +234,33 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     }
 
     // Swaps the unit largest by size that has a smaller one of its slot's roles, at or below its tier and no larger by
-    // other, for one of the highest such tier.
-    private static bool Swap(List<(SquadSlot Slot, CatalogueUnit Unit)> picks, Func<CatalogueUnit, int> size, Func<CatalogueUnit, int> other,
+    // other, for one of the highest such tier, in all the slots that are the same as its.
+    private static bool Swap(List<Pick> picks, Func<CatalogueUnit, int> size, Func<CatalogueUnit, int> other,
         IReadOnlyDictionary<string, int> used, Context context)
     {
         foreach (var index in Enumerable.Range(0, picks.Count).OrderByDescending(i => size(picks[i].Unit)).ToList())
         {
-            var (slot, unit) = picks[index];
-            var others = picks.Where((_, i) => i != index).Select(p => p.Unit);
-            var smaller = Candidates(slot.Roles, unit.Tier, context, With(used, others))
+            var unit = picks[index].Unit;
+            var run = picks.Where(p => p.Run == picks[index].Run).ToList();
+            var others = picks.Where(p => p.Run != picks[index].Run).Select(p => p.Unit);
+            var smaller = Candidates(run[0].Slot.Roles, unit.Tier, context, With(used, others), run.Count)
                 .Where(u => size(u) < size(unit) && other(u) <= other(unit)).ToList();
             if (smaller.Count == 0)
                 continue;
             var tier = smaller.Max(u => u.Tier);
-            picks[index] = (slot, context.Random.Pick(smaller.Where(u => u.Tier == tier).ToList()));
+            var swapped = context.Random.Pick(smaller.Where(u => u.Tier == tier).ToList());
+            foreach (var pick in run)
+                picks[picks.IndexOf(pick)] = pick with { Unit = swapped };
             return true;
         }
 
         return false;
     }
-    private static CatalogueUnit? PickUnit(SquadSlot slot, Context context, IReadOnlyDictionary<string, int> used)
+
+    private static CatalogueUnit? PickUnit(SquadSlot slot, Context context, IReadOnlyDictionary<string, int> used, int needed)
     {
         var ceiling = context.Band.Ceiling;
-        var candidates = Candidates(slot.Roles, ceiling, context, used).ToList();
+        var candidates = Candidates(slot.Roles, ceiling, context, used, needed).ToList();
         if (candidates.Count == 0)
             return null;
 
@@ -272,8 +284,9 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return context.Random.PickWeighted(weights, m => m.Value).Key;
     }
 
-    private static IEnumerable<CatalogueUnit> Candidates(IReadOnlyList<string> roles, int maxTier, Context context, IReadOnlyDictionary<string, int> used) =>
-        context.Faction.Units.Where(u => u.Tier <= maxTier && u.MinDifficulty <= context.Difficulty && u.Roles.Any(roles.Contains) && Room(u, used) > 0);
+    private static IEnumerable<CatalogueUnit> Candidates(IReadOnlyList<string> roles, int maxTier, Context context, IReadOnlyDictionary<string, int> used,
+        int needed) =>
+        context.Faction.Units.Where(u => u.Tier <= maxTier && u.MinDifficulty <= context.Difficulty && u.Roles.Any(roles.Contains) && Room(u, used) >= needed);
 
     // How many more of the unit fit under its maxPerForce.
     private static int Room(CatalogueUnit unit, IReadOnlyDictionary<string, int> used) =>
@@ -299,7 +312,10 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     }
 
     private static ForceSpawn ToSpawn(RecipeSpawn spawn, Squad squad, int copies) =>
-        new(squad.Id, squad.Units.Select(u => u.Group).ToList(), copies, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag, 1);
+        new(squad.Id, squad.Units.Select(u => u.Group).ToList(), copies, spawn.At, spawn.Order, spawn.Respawn, spawn.Target, spawn.Entry, spawn.Tag, spawn.Speed)
+        {
+            GroupTags = squad.Tags
+        };
 
     // Scaled from the minimum at difficulty 1 to the maximum at 10, a fraction rounded up with that probability; null for without end.
     private static int? Times(IntRange? times, int difficulty, SeededRandom random)
@@ -313,9 +329,13 @@ public sealed class ForceGenerator(ForceRecipes recipes)
 
     private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random);
 
-    // A filled squad: one catalogue unit per unit group.
+    // A slot's unit; the slots of a run, the first by its index, have the same one.
+    private sealed record Pick(SquadSlot Slot, CatalogueUnit Unit, int Run);
+
+    // A filled squad: one catalogue unit per unit group, and the groups' tags where some have one.
     private sealed record Squad(string Id, IReadOnlyList<CatalogueUnit> Units)
     {
+        public IReadOnlyList<string?>? Tags { get; init; }
         public int Threat => Units.Sum(u => u.Threat);
         public int UnitCount => Units.Sum(u => u.Units);
     }

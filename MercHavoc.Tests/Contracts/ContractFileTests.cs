@@ -244,6 +244,39 @@ public class ContractFileTests
     }
 
     [Test]
+    public void Parse_ReadsMarkedAndSparedUnits()
+    {
+        var file = ContractFixtures.Parse(WithMark("\"tag\": \"marked\", \"need\": 2, \"reveal\": { \"fromDifficulty\": 4, \"within\": 60 } }, " +
+            "{ \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave the rest\", \"tag\": \"plain\", \"lose\": 2, \"required\": false }"));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("foreman-hit")!.Objectives.Skip(1).Select(o => o.Spec).Should().Equal(
+            ObjectiveSpec.Destroy("marked") with { Need = 2, Reveal = new MarkReveal(4, 60) }, ObjectiveSpec.Spare("plain", 2));
+    }
+
+    [Test]
+    public void Parse_RevealsMarksUpCloseAtEveryDifficultyUnlessItSaysFrom() =>
+        ContractFixtures.Parse(WithMark("\"tag\": \"marked\", \"reveal\": {} }")).Content!.Template("foreman-hit")!.Objectives[1].Spec!.Reveal
+            .Should().Be(new MarkReveal(1, MarkReveal.DefaultWithin));
+
+    [TestCase("\"need\": 2 }", "need and reveal need a tag")]
+    [TestCase("\"tag\": \"marked\", \"need\": 0 }", "need must be at least 1")]
+    [TestCase("\"tag\": \"marked\", \"reveal\": { \"fromDifficulty\": 11 } }", "reveal.fromDifficulty must be from 1 to 10")]
+    [TestCase("\"tag\": \"marked\", \"reveal\": { \"within\": 0 } }", "reveal.within must be positive")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"all\", \"kind\": \"reach\", \"label\": \"Go\", \"place\": \"sectors\", \"need\": 1 }", "need and reveal need kind destroy")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"all\", \"kind\": \"destroy\", \"label\": \"All\", \"tag\": \"marked\", \"reveal\": {} }", "must have the same reveal")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"lose\": 1 }", "spare needs a tag")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"tag\": \"plain\", \"lose\": \"all\" }", "lose must be a number of at least 1")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"tag\": \"plain\", \"required\": true }", "spare can only be a bonus objective")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"tag\": \"plain\", \"health\": 5 }", "health need kind protect")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"tag\": \"plain\", \"stage\": 2 }", "a last stage without a required objective takes no spare")]
+    public void Parse_ReportsBadMarkedAndSparedUnits(string objectives, string error) =>
+        ContractFixtures.Parse(WithMark(objectives)).Errors.Should().ContainSingle().Which.Should().Contain(error);
+
+    private static string WithMark(string objectives) =>
+        ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", $"foreman\", \"required\": true, {objectives}");
+
+    [Test]
     public void Parse_ReadsWhyAMapIsKeptAsMade()
     {
         var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"basePay\": 2000", "\"basePay\": 2000, \"asMade\": \"one way in\""));

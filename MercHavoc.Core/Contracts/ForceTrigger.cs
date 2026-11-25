@@ -79,6 +79,13 @@ public sealed record ForceTrigger(ForceTriggerKind Kind, double Value = 0, strin
     [JsonIgnore]
     public string? ObjectiveId => Objective is null or Required or Any ? null : Objective;
 
+    /// <summary>
+    ///     True when it fires whatever happens in the mission, once an objective of <paramref name="stage" /> is active: by the
+    ///     clock, or as that stage or an earlier one starts.
+    /// </summary>
+    public bool IsCertain(int stage) =>
+        Kind is ForceTriggerKind.AfterSeconds or ForceTriggerKind.EverySeconds || Kind == ForceTriggerKind.ObjectiveGroup && Value <= stage;
+
     /// <summary>True when it can fire more than once in a mission.</summary>
     [JsonIgnore]
     public bool Repeats => Kind switch

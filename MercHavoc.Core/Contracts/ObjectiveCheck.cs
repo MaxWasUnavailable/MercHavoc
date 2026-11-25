@@ -23,7 +23,7 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
     /// <summary>Work: the spot the player's unit interacted with since the last update, or null.</summary>
     public int? WorkStarted { get; init; }
 
-    /// <summary>Destroy: the units of the contract's force the objective counts; null while they can't be counted yet.</summary>
+    /// <summary>Destroy and spare: the units of the contract's force it counts; null while they can't be counted yet.</summary>
     public TargetTally? Targets { get; init; }
 
     /// <summary>Recover: whether the player's unit has picked up the objective's cargo.</summary>
@@ -44,7 +44,7 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
     /// </summary>
     public TargetTally? Force { get; init; }
 
-    /// <summary>Protect: true once the mission is completed (its main objectives done).</summary>
+    /// <summary>Protect and spare: true once the mission is completed (its main objectives done).</summary>
     public bool MissionCompleted { get; init; }
 }
 
@@ -56,7 +56,9 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
 ///     True when the units can't be counted any more: none was fielded and none can be, a spawn that fields them failed
 ///     (<see cref="ForceTargets.Unfieldable" />), or the force stopped being fielded after an error.
 /// </param>
-public readonly record struct TargetTally(int Fielded, int Destroyed, int Escaped = 0, bool Unfieldable = false);
+/// <param name="Coming">True while more of them can still be fielded.</param>
+/// <param name="Missed">The units among those fielded that failed to spawn, so they can't be destroyed.</param>
+public readonly record struct TargetTally(int Fielded, int Destroyed, int Escaped = 0, bool Unfieldable = false, bool Coming = false, int Missed = 0);
 
 /// <summary>Where an objective the game mode added stands.</summary>
 public enum ObjectiveCheckState
@@ -115,9 +117,10 @@ public abstract class ObjectiveCheck
         {
             { Kind: ObjectiveKind.Survive } spec => new SurviveCheck(objective.Label, spec.Seconds),
             { Kind: ObjectiveKind.Reach } spec => new ReachCheck(objective.Label, spec),
-            { Kind: ObjectiveKind.Destroy } => new DestroyCheck(objective.Label),
+            { Kind: ObjectiveKind.Destroy } spec => new DestroyCheck(objective.Label, spec.Need),
             { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
             { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
+            { Kind: ObjectiveKind.Spare } spec => new SpareCheck(objective.Label, spec.Losses),
             { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds),
             _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
         };
@@ -190,8 +193,9 @@ public abstract class ObjectiveCheck
     }
 
     // Counts the units destroyed of those fielded; completes once every fielded unit is destroyed, and fails once one
-    // escapes or once they can't be fielded any more, keeping the count it had.
-    private sealed class DestroyCheck(string label) : ObjectiveCheck(label)
+    // escapes or once they can't be fielded any more, keeping the count it had. With a need, it counts up to it, completes
+    // there, and fails once too many escaped or failed to spawn and no more can come.
+    private sealed class DestroyCheck(string label, int? need) : ObjectiveCheck(label)
     {
         private protected override ObjectiveCheckState Advance(ObjectiveInput input)
         {
@@ -199,11 +203,33 @@ public abstract class ObjectiveCheck
                 return ObjectiveCheckState.Active;
             if (targets.Unfieldable)
                 return ObjectiveCheckState.Failed;
-            Progress = targets.Destroyed;
-            Quota = targets.Fielded;
+            Quota = need ?? targets.Fielded;
+            Progress = Math.Min(targets.Destroyed, Quota);
+            if (need != null && targets.Destroyed >= need)
+                return ObjectiveCheckState.Completed;
+            if (need != null)
+                return !targets.Coming && targets.Fielded - targets.Escaped - targets.Missed < need ? ObjectiveCheckState.Failed : ObjectiveCheckState.Active;
             if (targets.Escaped > 0)
                 return ObjectiveCheckState.Failed;
             return targets.Fielded > 0 && targets.Destroyed >= targets.Fielded ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
+        }
+    }
+
+    // Fails once its losses are reached or the units can't be fielded any more; completes with the mission once units were
+    // fielded. The HUD shows the units not destroyed.
+    private sealed class SpareCheck(string label, int losses) : ObjectiveCheck(label)
+    {
+        private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+        {
+            if (input.Targets is not { } targets)
+                return ObjectiveCheckState.Active;
+            if (targets.Unfieldable)
+                return ObjectiveCheckState.Failed;
+            Progress = targets.Fielded - targets.Destroyed;
+            Quota = targets.Fielded;
+            if (targets.Destroyed >= losses)
+                return ObjectiveCheckState.Failed;
+            return input.MissionCompleted && targets.Fielded > 0 ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
         }
     }
 
