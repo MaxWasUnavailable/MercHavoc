@@ -31,12 +31,12 @@ public sealed record FactionEmployment(double PayMultiplier, int StandingGain);
 public sealed record FactionOpposition(int StandingLoss, int FailedStandingLoss, int? RecoveryDays);
 
 /// <summary>
-///     A unit a faction fields in generated forces: one of the game's unit groups, or a variant, which spawns as an
-///     enemy-side player vehicle.
+///     A unit a faction fields in generated forces: one of the game's unit groups, a variant, which spawns as an
+///     enemy-side player vehicle, or a unit imported from another map.
 /// </summary>
 /// <param name="Id">Content id, unique within the faction.</param>
-/// <param name="Group">What it spawns (<see cref="ForceUnit" />): the game's unit group asset name, or <c>variant:&lt;id&gt;</c>.</param>
-/// <param name="Units">How many units the group spawns; 1 for a variant.</param>
+/// <param name="Group">What it spawns (<see cref="ForceUnit" />): the game's unit group asset name, <c>variant:&lt;id&gt;</c> or <c>import:&lt;id&gt;</c>.</param>
+/// <param name="Units">How many units the group spawns; 1 for a variant or an import.</param>
 /// <param name="Tier">1 light or support, 2 medium, 3 heavy, 4 elite or boss.</param>
 /// <param name="Roles">What it does in a squad (<see cref="UnitRoles" />).</param>
 /// <param name="Threat">
@@ -65,8 +65,11 @@ public sealed record CatalogueUnit(
     /// <summary>The highest tier.</summary>
     public const int MaxTier = 4;
 
-    /// <summary>The id of the variant it spawns, or null for a unit group.</summary>
+    /// <summary>The id of the variant it spawns, or null if it spawns none.</summary>
     public string? Variant => ForceUnit.Variant(Group);
+
+    /// <summary>The id of the <see cref="UnitImport" /> it spawns, or null if it spawns none.</summary>
+    public string? Import => ForceUnit.Import(Group);
 }
 
 /// <summary>A named line-up of a faction's catalogue units that recipes ask for by tag (e.g. <c>duel-2</c>).</summary>
@@ -201,6 +204,19 @@ public sealed record Faction(
         var squads = Squads.Where(squad => squad.Units.All(id => units.Any(unit => unit.Id == id))).ToList();
         lines.AddRange(Squads.Except(squads).Select(squad => $"Faction '{Id}', squad '{squad.Id}' is left out: it names a unit that is"));
         return units.SequenceEqual(Units) ? this : this with { Units = units, Squads = squads };
+    }
+
+    /// <summary>
+    ///     This faction fielding only the imported units that are <paramref name="available" /> (by import id): the others are
+    ///     left out, and so are the squads that name them. <paramref name="notes" /> has one info line per entry left out.
+    /// </summary>
+    public Faction Importing(Func<string, bool> available, out IReadOnlyList<string> notes)
+    {
+        var lines = new List<string>();
+        notes = lines;
+        var units = Units.Where(unit => unit.Import is not { } import || available(import)).ToList();
+        lines.AddRange(Units.Except(units).Select(unit => $"Faction '{Id}', unit '{unit.Id}' is left out: its import '{unit.Import}' isn't available"));
+        return Keeping(units, lines);
     }
 
     // This faction with units, and the squads that name only those; lines gets one line per squad left out.

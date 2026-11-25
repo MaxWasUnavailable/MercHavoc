@@ -193,8 +193,35 @@ public class FactionFileTests
             .And.Contain(e => e.Contains("'scout-car'") && e.Contains("left out to take the variant's price"))
             .And.Contain(e => e.Contains("'constable'") && e.Contains("threat must be at least 1"))
             .And.Contain(e => e.Contains("'technical'") && e.Contains("unknown variant 'no-such'"))
-            .And.Contain(e => e.Contains("'badger'") && e.Contains("group or a variant"))
+            .And.Contain(e => e.Contains("'badger'") && e.Contains("a variant or an import"))
             .And.Contain(e => e.Contains("'uhlan'") && e.Contains("one vehicle"));
+    }
+
+    [Test]
+    public void Parse_ReadsImportedUnits()
+    {
+        var import = FactionFixtures.Files(json => json.Replace("\"group\": \"Industrial_Reinforcement_Scavenger\"", "\"import\": \"scavenger-2arms\""));
+        var both = FactionFixtures.Files(json => json.Replace("\"group\": \"Industrial_Reinforcement_Scavenger\"", "\"group\": \"Scavenger\", \"import\": \"scavenger-2arms\""));
+
+        var industrial = FactionFile.Parse(import).Factions!.Single(f => f.Id == "industrial");
+        industrial.Unit("scavenger")!.Should().BeEquivalentTo(new { Import = "scavenger-2arms", Variant = (string?)null, Group = ForceUnit.OfImport("scavenger-2arms"), Threat = 200 });
+        FactionFile.Parse(both).Errors.Should().ContainSingle().Which.Should().Contain("'scavenger'").And.Contain("just one");
+    }
+
+    [Test]
+    public void Importing_LeavesOutTheUnitsThatCantBeImported()
+    {
+        var industrial = FactionFile.Parse(FactionFixtures.Files(json => json
+                .Replace("\"group\": \"Industrial_Reinforcement_Scavenger\"", "\"import\": \"scavenger-2arms\"")
+                .Replace("\"slagger\", \"bastion\", \"lifter\"", "\"scavenger\"")))
+            .Factions!.Single(f => f.Id == "industrial");
+
+        industrial.Importing(_ => true, out var none).Should().BeSameAs(industrial);
+        none.Should().BeEmpty();
+        var without = industrial.Importing(_ => false, out var notes);
+        without.Units.Should().BeEquivalentTo(industrial.Units.Where(u => u.Id != "scavenger"));
+        without.Squads.Should().BeEmpty();
+        notes.Should().HaveCount(2).And.Contain(n => n.Contains("'scavenger'") && n.Contains("'scavenger-2arms'"));
     }
 
     [Test]

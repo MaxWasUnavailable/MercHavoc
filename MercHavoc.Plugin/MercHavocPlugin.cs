@@ -79,6 +79,8 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SquadDeployment.Initialize(Log);
         // After the section damage and the squad, so a unit is set up before it is hidden in its pod.
         SquadDrop.Initialize(Log, Harmony);
+        // Before the rules, which check the imports the content names, and before what changes the mission's scene as it loads.
+        UnitImports.Initialize(Log, Path.Combine(contentFolder, UnitImports.FileName));
         ContractRules.Initialize(Log, contentFolder);
         CommsLibrary.Initialize(Log, Path.Combine(contentFolder, CommsFile.FolderName));
         OutfitContracts.Initialize(Log, slots);

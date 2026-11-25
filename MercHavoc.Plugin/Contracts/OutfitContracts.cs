@@ -405,8 +405,8 @@ internal static class OutfitContracts
 
     /// <summary>
     ///     The content boards are generated from, with the factions fielding only what is installed: the variants that can
-    ///     be spawned, with threats from their market prices, and the modded units their catalogues draw
-    ///     (<see cref="ModdedUnits.Drawable" />). A target that can no longer field a template's recipes isn't offered for
+    ///     be spawned, with threats from their market prices, the modded units their catalogues draw
+    ///     (<see cref="ModdedUnits.Drawable" />) and the units that can be imported (<see cref="UnitImports.Available" />). A target that can no longer field a template's recipes isn't offered for
     ///     it, so no contract posts a force that can't be spawned. Each entry left out is logged as info.
     /// </summary>
     public static ContractContent Installed()
@@ -415,8 +415,9 @@ internal static class OutfitContracts
         var market = OutfitMarket.Current(out _);
         var modded = ModdedUnits.Drawable.Select(entry => entry.AsCatalogueUnit()).Where(unit => unit != null).Select(unit => unit!).ToList();
         var available = content.Available(GameContent.Catalog(), out var notes)
-            .Fielding(Spawnable(), id => market?.FindVariant(id)?.Price, modded, out var fielding);
-        foreach (var note in notes.Concat(fielding))
+            .Fielding(Spawnable(), id => market?.FindVariant(id)?.Price, modded, out var fielding)
+            .Importing(UnitImports.Available, out var importing);
+        foreach (var note in notes.Concat(fielding).Concat(importing))
             _logger.Info(note);
         return available;
     }

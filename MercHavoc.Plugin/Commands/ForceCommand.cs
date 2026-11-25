@@ -82,7 +82,8 @@ internal sealed class ForceCommand : ICommand
         var content = Content();
         var loaded = ForceDirector.LoadedGroups();
         var variants = UnitVariants.Current;
-        bool Missing(string unit) => ForceUnit.Variant(unit) is { } variant ? variants.Find(variant) == null : !loaded.ContainsKey(unit);
+        bool Missing(string unit) => ForceUnit.Variant(unit) is { } variant ? variants.Find(variant) == null
+            : ForceUnit.Import(unit) is { } import ? !UnitImports.Available(import) : !loaded.ContainsKey(unit);
         var lines = content.Squads.Select(l => l.Groups.Where(Missing).ToList() is { Count: > 0 } missing
             ? $"squad '{l.Id}': missing {string.Join(", ", missing)}"
             : $"squad '{l.Id}': loaded").ToList();

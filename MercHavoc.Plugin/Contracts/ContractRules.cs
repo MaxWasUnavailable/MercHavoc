@@ -108,6 +108,16 @@ internal static class ContractRules
                     $"{Content.Employers.Count} of them employer(s), {Content.Factions.Sum(f => f.Units.Count)} catalogue unit(s)");
         LoadBriefings(logger, Path.Combine(folder, BriefingsFileName), Content);
         LoadTwists(logger, Path.Combine(folder, TwistsFileName), Content);
+        CheckImports(logger, Content);
+    }
+
+    // Reports the units whose import isn't there; they are left out of boards and fielded forces.
+    private static void CheckImports(ILogger logger, ContractContent content)
+    {
+        var units = content.Factions.SelectMany(f => f.Units.Select(u => (Where: $"{FactionsFolderName}: faction '{f.Id}': unit '{u.Id}'", u.Import)))
+            .Concat((Forces?.Squads ?? []).SelectMany(s => s.Groups.Select(g => (Where: $"{ForcesFileName}: squad '{s.Id}'", Import: ForceUnit.Import(g)))));
+        foreach (var (where, import) in units.Where(u => u.Import != null && !UnitImports.Available(u.Import)))
+            logger.Error($"{where}: import '{import}' isn't available");
     }
 
     private static IReadOnlyCollection<string> VariantIds() => UnitVariants.Parsed.All.Select(variant => variant.Id).ToList();

@@ -209,6 +209,13 @@ public sealed class ContractContent(
         out IReadOnlyList<string> notes) =>
         WithFactions(faction => (faction.Fielding(spawnable, price, modded, out var factionNotes), factionNotes), out notes);
 
+    /// <summary>
+    ///     This content with every faction fielding only the imported units that are <paramref name="available" />
+    ///     (<see cref="Faction.Importing" />). <paramref name="notes" /> has one info line per entry left out.
+    /// </summary>
+    public ContractContent Importing(Func<string, bool> available, out IReadOnlyList<string> notes) =>
+        WithFactions(faction => (faction.Importing(available, out var factionNotes), factionNotes), out notes);
+
     private ContractContent WithFactions(Func<Faction, (Faction Faction, IReadOnlyList<string> Notes)> change, out IReadOnlyList<string> notes)
     {
         var changed = Factions.Select(change).ToList();

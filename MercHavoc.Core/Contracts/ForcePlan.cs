@@ -37,7 +37,8 @@ public sealed record ForcePlan(ForceMode Mode, string? Reason = null)
     ///     The plan for <paramref name="force" /> in a mission whose scene has <paramref name="loadedGroups" /> (the unit
     ///     group asset names it can spawn) and that can spawn <paramref name="variants" /> (ids; none when omitted). A
     ///     force with a group the scene lacks, or a variant it can't spawn, isn't fielded: it falls back to the map's own
-    ///     spawning, unless it has variants (a human faction's), which the map never fields in its place.
+    ///     spawning, unless it has variants (a human faction's), which the map never fields in its place. An imported unit
+    ///     (<see cref="ContractForce.Imports" />) that isn't loaded costs only the spawns that list it.
     /// </summary>
     public static ForcePlan For(ContractForce force, IReadOnlyCollection<string> loadedGroups, IReadOnlyCollection<string>? variants = null)
     {

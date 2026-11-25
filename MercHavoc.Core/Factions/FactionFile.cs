@@ -12,14 +12,14 @@ namespace MercHavoc.Core.Factions;
 ///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>short</c> (how people say the name), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
 ///     <c>opposition</c> terms if it keeps standing as the opposing force, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
-///     <c>units</c> (each a unit <c>group</c> or a <c>variant</c>, with a tier, roles and a threat cost, which a variant
+///     <c>units</c> (each a unit <c>group</c>, a <c>variant</c> or an <c>import</c>, with a tier, roles and a threat cost, which a variant
 ///     takes from its price when left out, and for a variant optionally a <c>fightingDistance</c> of its own), named
 ///     <c>squads</c> with tags, <c>drawsModdedUnits</c>, <c>vehicleDamage</c>, the factor on the damage its variant units deal
 ///     (<see cref="Faction.DefaultVehicleDamage" /> when left out), <c>fightingDistance</c>, the distance they fight at
 ///     (<see cref="FightingDistance.Default" /> when left out), and <c>recipes</c>, a factor from 0 to <see cref="MaxRecipeFactor" />
 ///     per force recipe id on its weight against the faction. Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
-///     variant ids are checked against the variants given, recipe ids when the recipes are parsed, unit group names by the
-///     game mode in a mission.
+///     variant ids are checked against the variants given, recipe ids when the recipes are parsed, import ids by the game mode,
+///     unit group names by the game mode in a mission.
 /// </summary>
 public sealed class FactionFile
 {
@@ -167,12 +167,15 @@ public sealed class FactionFile
         var where = $"unit '{dto.Id}'";
         var hasGroup = !string.IsNullOrWhiteSpace(dto.Group);
         var hasVariant = !string.IsNullOrWhiteSpace(dto.Variant);
-        if (hasGroup == hasVariant)
-            problems.Add($"{where}: needs a unit group or a variant, not both");
+        var hasImport = !string.IsNullOrWhiteSpace(dto.Import);
+        if (new[] { hasGroup, hasVariant, hasImport }.Count(has => has) != 1)
+            problems.Add($"{where}: needs a unit group, a variant or an import, just one of them");
         if (dto.Units < 1)
             problems.Add($"{where}: units must be at least 1");
         if (hasVariant && dto.Units != 1)
             problems.Add($"{where}: a variant unit is one vehicle; leave units out");
+        if (hasImport && dto.Units != 1)
+            problems.Add($"{where}: an imported unit is one unit; leave units out");
         if (hasVariant && variants != null && !variants.Contains(dto.Variant!))
             problems.Add($"{where}: unknown variant '{dto.Variant}'");
         if (dto.Tier is < 1 or > CatalogueUnit.MaxTier)
@@ -191,7 +194,7 @@ public sealed class FactionFile
             problems.Add($"{where}: only a variant unit takes a fightingDistance");
         CheckDistance(dto.FightingDistance, $"{where}: ", problems);
         problems.AddRange(ModRequirement.Problems(dto.Requires, where));
-        return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat ?? 0, dto.MinDifficulty, dto.MaxPerForce,
+        return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : hasImport ? ForceUnit.OfImport(dto.Import!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat ?? 0, dto.MinDifficulty, dto.MaxPerForce,
             (dto.Requires ?? []).Select(r => r ?? "").ToList(), dto.FightingDistance);
     }
 
@@ -252,6 +255,7 @@ public sealed class FactionFile
         public string Id { get; set; } = "";
         public string? Group { get; set; }
         public string? Variant { get; set; }
+        public string? Import { get; set; }
         public int Units { get; set; } = 1;
         public int Tier { get; set; }
         public List<string>? Roles { get; set; }

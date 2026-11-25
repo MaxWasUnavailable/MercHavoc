@@ -7,7 +7,7 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>Units of one faction that a force spawns together.</summary>
 /// <param name="Id">Content id.</param>
 /// <param name="Faction">The faction's content id.</param>
-/// <param name="Groups">Its units (<see cref="ForceUnit" />): the game's unit group asset names, or <c>variant:&lt;id&gt;</c>.</param>
+/// <param name="Groups">Its units (<see cref="ForceUnit" />): the game's unit group asset names, <c>variant:&lt;id&gt;</c> or <c>import:&lt;id&gt;</c>.</param>
 public sealed record ForceSquad(string Id, string Faction, IReadOnlyList<string> Groups)
 {
     /// <summary>The ids of the variants it fields.</summary>

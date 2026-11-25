@@ -22,7 +22,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     Fields the running contract's force (<see cref="Contract.Force" />) in its mission. Once the mission's scene is
 ///     loaded it decides the <see cref="ForcePlan" />: the force's unit groups are looked up by asset name among the loaded
-///     <see cref="UnitGroupData" />, and its variants in <see cref="UnitVariants.Current" /> while AI vehicles can be
+///     <see cref="UnitGroupData" />, imported units' among them (<see cref="UnitImports" />), and its variants in <see cref="UnitVariants.Current" /> while AI vehicles can be
 ///     spawned (the variant part). While the plan replaces the map's spawning
 ///     (<see cref="ReplacesMapSpawning" />), <see cref="Patches.AICommandSectorPatch" /> and
 ///     <see cref="Patches.AICommandWavesPatch" /> switch the game's budget spawning and waves off.

@@ -44,6 +44,7 @@
         <ModContent Include="Content\forces.json"/>
         <ModContent Include="Content\force-recipes.json"/>
         <ModContent Include="Content\twists.json"/>
+        <ModContent Include="Content\unit-imports.json"/>
         <ModContent Include="Content\market.json"/>
         <ModContent Include="Content\debrief.json"/>
         <ModContent Include="Content\release-notes.json"/>

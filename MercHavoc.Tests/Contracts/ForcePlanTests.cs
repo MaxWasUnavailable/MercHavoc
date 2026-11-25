@@ -49,6 +49,20 @@ public class ForcePlanTests
     }
 
     [Test]
+    public void For_FieldsTheForceWithoutAnImportedUnitThatIsntLoaded()
+    {
+        var force = ForceFixtures.Force() with
+        {
+            Reinforcements = [new ForceReinforcement(ForceFixtures.Spawn() with { Groups = [ForceUnit.OfImport("scavenger-2arms")] },
+                new ForceTrigger(ForceTriggerKind.AfterSeconds, 60), 1, 0, null)]
+        };
+
+        force.Imports.Should().Equal("scavenger-2arms");
+        force.GroupNames.Should().Equal("Haven_Defense_Constable");
+        ForcePlan.For(force, Loaded).Mode.Should().Be(ForceMode.Fielded);
+    }
+
+    [Test]
     public void For_FieldsVariantUnitsWhileTheirVariantsAreAvailable()
     {
         var force = ForceFixtures.Force() with { Start = [ForceFixtures.Spawn() with { Groups = [ForceUnit.OfVariant("badger-g2"), "Haven_Defense_Constable"] }] };

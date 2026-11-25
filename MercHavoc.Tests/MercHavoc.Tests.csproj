@@ -29,6 +29,7 @@
         <None Include="..\MercHavoc.Plugin\Content\forces.json" Link="Content\forces.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\force-recipes.json" Link="Content\force-recipes.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\twists.json" Link="Content\twists.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\unit-imports.json" Link="Content\unit-imports.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\economy.json" Link="Content\economy.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\market.json" Link="Content\market.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\debrief.json" Link="Content\debrief.json" CopyToOutputDirectory="PreserveNewest"/>
