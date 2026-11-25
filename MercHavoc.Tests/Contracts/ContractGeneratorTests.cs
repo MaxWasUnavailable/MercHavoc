@@ -733,6 +733,31 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_FieldsAColumnOfOneChassisOfEveryHumanFactionAtEveryDifficulty()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var forces = new ForceGenerator(recipes);
+        var recipe = recipes.Recipe("convoy")!;
+        var human = contracts.Factions.Where(f => f.FieldsVariants).ToList();
+
+        human.Select(f => f.Id).Should().BeEquivalentTo("raiders", "coalition", "militia", "uee");
+        foreach (var faction in human)
+        foreach (var difficulty in Enumerable.Range(1, 10))
+        {
+            var because = $"of {faction.Id} at difficulty {difficulty}";
+            var fielded = Enumerable.Range(0, 100).Select(seed => forces.Generate(recipe, faction, difficulty, new SeededRandom(seed))).ToList();
+            fielded.Should().NotContainNulls(because);
+            var columns = fielded.Select(f => f!.Start.Single(s => s.Order == ForceOrder.Convoy)).ToList();
+
+            columns.Should().OnlyContain(c => c.Count == 1 && c.Groups.Distinct().Count() == 1 && c.Counted("marked") == 3, because);
+            columns.Should().OnlyContain(c => c.Groups.Count == 3 + c.Counted("plain") && c.Counted("plain") >= (difficulty < 3 ? 0 : difficulty < 4 ? 1 : 2), because);
+            columns.SelectMany(c => c.Groups).Should().OnlyContain(g => faction.Units.Single(u => u.Group == g).Roles.Contains("transport"), because);
+            fielded.Should().OnlyContain(f => f!.Start.Single(s => s.Order == ForceOrder.Escort).Counted("escort") >= 2, because);
+            recipe.Start.Sum(s => recipes.Counted(s, "marked", difficulty)).Should().Be(3, because);
+        }
+    }
+
+    [Test]
     public void ShippedContent_GeneratesEveryOfferedRecipeAndAForceForEveryContract()
     {
         var (contracts, _, recipes, generator) = Shipped();

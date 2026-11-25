@@ -472,11 +472,11 @@ public class ForceRecipeFileTests
 
         file.Errors.Should().BeEmpty();
         file.Content!.Recipes.Select(r => r.Id).Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring", "rolling",
-            "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "drops", "pit", "assassination", "assassination-elite", "convoy", "ambush", "endless-waves", "waves", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))
-        foreach (var recipe in file.Content.Recipes)
+        foreach (var recipe in file.Content.Recipes.Where(r => r.Id != "convoy" || faction.FieldsVariants))
         foreach (var difficulty in Enumerable.Range(1, 10))
             Enumerable.Range(0, 50).Should().OnlyContain(seed => generator.Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null,
                 $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");

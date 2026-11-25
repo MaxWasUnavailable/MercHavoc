@@ -13,6 +13,7 @@
     { "id": "technical-e3", "variant": "technical-e3", "tier": 1, "roles": ["line", "scout"], "minDifficulty": 3 },
     { "id": "badger-pm-r0", "variant": "badger-pm-r0", "tier": 1, "roles": ["line"] },
     { "id": "badger-pm", "variant": "badger-pm-r1", "tier": 1, "roles": ["fire-support"] },
+    { "id": "c-truck-r5", "variant": "c-truck-r5", "tier": 1, "roles": ["transport"] },
     { "id": "badger-pm-e3", "variant": "badger-pm-e3", "tier": 2, "roles": ["line"], "minDifficulty": 3 },
     { "id": "uhlan-bl", "variant": "uhlan-bl-b1", "tier": 2, "roles": ["assault", "line"] },
     { "id": "uhlan-bl-k3", "variant": "uhlan-bl-k3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },

@@ -95,7 +95,7 @@ internal static class FactionFixtures
         ["tuv-r1"] = 24450, ["scout-car-e4"] = 25000, ["scout-car-s1"] = 25750, ["scout-car-h2"] = 28800, ["badger-e4"] = 31000, ["tt-boom-r2"] = 35300,
         ["technical-c4"] = 35850, ["badger-g2"] = 38000, ["technical-b1"] = 39550, ["tuv-r2"] = 40850, ["badger-b1"] = 41000, ["badger-pm-b2"] = 41850,
         ["technical-r2"] = 47050, ["badger-pm-r1"] = 47700, ["cs-gunner-b1"] = 49300, ["technical-e3"] = 51150, ["badger-pm-e3"] = 52000,
-        ["c-truck-g1"] = 52100, ["raider-lt-k3"] = 53800, ["cs-gunner-e2"] = 54100, ["badger-r3"] = 56700, ["badger-pm-s4"] = 66050, ["c-truck-k3"] = 68050,
+        ["c-truck-g1"] = 52100, ["c-truck-b4"] = 51300, ["c-truck-r5"] = 49200, ["raider-lt-k3"] = 53800, ["cs-gunner-e2"] = 54100, ["badger-r3"] = 56700, ["badger-pm-s4"] = 66050, ["c-truck-k3"] = 68050,
         ["raider-lt-b1"] = 68200, ["c-truck-g2"] = 70950, ["hev-e-s1"] = 82300, ["ht-e28-e1"] = 88800, ["uhlan-r1"] = 92900, ["raider-lt-b2"] = 96350,
         ["ht-e28-b2"] = 96650, ["ht-e28-l3"] = 101600, ["uhlan-bl-b1"] = 104700, ["jackrabbit-r1"] = 109200, ["uhlan-r2"] = 109500, ["hev-e-s3"] = 110750,
         ["jackrabbit-q3"] = 123200, ["uhlan-bl-k3"] = 124900, ["jackrabbit-r2"] = 125050, ["mr-riggs-b1"] = 142400, ["lancer-b1"] = 145700,

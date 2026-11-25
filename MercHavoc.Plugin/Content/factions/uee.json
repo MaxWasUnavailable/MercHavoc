@@ -13,7 +13,7 @@
     { "id": "cs-gunner-e2", "variant": "cs-gunner-e2", "tier": 1, "roles": ["line", "fire-support"], "minDifficulty": 2 },
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line", "assault"] },
     { "id": "ht-e28", "variant": "ht-e28-e1", "tier": 2, "roles": ["assault", "line"] },
-    { "id": "photon", "variant": "photon-e1", "tier": 2, "roles": ["transport"] },
+    { "id": "photon", "variant": "photon-e1", "tier": 2, "roles": ["transport"], "threat": 17 },
     { "id": "hev-e-s3", "variant": "hev-e-s3", "tier": 2, "roles": ["line", "fire-support"], "minDifficulty": 3 },
     { "id": "ht-e28-l3", "variant": "ht-e28-l3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },
     { "id": "ht-e28-b2", "variant": "ht-e28-b2", "tier": 2, "roles": ["line", "assault"], "minDifficulty": 3 },

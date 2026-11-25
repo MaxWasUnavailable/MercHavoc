@@ -50,6 +50,38 @@
       "mounts": {
         "modules": [ { "mount": 0, "slots": 2 } ]
       }
+    },
+    {
+      "id": "c-truck-b4",
+      "designation": "C Truck B-4",
+      "nickname": "Quartermaster",
+      "availability": [ "market" ],
+      "traits": [ "heavy-frame" ],
+      "weapons": [
+        { "mount": 0, "item": "3bffdf46-e0e3-40b4-ad1e-6570863a6110" }, // AC-20
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
+      // A rocket rack in place of the forward gun.
+      "id": "c-truck-r5",
+      "designation": "C Truck R-5",
+      "nickname": "Freeloader",
+      "availability": [ "market" ],
+      "traits": [ "cheap-to-run" ],
+      "weapons": [
+        { "mount": 0, "item": "53d78f95-6657-4642-8b04-c87887fda6d3" }, // MRL4
+        { "mount": 1, "item": "b6583316-5def-4a66-820a-3666f0d4ed30" } // MG7
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ],
+      "mounts": {
+        "weapons": [ { "mount": 0, "types": [ "Rocket" ] } ]
+      }
     }
   ]
 }

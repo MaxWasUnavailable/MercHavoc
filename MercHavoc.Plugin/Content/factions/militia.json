@@ -16,6 +16,7 @@
     { "id": "badger-pm-b2", "variant": "badger-pm-b2", "tier": 1, "roles": ["line"] },
     { "id": "cs-gunner", "variant": "cs-gunner-b1", "tier": 1, "roles": ["line"] },
     { "id": "badger-r3", "variant": "badger-r3", "tier": 1, "roles": ["line", "fire-support"] },
+    { "id": "c-truck-b4", "variant": "c-truck-b4", "tier": 1, "roles": ["transport"] },
     { "id": "raider-lt", "variant": "raider-lt-b1", "tier": 2, "roles": ["line", "assault"] },
     { "id": "badger-pm-s4", "variant": "badger-pm-s4", "tier": 2, "roles": ["line"], "minDifficulty": 3 },
     { "id": "uhlan", "variant": "uhlan-r1", "tier": 2, "roles": ["fire-support"] },

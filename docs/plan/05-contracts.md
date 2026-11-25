@@ -108,7 +108,7 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
 
   A human target's push costs far more than HIVE Industrial's of the same threat. Squads of about 40 threat lost gun-yard and gate-guns at difficulty 3 with most of the hold done. Cold guns kept their health through every fight in the yard, squadmates beside them.
 
-  **Human targets.** Twenty-three templates list human targets only. They leave out the objectives whose targets are HIVE's own units (turrets, artillery emplacements, named units). The assassinations among them are generated: their required objective is the command squad of the recipe they name ([14](14-opposing-forces.md)), all of it, and some have its screen as a bonus objective. Convoy contracts and the escorts on the map's own spawning stay HIVE's; the escorts with a force of their own (Staged contracts below) take humans. Only the Coalition is hostile to the Militia and the UEE, so their shares follow the number of templates the Coalition posts.
+  **Human targets.** Twenty-three templates list human targets only. They leave out the objectives whose targets are HIVE's own units (turrets, artillery emplacements, named units). The assassinations among them are generated: their required objective is the command squad of the recipe they name ([14](14-opposing-forces.md)), all of it, and some have its screen as a bonus objective. Convoy contracts, as no template names the `convoy` recipe that fields human columns, and the escorts on the map's own spawning stay HIVE's; the escorts with a force of their own (Staged contracts below) take humans. Only the Coalition is hostile to the Militia and the UEE, so their shares follow the number of templates the Coalition posts.
 
   | Template | Map | Type | Difficulty | Employers | Targets |
   |---|---|---|---|---|---|
@@ -246,7 +246,7 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
   - **Shares** (boards of 5, standing 0): 37% of the contracts have a twist at notoriety 0, whose boards have no easy slot, and 32% from 13 on; 11 to 16% have one that is a term. 8% of the boards have none at notoriety 0, and 13 to 14% from 13 on. The mean pay is 4 to 5% above that without twists.
 
 ## Planned (D75)
-- **Types on top:** raid, sabotage, hold, recon, rescue, gauntlet; human convoys generated from the catalogues.
+- **Types on top:** raid, sabotage, hold, recon, rescue, gauntlet.
 - **Multi-stage:** a column that breaks out once its radar is down (in place of twin-columns), and a mark that drives for the exit once its guards are dead.
 - **Interception:** reactions on contact, templates.
 - **Other escorts and boss drops from other maps** are investigated first.
