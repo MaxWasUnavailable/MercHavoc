@@ -28,7 +28,7 @@ internal static class MissionWatch
     /// <summary>The pooled health of the player's unit, or null while none is spawned.</summary>
     public static HealthHandler? Health()
     {
-        var bridge = Object.FindAnyObjectByType<PlayerHealthHandler>();
+        var bridge = PlayerUnit.Handler();
         var health = bridge == null ? null : bridge.GetComponent<HealthHandler>();
         return health == null ? null : health;
     }

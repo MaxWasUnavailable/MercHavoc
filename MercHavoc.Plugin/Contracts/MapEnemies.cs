@@ -182,7 +182,7 @@ internal static class MapEnemies
             return id;
         }
 
-        var units = EnemyUnits.LivingCores(inactive: true).Select(c =>
+        var units = EnemyUnits.AllLivingCores().Select(c =>
         {
             var group = c.GetComponentInParent<UnitGroup>(true);
             return new MapUnit(Id(c.gameObject), group == null ? null : Id(group.gameObject), Path(c.transform), InactiveSelf(c.transform));

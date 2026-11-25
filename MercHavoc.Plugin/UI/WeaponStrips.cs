@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Items;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +14,7 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     The strips of the player's weapons that jam or overheat (<see cref="FaultyWeapon" />) in the mission HUD: each thin,
 ///     along the ammo bar of its weapon's row (<see cref="HudWeaponGroupRowHandler" />). The HUD may rebuild its rows, so
-///     they are looked up time and again.
+///     they are looked up time and again while a weapon has no strip.
 /// </summary>
 [RequiresMember(typeof(HudWeaponGroupRowHandler), nameof(HudWeaponGroupRowHandler._weaponId))]
 [RequiresMember(typeof(HudWeaponGroupRowHandler), nameof(HudWeaponGroupRowHandler._ammoSlider))]
@@ -20,6 +22,7 @@ internal sealed class WeaponStrips : MonoBehaviour
 {
     private const float CheckInterval = 0.5f;
 
+    private readonly List<WeaponStrip> _strips = [];
     private float _nextCheck;
 
     internal static void Initialize(ILogger logger)
@@ -37,23 +40,24 @@ internal sealed class WeaponStrips : MonoBehaviour
 
     private void Update()
     {
-        if (Time.unscaledTime < _nextCheck)
+        if (!ContractRun.Playing || Time.unscaledTime < _nextCheck)
             return;
         _nextCheck = Time.unscaledTime + CheckInterval;
 
-        var player = FindAnyObjectByType<PlayerHealthHandler>();
+        var player = PlayerUnit.Handler();
         if (player == null)
             return;
         var weapons = player.GetComponentsInChildren<FaultyWeapon>().ToDictionary(weapon => weapon.Weapon.WeaponId);
-        if (weapons.Count > 0)
+        _strips.RemoveAll(strip => strip == null);
+        if (weapons.Values.Any(weapon => _strips.All(strip => strip.Weapon != weapon)))
             AddMissing(weapons);
     }
 
-    private static void AddMissing(IReadOnlyDictionary<int, FaultyWeapon> weapons)
+    private void AddMissing(IReadOnlyDictionary<int, FaultyWeapon> weapons)
     {
         foreach (var row in FindObjectsByType<HudWeaponGroupRowHandler>(FindObjectsSortMode.None))
             if (weapons.TryGetValue(row._weaponId, out var weapon) && row._ammoSlider != null && row.GetComponentInChildren<WeaponStrip>(true) == null)
-                WeaponStrip.Add((RectTransform)row._ammoSlider.transform, weapon);
+                _strips.Add(WeaponStrip.Add((RectTransform)row._ammoSlider.transform, weapon));
     }
 }
 
@@ -73,8 +77,11 @@ internal sealed class WeaponStrip : MonoBehaviour
     private Image _back = null!;
     private Image _fill = null!;
 
+    /// <summary>The weapon it shows.</summary>
+    public FaultyWeapon Weapon => _weapon;
+
     /// <summary>Adds the strip of <paramref name="weapon" /> along the bottom of <paramref name="bar" />.</summary>
-    public static void Add(RectTransform bar, FaultyWeapon weapon)
+    public static WeaponStrip Add(RectTransform bar, FaultyWeapon weapon)
     {
         var back = NewImage(bar, "MercHavoc.WeaponStrip");
         back.color = Back;
@@ -87,6 +94,7 @@ internal sealed class WeaponStrip : MonoBehaviour
         strip._back = back;
         strip._fill = NewImage(back.rectTransform, "Fill");
         strip.Show();
+        return strip;
     }
 
     private void Update()

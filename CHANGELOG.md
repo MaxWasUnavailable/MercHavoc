@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Contract missions run at full speed on large maps: the mod no longer searches the whole scene every frame.
+
 ## [0.6.0] - 2026-11-25
 
 ### Added
