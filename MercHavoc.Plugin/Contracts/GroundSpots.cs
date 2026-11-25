@@ -1,3 +1,4 @@
+using System.Linq;
 using Pathfinding;
 using UnityEngine;
 using Numerics = System.Numerics;
@@ -45,9 +46,10 @@ internal static class GroundSpots
     }
 
     /// <summary>
-    ///     True when <paramref name="spot" /> is walkable and no collider on <paramref name="layers" /> lies within
-    ///     <paramref name="clearance" /> of it.
+    ///     True when <paramref name="spot" /> is walkable and no collider on <paramref name="layers" /> and no site gun, cold or
+    ///     not, lies within <paramref name="clearance" /> of it.
     /// </summary>
     public static bool Clear(Vector2 spot, float clearance, int layers = Blocking) =>
-        Walkable(spot) && Physics2D.OverlapCircle(spot, clearance, layers) == null;
+        Walkable(spot) && Physics2D.OverlapCircle(spot, clearance, layers) == null &&
+        SiteGuns.Spots().All(gun => Vector2.Distance(gun, spot) >= clearance + SiteGuns.BodyRadius);
 }

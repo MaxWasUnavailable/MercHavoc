@@ -26,8 +26,9 @@ namespace MercHavoc.Plugin.Contracts;
 ///         Each vehicle engages (<see cref="AiOrder.Engage" />) and follows a goal of its own when no opponent is in reach:
 ///         an object at the scene's root, apart from the vehicle. The goal stays at its spawn spot for
 ///         <see cref="ForceOrder.Defend" />, so the vehicle returns to that ground once its opponent is gone, and stands
-///         round its copy's post for <see cref="ForceOrder.Guard" /> and <see cref="ForceOrder.Patrol" /> (the posts part); the hunt and
-///         assault steering move the goals of <see cref="ForceOrder.Hunt" />, <see cref="ForceOrder.Reinforce" /> and
+///         round its copy's post for <see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Hold" /> and
+///         <see cref="ForceOrder.Patrol" /> (the posts part, which has a holding one stay there); the hunt
+///         and assault steering move the goals of <see cref="ForceOrder.Hunt" />, <see cref="ForceOrder.Reinforce" /> and
 ///         <see cref="ForceOrder.Assault" /> copies, and of escorts once their convoy is gone, as they send game units.
 ///         Convoy and escort orders don't steer vehicles otherwise. A goal goes when its vehicle is destroyed or stood
 ///         down, and every goal when the force stops being fielded.

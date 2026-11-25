@@ -60,7 +60,7 @@ internal sealed partial class ForceDirector
     private const float EntrySpread = 4f;
     private const float VehicleSpacing = 8f;
 
-    // How near its goal a holding vehicle is there; a following one stops about 12 from it.
+    // How near its goal a vehicle starts to hold. It drives up to about 12 from it, the distance vehicles follow at.
     private const float HoldArrival = 16f;
 
     // The posts round a lone anchor a patrol walks between.

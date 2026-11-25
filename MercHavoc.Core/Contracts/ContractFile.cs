@@ -609,9 +609,9 @@ public sealed class ContractFile
             Fixtures("turrets", o.Turrets, SiteTurrets.MaxTurrets, problems), Fixtures("artillery", o.Artillery, SiteArtillery.MaxArtillery, problems))
         {
             Unit = o.Unit,
-            Guns = o.Guns?.Select(g => new ContractSite(g.X, g.Y)).ToList()
+            Guns = o.Guns?.OfType<SiteDto>().Select(g => new ContractSite(g.X, g.Y)).ToList()
         };
-        if (terms.Guns is { } guns && (guns.Count is 0 or > ProtectTerms.MaxGuns || guns.Any(g => g.X <= 0 || g.Y <= 0)))
+        if (o.Guns is { } guns && (guns.Count is 0 or > ProtectTerms.MaxGuns || guns.Any(g => g is not { X: > 0, Y: > 0 })))
             problems.Add($"guns must be 1 to {ProtectTerms.MaxGuns} points, each an x and a y above 0");
         return ObjectiveSpec.Protecting(terms, place);
     }
@@ -758,7 +758,7 @@ public sealed class ContractFile
         public int? Sites { get; set; }
         public string? Structures { get; set; }
         public string? Unit { get; set; }
-        public List<SiteDto>? Guns { get; set; }
+        public List<SiteDto?>? Guns { get; set; }
         public double? Health { get; set; }
         public JToken? Lose { get; set; }
         public JToken? Until { get; set; }

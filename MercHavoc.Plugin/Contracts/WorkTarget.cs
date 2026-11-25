@@ -49,6 +49,7 @@ internal sealed class WorkTarget : PlacedTarget
             .OfType<WorkTarget>()
             .Where(t => t != null && t != this && t.IsPlaced)
             .SelectMany(t => t._spots.Select(s => ScenePlaces.ToVector(s.Position)))
+            .Concat(SiteGuns.Spots().Select(ScenePlaces.ToVector))
             .ToList();
         var spots = ObjectivePlaces.Spots(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(), player is { } from ? ScenePlaces.ToVector(from) : null,
             Seed, _spots.Count, p => ScenePlaces.ToVector(GroundSpots.OnGround(p)), taken);

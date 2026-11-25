@@ -25,6 +25,12 @@ internal static class SiteGuns
     // How the scenes name the unit the guns are copies of.
     private const string Model = "Unit_Industrial_Pylon-PL";
 
+    /// <summary>The radius of a gun's body.</summary>
+    public const float BodyRadius = 2f;
+
+    /// <summary>Where the guns standing in the loaded scene are.</summary>
+    public static IEnumerable<Vector2> Spots() => All().Where(g => g.gameObject.activeInHierarchy).Select(g => (Vector2)g.transform.position);
+
     /// <summary>Places the guns of <paramref name="contract" />'s objectives in its loaded mission scene.</summary>
     /// <exception cref="InvalidOperationException">The scene has nothing to copy or no bounds.</exception>
     public static void Place(Contract contract)
@@ -46,6 +52,8 @@ internal static class SiteGuns
             foreach (var (objective, at) in guns)
             {
                 var spot = at.On(map, TurnedMap.IsTurned);
+                if (!GroundSpots.Walkable(new Vector2(spot.X, spot.Y)))
+                    MercHavocPlugin.Log.Warn($"Objective '{objective}': its gun at ({at.X:0}, {at.Y:0}) doesn't stand on the map's ground");
                 var gun = Object.Instantiate(model.gameObject, new Vector2(spot.X, spot.Y), model.transform.rotation, holder.transform);
                 gun.name = "MercHavoc site gun";
                 gun.SetActive(true);

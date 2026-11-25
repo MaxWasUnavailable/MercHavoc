@@ -46,7 +46,11 @@ public class HeldUnitTests
     [TestCase("\"stage\": 2", "\"stage\": 1", "earlier stage")]
     [TestCase(Guns, "\"guns\": []", "guns")]
     [TestCase("{ \"x\": 267, \"y\": 330 }", "{ \"x\": 267 }", "guns")]
-    [TestCase("{ \"x\": 267, \"y\": 330 }", "{ \"x\": 313, \"y\": 268 }", "20 from the site")]
+    [TestCase("{ \"x\": 267, \"y\": 330 }", "{ \"y\": 330 }", "guns")]
+    [TestCase("{ \"x\": 267, \"y\": 330 }", "null", "guns")]
+    [TestCase("{ \"x\": 267, \"y\": 330 }", "{ \"x\": 1, \"y\": 1 }, { \"x\": 2, \"y\": 1 }, { \"x\": 3, \"y\": 1 }, { \"x\": 4, \"y\": 1 }, { \"x\": 5, \"y\": 1 }, { \"x\": 6, \"y\": 1 }",
+        "1 to 6")]
+    [TestCase("{ \"x\": 267, \"y\": 330 }", "{ \"x\": 299, \"y\": 273 }", "20 from the site")]
     [TestCase(Protect, "\"kind\": \"survive\", \"seconds\": 9", "guns need kind protect")]
     [TestCase(Protect + ", " + Guns, "\"kind\": \"survive\", \"seconds\": 9, \"unit\": \"Obj_Escort\"", "unit need kind protect")]
     public void Parse_ReportsAHoldThatDoesntFit(string from, string to, string problem)
@@ -61,6 +65,13 @@ public class HeldUnitTests
     public void Parse_ReportsAUnitThatNeedntHaveArrived(string from, string to)
     {
         ContractFixtures.Parse(Json.Replace(from, to)).Errors.Should().Contain(e => e.Contains("'hold'") && e.Contains("'Obj_Escort'") && e.Contains("escortTo"));
+    }
+
+    [TestCase("{ \"x\": 333, \"y\": 287 }")]
+    [TestCase("{ \"x\": 313, \"y\": 307 }")]
+    public void Parse_LetsGunsStandTwentyFromTheSite(string gun)
+    {
+        ContractFixtures.Parse(Json.Replace("{ \"x\": 267, \"y\": 330 }", gun)).Errors.Should().BeEmpty();
     }
 
     [Test]

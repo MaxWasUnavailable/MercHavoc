@@ -84,12 +84,19 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
             logger.Info($"Contract '{contract.Name}': escort {Status()}");
         }
 
-        if (_failed || _objective.State != MissionObjective.ObjectiveState.completed || Escorted != null || WaitingHold() is not { } hold)
+        if (_failed || ContractRun.Ending != null || _objective.State != MissionObjective.ObjectiveState.completed || Escorted != null || WaitingHold() is not { } hold)
             return;
         _failed = true;
         logger.Info($"Contract '{contract.Name}': the unit '{hold.Id}' holds was lost before its stage; the mission fails");
         HudNotices.Show(ProtectTarget.UnitLost(hold));
-        PlayerExitHandler.FailMission();
+        try
+        {
+            PlayerExitHandler.FailMission();
+        }
+        catch (Exception e)
+        {
+            logger.Error("Could not fail the mission after the unit to hold was lost", e);
+        }
     }
 
     /// <summary>The escort's state and how far it is from the site, for the debug channel.</summary>
@@ -102,12 +109,11 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
         return $"site ({site.x:0}, {site.y:0}){escort}";
     }
 
-    // The required objective that is to hold the escorted unit, until its stage starts.
+    // A required objective that is to hold the escorted unit and whose stage hasn't started.
     private ContractObjective? WaitingHold() =>
-        contract.Objectives.FirstOrDefault(o => o.Required && o.Spec?.Protect?.Unit == _objective!.MissionObjectiveData.name) is { } hold &&
-        ContractRun.Objectives().Any(o => o.MissionObjectiveData.name == hold.Id && o.State == MissionObjective.ObjectiveState.inactive)
-            ? hold
-            : null;
+        contract.Objectives.FirstOrDefault(hold => hold.Required && hold.Spec?.Protect?.Unit == _objective!.MissionObjectiveData.name &&
+                                                   ContractRun.Objectives().Any(o => o.MissionObjectiveData.name == hold.Id &&
+                                                                                     o.State == MissionObjective.ObjectiveState.inactive));
 
     private void Lead(MissionObjective objective, Vector2 site)
     {
