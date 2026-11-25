@@ -38,6 +38,8 @@
         <ModContent Include="Content\economy.json"/>
         <ModContent Include="Content\contracts.json"/>
         <ModContent Include="Content\contracts\*.json;Content\contracts\_format.md" Subfolder="contracts\"/>
+        <ModContent Include="Content\map-shells.json"/>
+        <ModContent Include="Content\maps\*.json;Content\maps\_format.md" Subfolder="maps\"/>
         <ModContent Include="Content\words.json"/>
         <ModContent Include="Content\reputation.json"/>
         <ModContent Include="Content\briefings.json"/>

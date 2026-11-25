@@ -3,6 +3,7 @@ using System.Linq;
 using DataManager;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Plugin.Maps;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -42,6 +43,7 @@ internal static class MissionTemplates
             return [$"mission '{template.Mission}' not found"];
 
         var problems = template.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
+        problems.AddRange(MapLayouts.Problems(template.Layout, mission));
         problems.AddRange(template.Targets
             .Where(t => t != template.Native)
             .Select(content.Faction)
@@ -58,6 +60,7 @@ internal static class MissionTemplates
             return [$"mission '{contract.Mission}' not found"];
 
         var problems = contract.Objectives.SelectMany(o => ObjectiveProblems(mission, o.Id, o.Required, o.Spec, o.Stage, o.ToSite)).ToList();
+        problems.AddRange(MapLayouts.Problems(contract.Layout, mission));
         problems.AddRange(contract.UnfieldedObjectives()
             .Select(o => o.Spec!.CountsUnits
                 ? $"objective '{o.Id}' is a {o.Spec.Kind} objective, but the contract's force fields fewer than the {o.Spec.NeedsUnits} unit(s) it needs"

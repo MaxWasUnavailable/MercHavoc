@@ -1,6 +1,6 @@
 # 06 — Custom and procedural maps
 
-**Exploratory (D11), stages in D59** · feeds mission variety ([05](05-contracts.md))
+**Exploratory (D11), turned maps in D59, hand-made maps in D84** · feeds mission variety ([05](05-contracts.md))
 
 Marks: *[game]* tried in the running game, *[code]* read from the decompiled code only.
 
@@ -24,7 +24,7 @@ Everything is done on `SceneManager.sceneLoaded`, after the scene's `Awake` and 
 | Clearing the shell | switch off the layout's groups; keep borders, ground texture, managers | works; objective targets standing in the layout have to be moved out first, as `AssassinationTarget` counts an inactive target as destroyed | 4–65 ms |
 | Rocks | copy one, set its spline, `BakeMesh().Complete()`, `BakeCollider()` | drawn, solid, cast light shadows | 3–20 ms for 5–73 |
 | Buildings, walls, props | `Instantiate` the scene's own object at a place and angle | drawn, solid, lit, destructible; damage updates the A* graph | 25–150 ms for 11–83, 2–3 ms for 3 |
-| New buildings from tiles | copy a building, clear its tilemaps, `SetTiles` with the game's tiles by name, `ProcessTilemapChanges` | same as above, but the cell size a copied grid reports before its first frame is not reliable: either the floor comes out twice too wide or the walls come out wrong, depending on how it is measured | 87–147 ms for two buildings |
+| New buildings from tiles | copy a building, clear its tilemaps, `SetTiles` with the game's tiles by name, `ProcessTilemapChanges` | same as above; a copied grid reports its cell size only once it was switched on | 87–147 ms for two buildings |
 | A* | `AstarPath.Scan()`; `GridGraph.SetDimensions` for other sizes | all three grids; units path | 200–480 ms |
 | Sectors | reuse and copy `AICommandSector`s, set their points and polygon, `AICommand._sectors` | forces spawn and hold them | 11–27 ms, with spawns and targets |
 | Player spawn, exits | `MissionPlayerSpawner._spawnPoints`, `_exitPoints` | works | |
@@ -57,8 +57,8 @@ Everything is done on `SceneManager.sceneLoaded`, after the scene's `Awake` and 
 | **Turned** by 180° | In the game mode on every map the contracts use ([05](05-contracts.md), Turned maps; results below): 0.04–0.8 s, the same walkable nodes, the game's own tac map image turned *[game]* | a second ground for each map that keeps the hand-made layout and its lettering | S | Low: names of compass directions have to be kept out |
 | **Mirrored**, or turned and mirrored | Sandy Road in both: 21–24 ms and a rescan of 0.3 s, the same walkable share; on the mirrored one 290 tiles were destroyed and the A* graph followed. Mill, a dense town, mirrored: 205 ms and a rescan of 1.0 s, 96.5 % of the medium grid reachable, as on the map as made *[game]* | two more grounds a map | S | Low, but lettering (bay labels, floor numbers) and one-sided sprites are reversed |
 | **Light randomisation** | Seeded spawn, exits, sector points and objective structures on clear, reachable ground: 400–450 ms *[game]*. Removing and turning buildings leaves their ground marks | a new fight on known ground; structures land in the open and lose the meaning of their place | S | Low to medium; placement needs rules (near a compound, along a road) |
-| **Custom maps as data** | Hand-made layouts from JSON, and from a hand-written file in Tiled's format with object layers (polygons for rocks, named points for pieces, points for spawns, exits and targets) *[game]*; the Tiled editor itself was not used | one good map a layout; every mission type but escort on each | M for the builder, then 0.5–1 day a map | Medium: pieces are tied to the shell scene's; no preview outside the game |
-| **Painted buildings** | Rows of characters painted with the game's wall and floor tiles: a fort the AI fought in *[game]* | buildings the game doesn't have | S on top of the builder | Medium: the cell size above is unsolved |
+| **Custom maps as data** | Hand-made layouts from JSON, and from a hand-written file in Tiled's format with object layers (polygons for rocks, named points for pieces, points for spawns, exits and targets) *[game]*; the Tiled editor itself was not used | In the game mode, from JSON (below): one good map a layout; the mission types its shell's missions allow | 0.5–1 day a map, 1 day with a plan and checks of its own | Medium: pieces are tied to the shell scene's; no preview outside the game |
+| **Painted buildings** | Rows of characters painted with the game's wall and floor tiles: a fort the AI fought in *[game]* | buildings the game doesn't have; in the game mode with the layouts | S | Low |
 | **Generated maps** | Rocks, ridges, compounds, cover, sectors and sizes from a seed on desert, snow and forest shells *[game]*. Plays, but sparse and alike: 9 of 17 objective structures placed on Frozen Wastes and 9 of 39 on Forest Factory, buildings across the map edge on a 600×450 map | unlimited seeds, about one kind of map a biome until more rules are written | L to make them good | High: quality |
 | **Stitched compounds** | Swapping Dune Compound's four compounds: three overlaps, 17 rocks removed, reachable *[game]* | little: compounds are 120–250 units across and fit few places | M–L | High: seams, ground marks, sector shapes |
 | **Asset bundle scenes** | Not tried: needs a Unity editor of the game's version (6000.0.59). The bundles couldn't refer to the game's sprites and prefabs, which would have to be bound at runtime or shipped, and the latter isn't allowed *[code]* | free-form maps with own art | XL | High |
@@ -71,9 +71,20 @@ Units were watched for 12 to 25 s a map, so "nothing stuck" is a short sample: e
 
 Not tested: a full contract played to the end by hand on a changed map, assassination targets that stand on a mirrored map, long missions with many buildings destroyed, and play on a modest machine.
 
-## Stages (D59)
-1. **Turned maps**: in the game mode ([05](05-contracts.md), Turned maps).
-2. **One hand-made trial map** (Sandy Road as the shell): planned to scale in 2D, then built piece by piece from a JSON layout that names the scene's own objects. Its layout builder is not part of the game mode. Two more maps, for interceptions and for an escort into a compound, are planned and built the same way.
-3. **Custom maps in the game mode** (M for the builder, then 0.5–1 day a map): the builder, its layout format with content checks, the cell size of painted buildings, and a layout refused with a log line when it names a piece its shell lacks.
+## Hand-made maps in the game mode (D84)
+A layout is a JSON file in `Content/maps/`, described with a guide in `_format.md` there; `Content/map-shells.json` lists the pieces, lines and tiles the layouts use of each shell scene, with the size of the solid parts. A contract template names a layout in place of a map (`layout`), takes the map's name from it, and its contracts store the layout's id (`Contract.Layout`).
+
+- **Core** (`MercHavoc.Core.Maps`): `MapLayoutFile` reads the layouts, checks them against the shells (`MapShellFile`) and unfolds their compounds. A layout with a problem is left out and logged; `ContractFile` then leaves out the templates that name it, and those whose mission objectives have no targets in the layout or whose places name a sector it lacks. Enemies enter 30 or more from the map's edge, since their groups appear up to about 20 from their spawn point and the grids end at the edge.
+- **Building** (`BuiltMap`, `MapBuilder`, `ShellPieces`, feature "Hand-made maps"): on the first `sceneLoaded` of the contract's mission scene, before any `Start`.
+  - `ShellPieces` finds the scene's pieces by the names layouts use: buildings by the outermost object named as one, props (`O_*`), ground stamps and decals by sprite, lines by name or by profile and colour.
+  - Everything the layout names is looked up, and the mission's targets counted against its places, before anything changes. What is missing is logged, the layout is refused for the session (`MapLayouts.Refuse`), its templates aren't offered, and the mission is played on the shell's own map. A build that fails halfway fails the mission, as missing objectives do.
+  - The shell's layout groups are switched off but for borders, lighting and ground texture. Objective targets, objective objects and mission objects that stand in them are moved out first.
+  - Painted buildings are measured after their copy is switched on: a grid that was never active reports a cell size of 1, and a tilemap that is switched off has no grid. Sprite shapes get bounds of their own (`SetLocalAABB`): one that hasn't been drawn keeps its template's and is culled by them.
+  - Sectors, their points and areas, player spawn, extraction and the escort's way are the shell's own objects, moved. A target that is a unit is moved by its `Unit` root; a collection (`DroneCollectTarget`) as a whole, with its drones' way to an entry near it (they fly along the grids). Wave areas and escort paths of the shell are emptied, so that a force's `waveArea` falls back to the sectors and a column takes one of the layout's convoys, which the contract's id picks.
+  - The grids are sized to the map and scanned once.
+- **Nothing leaks:** everything built is in the scene and goes with it. `MapData`, its preview and the other assets aren't touched: the tac map's and the contract details' image components are given the layout's picture (`MapPicture`, drawn from the layout by Core at a pixel a unit, once a session), which also sizes their windows.
+- **Units from other scenes** (`PieceImports`): a layout's `imports` are copied from their scene as the main game menu first loads, by an additive load whose roots are switched off in `sceneLoaded`, and kept switched off for the session, one copy a unit. Holloway's Pylons take 2 to 3 s and about 90 MB. Its four guns are shown by copies of the Pylon's sprites with a collider, so nothing of them works or can be destroyed.
+- **Turned** (D59): a built map is turned like any other. `TurnedMap` runs after the build, turns the built terrain and the places with the scene's roots, and the tac map's and the board's picture with them.
+- **Debug commands:** `layout pieces`, `layout reach`, `layout shot`.
 
 Mirrored maps and seeded places are open and not taken up. Generated maps, stitched compounds and asset bundles are not pursued (bundles for now). No extracted game assets are shipped or committed.

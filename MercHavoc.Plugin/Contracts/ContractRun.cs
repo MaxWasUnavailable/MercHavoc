@@ -10,6 +10,7 @@ using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Text;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI;
@@ -408,6 +409,7 @@ internal sealed class ContractRun : MonoBehaviour
 
         try
         {
+            BuiltMap.RequireWhole();
             run.Site.Prepare(run.Objectives());
             if (run.Override.Added.Count == 0)
                 return;

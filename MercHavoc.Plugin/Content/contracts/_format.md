@@ -48,6 +48,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 
 ## Mission and objectives
 
+- `layout` (optional) is the id of a hand-made map (`../maps/_format.md`), in place of `map`. The mission must be one of its shell's scene, and the mission's own objectives among the layout's `targets`.
 - `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required; with stages, all of them.
 - An objective with a `kind` is one the game mode adds to the mission, with an id of its own and a `label` for the HUD. Every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the mission when none of them is required, can't be more than 3 (6 objectives in all with stages).
 

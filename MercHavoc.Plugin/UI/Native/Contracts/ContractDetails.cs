@@ -4,6 +4,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.UI.Native.Hub;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -24,6 +25,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._listHandler))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._content))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionPreviewImage))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._resizeTransform))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._gridRenderer))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameText))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameLocalizeEvent))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionDescriptionText))]
@@ -44,6 +47,9 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._startHeight))]
 internal static class ContractDetails
 {
+    // The scale of the panel's map preview (MissionInformationPanel.UpdatePanelInfo).
+    private const float PreviewScale = 1 / 1.25f;
+
     // Copies of the game's row types without their localised names, so a row shows the name it is given.
     private static readonly Dictionary<ItemPropertyTypeData, ItemPropertyTypeData> Looks = new();
     private static readonly TurnedImage Preview = new();
@@ -62,6 +68,8 @@ internal static class ContractDetails
 
         panel.SetMissionData(mission, true);
         var preview = panel._missionPreviewImage;
+        if (MapLayouts.Find(contract.Layout) is { } layout)
+            MapLayouts.Show(layout, preview, panel._resizeTransform, panel._gridRenderer, PreviewScale);
         if (TurnedMap.Applies(contract) && preview != null && preview.sprite != null)
             preview.sprite = Preview.Of(preview.sprite);
         // Switched off so the mission's localised name and story don't come back over the contract's.

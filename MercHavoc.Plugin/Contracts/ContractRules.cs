@@ -7,6 +7,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.Scenarios;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -86,7 +87,7 @@ internal static class ContractRules
         }
 
         var file = ContractFile.Parse((FileName, json), templates.Select(t => ($"{TemplatesFolderName}/{t.Source}", t.Text)), factions,
-            LoadWords(logger, Path.Combine(folder, WordsFileName)), []);
+            LoadWords(logger, Path.Combine(folder, WordsFileName)), MapLayouts.All);
         foreach (var error in file.Errors)
             logger.Error(error);
         if (file.Content is not { } content)

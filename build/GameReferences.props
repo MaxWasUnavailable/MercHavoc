@@ -14,11 +14,14 @@
     <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.ParticleSystemModule.dll" Private="False"/>
     <Reference Include="UnityEngine.Physics2DModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.Physics2DModule.dll" Private="False"/>
     <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.ScreenCaptureModule.dll" Private="False"/>
+    <Reference Include="UnityEngine.SpriteShapeModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.SpriteShapeModule.dll" Private="False"/>
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TextRenderingModule.dll" Private="False"/>
     <Reference Include="UnityEngine.TilemapModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.TilemapModule.dll" Private="False"/>
     <Reference Include="UnityEngine.UI" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UI.dll" Private="False"/>
     <Reference Include="UnityEngine.UIModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UIModule.dll" Private="False"/>
     <Reference Include="UnityEngine.UIElementsModule" HintPath="$(MECHHAVOC_MANAGED)\UnityEngine.UIElementsModule.dll" Private="False"/>
+    <Reference Include="Unity.2D.SpriteShape.Runtime" HintPath="$(MECHHAVOC_MANAGED)\Unity.2D.SpriteShape.Runtime.dll" Private="False"/>
+    <Reference Include="UnityUIExtensions" HintPath="$(MECHHAVOC_MANAGED)\UnityUIExtensions.dll" Private="False"/>
     <Reference Include="Unity.InputSystem" HintPath="$(MECHHAVOC_MANAGED)\Unity.InputSystem.dll" Private="False"/>
     <Reference Include="Unity.InputSystem.RebindingUI" HintPath="$(MECHHAVOC_MANAGED)\Unity.InputSystem.RebindingUI.dll" Private="False" Publicize="True"/>
     <Reference Include="Unity.TextMeshPro" HintPath="$(MECHHAVOC_MANAGED)\Unity.TextMeshPro.dll" Private="False"/>

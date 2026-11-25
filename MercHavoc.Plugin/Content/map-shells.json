@@ -1,0 +1,125 @@
+// The scenes maps are built in and the pieces the layouts use of each. See maps/_format.md.
+{
+  "schemaVersion": 1,
+  "shells": {
+    "M_SandyRoad": {
+      "pieces": {
+        "Building_Industrial_Garage": [15.5, 29.5],
+        "Building_Industrial_MediumFactory": [50.1, 66.8],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Car1_Wreckage1": [4, 2.5],
+        "Crate_Small_Ammo": [1.5, 1.5],
+        "Decal_Number16x16_0 1": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium10": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium2": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium3": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium4": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium5": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium6": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "O_Industrial_Generator_Medium3": [3.7, 2.1],
+        "O_Industrial_Light_Deck2": [],
+        "O_Industrial_Machine_Large": [9.9, 8],
+        "Stamp_Mud_32": [],
+        "Stamp_Mud_64": [],
+        "Stamp_Path_32": [],
+        "Stamp_TopMud_32": [],
+        "Stamp_TopMud_64": [],
+        "Wall": [14.5, 2.5]
+      },
+      "roads": { "HighWay": [43, 16] },
+      "lines": [
+        "Line Shape#FFF200",
+        "Path1_DesertMud",
+        "Path1_DesertPath",
+        "RoadLine_Solid#FFFFFF"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32",
+        "Tile32x32",
+        "Tile_Industrial_FactoryFloor",
+        "Tile_Industrial_HazardStripe_Large2",
+        "Tile_Industrial_Pipe"
+      ]
+    },
+    "M_ColdCircle": {
+      "pieces": {
+        "Building_Industrial_B": [27.5, 16],
+        "Building_Industrial_C": [27.5, 16.5],
+        "Building_Industrial_MediumFactory": [50, 60.8],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium10": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium4": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium5": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "Industrial_Wall_Small_End": [4, 2.5],
+        "Industrial_Wall_Small_Gate10x2": [14, 3],
+        "Industrial_Wall_Small_Gate20x2": [24, 2.5],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium1": [3.5, 2.2],
+        "O_Industrial_Generator_Medium2": [3.5, 2.2],
+        "O_Industrial_Light_Deck2": [],
+        "O_Industrial_Machine_Medium": [10, 4],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "SmallLandingZone": [],
+        "Stamp_DeepSnow_64": [],
+        "Stamp_TopSnow_64": []
+      },
+      "lines": [
+        "Line Shape#FFF200",
+        "Path1_PackedSnow"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32"
+      ]
+    },
+    "M_MilitiaOutpost": {
+      "pieces": {
+        "Building_Industrial_C": [27.5, 16.5],
+        "Decal_Arrow16x16_Straight_BiDirection": [],
+        "Decal_Arrow16x16_Straight_OneDirection": [],
+        "Decal_Arrow16x16_Turn_LeftRight": [],
+        "Decal_Letter16x16_G": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Decal_Number16x16_3 1": [],
+        "Destructible_Facility_OuterWall": [6, 4],
+        "Destructible_Facility_OuterWall_InnerCorner": [6, 6],
+        "Destructible_Facility_OuterWall_OuterCorner": [4, 4],
+        "Destructible_Facility_ThinWall": [4, 2],
+        "FloorLight - Industrial": [],
+        "LeaveGroupSpawner_Blue": [],
+        "LeaveGroupSpawner_Green": [],
+        "O_Industrial_Generator_Medium3": [3.7, 2.1],
+        "O_Militia_Storage_Generic_Medium": [5.5, 2.5],
+        "O_Town_Storage_Fuel_Medium": [3.7, 1.5],
+        "SmallLandingZone": [],
+        "Stamp_TopMud_64": [],
+        "Stamp_Undergrowth_64": []
+      },
+      "lines": [
+        "Outline_White",
+        "Outline_Yellow",
+        "Path1_Basic",
+        "Path1_Mud"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "SimpleTile32x32",
+        "Tile_Industrial_FactoryFloor",
+        "Tile_Industrial_HazardStripe_Large2"
+      ]
+    }
+  }
+}

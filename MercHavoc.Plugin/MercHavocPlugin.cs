@@ -15,6 +15,7 @@ using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.Feedback;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Items;
+using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.Patches;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Squads;
@@ -81,10 +82,12 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SquadDrop.Initialize(Log, Harmony);
         // Before the rules, which check the imports the content names, and before what changes the mission's scene as it loads.
         UnitImports.Initialize(Log, Path.Combine(contentFolder, UnitImports.FileName));
+        MapLayouts.Initialize(Log, contentFolder);
         ContractRules.Initialize(Log, contentFolder);
         CommsLibrary.Initialize(Log, Path.Combine(contentFolder, CommsFile.FolderName));
         OutfitContracts.Initialize(Log, slots);
         // Before what reads the mission's scene as it loads.
+        BuiltMap.Initialize(Log);
         TurnedMap.Initialize(Log);
         ContractRun.Initialize(Log);
         ForceDirector.Initialize(Log);
