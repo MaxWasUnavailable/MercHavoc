@@ -29,6 +29,20 @@
         "Two {target} columns are due through {map}, a few minutes apart. Stop both.",
         "{target} is moving its crawlers through {map} in two columns. Don't let either reach the far side."
       ]
+    },
+    {
+      "id": "ore-column", "name": "Ore column", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "forces": ["industrial-convoy"],
+      "briefing": [
+        "A {target} column is bringing ore through the cutting at {map}. Destroy it before it is down the road.",
+        "Everything on this road has to pass {map}, {target} crawlers too. Wait for them there."
+      ]
     }
   ]
 }

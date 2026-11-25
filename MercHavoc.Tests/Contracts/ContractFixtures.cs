@@ -180,7 +180,7 @@ internal static class ContractFixtures
         var words = WordFile.Parse(File.ReadAllText(ContentPath("words.json")));
         words.Errors.Should().BeEmpty();
         var file = ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))), FactionFixtures.FilesIn(ContentPath("contracts")),
-            FactionFixtures.ShippedFactions(), words.Lists, []);
+            FactionFixtures.ShippedFactions(), words.Lists, MapFixtures.Shipped().Layouts);
         file.Errors.Should().BeEmpty();
         return file;
     }

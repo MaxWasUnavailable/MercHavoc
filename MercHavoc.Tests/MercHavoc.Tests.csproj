@@ -24,6 +24,8 @@
         <None Include="..\MercHavoc.Plugin\Content\contracts.json" Link="Content\contracts.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\words.json" Link="Content\words.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\contracts\*.json" LinkBase="Content\contracts" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\map-shells.json" Link="Content\map-shells.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\maps\*.json" LinkBase="Content\maps" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\reputation.json" Link="Content\reputation.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\briefings.json" Link="Content\briefings.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\forces.json" Link="Content\forces.json" CopyToOutputDirectory="PreserveNewest"/>

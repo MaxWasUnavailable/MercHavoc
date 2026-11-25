@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using System.IO;
 using FluentAssertions;
 using MercHavoc.Core.Maps;
+using MercHavoc.Tests.Factions;
 
 namespace MercHavoc.Tests.Maps;
 
@@ -61,4 +64,22 @@ internal static class MapFixtures
         file.Errors.Should().BeEmpty();
         return file.Layouts[0];
     }
+
+    /// <summary>The shipped shells; a problem in them fails the test.</summary>
+    public static IReadOnlyDictionary<string, MapShell> ShippedShells()
+    {
+        var file = MapShellFile.Parse(File.ReadAllText(ContentPath("map-shells.json")));
+        file.Errors.Should().BeEmpty();
+        return file.Shells;
+    }
+
+    /// <summary>The shipped layouts; a problem in them fails the test.</summary>
+    public static MapLayoutFile Shipped()
+    {
+        var file = MapLayoutFile.Parse(FactionFixtures.FilesIn(ContentPath("maps")), ShippedShells());
+        file.Errors.Should().BeEmpty();
+        return file;
+    }
+
+    private static string ContentPath(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name);
 }

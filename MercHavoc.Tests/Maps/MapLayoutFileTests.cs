@@ -75,4 +75,7 @@ public class MapLayoutFileTests
     [TestCase(3f, 1f, "floor", null)]
     [TestCase(3f, 5f, "wall", "Brick")]
     public void Tile_IsWhatTheRowsPaint(float x, float y, string kind, string? tile) => MapFixtures.Layout().Buildings[1].Tile(kind, x, y).Should().Be(tile);
+
+    [Test]
+    public void Shipped_HasNoProblems() => MapFixtures.Shipped().Layouts.Should().NotBeEmpty();
 }

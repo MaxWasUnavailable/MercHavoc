@@ -217,6 +217,19 @@
         "Somebody buried a {thing} at {map} before {target} came through. The map has three marks on it.",
         "There's a {thing} in the ground at {map}. {employer} {employer:has|have} three guesses where. {target} {target:has|have} patrols over all three."
       ]
+    },
+    {
+      "id": "weigh-log", "name": "Weigh log", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "log", "kind": "recover", "label": "Recover the weigh log", "deliverLabel": "Deliver the weigh log", "required": true,
+          "place": "sector:Sector_Pit", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "The weigh log of {map} shows who was paid for what. It is in the pit, and so {target:is|are} {target}.",
+        "{employer} {employer:wants|want} the weigh log of {map} before {target} {target:reads|read} it. It was left down in the pit."
+      ]
     }
   ]
 }

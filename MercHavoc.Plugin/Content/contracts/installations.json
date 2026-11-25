@@ -235,6 +235,19 @@
         "Somebody cut both lines to the gate guns at {map} on the way out. {target} {target:has|have} the yard now. Splice the lines and hold the gate.",
         "{target} drove the gun crew out of {map} and never touched the guns. Get them running before {target:it finds|they find} the switch."
       ]
+    },
+    {
+      "id": "crusher-stop", "name": "Crusher stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
+        { "id": "Obj_SandySabotage_Machines", "label": "Destroy Machine", "required": true }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 3500,
+      "briefing": [
+        "{target} {target:has|have} the pit and the yard at {map} running again. Destroy the machines.",
+        "The crushers at {map} work day and night for {target}. Break them, and whatever ore is crated up."
+      ]
     }
   ]
 }

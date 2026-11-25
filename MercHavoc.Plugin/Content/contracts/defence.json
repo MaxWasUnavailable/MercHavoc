@@ -116,6 +116,19 @@
         "Nobody is coming for {map}. Keep the stores until they're signed off, then light them. {target} {target:gets|get} the ash.",
         "{employer} can't move the stores at {map} and won't leave them to {target}. Stay until the paperwork clears, then burn the lot."
       ]
+    },
+    {
+      "id": "fuel-stop", "name": "Fuel stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "tanks", "kind": "protect", "label": "Protect the fuel tanks", "required": true, "sites": 3, "lose": 2, "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "Every truck on this road fills up at {map}, and {target} {target:is|are} on the way there. Keep the tanks standing.",
+        "{target} {target:wants|want} the fuel at {map} burnt. The tanks are full and the crew is staying."
+      ]
     }
   ]
 }
