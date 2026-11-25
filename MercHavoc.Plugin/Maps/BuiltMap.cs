@@ -108,7 +108,7 @@ internal static class BuiltMap
             }
 
             _broken = true;
-            builder.BuildTerrain();
+            builder.BuildTerrain(contract.Objectives.SelectMany(o => o.Spec?.Protect?.Guns ?? []).ToList());
             builder.SetPlaces(layout.Convoys.Count == 0 ? [] : SeededRandom.From($"{contract.Id}/convoy").Pick(layout.Convoys));
             builder.Finish();
             _broken = false;

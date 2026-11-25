@@ -6,6 +6,7 @@ using AI.Commanding;
 using Cinemachine;
 using Destructible;
 using FunkyCode;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Maps;
 using Pathfinding;
 using UnityEngine;
@@ -44,8 +45,11 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
 
-    /// <summary>Builds the terrain: size, rocks, ground lines, pieces, painted buildings and emplacements.</summary>
-    public void BuildTerrain()
+    /// <summary>
+    ///     Builds the terrain: size, rocks, ground lines, pieces, painted buildings and emplacements, but for those in the places
+    ///     of <paramref name="guns" /> that work.
+    /// </summary>
+    public void BuildTerrain(IReadOnlyCollection<ContractSite> guns)
     {
         Clear();
         Resize();
@@ -63,7 +67,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             Place(shell.Find(piece.Name)!, piece);
         foreach (var building in layout.Buildings)
             Paint(shell.Find(building.Template)!, building);
-        foreach (var gun in layout.Guns)
+        foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At, new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
 
         // The game rebuilds destructible tilemaps' composites only after damage.
