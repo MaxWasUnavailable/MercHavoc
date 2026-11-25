@@ -61,10 +61,10 @@ internal sealed class WorkTarget : PlacedTarget
     protected override void Placed(IReadOnlyList<Vector3> places)
     {
         for (var i = 0; i < _spots.Count; i++)
-        {
             _spots[i].Object.transform.position = places[i];
-            _spots[i].WarnOfOthers(Objective.Id);
-        }
+        Physics2D.SyncTransforms();
+        foreach (var spot in _spots)
+            spot.WarnOfOthers(Objective.Id);
     }
 
     /// <inheritdoc />

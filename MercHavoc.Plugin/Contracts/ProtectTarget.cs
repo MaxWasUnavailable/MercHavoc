@@ -87,7 +87,8 @@ internal sealed class ProtectTarget : ContractTarget
     private static string Describe(HeldSite site) =>
         site.IsLost ? "lost" : $"{site.Health} at ({site.Position.x:0}, {site.Position.y:0}), nearest enemy {NearestEnemy(site.Position):0}";
 
-    private IEnumerable<Vector2> Standing() => _sites.Where(s => !s.IsLost).Select(s => s.Position);
+    /// <summary>The positions of its sites still standing.</summary>
+    internal IEnumerable<Vector2> Standing() => _sites.Where(s => !s.IsLost).Select(s => s.Position);
 
     /// <inheritdoc />
     public override void Setup(Contract contract, ContractObjective objective, ObjectiveTypeData type, GameObject objects)

@@ -219,6 +219,22 @@
         "{target} {target:has|have} a month's worth of shells stored at {map}. Blow them up.",
         "The shells {target} {target:fires|fire} across the pass come from {map}. Destroy the stock."
       ]
+    },
+    {
+      "id": "gate-guns", "name": "Gate guns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "installations",
+      "native": "hive-industrial", "employers": ["haulers", "militia", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"], "recipe": "gate",
+      "site": { "x": 290, "y": 200 },
+      "objectives": [
+        { "id": "lines", "kind": "work", "label": "Splice the gun lines", "prompt": "Splice the line", "required": true, "sites": 2, "seconds": 12,
+          "place": "sector:Sector_City_Wall" },
+        { "id": "gate", "kind": "protect", "label": "Hold the switch house", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180, "place": "site",
+          "guns": [{ "x": 276, "y": 147 }, { "x": 284, "y": 261 }, { "x": 320, "y": 180 }, { "x": 320, "y": 220 }], "stage": 2, "notice": "Guns are live." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5500,
+      "briefing": [
+        "Somebody cut both lines to the gate guns at {map} on the way out. {target} {target:has|have} the yard now. Splice the lines and hold the gate.",
+        "{target} drove the gun crew out of {map} and never touched the guns. Get them running before {target:it finds|they find} the switch."
+      ]
     }
   ]
 }

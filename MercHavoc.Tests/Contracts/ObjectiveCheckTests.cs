@@ -433,6 +433,25 @@ public class ObjectiveCheckTests
     }
 
     [Test]
+    public void Work_ThatSearchesIsCompletedByOneSpotPickedFromTheSeed()
+    {
+        int SearchedUntilFound(string seed)
+        {
+            var check = ObjectiveCheck.For(new ContractObjective("caches", "Dig", true, ObjectiveSpec.Work(ForcePlacement.Sectors, 3, 4) with { Find = true }), seed);
+            for (var spot = 0; spot < 3 && check.State == ObjectiveCheckState.Active; spot++)
+                check.Update(AtSpots(4, 2, 2, 2) with { WorkStarted = spot });
+            check.State.Should().Be(ObjectiveCheckState.Completed);
+            check.Quota.Should().Be(3);
+            return check.Progress;
+        }
+
+        var searched = Enumerable.Range(0, 40).Select(n => SearchedUntilFound($"c-{n}/caches")).ToList();
+
+        searched.Distinct().Should().BeEquivalentTo([1, 2, 3]);
+        SearchedUntilFound("c-1/caches").Should().Be(searched[1]);
+    }
+
+    [Test]
     public void WorkSpots_AreSeededDistinctPlacesKeptOffTakenOnes()
     {
         Vector2[] places = [new(0, 0), new(500, 0), new(0, 600), new(-700, 0), new(-700, 4)];

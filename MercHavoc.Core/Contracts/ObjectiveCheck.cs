@@ -110,8 +110,11 @@ public abstract class ObjectiveCheck
 
     private int? Within { get; set; }
 
-    /// <summary>The check for <paramref name="objective" />, which has a <see cref="ContractObjective.Spec" />.</summary>
-    public static ObjectiveCheck For(ContractObjective objective)
+    /// <summary>
+    ///     The check for <paramref name="objective" />, which has a <see cref="ContractObjective.Spec" />; what it leaves to
+    ///     chance comes from <paramref name="seed" /> (the contract's and objective's ids).
+    /// </summary>
+    public static ObjectiveCheck For(ContractObjective objective, string seed = "")
     {
         ObjectiveCheck check = objective.Spec switch
         {
@@ -121,7 +124,8 @@ public abstract class ObjectiveCheck
             { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
             { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Spare } spec => new SpareCheck(objective.Label, spec.Losses),
-            { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds),
+            { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds,
+                spec.Find ? SeededRandom.From($"{seed}/find").Range(0, spec.Sites - 1) : null),
             _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
         };
         check.Within = objective.Spec.Within;
@@ -307,10 +311,12 @@ public sealed class WorkCheck : ObjectiveCheck
 
     private readonly bool[] _done;
     private readonly int _seconds;
+    private readonly int? _found;
     private double _worked;
 
-    internal WorkCheck(string label, int sites, int seconds) : base(label)
+    internal WorkCheck(string label, int sites, int seconds, int? found = null) : base(label)
     {
+        _found = found;
         _done = new bool[sites];
         _seconds = seconds;
         Quota = sites;
@@ -349,7 +355,7 @@ public sealed class WorkCheck : ObjectiveCheck
         _done[spot] = true;
         Working = null;
         Progress = _done.Count(d => d);
-        return Progress == Quota ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
+        return spot == _found || Progress == Quota ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
     }
 }
 

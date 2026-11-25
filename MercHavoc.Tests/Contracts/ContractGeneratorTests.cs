@@ -625,7 +625,7 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -705,6 +705,31 @@ public class ContractGeneratorTests
 
         Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => hits.Any(t => t.Id == c.TemplateId))
             .Should().NotBeEmpty().And.OnlyContain(c => !c.UnfieldedObjectives().Any());
+    }
+
+    [Test]
+    public void ShippedContent_FieldsWhatEveryStageOfAStagedTemplateAsksForAgainstEveryTargetAtEveryDifficulty()
+    {
+        var (contracts, _, recipes, generator) = Shipped();
+        var generated = new ForceGenerator(recipes);
+
+        var staged = contracts.Templates.Where(t => t.IsStaged).ToList();
+
+        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks");
+        foreach (var template in staged)
+        foreach (var target in template.Targets.Select(contracts.Faction))
+        foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))
+        {
+            var because = $"{template.Id} against {target!.Id} at difficulty {difficulty}";
+            var forces = Enumerable.Range(0, 100).Select(seed => generated.Generate(recipes.Recipe(template.Recipe!)!, target, difficulty, new SeededRandom(seed))).ToList();
+            forces.Should().OnlyContain(f => f != null, because);
+            forces.Should().OnlyContain(f => template.Objectives.Where(o => o.Spec != null && o.Spec.Kind == ObjectiveKind.Destroy).All(o => f!.Fields(o.Spec!.Tag)), because);
+            if (template.Objectives.Any(o => o.Stage > 1 && o.Spec?.Protect != null))
+                forces.Should().OnlyContain(f => f!.Reinforcements.Count(r => r.Spawn.Order == ForceOrder.Assault && r.When.Kind == ForceTriggerKind.ObjectiveGroup) >= 3, because);
+        }
+
+        Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.IsStaged)
+            .Should().OnlyContain(c => staged.Any(t => t.Id == c.TemplateId) && !c.UnfieldedObjectives().Any()).And.HaveCountGreaterThan(20);
     }
 
     [Test]

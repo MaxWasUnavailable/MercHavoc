@@ -203,6 +203,20 @@
         "{employer} has no recent survey of {map}, and {target} patrols it. Scan three of the blocks.",
         "Nobody has been through {map} since {target} took it over. Scan three blocks."
       ]
+    },
+    {
+      "id": "three-marks", "name": "Three marks", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "militia", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "marks",
+      "vars": { "thing": ["ledger", "pay chest", "codebook"] },
+      "objectives": [
+        { "id": "marks", "kind": "work", "label": "Dig at the marks", "prompt": "Dig", "required": true, "sites": 3, "seconds": 12, "find": true, "place": "sectors" },
+        { "id": "out", "kind": "reach", "label": "Get the {thing} out", "required": true, "place": "nearExtraction", "stage": 2, "notice": "That's the {thing}. Go." }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
+      "briefing": [
+        "Somebody buried a {thing} at {map} before {target} came through. The map has three marks on it.",
+        "There's a {thing} in the ground at {map}. {employer} {employer:has|have} three guesses where. {target} {target:has|have} patrols over all three."
+      ]
     }
   ]
 }

@@ -88,6 +88,53 @@
         "A loaded Tortoise is crossing the city at {map}, with {target} on the streets. Stay with it.",
         "The only open road runs through {map}, past {target}. Escort a Tortoise along it."
       ]
+    },
+    {
+      "id": "gun-yard", "name": "Gun yard", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "raiders", "coalition"], "recipe": "relay",
+      "site": { "x": 313, "y": 287 },
+      "objectives": [
+        { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true, "escortTo": "site" },
+        { "id": "yard", "kind": "destroy", "label": "Clear the yard", "tag": "yard", "required": true },
+        { "id": "hold", "kind": "protect", "label": "Hold the yard", "required": true, "unit": "Obj_Crossing-Escort_Main_Escort",
+          "guns": [{ "x": 267, "y": 268 }, { "x": 267, "y": 330 }, { "x": 339, "y": 316 }], "until": 210, "stage": 2, "notice": "Guns are ours." }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 7500,
+      "briefing": [
+        "The yard guns at {map} run off a Tortoise. {target} {target:has|have} the yard. Get the Tortoise in and keep it in.",
+        "{employer} lost the yard at {map} to {target}, guns and all. The guns still work. They only need a Tortoise beside them."
+      ]
+    },
+    {
+      "id": "one-door", "name": "One door", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
+      "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven", "coalition", "militia", "uee"], "recipe": "relay",
+      "site": { "x": 535, "y": 160 },
+      "objectives": [
+        { "id": "Obj_FOB_Convoy", "label": "Escort Tortoise", "required": true, "escortTo": "site" },
+        { "id": "yard", "kind": "destroy", "label": "Clear the fort", "tag": "yard", "required": true },
+        { "id": "hold", "kind": "protect", "label": "Hold the fort", "required": true, "unit": "Obj_FOB_Convoy",
+          "guns": [{ "x": 495, "y": 145 }, { "x": 495, "y": 167 }], "until": 180, "stage": 2, "notice": "Fort guns are up." }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 8000,
+      "briefing": [
+        "There's one door at {map} and {target} {target:has|have} it. Get the Tortoise through, then hold the door.",
+        "The fort at {map} has guns and no crew. A Tortoise can run them. {target} {target:has|have} the road."
+      ]
+    },
+    {
+      "id": "four-roads", "name": "Four roads", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite", "type": "escort",
+      "native": "hive-haven", "employers": ["holdouts", "haulers", "coalition"], "targets": ["hive-haven", "raiders", "militia"], "recipe": "crossroads",
+      "site": { "x": 405, "y": 255 },
+      "objectives": [
+        { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true, "escortTo": "site" },
+        { "id": "hold", "kind": "protect", "label": "Hold the court", "required": true, "unit": "Obj_Respite__Main_Escort",
+          "guns": [{ "x": 427, "y": 256 }, { "x": 380, "y": 232 }, { "x": 418, "y": 288 }], "until": 240, "stage": 2, "notice": "Guns on. All four roads." }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 7000,
+      "briefing": [
+        "Four roads meet at {map}. {employer} {employer:wants|want} a Tortoise in the middle and {target} off all four.",
+        "People are walking out of {map}. A Tortoise in the court gives {target} something else to shoot at."
+      ]
     }
   ]
 }

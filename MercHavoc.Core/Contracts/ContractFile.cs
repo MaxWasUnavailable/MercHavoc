@@ -449,6 +449,10 @@ public sealed class ContractFile
             problems.Add("reveal.within must be positive");
         if (o.Sites != null && o.Kind is not ("protect" or "work"))
             problems.Add("sites need kind protect or work");
+        if (o.Find != null && o.Kind != "work")
+            problems.Add("find needs kind work");
+        else if (o.Find == true && o.Sites is not >= 2)
+            problems.Add("find needs at least 2 sites to search");
         switch (o.Kind)
         {
             case null:
@@ -488,7 +492,7 @@ public sealed class ContractFile
                     problems.Add("work takes no radius or tag");
                 if (o.DeliverTo != null || o.DeliverLabel != null)
                     problems.Add("only recover takes deliverTo and deliverLabel");
-                spec = ObjectiveSpec.Work(spots, o.Sites ?? 1, o.Seconds ?? 0, string.IsNullOrWhiteSpace(o.Prompt) ? null : o.Prompt);
+                spec = ObjectiveSpec.Work(spots, o.Sites ?? 1, o.Seconds ?? 0, string.IsNullOrWhiteSpace(o.Prompt) ? null : o.Prompt) with { Find = o.Find == true };
                 break;
             case "recover":
                 var pickUp = Place(o, "place", o.Place, ids, problems);
@@ -788,6 +792,7 @@ public sealed class ContractFile
         public RevealDto? Reveal { get; set; }
         public bool? Clear { get; set; }
         public string? Prompt { get; set; }
+        public bool? Find { get; set; }
         public int? Sites { get; set; }
         public string? Structures { get; set; }
         public string? Unit { get; set; }

@@ -91,6 +91,15 @@ public class StagedContractTests
     }
 
     [Test]
+    public void Parse_ReadsAWorkThatSearches()
+    {
+        var file = ContractFixtures.Parse(Json(Objectives.Replace("\"sites\": 3", "\"sites\": 3, \"find\": true")));
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("burn-and-run")!.Objectives[3].Spec.Should().Be(ObjectiveSpec.Work(ForcePlacement.Sectors, 3, 4, "Cut at {map}") with { Find = true });
+    }
+
+    [Test]
     public void Parse_ReportsMoreThanSixObjectivesInStages()
     {
         var file = ContractFixtures.Parse(Json(Objectives + """, { "id": "Obj_Ships", "label": "Destroy Ship", "required": false }"""));
@@ -103,6 +112,8 @@ public class StagedContractTests
     [TestCase("\"kind\": \"protect\", \"structures\": \"Obj_Ships\", \"until\": 60", "stage 1")]
     [TestCase("\"kind\": \"reach\", \"place\": \"sectors\", \"sites\": 2", "sites")]
     [TestCase("\"kind\": \"work\", \"sites\": 2", "place")]
+    [TestCase("\"kind\": \"work\", \"place\": \"sectors\", \"find\": true", "find")]
+    [TestCase("\"kind\": \"reach\", \"place\": \"sectors\", \"find\": true", "find")]
     [TestCase("\"kind\": \"work\", \"place\": \"sectors\", \"radius\": 2", "radius")]
     public void Parse_ReportsParametersThatDontFitTheKind(string parameters, string problem)
     {

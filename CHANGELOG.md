@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `unit` on protect objectives holds an escort that arrived, and `guns` places pylons that stand cold and switch on, on the player's side, with their stage.
 - Force order `hold`: guards that aren't called away from their post.
 - Objective time limits (`within`), and reach objectives to stay at (`seconds`) and keep clear of enemies (`clear`).
-- `work` objectives: up to four marked spots to interact with and stay at.
+- `work` objectives: up to four marked spots to interact with and stay at, or with `find` to search until one has it.
 - Reinforcement triggers `contact` and `pickedUp`.
 - Marked units: destroy objectives can ask for some of a column's vehicles (`need`), each marked on the map from the start or only up close (`reveal`). `spare` is a bonus for leaving decoys alone.
 - Force recipes can field convoys and escorts, and squad pattern slots take a `tag` and `same`.
@@ -58,7 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enemy forces fight in more ways: dug in, screened by pickets, hunting, striking back, calling up a reserve or relief, or dropping in. Each faction favours its own.
 - Twists: about a third of the contracts have one change, a term shown on the board or an event met in play.
 - `merc contract template <n> <id> <twist>` posts a contract with a twist.
-- 25 contract templates: seven recoveries, five defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
+- Six contracts in stages: Gun yard, One door and Four roads (bring a Tortoise in, then hold it), Burn the stores, Gate guns and Three marks.
+- 24 contract templates: seven recoveries, four defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
 - Contract template `demo-unit`: destroy HIVE Industrial's DEMO Unit at DEMO Compound, a map new to contracts. Its kill is counted and leaves salvage.
 - HIVE Industrial drops Ice Circle's two-armed Scavenger as a boss on other maps, from difficulty 7.
 - Factions can field units that stand on one map only.

@@ -97,7 +97,9 @@
   // - waves (assaulting squads): defences
   // Fielded only by templates that name them: pit (rounds of waves, for arenas), and assassination (a command squad tagged
   // "command", patrols tagged "screen", and a squad sent in once it is dead) and assassination-elite (a boss from its
-  // difficulty up, help on contact and no screen). Convoys field their templates' hand-written forces. Duels have a recipe
+  // difficulty up, help on contact and no screen). For templates in stages: relay (a held site, squads on the road, a push
+  // at the second stage), crossroads (the same without the held site), overrun, gate (guards, then a push) and marks
+  // (guards at every spot, then pursuit). Convoys field their templates' hand-written forces. Duels have a recipe
   // per size, named by their templates: one squad of that many single-unit entries that hunts the player, with nothing
   // else in the mission.
   "recipes": [
@@ -232,6 +234,78 @@
         { "pattern": "wave", "share": 0.3, "when": { "everySeconds": 75 }, "times": { "min": 3, "max": 6 }, "at": "waveArea", "order": "assault" },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." }
+      ]
+    },
+    {
+      "id": "relay", "label": "Held ground", "missionTypes": [],
+      "start": [
+        { "pattern": ["firebase", "vanguard", "patrol"], "share": 0.6, "at": "site", "order": "hold", "tag": "yard" },
+        { "pattern": ["patrol", "picket"], "share": 0.4, "order": "patrol", "optional": true }
+      ],
+      "reinforcements": [
+        { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 1, "when": { "everySeconds": 70 }, "times": { "min": 3, "max": 5 }, "at": "sectors",
+          "order": "hunt", "notice": "More on the road." },
+        { "pattern": "wave", "share": 0.9, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 5 },
+        { "pattern": ["strike", "wave"], "share": 1.0, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 45 },
+        { "pattern": "strike", "share": 1.0, "minDifficulty": 6, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 60 },
+        { "pattern": ["strike", "wave"], "share": 0.9, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 90 },
+        { "pattern": "heavy", "share": 1.0, "maxCopies": 2, "minDifficulty": 4, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault",
+          "delaySeconds": 110, "notice": "Heavy units inbound." }
+      ]
+    },
+    {
+      "id": "crossroads", "label": "Crossroads", "missionTypes": [],
+      "start": [
+        { "pattern": ["patrol", "picket"], "share": 0.5, "order": "patrol" },
+        { "pattern": ["firebase", "patrol"], "share": 0.4, "at": "objectives", "order": "guard", "optional": true }
+      ],
+      "reinforcements": [
+        { "pattern": "wave", "share": 1.1, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 5 },
+        { "pattern": ["patrol", "wave"], "share": 1.3, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 60 },
+        { "pattern": "strike", "share": 1.6, "minDifficulty": 6, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 85 },
+        { "pattern": ["strike", "wave"], "share": 1.4, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 115 },
+        { "pattern": "heavy", "share": 1.4, "maxCopies": 2, "minDifficulty": 4, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault",
+          "delaySeconds": 140, "notice": "Heavy units inbound." }
+      ]
+    },
+    {
+      "id": "overrun", "label": "Overrun", "missionTypes": [],
+      "start": [
+        { "pattern": ["picket", "patrol"], "share": 0.55 }
+      ],
+      "reinforcements": [
+        { "pattern": "wave", "share": 0.7, "when": { "afterSeconds": 10 }, "at": "waveArea", "order": "assault" },
+        { "pattern": ["strike", "wave"], "share": 0.9, "when": { "afterSeconds": 50 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "strike", "share": 0.9, "minDifficulty": 6, "when": { "afterSeconds": 70 }, "at": "waveArea", "order": "assault" },
+        { "pattern": ["strike", "wave"], "share": 1.0, "when": { "afterSeconds": 95 }, "at": "waveArea", "order": "assault" },
+        { "pattern": ["strike", "patrol"], "share": 0.6, "when": { "objectiveGroup": 3 }, "at": "nearExtraction", "order": "hunt" }
+      ]
+    },
+    {
+      "id": "gate", "label": "Push", "missionTypes": [],
+      "start": [
+        { "pattern": ["firebase", "vanguard", "patrol"], "share": 0.6, "at": "objectives", "order": "guard" },
+        { "pattern": ["patrol", "picket"], "share": 0.3, "order": "patrol", "optional": true }
+      ],
+      "reinforcements": [
+        { "pattern": "wave", "share": 0.9, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 5 },
+        { "pattern": ["strike", "wave"], "share": 1.1, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 40 },
+        { "pattern": "strike", "share": 1.0, "minDifficulty": 6, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 60 },
+        { "pattern": ["strike", "wave"], "share": 1.1, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault", "delaySeconds": 80 },
+        { "pattern": "heavy", "share": 1.2, "maxCopies": 2, "minDifficulty": 4, "when": { "objectiveGroup": 2 }, "at": "waveArea", "order": "assault",
+          "delaySeconds": 95, "notice": "Heavy units inbound." }
+      ]
+    },
+    {
+      "id": "marks", "label": "Watched ground", "missionTypes": [],
+      "start": [
+        { "pattern": ["picket", "patrol"], "share": 0.9, "at": "objectives", "order": "guard" }
+      ],
+      "reinforcements": [
+        { "pattern": ["strike", "patrol"], "share": 0.5, "maxCopies": 1, "when": { "objectiveGroup": 2 }, "at": "nearPlayer", "entry": "pod", "order": "hunt",
+          "delaySeconds": 3 },
+        { "pattern": ["patrol", "picket"], "share": 0.45, "when": { "objectiveGroup": 2 }, "at": "sectors", "order": "hunt", "delaySeconds": 20 },
+        { "pattern": ["strike", "patrol"], "share": 0.6, "when": { "objectiveGroup": 2 }, "at": "nearExtraction", "order": "defend" }
       ]
     },
     {

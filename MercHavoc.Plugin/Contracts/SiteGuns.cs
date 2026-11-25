@@ -40,8 +40,10 @@ internal static class SiteGuns
             return;
         if (MapBounds.Current is not { } map)
             throw new InvalidOperationException("The scene has no camera bounds.");
-        var model = Object.FindObjectsByType<CoreComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .FirstOrDefault(c => c.gameObject.layer == UnitSides.EnemyLayer && c.name.StartsWith(Model, StringComparison.Ordinal));
+        var models = Object.FindObjectsByType<CoreComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(c => c.gameObject.layer == UnitSides.EnemyLayer && c.name.StartsWith(Model, StringComparison.Ordinal))
+            .ToList();
+        var model = models.FirstOrDefault();
         if (model == null)
             throw new InvalidOperationException($"The scene has no {Model} to copy.");
 
@@ -52,7 +54,8 @@ internal static class SiteGuns
             foreach (var (objective, at) in guns)
             {
                 var spot = at.On(map, TurnedMap.IsTurned);
-                if (!GroundSpots.Walkable(new Vector2(spot.X, spot.Y)))
+                // The graphs have the map's own pylons as obstacles, so their spots aren't walkable.
+                if (!GroundSpots.Walkable(new Vector2(spot.X, spot.Y)) && !models.Any(m => Vector2.Distance(m.transform.position, new Vector2(spot.X, spot.Y)) <= BodyRadius))
                     MercHavocPlugin.Log.Warn($"Objective '{objective}': its gun at ({at.X:0}, {at.Y:0}) doesn't stand on the map's ground");
                 var gun = Object.Instantiate(model.gameObject, new Vector2(spot.X, spot.Y), model.transform.rotation, holder.transform);
                 gun.name = "MercHavoc site gun";

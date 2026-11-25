@@ -60,7 +60,7 @@ internal abstract class ContractTarget : EliminationTarget
         Objective = objective;
         Seed = $"{contract.Id}/{objective.Id}";
         Objects = objects;
-        Check = ObjectiveCheck.For(objective);
+        Check = ObjectiveCheck.For(objective, Seed);
         _type = type;
         Quota = Check.Quota;
         Progress = Check.Progress;

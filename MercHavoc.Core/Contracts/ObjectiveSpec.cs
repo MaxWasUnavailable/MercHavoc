@@ -103,6 +103,9 @@ public sealed record ObjectiveSpec(
     /// <summary>Work: how many spots it has.</summary>
     public int Sites { get; init; }
 
+    /// <summary>Work: whether one of its spots, not known beforehand, holds what is looked for, which completes it.</summary>
+    public bool Find { get; init; }
+
     /// <summary>Work: the interaction prompt at a spot; null for the objective's label.</summary>
     public string? Prompt { get; init; }
 

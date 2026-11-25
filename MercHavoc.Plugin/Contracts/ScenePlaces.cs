@@ -67,7 +67,7 @@ internal static class ScenePlaces
             case ForcePlacementKind.WaveArea:
                 return Object.FindObjectsByType<WaveSpawnArea>(FindObjectsSortMode.None).Select(a => a.transform.position).ToList();
             case ForcePlacementKind.NearObjective:
-                return ObjectivePosition(placement.Target) is { } objective ? [objective] : [];
+                return ObjectivePositions(placement.Target);
             case ForcePlacementKind.NearExtraction:
                 var handler = ContractRun.Handler();
                 return handler == null || handler._exitObject == null ? [] : [handler._exitObject.transform.position];
@@ -85,14 +85,18 @@ internal static class ScenePlaces
         return points.Count > 0 ? points : [sector.transform.position];
     }
 
-    // An objective's position: its first target's target, else its first object, else its own.
-    private static Vector3? ObjectivePosition(string? id)
+    // An objective's positions: each of the sites left of a protect objective, else its first target's target, else its
+    // first object, else its own.
+    private static List<Vector3> ObjectivePositions(string? id)
     {
         var objective = ContractRun.Objectives().FirstOrDefault(o => o.MissionObjectiveData.name == id);
         if (objective == null)
-            return null;
+            return [];
+        var sites = (objective.Targets ?? []).OfType<ProtectTarget>().Where(t => t != null).SelectMany(t => t.Standing()).Select(p => (Vector3)p).ToList();
+        if (sites.Count > 0)
+            return sites;
         var target = (objective.Targets ?? []).Where(t => t != null).Select(t => t.Target).FirstOrDefault(t => t != null);
         var shown = (objective._objectiveObjects ?? []).FirstOrDefault(o => o != null);
-        return target != null ? target.transform.position : shown != null ? shown.transform.position : objective.transform.position;
+        return [target != null ? target.transform.position : shown != null ? shown.transform.position : objective.transform.position];
     }
 }
