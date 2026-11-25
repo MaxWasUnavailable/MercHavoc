@@ -128,6 +128,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         {
             Physics2D.SyncTransforms();
             AstarPath.active.Scan();
+            // What the scene's objects changed as they loaded would be applied with the structures off.
+            AstarPath.active.FlushGraphUpdates();
         }
         finally
         {
