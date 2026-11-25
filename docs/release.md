@@ -50,8 +50,9 @@ README.txt
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Common/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Allies/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Damage/    (with Damage.Core and the section content files)
+BepInEx/plugins/MaxWasUnavailable.MercHavoc.ModMenu/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc/           (with Core and the game mode's content files)
-BepInEx/plugins/MaxWasUnavailable.MercHavoc/variants/  (the variant content files, one per chassis)
+BepInEx/plugins/MaxWasUnavailable.MercHavoc/<folder>/   (its content folders: traits, item-variants, variants, factions, contracts, comms, maps)
 ```
 
 Each folder also holds `README.md`, `CHANGELOG.md` and `LICENSE`. DevTools is a developer plugin and is not packaged; the player plugins need nothing from it (Steam stats are guarded by the game mode itself).
