@@ -4,8 +4,8 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "version": "0.5.3",
-      "date": "unreleased",
+      "version": "0.6.0",
+      "date": "2026-11-25",
       "highlights": [
         "Defence contracts can be held: your squad drops in beside the depots it defends, and the attackers come in from well away from them.",
         "Garrisons guard what you came for: enemy squads hold posts near the contract's objectives and patrol between them, so on large maps you can no longer slip in and finish an objective without a fight.",
