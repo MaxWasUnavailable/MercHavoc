@@ -64,15 +64,13 @@ internal static class UnitVehicles
         return copy;
     }
 
-    private static EquipmentMount WeaponMount(EquipmentMountSpec spec, EquipmentMount stock)
-    {
-        var types = Resources.FindObjectsOfTypeAll<ItemTypeData>();
-        return new EquipmentMount
+    private static EquipmentMount WeaponMount(EquipmentMountSpec spec, EquipmentMount stock) =>
+        new()
         {
             AllowedSizes = spec.Sizes.Select(size => (P_EquipmentClassifications.Size)Enum.Parse(typeof(P_EquipmentClassifications.Size), size, true)).ToList(),
             AllowedTypes = spec.Types
-                .Select(name => types.FirstOrDefault(type => type != null && string.Equals(type.TypeName, name, StringComparison.OrdinalIgnoreCase)))
-                .Where(type => type != null)
+                .Select(name => LoadedTypes<ItemTypeData>.Find(type => string.Equals(type.TypeName, name, StringComparison.OrdinalIgnoreCase)))
+                .OfType<ItemTypeData>()
                 .ToList(),
             Modifiers = spec.Modifiers
                 .Select(modifier => new MountModifier
@@ -83,12 +81,10 @@ internal static class UnitVehicles
                 .ToList(),
             PreviewPosition = stock.PreviewPosition
         };
-    }
 
     private static ModulesMount ModuleMount(ModuleMountSpec spec, ModulesMount stock, VehicleItemData chassis)
     {
-        var type = Resources.FindObjectsOfTypeAll<ModuleMountTypeData>()
-            .FirstOrDefault(t => t != null && string.Equals(t.TypeName, spec.MountType, StringComparison.OrdinalIgnoreCase));
+        var type = LoadedTypes<ModuleMountTypeData>.Find(t => string.Equals(t.TypeName, spec.MountType, StringComparison.OrdinalIgnoreCase));
         if (type == null)
         {
             _logger.Warn($"{chassis.ItemName}: the game has no module mount type '{spec.MountType}'; the mount keeps its type");
@@ -96,5 +92,21 @@ internal static class UnitVehicles
         }
 
         return new ModulesMount { ModuleMountType = type, ModuleSlots = spec.Slots, PreviewPosition = stock.PreviewPosition };
+    }
+
+    // The game's type data of one kind, kept as a search takes milliseconds, and searched for again when one isn't found.
+    private static class LoadedTypes<T> where T : Object
+    {
+        private static T[] _types = [];
+
+        public static T? Find(Func<T, bool> matches)
+        {
+            if (Match() is { } known)
+                return known;
+            _types = Resources.FindObjectsOfTypeAll<T>();
+            return Match();
+
+            T? Match() => _types.FirstOrDefault(type => type != null && matches(type));
+        }
     }
 }

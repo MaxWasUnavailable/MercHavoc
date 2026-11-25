@@ -36,11 +36,11 @@ internal static class StatCards
     public static void OfVariant(NativeTile tile, Variant variant, GameItems items) =>
         HoverCard.Attach(tile.GameObject, variant.Name, card => Variant(card, variant, items));
 
-    /// <summary>The item's name and the game's stat rows (<see cref="NativeWidgets.ItemProperties" />).</summary>
+    /// <summary>The item's name and the game's stat rows (<see cref="HoverCard.ItemProperties" />).</summary>
     public static void Item(Transform card, ItemData item, string name)
     {
         NativeWidgets.Header(card, name);
-        NativeWidgets.ItemProperties(card, item);
+        HoverCard.ItemProperties(card, item);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ internal static class StatCards
         if (items.Find(piece.Chassis) is not { } chassis)
             return;
         NativeWidgets.SubHeader(card, items.Name(piece.Chassis));
-        NativeWidgets.ItemProperties(card, variant != null && chassis is VehicleItemData vehicle ? UnitVehicles.For(variant, vehicle) : chassis);
+        HoverCard.ItemProperties(card, variant != null && chassis is VehicleItemData vehicle ? UnitVehicles.For(variant, vehicle) : chassis);
     }
 
     /// <summary>

@@ -2,7 +2,6 @@ using System;
 using MercHavoc.Common.Commands;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
 namespace MercHavoc.Plugin.UI.Native;
@@ -26,24 +25,22 @@ internal enum HoverSide
 /// <summary>
 ///     The card a widget shows while the pointer is over it: the stats of a tile's unit or item (<see cref="StatCards" />;
 ///     the market, the Unit Bay, the after-action report's salvage, the squad selection), or the number of an Overview bar. On
-///     pointer enter, outside a drag, the widget's fill builds the card's rows in the Engineering tab's window, under the
-///     nearest canvas that sorts on its own (the menu's root canvas, a modal screen's layer), so neither a scroll view's
-///     mask nor a screen's layer hides it. It sits on its <see cref="HoverSide" /> of the widget, inside the canvas, and is
-///     placed again every frame while its rows grow to fit. It takes no pointer input, so it never blocks a click or a
-///     drag. One card shows at a time; it hides on pointer exit, when its widget is disabled or destroyed (a page rebuild)
-///     and on <see cref="Hide()" />.
+///     pointer enter, outside a drag, the widget's fill builds the card's rows in the window all widgets share
+///     (<see cref="HoverCardWindow" />), over the nearest canvas that sorts on its own (the menu's root canvas, a modal
+///     screen's layer). It sits on its <see cref="HoverSide" /> of the widget, on the screen, and follows the widget's place
+///     and its own size. One card shows at a time; it hides on pointer exit, when its widget is disabled or destroyed (a
+///     page rebuild) and on <see cref="Hide()" />.
 /// </summary>
 internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     private const float Width = 460f;
     private const float Gap = 12f;
     private const float NearGap = 4f;
-    private const int Padding = 12;
     private static readonly Vector3[] Corners = new Vector3[4];
 
     private static ILogger _logger = null!;
     private static HoverCard? _shown;
-    private static RectTransform? _card;
+    private static HoverCardWindow? _window;
 
     private Action<Transform> _fill = null!;
     private float _width;
@@ -75,40 +72,42 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         return card;
     }
 
+    /// <summary>
+    ///     The rows of <paramref name="item" />'s stats (<see cref="NativeWidgets.ItemProperties" />) on
+    ///     <paramref name="card" />, whose window reuses them for the next card.
+    /// </summary>
+    public static void ItemProperties(Transform card, ItemData item) => card.GetComponent<HoverCardWindow>().ItemProperties(item);
+
     /// <summary>Hides the card shown, if any.</summary>
     public static void Hide()
     {
-        if (_card != null)
-            Destroy(_card.gameObject);
-        _card = null;
+        if (_window != null)
+            _window.Hide();
         _shown = null;
     }
 
     /// <summary>Shows this widget's card, replacing any other; false when it couldn't be built (logged).</summary>
     public bool Show()
     {
-        Hide();
         var host = Host(transform);
         if (host == null)
+        {
+            Hide();
             return false;
-        var card = Frame(host, _width);
+        }
+
         try
         {
-            _fill(card);
+            WindowOver(host).Show(host, _fill, _width, Place);
         }
         catch (Exception e)
         {
             _logger.Error($"Could not show the card of {Title}", e);
-            Destroy(card.gameObject);
+            Hide();
             return false;
         }
 
-        foreach (var graphic in card.GetComponentsInChildren<Graphic>(true))
-            graphic.raycastTarget = false;
-        LayoutRebuilder.ForceRebuildLayoutImmediate(card);
-        _card = card;
         _shown = this;
-        Place(card, host);
         return true;
     }
 
@@ -130,59 +129,33 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
             Hide();
     }
 
-    private void LateUpdate()
-    {
-        if (_shown != this)
-            return;
-        if (_card == null)
-            _shown = null;
-        else
-            Place(_card, (RectTransform)_card.parent);
-    }
-
     // The nearest canvas above the widget that sorts on its own.
-    private static RectTransform? Host(Transform widget)
+    private static Canvas? Host(Transform widget)
     {
         foreach (var canvas in widget.GetComponentsInParent<Canvas>())
             if (canvas.isRootCanvas || canvas.overrideSorting)
-                return (RectTransform)canvas.transform;
+                return canvas;
         return null;
     }
 
-    // The card's window: a column of rows at the width and their height, taking no input.
-    private static RectTransform Frame(RectTransform host, float width)
+    // The window of the cards over the host's root canvas.
+    private static HoverCardWindow WindowOver(Canvas host)
     {
-        var card = (RectTransform)new GameObject("MercHavoc.HoverCard", typeof(RectTransform)).transform;
-        card.SetParent(host, false);
-        card.SetAsLastSibling();
-        card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
-        card.pivot = new Vector2(0f, 1f);
-        card.sizeDelta = new Vector2(width, 0f);
-        var group = card.gameObject.AddComponent<CanvasGroup>();
-        group.blocksRaycasts = false;
-        group.interactable = false;
-        group.ignoreParentGroups = true;
-
-        var backdrop = NativeWidgets.Backdrop(card);
-        NativeWidgets.Layout(backdrop).ignoreLayout = true;
-        var column = card.gameObject.AddComponent<VerticalLayoutGroup>();
-        column.padding = new RectOffset(Padding, Padding, Padding, Padding);
-        column.spacing = 4f;
-        column.childControlWidth = column.childControlHeight = true;
-        column.childForceExpandWidth = true;
-        column.childForceExpandHeight = false;
-        card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        return card;
+        if (_window != null && _window.Root == host.rootCanvas)
+            return _window;
+        if (_window != null)
+            _window.Destroy();
+        return _window = HoverCardWindow.Create(host.rootCanvas);
     }
 
-    // On its side of the widget, kept inside the host.
-    private void Place(RectTransform card, RectTransform host)
+    // The place of the card's top left on its side of the widget, kept inside the screen: in the space of its canvas, which
+    // coincides with the widget's root canvas.
+    private Vector2 Place(RectTransform screen, Vector2 size)
     {
         ((RectTransform)transform).GetWorldCorners(Corners);
-        var bottomLeft = (Vector2)host.InverseTransformPoint(Corners[0]);
-        var topRight = (Vector2)host.InverseTransformPoint(Corners[2]);
-        var bounds = host.rect;
-        var size = card.rect.size;
+        var bottomLeft = (Vector2)screen.InverseTransformPoint(Corners[0]);
+        var topRight = (Vector2)screen.InverseTransformPoint(Corners[2]);
+        var bounds = screen.rect;
 
         var centre = (bottomLeft.x + topRight.x) / 2f;
         var (x, y) = _side switch
@@ -193,7 +166,7 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         };
         x = Mathf.Clamp(x, bounds.xMin, Mathf.Max(bounds.xMin, bounds.xMax - size.x));
         y = Mathf.Clamp(y, Mathf.Min(bounds.yMax, bounds.yMin + size.y), bounds.yMax);
-        card.anchoredPosition = new Vector2(x, y);
+        return new Vector2(x, y);
     }
 
     // The left edge of a card beside a widget that spans from left to right.

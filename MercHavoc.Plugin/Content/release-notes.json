@@ -4,6 +4,13 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.6.2",
+      "date": "unreleased",
+      "highlights": [
+        "Hovering over units and items in the menus runs smoothly."
+      ]
+    },
+    {
       "version": "0.6.1",
       "date": "2026-11-25",
       "highlights": [

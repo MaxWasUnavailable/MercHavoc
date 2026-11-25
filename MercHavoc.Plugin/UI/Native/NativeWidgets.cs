@@ -240,13 +240,6 @@ internal static class NativeWidgets
         var stats = NativeClone.Stage(statsPrepared, "MercHavoc.ItemStats");
         var panel = stats.GetComponent<ItemInformationPanel>();
         NativeClone.Place(stats, column);
-        panel.SetItemData(item);
-        var rows = stats.GetComponentInChildren<ContentSizeFitter>();
-        if (rows != null)
-        {
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)rows.transform);
-            Layout(stats).preferredHeight = ((RectTransform)rows.transform).rect.height;
-        }
 
         var (extrasPrepared, _) = NativeClone.Prepare<object?>(Templates.PropertiesList, "item extras", copy =>
         {
@@ -259,9 +252,12 @@ internal static class NativeWidgets
         var list = extras.GetComponent<ItemPropertiesList>();
         list.ContentList = extras.transform;
         NativeClone.Place(extras, column);
-        list.BuildList(item);
         // Without its layout group the list's OnGUI stops toggling it, which would lay the whole page out every frame.
         list._verticalLayoutGroup = null;
+
+        var rows = column.gameObject.AddComponent<ItemStatRows>();
+        rows.Initialize(panel, list);
+        rows.Show(item);
         return column;
     }
 
@@ -337,7 +333,17 @@ internal static class NativeWidgets
     /// <summary>The Engineering tab's window (dark background and border), stretched over <paramref name="parent" />.</summary>
     internal static RectTransform Backdrop(Transform parent)
     {
-        var copy = NativeClone.Stage(Templates.Backdrop, "MercHavoc.Backdrop");
+        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Backdrop, "backdrop", PrepareBackdrop);
+        var copy = NativeClone.Stage(prepared, "MercHavoc.Backdrop");
+        NativeClone.Place(copy, parent);
+        var rect = (RectTransform)copy.transform;
+        Stretch(rect);
+        return rect;
+    }
+
+    // The window without game behaviour, its card, its list and its buttons.
+    private static object? PrepareBackdrop(GameObject copy)
+    {
         // The window's background and border are its leaf images. The parts with children are the vanilla card and
         // texts; the grid lines would show through every transparent widget, as the kit's text and rows are.
         for (var i = copy.transform.childCount - 1; i >= 0; i--)
@@ -346,13 +352,11 @@ internal static class NativeWidgets
             if (child.childCount > 0 || child.GetComponent<Image>() == null)
                 Object.DestroyImmediate(child.gameObject);
         }
+
         NativeClone.Strip(copy);
         foreach (var button in copy.GetComponentsInChildren<Button>(true))
             Object.DestroyImmediate(button);
-        NativeClone.Place(copy, parent);
-        var rect = (RectTransform)copy.transform;
-        Stretch(rect);
-        return rect;
+        return null;
     }
 
     /// <summary>A copy of the template text with <paramref name="text" />, optionally resized and realigned.</summary>
