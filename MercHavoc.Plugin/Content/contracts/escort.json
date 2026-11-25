@@ -137,7 +137,7 @@
       ]
     },
     {
-      "id": "gun-yard-run", "name": "Gun yard run", "mission": "OS_MilitiaEscort", "region": "Outskirts", "layout": "holloway", "type": "escort",
+      "id": "gun-yard-run", "name": "Holloway lane", "mission": "OS_MilitiaEscort", "region": "Outskirts", "layout": "holloway", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }

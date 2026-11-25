@@ -153,7 +153,7 @@
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
         "The stores in the yard at {map} are paid for and not yet collected. {target} {target:has|have} heard.",
-        "{employer} {employer:has|have} stores behind the walls at {map}. {target} {target:is|are} coming over them tonight."
+        "{employer} {employer:has|have} stores behind the walls at {map}. {target} {target:is|are} coming over them."
       ]
     }
   ]
