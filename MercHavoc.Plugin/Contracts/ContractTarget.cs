@@ -79,7 +79,8 @@ internal abstract class ContractTarget : EliminationTarget
     /// <inheritdoc />
     public override void CheckTarget()
     {
-        if (TargetFailed || _type == null || _broken || !Active())
+        // The mission scene outlives the contract's run by a few frames.
+        if (TargetFailed || _type == null || _broken || ContractRun.Contract == null || !Active())
             return;
 
         try
