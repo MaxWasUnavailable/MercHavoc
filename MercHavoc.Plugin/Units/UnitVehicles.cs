@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Items;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Plugin.UI.Native;
 using Newtonsoft.Json;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -26,7 +27,15 @@ internal static class UnitVehicles
     private static readonly Dictionary<string, VehicleItemData> Copies = new();
     private static ILogger _logger = null!;
 
-    internal static void Initialize(ILogger logger) => _logger = logger;
+    internal static void Initialize(ILogger logger)
+    {
+        _logger = logger;
+        MenuTabs.Installed += () =>
+        {
+            LoadedTypes<ItemTypeData>.Prepare();
+            LoadedTypes<ModuleMountTypeData>.Prepare();
+        };
+    }
 
     /// <summary>
     ///     The vehicle data <paramref name="unit" /> uses on <paramref name="chassis" />: the chassis itself when its
@@ -94,10 +103,17 @@ internal static class UnitVehicles
         return new ModulesMount { ModuleMountType = type, ModuleSlots = spec.Slots, PreviewPosition = stock.PreviewPosition };
     }
 
-    // The game's type data of one kind, kept as a search takes milliseconds, and searched for again when one isn't found.
+    // The game's type data of one kind, searched for while the menu loads, as that takes tens of milliseconds, and again
+    // when one isn't found.
     private static class LoadedTypes<T> where T : Object
     {
         private static T[] _types = [];
+
+        public static void Prepare()
+        {
+            if (_types.Length == 0 || _types.Any(type => type == null))
+                _types = Resources.FindObjectsOfTypeAll<T>();
+        }
 
         public static T? Find(Func<T, bool> matches)
         {

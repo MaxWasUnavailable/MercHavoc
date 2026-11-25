@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using MercHavoc.Common.Commands;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,7 +31,8 @@ internal enum HoverSide
 ///     (<see cref="HoverCardWindow" />), over the nearest canvas that sorts on its own (the menu's root canvas, a modal
 ///     screen's layer). It sits on its <see cref="HoverSide" /> of the widget, on the screen, and follows the widget's place
 ///     and its own size. One card shows at a time; it hides on pointer exit, when its widget is disabled or destroyed (a
-///     page rebuild) and on <see cref="Hide()" />.
+///     page rebuild) and on <see cref="Hide()" />. The first card of each kind is built unseen with its page, as what the later
+///     cards reuse takes tens of milliseconds to make.
 /// </summary>
 internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -37,6 +40,7 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
     private const float Gap = 12f;
     private const float NearGap = 4f;
     private static readonly Vector3[] Corners = new Vector3[4];
+    private static readonly HashSet<MethodInfo> Prepared = [];
 
     private static ILogger _logger = null!;
     private static HoverCard? _shown;
@@ -111,6 +115,15 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         return true;
     }
 
+    private void Start()
+    {
+        if (_shown != null || Prepared.Contains(_fill.Method))
+            return;
+        Show();
+        Prepared.Add(_fill.Method);
+        Hide();
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!eventData.dragging)
@@ -145,6 +158,7 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
             return _window;
         if (_window != null)
             _window.Destroy();
+        Prepared.Clear();
         return _window = HoverCardWindow.Create(host.rootCanvas);
     }
 
