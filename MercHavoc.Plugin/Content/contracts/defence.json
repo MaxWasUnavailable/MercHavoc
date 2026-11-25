@@ -129,6 +129,19 @@
         "Every truck on this road fills up at {map}, and {target} {target:is|are} on the way there. Keep the tanks standing.",
         "{target} {target:wants|want} the fuel at {map} burnt. The tanks are full and the crew is staying."
       ]
+    },
+    {
+      "id": "camp-stores", "name": "Camp stores", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 3, "lose": 2, "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
+      "briefing": [
+        "The road crew at {map} keeps its food and fuel for the winter in three stores. {target} {target:is|are} coming for them.",
+        "{target} {target:has|have} found the road camp at {map}. The sledges need five more minutes to load."
+      ]
     }
   ]
 }

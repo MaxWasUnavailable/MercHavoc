@@ -184,6 +184,19 @@
         "{target} {target:has|have} set up headquarters at {map}, with {target:its|their} best machines for a guard.",
         { "when": { "targetKind": "raiders" }, "text": "The warlord the {target} answer to has come down to {map}. Kill the warlord and the bodyguards." }
       ]
+    },
+    {
+      "id": "pair-on-the-ice", "name": "Pair on the ice", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "assassination",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
+        { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true }
+      ],
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 7000,
+      "briefing": [
+        "{target} has two Scavengers taking {map} apart, one at the works and one in the yard. Destroy both.",
+        "Two {target} Scavengers have the road at {map} closed. Neither is to leave."
+      ]
     }
   ]
 }

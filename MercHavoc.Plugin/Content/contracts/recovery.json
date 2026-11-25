@@ -230,6 +230,31 @@
         "The weigh log of {map} shows who was paid for what. It is in the pit, and so {target:is|are} {target}.",
         "{employer} {employer:wants|want} the weigh log of {map} before {target} {target:reads|read} it. It was left down in the pit."
       ]
+    },
+    {
+      "id": "lost-sledge", "name": "Lost sledge", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "case", "kind": "recover", "label": "Recover the sample case", "deliverLabel": "Deliver the sample case", "required": true,
+          "place": "sector:Sector_Lake", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "briefing": [
+        "A sledge broke down on the lake at {map} with {target} behind it. The sample case is still out there.",
+        "There is a sample case out on the ice at {map}, and {target} {target:has|have} people looking for it."
+      ]
+    },
+    {
+      "id": "ice-works", "name": "Ice works", "mission": "FW_Collection", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery", "recipe": "counterattack",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
+      "briefing": [
+        "The ice works at {map} were abandoned with the crates still packed. Collect them before {target} {target:does|do}.",
+        "{target} {target:is|are} stripping the ice works at {map}. {employer} {employer:wants|want} the crates that are left."
+      ]
     }
   ]
 }

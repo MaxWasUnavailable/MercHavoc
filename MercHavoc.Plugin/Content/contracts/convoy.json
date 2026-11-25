@@ -43,6 +43,20 @@
         "A {target} column is bringing ore through the cutting at {map}. Destroy it before it is down the road.",
         "Everything on this road has to pass {map}, {target} crawlers too. Wait for them there."
       ]
+    },
+    {
+      "id": "winter-road", "name": "Winter road", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "forces": ["industrial-convoy"],
+      "briefing": [
+        "A {target} column takes the winter road through {map} tonight. Past the fork it can go two ways. Let it take neither.",
+        "{target} crawlers are on the ice road at {map} with guns around them. Destroy the convoy."
+      ]
     }
   ]
 }
