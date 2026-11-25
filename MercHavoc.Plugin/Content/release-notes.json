@@ -5,7 +5,7 @@
   "releases": [
     {
       "version": "0.6.2",
-      "date": "unreleased",
+      "date": "2026-11-25",
       "highlights": [
         "Hovering over units and items in the menus runs smoothly.",
         "The vehicle builder shows the stats of fitted weapons when you hover over them, and no longer lists your other vehicles."
