@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Three hand-made maps with 13 contracts: Weighbridge (a desert pit and yard), Cold Fork (a winter road that splits) and Holloway (a walled gun yard in the woods).
+- Maps as data: layouts in `maps/`, which a contract template names with `layout`. Debug commands `layout pieces`, `layout reach` and `layout shot` help to write one.
 - Contracts can have up to four stages (`stage` on a template's objectives). What later stages target stands from the start.
 - Escorts can be brought to a marked point of the map (`site` and `escortTo` on a template), where the Tortoise stays. Objectives and forces can be placed there.
 - `unit` on protect objectives holds an escort that arrived, and `guns` places pylons that stand cold and switch on, on the player's side, with their stage.
