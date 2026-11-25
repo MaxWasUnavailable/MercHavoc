@@ -1,7 +1,7 @@
 // Units that stand in one map's scene only and that forces field on any map: "id" is what faction catalogues name them by
 // ("import": "<id>", and "import:<id>" in a squad's "groups" in forces.json), "scene" the scene asset the unit stands in and
 // "unit" the name of its object there, as `dump-enemies` lists it in that scene. The unit is copied as a mission whose force
-// fields it loads, once per session (about 2.5 seconds).
+// fields it loads, once per session, which adds about 3 seconds to its loading screen.
 {
   "schemaVersion": 1,
   "imports": [

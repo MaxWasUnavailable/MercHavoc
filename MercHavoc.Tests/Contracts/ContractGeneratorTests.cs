@@ -758,6 +758,16 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Importing_LeavesTheImportedUnitsThatArentAvailableOutOfEveryFaction()
+    {
+        var (contracts, _, _, _) = Shipped();
+
+        contracts.Importing(_ => true, out _).Should().BeSameAs(contracts);
+        contracts.Importing(_ => false, out var notes).Faction("hive-industrial")!.Unit("scavenger-2arms").Should().BeNull();
+        notes.Should().ContainSingle().Which.Should().Contain("'scavenger-2arms'");
+    }
+
+    [Test]
     public void ShippedContent_BuysTheScavengerRkWithTheBossShareAtDifficulty8()
     {
         var (contracts, _, recipes, _) = Shipped();

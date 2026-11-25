@@ -123,15 +123,34 @@ internal sealed partial class ForceDirector
             foreach (var fired in tick.Fired)
                 _logger.Info($"Force '{Force.Id}': reinforcement '{fired.Spawn.Squad}' fired on {Describe(fired.When)}" +
                              (fired.DelaySeconds > 0 ? $", spawning in {fired.DelaySeconds:0.#}s" : ""));
+            var failed = new List<ForceSpawn>();
             foreach (var due in tick.Due)
             {
                 var groups = Roster.Field(due.Spawn).Sum(SpawnCopy);
                 _logger.Info($"Force '{Force.Id}': reinforcement '{due.Spawn.Squad}' fielded {groups} group(s)");
                 if (groups == 0)
+                {
+                    failed.Add(due.Spawn);
                     continue;
+                }
+
                 if (due.Notice != null)
                     HudNotices.Show(due.Notice);
                 Reinforced?.Invoke(due.Spawn.Squad);
+            }
+
+            foreach (var spawn in failed)
+                GiveUp(spawn);
+        }
+
+        // Fails the destroy objectives counting a spawn that fielded nothing when none of their units was fielded and none
+        // can come any more.
+        private void GiveUp(ForceSpawn spawn)
+        {
+            foreach (var tag in spawn.Tags.Concat(spawn.Target ? new string?[] { null } : []).Where(t => Targets.Tally(t).Fielded == 0 && !Coming(t)).ToList())
+            {
+                Targets.GiveUp(tag);
+                _logger.Warn($"Force '{Force.Id}': none of its {(tag == null ? "targets" : $"'{tag}' units")} was fielded and none can be; their destroy objectives fail");
             }
         }
 

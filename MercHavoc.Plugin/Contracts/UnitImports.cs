@@ -72,8 +72,12 @@ internal static class UnitImports
         var file = UnitImportFile.Parse(json);
         foreach (var error in file.Errors)
             logger.Error($"{FileName}: {error}");
-        _imports = file.Imports.Where(i => Application.CanStreamedLevelBeLoaded(i.Scene)).ToList();
-        foreach (var import in file.Imports.Except(_imports))
+        var scenes = Enumerable.Range(0, SceneManager.sceneCountInBuildSettings)
+            .Select(i => Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i))).ToList();
+        // With the scene's name as the game spells it, which loaded scenes are told by.
+        _imports = file.Imports.Select(import => import with { Scene = scenes.Find(s => s.Equals(import.Scene, StringComparison.OrdinalIgnoreCase)) ?? "" })
+            .Where(import => import.Scene != "").ToList();
+        foreach (var import in file.Imports.Where(import => _imports.All(i => i.Id != import.Id)))
             logger.Error($"{FileName}: import '{import.Id}': the game has no scene '{import.Scene}'");
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -164,6 +168,8 @@ internal static class UnitImports
                 continue;
             }
 
+            if (Groups.TryGetValue(import.Id, out var old))
+                UnityEngine.Object.Destroy(old);
             var group = ScriptableObject.CreateInstance<UnitGroupData>();
             group.hideFlags = HideFlags.HideAndDontSave;
             group.name = group.UnitGroupName = ForceUnit.OfImport(import.Id);

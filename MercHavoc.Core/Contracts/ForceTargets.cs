@@ -65,9 +65,19 @@ public sealed class ForceTargets
     /// </summary>
     public void Unfieldable(ForceSpawn spawn)
     {
-        _unfieldableTags.UnionWith(spawn.Tags);
+        foreach (var tag in spawn.Tags)
+            GiveUp(tag);
         if (spawn.Target)
+            GiveUp(null);
+    }
+
+    /// <summary>Makes the units of <paramref name="tag" />, or the targets for null, unfieldable, so destroy objectives counting them fail.</summary>
+    public void GiveUp(string? tag)
+    {
+        if (tag == null)
             _targetsUnfieldable = true;
+        else
+            _unfieldableTags.Add(tag);
     }
 
     /// <summary>Counts <paramref name="units" /> (unit ids) of <paramref name="copy" /> as targets and by tag where its spawn is.</summary>

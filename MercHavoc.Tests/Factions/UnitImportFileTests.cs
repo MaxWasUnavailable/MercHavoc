@@ -33,6 +33,7 @@ public class UnitImportFileTests
     }
 
     [TestCase("{ nope", "Invalid")]
+    [TestCase("", "empty")]
     [TestCase("""{ "schemaVersion": 2, "imports": [] }""", "schemaVersion")]
     [TestCase("""{ "schemaVersion": 1, "units": [] }""", "units")]
     public void Parse_ReportsAFileItCantRead(string json, string problem)

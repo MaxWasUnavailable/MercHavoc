@@ -86,7 +86,9 @@ internal sealed class ForceCommand : ICommand
             : ForceUnit.Import(unit) is { } import ? !UnitImports.Available(import) : !loaded.ContainsKey(unit);
         var lines = content.Squads.Select(l => l.Groups.Where(Missing).ToList() is { Count: > 0 } missing
             ? $"squad '{l.Id}': missing {string.Join(", ", missing)}"
-            : $"squad '{l.Id}': loaded").ToList();
+            : l.Groups.Where(g => ForceUnit.Import(g) != null && !loaded.ContainsKey(g)).ToList() is { Count: > 0 } imports
+                ? $"squad '{l.Id}': not imported {string.Join(", ", imports)}"
+                : $"squad '{l.Id}': loaded").ToList();
         lines.AddRange((ContractRules.Content?.Factions ?? []).Where(f => f.Units.Count > 0).Select(f =>
             f.Units.Where(u => Missing(u.Group)).Select(u => $"{u.Id} ({u.Group})").ToList() is { Count: > 0 } missing
                 ? $"faction '{f.Id}' catalogue: missing {string.Join(", ", missing)}"

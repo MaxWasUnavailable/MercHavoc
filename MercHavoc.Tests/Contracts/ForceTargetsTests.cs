@@ -156,6 +156,18 @@ public class ForceTargetsTests
         targets.GivenUp.Should().BeFalse();
     }
 
+    [TestCase("target-squad")]
+    [TestCase(null)]
+    public void GiveUp_FailsThatTagOrTheTargetsAlone(string? tag)
+    {
+        var targets = new ForceTargets();
+
+        targets.GiveUp(tag);
+
+        targets.Tally("target-squad").Unfieldable.Should().Be(tag != null);
+        targets.Tally(null).Unfieldable.Should().Be(tag == null);
+    }
+
     [Test]
     public void Mark_CountsAUnitByTheTagOfItsGroupAlone()
     {

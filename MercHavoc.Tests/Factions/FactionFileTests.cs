@@ -205,7 +205,11 @@ public class FactionFileTests
 
         var industrial = FactionFile.Parse(import).Factions!.Single(f => f.Id == "industrial");
         industrial.Unit("scavenger")!.Should().BeEquivalentTo(new { Import = "scavenger-2arms", Variant = (string?)null, Group = ForceUnit.OfImport("scavenger-2arms"), Threat = 200 });
+        var none = FactionFixtures.Files(json => json.Replace("\"group\": \"Industrial_Reinforcement_Scavenger\", ", ""));
+        var two = FactionFixtures.Files(json => json.Replace("\"group\": \"Industrial_Reinforcement_Scavenger\"", "\"import\": \"scavenger-2arms\", \"units\": 2"));
         FactionFile.Parse(both).Errors.Should().ContainSingle().Which.Should().Contain("'scavenger'").And.Contain("just one");
+        FactionFile.Parse(none).Errors.Should().ContainSingle().Which.Should().Contain("'scavenger'").And.Contain("just one");
+        FactionFile.Parse(two).Errors.Should().ContainSingle().Which.Should().Contain("'scavenger'").And.Contain("one unit");
     }
 
     [Test]

@@ -61,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 25 contract templates: seven recoveries, five defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
 - Contract template `demo-unit`: destroy HIVE Industrial's DEMO Unit at DEMO Compound, a map new to contracts. Its kill is counted and leaves salvage.
 - HIVE Industrial drops Ice Circle's two-armed Scavenger as a boss on other maps, from difficulty 7.
-- Factions can field units that stand on one map only (`unit-imports.json`, `import` on a catalogue unit).
+- Factions can field units that stand on one map only.
 
 ### Changed
 - Contract templates are in `contracts/`, one file per mission type; `contracts.json` (schema version 3) keeps the board size, pay and enemy scaling.
