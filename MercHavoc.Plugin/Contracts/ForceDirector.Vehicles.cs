@@ -30,7 +30,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         <see cref="ForceOrder.Patrol" /> (the posts part, which has a holding one stay there); the hunt
 ///         and assault steering move the goals of <see cref="ForceOrder.Hunt" />, <see cref="ForceOrder.Reinforce" /> and
 ///         <see cref="ForceOrder.Assault" /> copies, and of escorts once their convoy is gone, as they send game units.
-///         Convoy and escort orders don't steer vehicles otherwise. A goal goes when its vehicle is destroyed or stood
+///         The vehicles of convoys and escorts drive to their goals without engaging (the convoy part). A goal goes when its
+///         vehicle is destroyed or stood
 ///         down, and every goal when the force stops being fielded.
 ///     </para>
 ///     <para>

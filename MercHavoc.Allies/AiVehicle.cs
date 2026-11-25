@@ -44,7 +44,10 @@ public sealed class AiVehicle : MonoBehaviour
     private const float SpotInterval = 0.25f;
     private const float StuckWindow = 2f;
     private const float StuckProgress = 1.5f;
-    private const float BackOffTime = 0.8f;
+
+    /// <summary>How long a stuck vehicle backs off, in seconds.</summary>
+    public const float BackOffTime = 0.8f;
+
     private const int StrikesBeforeLeader = 2;
     private const int LoggedStrikes = 3;
     private const float PerceptionInterval = 0.25f;
@@ -117,6 +120,18 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>The vehicle body's position.</summary>
     public Vector2 Position => _body.position;
+
+    /// <summary>
+    ///     The speed the vehicle's engine holds on a straight with a free way, in units per second: its force against the
+    ///     body's drag (the move controllers' <c>CalculateMaxSpeed</c>); 0 for a controller of another kind.
+    /// </summary>
+    public float TopSpeed => _mover switch
+    {
+        P_WalkerMoveController walker => walker.EngineForce,
+        P_TankMoveController tank => tank.Acceleration,
+        P_WheeledMoveController wheeled => wheeled.Acceleration,
+        _ => 0f
+    } / (_body.mass * Mathf.Max(_body.linearDamping, 0.01f));
 
     /// <summary>The way the vehicle's body faces.</summary>
     public Vector2 Facing => _body.transform.right;
@@ -444,6 +459,13 @@ public sealed class AiVehicle : MonoBehaviour
             _ => null
         };
         _goal = goal;
+        var speed = Behaviour.Tuning.Speed;
+        if (speed <= 0f)
+        {
+            _stuck.Pause();
+            return Vector2.zero;
+        }
+
         if (goal == null || (goal.Value - position).magnitude < Arrived)
         {
             _stuck.Reset();
@@ -457,16 +479,21 @@ public sealed class AiVehicle : MonoBehaviour
             return Vector2.zero;
         }
 
-        var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f);
-        if (_stuck.Check(Time.time, position.x, position.y))
+        // An engine's force goes with the input of walkers and with its square for the others.
+        var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f) *
+                   Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
+        var top = TopSpeed;
+        if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity))
             BackOff(move);
         return move;
     }
 
-    // Walkers step back from where they were heading; tanks and wheeled vehicles reverse, since they turn only while moving.
+    // Walkers step back from where they were heading; tanks and wheeled vehicles, which turn only while moving, drive along
+    // the way they face (Common's BackOff; they reverse past ReverseAngle, the move controllers' HandleControllerMovement).
     private void BackOff(Vector2 move)
     {
-        _backOff = _mover is P_WalkerMoveController ? -move.normalized : -(Vector2)_body.transform.right;
+        var ahead = (Vector2)_body.transform.right;
+        _backOff = _mover is P_WalkerMoveController ? -move.normalized : Common.Driving.BackOff.Forward(Vector2.Angle(move, ahead), _stuck.Strikes) ? ahead : -ahead;
         _backOffUntil = Time.time + BackOffTime;
         _navigator.Drop();
         if (_stuck.Strikes <= LoggedStrikes || _stuck.Strikes % 10 == 0)
@@ -655,7 +682,7 @@ public sealed class AiVehicle : MonoBehaviour
         return $"[{Index}] {name} ({Side} side): {State}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
-               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, hits taken {HitsTaken}, " +
+               $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
                $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, {Squad()}, shots {weapons}";
     }
 }

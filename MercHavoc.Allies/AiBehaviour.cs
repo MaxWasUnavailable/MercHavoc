@@ -23,6 +23,7 @@ public enum AiOrder
 /// <param name="FireConeDegrees">A weapon fires when the target is within this angle of its aim.</param>
 /// <param name="FollowDistance">How far from the leader a following vehicle's formation slot is.</param>
 /// <param name="RoamRadius">How far from its slot a following vehicle roams while the leader stands still; 0 for not at all.</param>
+/// <param name="Speed">The part of its full speed the vehicle drives at; 0 to stand where it is.</param>
 public sealed record AiTuning(
     float DetectionRadius = 60f,
     float EngageSearchRadius = 150f,
@@ -30,7 +31,8 @@ public sealed record AiTuning(
     float EngageSpacing = 0f,
     float FireConeDegrees = 12f,
     float FollowDistance = 12f,
-    float RoamRadius = 8f)
+    float RoamRadius = 8f,
+    float Speed = 1f)
 {
     /// <summary>The tuning of a vehicle without a personality.</summary>
     public static AiTuning Default { get; } = new();
@@ -73,6 +75,23 @@ public sealed class StandardBehaviour : IAiBehaviour
 
     /// <inheritdoc />
     public AiOrder Decide(AiOrder ordered, AiSituation situation) => ordered;
+}
+
+/// <summary>Drives up to the leader whatever the vehicle meets, firing on opponents in reach on the way.</summary>
+public sealed class DrivingBehaviour : IAiBehaviour
+{
+    /// <inheritdoc />
+    public AiTuning Tuning { get; private set; } = AiTuning.Default with { FollowDistance = 0f, RoamRadius = 0f };
+
+    /// <summary>The part of its full speed the vehicle drives at; 0 to stand where it is.</summary>
+    public float Speed
+    {
+        get => Tuning.Speed;
+        set => Tuning = Tuning with { Speed = value };
+    }
+
+    /// <inheritdoc />
+    public AiOrder Decide(AiOrder ordered, AiSituation situation) => AiOrder.Follow;
 }
 
 /// <summary>An AI vehicle's health pools and whether it was destroyed.</summary>

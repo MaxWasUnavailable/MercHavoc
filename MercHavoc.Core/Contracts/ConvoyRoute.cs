@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -45,6 +46,9 @@ public sealed class RouteProgress(IReadOnlyList<Vector2> route, float reach = Ro
     /// <summary>How close a unit comes to a route point to have reached it, when nothing else is given.</summary>
     public const float DefaultReach = 15f;
 
+    /// <summary>How close to the route's end a unit has arrived when it can't get any closer.</summary>
+    public const float EndReach = 40f;
+
     private int _next;
 
     /// <summary>The point the unit drives to.</summary>
@@ -62,5 +66,42 @@ public sealed class RouteProgress(IReadOnlyList<Vector2> route, float reach = Ro
             Arrived = true;
         else
             _next++;
+    }
+
+    /// <summary>
+    ///     Leaves out the points behind the unit, at <paramref name="position" />: it joins the leg of the route it is nearest
+    ///     to, at that leg's end once it is past its start.
+    /// </summary>
+    public void Join(Vector2 position)
+    {
+        if (_next >= route.Count - 1)
+            return;
+        var (leg, along) = Enumerable.Range(_next, route.Count - 1 - _next)
+            .Select(i => (Leg: i, Along: Along(position, route[i], route[i + 1])))
+            .OrderBy(l => Vector2.Distance(position, Vector2.Lerp(route[l.Leg], route[l.Leg + 1], l.Along)))
+            .First();
+        _next = along > 0f ? leg + 1 : leg;
+    }
+
+    /// <summary>
+    ///     Gives up on the point the unit, at <paramref name="position" />, can't get to: it drives to the next one, or has
+    ///     arrived when that is the last and no further than <see cref="EndReach" />.
+    /// </summary>
+    public void GiveUp(Vector2 position)
+    {
+        if (_next < route.Count - 1)
+            _next++;
+        else if (Vector2.Distance(position, Destination) <= EndReach)
+            Arrived = true;
+    }
+
+    /// <summary>The way a unit at <paramref name="position" /> has left to the route's end, straight from point to point.</summary>
+    public float Remaining(Vector2 position) => Vector2.Distance(position, Destination) + ConvoyRoute.Length(route.Skip(_next).ToList());
+
+    // How far along a leg the place nearest to the position is, from 0 at its start to 1 at its end.
+    private static float Along(Vector2 position, Vector2 start, Vector2 end)
+    {
+        var leg = end - start;
+        return leg == Vector2.Zero ? 0f : Math.Clamp(Vector2.Dot(position - start, leg) / leg.LengthSquared(), 0f, 1f);
     }
 }

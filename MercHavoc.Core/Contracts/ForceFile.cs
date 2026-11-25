@@ -122,8 +122,6 @@ public sealed class ForceFile
         if (dto.Ambient)
             problems.AddRange(spawns.Select(s => s.Squad).Distinct().Where(ofVariants.Contains)
                 .Select(id => $"squad '{id}' fields variants, so the force can't be ambient"));
-        problems.AddRange(entries.Where(e => e.Spawn.Order is ForceOrder.Convoy or ForceOrder.Escort && ofVariants.Contains(e.Spawn.Squad))
-            .Select(e => $"{e.Entry}: squad '{e.Spawn.Squad}' fields variants, which can't drive as convoy or escort"));
 
         errors.AddRange(problems.Select(p => $"force '{dto.Id}': {p}"));
         return new ForceDefinition(dto.Id, factions.FirstOrDefault() ?? "", dto.Ambient, start, reinforcements);

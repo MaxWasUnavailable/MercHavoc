@@ -33,11 +33,12 @@ public sealed class StuckWatch
 
     /// <summary>
     ///     Records the vehicle at (<paramref name="x" />, <paramref name="y" />) at <paramref name="time" /> while it is
-    ///     trying to move. True if it is stuck: it then counts a strike and watches a new window from here.
+    ///     trying to move at <paramref name="speed" /> units per second, half of which is progress enough for a slow one. True
+    ///     if it is stuck: it then counts a strike and watches a new window from here.
     /// </summary>
-    public bool Check(float time, float x, float y)
+    public bool Check(float time, float x, float y, float speed = float.PositiveInfinity)
     {
-        if (!_watching || Distance(x, y) >= MinProgress)
+        if (!_watching || Distance(x, y) >= Math.Min(MinProgress, speed * Window / 2f))
         {
             Anchor(time, x, y);
             return false;

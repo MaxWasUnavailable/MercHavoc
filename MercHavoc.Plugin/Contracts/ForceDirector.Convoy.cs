@@ -23,8 +23,16 @@ namespace MercHavoc.Plugin.Contracts;
 ///         escort copies spawn at the spawn point nearest the route's start; each of their game units gets a
 ///         <see cref="ColumnBehaviour" /> in place of its own behaviours. Twice a second each convoy unit is sent on to the
 ///         next route point it hasn't reached (<see cref="RouteProgress" />), and each escort to its slot around the
-///         convoy's lead, its first living unit (<see cref="EscortFormation" />). Enemy-side vehicles can't be steered and
-///         fight as their AI does.
+///         convoy's lead, its first living unit (<see cref="EscortFormation" />).
+///     </para>
+///     <para>
+///         A vehicle is driven by a <see cref="ColumnVehicle" /> toward its goal, which is set to the same places. It leaves
+///         out the route points behind where it enters (<see cref="RouteProgress.Join" />). As an escort it stands closer to
+///         the lead's line where its slot has no open ground in sight of the lead, and falls in behind the lead where it has
+///         none at all. Vehicles drive at most at their spawn's speed factor: ten times a
+///         second the convoy's are slowed behind the vehicle ahead (<see cref="ColumnSpacing" />). One that gets nowhere
+///         (<see cref="ColumnStall" />) is passed by those behind, is the lead only when every one is stalled, and gives up
+///         on the route point it drives to (<see cref="RouteProgress.GiveUp" />).
 ///     </para>
 ///     <para>
 ///         A convoy unit that reaches the route's end escapes: it counts as escaped (<see cref="ForceTargets.Escape" />), so
@@ -42,6 +50,17 @@ internal sealed partial class ForceDirector
 {
     // Seconds between convoy and escort orders.
     private const float SteerInterval = 0.5f;
+
+    // Seconds between changes to the speed of the convoy's vehicles.
+    private const float PaceInterval = 0.1f;
+
+    // The room an escort vehicle's station has.
+    private const float StationRoom = 3f;
+
+    // What stands in the way of an escort's station.
+    private static readonly ContactFilter2D Terrain = new() { useTriggers = false, useLayerMask = true, layerMask = 1 };
+    private static readonly Collider2D[] StationColliders = new Collider2D[1];
+    private static readonly RaycastHit2D[] StationHits = new RaycastHit2D[1];
 
     /// <summary>Lets every convoy unit of the running contract's force in the field escape now; returns how many did.</summary>
     /// <exception cref="System.InvalidOperationException">No force is in the field.</exception>
@@ -63,6 +82,7 @@ internal sealed partial class ForceDirector
         private string _routeSource = "";
         private int _escaped;
         private float _nextSteer;
+        private float _nextPace;
 
         // True once convoy units were fielded and none is left in the field.
         private bool ConvoyGone => _convoy.Count > 0 && !_convoy.Any(c => c.Living);
@@ -117,16 +137,12 @@ internal sealed partial class ForceDirector
             var route = Route();
             foreach (var unit in groups.SelectMany(EnemyUnits.In))
             {
-                var behaviour = unit.Core == null ? null : ColumnBehaviour.Attach(unit.Core.gameObject, (float)copy.Spawn.Speed);
-                var mover = unit.Core == null ? null : unit.Core.GetComponent<Unit>();
-                if (behaviour == null)
-                    Warn(mover == null
-                        ? $"Force '{Force.Id}': a unit of squad '{copy.Spawn.Squad}' can't be steered; it fights as its AI does"
-                        : $"Force '{Force.Id}': a unit of squad '{copy.Spawn.Squad}' has no state machine; it is steered by its target position");
-                var column = new Column(unit, copy.Id, behaviour, mover);
+                var column = Enlist(unit, copy);
                 if (copy.Spawn.Order == ForceOrder.Convoy)
                 {
                     column.Progress = route.Count == 0 ? null : new RouteProgress(route);
+                    if (column.Vehicle != null)
+                        column.Progress?.Join(ToVector(column.Position));
                     _convoy.Add(column);
                 }
                 else
@@ -136,9 +152,28 @@ internal sealed partial class ForceDirector
             }
         }
 
+        // The unit as one of the column, with what steers it.
+        private Column Enlist(EnemyUnit unit, ForceCopy copy)
+        {
+            var speed = (float)copy.Spawn.Speed;
+            if (unit.Vehicle != null && _goals.TryGetValue(unit.Vehicle, out var goal))
+                return new Column(unit, copy.Id, null, null, new ColumnVehicle(unit.Vehicle, goal, speed));
+
+            var behaviour = unit.Core == null ? null : ColumnBehaviour.Attach(unit.Core.gameObject, speed);
+            var mover = unit.Core == null ? null : unit.Core.GetComponent<Unit>();
+            if (behaviour == null)
+                Warn(mover == null
+                    ? $"Force '{Force.Id}': a unit of squad '{copy.Spawn.Squad}' can't be steered; it fights as its AI does"
+                    : $"Force '{Force.Id}': a unit of squad '{copy.Spawn.Squad}' has no state machine; it is steered by its target position");
+            return new Column(unit, copy.Id, behaviour, mover, null);
+        }
+
         private void Steer(float now)
         {
-            if (now < _nextSteer || _convoy.Count + _escorts.Count == 0)
+            if (_convoy.Count + _escorts.Count == 0)
+                return;
+            Pace(now);
+            if (now < _nextSteer)
                 return;
             _nextSteer = now + SteerInterval;
 
@@ -157,7 +192,7 @@ internal sealed partial class ForceDirector
                     column.Steer(ToUnity(progress.Destination));
             }
 
-            var lead = _convoy.FirstOrDefault(c => c.Living);
+            var lead = _convoy.FirstOrDefault(c => c.Living && !c.Stalled) ?? _convoy.FirstOrDefault(c => c.Living);
             if (lead == null)
             {
                 if (ConvoyGone)
@@ -168,17 +203,54 @@ internal sealed partial class ForceDirector
             var heading = lead.Progress is { Arrived: false } leading ? ToUnity(leading.Destination) - lead.Position : Vector2.zero;
             var slot = 0;
             foreach (var escort in _escorts.Where(c => c.Living))
-                escort.Steer(ToUnity(EscortFormation.Slot(ToVector(lead.Position), ToVector(heading), slot++)));
+                escort.Steer(Station(escort, lead, heading, slot++));
+        }
+
+        // Where an escort keeps station: its slot, or for a vehicle the first of its stations on open ground in sight of the
+        // lead; without one, the lead itself, kept clear of.
+        private static Vector2 Station(Column escort, Column lead, Vector2 heading, int slot)
+        {
+            var at = lead.Position;
+            if (escort.Vehicle == null)
+                return ToUnity(EscortFormation.Slot(ToVector(at), ToVector(heading), slot));
+            return EscortFormation.Stations(ToVector(at), ToVector(heading), slot).Select(ToUnity)
+                .Where(s => Open(at, s))
+                .Cast<Vector2?>().FirstOrDefault() ?? (Vector2.Distance(escort.Position, at) > ColumnSpacing.Clear ? at : escort.Position);
+        }
+
+        // True when a vehicle can stand at the spot, with no terrain between it and the lead.
+        private static bool Open(Vector2 lead, Vector2 spot) =>
+            GroundSpots.Walkable(spot) && Physics2D.OverlapCircle(spot, StationRoom, Terrain, StationColliders) == 0 &&
+            Physics2D.Linecast(lead, spot, Terrain, StationHits) == 0;
+
+        // Sets the speed of the convoy's vehicles by the vehicles ahead, and has those that get nowhere give up on their route
+        // point.
+        private void Pace(float now)
+        {
+            if (now < _nextPace)
+                return;
+            _nextPace = now + PaceInterval;
+
+            var driving = _convoy.Where(c => c.Vehicle != null && c.Living && c.Progress != null).ToList();
+            var throttles = ColumnSpacing.Throttles(driving.Select(c => new ColumnUnit(ToVector(c.Position), c.Progress!.Remaining(ToVector(c.Position)), c.Stalled)).ToList());
+            for (var i = 0; i < driving.Count; i++)
+            {
+                var column = driving[i];
+                var stalled = column.Stalled;
+                if (!column.Vehicle!.Pace(now, throttles[i]))
+                    continue;
+                column.Progress!.GiveUp(ToVector(column.Position));
+                if (!stalled)
+                    _logger.Info($"Force '{Force.Id}': convoy unit '{column.Unit.Name}' gets nowhere at {column.Position}; it gives up on its route point");
+            }
         }
 
         // Gives the escorts still holding station their own behaviours back; their copies hunt from now on.
         private void ReleaseEscorts()
         {
-            var released = _escorts.Where(c => c.Living && c.Behaviour != null && !c.Behaviour.Released).ToList();
-            foreach (var escort in released)
-                escort.Behaviour!.Release();
-            if (released.Count > 0)
-                _logger.Info($"Force '{Force.Id}': no convoy unit is left; {released.Count} escort unit(s) hunt the player's unit");
+            var released = _escorts.Where(c => c.Living).Count(c => c.Release());
+            if (released > 0)
+                _logger.Info($"Force '{Force.Id}': no convoy unit is left; {released} escort unit(s) hunt the player's unit");
         }
 
         public int EscapeConvoy()
@@ -211,10 +283,12 @@ internal sealed partial class ForceDirector
                 return [];
             var route = _route is { Count: > 0 } r ? $"{r.Count} point(s) along {_routeSource}, {ConvoyRoute.Length(r):0} units" : "none";
             var driving = _convoy.Where(c => c.Living).Select(c => c.Progress != null
-                ? $"  {c.Unit.Name} {Vector2.Distance(c.Position, ToUnity(_route![_route.Count - 1])):0} from the end"
+                ? $"  {c.Unit.Name} {Vector2.Distance(c.Position, ToUnity(_route![_route.Count - 1])):0} from the end{c.Vehicle?.Describe()}"
                 : $"  {c.Unit.Name} holding");
-            return driving.Prepend($"Convoy: route {route}; {_convoy.Count(c => c.Living)} of {_convoy.Count} unit(s) in the field, {_escaped} escaped; " +
-                                   $"escorts {_escorts.Count(c => c.Living)} of {_escorts.Count}{(ConvoyGone ? ", hunting" : "")}");
+            var escorting = _escorts.Where(c => c.Living && c.Vehicle != null).Select(c => $"  escort {c.Unit.Name}{c.Vehicle!.Describe()}");
+            return driving.Concat(escorting)
+                .Prepend($"Convoy: route {route}; {_convoy.Count(c => c.Living)} of {_convoy.Count} unit(s) in the field, {_escaped} escaped; " +
+                         $"escorts {_escorts.Count(c => c.Living)} of {_escorts.Count}{(ConvoyGone ? ", hunting" : "")}");
         }
 
         private (List<Site> Sectors, List<Site> Waves) Sites()
@@ -231,14 +305,15 @@ internal sealed partial class ForceDirector
         private static Vector2 ToUnity(Numerics.Vector2 position) => new(position.X, position.Y);
     }
 
-    // A unit of the convoy or an escort, of the copy Copy: steered through its column behaviour, or by its target position
-    // without one; a vehicle isn't steered.
-    private sealed class Column(EnemyUnit unit, int copy, ColumnBehaviour? behaviour, Unit? mover)
+    // A unit of the convoy or an escort, of the copy Copy: steered through its column behaviour, by its target position
+    // without one, or as a vehicle.
+    private sealed class Column(EnemyUnit unit, int copy, ColumnBehaviour? behaviour, Unit? mover, ColumnVehicle? vehicle)
     {
         public EnemyUnit Unit { get; } = unit;
         public int Copy { get; } = copy;
-        public ColumnBehaviour? Behaviour { get; } = behaviour;
+        public ColumnVehicle? Vehicle { get; } = vehicle;
         public RouteProgress? Progress { get; set; }
+        public bool Stalled => Vehicle is { Stalled: true };
 
         // In the field: alive and on an active object (an escaped unit's is switched off).
         public bool Living
@@ -251,16 +326,29 @@ internal sealed partial class ForceDirector
         }
 
         public Vector2 Position =>
-            Behaviour != null ? Behaviour.Position
+            behaviour != null ? behaviour.Position
             : mover != null && mover._unitPosition != null ? mover._unitPosition.transform.position
             : Unit.Position;
 
         public void Steer(Vector2? destination)
         {
-            if (Behaviour != null)
-                Behaviour.Destination = destination;
+            if (behaviour != null)
+                behaviour.Destination = destination;
             else if (destination is { } at && mover != null)
                 mover.SetTargetPosition(at);
+            else if (destination is { } to)
+                Vehicle?.DriveTo(to);
+        }
+
+        // Gives the unit back to its own behaviour; false when it has it already.
+        public bool Release()
+        {
+            if (Vehicle != null)
+                return Vehicle.Release();
+            if (behaviour == null || behaviour.Released)
+                return false;
+            behaviour.Release();
+            return true;
         }
     }
 }

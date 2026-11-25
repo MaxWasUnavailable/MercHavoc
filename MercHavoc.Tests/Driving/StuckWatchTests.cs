@@ -28,6 +28,23 @@ public class StuckWatchTests
     }
 
     [Test]
+    public void Check_AsksLessProgressOfASlowerVehicle()
+    {
+        for (var second = 0; second <= 10; second++)
+            _watch.Check(second, second * 0.4f, 0f, 0.6f).Should().BeFalse();
+        for (var second = 11; second <= 13; second++)
+            _watch.Check(second, 4f, 0f, 0.6f);
+        _watch.Strikes.Should().Be(1);
+    }
+
+    [Test]
+    public void Check_AsksNoLessOfAFasterOne()
+    {
+        _watch.Check(0f, 0f, 0f, 6f);
+        _watch.Check(2f, 1.4f, 0f, 6f).Should().BeTrue();
+    }
+
+    [Test]
     public void Check_WatchesANewWindowAfterAStrike()
     {
         _watch.Check(0f, 0f, 0f);

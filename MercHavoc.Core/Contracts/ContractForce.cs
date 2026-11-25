@@ -158,7 +158,10 @@ public sealed record ForceRespawn(int? Times, double DelaySeconds);
 ///     A name the contract's destroy objectives (<see cref="ObjectiveKind.Destroy" />) count its units by, or null. A spawn
 ///     that respawns has none.
 /// </param>
-/// <param name="Speed">The factor on its units' speed, for <see cref="ForceOrder.Convoy" /> and <see cref="ForceOrder.Escort" />.</param>
+/// <param name="Speed">
+///     The factor on its units' speed, for <see cref="ForceOrder.Convoy" /> and <see cref="ForceOrder.Escort" />; a
+///     variant's vehicle drives no faster than it can.
+/// </param>
 public sealed record ForceSpawn(
     string Squad,
     IReadOnlyList<string> Groups,

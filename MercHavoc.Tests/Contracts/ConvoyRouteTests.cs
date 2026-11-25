@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -100,5 +101,77 @@ public class ConvoyRouteTests
         EscortFormation.Slot(lead, north, 3).Y.Should().BeGreaterThan(lead.Y);
         EscortFormation.Slot(lead, north, 4).Y.Should().BeGreaterThan(lead.Y);
         (EscortFormation.Slot(lead, north, 6) - lead).Should().Be((EscortFormation.Slot(lead, north, 0) - lead) * 2);
+    }
+
+    [TestCase(-20, 5, 0)]
+    [TestCase(20, 5, 1)]
+    [TestCase(290, 60, 2)]
+    [TestCase(5, 0, 1, Description = "nearer to the route's last point than the second is")]
+    public void Progress_JoinsTheLegOfTheRouteTheUnitIsNearestTo(float x, float y, int next)
+    {
+        Vector2[] route = [new(0, 0), new(300, 0), new(300, 100), new(40, 100)];
+        var progress = new RouteProgress(route);
+
+        progress.Join(new Vector2(x, y));
+
+        progress.Destination.Should().Be(route[next]);
+        progress.Arrived.Should().BeFalse();
+    }
+
+    [Test]
+    public void Progress_JoinsTheEndOfARouteTheUnitIsPast()
+    {
+        var progress = new RouteProgress([new(0, 0), new(100, 0), new(200, 0)]);
+
+        progress.Join(new Vector2(250, 0));
+        progress.Join(new Vector2(150, 0));
+
+        progress.Destination.Should().Be(new Vector2(200, 0));
+    }
+
+    [Test]
+    public void Progress_MeasuresTheWayLeftOverTheRoute()
+    {
+        var progress = new RouteProgress([new(0, 0), new(100, 0), new(100, 50)]);
+
+        progress.Remaining(new Vector2(-30, 0)).Should().Be(180);
+        progress.Update(new Vector2(0, 0));
+        progress.Remaining(new Vector2(40, 0)).Should().Be(110);
+    }
+
+    [Test]
+    public void Progress_GivesUpOnAPointItCantReach_AndArrivesNearAnEndItCantReach()
+    {
+        var progress = new RouteProgress([new(0, 0), new(100, 0), new(200, 0)]);
+
+        progress.GiveUp(new Vector2(-50, 0));
+        progress.Destination.Should().Be(new Vector2(100, 0));
+        progress.GiveUp(new Vector2(-50, 0));
+        progress.Destination.Should().Be(new Vector2(200, 0));
+
+        progress.GiveUp(new Vector2(-50, 0));
+        progress.Destination.Should().Be(new Vector2(200, 0));
+        progress.Arrived.Should().BeFalse();
+
+        progress.GiveUp(new Vector2(200 - RouteProgress.EndReach, 0));
+        progress.Arrived.Should().BeTrue();
+    }
+
+    [Test]
+    public void EscortStations_StartAtTheSlot_AndCloseInOnTheLeadsWake()
+    {
+        var lead = new Vector2(100, 100);
+        var north = new Vector2(0, 1);
+
+        for (var index = 0; index < EscortFormation.SlotCount * 2; index++)
+        {
+            var stations = EscortFormation.Stations(lead, north, index).ToList();
+
+            stations[0].Should().Be(EscortFormation.Slot(lead, north, index));
+            if (stations.Count > 1)
+                (stations[1].X - lead.X).Should().BeApproximately((stations[0].X - lead.X) / 2, 0.01f);
+            stations[^1].X.Should().BeApproximately(lead.X, 0.01f);
+            stations.Should().OnlyContain(s => MathF.Abs(s.Y - stations[0].Y) < 0.01f);
+        }
     }
 }

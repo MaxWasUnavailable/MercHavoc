@@ -61,19 +61,6 @@ public class ForceFileTests
     }
 
     [Test]
-    public void Parse_ReportsVariantsOnConvoyAndEscortOrders()
-    {
-        var file = ForceFixtures.Parse(ForceFixtures.Json
-            .Replace("\"Haven_Defense_Constable\"", "\"variant:badger-g2\"")
-            .Replace("\"count\": { \"min\": 1, \"max\": 4 }", "\"order\": \"convoy\"")
-            .Replace("\"delaySeconds\": 5", "\"order\": \"escort\""));
-
-        file.Errors.Should().Equal(
-            "force 'haven-garrison': start 1: squad 'haven-patrol' fields variants, which can't drive as convoy or escort",
-            "force 'haven-garrison': reinforcement 2: squad 'haven-patrol' fields variants, which can't drive as convoy or escort");
-    }
-
-    [Test]
     public void Parse_TakesVariantsInOtherForces()
     {
         var file = ForceFixtures.Parse(ForceFixtures.Json.Replace("\"Haven_Defense_Constable\"", "\"variant:Badger-G2\""));
