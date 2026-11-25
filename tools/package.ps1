@@ -47,7 +47,7 @@ function Get-PackageReadme {
 }
 
 # The game mode's content folders, each of JSON files and optionally a _format.md for content authors; comms also has Markdown content.
-$contentFolders = @('traits', 'item-variants', 'variants', 'factions', 'contracts', 'comms')
+$contentFolders = @('traits', 'item-variants', 'variants', 'factions', 'contracts', 'comms', 'maps')
 
 function Test-Package {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
