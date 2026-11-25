@@ -7,7 +7,8 @@ using UI.VehicleBuilder;
 namespace MercHavoc.Plugin.Patches;
 
 /// <summary>
-///     Shows the active unit's locked weapon mounts as locked and hides removed ones, and keeps both from being picked.
+///     Shows the active unit's locked weapon mounts as locked and hides removed ones, and keeps both from being picked;
+///     adds the stats shown while the pointer is over a fitted weapon.
 /// </summary>
 [HarmonyPatch(typeof(EquipmentSlotCardHandler))]
 [Feature(UnitBay.FeatureName)]
@@ -21,10 +22,11 @@ internal static class EquipmentSlotCardHandlerPatch
         {
             BuilderLocks.Show(__instance);
             BuilderMounts.Show(__instance);
+            BuilderSlotStats.Attach(__instance);
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to show a locked or removed slot in the vehicle builder", e);
+            MercHavocPlugin.Log.Error("Failed to set up a weapon slot in the vehicle builder", e);
         }
     }
 

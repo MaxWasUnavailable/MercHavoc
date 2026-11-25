@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Hovering a fitted weapon in the vehicle builder shows its stats.
+
+### Removed
+- The vehicle builder's vehicle list.
+
 ### Fixed
 - Moving the pointer over tiles no longer drops the frame rate.
 

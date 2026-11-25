@@ -14,8 +14,9 @@ namespace MercHavoc.Plugin.Units;
 
 /// <summary>
 ///     The vehicle builder panel of the main game menu as the unit bay uses it. It opens on the active unit without a
-///     mission, so its mission launch buttons are hidden until it closes or a mission is picked on the map. Another
-///     unit is shown through the builder's own chassis selection, so its slot cards, lists and stats follow. After each
+///     mission, so its mission launch buttons and its vehicle list (<see cref="BuilderVehicles" />) are hidden until it
+///     closes or a mission is picked on the map. Another unit is shown through the builder's own chassis selection, so
+///     its slot cards, lists and stats follow. After each
 ///     pick, the shown item list is reloaded, so it offers and counts what is left to fit. What the builder fits is the
 ///     active unit's pending refit: the builder's Confirm button (<see cref="BuilderConfirm" />) and closing the builder
 ///     with a refit pending show the refit dialogue (<see cref="RefitScreen" />).
@@ -52,12 +53,13 @@ internal static class BuilderPanel
     private static void OnMissionPicked()
     {
         ShowLaunchButtons();
+        BuilderVehicles.Show();
         var panel = ActiveOutfit.Company == null ? null : Object.FindAnyObjectByType<VehicleBuilderPanel>();
         if (panel != null)
             BuilderConfirm.Ensure(panel, _logger);
     }
 
-    /// <summary>Opens the builder panel with its mission launch buttons hidden.</summary>
+    /// <summary>Opens the builder panel with its mission launch buttons and vehicle list hidden.</summary>
     /// <exception cref="InvalidOperationException">The main game menu has no builder panel.</exception>
     public static void Open()
     {
@@ -71,6 +73,7 @@ internal static class BuilderPanel
         if (panel._content == null)
             return;
 
+        BuilderVehicles.Hide(panel._content, _logger);
         foreach (var button in panel._content.GetComponentsInChildren<Button>())
             if (Launches(button))
             {
@@ -100,13 +103,14 @@ internal static class BuilderPanel
     }
 
     /// <summary>
-    ///     What happens when the builder closes, by its Close button or by Escape/Back: shows the launch buttons
+    ///     What happens when the builder closes, by its Close button or by Escape/Back: shows what
     ///     <see cref="Open" /> hid, asks about a pending refit of the active unit (<see cref="AskRefit" />, whose Back opens
     ///     the builder again) and rebuilds the menu tab shown.
     /// </summary>
     public static void OnClosed()
     {
         ShowLaunchButtons();
+        BuilderVehicles.Show();
         if (ActiveOutfit.Company == null)
             return;
 
