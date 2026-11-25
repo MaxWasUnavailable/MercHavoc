@@ -7,6 +7,7 @@ using MercHavoc.Core.Factions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Tests.Factions;
+using MercHavoc.Tests.Maps;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
@@ -82,6 +83,20 @@ internal static class ContractFixtures
             },
         """);
 
+    /// <summary><see cref="Json" /> with a third template on the layout of <see cref="MapFixtures" />.</summary>
+    public static readonly string OnLayout = Json.Replace("\"templates\": [", """
+        "templates": [
+            {
+              "id": "quarry-hold", "name": "Quarry hold", "mission": "CA_TownTurmoil", "region": "Canyons", "layout": "quarry", "type": "defence",
+              "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
+              "objectives": [
+                { "id": "Obj_Cargo", "label": "Destroy Cargo", "required": false },
+                { "id": "hold", "kind": "protect", "label": "Hold the pit", "required": true, "sites": 2, "until": 180, "place": "sector:Sector_Pit" }
+              ],
+              "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 2500
+            },
+        """);
+
     /// <summary>
     ///     <see cref="Json" /> with a third template, posted by the militia against the raiders of
     ///     <see cref="FactionFixtures.HumanFiles" /> or HIVE Industrial; parse it with <see cref="FactionFixtures.HumanFactions" />.
@@ -148,7 +163,8 @@ internal static class ContractFixtures
         var settings = JObject.Parse(json);
         var templates = new JObject { ["schemaVersion"] = ContractFile.TemplatesSchemaVersion, ["templates"] = settings["templates"] };
         settings.Remove("templates");
-        return ContractFile.Parse(("contracts.json", settings.ToString()), [("templates.json", templates.ToString())], factions ?? FactionFixtures.Factions(), Words);
+        return ContractFile.Parse(("contracts.json", settings.ToString()), [("templates.json", templates.ToString())], factions ?? FactionFixtures.Factions(), Words,
+            [MapFixtures.Layout()]);
     }
 
     public static ContractContent Content()
@@ -164,7 +180,7 @@ internal static class ContractFixtures
         var words = WordFile.Parse(File.ReadAllText(ContentPath("words.json")));
         words.Errors.Should().BeEmpty();
         var file = ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))), FactionFixtures.FilesIn(ContentPath("contracts")),
-            FactionFixtures.ShippedFactions(), words.Lists);
+            FactionFixtures.ShippedFactions(), words.Lists, []);
         file.Errors.Should().BeEmpty();
         return file;
     }

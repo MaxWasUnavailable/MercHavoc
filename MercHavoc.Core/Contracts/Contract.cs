@@ -122,6 +122,9 @@ public sealed record Contract(
     /// <summary>The word picked for each of its template's vars (<see cref="ContractTemplate.Vars" />).</summary>
     public IReadOnlyDictionary<string, string> Vars { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>The hand-made map (<see cref="Maps.MapLayout" />) built in its mission's scene, or null for the scene's own.</summary>
+    public string? Layout { get; init; }
+
     /// <summary>The point of its map its objectives and force can name, or null for none.</summary>
     public ContractSite? Site { get; init; }
 

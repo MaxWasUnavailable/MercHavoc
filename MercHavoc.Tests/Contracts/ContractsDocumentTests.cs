@@ -17,6 +17,7 @@ public class ContractsDocumentTests
         {
             Turned = true,
             Twist = new ContractTwist("order", null),
+            Layout = "quarry",
             Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) with { Hostility = Hostility.KillSquad },
             Site = new ContractSite(313, 287),
             Objectives =

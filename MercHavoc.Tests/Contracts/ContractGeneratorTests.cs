@@ -128,6 +128,16 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void Generate_KeepsItsTemplatesLayout()
+    {
+        var content = ContractFixtures.Parse(ContractFixtures.OnLayout).Content!;
+
+        var contract = new ContractGenerator(content, [content.Template("quarry-hold")!]).Generate(1, 1)[0];
+
+        contract.Should().BeEquivalentTo(new { Layout = "quarry", Map = "Quarry" });
+    }
+
+    [Test]
     public void Generate_AlwaysIncludesTheObjectivesTheGameModeAdds()
     {
         var content = ContractFixtures.Parse(ContractFixtures.WithObjectiveKinds).Content!;

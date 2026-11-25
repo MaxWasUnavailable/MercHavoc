@@ -92,6 +92,9 @@ public sealed record ContractTemplate(
     /// <summary>Why its contracts keep the map as made (<see cref="Contract.Turned" />); null when they can turn it.</summary>
     public string? AsMade { get; init; }
 
+    /// <summary>The hand-made map (<see cref="Maps.MapLayout" />) built in its mission's scene, or null for the scene's own.</summary>
+    public string? Layout { get; init; }
+
     /// <summary>The point of its map its objectives and forces can name, or null for none.</summary>
     public ContractSite? Site { get; init; }
 

@@ -277,6 +277,33 @@ public class ContractFileTests
         ContractFixtures.WithDestroy.Replace("foreman\", \"required\": true }", $"foreman\", \"required\": true, {objectives}");
 
     [Test]
+    public void Parse_PutsATemplateOnItsLayout()
+    {
+        var file = ContractFixtures.Parse(ContractFixtures.OnLayout);
+
+        file.Errors.Should().BeEmpty();
+        file.Content!.Template("quarry-hold")!.Should().BeEquivalentTo(new { Layout = "quarry", Map = "Quarry" });
+        file.Content.Template("town-sweep")!.Layout.Should().BeNull();
+    }
+
+    [TestCase("\"layout\": \"quarry\"", "\"layout\": \"harbour\"", "no layout 'harbour'")]
+    [TestCase("\"layout\": \"quarry\"", "\"layout\": \"quarry\", \"map\": \"Small Town\"", "leave map out")]
+    [TestCase("\"Obj_Cargo\"", "\"Obj_Radar\"", "no targets of objective 'Obj_Radar'")]
+    [TestCase("sector:Sector_Pit", "sector:Sector_Mill", "no sector 'Sector_Mill'")]
+    public void Parse_LeavesOutATemplateItsLayoutDoesNotFit(string from, string to, string problem)
+    {
+        ContractFixtures.OnLayout.Should().Contain(from);
+        var start = ContractFixtures.OnLayout.IndexOf("quarry-hold", System.StringComparison.Ordinal);
+        var end = ContractFixtures.OnLayout.IndexOf("gateway-raid", System.StringComparison.Ordinal);
+        var json = ContractFixtures.OnLayout[..start] + ContractFixtures.OnLayout[start..end].Replace(from, to) + ContractFixtures.OnLayout[end..];
+
+        var file = ContractFixtures.Parse(json);
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'quarry-hold'").And.Contain(problem);
+        file.Content!.Templates.Select(t => t.Id).Should().Equal("gateway-raid", "town-sweep");
+    }
+
+    [Test]
     public void Parse_ReadsWhyAMapIsKeptAsMade()
     {
         var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"basePay\": 2000", "\"basePay\": 2000, \"asMade\": \"one way in\""));
@@ -565,7 +592,7 @@ public class ContractFileTests
     {
         var settings = JObject.Parse(ContractFixtures.Json);
         settings.Remove("templates");
-        return ContractFile.Parse(("contracts.json", settings.ToString()), templates, FactionFixtures.Factions(), ContractFixtures.Words);
+        return ContractFile.Parse(("contracts.json", settings.ToString()), templates, FactionFixtures.Factions(), ContractFixtures.Words, []);
     }
 
     // The first template is on line 2, and each starts a line.

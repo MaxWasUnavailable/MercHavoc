@@ -1,0 +1,64 @@
+using FluentAssertions;
+using MercHavoc.Core.Maps;
+
+namespace MercHavoc.Tests.Maps;
+
+/// <summary>A shell and a layout on it.</summary>
+internal static class MapFixtures
+{
+    public const string Shells = """
+        {
+          "schemaVersion": 1,
+          "shells": {
+            "M_Town": {
+              "pieces": { "Hut": [10, 20], "Crate": [4, 2], "Stamp": [] },
+              "roads": { "Highway": [40, 16] },
+              "lines": ["Track"],
+              "tiles": ["Brick", "Slab"]
+            }
+          }
+        }
+        """;
+
+    public const string Json = """
+        {
+          "schemaVersion": 1,
+          "id": "quarry", "name": "Quarry", "shell": "M_Town", "width": 400, "height": 350,
+          "ground": "#B88F52", "road": "#5C5650",
+          "spawns": [[30, 40]],
+          "exits": [[360, 60]],
+          "sectors": [
+            { "name": "Sector_Pit", "area": [[200, 200], [390, 200], [390, 340]], "spawn": [[350, 300]], "defend": [[300, 250]], "connected": ["Sector_Yard"] },
+            { "name": "Sector_Yard", "area": [[20, 200], [180, 200], [180, 340]], "spawn": [[60, 300]], "defend": [[100, 250]] }
+          ],
+          "convoys": [ [[20, 200], [380, 200]] ],
+          "targets": { "Obj_Cargo": [ { "x": 120, "y": 240, "rotation": 90 } ] },
+          "imports": { "Pylon": "M_Path" },
+          "guns": [ { "id": "gun", "name": "Pylon", "x": 250, "y": 50 } ],
+          "rocks": [ { "id": "rock", "points": [[100, 100], [120, 100], [120, 120], [100, 120]] } ],
+          "lines": [ { "id": "road", "name": "Track", "points": [[20, 160], [380, 160]], "road": true } ],
+          "pieces": [ { "id": "hut", "name": "Hut", "x": 200, "y": 100, "rotation": 90 } ],
+          "buildings": [ { "id": "floor", "template": "Hut", "x": 300, "y": 100, "cell": 2, "legend": { "s": "floor:Slab" }, "size": [20, 10] } ],
+          "compounds": [
+            {
+              "id": "yard", "x": 100, "y": 300, "rotation": 90,
+              "pieces": [ { "id": "crate", "name": "Crate", "x": 10, "y": 0 } ],
+              "buildings": [ { "id": "shed", "template": "Hut", "x": 0, "y": 10, "cell": 2, "legend": { "#": "wall:Brick", ".": "floor:Slab" }, "under": "Slab", "rows": ["###", "#.#", "# #"] } ]
+            }
+          ]
+        }
+        """;
+
+    public static MapShell Shell() => MapShellFile.Parse(Shells).Shells["M_Town"];
+
+    public static MapLayoutFile Parse(string json) => Parse(("quarry.json", json));
+
+    public static MapLayoutFile Parse(params (string Source, string Json)[] files) => MapLayoutFile.Parse(files, MapShellFile.Parse(Shells).Shells);
+
+    public static MapLayout Layout()
+    {
+        var file = Parse(Json);
+        file.Errors.Should().BeEmpty();
+        return file.Layouts[0];
+    }
+}

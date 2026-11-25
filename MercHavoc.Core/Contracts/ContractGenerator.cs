@@ -189,7 +189,8 @@ public sealed class ContractGenerator
             template.AsMade == null && SeededRandom.From($"{id}/map").Chance(0.5))
         {
             Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value)),
-            Site = template.Site
+            Site = template.Site,
+            Layout = template.Layout
         };
         if (reputation != null)
             contract = contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };

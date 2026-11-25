@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Newtonsoft.Json;
+
+namespace MercHavoc.Core.Maps;
+
+/// <summary>
+///     A hand-made map as data (<see cref="MapLayoutFile" />): the pieces it places in the scene of one of the game's maps, its
+///     shell (<see cref="MapShell" />), and the places contracts use. Coordinates are world units from the south-west corner,
+///     rotations degrees counterclockwise.
+/// </summary>
+public sealed record MapLayout
+{
+    /// <summary>The file format's version (<see cref="MapLayoutFile.CurrentSchemaVersion" />).</summary>
+    public int SchemaVersion { get; init; }
+
+    /// <summary>Content id.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>The map's name for the player.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>The scene it is built in.</summary>
+    public string Shell { get; init; } = "";
+
+    /// <summary>The map's width.</summary>
+    public int Width { get; init; }
+
+    /// <summary>The map's height.</summary>
+    public int Height { get; init; }
+
+    /// <summary>The ground's colour on the map's picture (<see cref="MapPicture" />), as #RRGGBB.</summary>
+    public string Ground { get; init; } = "";
+
+    /// <summary>The roads' colour on the map's picture, as #RRGGBB.</summary>
+    public string Road { get; init; } = "";
+
+    /// <summary>The rocks.</summary>
+    public IReadOnlyList<MapRock> Rocks { get; init; } = [];
+
+    /// <summary>Tracks, mud and painted lines on the ground.</summary>
+    public IReadOnlyList<MapLine> Lines { get; init; } = [];
+
+    /// <summary>Copies of the shell's objects.</summary>
+    public IReadOnlyList<MapPiece> Pieces { get; init; } = [];
+
+    /// <summary>Buildings and floors painted with the shell's tiles.</summary>
+    public IReadOnlyList<MapBuilding> Buildings { get; init; } = [];
+
+    /// <summary>Groups of parts; <see cref="Unfolded" /> has their parts among its own.</summary>
+    public IReadOnlyList<MapCompound> Compounds { get; init; } = [];
+
+    /// <summary>Where the player's unit can start.</summary>
+    public IReadOnlyList<Vector2> Spawns { get; init; } = [];
+
+    /// <summary>Where the extraction can be.</summary>
+    public IReadOnlyList<Vector2> Exits { get; init; } = [];
+
+    /// <summary>The sectors enemies enter and hold.</summary>
+    public IReadOnlyList<MapSector> Sectors { get; init; } = [];
+
+    /// <summary>The ways a column can take; a contract picks one.</summary>
+    public IReadOnlyList<IReadOnlyList<Vector2>> Convoys { get; init; } = [];
+
+    /// <summary>The way the mission's escorted unit takes; empty when the map has none.</summary>
+    public IReadOnlyList<Vector2> Escort { get; init; } = [];
+
+    /// <summary>The places of the missions' own objective targets, by the objective's asset name and in its targets' order.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<MapPlace>> Targets { get; init; } = new Dictionary<string, IReadOnlyList<MapPlace>>();
+
+    /// <summary>The scenes the units of <see cref="Guns" /> are copied from, by unit name.</summary>
+    public IReadOnlyDictionary<string, string> Imports { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Imported emplacements that stand on the map without working.</summary>
+    public IReadOnlyList<MapPiece> Guns { get; init; } = [];
+
+    /// <summary>The layout with its compounds' parts among its own, in world units.</summary>
+    internal MapLayout Unfolded() => this with
+    {
+        Lines = [.. Lines, .. Compounds.SelectMany(c => c.Lines.Select(l => l with { Points = l.Points.Select(c.Place).ToList() }))],
+        Pieces = [.. Pieces, .. Compounds.SelectMany(c => c.Pieces.Select(p => p with { X = c.Place(p.At).X, Y = c.Place(p.At).Y, Rotation = p.Rotation + c.Rotation }))],
+        Buildings = [.. Buildings, .. Compounds.SelectMany(c => c.Buildings.Select(b => b with { X = c.Place(b.At).X, Y = c.Place(b.At).Y, Rotation = b.Rotation + c.Rotation }))],
+        Compounds = []
+    };
+}
+
+/// <summary>A place of a layout.</summary>
+public record MapPlace
+{
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Its x.</summary>
+    public float X { get; init; }
+
+    /// <summary>Its y.</summary>
+    public float Y { get; init; }
+
+    /// <summary>How it is turned.</summary>
+    public float Rotation { get; init; }
+
+    /// <summary>Its position.</summary>
+    [JsonIgnore]
+    public Vector2 At => new(X, Y);
+
+    /// <summary>The world position of <paramref name="point" />, given in the place's own unturned units.</summary>
+    public Vector2 Place(Vector2 point)
+    {
+        var angle = Rotation * Math.PI / 180;
+        float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
+        return At + new Vector2(point.X * cos - point.Y * sin, point.X * sin + point.Y * cos);
+    }
+}
+
+/// <summary>A copy of one of the shell's objects, its centre at the place.</summary>
+public sealed record MapPiece : MapPlace
+{
+    /// <summary>The object's name in the shell (<see cref="MapShell.Pieces" />).</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>Its size against the shell's object.</summary>
+    public float Scale { get; init; } = 1;
+}
+
+/// <summary>A rock.</summary>
+public sealed record MapRock
+{
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Its outline.</summary>
+    public IReadOnlyList<Vector2> Points { get; init; } = [];
+
+    /// <summary>How round it is between its points, from 0 (straight) to 1.</summary>
+    public float Round { get; init; } = 1;
+}
+
+/// <summary>A line on the ground.</summary>
+public sealed record MapLine
+{
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>The shell's line it is drawn with (<see cref="MapShell.Lines" />).</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>Its width against the shell's line.</summary>
+    public float Width { get; init; } = 1;
+
+    /// <summary>True for an outline, straight from point to point and back to the first.</summary>
+    public bool Closed { get; init; }
+
+    /// <summary>True for a road on the map's picture.</summary>
+    public bool Road { get; init; }
+
+    /// <summary>Its points.</summary>
+    public IReadOnlyList<Vector2> Points { get; init; } = [];
+}
+
+/// <summary>A building or a floor painted with the shell's tiles, its centre at the place.</summary>
+public sealed record MapBuilding : MapPlace
+{
+    /// <summary>The kinds of tile a <see cref="Legend" /> paints.</summary>
+    public static readonly IReadOnlyList<string> Kinds = ["wall", "window", "floor"];
+
+    /// <summary>The shell's building whose tilemaps, colliders and destruction it takes.</summary>
+    public string Template { get; init; } = "";
+
+    /// <summary>World units a character of <see cref="Rows" /> covers.</summary>
+    public float Cell { get; init; } = 1;
+
+    /// <summary>What a character paints: a kind (<see cref="Kinds" />), a colon and a tile's name.</summary>
+    public IReadOnlyDictionary<string, string> Legend { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The floor tile under walls and windows; empty for none.</summary>
+    public string Under { get; init; } = "";
+
+    /// <summary>Rows of legend characters and spaces, from the top.</summary>
+    public IReadOnlyList<string> Rows { get; init; } = [];
+
+    /// <summary>The width and the height of a floor of the legend's only entry, in place of <see cref="Rows" />.</summary>
+    public IReadOnlyList<float> Size { get; init; } = [];
+
+    /// <summary>Its width and height.</summary>
+    [JsonIgnore]
+    public Vector2 Extent => Size.Count == 2 ? new Vector2(Size[0], Size[1]) : new Vector2(Rows.Max(r => r.Length), Rows.Count) * Cell;
+
+    /// <summary>The tiles it paints with, in the legend and <see cref="Under" />.</summary>
+    [JsonIgnore]
+    public IEnumerable<string> Tiles => Legend.Values.Select(v => v.Substring(v.IndexOf(':') + 1)).Concat(Under == "" ? [] : [Under]);
+
+    /// <summary>
+    ///     The tile it has of <paramref name="kind" /> at (<paramref name="x" />, <paramref name="y" />) from its bottom left
+    ///     corner, unturned, or null for none.
+    /// </summary>
+    public string? Tile(string kind, float x, float y)
+    {
+        var painted = Size.Count == 2 ? Legend.Values.First() : Painted(x, y);
+        if (painted == null)
+            return null;
+        if (painted.StartsWith(kind + ":", StringComparison.Ordinal))
+            return painted.Substring(kind.Length + 1);
+        return kind == "floor" && Under != "" ? Under : null;
+    }
+
+    private string? Painted(float x, float y)
+    {
+        int column = (int)(x / Cell), row = (int)(Rows.Count - y / Cell);
+        return column < Rows[row].Length && Legend.TryGetValue(Rows[row][column].ToString(), out var paint) ? paint : null;
+    }
+}
+
+/// <summary>Parts laid out around a place, in its own unturned units, and placed and turned together.</summary>
+public sealed record MapCompound : MapPlace
+{
+    /// <summary>Its lines.</summary>
+    public IReadOnlyList<MapLine> Lines { get; init; } = [];
+
+    /// <summary>Its pieces.</summary>
+    public IReadOnlyList<MapPiece> Pieces { get; init; } = [];
+
+    /// <summary>Its painted buildings.</summary>
+    public IReadOnlyList<MapBuilding> Buildings { get; init; } = [];
+}
+
+/// <summary>A sector: an area, the points enemies enter it at and the points they hold.</summary>
+public sealed record MapSector
+{
+    /// <summary>Its name, which contracts and forces use.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>The game's sector priority.</summary>
+    public int Priority { get; init; } = 2;
+
+    /// <summary>Its area's outline.</summary>
+    public IReadOnlyList<Vector2> Area { get; init; } = [];
+
+    /// <summary>Where enemies enter.</summary>
+    public IReadOnlyList<Vector2> Spawn { get; init; } = [];
+
+    /// <summary>What they hold.</summary>
+    public IReadOnlyList<Vector2> Defend { get; init; } = [];
+
+    /// <summary>The sectors that help it.</summary>
+    public IReadOnlyList<string> Connected { get; init; } = [];
+}

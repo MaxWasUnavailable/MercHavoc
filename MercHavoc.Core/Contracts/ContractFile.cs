@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using MercHavoc.Core.Factions;
+using MercHavoc.Core.Maps;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -12,9 +13,10 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling,
 ///     and template files, each with a <c>schemaVersion</c> and <c>templates</c>, read against the factions of the faction
-///     files (<see cref="FactionFile" />) and the shared word lists (<see cref="WordFile" />). Comments are allowed and unknown
-///     fields are errors. Template ids are unique across the files. References between entries are checked here, except force
-///     recipes (<see cref="Forces.ForceRecipeFile" />); references to game assets are checked by the game mode.
+///     files (<see cref="FactionFile" />), the shared word lists (<see cref="WordFile" />) and the hand-made maps
+///     (<see cref="MapLayoutFile" />). Comments are allowed and unknown fields are errors. Template ids are unique across the
+///     files. References between entries are checked here, except force recipes (<see cref="Forces.ForceRecipeFile" />);
+///     references to game assets are checked by the game mode.
 /// </summary>
 public sealed class ContractFile
 {
@@ -60,11 +62,11 @@ public sealed class ContractFile
 
     /// <summary>
     ///     Parses the <paramref name="settings" /> file and the template files <paramref name="templates" />, as (name, JSON)
-    ///     pairs in the order given, against <paramref name="factions" /> and the word lists <paramref name="words" />.
-    ///     Problems are reported in <see cref="Errors" />, never thrown.
+    ///     pairs in the order given, against <paramref name="factions" />, the word lists <paramref name="words" /> and the maps
+    ///     <paramref name="layouts" />. Problems are reported in <see cref="Errors" />, never thrown.
     /// </summary>
     public static ContractFile Parse((string Source, string Json) settings, IEnumerable<(string Source, string Json)> templates,
-        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words)
+        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts)
     {
         var errors = new List<string>();
         var parsed = ParseSettings(settings.Json, errors);
@@ -82,7 +84,7 @@ public sealed class ContractFile
             foreach (var entry in entries)
             {
                 var problems = new List<string>();
-                var template = ParseTemplate(entry, factions, words, problems) with { Source = $"{source}:{LineOf(entry)}" };
+                var template = ParseTemplate(entry, factions, words, layouts, problems) with { Source = $"{source}:{LineOf(entry)}" };
                 if (sources.TryGetValue(template.Id, out var first))
                     problems.Add($"its id is used twice, first in {first}");
                 else if (template.Id != "")
@@ -136,12 +138,14 @@ public sealed class ContractFile
 
     // The template of an entry; one with no more than its id, with the problem added, when its fields can't be read.
     private static ContractTemplate ParseTemplate(JToken entry, IReadOnlyList<Faction> factions,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> words, List<string> errors)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, List<string> errors)
     {
         try
         {
             var fields = Fields(entry);
             var template = ToTemplate(fields, words, errors);
+            if (template.Layout != null)
+                template = OnLayout(template, layouts, errors);
             template = template with { Briefing = Briefing(fields, template, factions, errors) };
             errors.AddRange(Check(template, factions));
             return template;
@@ -157,6 +161,26 @@ public sealed class ContractFile
 
         var id = (entry as JObject)?.GetValue(nameof(TemplateDto.Id), StringComparison.OrdinalIgnoreCase) is { Type: JTokenType.String } named ? (string)named! : "";
         return new ContractTemplate(id, "", "", "", "", "", [], [], [], Range(null), 0, null, 0);
+    }
+
+    // The template on the map of its layout, whose name is its map's.
+    private static ContractTemplate OnLayout(ContractTemplate template, IReadOnlyList<MapLayout> layouts, List<string> errors)
+    {
+        if (template.Map != "")
+            errors.Add("the map of a template with a layout is the layout's; leave map out");
+        if (layouts.FirstOrDefault(l => l.Id == template.Layout) is not { } layout)
+        {
+            errors.Add($"there is no layout '{template.Layout}'");
+            return template;
+        }
+
+        errors.AddRange(template.Objectives.Select(o => o.Spec == null ? o.Id : o.Spec.Protect?.Structures).Where(id => id != null && !layout.Targets.ContainsKey(id))
+            .Select(id => $"the layout '{layout.Id}' has no targets of objective '{id}'"));
+        errors.AddRange(from objective in template.Objectives
+            from place in new[] { objective.Spec?.Place, objective.Spec?.DeliverTo }
+            where place?.Kind == ForcePlacementKind.Sector && !layout.Sectors.Any(s => string.Equals(s.Name, place.Target, StringComparison.OrdinalIgnoreCase))
+            select $"objective '{objective.Id}': the layout '{layout.Id}' has no sector '{place.Target}'");
+        return template with { Map = layout.Name };
     }
 
     private static TemplateDto Fields(JToken entry)
@@ -399,7 +423,8 @@ public sealed class ContractFile
             Recipe = t.Recipe,
             Vars = Vars(t.Vars, words, errors),
             AsMade = t.AsMade,
-            Site = t.Site == null ? null : new ContractSite(t.Site.X, t.Site.Y)
+            Site = t.Site == null ? null : new ContractSite(t.Site.X, t.Site.Y),
+            Layout = t.Layout
         };
     }
 
@@ -754,6 +779,7 @@ public sealed class ContractFile
         public List<BriefingLineDto>? Briefing { get; set; }
         public string? AsMade { get; set; }
         public SiteDto? Site { get; set; }
+        public string? Layout { get; set; }
     }
 
     internal sealed class SiteDto

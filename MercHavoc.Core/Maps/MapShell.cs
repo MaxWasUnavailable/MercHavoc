@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MercHavoc.Core.Maps;
+
+/// <summary>A map scene of the game that layouts are built in, with what they use of it.</summary>
+public sealed record MapShell
+{
+    /// <summary>
+    ///     The objects a layout can place copies of, by name, with the width and height of their solid parts; empty for an object
+    ///     that isn't solid.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<float>> Pieces { get; init; } = new Dictionary<string, IReadOnlyList<float>>();
+
+    /// <summary>The pieces that are stretches of road, with their width and height.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<float>> Roads { get; init; } = new Dictionary<string, IReadOnlyList<float>>();
+
+    /// <summary>The ground lines a layout can draw, by name.</summary>
+    public IReadOnlyList<string> Lines { get; init; } = [];
+
+    /// <summary>The tiles a layout can paint with, by name.</summary>
+    public IReadOnlyList<string> Tiles { get; init; } = [];
+
+    /// <summary>True when the shell has a piece of the name.</summary>
+    public bool HasPiece(string name) => Pieces.ContainsKey(name) || Roads.ContainsKey(name);
+}
+
+/// <summary>
+///     The parsed shell file: JSON with a <c>schemaVersion</c> and the <c>shells</c> by scene name. Comments are allowed and
+///     unknown fields are errors.
+/// </summary>
+public sealed class MapShellFile
+{
+    /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    private MapShellFile(IReadOnlyDictionary<string, MapShell> shells, IReadOnlyList<string> errors)
+    {
+        Shells = shells;
+        Errors = errors;
+    }
+
+    /// <summary>The shells by scene name; empty if the file has problems.</summary>
+    public IReadOnlyDictionary<string, MapShell> Shells { get; }
+
+    /// <summary>Problems found in the file.</summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>Parses a shell file. Problems are reported in <see cref="Errors" />, never thrown.</summary>
+    public static MapShellFile Parse(string json)
+    {
+        var problems = new List<string>();
+        if (MapJson.Read<FileDto>(json, problems) is not { } file)
+            return Failed($"invalid shell file: {problems[0]}");
+        if (file.SchemaVersion != CurrentSchemaVersion)
+            return Failed($"unsupported shell file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
+
+        var errors = (from shell in file.Shells
+            from piece in shell.Value.Pieces.Select(p => (p.Key, Fits: p.Value.Count is 0 or 2)).Concat(shell.Value.Roads.Select(r => (r.Key, Fits: r.Value.Count == 2)))
+            where !piece.Fits
+            select $"shell '{shell.Key}': piece '{piece.Key}' needs a width and a height").ToArray();
+        return errors.Length > 0 ? Failed(errors) : new MapShellFile(file.Shells, []);
+    }
+
+    private static MapShellFile Failed(params string[] errors) => new(new Dictionary<string, MapShell>(), errors);
+
+    // The file's JSON shape. Field names match case-insensitively.
+    private sealed class FileDto
+    {
+        public int SchemaVersion { get; set; }
+        public Dictionary<string, MapShell> Shells { get; set; } = [];
+    }
+}
