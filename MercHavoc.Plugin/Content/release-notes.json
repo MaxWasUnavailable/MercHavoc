@@ -5,7 +5,7 @@
   "releases": [
     {
       "version": "0.6.1",
-      "date": "unreleased",
+      "date": "2026-11-25",
       "highlights": [
         "Contracts on large maps run smoothly again."
       ]

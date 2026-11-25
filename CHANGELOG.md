@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-25
+
 ### Fixed
 - Contract missions run at full speed on large maps: the mod no longer searches the whole scene every frame.
 
@@ -310,7 +312,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.0...v0.5.1
