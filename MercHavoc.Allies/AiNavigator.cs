@@ -22,6 +22,8 @@ internal sealed class AiNavigator
     private const int FallbackStrikes = 3;
     private const float FallbackTime = 10f;
     private const float SnapInterval = 0.25f;
+    private const float ExitInterval = 0.5f;
+    private const float ExitReach = 15f;
     private const float SnapMoved = 1f;
 
     // How far inside the hull's sides the side rays of Gap run.
@@ -48,6 +50,9 @@ internal sealed class AiNavigator
     private int _waypoint;
     private Vector2 _pathDestination;
     private float _nextPath;
+
+    private Vector2? _exit;
+    private float _nextExit;
 
     private Vector2 _snapFrom;
     private Vector2 _snapped;
@@ -116,7 +121,7 @@ internal sealed class AiNavigator
 
         if (_waypoint < _waypoints.Count)
             return _waypoints[_waypoint];
-        return Clear(position, destination) ? destination : null;
+        return Clear(position, destination) ? destination : Exit(position, destination);
     }
 
     /// <summary>Drops the path, so the next step paths again from where the vehicle is.</summary>
@@ -126,6 +131,8 @@ internal sealed class AiNavigator
         _waypoints.Clear();
         _waypoint = 0;
         _nextPath = 0f;
+        _exit = null;
+        _nextExit = 0f;
     }
 
     /// <summary>
@@ -211,6 +218,31 @@ internal sealed class AiNavigator
         for (var i = 0; i < count; i++)
             room = Mathf.Min(room, (_near[i].ClosestPoint(point) - point).magnitude);
         return room;
+    }
+
+    // Where a vehicle in a part of its grid cut off from the destination's part (a pocket it got into past a passage
+    // narrower than the grid's clearance), whose path ends where it stands, steers: the nearest point of the destination's
+    // part within ExitReach that it reaches in a straight line; null for none, or when both are in one part. Looked up
+    // every ExitInterval.
+    private Vector2? Exit(Vector2 position, Vector2 destination)
+    {
+        if (Time.time < _nextExit)
+            return _exit is { } kept && Clear(position, kept) ? kept : null;
+        _nextExit = Time.time + ExitInterval;
+        _exit = null;
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = _graphMask;
+        var here = AstarPath.active.GetNearest(position, constraint).node;
+        var there = AstarPath.active.GetNearest(destination, constraint).node;
+        if (here == null || there == null || here.Area == there.Area)
+            return null;
+        constraint.area = (int)there.Area;
+        constraint.maxDistance = ExitReach;
+        constraint.filter = node => Clear(position, (Vector3)node.position);
+        var exit = AstarPath.active.GetNearest(position, constraint);
+        if (exit.node != null)
+            _exit = (Vector3)exit.node.position;
+        return _exit;
     }
 
     private float Ray(Vector2 from, Vector2 direction, float most) =>
