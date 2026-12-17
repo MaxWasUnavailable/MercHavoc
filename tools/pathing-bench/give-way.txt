@@ -1,0 +1,16 @@
+# Player-side vehicles near each other and the player: three of a chassis follow the player driven through the Respite
+# gate and back (209,301 to 309,301 to 410,290 and back, 20-second stops), and squads follow the driven player.
+M_Respite | followroute C_Truck 3 209 301 309 301 410 290 309 301 209 301 | 300
+M_Respite | followroute C_Truck 3 209 301 309 301 410 290 309 301 209 301 | 300
+M_Respite | followroute C_Truck 3 209 301 309 301 410 290 309 301 209 301 | 300
+M_Respite | followroute C_Truck 3 209 301 309 301 410 290 309 301 209 301 | 300
+M_Respite | followroute Scout_Car 3 209 301 309 301 410 290 309 301 209 301 | 300
+M_Respite | followroute Scout_Car 3 209 301 309 301 410 290 309 301 209 301 | 300
+M_Respite | followroute Mathilde 3 209 301 309 301 410 290 309 301 209 301 | 360
+M_Respite | followroute Mathilde 3 209 301 309 301 410 290 309 301 209 301 | 360
+M_Respite | follow C_Truck 3 6 1 | 420
+M_Respite | follow C_Truck 3 6 1 | 420
+M_Crossing | follow Scout_Car 3 6 1 | 420
+M_Crossing | follow Scout_Car 3 6 1 | 420
+M_Crossing | follow Mathilde 3 6 1 | 420
+M_Crossing | follow Mathilde 3 6 1 | 420

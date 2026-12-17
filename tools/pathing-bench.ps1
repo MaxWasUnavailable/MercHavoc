@@ -46,5 +46,10 @@ foreach ($entry in Get-Content $Plan | Where-Object { $_.Trim() -and -not $_.Tri
     $failed = ([regex]::Matches($report, 'failed (\d+) of') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
     $stopped = ([regex]::Matches($report, 'stopped-far (\d+)s') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
     $late = ([regex]::Matches($report, 'not in 20s (\d+)/') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
-    "{0:00} {1} {2}: strikes {3}, failed legs {4}, stopped far {5} s, late {6}" -f $n, $scene, $bench, $strikes, $failed, $stopped, $late
+    $contacts = [regex]::Matches($report, 'contacts (\d+) player (\d+), touches (\d+) player (\d+)')
+    $sum = { param($group) ($contacts | ForEach-Object { [int]$_.Groups[$group].Value } | Measure-Object -Sum).Sum }
+    $rejoins = [regex]::Matches($report, 'rejoined \[([\d ]*)\]') | ForEach-Object { $_.Groups[1].Value -split ' ' | Where-Object { $_ } | ForEach-Object { [int]$_ } }
+    $rejoined = ($rejoins | Measure-Object -Sum -Maximum)
+    "{0:00} {1} {2}: strikes {3}, failed legs {4}, stopped far {5} s, late {6}, contacts {7} player {8}, touches {9} player {10}, rejoin s {11} (max {12})" -f $n, $scene, $bench,
+        $strikes, $failed, $stopped, $late, (& $sum 1), (& $sum 2), (& $sum 3), (& $sum 4), [int]$rejoined.Sum, [int]$rejoined.Maximum
 }

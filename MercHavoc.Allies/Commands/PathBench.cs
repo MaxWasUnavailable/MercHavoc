@@ -27,7 +27,7 @@ internal sealed class PathBench : MonoBehaviour
 {
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
-        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | " +
+        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | followroute <chassis> <n> <x1> <y1> <x2> <y2> ... | " +
         "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
@@ -44,6 +44,7 @@ internal sealed class PathBench : MonoBehaviour
     private const float PinSettle = 0.25f;
     private const float WallSearch = 30f;
     private const int ObstacleLayers = (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21);
+    private const int MaxContacts = 16;
 
     private static PathBench? _instance;
 
@@ -62,6 +63,7 @@ internal sealed class PathBench : MonoBehaviour
     private AiNavigator? _playerNavigator;
     private Rigidbody2D? _player;
     private P_MoveController? _playerMover;
+    private Vector2[]? _playerRoute;
     private Vector2 _playerTarget;
     private int _playerLeg;
     private float _playerLegStart;
@@ -114,7 +116,7 @@ internal sealed class PathBench : MonoBehaviour
                 return $"Driving {chassis} on escort path {args[3]} of {points.Length} points";
             }
             case "follow":
-                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]));
+                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null);
                 return $"{chassis} following the player";
             case "pin" when args.Count >= 7:
             {
@@ -124,6 +126,14 @@ internal sealed class PathBench : MonoBehaviour
                     args.Count > 9 && args[9].Equals("held", StringComparison.OrdinalIgnoreCase));
                 bench.StartDrive(chassis, 1, 1, 0, args.Count > 8 ? Float(args[8]) : 1f, [at, new Vector2(Float(args[5]), Float(args[6]))]);
                 return $"Pinning {chassis} facing {args[4]}";
+            }
+            case "followroute" when args.Count >= 7 && args.Count % 2 == 1:
+            {
+                var points = new Vector2[(args.Count - 3) / 2];
+                for (var i = 0; i < points.Length; i++)
+                    points[i] = new Vector2(Float(args[3 + 2 * i]), Float(args[4 + 2 * i]));
+                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points);
+                return $"{chassis} following the player on a route of {points.Length} points";
             }
         }
 
@@ -219,17 +229,25 @@ internal sealed class PathBench : MonoBehaviour
         }
     }
 
-    private void StartFollow(string chassis, int count, int legs, int seed)
+    // With a route, the player starts at its first point and stops at each of the others in turn.
+    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route)
     {
-        _mode = $"follow {chassis}";
+        _mode = route == null ? $"follow {chassis}" : $"followroute {chassis}";
         _random = new Random(seed);
         _legs = legs;
+        _playerRoute = route;
         _started = Time.time;
         _player = PlayerUnit.Body()!;
+        if (route != null)
+        {
+            _player.position = route[0];
+            _player.linearVelocity = Vector2.zero;
+        }
+
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
         _playerNavigator = new AiNavigator(1f, 0.6f, turnsInPlace: true);
         for (var i = 0; i < count; i++)
-            _runners.Add(new Runner(Spawn(chassis, _player.position + new Vector2(8f * i - 4f * count, -12f), _player.transform, null), null, chassis));
+            _runners.Add(new Runner(Spawn(chassis, (route?[0] ?? _player.position) + new Vector2(8f * i - 4f * count, -12f), _player.transform, null), null, chassis));
         _pauseUntil = Time.time + 4f;
         _paused = true;
     }
@@ -325,6 +343,7 @@ internal sealed class PathBench : MonoBehaviour
 
         var p = runner.Vehicle.Position;
         runner.Track(p, Time.deltaTime);
+        CountTouches(runner);
         var left = ((Vector2)runner.Goal!.position - p).magnitude;
         if (runner.Vehicle.Velocity.magnitude < StoppedSpeed && !runner.Vehicle.IsBackingOff && left > FarFromGoal)
             runner.StoppedFar += Time.deltaTime;
@@ -354,11 +373,20 @@ internal sealed class PathBench : MonoBehaviour
             .Select(o => (o.Vehicle.Position - p).magnitude).DefaultIfEmpty(99f).Min();
         runner.MinGap = Mathf.Min(runner.MinGap, gap);
         if (gap < Contact && !runner.InContact)
+        {
             runner.Contacts++;
+            ContactEvent("CONTACT", vehicle, gap);
+        }
+
         runner.InContact = gap < Contact;
         if (lag < PlayerContact && !runner.InPlayerContact)
+        {
             runner.PlayerContacts++;
+            ContactEvent("PLAYER-CONTACT", vehicle, lag);
+        }
+
         runner.InPlayerContact = lag < PlayerContact;
+        CountTouches(runner);
         if (_paused && runner.RejoinFrom > 0f && lag < Rejoined)
         {
             runner.Rejoins.Add(Time.time - runner.RejoinFrom);
@@ -463,7 +491,7 @@ internal sealed class PathBench : MonoBehaviour
                           $"{runner.Vehicle.Navigation.Describe()} | {Obstacle(runner.Vehicle)}");
                 }
 
-            var target = _playerLeg < _legs ? PickTarget(p, _playerNavigator!.Mask, 60f, 160f, out _) : null;
+            var target = _playerLeg >= _legs ? null : _playerRoute != null ? _playerRoute[_playerLeg + 1] : PickTarget(p, _playerNavigator!.Mask, 60f, 160f, out _);
             if (target == null)
             {
                 _done = true;
@@ -518,6 +546,34 @@ internal sealed class PathBench : MonoBehaviour
         var p = _player.position;
         var next = _playerNavigator.Next(p, _playerTarget);
         _playerMover.MoveVector = next == null ? Vector2.zero : (next.Value - p).normalized;
+    }
+
+    private void ContactEvent(string kind, AiVehicle vehicle, float gap)
+    {
+        var p = vehicle.Position;
+        var player = _player!;
+        Event($"{kind} t{Time.time - _started:0} [{vehicle.Index}] at {p.x:0.#},{p.y:0.#} gap {gap:0.0} speed {vehicle.Velocity.magnitude:0.0} " +
+              $"player speed {player.linearVelocity.magnitude:0.0}{(_paused ? " (player stopped)" : "")} | {Near(vehicle)}");
+    }
+
+    // Hull contacts that start with another measured vehicle or the player.
+    private void CountTouches(Runner runner)
+    {
+        var count = runner.Body.GetContacts(runner.ContactBuffer);
+        var touching = new HashSet<Rigidbody2D>();
+        for (var i = 0; i < count; i++)
+        {
+            var other = runner.ContactBuffer[i].rigidbody;
+            if (other == null || other == runner.Body || !touching.Add(other) || runner.Touching.Contains(other))
+                continue;
+            if (other == PlayerUnit.Body())
+                runner.PlayerTouches++;
+            else if (_runners.Any(r => r.Body == other))
+                runner.Touches++;
+        }
+
+        runner.Touching.Clear();
+        runner.Touching.UnionWith(touching);
     }
 
     private void Event(string line)
@@ -581,7 +637,7 @@ internal sealed class PathBench : MonoBehaviour
                           $"strikes {r.Strikes} ({r.Strikes / minutes:0.0}/min), stopped-far {r.StoppedFar:0}s, " +
                           $"rejoined [{string.Join(" ", r.Rejoins.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], " +
                           $"not in 20s {r.Late}/{r.LagCount}, mean lag {(r.LagCount == 0 ? 0 : r.LagSum / r.LagCount):0}, max lag {r.MaxLag:0}, " +
-                          $"min gap {r.MinGap:0.0}, contacts {r.Contacts} player {r.PlayerContacts}, driven {r.Driven:0} path {r.PathTotal:0}, " +
+                          $"min gap {r.MinGap:0.0}, contacts {r.Contacts} player {r.PlayerContacts}, touches {r.Touches} player {r.PlayerTouches}, driven {r.Driven:0} path {r.PathTotal:0}, " +
                           $"leg s [{string.Join(" ", r.LegTimes.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], active {r.Active}, " +
                           $"{(r.Vehicle == null ? "gone" : r.Vehicle.Navigation.Describe())}, destroyed {r.Vehicle != null && r.Vehicle.IsDestroyed}\n");
         }
@@ -609,13 +665,16 @@ internal sealed class PathBench : MonoBehaviour
         public readonly P_MoveController Mover = vehicle.GetComponentInChildren<P_MoveController>();
         public Vector2 Steer;
         public float? Pinned;
+        public readonly Rigidbody2D Body = vehicle.GetComponentInChildren<Rigidbody2D>();
+        public readonly ContactPoint2D[] ContactBuffer = new ContactPoint2D[MaxContacts];
+        public readonly HashSet<Rigidbody2D> Touching = [];
         public readonly Transform? Goal = goal;
         public readonly string Chassis = chassis;
         public readonly List<float> LegTimes = [];
         public readonly List<float> Rejoins = [];
         public float Ready;
         public bool Active;
-        public int Leg, Ok, Failed, Strikes, LastStrikes, Late, LagCount, Contacts, PlayerContacts;
+        public int Leg, Ok, Failed, Strikes, LastStrikes, Late, LagCount, Contacts, PlayerContacts, Touches, PlayerTouches;
         public bool InContact, InPlayerContact;
         public float LegStart, LegLimit, PathTotal, Driven, Elapsed, StoppedFar, LagSum, MaxLag, RejoinFrom;
         public float MinGap = 99f;
