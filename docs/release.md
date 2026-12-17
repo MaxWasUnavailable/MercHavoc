@@ -10,7 +10,7 @@ The one MercHavoc version is `<Version>` in `Directory.Build.props`. Every plugi
 2. `CHANGELOG.md` has the release's entries under `## [Unreleased]`.
 3. The newest `release-notes.json` entry is unreleased and holds the player notes. The release script sets its version and date.
 4. Tests are green: `just test`.
-5. The profile passes: `just profile` (`pwsh tools/profile.ps1`) on the release commit. See Profile.
+5. The profile passes: `just profile` (`pwsh tools/profile.ps1`) on the commit the release is cut from. See Profile.
 
 ## In-game smoke run
 On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, into a free copy of the game and holds its lock; `pwsh tools/game.ps1 path -Owner release` prints the copy's folder, `<game>` below):

@@ -20,7 +20,7 @@ $dirty = [bool](git -C $root status --porcelain --untracked-files=no)
 $outDir = Join-Path $root 'artifacts\profile'
 $outfitPrefix = "Profile-$($commit.Substring(0, 7))"
 
-# The contracts: Small Town, the largest map, as made and turned, against humans; a HIVE defence; a hand-made map;
+# The contracts: Small Town, the map whose scene searches cost most, as made and turned, against humans; a HIVE defence; a hand-made map;
 # a HIVE map turned. Target is the faction's name on the board; Difficulty is the template's highest.
 $contracts = @(
     @{ Label = 'town'; Template = 'town-doors'; Difficulty = 4; Turned = $false; Target = 'Dune raiders|Free Systems Coalition' }

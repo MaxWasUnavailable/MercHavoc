@@ -78,7 +78,7 @@ internal static class MethodTimer
         _recording = true;
     }
 
-    /// <summary>Stops recording and returns the time of each method called meanwhile, per frame of &lt;paramref name="frames" /&gt;.</summary>
+    /// <summary>Stops recording and returns the time of each method called meanwhile, per frame of <paramref name="frames" />.</summary>
     public static IReadOnlyList<MethodTime> Stop(int frames)
     {
         _recording = false;
