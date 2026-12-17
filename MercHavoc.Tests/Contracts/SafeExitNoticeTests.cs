@@ -71,6 +71,12 @@ public class SafeExitNoticeTests
     }
 
     [Test]
+    public void Text_NamesNoVisibleObjective()
+    {
+        SafeExitNotice.Text(WithForce.Objectives, ["Obj_Radar"]).Should().Be("Safe to exit mission");
+    }
+
+    [Test]
     public void Text_LeavesOutALastOrderSettled()
     {
         SafeExitNotice.Text([..WithForce.Objectives, LastOrder], ["Obj_Radar", "Obj_SAM", "last"]).Should().Be("Safe to exit mission");

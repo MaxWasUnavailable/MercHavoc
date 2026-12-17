@@ -36,9 +36,8 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
         _nextCheck = Time.time + CheckSeconds;
         try
         {
-            var byId = objectives().GroupBy(o => o.MissionObjectiveData.name).ToList();
-            var completed = ContractRun.CompletedIds(byId);
-            Apply(_notice.Update(tracker.ExitCompletes(contract, completed, EnemySpawns.Current)), byId);
+            var outcomes = ContractRun.Outcomes(objectives().GroupBy(o => o.MissionObjectiveData.name));
+            Apply(_notice.Update(tracker.ExitCompletes(contract, outcomes, EnemySpawns.Current)), outcomes);
         }
         catch (Exception e)
         {
@@ -47,15 +46,12 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
         }
     }
 
-    private void Apply(SafeExitChange change, IReadOnlyList<IGrouping<string, MissionObjective>> byId)
+    private void Apply(SafeExitChange change, ObjectiveOutcomes outcomes)
     {
         switch (change)
         {
             case SafeExitChange.Show:
-                var settled = byId.Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed) ||
-                                              g.Any(o => o.State == MissionObjective.ObjectiveState.failed))
-                    .Select(g => g.Key).ToList();
-                _shown = SafeExitNotice.Text(MissionTemplates.HudObjectives(contract), settled);
+                _shown = SafeExitNotice.Text(MissionTemplates.HudObjectives(contract), [..outcomes.Completed, ..outcomes.Failed]);
                 HudNotices.Show(_shown);
                 logger.Info($"Contract '{contract.Name}': the mission can be left safely ({_shown})");
                 break;

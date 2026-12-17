@@ -5,8 +5,8 @@ namespace MercHavoc.Tests.Contracts;
 
 public class MissionTrackerTests
 {
-    private static readonly string[] EveryObjective = ["Obj_Radar", "Obj_SAM"];
-    private static readonly string[] RequiredOnly = ["Obj_Radar"];
+    private static readonly ObjectiveOutcomes EveryObjective = new(["Obj_Radar", "Obj_SAM"], []);
+    private static readonly ObjectiveOutcomes RequiredOnly = new(["Obj_Radar"], []);
     private static readonly Contract WithForce = ContractFixtures.Contract() with { Force = ForceFixtures.Force() };
 
     [Test]
@@ -47,6 +47,27 @@ public class MissionTrackerTests
         tracker.RecordExit(WithForce with { Objectives = [..WithForce.Objectives, hidden] }, EveryObjective, MissionEnemies.Cleared);
 
         tracker.Ending.Should().Be(ContractEnding.Completed);
+    }
+
+    [Test]
+    public void RecordExit_WithAFailedBonusObjectiveIsCompleted()
+    {
+        var tracker = new MissionTracker();
+
+        tracker.RecordExit(WithForce, new ObjectiveOutcomes(["Obj_Radar"], ["Obj_SAM"]), MissionEnemies.Cleared);
+
+        tracker.Ending.Should().Be(ContractEnding.Completed);
+    }
+
+    [Test]
+    public void RecordExit_WithAFailedRequiredObjectiveIsAbandoned()
+    {
+        var tracker = new MissionTracker();
+
+        tracker.RecordExit(WithForce, new ObjectiveOutcomes(["Obj_SAM"], ["Obj_Radar"]), MissionEnemies.Cleared);
+
+        tracker.Ending.Should().Be(ContractEnding.Withdrawn);
+        tracker.ExitReason.Should().Be(ExitReason.ObjectivesNotDone);
     }
 
     [Test]
@@ -106,6 +127,12 @@ public class MissionTrackerTests
     {
         new MissionTracker().ExitCompletes(WithForce, EveryObjective, () => new MissionEnemies(["force reinforcement 'strike'"], 0))
             .Should().BeFalse();
+    }
+
+    [Test]
+    public void ExitCompletes_NotWithAnEnemyAlive()
+    {
+        new MissionTracker().ExitCompletes(WithForce, EveryObjective, () => new MissionEnemies([], 1)).Should().BeFalse();
     }
 
     [Test]

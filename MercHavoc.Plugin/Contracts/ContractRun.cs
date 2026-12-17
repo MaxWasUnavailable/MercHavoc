@@ -200,7 +200,7 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>
     ///     Records leaving the running contract's mission through the escape menu's Exit: completed only when every
-    ///     objective of the contract, bonus ones included, is completed and the area is safe (<see cref="EnemyForce.AreaSafe" />
+    ///     objective of the contract is completed, a bonus one completed or failed, and the area is safe (<see cref="EnemyForce.AreaSafe" />
     ///     over the scene's <see cref="EnemySpawns" />: a finite force with nothing armed and no enemy unit alive),
     ///     otherwise abandoned (<see cref="MissionTracker.RecordExit" />). A contract without a force is abandoned. When
     ///     the objectives or the enemies can't be read, the contract is abandoned.
@@ -210,21 +210,21 @@ internal sealed class ContractRun : MonoBehaviour
         if (_run is not { Started: true, Concluded: null } run)
             return;
 
-        List<string> completed;
+        ObjectiveOutcomes outcomes;
         MissionEnemies enemies;
         try
         {
-            completed = CompletedIds(run.Objectives().GroupBy(o => o.MissionObjectiveData.name));
+            outcomes = Outcomes(run.Objectives().GroupBy(o => o.MissionObjectiveData.name));
             enemies = EnemySpawns.Current();
         }
         catch (Exception e)
         {
             _logger.Error("Could not check the objectives and enemies for the escape menu's Exit; abandoning the contract", e);
-            completed = [];
+            outcomes = new ObjectiveOutcomes([], []);
             enemies = MissionEnemies.Unknown;
         }
 
-        run.Tracker.RecordExit(run.Contract, completed, enemies);
+        run.Tracker.RecordExit(run.Contract, outcomes, enemies);
         var spawning = enemies.Ongoing switch
         {
             null => "unknown",
@@ -233,13 +233,23 @@ internal sealed class ContractRun : MonoBehaviour
         };
         _logger.Info($"Contract '{run.Contract.Name}' left through the escape menu's Exit: {run.Tracker.Ending}" +
                      (run.Tracker.ExitReason is { } reason ? $", {reason}" : "") +
-                     $". Objectives completed: {(completed.Count == 0 ? "none" : string.Join(", ", completed))}; " +
+                     $". Objectives completed: {List(outcomes.Completed)}, failed: {List(outcomes.Failed)}; " +
                      $"force: {run.Contract.Force?.Id ?? "none"}; still spawning: {spawning}; enemy units alive: {enemies.Alive?.ToString() ?? "unknown"}");
     }
 
-    /// <summary>The ids of the objectives, grouped by id, that are completed: all of an id's objectives are.</summary>
-    internal static List<string> CompletedIds(IEnumerable<IGrouping<string, MissionObjective>> objectives) =>
-        objectives.Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed)).Select(g => g.Key).ToList();
+    private static string List(IReadOnlyCollection<string> ids) => ids.Count == 0 ? "none" : string.Join(", ", ids);
+
+    /// <summary>
+    ///     The ids of the objectives, grouped by id, that are completed (all of an id's objectives are) and that failed (any
+    ///     of them did).
+    /// </summary>
+    internal static ObjectiveOutcomes Outcomes(IEnumerable<IGrouping<string, MissionObjective>> objectives)
+    {
+        var byId = objectives.ToList();
+        return new ObjectiveOutcomes(
+            byId.Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed)).Select(g => g.Key).ToList(),
+            byId.Where(g => g.Any(o => o.State == MissionObjective.ObjectiveState.failed)).Select(g => g.Key).ToList());
+    }
 
     /// <summary>The contract whose mission is loading or being played, or null.</summary>
     public static Contract? Contract => _run?.Contract;

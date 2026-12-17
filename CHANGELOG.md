@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - A "Safe to exit mission" notice once Exit Mission completes the contract, naming an open last order.
 
+### Fixed
+- Exit Mission completes the contract after a failed bonus objective.
+
 ## [0.6.2] - 2026-11-25
 
 ### Added

@@ -42,16 +42,16 @@ public sealed class MissionTracker
 
     /// <summary>
     ///     Records leaving the mission through the escape menu's Exit: the contract is completed only when every one of
-    ///     its objectives, bonus ones included but for hidden ones (<see cref="ContractObjective.Hidden" />), is in <paramref name="completedObjectives" /> (by id) and the area is safe
+    ///     its objectives but for hidden ones (<see cref="ContractObjective.Hidden" />) is settled in <paramref name="objectives" /> (<see cref="ObjectiveOutcomes.Settled" />) and the area is safe
     ///     (<see cref="EnemyForce.AreaSafe" />); otherwise it is abandoned. A failure recorded before stays. An abandonment
     ///     keeps its <see cref="ExitReason" />: objectives left, then no force of its own, then enemies arriving, then
     ///     enemies alive.
     /// </summary>
-    public void RecordExit(Contract contract, IReadOnlyCollection<string> completedObjectives, MissionEnemies enemies)
+    public void RecordExit(Contract contract, ObjectiveOutcomes objectives, MissionEnemies enemies)
     {
         if (Ending is not (null or ContractEnding.Completed))
             return;
-        ExitReason = Abandons(contract, completedObjectives, () => enemies);
+        ExitReason = Abandons(contract, objectives, () => enemies);
         Ending = ExitReason == null ? ContractEnding.Completed : ContractEnding.Withdrawn;
     }
 
@@ -59,13 +59,13 @@ public sealed class MissionTracker
     ///     True when leaving through the escape menu's Exit now would complete the contract (<see cref="RecordExit" />);
     ///     records nothing. <paramref name="enemies" /> is read only once the ending and the objectives allow it.
     /// </summary>
-    public bool ExitCompletes(Contract contract, IReadOnlyCollection<string> completedObjectives, Func<MissionEnemies> enemies) =>
-        Ending is (null or ContractEnding.Completed) && Abandons(contract, completedObjectives, enemies) == null;
+    public bool ExitCompletes(Contract contract, ObjectiveOutcomes objectives, Func<MissionEnemies> enemies) =>
+        Ending is (null or ContractEnding.Completed) && Abandons(contract, objectives, enemies) == null;
 
     // Why the escape menu's Exit would abandon the contract, in the order RecordExit keeps; null when it would complete it.
-    private static ExitReason? Abandons(Contract contract, IReadOnlyCollection<string> completedObjectives, Func<MissionEnemies> read)
+    private static ExitReason? Abandons(Contract contract, ObjectiveOutcomes objectives, Func<MissionEnemies> read)
     {
-        if (!contract.Objectives.Where(o => !o.Hidden).All(o => completedObjectives.Contains(o.Id)))
+        if (!contract.Objectives.Where(o => !o.Hidden).All(objectives.Settled))
             return Contracts.ExitReason.ObjectivesNotDone;
         if (contract.Force == null)
             return Contracts.ExitReason.ExtractionRequired;
