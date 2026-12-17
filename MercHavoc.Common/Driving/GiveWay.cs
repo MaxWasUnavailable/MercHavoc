@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace MercHavoc.Common.Driving;
@@ -64,7 +65,8 @@ public readonly struct GiveWayStep(Vector2 move, Yield yield, bool patient)
 ///     (<see cref="Margin" /> unless the passer has its own) clear of theirs. The room it keeps from one is their two reaches
 ///     and the margin. When its own motion would take it within the room of any of them within <see cref="Lookahead" />
 ///     seconds, it brakes: it steers against its motion, which the game's tank and wheeled controllers take as reversing.
-///     Of those that go first: when one drives at it, faster than
+///     It doesn't press on into one deeper than half the margin within the room: it keeps only the part of its move that
+///     passes it. Of those that go first: when one drives at it, faster than
 ///     <see cref="Moving" />, with its way passing the vehicle within that room and the vehicle no further ahead of it than
 ///     the room and what it closes in <see cref="Lookahead" /> seconds, the vehicle moves off its way, across it to the side
 ///     it is on; and it keeps only the part of its move that passes each one in front of it that is within the room and what
@@ -93,6 +95,9 @@ public sealed class GiveWay
     // A part of the move this small after giving way is a wait.
     private const float Slight = 0.2f;
 
+    // The cosine of the angle off a way within which a passer within its room blocks it.
+    private const float Spread = 0.5f;
+
     // The least part of its move with which a vehicle backs away from a standing one.
     private const float Nudge = 0.5f;
 
@@ -103,17 +108,19 @@ public sealed class GiveWay
     ///     <paramref name="reach" /> from its centre and that would make <paramref name="move" />, after giving way to the
     ///     <paramref name="passers" /> at <paramref name="time" />. <paramref name="left" /> is the side it takes when a
     ///     vehicle is straight ahead or right behind it, and <paramref name="clear" /> tells whether a way is clear of
-    ///     obstacles: a vehicle moving off a way or round a vehicle takes the other side when its own is blocked, and a vehicle
-    ///     moving off a way drives on along it when both are; with no way clear it waits.
+    ///     obstacles. A way is blocked by an obstacle, or by another passer within its room less than 60 degrees off it: a
+    ///     vehicle moving off a way or round a vehicle takes the other side when its own is blocked, and a vehicle moving off a
+    ///     way drives on along it when both are; with no way open it waits.
     /// </summary>
     public GiveWayStep Step(float time, Vector2 position, Vector2 velocity, float reach, Vector2 move, bool left, IEnumerable<Passer> passers,
         Func<Vector2, bool> clear)
     {
+        var near = passers.ToList();
         var yield = Yield.None;
-        foreach (var passer in passers)
+        foreach (var passer in near)
         {
             var room = reach + passer.Reach + passer.Margin;
-            if (passer.First && OffItsWay(position, velocity, passer, room, left, clear) is { } aside)
+            if (passer.First && OffItsWay(position, velocity, passer, room, left, Open) is { } aside)
             {
                 move = aside;
                 yield = Yield.Aside;
@@ -127,10 +134,15 @@ public sealed class GiveWay
                 break;
             }
 
-            if (passer.First && Past(position, velocity, move, passer, room, left, clear) is { } past)
+            if (passer.First && Past(position, velocity, move, passer, room, left, Open) is { } past)
             {
                 move = past.Move;
                 yield = past.Yield;
+            }
+            else if (!passer.First && Pressing(position, move, passer, room - passer.Margin / 2f) is { } pass)
+            {
+                move = pass;
+                yield = pass.Length() == 0f ? Yield.Wait : Yield.Around;
             }
         }
 
@@ -142,6 +154,14 @@ public sealed class GiveWay
 
         _since ??= time;
         return new GiveWayStep(move, yield, time - _since.Value < Patience);
+
+        // A way clear of obstacles that doesn't lead into the room of another of the passers.
+        bool Open(Vector2 way) => clear(way) && near.All(other =>
+        {
+            var to = other.Position - position;
+            var distance = to.Length();
+            return distance >= reach + other.Reach + other.Margin || Vector2.Dot(way, to) <= distance * Spread;
+        });
     }
 
     // Across the passer's way to the vehicle's side of it, or the other, or along its way, while it drives at the vehicle
@@ -207,6 +227,22 @@ public sealed class GiveWay
         var round = Vector2.Normalize(side * (1f - away) - toward * away);
         var other = Vector2.Normalize(-side * (1f - away) - toward * away);
         return (clear(round) ? round * length : clear(other) ? other * length : Vector2.Zero, Yield.Around);
+    }
+
+    // The part of the move that passes the passer, while the vehicle is closer to it than the distance and moves toward
+    // it; null otherwise.
+    private static Vector2? Pressing(Vector2 position, Vector2 move, Passer passer, float within)
+    {
+        var to = passer.Position - position;
+        var distance = to.Length();
+        if (distance == 0f || distance >= within)
+            return null;
+        var toward = to / distance;
+        var into = Vector2.Dot(move, toward);
+        if (into <= 0f)
+            return null;
+        var past = move - toward * into;
+        return past.Length() < Slight * move.Length() ? Vector2.Zero : past;
     }
 
     private static Vector2 Left(Vector2 way) => new(-way.Y, way.X);

@@ -86,6 +86,15 @@ public class GiveWayTests
     }
 
     [Test]
+    public void Step_DoesNotMoveOffAWayIntoTheRoomOfAnother()
+    {
+        var step = _giveWay.Step(0f, Vector2.Zero, Vector2.Zero, Truck, Vector2.Zero, true,
+            [new Passer(new Vector2(-12f, 1f), new Vector2(12f, 0f), Truck), new Passer(new Vector2(0f, -4f), Vector2.Zero, Truck)], _ => true);
+
+        step.Move.Y.Should().Be(1f, "its own side, below the way, has another within its room");
+    }
+
+    [Test]
     public void Step_StaysForOneOvertakingNoFasterThanItMovesOn() =>
         Step(Vector2.Zero, new Passer(new Vector2(-6f, 0f), new Vector2(10f, 0f), Truck), velocity: new Vector2(9.5f, 0f))
             .Yield.Should().NotBe(Yield.Aside);
@@ -126,12 +135,19 @@ public class GiveWayTests
     [Test]
     public void Step_BrakesButDoesNotGiveWayForOneThatDoesNotGoFirst()
     {
-        var crossing = new Passer(new Vector2(4f, 0f), new Vector2(0f, 8f), Truck, first: false);
+        var crossing = new Passer(new Vector2(4.6f, 0f), new Vector2(0f, 8f), Truck, first: false);
         var driving = new Passer(new Vector2(-12f, 1f), new Vector2(12f, 0f), Truck, first: false);
 
         Step(East, crossing).Yield.Should().Be(Yield.None);
         Step(Vector2.Zero, driving).Yield.Should().Be(Yield.None);
         Step(East, crossing, velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.Wait);
+    }
+
+    [Test]
+    public void Step_DoesNotPressOnIntoOneThatDoesNotGoFirst()
+    {
+        Step(East, new Passer(new Vector2(4f, 0f), Vector2.Zero, Truck, first: false)).Should().Be(new GiveWayStep(Vector2.Zero, Yield.Wait, true));
+        Step(East, new Passer(new Vector2(5f, 0f), Vector2.Zero, Truck, first: false)).Yield.Should().Be(Yield.None, "it is within half the margin of the room's edge");
     }
 
     [Test]
