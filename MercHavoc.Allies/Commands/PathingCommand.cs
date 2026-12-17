@@ -22,7 +22,7 @@ internal sealed class PathingCommand : ICommand
     public string Description =>
         "Shows the scene's A* graphs (kind, size, node size, collision, erosion, tags), the graph mask, tags and radius of the units " +
         "that path on them, the AI vehicles' hull sizes and nearest nodes, or the solid colliders on the grid's collision layers by layer and name; " +
-        "bench measures how AI vehicles get stuck driving between points, along a route or an escort path, or following the driven player.";
+        "bench measures how AI vehicles get stuck driving between points, along a route or an escort path, following the driven player, or placed at a wall.";
 
     public string Execute(IReadOnlyList<string> args)
     {
