@@ -49,7 +49,9 @@ internal sealed class SquadPanel : MonoBehaviour
     private static int _shootFramesSkipped;
 
     private readonly HudCache _cache = new();
+    private readonly HudCache _buttonEdges = new();
     private readonly Dictionary<string, float> _hullWidths = new();
+    private readonly Dictionary<InputAction, string> _keyNames = new();
     private (int? PlayerLines, int Squadmates, SquadStripLayout Layout)? _strip;
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
@@ -69,6 +71,11 @@ internal sealed class SquadPanel : MonoBehaviour
         SectionHud.HostedWhile = () => true;
         panel._logger = logger;
         panel._guard = new GuiGuard(logger, "the squad strip", panel.Draw);
+        InputSystem.onActionChange += (_, change) =>
+        {
+            if (change == InputActionChange.BoundControlsChanged)
+                panel._keyNames.Clear();
+        };
         panel._shown = config.Bind("Squad", "OrderPanel", true,
             "Show the squadmates and their order buttons in the mission HUD's squad strip. The order keys work either way.");
     }
@@ -127,6 +134,8 @@ internal sealed class SquadPanel : MonoBehaviour
     {
         var player = SectionHud.Shown ? PlayerView.Current() : null;
         var squad = _shown.Value && Active && Features.IsEnabled(typeof(SquadPanel)) ? SquadDeployment.Deployed.ToList() : [];
+        if (squad.Count == 0)
+            _keyNames.Clear();
         if (player == null && squad.Count == 0)
         {
             _screenRect = Rect.zero;
@@ -185,8 +194,11 @@ internal sealed class SquadPanel : MonoBehaviour
     {
         var addressed = SquadOrders.Addressed;
         if (Event.current.type == EventType.Repaint)
+        {
+            DrawButtonEdges(strip);
             _cache.Text(ToRect(strip.Header!), "Squad", style.HudName, MenuStyle.AccentColor);
-        if (Button(style, ToRect(strip.All!), $"All ({SquadKeys.KeyOf(SquadKeys.AddressNext)})", addressed == null))
+        }
+        if (Button(style, ToRect(strip.All!), $"All ({KeyName(SquadKeys.AddressNext)})", addressed == null))
             _pending = () => SquadOrders.Address(null);
 
         var company = ActiveOutfit.Company;
@@ -246,16 +258,27 @@ internal sealed class SquadPanel : MonoBehaviour
 
     private void DrawOrder(MenuStyle style, StripBox box, AiOrder order, InputAction key)
     {
-        if (Button(style, ToRect(box), $"{order} ({SquadKeys.KeyOf(key)})", false))
+        if (Button(style, ToRect(box), $"{order} ({KeyName(key)})", false))
             _pending = () => SquadOrders.Give(order);
     }
 
-    // A HUD button: a white frame, filled white with dark text while selected, washed under the pointer.
+    // The dark edge around each button, drawn before the buttons as it lies under their fills.
+    private void DrawButtonEdges(SquadStripLayout strip)
+    {
+        foreach (var box in strip.Orders.Prepend(strip.All!))
+        {
+            var rect = ToRect(box);
+            _buttonEdges.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
+        }
+
+        _buttonEdges.Draw();
+    }
+
+    // A HUD button: a dark edge (DrawButtonEdges), a white frame, filled white with dark text while selected, washed under the pointer.
     private bool Button(MenuStyle style, Rect rect, string label, bool selected)
     {
         if (Event.current.type == EventType.Repaint)
         {
-            HudPaint.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
             if (selected)
                 HudPaint.Fill(rect, Color.white);
             else if (rect.Contains(Event.current.mousePosition))
@@ -268,6 +291,15 @@ internal sealed class SquadPanel : MonoBehaviour
         }
 
         return MenuButton.Draw(rect, label);
+    }
+
+    // A squad key's name as its button shows it, read again once the bindings change or the squad part was hidden
+    // (the key rebinding page is in a menu, which hides it).
+    private string KeyName(InputAction action)
+    {
+        if (!_keyNames.TryGetValue(action, out var name))
+            _keyNames[action] = name = SquadKeys.KeyOf(action);
+        return name;
     }
 
     // The strip's layout, laid out again only when the player's lines or the squad change.

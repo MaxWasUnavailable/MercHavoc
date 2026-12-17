@@ -19,6 +19,12 @@ namespace MercHavoc.Damage.Hud;
 public static class SectionHud
 {
     private static readonly Vector2[] ShadowOffsets = [new(-1, 0), new(1, 0), new(0, -1), new(0, 1)];
+    private const int ShadeBits = 3;
+    private const int MaxPackedSections = 20;
+
+    // The tinted pictures drawn so far, by chassis, drawing, cross and shades: a hit skips building the shades' text key
+    // SectionPictures caches by, which costs more than the draw.
+    private static readonly Dictionary<(string Chassis, Sprite Picture, bool Cross, long Shades, int Names), Sprite> Drawn = new();
 
     /// <summary>
     ///     True while another plugin shows the player's sections in its own HUD; the plugin's corner panel is not drawn
@@ -68,12 +74,42 @@ public static class SectionHud
     {
         var parts = sections.ToList();
         var item = loadout == null ? null : loadout.SelectedVehicleItem;
-        var shades = PictureShades.From(hull, parts);
-        var tinted = SectionPictures.Tint(chassis, PictureKind.Drawing, item == null ? null : item.PreviewOutline, shades, cross);
+        var picture = item == null ? null : item.PreviewOutline;
+        var drawn = picture == null ? null : DrawnKey(chassis, picture, cross, hull, parts);
+        if (drawn is { } known && Drawn.TryGetValue(known, out var sprite) && sprite != null)
+        {
+            DrawFacingUp(box, sprite);
+            return;
+        }
+
+        var tinted = SectionPictures.Tint(chassis, PictureKind.Drawing, picture, PictureShades.From(hull, parts), cross);
         if (tinted == null)
+        {
             DrawDoll(box, hull, parts);
-        else
-            DrawFacingUp(box, tinted);
+            return;
+        }
+
+        if (drawn is { } key)
+            Drawn[key] = tinted;
+        DrawFacingUp(box, tinted);
+    }
+
+    // The key of a tinted picture in Drawn: the hull's and each section's shade packed into a number, with the sections'
+    // names hashed; null for more sections than it packs.
+    private static (string Chassis, Sprite Picture, bool Cross, long Shades, int Names)? DrawnKey(string chassis, Sprite picture, bool cross, double hull,
+        IReadOnlyList<(string Section, double Structure)> sections)
+    {
+        if (sections.Count > MaxPackedSections)
+            return null;
+        long shades = (int)DamageShades.Of(hull);
+        var names = 17;
+        foreach (var (section, structure) in sections)
+        {
+            shades = shades << ShadeBits | (long)DamageShades.Of(structure);
+            names = names * 31 + section.GetHashCode();
+        }
+
+        return (chassis, picture, cross, shades, names);
     }
 
     // The pictures face right; a quarter turn back makes them face up, with the left arm on the left as on the doll.
