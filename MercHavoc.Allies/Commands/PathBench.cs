@@ -28,7 +28,7 @@ internal sealed class PathBench : MonoBehaviour
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
         "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | " +
-        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] | clear | report | stop";
+        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
     private const float StartDelay = 1.5f;
@@ -83,6 +83,8 @@ internal sealed class PathBench : MonoBehaviour
                 return Clear();
             case "report":
                 return _instance == null ? "No bench running" : _instance.Report();
+            case "room" when args.Count >= 3:
+                return Room(new Vector2(Float(args[1]), Float(args[2])));
             case "stop":
                 if (_instance != null)
                     _instance.Stop();
@@ -253,19 +255,23 @@ internal sealed class PathBench : MonoBehaviour
     }
 
     // Sets the vehicle facing the pose's heading, its centre the pose's distance (by default its hull's reach and a little)
-    // short of the first obstacle along that heading.
+    // short of the first obstacle along that heading, or for a negative distance that far from the first obstacle behind,
+    // or at the pose's point for a distance of 0.
     private void Place(Runner runner, Pose pin)
     {
         var vehicle = runner.Vehicle;
+        var back = pin.Back ?? vehicle.Navigation.Reach + 0.05f;
         var heading = Direction(pin.Degrees);
-        var wall = Cast(vehicle, pin.At, heading, WallSearch);
-        var at = wall < WallSearch ? pin.At + heading * (wall - (pin.Back ?? vehicle.Navigation.Reach + 0.05f)) : pin.At;
+        var toward = back < 0f ? -heading : heading;
+        var wall = Cast(vehicle, pin.At, toward, WallSearch);
+        var at = wall < WallSearch && back != 0f ? pin.At + toward * (wall - Mathf.Abs(back)) : pin.At;
         vehicle.Teleport(at);
         var body = vehicle.GetComponentInChildren<Rigidbody2D>();
         body.rotation = pin.Degrees;
         body.angularVelocity = 0f;
         runner.Pinned = true;
-        Event($"pinned at {at.x:0.#},{at.y:0.#} facing {pin.Degrees:0}, obstacle {(wall < WallSearch ? (wall - (at - pin.At).magnitude).ToString("0.0", CultureInfo.InvariantCulture) : "none")} ahead");
+        Event($"pinned at {at.x:0.#},{at.y:0.#} facing {pin.Degrees:0}, room ahead {Cast(vehicle, at, heading, 5f):0.0} behind {Cast(vehicle, at, -heading, 5f):0.0} " +
+              $"left {Cast(vehicle, at, Direction(pin.Degrees + 90f), 5f):0.0} right {Cast(vehicle, at, Direction(pin.Degrees - 90f), 5f):0.0}");
     }
 
     // The way the vehicle steers while it isn't backing off, and the first such way of a pinned vehicle.
@@ -538,6 +544,14 @@ internal sealed class PathBench : MonoBehaviour
             .Select(h => h.distance).DefaultIfEmpty(most).Min();
     }
 
+    // The distance from the point to the first solid collider every 22.5 degrees round from east, up to 15.
+    private static string Room(Vector2 point)
+    {
+        var room = Enumerable.Range(0, 16).Select(i => i * 22.5f).Select(degrees =>
+            Physics2D.RaycastAll(point, Direction(degrees), 15f, ObstacleLayers).Where(h => !h.collider.isTrigger).Select(h => h.distance).DefaultIfEmpty(15f).Min());
+        return $"room at {point.x:0.#},{point.y:0.#} from east round: {string.Join(" ", room.Select(r => r.ToString("0.0", CultureInfo.InvariantCulture)))}";
+    }
+
     private static Vector2 Direction(float degrees) => new(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
 
     // The other AI vehicles and the player within touching distance of the largest hulls.
@@ -580,7 +594,8 @@ internal sealed class PathBench : MonoBehaviour
     private static float Float(string value) =>
         float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
 
-    // Where a pinned vehicle starts: facing Degrees, Back short of the first obstacle that way from At (null: its reach).
+    // Where a pinned vehicle starts: facing Degrees, Back short of the first obstacle that way from At (null: its reach;
+    // negative: from the first obstacle behind; 0: at At).
     private readonly record struct Pose(Vector2 At, float Degrees, float? Back);
 
     // One measured vehicle and what was counted for it.
