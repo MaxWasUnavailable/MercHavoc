@@ -101,6 +101,19 @@
       ]
     },
     {
+      "id": "outpost-relief", "name": "Cold outpost", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"],
+      "objectives": [
+        { "id": "heaters", "kind": "protect", "label": "Protect the heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
+          "place": "nearExtraction", "turrets": { "min": 3, "max": 7 } }
+      ],
+      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7500,
+      "briefing": [
+        "Relief is on its way to the outpost at {map}, but {target} {target:is|are} closer. Protect the heaters until it arrives.",
+        "Without heat the crew has to leave {map}, and {target} {target:has|have} squads coming for the heaters."
+      ]
+    },
+    {
       "id": "burn-the-stores", "name": "Burn the stores", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"], "recipe": "overrun",
       "site": { "x": 225, "y": 66 },

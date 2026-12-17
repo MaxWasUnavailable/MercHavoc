@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
 - A "Safe to exit mission" notice once Exit Mission completes the contract, naming an open last order.
 - Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
