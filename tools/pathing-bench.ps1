@@ -38,5 +38,7 @@ foreach ($entry in Get-Content $Plan | Where-Object { $_.Trim() -and -not $_.Tri
     Set-Content (Join-Path $OutDir "$name.txt") "$entry`n$report"
     $strikes = ([regex]::Matches($report, 'strikes (\d+) \(') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
     $failed = ([regex]::Matches($report, 'failed (\d+) of') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
-    "{0:00} {1} {2}: strikes {3}, failed legs {4}" -f $n, $scene, $bench, $strikes, $failed
+    $stopped = ([regex]::Matches($report, 'stopped-far (\d+)s') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+    $late = ([regex]::Matches($report, 'not in 20s (\d+)/') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+    "{0:00} {1} {2}: strikes {3}, failed legs {4}, stopped far {5} s, late {6}" -f $n, $scene, $bench, $strikes, $failed, $stopped, $late
 }
