@@ -41,6 +41,7 @@ internal sealed class PathBench : MonoBehaviour
     private const float PlayerStop = 20f;
     private const int MaxEvents = 400;
     private const float NearVehicle = 8.5f;
+    private const float PinSettle = 0.25f;
     private const float WallSearch = 30f;
     private const int ObstacleLayers = (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21);
 
@@ -269,7 +270,7 @@ internal sealed class PathBench : MonoBehaviour
         var body = vehicle.GetComponentInChildren<Rigidbody2D>();
         body.rotation = pin.Degrees;
         body.angularVelocity = 0f;
-        runner.Pinned = true;
+        runner.Pinned = Time.time;
         Event($"pinned at {at.x:0.#},{at.y:0.#} facing {pin.Degrees:0}, room ahead {Cast(vehicle, at, heading, 5f):0.0} behind {Cast(vehicle, at, -heading, 5f):0.0} " +
               $"left {Cast(vehicle, at, Direction(pin.Degrees + 90f), 5f):0.0} right {Cast(vehicle, at, Direction(pin.Degrees - 90f), 5f):0.0}");
     }
@@ -281,9 +282,9 @@ internal sealed class PathBench : MonoBehaviour
         if (vehicle.IsBackingOff || runner.Mover.MoveVector == Vector2.zero)
             return;
         runner.Steer = runner.Mover.MoveVector;
-        if (!runner.Pinned)
+        if (runner.Pinned is not { } pinned || Time.time < pinned + PinSettle)
             return;
-        runner.Pinned = false;
+        runner.Pinned = null;
         Event($"t{Time.time - _started:0} [{vehicle.Index}] way {Vector2.SignedAngle(vehicle.Facing, runner.Steer):0} round at the start");
     }
 
@@ -604,7 +605,7 @@ internal sealed class PathBench : MonoBehaviour
         public readonly AiVehicle Vehicle = vehicle;
         public readonly P_MoveController Mover = vehicle.GetComponentInChildren<P_MoveController>();
         public Vector2 Steer;
-        public bool Pinned;
+        public float? Pinned;
         public readonly Transform? Goal = goal;
         public readonly string Chassis = chassis;
         public readonly List<float> LegTimes = [];
