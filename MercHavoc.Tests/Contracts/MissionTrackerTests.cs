@@ -89,4 +89,45 @@ public class MissionTrackerTests
         tracker.Ending.Should().Be(ContractEnding.Withdrawn);
         tracker.ExitReason.Should().Be(reason);
     }
+
+    [Test]
+    public void ExitCompletes_WithEveryObjectiveDoneAndTheAreaSafe()
+    {
+        var tracker = new MissionTracker();
+        tracker.Record(ContractEnding.Completed);
+
+        tracker.ExitCompletes(WithForce, EveryObjective, () => MissionEnemies.Cleared).Should().BeTrue();
+        tracker.Ending.Should().Be(ContractEnding.Completed);
+        tracker.ExitReason.Should().BeNull();
+    }
+
+    [Test]
+    public void ExitCompletes_NotWithEnemiesArriving()
+    {
+        new MissionTracker().ExitCompletes(WithForce, EveryObjective, () => new MissionEnemies(["force reinforcement 'strike'"], 0))
+            .Should().BeFalse();
+    }
+
+    [Test]
+    public void ExitCompletes_NotAfterAFailure()
+    {
+        var tracker = new MissionTracker();
+        tracker.Record(ContractEnding.UnitLost);
+
+        tracker.ExitCompletes(WithForce, EveryObjective, () => MissionEnemies.Cleared).Should().BeFalse();
+    }
+
+    [Test]
+    public void ExitCompletes_ReadsNoEnemiesWhileObjectivesAreLeft()
+    {
+        var read = false;
+
+        new MissionTracker().ExitCompletes(WithForce, RequiredOnly, () =>
+        {
+            read = true;
+            return MissionEnemies.Cleared;
+        }).Should().BeFalse();
+
+        read.Should().BeFalse();
+    }
 }

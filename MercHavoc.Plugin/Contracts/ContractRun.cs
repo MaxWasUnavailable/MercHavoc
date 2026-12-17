@@ -122,6 +122,7 @@ internal sealed class ContractRun : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
         DebugState.Register("contract-stage", () => _run is { } run ? run.Stages.Current.ToString() : "none");
         DebugState.Register("contract-site", () => _run?.Site.Status() ?? "none");
+        DebugState.Register("safe-exit", () => _run?.Exit.Status() ?? "none");
         DebugState.Register("protect-sites", ProtectTarget.Status);
         DebugState.Register("protect-turrets", SiteTurretDrop.Status);
         DebugState.Register("protect-artillery", SiteArtilleryPieces.Status);
@@ -213,10 +214,7 @@ internal sealed class ContractRun : MonoBehaviour
         MissionEnemies enemies;
         try
         {
-            completed = run.Objectives().GroupBy(o => o.MissionObjectiveData.name)
-                .Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed))
-                .Select(g => g.Key)
-                .ToList();
+            completed = CompletedIds(run.Objectives().GroupBy(o => o.MissionObjectiveData.name));
             enemies = EnemySpawns.Current();
         }
         catch (Exception e)
@@ -238,6 +236,10 @@ internal sealed class ContractRun : MonoBehaviour
                      $". Objectives completed: {(completed.Count == 0 ? "none" : string.Join(", ", completed))}; " +
                      $"force: {run.Contract.Force?.Id ?? "none"}; still spawning: {spawning}; enemy units alive: {enemies.Alive?.ToString() ?? "unknown"}");
     }
+
+    /// <summary>The ids of the objectives, grouped by id, that are completed: all of an id's objectives are.</summary>
+    internal static List<string> CompletedIds(IEnumerable<IGrouping<string, MissionObjective>> objectives) =>
+        objectives.Where(g => g.All(o => o.State == MissionObjective.ObjectiveState.completed)).Select(g => g.Key).ToList();
 
     /// <summary>The contract whose mission is loading or being played, or null.</summary>
     public static Contract? Contract => _run?.Contract;
@@ -466,6 +468,7 @@ internal sealed class ContractRun : MonoBehaviour
         run.Site.Update();
         if (run.Handler() is { } handler && handler != null)
             run.Stages.Update(handler, run.Objectives());
+        run.Exit.Update(run.Tracker, run.Objectives);
         if (run.Deadline is not { } deadline || run.Tracker.Ending != null || Time.time < deadline)
             return;
 
@@ -509,6 +512,7 @@ internal sealed class ContractRun : MonoBehaviour
         public MissionTracker Tracker { get; } = new();
         public MissionStages Stages { get; } = new(contract, _logger);
         public SceneSite Site { get; } = new(contract, _logger);
+        public SafeExit Exit { get; } = new(contract, _logger);
         public bool Started { get; set; }
         public bool ObjectivesAdded { get; set; }
         public bool ObjectivesMissing { get; set; }

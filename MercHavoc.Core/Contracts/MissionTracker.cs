@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -50,12 +51,28 @@ public sealed class MissionTracker
     {
         if (Ending is not (null or ContractEnding.Completed))
             return;
-        ExitReason = !contract.Objectives.Where(o => !o.Hidden).All(o => completedObjectives.Contains(o.Id)) ? Contracts.ExitReason.ObjectivesNotDone
-            : contract.Force == null ? Contracts.ExitReason.ExtractionRequired
-            : !EnemyForce.Finite(contract, enemies) ? Contracts.ExitReason.EnemiesStillArriving
+        ExitReason = Abandons(contract, completedObjectives, () => enemies);
+        Ending = ExitReason == null ? ContractEnding.Completed : ContractEnding.Withdrawn;
+    }
+
+    /// <summary>
+    ///     True when leaving through the escape menu's Exit now would complete the contract (<see cref="RecordExit" />);
+    ///     records nothing. <paramref name="enemies" /> is read only once the ending and the objectives allow it.
+    /// </summary>
+    public bool ExitCompletes(Contract contract, IReadOnlyCollection<string> completedObjectives, Func<MissionEnemies> enemies) =>
+        Ending is (null or ContractEnding.Completed) && Abandons(contract, completedObjectives, enemies) == null;
+
+    // Why the escape menu's Exit would abandon the contract, in the order RecordExit keeps; null when it would complete it.
+    private static ExitReason? Abandons(Contract contract, IReadOnlyCollection<string> completedObjectives, Func<MissionEnemies> read)
+    {
+        if (!contract.Objectives.Where(o => !o.Hidden).All(o => completedObjectives.Contains(o.Id)))
+            return Contracts.ExitReason.ObjectivesNotDone;
+        if (contract.Force == null)
+            return Contracts.ExitReason.ExtractionRequired;
+        var enemies = read();
+        return !EnemyForce.Finite(contract, enemies) ? Contracts.ExitReason.EnemiesStillArriving
             : !EnemyForce.AreaSafe(contract, enemies) ? Contracts.ExitReason.EnemiesRemain
             : null;
-        Ending = ExitReason == null ? ContractEnding.Completed : ContractEnding.Withdrawn;
     }
 
     /// <summary>The mission's report once it is over.</summary>

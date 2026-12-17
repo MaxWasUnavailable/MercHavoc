@@ -41,6 +41,9 @@ internal sealed class HudNotices : MonoBehaviour
             Lines.RemoveAt(0);
     }
 
+    /// <summary>Takes <paramref name="text" /> down if it is still shown.</summary>
+    public static void Withdraw(string text) => Lines.RemoveAll(l => l.Text == text);
+
     private void Update()
     {
         if (!ContractRun.Active)
