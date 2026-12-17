@@ -1,0 +1,14 @@
+# Wheeled vehicles at walls: a C Truck placed with its tail or nose at a wall or corner (pathing bench pin), its way 105-145
+# degrees round, at 0.3 and full speed. Run with -KeepScene.
+M_ForestFactory | pin C_Truck 66.9 152.9 90 4 60 0 0.3 | 90
+M_ForestFactory | pin C_Truck 66.9 152.9 100 4 60 0 0.3 | 90
+M_ForestFactory | pin C_Truck 66.9 152.9 90 60 120 0 0.3 | 90
+M_ForestFactory | pin C_Truck 66.9 152.9 90 4 60 0 1 | 90
+M_ForestFactory | pin C_Truck 63 155 225 60 175 1.7 0.3 | 90
+M_ForestFactory | pin C_Truck 63 155 225 50 170 1.7 0.3 | 90
+M_ForestFactory | pin C_Truck 63 155 225 80 152 1.7 0.3 | 90
+M_Crossing | pin C_Truck 536 163 90 538 23 -1.7 0.3 | 90
+M_Crossing | pin C_Truck 536 163 90 560 120 -1.7 0.3 | 90
+M_Crossing | pin C_Truck 542 140 0 529 288 -1.7 0.3 | 90
+M_Crossing | pin C_Truck 542 140 0 538 23 -1.7 0.3 | 90
+M_Crossing | pin C_Truck 536 163 90 538 23 -1.7 1 | 90

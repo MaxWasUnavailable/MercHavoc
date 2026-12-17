@@ -28,7 +28,7 @@ internal sealed class PathBench : MonoBehaviour
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
         "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | " +
-        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] | room <x> <y> | clear | report | stop";
+        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
     private const float StartDelay = 1.5f;
@@ -120,7 +120,8 @@ internal sealed class PathBench : MonoBehaviour
             {
                 var at = new Vector2(Float(args[2]), Float(args[3]));
                 var bench = Create();
-                bench._pin = new Pose(at, Float(args[4]), args.Count > 7 ? Float(args[7]) : null);
+                bench._pin = new Pose(at, Float(args[4]), args.Count > 7 ? Float(args[7]) : null,
+                    args.Count > 9 && args[9].Equals("held", StringComparison.OrdinalIgnoreCase));
                 bench.StartDrive(chassis, 1, 1, 0, args.Count > 8 ? Float(args[8]) : 1f, [at, new Vector2(Float(args[5]), Float(args[6]))]);
                 return $"Pinning {chassis} facing {args[4]}";
             }
@@ -270,6 +271,8 @@ internal sealed class PathBench : MonoBehaviour
         var body = vehicle.GetComponentInChildren<Rigidbody2D>();
         body.rotation = pin.Degrees;
         body.angularVelocity = 0f;
+        if (pin.Held)
+            body.constraints = RigidbodyConstraints2D.FreezeAll;
         runner.Pinned = Time.time;
         Event($"pinned at {at.x:0.#},{at.y:0.#} facing {pin.Degrees:0}, room ahead {Cast(vehicle, at, heading, 5f):0.0} behind {Cast(vehicle, at, -heading, 5f):0.0} " +
               $"left {Cast(vehicle, at, Direction(pin.Degrees + 90f), 5f):0.0} right {Cast(vehicle, at, Direction(pin.Degrees - 90f), 5f):0.0}");
@@ -596,8 +599,8 @@ internal sealed class PathBench : MonoBehaviour
         float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
 
     // Where a pinned vehicle starts: facing Degrees, Back short of the first obstacle that way from At (null: its reach;
-    // negative: from the first obstacle behind; 0: at At).
-    private readonly record struct Pose(Vector2 At, float Degrees, float? Back);
+    // negative: from the first obstacle behind; 0: at At), held in place if Held.
+    private readonly record struct Pose(Vector2 At, float Degrees, float? Back, bool Held);
 
     // One measured vehicle and what was counted for it.
     private sealed class Runner(AiVehicle vehicle, Transform? goal, string chassis)
