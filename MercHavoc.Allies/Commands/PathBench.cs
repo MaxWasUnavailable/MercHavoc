@@ -1,0 +1,548 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using AI.Units;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
+using Pathfinding;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = System.Random;
+
+namespace MercHavoc.Allies.Commands;
+
+/// <summary>
+///     Measures how AI vehicles get stuck, for the `pathing bench` debug command. It drives player-side vehicles between
+///     random far points of the map (drive), back and forth along a route (route) or an escort path of the map (escort), or
+///     drives the player between random points with a squad following (follow), and counts stuck strikes, failed legs, time
+///     stopped far from the goal and the squad's lag behind the player, with the context of every strike. It takes the
+///     map's own units out and makes the player invulnerable, so a run measures driving only.
+/// </summary>
+[RequiresMember(typeof(EscortController), nameof(EscortController._escortPoints))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler.ToggleInvulnerable))]
+internal sealed class PathBench : MonoBehaviour
+{
+    public const string Usage =
+        "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
+        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | clear | report | stop";
+
+    private const float ClearInterval = 2f;
+    private const float StartDelay = 1.5f;
+    private const float LegReached = 6f;
+    private const float StoppedSpeed = 0.5f;
+    private const float FarFromGoal = 8f;
+    private const float Rejoined = 25f;
+    private const float Contact = 4.5f;
+    private const float PlayerContact = 5f;
+    private const float PlayerStop = 20f;
+    private const int MaxEvents = 400;
+
+    private static PathBench? _instance;
+
+    private readonly List<Runner> _runners = [];
+    private readonly List<string> _events = [];
+    private readonly Dictionary<string, int> _hotspots = new();
+    private string _mode = "";
+    private float _started;
+    private float _nextClear;
+    private Random _random = new(0);
+    private Vector2[]? _route;
+    private int _legs;
+
+    // Follow runs: the player is driven between random points, stopping at each.
+    private AiNavigator? _playerNavigator;
+    private Rigidbody2D? _player;
+    private P_MoveController? _playerMover;
+    private Vector2 _playerTarget;
+    private int _playerLeg;
+    private float _playerLegStart;
+    private float _pauseUntil;
+    private bool _paused;
+    private int _playerSkips;
+    private Vector2 _playerAnchor;
+    private float _playerAnchorTime;
+    private bool _done;
+
+    /// <summary>Runs a `pathing bench` command line, without the verb.</summary>
+    public static string Command(IReadOnlyList<string> args)
+    {
+        if (!Features.IsEnabled(typeof(PathBench)) || !AiVehicles.IsAvailable)
+            throw new CommandException($"Feature '{AiVehicles.FeatureName}' or the pathing bench is disabled");
+        var verb = args.Count > 0 ? args[0].ToLowerInvariant() : "report";
+        switch (verb)
+        {
+            case "clear":
+                return Clear();
+            case "report":
+                return _instance == null ? "No bench running" : _instance.Report();
+            case "stop":
+                if (_instance != null)
+                    _instance.Stop();
+                return "Bench stopped";
+        }
+
+        if (PlayerUnit.Body() == null || AiVehicles.PlayerLoadout == null)
+            throw new CommandException("No player vehicle has spawned in this scene");
+        if (args.Count < 5)
+            throw new CommandException($"Usage: pathing bench {Usage}");
+        var chassis = args[1].Replace('_', ' ');
+        SideCommand.FindVehicle(chassis);
+        switch (verb)
+        {
+            case "drive":
+                Create().StartDrive(chassis, Int(args[2]), Int(args[3]), Int(args[4]), args.Count > 5 ? Float(args[5]) : 1f, null);
+                return $"Driving {chassis}";
+            case "route" when args.Count >= 8:
+                Create().StartDrive(chassis, Int(args[2]), Int(args[7]), 0, args.Count > 8 ? Float(args[8]) : 1f,
+                    [new Vector2(Float(args[3]), Float(args[4])), new Vector2(Float(args[5]), Float(args[6]))]);
+                return $"Driving {chassis} on the route";
+            case "escort":
+            {
+                var points = EscortPath(Int(args[3]));
+                Create().StartDrive(chassis, Int(args[2]), Int(args[4]) * 2 * (points.Length - 1), 0, args.Count > 5 ? Float(args[5]) : 1f, points);
+                return $"Driving {chassis} on escort path {args[3]} of {points.Length} points";
+            }
+            case "follow":
+                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]));
+                return $"{chassis} following the player";
+        }
+
+        throw new CommandException($"Usage: pathing bench {Usage}");
+    }
+
+    // The points of the scene's escort path, at least 20 apart.
+    private static Vector2[] EscortPath(int index)
+    {
+        var controllers = Object.FindObjectsByType<EscortController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (index < 0 || index >= controllers.Length)
+            throw new CommandException($"No escort path {index}; the scene has {controllers.Length}");
+        var points = new List<Vector2>();
+        foreach (var point in controllers[index]._escortPoints.Where(t => t != null))
+            if (points.Count == 0 || ((Vector2)point.position - points[points.Count - 1]).magnitude >= 20f)
+                points.Add(point.position);
+        if (points.Count < 2)
+            throw new CommandException($"Escort path {index} has fewer than two points");
+        return points.ToArray();
+    }
+
+    // Takes the map's own units out and makes the player invulnerable.
+    private static string Clear()
+    {
+        var cleared = 0;
+        foreach (var brain in Object.FindObjectsByType<UnitBrain>(FindObjectsSortMode.None))
+        {
+            var root = brain.transform.root.gameObject;
+            if (root.layer == UnitSide.Player.Layer() || !root.activeSelf)
+                continue;
+            root.SetActive(false);
+            cleared++;
+        }
+
+        var player = PlayerUnit.Body();
+        var health = player == null ? null : player.transform.root.GetComponentInChildren<HealthHandler>();
+        if (health != null)
+            health.ToggleInvulnerable(true);
+        return $"Took out {cleared} units; player invulnerable: {health != null}";
+    }
+
+    private static PathBench Create()
+    {
+        if (_instance != null)
+            _instance.Stop();
+        var host = new GameObject("MercHavoc pathing bench") { hideFlags = HideFlags.HideAndDontSave };
+        _instance = host.AddComponent<PathBench>();
+        return _instance;
+    }
+
+    private void Stop()
+    {
+        foreach (var runner in _runners)
+        {
+            if (runner.Vehicle != null)
+                Destroy(runner.Vehicle.gameObject);
+            if (runner.Goal != null)
+                Destroy(runner.Goal.gameObject);
+        }
+
+        if (_playerMover != null)
+            _playerMover.MoveVector = Vector2.zero;
+        _playerNavigator = null;
+        if (_instance == this)
+            _instance = null;
+        Destroy(gameObject);
+    }
+
+    private static AiVehicle Spawn(string chassis, Vector2 at, Transform leader, IAiBehaviour? behaviour)
+    {
+        var loadout = Instantiate(AiVehicles.PlayerLoadout!);
+        loadout.name = $"bench {chassis}";
+        loadout.SelectedVehicleItem = SideCommand.FindVehicle(chassis);
+        loadout.ClearAllModules();
+        return AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(at), UnitSide.Player, leader, $"bench {chassis}", behaviour);
+    }
+
+    private void StartDrive(string chassis, int count, int legs, int seed, float speed, Vector2[]? route)
+    {
+        _mode = $"{(route == null ? "drive" : "route")} {chassis} x{speed}";
+        _random = new Random(seed);
+        _legs = legs;
+        _route = route;
+        _started = Time.time;
+        var player = PlayerUnit.Body()!;
+        for (var i = 0; i < count; i++)
+        {
+            var goal = new GameObject("bench goal").transform;
+            var at = route == null ? player.position + new Vector2(10f * i - 5f * count, -12f) : route[0] + new Vector2(0f, 8f * i);
+            goal.position = at;
+            var vehicle = Spawn(chassis, at, goal, new DrivingBehaviour { Speed = speed });
+            _runners.Add(new Runner(vehicle, goal, chassis) { Ready = Time.time + StartDelay });
+        }
+    }
+
+    private void StartFollow(string chassis, int count, int legs, int seed)
+    {
+        _mode = $"follow {chassis}";
+        _random = new Random(seed);
+        _legs = legs;
+        _started = Time.time;
+        _player = PlayerUnit.Body()!;
+        _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
+        _playerNavigator = new AiNavigator(1f, 0.6f);
+        for (var i = 0; i < count; i++)
+            _runners.Add(new Runner(Spawn(chassis, _player.position + new Vector2(8f * i - 4f * count, -12f), _player.transform, null), null, chassis));
+        _pauseUntil = Time.time + 4f;
+        _paused = true;
+    }
+
+    private void Update()
+    {
+        if (Time.time >= _nextClear)
+        {
+            _nextClear = Time.time + ClearInterval;
+            Clear();
+        }
+
+        foreach (var runner in _runners.Where(r => r.Vehicle != null && !r.Vehicle.IsDestroyed))
+        {
+            CountStrikes(runner);
+            if (runner.Goal != null)
+                DriveUpdate(runner);
+            else if (!_done)
+                FollowUpdate(runner);
+        }
+
+        if (_playerNavigator != null && !_done)
+            PlayerUpdate();
+    }
+
+    // A vehicle's strikes since it last got where it was going; a drop means it got there.
+    private void CountStrikes(Runner runner)
+    {
+        var vehicle = runner.Vehicle;
+        var strikes = vehicle.StuckStrikes;
+        if (strikes > runner.LastStrikes)
+        {
+            runner.Strikes += strikes - runner.LastStrikes;
+            var p = vehicle.Position;
+            var key = $"{Mathf.Round(p.x / 10f) * 10f},{Mathf.Round(p.y / 10f) * 10f}";
+            _hotspots[key] = _hotspots.TryGetValue(key, out var count) ? count + 1 : 1;
+            Event($"t{Time.time - _started:0} [{vehicle.Index}] {runner.Chassis} strike {strikes} at {p.x:0.#},{p.y:0.#} " +
+                  $"speed {vehicle.Velocity.magnitude:0.0} facing {Mathf.Atan2(vehicle.Facing.y, vehicle.Facing.x) * Mathf.Rad2Deg:0} " +
+                  $"{vehicle.Navigation.Describe()} | {Obstacle(vehicle)} | {Near(vehicle)}");
+        }
+
+        runner.LastStrikes = strikes;
+    }
+
+    private void DriveUpdate(Runner runner)
+    {
+        if (!runner.Active && runner.Leg == 0 && Time.time >= runner.Ready)
+            NextLeg(runner);
+        if (!runner.Active)
+            return;
+
+        var p = runner.Vehicle.Position;
+        runner.Track(p, Time.deltaTime);
+        var left = ((Vector2)runner.Goal!.position - p).magnitude;
+        if (runner.Vehicle.Velocity.magnitude < StoppedSpeed && !runner.Vehicle.IsBackingOff && left > FarFromGoal)
+            runner.StoppedFar += Time.deltaTime;
+        if (left < LegReached)
+        {
+            runner.Ok++;
+            runner.LegTimes.Add(Time.time - runner.LegStart);
+            NextLeg(runner);
+        }
+        else if (Time.time - runner.LegStart > runner.LegLimit)
+        {
+            runner.Failed++;
+            Event($"FAIL t{Time.time - _started:0} [{runner.Vehicle.Index}] {runner.Chassis} leg {runner.Leg} at {p.x:0.#},{p.y:0.#} left {left:0} " +
+                  $"goal {runner.Goal.position.x:0},{runner.Goal.position.y:0} {runner.Vehicle.Navigation.Describe()} | {Obstacle(runner.Vehicle)}");
+            NextLeg(runner);
+        }
+    }
+
+    private void FollowUpdate(Runner runner)
+    {
+        var vehicle = runner.Vehicle;
+        var p = vehicle.Position;
+        runner.Track(p, Time.deltaTime);
+        var lag = (_player!.position - p).magnitude;
+        runner.MaxLag = Mathf.Max(runner.MaxLag, lag);
+        var gap = _runners.Where(o => o != runner && o.Vehicle != null && !o.Vehicle.IsDestroyed)
+            .Select(o => (o.Vehicle.Position - p).magnitude).DefaultIfEmpty(99f).Min();
+        runner.MinGap = Mathf.Min(runner.MinGap, gap);
+        if (gap < Contact && !runner.InContact)
+            runner.Contacts++;
+        runner.InContact = gap < Contact;
+        if (lag < PlayerContact && !runner.InPlayerContact)
+            runner.PlayerContacts++;
+        runner.InPlayerContact = lag < PlayerContact;
+        if (_paused && runner.RejoinFrom > 0f && lag < Rejoined)
+        {
+            runner.Rejoins.Add(Time.time - runner.RejoinFrom);
+            runner.RejoinFrom = 0f;
+        }
+
+        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && lag > Rejoined)
+            runner.StoppedFar += Time.deltaTime;
+    }
+
+    private void NextLeg(Runner runner)
+    {
+        if (runner.Leg >= _legs)
+        {
+            runner.Active = false;
+            runner.Goal!.position = runner.Vehicle.Position;
+            return;
+        }
+
+        Vector2? target;
+        float length;
+        if (_route != null)
+        {
+            // Back and forth along the route, starting from its first point.
+            var cycle = 2 * (_route.Length - 1);
+            var k = (runner.Leg + 1) % cycle;
+            target = _route[k < _route.Length ? k : cycle - k];
+            length = (target.Value - runner.Vehicle.Position).magnitude * 1.6f;
+        }
+        else
+            target = PickTarget(runner.Vehicle.Position, runner.Vehicle.Navigation.Mask, 80f, 220f, out length);
+
+        runner.Leg++;
+        if (target == null)
+        {
+            runner.Active = false;
+            Event($"[{runner.Vehicle.Index}] no target found");
+            return;
+        }
+
+        runner.Goal!.position = target.Value;
+        runner.LegStart = Time.time;
+        var top = Mathf.Max(runner.Vehicle.TopSpeed * Mathf.Min(runner.Vehicle.Behaviour.Tuning.Speed, 1f), 2f);
+        runner.LegLimit = 15f + 2.5f * length / top;
+        runner.PathTotal += length;
+        runner.Active = true;
+    }
+
+    // A random walkable point of the coarsest grid, min to max away in a straight line, that a path on the mask reaches.
+    private Vector2? PickTarget(Vector2 from, GraphMask mask, float min, float max, out float pathLength)
+    {
+        pathLength = 0f;
+        var grid = AstarPath.active.graphs.OfType<GridGraph>().OrderByDescending(g => g.nodeSize).First();
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = GraphMask.FromGraph(grid);
+        for (var attempt = 0; attempt < 80; attempt++)
+        {
+            var angle = _random.NextDouble() * Math.PI * 2;
+            var reach = min + (float)_random.NextDouble() * (max - min);
+            var nearest = AstarPath.active.GetNearest(from + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * reach, constraint);
+            if (nearest.node == null)
+                continue;
+            var to = (Vector2)nearest.position;
+            var straight = (to - from).magnitude;
+            if (straight < min || straight > max)
+                continue;
+            var path = ABPath.Construct(from, to);
+            path.traversalConstraint.graphMask = mask;
+            AstarPath.StartPath(path);
+            AstarPath.BlockUntilCalculated(path);
+            if (path.error || path.vectorPath.Count == 0 || ((Vector2)path.vectorPath[path.vectorPath.Count - 1] - to).magnitude > 4f)
+                continue;
+            for (var i = 1; i < path.vectorPath.Count; i++)
+                pathLength += (path.vectorPath[i] - path.vectorPath[i - 1]).magnitude;
+            return to;
+        }
+
+        return null;
+    }
+
+    // Drives the player from stop to stop; a stop lasts PlayerStop seconds, and the player skips a leg it is stuck on.
+    private void PlayerUpdate()
+    {
+        var p = _player!.position;
+        if (_paused)
+        {
+            if (Time.time < _pauseUntil)
+                return;
+            _paused = false;
+            if (_playerLeg > 0)
+                foreach (var runner in _runners.Where(r => r.Vehicle != null && !r.Vehicle.IsDestroyed))
+                {
+                    var lag = (p - runner.Vehicle.Position).magnitude;
+                    runner.LagSum += lag;
+                    runner.LagCount++;
+                    runner.RejoinFrom = 0f;
+                    if (lag <= Rejoined)
+                        continue;
+                    runner.Late++;
+                    Event($"LATE t{Time.time - _started:0} [{runner.Vehicle.Index}] {runner.Chassis} leg {_playerLeg} at " +
+                          $"{runner.Vehicle.Position.x:0.#},{runner.Vehicle.Position.y:0.#} lag {lag:0} player {p.x:0},{p.y:0} " +
+                          $"{runner.Vehicle.Navigation.Describe()} | {Obstacle(runner.Vehicle)}");
+                }
+
+            var target = _playerLeg < _legs ? PickTarget(p, _playerNavigator!.Mask, 60f, 160f, out _) : null;
+            if (target == null)
+            {
+                _done = true;
+                return;
+            }
+
+            _playerTarget = target.Value;
+            _playerLeg++;
+            _playerLegStart = Time.time;
+            _playerAnchor = p;
+            _playerAnchorTime = Time.time;
+            return;
+        }
+
+        if ((p - _playerAnchor).magnitude > 1.5f)
+        {
+            _playerAnchor = p;
+            _playerAnchorTime = Time.time;
+        }
+
+        var stuck = Time.time - _playerAnchorTime > 3f || Time.time - _playerLegStart > 60f;
+        if ((p - _playerTarget).magnitude >= 4f && !stuck)
+            return;
+        if (stuck)
+        {
+            _playerSkips++;
+            Event($"PLAYER-STUCK t{Time.time - _started:0} leg {_playerLeg} at {p.x:0.#},{p.y:0.#}");
+        }
+
+        _paused = true;
+        _pauseUntil = Time.time + PlayerStop;
+        foreach (var runner in _runners)
+            runner.RejoinFrom = Time.time;
+    }
+
+    // The player's controller reads its input every frame, so the move is written on both of the frame's steps.
+    private void FixedUpdate() => SteerPlayer();
+
+    private void LateUpdate() => SteerPlayer();
+
+    private void SteerPlayer()
+    {
+        if (_playerNavigator == null || _player == null || _playerMover == null)
+            return;
+        _playerMover.ControllerInput = true;
+        if (_done || _paused)
+        {
+            _playerMover.MoveVector = Vector2.zero;
+            return;
+        }
+
+        var p = _player.position;
+        var next = _playerNavigator.Next(p, _playerTarget);
+        _playerMover.MoveVector = next == null ? Vector2.zero : (next.Value - p).normalized;
+    }
+
+    private void Event(string line)
+    {
+        if (_events.Count < MaxEvents)
+            _events.Add(line);
+    }
+
+    // The nearest solid collider within 5 that isn't the vehicle's own.
+    private static string Obstacle(AiVehicle vehicle)
+    {
+        var p = vehicle.Position;
+        var nearest = Physics2D.OverlapCircleAll(p, 5f, (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21))
+            .Where(c => !c.isTrigger && !c.transform.IsChildOf(vehicle.transform))
+            .OrderBy(c => (c.ClosestPoint(p) - p).magnitude)
+            .FirstOrDefault();
+        if (nearest == null)
+            return "no obstacle within 5";
+        var name = (nearest.transform.parent == null ? "" : nearest.transform.parent.name + "/") + nearest.name;
+        return $"obstacle {name} layer {nearest.gameObject.layer} at {(nearest.ClosestPoint(p) - p).magnitude:0.0}";
+    }
+
+    // The other AI vehicles and the player within 7.
+    private static string Near(AiVehicle vehicle)
+    {
+        var p = vehicle.Position;
+        var others = AiVehicles.All.Where(o => o != vehicle && !o.IsDestroyed).Select(o => (distance: (o.Position - p).magnitude, name: $"ai{o.Index}")).ToList();
+        var player = PlayerUnit.Body();
+        if (player != null)
+            others.Add(((player.position - p).magnitude, "player"));
+        var near = others.Where(o => o.distance < 7f).OrderBy(o => o.distance).ToList();
+        return near.Count == 0 ? "no vehicle within 7" : string.Join(" ", near.Select(o => $"{o.name} at {o.distance:0.0}"));
+    }
+
+    private string Report()
+    {
+        var done = _playerNavigator != null ? _done : _runners.All(r => !r.Active && r.Leg > 0);
+        var report = new StringBuilder($"mode {_mode}, {(Time.time - _started) / 60f:0.0} min, player skips {_playerSkips}, done {done}\n");
+        foreach (var r in _runners)
+        {
+            var minutes = Mathf.Max(r.Elapsed / 60f, 0.01f);
+            report.Append($"[{(r.Vehicle == null ? -1 : r.Vehicle.Index)}] {r.Chassis}: legs ok {r.Ok} failed {r.Failed} of {r.Leg}, " +
+                          $"strikes {r.Strikes} ({r.Strikes / minutes:0.0}/min), stopped-far {r.StoppedFar:0}s, " +
+                          $"rejoined [{string.Join(" ", r.Rejoins.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], " +
+                          $"not in 20s {r.Late}/{r.LagCount}, mean lag {(r.LagCount == 0 ? 0 : r.LagSum / r.LagCount):0}, max lag {r.MaxLag:0}, " +
+                          $"min gap {r.MinGap:0.0}, contacts {r.Contacts} player {r.PlayerContacts}, driven {r.Driven:0} path {r.PathTotal:0}, " +
+                          $"leg s [{string.Join(" ", r.LegTimes.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], active {r.Active}, " +
+                          $"{(r.Vehicle == null ? "gone" : r.Vehicle.Navigation.Describe())}, destroyed {r.Vehicle != null && r.Vehicle.IsDestroyed}\n");
+        }
+
+        report.Append("hotspots: " + string.Join(" ", _hotspots.OrderByDescending(h => h.Value).Take(12).Select(h => $"({h.Key})x{h.Value}")));
+        foreach (var line in _events)
+            report.Append('\n').Append(line);
+        return report.ToString();
+    }
+
+    private static int Int(string value) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
+
+    private static float Float(string value) =>
+        float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
+
+    // One measured vehicle and what was counted for it.
+    private sealed class Runner(AiVehicle vehicle, Transform? goal, string chassis)
+    {
+        public readonly AiVehicle Vehicle = vehicle;
+        public readonly Transform? Goal = goal;
+        public readonly string Chassis = chassis;
+        public readonly List<float> LegTimes = [];
+        public readonly List<float> Rejoins = [];
+        public float Ready;
+        public bool Active;
+        public int Leg, Ok, Failed, Strikes, LastStrikes, Late, LagCount, Contacts, PlayerContacts;
+        public bool InContact, InPlayerContact;
+        public float LegStart, LegLimit, PathTotal, Driven, Elapsed, StoppedFar, LagSum, MaxLag, RejoinFrom;
+        public float MinGap = 99f;
+        private Vector2? _last;
+
+        public void Track(Vector2 position, float deltaTime)
+        {
+            if (_last is { } last)
+                Driven += (position - last).magnitude;
+            _last = position;
+            Elapsed += deltaTime;
+        }
+    }
+}

@@ -187,7 +187,7 @@ internal abstract class SideCommand : ICommand
                $"listeners before: {before}\nlisteners after:  {string.Join(", ", PlayerEvents.Counts())}";
     }
 
-    private static VehicleItemData FindVehicle(string name)
+    internal static VehicleItemData FindVehicle(string name)
     {
         // The game's own vehicles first, before any added by content mods under the same name.
         var vehicles = ItemCopies.Loaded<VehicleItemData>()

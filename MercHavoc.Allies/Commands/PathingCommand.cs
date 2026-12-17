@@ -10,17 +10,19 @@ namespace MercHavoc.Allies.Commands;
 
 /// <summary>
 ///     Shows the scene's A* graphs, the path settings of the units that path on them and the AI vehicles' sizes and
-///     positions, for checking what a vehicle paths on against the room it needs.
+///     positions, for checking what a vehicle paths on against the room it needs, and runs the pathing bench
+///     (<see cref="PathBench" />).
 /// </summary>
 internal sealed class PathingCommand : ICommand
 {
     public string Name => "pathing";
 
-    public string Usage => "graphs | agents | vehicles | obstacles";
+    public string Usage => $"graphs | agents | vehicles | obstacles | bench {PathBench.Usage}";
 
     public string Description =>
         "Shows the scene's A* graphs (kind, size, node size, collision, erosion, tags), the graph mask, tags and radius of the units " +
-        "that path on them, the AI vehicles' hull sizes and nearest nodes, or the solid colliders on the grid's collision layers by layer and name.";
+        "that path on them, the AI vehicles' hull sizes and nearest nodes, or the solid colliders on the grid's collision layers by layer and name; " +
+        "bench measures how AI vehicles get stuck driving between points, along a route or an escort path, or following the driven player.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -32,6 +34,7 @@ internal sealed class PathingCommand : ICommand
             "agents" => Agents(),
             "vehicles" => Vehicles(),
             "obstacles" => Obstacles(),
+            "bench" => PathBench.Command(args.Skip(1).ToList()),
             _ => throw new CommandException($"Usage: {Name} {Usage}")
         };
     }

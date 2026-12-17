@@ -1,0 +1,27 @@
+# Stuck strikes across maps and chassis: random far legs of solo drivers (drive), the map's escort path both ways
+# (escort) and a squad following the driven player (follow).
+M_ForestFactory | drive Scout_Car 3 10 1 | 400
+M_ForestFactory | drive C_Truck 3 6 1 0.3 | 450
+M_ForestFactory | drive Mathilde 3 4 1 | 450
+M_ForestFactory | drive Conqueror_HBT 3 4 1 | 450
+M_ForestFactory | drive Badger 3 6 1 | 400
+M_ForestFactory | escort C_Truck 3 0 1 0.3 | 420
+M_ForestFactory | escort Scout_Car 3 0 1 | 300
+M_ForestFactory | follow Scout_Car 3 6 1 | 420
+M_ForestFactory | follow Mathilde 3 6 1 | 420
+M_ForestFactory | follow Badger 3 6 1 | 420
+M_Crossing | drive Scout_Car 3 10 1 | 400
+M_Crossing | drive C_Truck 3 6 1 0.3 | 450
+M_Crossing | drive TT-Boom 3 6 1 | 400
+M_Crossing | drive Mathilde 3 4 1 | 450
+M_Crossing | drive Conqueror_HBT 3 4 1 | 450
+M_Crossing | escort C_Truck 3 0 1 0.3 | 420
+M_Crossing | escort Scout_Car 3 0 1 | 300
+M_Crossing | follow Scout_Car 3 6 1 | 420
+M_Crossing | follow Mathilde 3 6 1 | 420
+M_Crossing | follow Badger 3 6 1 | 420
+M_Respite | escort C_Truck 3 0 1 0.3 | 420
+M_Respite | escort Scout_Car 3 0 1 | 300
+M_Respite | follow C_Truck 3 6 1 | 420
+M_Respite | follow Scout_Car 3 6 1 | 420
+M_Respite | follow Mathilde 3 6 1 | 420

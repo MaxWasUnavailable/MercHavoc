@@ -1,0 +1,15 @@
+# Hot spots of wheeled vehicles at wall corners: three C Trucks at 0.3 of their speed back and forth on fixed routes,
+# five runs per map, and wheeled squads following the driven player.
+M_Crossing | route C_Truck 3 529 288 538 23 4 0.3 | 420
+M_Crossing | route C_Truck 3 529 288 538 23 4 0.3 | 420
+M_Crossing | route C_Truck 3 529 288 538 23 4 0.3 | 420
+M_Crossing | route C_Truck 3 529 288 538 23 4 0.3 | 420
+M_Crossing | route C_Truck 3 529 288 538 23 4 0.3 | 420
+M_ForestFactory | route C_Truck 3 261 346 318 504 4 0.3 | 420
+M_ForestFactory | route C_Truck 3 261 346 318 504 4 0.3 | 420
+M_ForestFactory | route C_Truck 3 261 346 318 504 4 0.3 | 420
+M_ForestFactory | route C_Truck 3 261 346 318 504 4 0.3 | 420
+M_ForestFactory | route C_Truck 3 261 346 318 504 4 0.3 | 420
+M_ForestFactory | follow Scout_Car 3 6 1 | 420
+M_Crossing | follow Scout_Car 3 6 1 | 420
+M_Respite | follow C_Truck 3 6 1 | 420

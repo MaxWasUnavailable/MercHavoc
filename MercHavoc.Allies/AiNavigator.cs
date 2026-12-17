@@ -112,6 +112,9 @@ internal sealed class AiNavigator
         _nextPath = 0f;
     }
 
+    /// <summary>The graphs the vehicle paths on.</summary>
+    public GraphMask Mask => _graphMask;
+
     /// <summary>The graph the vehicle paths on and its progress along the path.</summary>
     public string Describe() => $"{_graph} for radius {_radius:0.##}, waypoints {_waypoint}/{_waypoints.Count}";
 

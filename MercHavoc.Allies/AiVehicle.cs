@@ -163,6 +163,21 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The inactive object holding the vehicle's clones of the projectiles that steer to a pointer.</summary>
     public Transform? PointerTemplates => _pointer?.Templates;
 
+    /// <summary>The navigator that finds the vehicle's way.</summary>
+    internal AiNavigator Navigation => _navigator;
+
+    /// <summary>The stuck strikes since the vehicle last got where it was going or what it acts on changed.</summary>
+    internal int StuckStrikes => _stuck.Strikes;
+
+    /// <summary>True while the vehicle backs off after a stuck strike.</summary>
+    internal bool IsBackingOff => Time.time < _backOffUntil;
+
+    /// <summary>True while a squad member stands at its place.</summary>
+    internal bool IsSettled => _settled;
+
+    /// <summary>The vehicle body's velocity.</summary>
+    internal Vector2 Velocity => _body.linearVelocity;
+
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
         Index = index;

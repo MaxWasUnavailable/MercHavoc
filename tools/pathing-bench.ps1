@@ -1,0 +1,42 @@
+# Runs the pathing bench (`pathing bench`) from a plan file in an owner's game copy and writes one report per run.
+# Each plan line is "<scene> | <bench arguments> | <max seconds>"; lines starting with # are comments. Every run loads its
+# scene afresh, takes the map's units out, runs until the bench is done or the time is up, and stops the bench.
+# The game must be running for the owner (tools/game.ps1 start).
+#
+#   pwsh tools/pathing-bench.ps1 -Owner T-001 -Plan tools/pathing-bench/hotspots.txt -OutDir .scratch/bench
+param(
+    [Parameter(Mandatory)][string]$Owner,
+    [Parameter(Mandatory)][string]$Plan,
+    [Parameter(Mandatory)][string]$OutDir,
+    [int]$SceneSeconds = 25
+)
+
+$ErrorActionPreference = 'Stop'
+$game = Join-Path $PSScriptRoot 'game.ps1'
+function Send([string]$Line, [int]$Seconds = 15) { (pwsh $game send -Owner $Owner -Line $Line -ResponseSeconds $Seconds) -join "`n" }
+
+New-Item -ItemType Directory -Force $OutDir | Out-Null
+$n = 0
+foreach ($entry in Get-Content $Plan | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }) {
+    $scene, $bench, $seconds = $entry -split '\|' | ForEach-Object { $_.Trim() }
+    $n++
+    Send "goto $scene" | Out-Null
+    Start-Sleep $SceneSeconds
+    Send 'pathing bench clear' | Out-Null
+    $started = Send "pathing bench $bench"
+    if ($started -match '(?m)^ERROR: ') { throw "Run $n ($entry): $started" }
+    $start = Get-Date
+    $report = ''
+    while (((Get-Date) - $start).TotalSeconds -lt [int]$seconds) {
+        Start-Sleep 20
+        $report = Send 'pathing bench report'
+        if ($report -match 'done True') { break }
+    }
+    $report = Send 'pathing bench report'
+    Send 'pathing bench stop' | Out-Null
+    $name = '{0:00}-{1}-{2}' -f $n, $scene, ($bench -replace '[^A-Za-z0-9]+', '-')
+    Set-Content (Join-Path $OutDir "$name.txt") "$entry`n$report"
+    $strikes = ([regex]::Matches($report, 'strikes (\d+) \(') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+    $failed = ([regex]::Matches($report, 'failed (\d+) of') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+    "{0:00} {1} {2}: strikes {3}, failed legs {4}" -f $n, $scene, $bench, $strikes, $failed
+}
