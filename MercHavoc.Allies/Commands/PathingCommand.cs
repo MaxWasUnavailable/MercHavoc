@@ -145,15 +145,27 @@ internal sealed class PathingCommand : ICommand
         return $"{bounds.size.x:0.#}x{bounds.size.y:0.#}";
     }
 
+    // The nearest walkable node to a point on the graphs of a mask, with its area: nodes of one area connect.
+    private static string Node(Vector2 point, GraphMask mask)
+    {
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = mask;
+        var nearest = AstarPath.active.GetNearest(point, constraint);
+        return nearest.node == null
+            ? "none"
+            : $"graph {nearest.node.GraphIndex} tag {nearest.node.Tag} area {nearest.node.Area} at {((Vector2)nearest.position).x:0.#},{((Vector2)nearest.position).y:0.#}";
+    }
+
     private static string Vehicles()
     {
         if (AiVehicles.All.Count == 0)
             return "No AI vehicles";
         return string.Join("\n", AiVehicles.All.Select(vehicle =>
         {
-            var nearest = AstarPath.active.GetNearest(vehicle.Position, NearestNodeConstraint.Walkable);
-            var node = nearest.node == null ? "none" : $"graph {nearest.node.GraphIndex} tag {nearest.node.Tag} at {(Vector2)nearest.position}";
-            return $"[{vehicle.Index}] {vehicle.name}: size {Size(vehicle)}, pos {vehicle.Position.x:0.#},{vehicle.Position.y:0.#}, nearest walkable node {node}";
+            var node = Node(vehicle.Position, vehicle.Navigation.Mask);
+            var leader = vehicle.Leader == null ? "no leader" : $"leader's {Node(vehicle.Leader.position, vehicle.Navigation.Mask)}";
+            return $"[{vehicle.Index}] {vehicle.name}: size {Size(vehicle)}, pos {vehicle.Position.x:0.#},{vehicle.Position.y:0.#}, " +
+                   $"{vehicle.Navigation.Describe()}, nearest walkable node {node}, {leader}";
         }));
     }
 }
