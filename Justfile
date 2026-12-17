@@ -36,6 +36,10 @@ cmd line owner="maintainer":
 game-status:
     pwsh tools/game.ps1 status
 
+# Profile a fixed set of contracts in a copy of the game: artifacts/profile/<commit>.md and .json, with the pass mark
+profile owner="profile":
+    pwsh tools/profile.ps1 -Owner {{owner}}
+
 # Cut a release on a clean main: tests, version stamps, commit, tag and artifacts/MercHavoc-<version>.zip (-DryRun changes nothing)
 release version *flags:
     pwsh tools/release.ps1 -Version {{version}} {{flags}}

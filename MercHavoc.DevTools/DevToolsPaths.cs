@@ -17,4 +17,7 @@ internal static class DevToolsPaths
     public static string ScreenshotDirectory { get; } = Path.Combine(Root, "screenshots");
 
     public static string DumpDirectory { get; } = Path.Combine(Root, "dumps");
+
+    /// <summary>The results of the profile windows, one JSON file per window label.</summary>
+    public static string ProfileDirectory { get; } = Path.Combine(Root, "profile");
 }

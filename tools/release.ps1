@@ -4,9 +4,11 @@
 #
 #   pwsh tools/release.ps1 -Version 0.2.0            # release: artifacts/MercHavoc-0.2.0.zip, commit "Release 0.2.0", tag v0.2.0
 #   pwsh tools/release.ps1 -Version 0.2.0 -DryRun    # show every step and build the package; no file changes, commit or tag
+#   pwsh tools/release.ps1 -Version 0.2.0 -SkipProfile   # release without a passing profile report of the commit
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$SkipProfile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,6 +92,14 @@ $dirty = Invoke-Git status --porcelain
 $refusals = @()
 if ($branch -ne 'main') { $refusals += "on '$branch', not main" }
 if ($dirty) { $refusals += 'the working tree has uncommitted changes' }
+$commit = Invoke-Git rev-parse HEAD
+$profilePath = Join-Path $artifacts "profile\$commit.json"
+$profileReport = if (Test-Path $profilePath) { Get-Content $profilePath -Raw | ConvertFrom-Json }
+$profileRefusal = if (-not $profileReport) { "no profile report of $commit (just profile)" }
+elseif ($profileReport.Dirty) { "the profile report of $commit was made with uncommitted changes" }
+elseif (-not $profileReport.Passed) { "the profile report of $commit failed" }
+if ($profileRefusal -and $SkipProfile) { Write-Warning "Releasing without a passing profile report: $profileRefusal." }
+elseif ($profileRefusal) { $refusals += $profileRefusal }
 if ($refusals) {
     if (-not $DryRun) { throw "Refusing to release: $($refusals -join '; ')." }
     Write-Warning "A release would refuse: $($refusals -join '; ')."
@@ -98,7 +108,7 @@ $released = @(Get-ReleasedVersions)
 $previous = $released | Select-Object -Last 1
 if ([version]$Version -in $released) { throw "Tag $tag already exists." }
 if ($previous -and [version]$Version -le $previous) { throw "$Version is not newer than the latest release, $previous." }
-"    branch $branch, previous release $(if ($previous) { $previous } else { 'none' })"
+"    branch $branch, previous release $(if ($previous) { $previous } else { 'none' }), profile report $(if ($profileRefusal) { 'missing or failed' } else { 'passed' })"
 
 Write-Step 'Prepare the version stamps'
 $props = Set-PropsVersion (Read-Text $propsPath)
