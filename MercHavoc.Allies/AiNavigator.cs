@@ -25,9 +25,12 @@ internal sealed class AiNavigator
     private const float SnapMoved = 1f;
 
     private readonly float _radius;
-    private readonly float _castRadius;
+    private readonly float _halfWidth;
+    private readonly bool _turnsInPlace;
     private readonly GridFallback? _fallback;
     private readonly RaycastHit2D[] _hits = new RaycastHit2D[1];
+    private readonly Collider2D[] _near = new Collider2D[8];
+    private float _castRadius;
 
     private bool _graphChosen;
     private int _fitting;
@@ -54,7 +57,8 @@ internal sealed class AiNavigator
     public AiNavigator(float radius, float halfWidth, bool turnsInPlace)
     {
         _radius = radius;
-        _castRadius = Shortcut.CastRadius(radius, halfWidth, turnsInPlace);
+        _halfWidth = halfWidth;
+        _turnsInPlace = turnsInPlace;
         if (!turnsInPlace)
             _fallback = new GridFallback(FallbackStrikes, FallbackTime);
     }
@@ -100,6 +104,7 @@ internal sealed class AiNavigator
             return destination;
 
         RequestPath(position, destination);
+        _castRadius = Shortcut.CastRadius(_radius, _halfWidth, _turnsInPlace, _turnsInPlace ? 0f : Room(position));
         while (_waypoint < _waypoints.Count && ((Vector2)_waypoints[_waypoint] - position).magnitude < WaypointReached)
             _waypoint++;
         while (_waypoint + 1 < _waypoints.Count && ((Vector2)_waypoints[_waypoint + 1] - position).magnitude < LookAhead &&
@@ -175,6 +180,16 @@ internal sealed class AiNavigator
         graph is GridGraph { collision.collisionCheck: true } grid ? grid.collision.diameter * grid.nodeSize / 2f : null;
 
     private static ContactFilter2D Filter(int layers) => new() { useTriggers = false, useLayerMask = true, layerMask = layers };
+
+    // The distance from the point to the nearest obstacle within the vehicle's reach (and margin); infinite for none.
+    private float Room(Vector2 point)
+    {
+        var count = Physics2D.OverlapCircle(point, _radius + Shortcut.Margin, _obstacles, _near);
+        var room = float.PositiveInfinity;
+        for (var i = 0; i < count; i++)
+            room = Mathf.Min(room, (_near[i].ClosestPoint(point) - point).magnitude);
+        return room;
+    }
 
     private bool Clear(Vector2 from, Vector2 to)
     {
