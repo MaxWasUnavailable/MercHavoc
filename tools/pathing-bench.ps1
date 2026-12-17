@@ -1,6 +1,7 @@
 # Runs the pathing bench (`pathing bench`) from a plan file in an owner's game copy and writes one report per run.
 # Each plan line is "<scene> | <bench arguments> | <max seconds>"; lines starting with # are comments. Every run loads its
 # scene afresh, takes the map's units out, runs until the bench is done or the time is up, and stops the bench.
+# With -KeepScene, a run on the scene the run before it used skips the reload (placed runs such as pin).
 # The game must be running for the owner (tools/game.ps1 start).
 #
 #   pwsh tools/pathing-bench.ps1 -Owner T-001 -Plan tools/pathing-bench/hotspots.txt -OutDir .scratch/bench
@@ -8,7 +9,8 @@ param(
     [Parameter(Mandatory)][string]$Owner,
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$OutDir,
-    [int]$SceneSeconds = 25
+    [int]$SceneSeconds = 25,
+    [switch]$KeepScene
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,11 +19,15 @@ function Send([string]$Line, [int]$Seconds = 15) { (pwsh $game send -Owner $Owne
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $n = 0
+$loaded = ''
 foreach ($entry in Get-Content $Plan | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }) {
     $scene, $bench, $seconds = $entry -split '\|' | ForEach-Object { $_.Trim() }
     $n++
-    Send "goto $scene" | Out-Null
-    Start-Sleep $SceneSeconds
+    if (-not $KeepScene -or $scene -ne $loaded) {
+        Send "goto $scene" | Out-Null
+        Start-Sleep $SceneSeconds
+        $loaded = $scene
+    }
     Send 'pathing bench clear' | Out-Null
     $started = Send "pathing bench $bench"
     if ($started -match '(?m)^ERROR: ') { throw "Run $n ($entry): $started" }

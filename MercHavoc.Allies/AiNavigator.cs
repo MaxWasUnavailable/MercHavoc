@@ -131,6 +131,9 @@ internal sealed class AiNavigator
     /// </summary>
     public void Struck(int strikes) => _fallback?.Strike(Time.time, strikes);
 
+    /// <summary>How far the vehicle's hull reaches from its centre.</summary>
+    public float Reach => _radius;
+
     /// <summary>The graphs the vehicle paths on.</summary>
     public GraphMask Mask => _graphMask;
 

@@ -178,6 +178,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The vehicle body's velocity.</summary>
     internal Vector2 Velocity => _body.linearVelocity;
 
+    /// <summary>The way the vehicle backs off after its last stuck strike.</summary>
+    internal Vector2 BackOffMove => _backOff;
+
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
         Index = index;

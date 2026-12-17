@@ -27,7 +27,8 @@ internal sealed class PathBench : MonoBehaviour
 {
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
-        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | clear | report | stop";
+        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | " +
+        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] | clear | report | stop";
 
     private const float ClearInterval = 2f;
     private const float StartDelay = 1.5f;
@@ -39,6 +40,9 @@ internal sealed class PathBench : MonoBehaviour
     private const float PlayerContact = 5f;
     private const float PlayerStop = 20f;
     private const int MaxEvents = 400;
+    private const float NearVehicle = 8.5f;
+    private const float WallSearch = 30f;
+    private const int ObstacleLayers = (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21);
 
     private static PathBench? _instance;
 
@@ -51,6 +55,7 @@ internal sealed class PathBench : MonoBehaviour
     private Random _random = new(0);
     private Vector2[]? _route;
     private int _legs;
+    private Pose? _pin;
 
     // Follow runs: the player is driven between random points, stopping at each.
     private AiNavigator? _playerNavigator;
@@ -108,6 +113,14 @@ internal sealed class PathBench : MonoBehaviour
             case "follow":
                 Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]));
                 return $"{chassis} following the player";
+            case "pin" when args.Count >= 7:
+            {
+                var at = new Vector2(Float(args[2]), Float(args[3]));
+                var bench = Create();
+                bench._pin = new Pose(at, Float(args[4]), args.Count > 7 ? Float(args[7]) : null);
+                bench.StartDrive(chassis, 1, 1, 0, args.Count > 8 ? Float(args[8]) : 1f, [at, new Vector2(Float(args[5]), Float(args[6]))]);
+                return $"Pinning {chassis} facing {args[4]}";
+            }
         }
 
         throw new CommandException($"Usage: pathing bench {Usage}");
@@ -228,6 +241,7 @@ internal sealed class PathBench : MonoBehaviour
         foreach (var runner in _runners.Where(r => r.Vehicle != null && !r.Vehicle.IsDestroyed))
         {
             CountStrikes(runner);
+            TrackSteer(runner);
             if (runner.Goal != null)
                 DriveUpdate(runner);
             else if (!_done)
@@ -236,6 +250,35 @@ internal sealed class PathBench : MonoBehaviour
 
         if (_playerNavigator != null && !_done)
             PlayerUpdate();
+    }
+
+    // Sets the vehicle facing the pose's heading, its centre the pose's distance (by default its hull's reach and a little)
+    // short of the first obstacle along that heading.
+    private void Place(Runner runner, Pose pin)
+    {
+        var vehicle = runner.Vehicle;
+        var heading = Direction(pin.Degrees);
+        var wall = Cast(vehicle, pin.At, heading, WallSearch);
+        var at = wall < WallSearch ? pin.At + heading * (wall - (pin.Back ?? vehicle.Navigation.Reach + 0.05f)) : pin.At;
+        vehicle.Teleport(at);
+        var body = vehicle.GetComponentInChildren<Rigidbody2D>();
+        body.rotation = pin.Degrees;
+        body.angularVelocity = 0f;
+        runner.Pinned = true;
+        Event($"pinned at {at.x:0.#},{at.y:0.#} facing {pin.Degrees:0}, obstacle {(wall < WallSearch ? (wall - (at - pin.At).magnitude).ToString("0.0", CultureInfo.InvariantCulture) : "none")} ahead");
+    }
+
+    // The way the vehicle steers while it isn't backing off, and the first such way of a pinned vehicle.
+    private void TrackSteer(Runner runner)
+    {
+        var vehicle = runner.Vehicle;
+        if (vehicle.IsBackingOff || runner.Mover.MoveVector == Vector2.zero)
+            return;
+        runner.Steer = runner.Mover.MoveVector;
+        if (!runner.Pinned)
+            return;
+        runner.Pinned = false;
+        Event($"t{Time.time - _started:0} [{vehicle.Index}] way {Vector2.SignedAngle(vehicle.Facing, runner.Steer):0} round at the start");
     }
 
     // A vehicle's strikes since it last got where it was going; a drop means it got there.
@@ -251,6 +294,8 @@ internal sealed class PathBench : MonoBehaviour
             _hotspots[key] = _hotspots.TryGetValue(key, out var count) ? count + 1 : 1;
             Event($"t{Time.time - _started:0} [{vehicle.Index}] {runner.Chassis} strike {strikes} at {p.x:0.#},{p.y:0.#} " +
                   $"speed {vehicle.Velocity.magnitude:0.0} facing {Mathf.Atan2(vehicle.Facing.y, vehicle.Facing.x) * Mathf.Rad2Deg:0} " +
+                  $"steer {Vector2.SignedAngle(vehicle.Facing, runner.Steer):0} back off {Vector2.SignedAngle(vehicle.Facing, vehicle.BackOffMove):0} " +
+                  $"room ahead {Cast(vehicle, p, vehicle.Facing, 5f):0.0} behind {Cast(vehicle, p, -vehicle.Facing, 5f):0.0} " +
                   $"{vehicle.Navigation.Describe()} | {Obstacle(vehicle)} | {Near(vehicle)}");
         }
 
@@ -260,7 +305,11 @@ internal sealed class PathBench : MonoBehaviour
     private void DriveUpdate(Runner runner)
     {
         if (!runner.Active && runner.Leg == 0 && Time.time >= runner.Ready)
+        {
+            if (_pin is { } pin)
+                Place(runner, pin);
             NextLeg(runner);
+        }
         if (!runner.Active)
             return;
 
@@ -471,7 +520,7 @@ internal sealed class PathBench : MonoBehaviour
     private static string Obstacle(AiVehicle vehicle)
     {
         var p = vehicle.Position;
-        var nearest = Physics2D.OverlapCircleAll(p, 5f, (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21))
+        var nearest = Physics2D.OverlapCircleAll(p, 5f, ObstacleLayers)
             .Where(c => !c.isTrigger && !c.transform.IsChildOf(vehicle.transform))
             .OrderBy(c => (c.ClosestPoint(p) - p).magnitude)
             .FirstOrDefault();
@@ -481,7 +530,17 @@ internal sealed class PathBench : MonoBehaviour
         return $"obstacle {name} layer {nearest.gameObject.layer} at {(nearest.ClosestPoint(p) - p).magnitude:0.0}";
     }
 
-    // The other AI vehicles and the player within 7.
+    // The distance along the direction from the point to the first solid collider that isn't the vehicle's own, up to the most.
+    private static float Cast(AiVehicle vehicle, Vector2 from, Vector2 direction, float most)
+    {
+        var hits = Physics2D.RaycastAll(from, direction, most, ObstacleLayers);
+        return hits.Where(h => !h.collider.isTrigger && !h.collider.transform.IsChildOf(vehicle.transform))
+            .Select(h => h.distance).DefaultIfEmpty(most).Min();
+    }
+
+    private static Vector2 Direction(float degrees) => new(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
+
+    // The other AI vehicles and the player within touching distance of the largest hulls.
     private static string Near(AiVehicle vehicle)
     {
         var p = vehicle.Position;
@@ -489,8 +548,8 @@ internal sealed class PathBench : MonoBehaviour
         var player = PlayerUnit.Body();
         if (player != null)
             others.Add(((player.position - p).magnitude, "player"));
-        var near = others.Where(o => o.distance < 7f).OrderBy(o => o.distance).ToList();
-        return near.Count == 0 ? "no vehicle within 7" : string.Join(" ", near.Select(o => $"{o.name} at {o.distance:0.0}"));
+        var near = others.Where(o => o.distance < NearVehicle).OrderBy(o => o.distance).ToList();
+        return near.Count == 0 ? $"no vehicle within {NearVehicle}" : string.Join(" ", near.Select(o => $"{o.name} at {o.distance:0.0}"));
     }
 
     private string Report()
@@ -521,10 +580,16 @@ internal sealed class PathBench : MonoBehaviour
     private static float Float(string value) =>
         float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
 
+    // Where a pinned vehicle starts: facing Degrees, Back short of the first obstacle that way from At (null: its reach).
+    private readonly record struct Pose(Vector2 At, float Degrees, float? Back);
+
     // One measured vehicle and what was counted for it.
     private sealed class Runner(AiVehicle vehicle, Transform? goal, string chassis)
     {
         public readonly AiVehicle Vehicle = vehicle;
+        public readonly P_MoveController Mover = vehicle.GetComponentInChildren<P_MoveController>();
+        public Vector2 Steer;
+        public bool Pinned;
         public readonly Transform? Goal = goal;
         public readonly string Chassis = chassis;
         public readonly List<float> LegTimes = [];
