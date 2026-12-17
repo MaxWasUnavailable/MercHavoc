@@ -1,6 +1,6 @@
 namespace MercHavoc.Common.Driving;
 
-/// <summary>Which way a stuck vehicle that turns only while moving backs off.</summary>
+/// <summary>Which way a stuck tank or wheeled vehicle backs off, along the way it faces.</summary>
 public static class BackOff
 {
     /// <summary>A vehicle reverses toward what lies further round from the way it faces than this, in degrees.</summary>

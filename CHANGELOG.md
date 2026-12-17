@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Exit Mission completes the contract after a failed bonus objective.
+- Tank squadmates turning in place are no longer taken for stuck and keep their formation slot.
 
 ## [0.6.2] - 2026-11-25
 

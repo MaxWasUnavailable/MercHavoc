@@ -20,7 +20,7 @@ public readonly struct SquadMover
     /// <summary>The way its hull faces.</summary>
     public Vector2 Facing { get; }
 
-    /// <summary>True for a walker; tanks and wheeled vehicles turn only while moving.</summary>
+    /// <summary>True for a walker, which roams to points all round it; tanks and wheeled vehicles roam to points ahead.</summary>
     public bool TurnsInPlace { get; }
 }
 

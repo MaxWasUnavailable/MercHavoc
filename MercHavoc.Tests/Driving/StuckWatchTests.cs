@@ -55,6 +55,50 @@ public class StuckWatchTests
     }
 
     [Test]
+    public void Check_CountsTurningInPlaceAsProgress()
+    {
+        var watch = TurningWatch();
+        for (var second = 0; second <= 6; second++)
+            watch.Check(second, 0f, 0f, heading: second * 28f).Should().BeFalse();
+        watch.Strikes.Should().Be(0);
+    }
+
+    [Test]
+    public void Check_MeasuresTheTurnTheShortWayRound()
+    {
+        var watch = TurningWatch();
+        watch.Check(0f, 0f, 0f, heading: 175f);
+        watch.Check(1f, 0f, 0f, heading: -178f).Should().BeFalse();
+        watch.Check(2f, 0f, 0f, heading: -175f).Should().BeTrue();
+    }
+
+    [Test]
+    public void Check_IsStuckWhileTheVehicleOnlyWobbles()
+    {
+        var watch = TurningWatch();
+        watch.Check(0f, 0f, 0f, heading: 0f);
+        watch.Check(1f, 0f, 0f, heading: 15f).Should().BeFalse();
+        watch.Check(2f, 0f, 0f, heading: 5f).Should().BeTrue();
+    }
+
+    [Test]
+    public void Check_IsStuckOnceTheVehicleTurnedTooLongWithoutMoving()
+    {
+        var watch = TurningWatch();
+        var second = 0;
+        while (!watch.Check(second, 0f, 0f, heading: second * 28f))
+            second++;
+        second.Should().Be(7);
+    }
+
+    [Test]
+    public void Check_DoesNotCountTurningWithoutATurnGiven()
+    {
+        _watch.Check(0f, 0f, 0f, heading: 0f);
+        _watch.Check(2f, 0f, 0f, heading: 90f).Should().BeTrue();
+    }
+
+    [Test]
     public void Pause_StartsANewWindowAndKeepsTheStrikes()
     {
         _watch.Check(0f, 0f, 0f);
@@ -74,4 +118,6 @@ public class StuckWatchTests
         _watch.Strikes.Should().Be(0);
         _watch.Check(3f, 0f, 0f).Should().BeFalse();
     }
+
+    private static StuckWatch TurningWatch() => new(2f, 1.5f, 20f, 6f);
 }

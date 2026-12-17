@@ -44,6 +44,8 @@ public sealed class AiVehicle : MonoBehaviour
     private const float SpotInterval = 0.25f;
     private const float StuckWindow = 2f;
     private const float StuckProgress = 1.5f;
+    private const float StuckTurn = 20f;
+    private const float StuckTurnLimit = 6f;
 
     /// <summary>How long a stuck vehicle backs off, in seconds.</summary>
     public const float BackOffTime = 0.8f;
@@ -57,7 +59,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const int WeaponIdOffset = 100;
 
     private readonly List<Transform> _detached = [];
-    private readonly StuckWatch _stuck = new(StuckWindow, StuckProgress);
+    private readonly StuckWatch _stuck = new(StuckWindow, StuckProgress, StuckTurn, StuckTurnLimit);
     private readonly FiringLine _line = new();
 
     private Transform _aim = null!;
@@ -483,13 +485,14 @@ public sealed class AiVehicle : MonoBehaviour
         var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f) *
                    Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
         var top = TopSpeed;
-        if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity))
+        // A tank turning in place is making progress (it pivots, P_TankMoveController.HandleControllerMovement).
+        if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
+                _mover is P_TankMoveController ? _body.rotation : null))
             BackOff(move);
         return move;
     }
 
-    // Walkers step back from where they were heading; tanks and wheeled vehicles, which turn only while moving, drive along
-    // the way they face (Common's BackOff; they reverse past ReverseAngle, the move controllers' HandleControllerMovement).
+    // Walkers step back from where they were heading; tanks and wheeled vehicles drive along the way they face (Common's BackOff; they reverse past ReverseAngle, the move controllers' HandleControllerMovement).
     private void BackOff(Vector2 move)
     {
         var ahead = (Vector2)_body.transform.right;
