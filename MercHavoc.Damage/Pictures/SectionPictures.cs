@@ -56,13 +56,12 @@ public static class SectionPictures
     /// </summary>
     public static Sprite? Tint(string chassis, PictureKind kind, Sprite? picture, PictureShades shades, bool cross)
     {
-        if (Prepare(chassis, kind, picture, out var mask, out var pixels) != null)
+        if (picture == null)
             return null;
-
-        var key = $"{chassis}|{kind}|{picture!.GetInstanceID()}|{cross}|{shades.Key}";
+        var key = $"{chassis}|{(int)kind}|{picture.GetInstanceID()}|{cross}|{shades.Key}";
         if (Tinted.TryGetValue(key, out var cached) && cached != null)
             return cached;
-        if (Failed.Contains(key))
+        if (Failed.Contains(key) || Prepare(chassis, kind, picture, out var mask, out var pixels) != null)
             return null;
         try
         {

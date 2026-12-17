@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -16,6 +17,9 @@ public static class SelfCheck
 {
     private const BindingFlags DeclaredMembers =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+    // Features.IsEnabled asks per frame; reading the attribute each time would cost a reflection lookup.
+    private static readonly ConcurrentDictionary<Type, string> FeatureNames = new();
 
     /// <summary>Checks the requirements declared by <paramref name="types" />.</summary>
     public static SelfCheckReport Run(IEnumerable<Type> types)
@@ -35,7 +39,8 @@ public static class SelfCheck
         return new SelfCheckReport(features.Values.OrderBy(f => f.Name, StringComparer.Ordinal).ToList());
     }
 
-    internal static string FeatureOf(Type type) => type.GetCustomAttribute<FeatureAttribute>(false)?.Name ?? type.FullName!;
+    internal static string FeatureOf(Type type) =>
+        FeatureNames.GetOrAdd(type, t => t.GetCustomAttribute<FeatureAttribute>(false)?.Name ?? t.FullName!);
 
     private static bool IsChecked(Type type) =>
         Patcher.IsPatchClass(type) || type.IsDefined(typeof(FeatureAttribute), false) || type.IsDefined(typeof(RequiresMemberAttribute), false);

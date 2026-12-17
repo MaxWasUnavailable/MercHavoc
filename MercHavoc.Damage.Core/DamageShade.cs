@@ -74,7 +74,7 @@ public sealed class PictureShades
     {
         Hull = hull;
         _sections = sections;
-        Key = string.Join(";", new[] { $"hull={hull}" }.Concat(sections.OrderBy(s => s.Key, System.StringComparer.Ordinal).Select(s => $"{s.Key}={s.Value}")));
+        Key = string.Join(";", new[] { $"hull={(int)hull}" }.Concat(sections.OrderBy(s => s.Key, System.StringComparer.Ordinal).Select(s => $"{s.Key}={(int)s.Value}")));
     }
 
     /// <summary>The hull's shade.</summary>
