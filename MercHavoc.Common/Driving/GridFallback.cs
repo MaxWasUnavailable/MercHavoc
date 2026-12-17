@@ -33,6 +33,9 @@ public sealed class GridFallback
             _until = time + Duration;
     }
 
+    /// <summary>Ends the fallback, as when the vehicle got where it was going.</summary>
+    public void Reset() => _until = float.NegativeInfinity;
+
     /// <summary>True while the vehicle paths on the wider grid.</summary>
     public bool IsActive(float time) => time < _until;
 }

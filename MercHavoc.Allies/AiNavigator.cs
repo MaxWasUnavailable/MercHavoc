@@ -24,6 +24,9 @@ internal sealed class AiNavigator
     private const float SnapInterval = 0.25f;
     private const float SnapMoved = 1f;
 
+    // How far inside the hull's sides the side rays of Gap run.
+    private const float SideInset = 0.1f;
+
     private readonly float _radius;
     private readonly float _halfWidth;
     private readonly bool _turnsInPlace;
@@ -131,6 +134,22 @@ internal sealed class AiNavigator
     /// </summary>
     public void Struck(int strikes) => _fallback?.Strike(Time.time, strikes);
 
+    /// <summary>Ends a fallback to the wider grid, as when the vehicle got where it was going or its way changed.</summary>
+    public void ClearFallback() => _fallback?.Reset();
+
+    /// <summary>
+    ///     The room beyond the hull's reach from <paramref name="position" /> along <paramref name="direction" /> (a unit
+    ///     vector), up to <paramref name="most" />: the shortest of three rays to the grid's obstacles, along the hull's centre
+    ///     line and near its sides.
+    /// </summary>
+    public float Gap(Vector2 position, Vector2 direction, float most)
+    {
+        var side = new Vector2(-direction.y, direction.x) * Mathf.Max(_halfWidth - SideInset, 0f);
+        var reach = _radius + most;
+        var nearest = Mathf.Min(Ray(position, direction, reach), Mathf.Min(Ray(position + side, direction, reach), Ray(position - side, direction, reach)));
+        return nearest - _radius;
+    }
+
     /// <summary>How far the vehicle's hull reaches from its centre.</summary>
     public float Reach => _radius;
 
@@ -193,6 +212,9 @@ internal sealed class AiNavigator
             room = Mathf.Min(room, (_near[i].ClosestPoint(point) - point).magnitude);
         return room;
     }
+
+    private float Ray(Vector2 from, Vector2 direction, float most) =>
+        Physics2D.Raycast(from, direction, _obstacles, _hits, most) == 0 ? most : _hits[0].distance;
 
     private bool Clear(Vector2 from, Vector2 to)
     {

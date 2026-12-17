@@ -52,6 +52,11 @@ public sealed class AiVehicle : MonoBehaviour
 
     private const int StrikesBeforeLeader = 2;
     private const int LoggedStrikes = 3;
+    private const int StuckForGoodStrikes = 10;
+    private const float StuckForGoodRadius = 5f;
+
+    // Room beyond a wheeled vehicle's reach under which its nose or tail counts as at an obstacle, and the most looked for.
+    private const float BlockedGap = 0.75f;
     private const float PerceptionInterval = 0.25f;
     private const float TurretScanInterval = 1f;
 
@@ -60,6 +65,8 @@ public sealed class AiVehicle : MonoBehaviour
 
     private readonly List<Transform> _detached = [];
     private readonly StuckWatch _stuck = new(StuckWindow, StuckProgress, StuckTurn, StuckTurnLimit);
+    private readonly StuckForGood _stuckForGood = new(StuckForGoodStrikes, StuckForGoodRadius);
+    private readonly ForwardTurn _forwardTurn = new();
     private readonly FiringLine _line = new();
 
     private Transform _aim = null!;
@@ -218,7 +225,7 @@ public sealed class AiVehicle : MonoBehaviour
         Order = order;
         if (order == AiOrder.Hold)
             HoldPosition = _body.position;
-        _stuck.Reset();
+        ClearStrikes();
         _roam.Return();
         _settled = false;
         _struckOutAt = null;
@@ -266,7 +273,7 @@ public sealed class AiVehicle : MonoBehaviour
         _body.position = position;
         _body.linearVelocity = Vector2.zero;
         _navigator.Drop();
-        _stuck.Reset();
+        ClearStrikes();
         _roam.Return();
         _settled = false;
         _struckOutAt = null;
@@ -402,7 +409,7 @@ public sealed class AiVehicle : MonoBehaviour
     private void Act(AiOrder order)
     {
         if (order != ActingOn)
-            _stuck.Reset();
+            ClearStrikes();
         ActingOn = order;
     }
 
@@ -489,7 +496,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         if (goal == null || (goal.Value - position).magnitude < Arrived)
         {
-            _stuck.Reset();
+            ClearStrikes();
             return Vector2.zero;
         }
 
@@ -503,6 +510,8 @@ public sealed class AiVehicle : MonoBehaviour
         // An engine's force goes with the input of walkers and with its square for the others.
         var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f) *
                    Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
+        if (_mover is P_WheeledMoveController)
+            move = TurnForward(move);
         var top = TopSpeed;
         // A tank's turn counts as progress: it pivots in place (P_TankMoveController.HandleControllerMovement).
         if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
@@ -511,17 +520,48 @@ public sealed class AiVehicle : MonoBehaviour
         return move;
     }
 
-    // Walkers step back from where they were heading; tanks and wheeled vehicles drive along the way they face (Common's
-    // BackOff; they reverse past ReverseAngle, the move controllers' HandleControllerMovement).
+    // A wheeled vehicle whose way lies behind it reverses toward it (the controller's HandleControllerMovement), unless its
+    // tail is at an obstacle: then it turns forward toward the way (Common's ForwardTurn).
+    private Vector2 TurnForward(Vector2 move)
+    {
+        var ahead = Facing;
+        var way = Vector2.SignedAngle(ahead, move);
+        var behind = Mathf.Abs(way) > Common.Driving.BackOff.ReverseAngle;
+        var steer = _forwardTurn.Steer(way, behind && Blocked(ahead), behind && Blocked(-ahead));
+        return steer == way ? move : (Vector2)(Quaternion.Euler(0f, 0f, steer - way) * move);
+    }
+
+    private bool Blocked(Vector2 direction) => _navigator.Gap(_body.position, direction, BlockedGap) < BlockedGap;
+
+    // Walkers step back from where they were heading; tanks drive along the way they face, and wheeled vehicles turn away
+    // from what their nose or tail is at (Common's BackOff; they reverse past ReverseAngle, the move controllers'
+    // HandleControllerMovement). The log has the first strikes on a way and a vehicle stuck for good.
     private void BackOff(Vector2 move)
     {
         var ahead = (Vector2)_body.transform.right;
-        _backOff = _mover is P_WalkerMoveController ? -move.normalized : Common.Driving.BackOff.Forward(Vector2.Angle(move, ahead), _stuck.Strikes) ? ahead : -ahead;
+        _backOff = _mover switch
+        {
+            P_WalkerMoveController => -move.normalized,
+            P_WheeledMoveController => Quaternion.Euler(0f, 0f, Common.Driving.BackOff.Wheeled(Vector2.SignedAngle(ahead, move), _stuck.Strikes,
+                Blocked(ahead), Blocked(-ahead))) * ahead,
+            _ => Common.Driving.BackOff.Forward(Vector2.Angle(move, ahead), _stuck.Strikes) ? ahead : -ahead
+        };
         _backOffUntil = Time.time + BackOffTime;
         _navigator.Drop();
         _navigator.Struck(_stuck.Strikes);
-        if (_stuck.Strikes <= LoggedStrikes || _stuck.Strikes % 10 == 0)
+        if (_stuck.Strikes <= LoggedStrikes)
             AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
+        if (_stuckForGood.Strike(Position.x, Position.y))
+            AiVehicles.Logger.Warn($"AI vehicle {name} is stuck for good at {Position.x:0.#},{Position.y:0.#}: " +
+                                      $"{_stuckForGood.Strikes} strikes within {_stuckForGood.Radius:0.#} on its way to {(_goal is { } goal ? $"{goal.x:0.#},{goal.y:0.#}" : "nowhere")}");
+    }
+
+    // Strikes count toward one destination, so they and what they set off end when it is reached or changes.
+    private void ClearStrikes()
+    {
+        _stuck.Reset();
+        _stuckForGood.Reset();
+        _navigator.ClearFallback();
     }
 
     // A squad member keeps its place in the formation (SquadPoint); any other follower, and a member without a spot in

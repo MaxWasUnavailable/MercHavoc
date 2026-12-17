@@ -32,4 +32,14 @@ public class GridFallbackTests
 
         _fallback.IsActive(17f).Should().BeTrue();
     }
+
+    [Test]
+    public void Reset_EndsTheFallback()
+    {
+        _fallback.Strike(0f, 3);
+
+        _fallback.Reset();
+
+        _fallback.IsActive(1f).Should().BeFalse();
+    }
 }
