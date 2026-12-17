@@ -7,12 +7,13 @@
 #   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the owner's game, release its copy
 #   pwsh tools/game.ps1 path  -Owner T-003                         # the folder of the owner's copy
 #   pwsh tools/game.ps1 status
-#   pwsh tools/game.ps1 send  -Owner T-003 -Line "dump-state"      # run a debug channel command and print its result
+#   pwsh tools/game.ps1 send  -Owner T-003 -Line "dump-state"      # run a debug channel command and print its result (-ResponseSeconds 15)
 param(
     [Parameter(Mandatory)][ValidateSet('start', 'stop', 'path', 'status', 'send')][string]$Command,
     [string]$Owner,
     [string]$Line,
     [int]$TimeoutMinutes = 30,
+    [int]$ResponseSeconds = 15,
     [int]$StaleMinutes = 45,
     [switch]$Install,
     [switch]$Visible
@@ -235,12 +236,16 @@ switch ($Command) {
         $responses = Join-Path $channel 'responses.txt'
         $before = if (Test-Path $responses) { (Get-Content $responses).Count } else { 0 }
         Add-Content (Join-Path $channel 'commands.txt') $Line
-        $deadline = (Get-Date).AddSeconds(15)
+        $deadline = (Get-Date).AddSeconds($ResponseSeconds)
+        $header = "^\[[^\]]+\] > $([regex]::Escape($Line.Trim()))$"
         while ($true) {
-            $lines = if (Test-Path $responses) { @(Get-Content $responses) } else { @() }
-            $new = $lines | Select-Object -Skip $before
-            if ($new | Where-Object { $_ -match '^(OK|ERROR): ' }) { $new; break }
-            if ((Get-Date) -gt $deadline) { throw 'No response within 15 seconds; is the command channel enabled?' }
+            $new = @(if (Test-Path $responses) { Get-Content $responses | Select-Object -Skip $before })
+            # The response to an earlier command that timed out can come before this one's.
+            $start = 0
+            while ($start -lt $new.Count -and $new[$start] -notmatch $header) { $start++ }
+            $entry = $new | Select-Object -Skip $start
+            if ($entry | Where-Object { $_ -match '^(OK|ERROR): ' }) { $entry; break }
+            if ((Get-Date) -gt $deadline) { throw "No response to '$Line' within $ResponseSeconds seconds; is the command channel enabled?" }
             Start-Sleep -Milliseconds 250
         }
     }

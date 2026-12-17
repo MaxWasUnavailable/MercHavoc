@@ -32,17 +32,18 @@ $contracts = @(
 
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
 
-# Runs a debug channel command in the owner's game; returns its result, or throws on an ERROR result.
+# Runs a debug channel command in the owner's game; returns its result, or throws on an ERROR result. A scene load holds
+# the channel up for seconds.
 function Send([string]$Line, [switch]$Quiet) {
-    $response = (& $game send -Owner $Owner -Line $Line) -join "`n"
-    $result = [regex]::Match($response, '(?ms)^(OK|ERROR): .*').Value
+    $response = (& $game send -Owner $Owner -Line $Line -ResponseSeconds 60) -join "`n"
+    $result = [regex]::Match($response, '(?ms)^(OK|ERROR): .*?(?=^\[\d{4}-|\z)').Value.TrimEnd()
     if ($result.StartsWith('ERROR: ') -and -not $Quiet) { throw "'$Line' failed: $result" }
     $result
 }
 
 function Wait-Until([string]$What, [int]$TimeoutSeconds, [scriptblock]$Done) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    while (-not (& $Done)) {
+    while (-not $(try { & $Done } catch { $false })) {
         if ((Get-Date) -gt $deadline) { throw "Timed out after $TimeoutSeconds s waiting for $What." }
         Start-Sleep -Seconds 1
     }
