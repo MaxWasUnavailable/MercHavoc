@@ -272,18 +272,19 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // Sized by the hull's solid colliders, spawned unrotated (its avoidance objects aside): the room it needs to turn, and
-    // its half width.
+    // its half width. Wheeled vehicles turn only while moving.
     private AiNavigator Navigator()
     {
         var hull = GetComponentsInChildren<Collider2D>()
             .Where(c => c.attachedRigidbody == _body && !c.isTrigger && !_detached.Any(c.transform.IsChildOf))
             .ToList();
         if (hull.Count == 0)
-            return new AiNavigator(1f, 1f);
+            return new AiNavigator(1f, 1f, _mover is not P_WheeledMoveController);
         var bounds = hull[0].bounds;
         foreach (var collider in hull.Skip(1))
             bounds.Encapsulate(collider.bounds);
-        return new AiNavigator(Mathf.Max(bounds.extents.x, bounds.extents.y), Mathf.Min(bounds.extents.x, bounds.extents.y));
+        return new AiNavigator(Mathf.Max(bounds.extents.x, bounds.extents.y), Mathf.Min(bounds.extents.x, bounds.extents.y),
+            _mover is not P_WheeledMoveController);
     }
 
     private void LoadLoadout()
@@ -515,6 +516,7 @@ public sealed class AiVehicle : MonoBehaviour
         _backOff = _mover is P_WalkerMoveController ? -move.normalized : Common.Driving.BackOff.Forward(Vector2.Angle(move, ahead), _stuck.Strikes) ? ahead : -ahead;
         _backOffUntil = Time.time + BackOffTime;
         _navigator.Drop();
+        _navigator.Struck(_stuck.Strikes);
         if (_stuck.Strikes <= LoggedStrikes || _stuck.Strikes % 10 == 0)
             AiVehicles.Logger.Info($"AI vehicle {name} is stuck at {Position.x:0.#},{Position.y:0.#} (strike {_stuck.Strikes}); backing off to path again");
     }

@@ -210,7 +210,7 @@ internal sealed class PathBench : MonoBehaviour
         _started = Time.time;
         _player = PlayerUnit.Body()!;
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
-        _playerNavigator = new AiNavigator(1f, 0.6f);
+        _playerNavigator = new AiNavigator(1f, 0.6f, turnsInPlace: true);
         for (var i = 0; i < count; i++)
             _runners.Add(new Runner(Spawn(chassis, _player.position + new Vector2(8f * i - 4f * count, -12f), _player.transform, null), null, chassis));
         _pauseUntil = Time.time + 4f;

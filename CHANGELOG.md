@@ -11,11 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
 - A "Safe to exit mission" notice once Exit Mission completes the contract, naming an open last order.
 - Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
+- Debug command `pathing bench`, which measures how AI vehicles get stuck, and `tools/pathing-bench.ps1`, which runs it from a plan file.
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
 
 ### Fixed
 - Exit Mission completes the contract after a failed bonus objective.
 - AI tanks turning in place are no longer taken for stuck, so tank squadmates keep their formation slot.
+- Wheeled AI vehicles keep their length clear of wall corners and take a wider path after getting stuck three times on one way.
 
 ## [0.6.2] - 2026-11-25
 

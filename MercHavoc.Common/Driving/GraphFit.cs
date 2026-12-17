@@ -26,4 +26,18 @@ public static class GraphFit
 
         return fitting ?? largest;
     }
+
+    /// <summary>
+    ///     The index of the graph with the smallest clearance larger than that of graph <paramref name="index" />, or null if
+    ///     none is larger.
+    /// </summary>
+    public static int? Wider(IReadOnlyList<float?> clearances, int index)
+    {
+        var current = clearances[index] ?? float.PositiveInfinity;
+        int? wider = null;
+        for (var i = 0; i < clearances.Count; i++)
+            if (clearances[i] is { } clearance && clearance > current && (wider == null || clearance < clearances[wider.Value]))
+                wider = i;
+        return wider;
+    }
 }

@@ -9,24 +9,30 @@ namespace MercHavoc.Allies;
 /// <summary>
 ///     Finds an AI vehicle's way over the scene's A* graphs. It paths on the grid whose clearance from obstacles fits the
 ///     vehicle (<see cref="GraphFit" />), as the game's units each path on the grid of their size, and steers at the
-///     furthest waypoint ahead that the vehicle can reach in a straight line without touching an obstacle of that grid. A
-///     destination the grid doesn't reach is approached as far as it does. Without graphs in the scene it steers straight
-///     at the destination.
+///     furthest waypoint ahead that the vehicle can reach in a straight line with the room it needs to turn
+///     (<see cref="Shortcut" />) clear of the obstacles of that grid. A vehicle that turns only while moving and gets stuck
+///     repeatedly on one way paths on the next wider grid for a while (<see cref="GridFallback" />). A destination the grid
+///     doesn't reach is approached as far as it does. Without graphs in the scene it steers straight at the destination.
 /// </summary>
 internal sealed class AiNavigator
 {
     private const float WaypointReached = 2.5f;
     private const float LookAhead = 25f;
     private const float PathInterval = 0.75f;
-    private const float CastMargin = 0.25f;
+    private const int FallbackStrikes = 3;
+    private const float FallbackTime = 10f;
     private const float SnapInterval = 0.25f;
     private const float SnapMoved = 1f;
 
     private readonly float _radius;
     private readonly float _castRadius;
+    private readonly GridFallback? _fallback;
     private readonly RaycastHit2D[] _hits = new RaycastHit2D[1];
 
     private bool _graphChosen;
+    private int _fitting;
+    private int? _wider;
+    private bool _widened;
     private GraphMask _graphMask = GraphMask.everything;
     private ContactFilter2D _obstacles = Filter(1 << 0);
     private string _graph = "all graphs";
@@ -42,13 +48,15 @@ internal sealed class AiNavigator
     private float _nextSnap;
 
     /// <summary>
-    ///     A navigator for a vehicle that needs <paramref name="radius" /> of room to turn and is
-    ///     <paramref name="halfWidth" /> wide on either side.
+    ///     A navigator for a vehicle that needs <paramref name="radius" /> of room to turn, is <paramref name="halfWidth" />
+    ///     wide on either side and turns in place (tanks and walkers) or only while moving (wheeled vehicles).
     /// </summary>
-    public AiNavigator(float radius, float halfWidth)
+    public AiNavigator(float radius, float halfWidth, bool turnsInPlace)
     {
         _radius = radius;
-        _castRadius = halfWidth + CastMargin;
+        _castRadius = Shortcut.CastRadius(radius, halfWidth, turnsInPlace);
+        if (!turnsInPlace)
+            _fallback = new GridFallback(FallbackStrikes, FallbackTime);
     }
 
     /// <summary>
@@ -112,11 +120,17 @@ internal sealed class AiNavigator
         _nextPath = 0f;
     }
 
+    /// <summary>
+    ///     Records the vehicle's <paramref name="strikes" />th stuck strike on its way, from which a vehicle that turns only
+    ///     while moving falls back to the wider grid.
+    /// </summary>
+    public void Struck(int strikes) => _fallback?.Strike(Time.time, strikes);
+
     /// <summary>The graphs the vehicle paths on.</summary>
     public GraphMask Mask => _graphMask;
 
     /// <summary>The graph the vehicle paths on and its progress along the path.</summary>
-    public string Describe() => $"{_graph} for radius {_radius:0.##}, waypoints {_waypoint}/{_waypoints.Count}";
+    public string Describe() => $"{_graph}{(_widened ? " (fallback)" : "")} for radius {_radius:0.##}, waypoints {_waypoint}/{_waypoints.Count}";
 
     private bool Ready()
     {
@@ -124,22 +138,36 @@ internal sealed class AiNavigator
             return false;
         if (!_graphChosen)
             ChooseGraph();
+        else if (_wider is { } wider && _fallback!.IsActive(Time.time) != _widened)
+        {
+            _widened = !_widened;
+            Use(_widened ? wider : _fitting);
+            Drop();
+            _nextSnap = 0f;
+        }
+
         return true;
     }
 
     // Picks once a grid with a clearance is there to pick; until then the vehicle paths on all graphs.
     private void ChooseGraph()
     {
-        var graphs = AstarPath.active.graphs;
-        var clearances = graphs.Select(Clearance).ToList();
+        var clearances = AstarPath.active.graphs.Select(Clearance).ToList();
         if (GraphFit.Pick(clearances, _radius) is not { } index)
             return;
 
         _graphChosen = true;
-        var grid = (GridGraph)graphs[index];
+        _fitting = index;
+        _wider = _fallback == null ? null : GraphFit.Wider(clearances, index);
+        Use(index);
+    }
+
+    private void Use(int index)
+    {
+        var grid = (GridGraph)AstarPath.active.graphs[index];
         _graphMask = GraphMask.FromGraph(grid);
         _obstacles = Filter(grid.collision.mask);
-        _graph = $"graph {index} '{grid.name}' (clearance {clearances[index]:0.##})";
+        _graph = $"graph {index} '{grid.name}' (clearance {Clearance(grid):0.##})";
     }
 
     // A grid keeps its walkable nodes this far from the colliders on its collision mask.

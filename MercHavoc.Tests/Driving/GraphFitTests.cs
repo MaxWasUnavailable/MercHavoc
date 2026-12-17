@@ -28,4 +28,17 @@ public class GraphFitTests
         GraphFit.Pick([null, 2.5f], 1f).Should().Be(1);
         GraphFit.Pick([null, null], 1f).Should().BeNull();
     }
+
+    [Test]
+    public void Wider_TakesTheNextLargerClearance()
+    {
+        GraphFit.Wider(Grids, 1).Should().Be(2);
+        GraphFit.Wider([2.5f, null, 3.5f, 3f], 0).Should().Be(3);
+    }
+
+    [Test]
+    public void Wider_IsNullForTheLargestClearance()
+    {
+        GraphFit.Wider(Grids, 2).Should().BeNull();
+    }
 }
