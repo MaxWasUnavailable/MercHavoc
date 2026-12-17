@@ -112,6 +112,16 @@ public class StuckWatchTests
     }
 
     [Test]
+    public void Check_IsStuckOnceTheVehicleStopsTurningAndMoving()
+    {
+        var watch = TurningWatch();
+        watch.Check(0f, 0f, 0f, heading: 0f);
+        watch.Check(1f, 0f, 0f, heading: 30f).Should().BeFalse();
+        watch.Check(2f, 0f, 0f, heading: 30f).Should().BeFalse();
+        watch.Check(3f, 0f, 0f, heading: 30f).Should().BeTrue();
+    }
+
+    [Test]
     public void Check_DoesNotCountTurningWithoutATurnGiven()
     {
         _watch.Check(0f, 0f, 0f, heading: 0f);
