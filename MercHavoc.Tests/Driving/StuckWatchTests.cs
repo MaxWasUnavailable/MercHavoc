@@ -64,6 +64,14 @@ public class StuckWatchTests
     }
 
     [Test]
+    public void Check_CountsTurningAndMovingTogether()
+    {
+        var watch = TurningWatch();
+        watch.Check(0f, 0f, 0f, heading: 0f);
+        watch.Check(2f, 0.9f, 0f, heading: 10f).Should().BeFalse();
+    }
+
+    [Test]
     public void Check_MeasuresTheTurnTheShortWayRound()
     {
         var watch = TurningWatch();
@@ -89,6 +97,18 @@ public class StuckWatchTests
         while (!watch.Check(second, 0f, 0f, heading: second * 28f))
             second++;
         second.Should().Be(7);
+    }
+
+    [Test]
+    public void Check_IsStuckAtTheTurnLimitWhileTheVehicleOnlyEdgesRound()
+    {
+        var watch = TurningWatch();
+        watch.Check(0f, 0f, 0f, heading: 0f);
+        watch.Check(1f, 1.3f, 0f, heading: 0f);
+        var second = 2;
+        while (!watch.Check(second, 1.3f, 0f, heading: second * 1.5f))
+            second += 2;
+        second.Should().Be(6);
     }
 
     [Test]

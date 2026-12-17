@@ -45,7 +45,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const float StuckWindow = 2f;
     private const float StuckProgress = 1.5f;
     private const float StuckTurn = 20f;
-    private const float StuckTurnLimit = 6f;
+    private const float StuckTurnLimit = 8f;
 
     /// <summary>How long a stuck vehicle backs off, in seconds.</summary>
     public const float BackOffTime = 0.8f;
@@ -485,14 +485,15 @@ public sealed class AiVehicle : MonoBehaviour
         var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f) *
                    Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
         var top = TopSpeed;
-        // A tank turning in place is making progress (it pivots, P_TankMoveController.HandleControllerMovement).
+        // A tank's turn counts as progress: it pivots in place (P_TankMoveController.HandleControllerMovement).
         if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
                 _mover is P_TankMoveController ? _body.rotation : null))
             BackOff(move);
         return move;
     }
 
-    // Walkers step back from where they were heading; tanks and wheeled vehicles drive along the way they face (Common's BackOff; they reverse past ReverseAngle, the move controllers' HandleControllerMovement).
+    // Walkers step back from where they were heading; tanks and wheeled vehicles drive along the way they face (Common's
+    // BackOff; they reverse past ReverseAngle, the move controllers' HandleControllerMovement).
     private void BackOff(Vector2 move)
     {
         var ahead = (Vector2)_body.transform.right;

@@ -3,10 +3,11 @@ using System;
 namespace MercHavoc.Common.Driving;
 
 /// <summary>
-///     Tells when a vehicle that is trying to move is stuck: it has moved less than <see cref="MinProgress" /> and turned
-///     less than <see cref="MinTurn" /> within <see cref="Window" /> seconds. Turning counts for at most
-///     <see cref="TurnLimit" /> seconds without moving. Each time it is found stuck counts as a strike, until
-///     <see cref="Reset" />.
+///     Tells when a vehicle that is trying to move is stuck: for <see cref="Window" /> seconds it made too little progress.
+///     Progress is its distance from where it last moved <see cref="MinProgress" /> from, as a part of
+///     <see cref="MinProgress" />, plus, for a vehicle whose heading is given, its turn within the window as a part of
+///     <see cref="MinTurn" />; turning counts for at most <see cref="TurnLimit" /> seconds without moving
+///     <see cref="MinProgress" />. Each time it is found stuck counts as a strike, until <see cref="Reset" />.
 /// </summary>
 public sealed class StuckWatch
 {
@@ -18,7 +19,7 @@ public sealed class StuckWatch
     private float _movedTime;
 
     /// <summary>
-    ///     A watch that calls a vehicle stuck once it moved less than <paramref name="minProgress" /> and turned less than
+    ///     A watch that calls a vehicle stuck once it made less progress than moving <paramref name="minProgress" /> or turning
     ///     <paramref name="minTurn" /> degrees in <paramref name="window" /> seconds, turning counting for at most
     ///     <paramref name="turnLimit" /> seconds without moving.
     /// </summary>
@@ -56,13 +57,14 @@ public sealed class StuckWatch
     /// </summary>
     public bool Check(float time, float x, float y, float speed = float.PositiveInfinity, float? heading = null)
     {
-        if (!_watching || Distance(x, y) >= Math.Min(MinProgress, speed * Window / 2f))
+        var reach = Math.Min(MinProgress, speed * Window / 2f);
+        if (!_watching || Distance(x, y) >= reach)
         {
             Anchor(time, x, y, heading);
             return false;
         }
 
-        if (heading is { } turned && Turn(turned) >= MinTurn && time - _movedTime < TurnLimit)
+        if (heading is { } turned && time - _movedTime < TurnLimit && Distance(x, y) / reach + Turn(turned) / MinTurn >= 1f)
         {
             _anchorTime = time;
             _anchorHeading = turned;
