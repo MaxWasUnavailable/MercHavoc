@@ -629,7 +629,7 @@ internal sealed class PathBench : MonoBehaviour
     private string Report()
     {
         var done = _playerNavigator != null ? _done : _runners.All(r => !r.Active && r.Leg > 0);
-        var report = new StringBuilder($"mode {_mode}, {(Time.time - _started) / 60f:0.0} min, player skips {_playerSkips}, done {done}\n");
+        var report = new StringBuilder($"mode {_mode}, {(Time.time - _started) / 60f:0.0} min, player skips {_playerSkips}, player reach {PlayerHull.Passer()?.Reach:0.##}, done {done}\n");
         foreach (var r in _runners)
         {
             var minutes = Mathf.Max(r.Elapsed / 60f, 0.01f);

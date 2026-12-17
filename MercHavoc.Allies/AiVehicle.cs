@@ -68,6 +68,7 @@ public sealed class AiVehicle : MonoBehaviour
     private readonly StuckForGood _stuckForGood = new(StuckForGoodStrikes, StuckForGoodRadius);
     private readonly ForwardTurn _forwardTurn = new();
     private readonly FiringLine _line = new();
+    private readonly GiveWay _giveWay = new();
 
     private Transform _aim = null!;
     private AiNavigator _navigator = null!;
@@ -93,6 +94,7 @@ public sealed class AiVehicle : MonoBehaviour
     private int _spot = -1;
     private float _nextSpotCheck;
     private int? _struckOutAt;
+    private Yield _yield;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -187,6 +189,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>The way the vehicle backs off after its last stuck strike.</summary>
     internal Vector2 BackOffMove => _backOff;
+
+    /// <summary>How far the vehicle's hull reaches from its centre.</summary>
+    internal float Reach { get; private set; } = 1f;
 
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
@@ -293,8 +298,8 @@ public sealed class AiVehicle : MonoBehaviour
         var bounds = hull[0].bounds;
         foreach (var collider in hull.Skip(1))
             bounds.Encapsulate(collider.bounds);
-        return new AiNavigator(Mathf.Max(bounds.extents.x, bounds.extents.y), Mathf.Min(bounds.extents.x, bounds.extents.y),
-            _mover is not P_WheeledMoveController);
+        Reach = Mathf.Max(bounds.extents.x, bounds.extents.y);
+        return new AiNavigator(Reach, Mathf.Min(bounds.extents.x, bounds.extents.y), _mover is not P_WheeledMoveController);
     }
 
     private void LoadLoadout()
@@ -497,14 +502,14 @@ public sealed class AiVehicle : MonoBehaviour
         if (goal == null || (goal.Value - position).magnitude < Arrived)
         {
             ClearStrikes();
-            return Vector2.zero;
+            return AiSquads.Unity(GiveWayTo(position, Vector2.zero).Move);
         }
 
         var next = _navigator.Next(position, goal.Value);
         if (next == null)
         {
             _stuck.Pause();
-            return Vector2.zero;
+            return AiSquads.Unity(GiveWayTo(position, Vector2.zero).Move);
         }
 
         // An engine's force goes with the input of walkers and with its square for the others.
@@ -512,12 +517,41 @@ public sealed class AiVehicle : MonoBehaviour
                    Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
         if (_mover is P_WheeledMoveController)
             move = TurnForward(move);
+        // A vehicle giving way isn't stuck, until it has given way for longer than its patience.
+        var step = GiveWayTo(position, move);
+        if (step.Yield != Yield.None && step.Patient)
+        {
+            _stuck.Pause();
+            return AiSquads.Unity(step.Move);
+        }
+
         var top = TopSpeed;
         // A tank's turn counts as progress: it pivots in place (P_TankMoveController.HandleControllerMovement).
         if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
                 _mover is P_TankMoveController ? _body.rotation : null))
             BackOff(move);
-        return move;
+        return AiSquads.Unity(step.Move);
+    }
+
+    // A player-side vehicle, whatever its order, keeps from driving into its side's vehicles and gives way to the player's
+    // vehicle and to those with a lower number, nearest first. Vehicles of the enemy side drive through each other (the
+    // layer matrix), so they don't.
+    private GiveWayStep GiveWayTo(Vector2 position, Vector2 move)
+    {
+        if (Side != UnitSide.Player)
+            return new GiveWayStep(AiSquads.Numeric(move), Yield.None, true);
+
+        var passers = AiVehicles.OnSide(UnitSide.Player)
+            .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
+            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: other.Index < Index));
+        if (PlayerHull.Passer() is { } player)
+            passers = passers.Append(player);
+        var at = AiSquads.Numeric(position);
+        var step = _giveWay.Step(Time.time, at, AiSquads.Numeric(_body.linearVelocity), Reach, AiSquads.Numeric(move), Index % 2 == 0,
+            passers.OrderBy(passer => System.Numerics.Vector2.DistanceSquared(passer.Position, at)),
+            way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)));
+        _yield = step.Yield;
+        return step;
     }
 
     // A wheeled vehicle whose way lies behind it reverses toward it (the controller's HandleControllerMovement), unless its
@@ -747,6 +781,6 @@ public sealed class AiVehicle : MonoBehaviour
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, {Squad()}, shots {weapons}";
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}, {Squad()}, shots {weapons}";
     }
 }
