@@ -222,12 +222,13 @@ internal sealed class AiNavigator
 
     // Where a vehicle in a part of its grid cut off from the destination's part (a pocket it got into past a passage
     // narrower than the grid's clearance), whose path ends where it stands, steers: the nearest point of the destination's
-    // part within ExitReach that it reaches in a straight line; null for none, or when both are in one part. Looked up
-    // every ExitInterval.
+    // part within ExitReach that it reaches in a straight line with its half width clear, as it got in; null for none, or
+    // when both are in one part. Looked up every ExitInterval.
     private Vector2? Exit(Vector2 position, Vector2 destination)
     {
+        var radius = _halfWidth + Shortcut.Margin;
         if (Time.time < _nextExit)
-            return _exit is { } kept && Clear(position, kept) ? kept : null;
+            return _exit is { } kept && Clear(position, kept, radius) ? kept : null;
         _nextExit = Time.time + ExitInterval;
         _exit = null;
         var constraint = NearestNodeConstraint.Walkable;
@@ -238,7 +239,7 @@ internal sealed class AiNavigator
             return null;
         constraint.area = (int)there.Area;
         constraint.maxDistance = ExitReach;
-        constraint.filter = node => Clear(position, (Vector3)node.position);
+        constraint.filter = node => Clear(position, (Vector3)node.position, radius);
         var exit = AstarPath.active.GetNearest(position, constraint);
         if (exit.node != null)
             _exit = (Vector3)exit.node.position;
@@ -248,10 +249,12 @@ internal sealed class AiNavigator
     private float Ray(Vector2 from, Vector2 direction, float most) =>
         Physics2D.Raycast(from, direction, _obstacles, _hits, most) == 0 ? most : _hits[0].distance;
 
-    private bool Clear(Vector2 from, Vector2 to)
+    private bool Clear(Vector2 from, Vector2 to) => Clear(from, to, _castRadius);
+
+    private bool Clear(Vector2 from, Vector2 to, float radius)
     {
         var way = to - from;
-        return Physics2D.CircleCast(from, _castRadius, way.normalized, _obstacles, _hits, way.magnitude) == 0;
+        return Physics2D.CircleCast(from, radius, way.normalized, _obstacles, _hits, way.magnitude) == 0;
     }
 
     private void RequestPath(Vector2 from, Vector2 to)
