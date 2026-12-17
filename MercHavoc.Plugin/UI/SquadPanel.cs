@@ -42,13 +42,15 @@ internal sealed class SquadPanel : MonoBehaviour
 
     private const float Frame = 2f;
     private static readonly Color Hover = new(1f, 1f, 1f, 0.14f);
-    private static readonly Color Disabled = new(0.6f, 0.6f, 0.6f, 0.8f);
 
     // The squad part's area on screen in GUI pixels (origin top left), empty while it isn't drawn.
     private static Rect _screenRect;
     private static bool _pressBegunOver;
     private static int _shootFramesSkipped;
 
+    private readonly HudCache _cache = new();
+    private readonly Dictionary<string, float> _hullWidths = new();
+    private (int? PlayerLines, int Squadmates, SquadStripLayout Layout)? _strip;
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
     private Action? _pending;
@@ -62,6 +64,7 @@ internal sealed class SquadPanel : MonoBehaviour
         var host = new GameObject("MercHavoc.SquadPanel") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
         var panel = host.AddComponent<SquadPanel>();
+        panel.useGUILayout = false;
         DebugState.Register("squad-panel-shoot-frames-skipped", () => _shootFramesSkipped);
         SectionHud.HostedWhile = () => true;
         panel._logger = logger;
@@ -131,7 +134,7 @@ internal sealed class SquadPanel : MonoBehaviour
         }
 
         var (style, _) = MenuStyle.Begin();
-        var strip = SquadStripLayout.Of(MenuStyle.ReferenceHeight, player == null ? null : player.Readout.Count, squad.Count);
+        var strip = Strip(player == null ? null : player.Readout.Count, squad.Count);
         var repaint = Event.current.type == EventType.Repaint;
         if (player != null && strip.Player != null && repaint)
             DrawPlayer(style, strip.Player, player);
@@ -140,6 +143,7 @@ internal sealed class SquadPanel : MonoBehaviour
 
         if (repaint)
         {
+            _cache.Draw();
             var scale = Screen.height / MenuStyle.ReferenceHeight;
             var top = strip.Header?.Y ?? strip.Bounds.Bottom;
             _screenRect = new Rect((float)strip.Bounds.X * scale, (float)top * scale, (float)strip.Bounds.Width * scale,
@@ -161,19 +165,19 @@ internal sealed class SquadPanel : MonoBehaviour
         }
     }
 
-    private static void DrawPlayer(MenuStyle style, StripCard card, PlayerView player)
+    private void DrawPlayer(MenuStyle style, StripCard card, PlayerView player)
     {
         player.DrawPicture(ToRect(card.Picture));
         var readout = player.Readout;
         var name = UnitBay.ActiveUnit?.ToString() ?? "";
         var text = ToRect(card.Text);
         var y = text.y + (text.height - (readout.Count + 1) * (float)SquadStripLayout.LineHeight) / 2;
-        HudPaint.Text(Line(text, ref y), name, style.HudName, Color.white);
+        _cache.Text(Line(text, ref y), name, style.HudName, Color.white);
         foreach (var line in readout)
         {
             var rect = Line(text, ref y);
-            HudPaint.Text(rect, line.Label, style.HudText, Color.white);
-            HudPaint.Text(rect, line.Value, style.HudValue, SectionHud.ColorOf(line.Shade));
+            _cache.Text(rect, line.Label, style.HudText, Color.white);
+            _cache.Text(rect, line.Value, style.HudValue, SectionHud.ColorOf(line.Shade));
         }
     }
 
@@ -181,8 +185,8 @@ internal sealed class SquadPanel : MonoBehaviour
     {
         var addressed = SquadOrders.Addressed;
         if (Event.current.type == EventType.Repaint)
-            HudPaint.Text(ToRect(strip.Header!), "Squad", style.HudName, MenuStyle.AccentColor);
-        if (Button(style, ToRect(strip.All!), $"All ({SquadKeys.KeyOf(SquadKeys.AddressNext)})", addressed == null, true))
+            _cache.Text(ToRect(strip.Header!), "Squad", style.HudName, MenuStyle.AccentColor);
+        if (Button(style, ToRect(strip.All!), $"All ({SquadKeys.KeyOf(SquadKeys.AddressNext)})", addressed == null))
             _pending = () => SquadOrders.Address(null);
 
         var company = ActiveOutfit.Company;
@@ -206,7 +210,7 @@ internal sealed class SquadPanel : MonoBehaviour
     }
 
     // A squadmate's card: an accent bar on the left while orders go to it alone, a light wash under the pointer.
-    private static void DrawSquadmate(MenuStyle style, StripCard card, AiVehicle ally, string name, bool addressed, bool destroyed)
+    private void DrawSquadmate(MenuStyle style, StripCard card, AiVehicle ally, string name, bool addressed, bool destroyed)
     {
         var rect = ToRect(card.Card);
         if (!destroyed && rect.Contains(Event.current.mousePosition))
@@ -222,56 +226,64 @@ internal sealed class SquadPanel : MonoBehaviour
 
         var text = ToRect(card.Text);
         var y = text.y + (text.height - SquadStripLayout.SquadLines * (float)SquadStripLayout.LineHeight) / 2;
-        HudPaint.Text(Line(text, ref y), name, style.HudName, destroyed ? MenuStyle.MutedColor : addressed ? MenuStyle.AccentColor : Color.white);
+        _cache.Text(Line(text, ref y), name, style.HudName, destroyed ? MenuStyle.MutedColor : addressed ? MenuStyle.AccentColor : Color.white);
         if (destroyed)
         {
-            HudPaint.Text(Line(text, ref y), "Destroyed", style.HudText, MenuStyle.ErrorColor);
+            _cache.Text(Line(text, ref y), "Destroyed", style.HudText, MenuStyle.ErrorColor);
             return;
         }
 
-        HudPaint.Text(Line(text, ref y), Formats.Capitalised(ally.State), style.HudText, MenuStyle.MutedColor);
+        _cache.Text(Line(text, ref y), Formats.Capitalised(ally.State), style.HudText, MenuStyle.MutedColor);
         var status = ally.Status;
         var hull = vehicle != null ? SectionHud.Hull(vehicle) : status.HealthFraction;
         var line = Line(text, ref y);
         var hullText = $"Hull {Percentages.Whole(hull)}";
-        HudPaint.Text(line, hullText, style.HudText, SectionHud.ColorOf(DamageShades.Of(hull)));
-        var armorX = style.HudText.CalcSize(new GUIContent(hullText + "  ")).x;
-        HudPaint.Text(new Rect(line.x + armorX, line.y, line.width - armorX, line.height), $"Armor {Percentages.Whole(status.ArmorFraction)}", style.HudText,
+        _cache.Text(line, hullText, style.HudText, SectionHud.ColorOf(DamageShades.Of(hull)));
+        var armorX = HullWidth(style, hullText);
+        _cache.Text(new Rect(line.x + armorX, line.y, line.width - armorX, line.height), $"Armor {Percentages.Whole(status.ArmorFraction)}", style.HudText,
             MenuStyle.MutedColor);
     }
 
     private void DrawOrder(MenuStyle style, StripBox box, AiOrder order, InputAction key)
     {
-        if (Button(style, ToRect(box), $"{order} ({SquadKeys.KeyOf(key)})", false, true))
+        if (Button(style, ToRect(box), $"{order} ({SquadKeys.KeyOf(key)})", false))
             _pending = () => SquadOrders.Give(order);
     }
 
     // A HUD button: a white frame, filled white with dark text while selected, washed under the pointer.
-    private static bool Button(MenuStyle style, Rect rect, string label, bool selected, bool enabled)
+    private bool Button(MenuStyle style, Rect rect, string label, bool selected)
     {
         if (Event.current.type == EventType.Repaint)
         {
             HudPaint.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
             if (selected)
                 HudPaint.Fill(rect, Color.white);
-            else if (enabled && rect.Contains(Event.current.mousePosition))
+            else if (rect.Contains(Event.current.mousePosition))
                 HudPaint.Fill(rect, Hover);
-            HudPaint.Frame(rect, enabled ? Color.white : Disabled, Frame);
+            _cache.Frame(rect, Color.white, Frame);
             if (selected)
-            {
-                var previous = style.HudButton.normal.textColor;
-                style.HudButton.normal.textColor = Color.black;
-                GUI.Label(rect, label, style.HudButton);
-                style.HudButton.normal.textColor = previous;
-            }
+                _cache.Text(rect, label, style.HudButton, Color.black, 0);
             else
-                HudPaint.Text(rect, label, style.HudButton, enabled ? Color.white : Disabled);
+                _cache.Text(rect, label, style.HudButton, Color.white);
         }
 
-        GUI.enabled = enabled;
-        var clicked = MenuButton.Draw(rect, label);
-        GUI.enabled = true;
-        return clicked;
+        return MenuButton.Draw(rect, label);
+    }
+
+    // The strip's layout, laid out again only when the player's lines or the squad change.
+    private SquadStripLayout Strip(int? playerLines, int squadmates)
+    {
+        if (_strip is not { } strip || strip.PlayerLines != playerLines || strip.Squadmates != squadmates)
+            _strip = strip = (playerLines, squadmates, SquadStripLayout.Of(MenuStyle.ReferenceHeight, playerLines, squadmates));
+        return strip.Layout;
+    }
+
+    // The width of a hull text with the gap after it, measured once per text: measuring lays the text out.
+    private float HullWidth(MenuStyle style, string hullText)
+    {
+        if (!_hullWidths.TryGetValue(hullText, out var width))
+            _hullWidths[hullText] = width = style.HudText.CalcSize(new GUIContent(hullText + "  ")).x;
+        return width;
     }
 
     // The next text line of a card, moving y down a line.

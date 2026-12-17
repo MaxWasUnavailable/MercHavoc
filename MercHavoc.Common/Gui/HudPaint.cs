@@ -25,10 +25,24 @@ public static class HudPaint
     /// <summary><paramref name="text" /> in <paramref name="color" /> with an outline <paramref name="outline" /> wide, laid out by <paramref name="style" />.</summary>
     public static void Text(Rect rect, string text, GUIStyle style, Color color, float outline = 1.5f)
     {
+        TextOutline(rect, text, style, outline);
+        Label(rect, text, style, color);
+    }
+
+    /// <summary>The outline <see cref="Text" /> draws around <paramref name="text" />, without the text.</summary>
+    public static void TextOutline(Rect rect, string text, GUIStyle style, float outline = 1.5f)
+    {
         var previous = style.normal.textColor;
         style.normal.textColor = Outline;
         foreach (var offset in OutlineOffsets)
             GUI.Label(new Rect(rect.position + offset * outline, rect.size), text, style);
+        style.normal.textColor = previous;
+    }
+
+    /// <summary><paramref name="text" /> in <paramref name="color" /> without an outline, laid out by <paramref name="style" />.</summary>
+    public static void Label(Rect rect, string text, GUIStyle style, Color color)
+    {
+        var previous = style.normal.textColor;
         style.normal.textColor = color;
         GUI.Label(rect, text, style);
         style.normal.textColor = previous;
