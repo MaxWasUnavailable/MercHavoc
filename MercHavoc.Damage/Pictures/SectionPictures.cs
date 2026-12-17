@@ -56,7 +56,7 @@ public static class SectionPictures
     /// </summary>
     public static Sprite? Tint(string chassis, PictureKind kind, Sprite? picture, PictureShades shades, bool cross)
     {
-        if (picture == null)
+        if (MaskFor(chassis, kind, picture) == null)
             return null;
         var key = $"{chassis}|{(int)kind}|{picture.GetInstanceID()}|{cross}|{shades.Key}";
         if (Tinted.TryGetValue(key, out var cached) && cached != null)

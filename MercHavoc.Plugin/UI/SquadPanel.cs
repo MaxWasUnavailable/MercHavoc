@@ -265,13 +265,17 @@ internal sealed class SquadPanel : MonoBehaviour
     // The dark edge around each button, drawn before the buttons as it lies under their fills.
     private void DrawButtonEdges(SquadStripLayout strip)
     {
-        foreach (var box in strip.Orders.Prepend(strip.All!))
-        {
-            var rect = ToRect(box);
-            _buttonEdges.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
-        }
+        ButtonEdge(strip.All!);
+        foreach (var box in strip.Orders)
+            ButtonEdge(box);
 
         _buttonEdges.Draw();
+    }
+
+    private void ButtonEdge(StripBox box)
+    {
+        var rect = ToRect(box);
+        _buttonEdges.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
     }
 
     // A HUD button: a dark edge (DrawButtonEdges), a white frame, filled white with dark text while selected, washed under the pointer.
