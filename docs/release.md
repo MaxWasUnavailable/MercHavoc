@@ -10,6 +10,7 @@ The one MercHavoc version is `<Version>` in `Directory.Build.props`. Every plugi
 2. `CHANGELOG.md` has the release's entries under `## [Unreleased]`.
 3. The newest `release-notes.json` entry is unreleased and holds the player notes. The release script sets its version and date.
 4. Tests are green: `just test`.
+5. The profile passes: `just profile` (`pwsh tools/profile.ps1`) on the release commit. See Profile.
 
 ## In-game smoke run
 On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, into a free copy of the game and holds its lock; `pwsh tools/game.ps1 path -Owner release` prints the copy's folder, `<game>` below):
@@ -29,10 +30,15 @@ On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, in
 
 The debug channel's `merc` and `gui` commands can drive steps 3 to 5 (`just cmd "help" release`).
 
+## Profile
+`just profile [owner]` (`pwsh tools/profile.ps1`) deploys the build, DevTools included, into a free copy of the game and plays five contracts from the debug channel, each with an outfit of its own that it deletes afterwards: Door to door on Small Town as made and turned (human targets, difficulty 4), Road depot defence against HIVE Industrial (8), Fuel stop on the hand-made Weighbridge (8) and Burn the stores on Frozen Wastes turned, against HIVE Industrial (8). Each contract is measured for 8 s at rest once its mission has loaded and 8 s in a fight: the player's side invulnerable, the player's unit 25 units from the nearest enemy, the squadmates ordered to engage and every weapon firing. A run takes about 7 minutes.
+
+The `profile` command times every `Update`, `LateUpdate`, `FixedUpdate` and `OnGUI` of the mod's and the game's MonoBehaviours and the mod's Harmony patch methods. A window fails when the mod's methods take over 30% of the mean frame time, one of them over 2.5 ms a frame, or one of them can't be timed (D90). The report is `artifacts/profile/<commit>.md`, with the frame times, the mod's and the game's time a frame, the slowest mod method and the contracts as posted, and `<commit>.json` with every timed method of every window. `just release` refuses unless the report of the commit it releases passed and was made without uncommitted changes; `-SkipProfile` releases without one, with a warning.
+
 ## Release
 1. `just release x.y.z -DryRun`: shows every step, runs the tests and builds `artifacts/MercHavoc-x.y.z.zip` without changing, committing or tagging anything. The dry run also works off `main` and only warns there.
 2. `just release x.y.z`, which in order:
-   - refuses unless it is on a clean `main`, the tag `vx.y.z` is new and `x.y.z` is newer than the latest release;
+   - refuses unless it is on a clean `main` with a passing profile report of its commit (see Profile), the tag `vx.y.z` is new and `x.y.z` is newer than the latest release;
    - runs the tests;
    - sets `<Version>` to `x.y.z`, turns `## [Unreleased]` into `## [x.y.z] - <date>` under a fresh empty Unreleased section (with the comparison links), and dates the newest release notes entry;
    - packages through `tools/package.ps1` (see The package); a failure here restores the stamped files;
