@@ -50,9 +50,9 @@ public static class GuardPosts
 
     /// <summary>
     ///     The inner edge of the band around an objective with stranded escort units within its outer edge, and the radius
-    ///     at which a patrol's way goes round stranded units.
+    ///     at which a patrol's way goes round stranded units: the clearance and the spread of a squad's units round its post.
     /// </summary>
-    public const float StrandedRing = 150f;
+    public const float StrandedRing = 180f;
 
     /// <summary>
     ///     The spots in the band around <paramref name="objective" />, the inner ring first, each ring starting
