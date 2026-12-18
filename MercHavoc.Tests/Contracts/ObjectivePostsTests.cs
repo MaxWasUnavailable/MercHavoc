@@ -53,6 +53,69 @@ public class ObjectivePostsTests
         GuardPosts.Candidates(Objective, 0f, [Objective]).Should().BeEmpty();
     }
 
+private static readonly Vector2[] Stranded = [new(505, 3), new(496, 6), new(500, -7)];
+
+    [Test]
+    public void Candidates_AroundStrandedUnits_LieOnTheStrandedRing_ClearOfThem()
+    {
+        var candidates = GuardPosts.Candidates(Objective, 0f, [], Stranded);
+
+        candidates.Should().HaveCount(36);
+        candidates.Should().OnlyContain(c => Vector2.Distance(c, Objective) >= GuardPosts.StrandedRing - 0.01f);
+        candidates.Should().OnlyContain(c => Stranded.All(s => Vector2.Distance(c, s) >= GuardPosts.StrandedClearance));
+    }
+
+    [Test]
+    public void Candidates_KeepOnlyTheClearanceFromStrandedUnitsFartherOff()
+    {
+        var unit = new Vector2(500, 140);
+
+        var candidates = GuardPosts.Candidates(Objective, 0f, [], [unit]);
+
+        candidates.Should().NotBeEmpty().And.OnlyContain(c => Vector2.Distance(c, Objective) <= GuardPosts.Outer + 0.01f, "the unit is outside the band");
+        candidates.Should().OnlyContain(c => Vector2.Distance(c, unit) >= GuardPosts.StrandedClearance);
+    }
+
+    [Test]
+    public void Route_GoesRoundStrandedUnits_OnEveryLeg()
+    {
+        var ring = GuardPosts.Candidates(Objective, 0f, [], Stranded).Take(GuardPosts.Directions).ToList();
+        IReadOnlyList<Vector2> posts = [ring[0], ring[5], ring[6], ring[9]];
+
+        var route = PatrolRoute.Through(posts, new Vector2(900, 0), Stranded);
+
+        route.Points.Should().ContainInOrder(ring[0], ring[9], ring[6], ring[5]);
+        var legs = route.Points.Select((p, i) => (From: p, To: route.Points[(i + 1) % route.Points.Count]));
+        legs.Should().OnlyContain(l => Stranded.All(s => Distance(l.From, l.To, s) >= GuardPosts.StrandedClearance));
+    }
+
+    [Test]
+    public void Route_CrossingStrandedUnits_GoesRoundThemByWaysOnTheRing()
+    {
+        IReadOnlyList<Vector2> posts = [new(500 + GuardPosts.StrandedRing, 0), new(500 - GuardPosts.StrandedRing, 0)];
+
+        var route = PatrolRoute.Through(posts, new Vector2(900, 0), [Objective]);
+
+        route.Points.Should().HaveCountGreaterThan(2);
+        route.Points.Should().OnlyContain(p => System.Math.Abs(Vector2.Distance(p, Objective) - GuardPosts.StrandedRing) < 0.01f);
+    }
+
+    [Test]
+    public void Route_WithoutStrandedUnits_IsThePostsAlone()
+    {
+        IReadOnlyList<Vector2> posts = [new(650, 0), new(350, 0)];
+
+        PatrolRoute.Through(posts, new Vector2(900, 0), []).Points.Should().Equal(posts);
+    }
+
+    // The distance from point to the segment from a to b.
+    private static float Distance(Vector2 a, Vector2 b, Vector2 point)
+    {
+        var along = b - a;
+        var t = along.LengthSquared() == 0 ? 0 : System.Math.Clamp(Vector2.Dot(point - a, along) / along.LengthSquared(), 0f, 1f);
+        return Vector2.Distance(point, a + along * t);
+    }
+
     [Test]
     public void CanEnter_KeepsTheGamesSpawnDistanceFromThePlayer()
     {

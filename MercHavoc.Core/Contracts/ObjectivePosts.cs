@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -26,7 +27,9 @@ public readonly record struct ObjectiveContest(float? Nearest, int Within)
 /// <summary>
 ///     Where a force's guarding and patrolling squads stand around the contract's objectives
 ///     (<see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Patrol" />): spots in a band around an objective, near it
-///     but not on top of it, kept <see cref="SpawnSites.MinSiteDistance" /> from the guarded places (standing protect sites).
+///     but not on top of it, kept <see cref="SpawnSites.MinSiteDistance" /> from the guarded places (standing protect sites)
+///     and <see cref="StrandedClearance" /> from stranded escort units. Around stranded units the band lies farther out, from
+///     <see cref="StrandedRing" />.
 /// </summary>
 public static class GuardPosts
 {
@@ -42,17 +45,34 @@ public static class GuardPosts
     /// <summary>The number of spots on a ring.</summary>
     public const int Directions = 12;
 
+    /// <summary>How far posts, and the ways of patrols between them, keep from stranded escort units.</summary>
+    public const float StrandedClearance = 100f;
+
+    /// <summary>
+    ///     The inner edge of the band around an objective with stranded escort units within its outer edge, and the radius
+    ///     at which a patrol's way goes round stranded units.
+    /// </summary>
+    public const float StrandedRing = 150f;
+
     /// <summary>
     ///     The spots in the band around <paramref name="objective" />, the inner ring first, each ring starting
     ///     <paramref name="turn" /> (0 to 1) of the circle round from the right, without those within
-    ///     <see cref="SpawnSites.MinSiteDistance" /> of a <paramref name="guarded" /> place.
+    ///     <see cref="SpawnSites.MinSiteDistance" /> of a <paramref name="guarded" /> place or within
+    ///     <see cref="StrandedClearance" /> of a <paramref name="stranded" /> escort unit. With a stranded unit within
+    ///     <see cref="Outer" /> of the objective, the band starts at <see cref="StrandedRing" />, as wide as ever.
     /// </summary>
-    public static IReadOnlyList<Vector2> Candidates(Vector2 objective, float turn, IReadOnlyCollection<Vector2> guarded) =>
-        Enumerable.Range(0, Rings)
+    public static IReadOnlyList<Vector2> Candidates(Vector2 objective, float turn, IReadOnlyCollection<Vector2> guarded,
+        IReadOnlyCollection<Vector2>? stranded = null)
+    {
+        stranded ??= [];
+        var inner = stranded.Any(s => Vector2.Distance(s, objective) <= Outer) ? StrandedRing : Inner;
+        return Enumerable.Range(0, Rings)
             .SelectMany(ring => Enumerable.Range(0, Directions).Select(direction =>
-                SiteDrop.OnRing(objective, Inner + ring * (Outer - Inner) / (Rings - 1), turn + (double)direction / Directions)))
+                SiteDrop.OnRing(objective, inner + ring * (Outer - Inner) / (Rings - 1), turn + (double)direction / Directions)))
             .Where(spot => guarded.All(g => Vector2.Distance(spot, g) >= SpawnSites.MinSiteDistance))
+            .Where(spot => stranded.All(s => Vector2.Distance(spot, s) >= StrandedClearance))
             .ToList();
+    }
 
     /// <summary>
     ///     True when a squad can enter the map at <paramref name="post" />: at least <see cref="SpawnSites.MinPlayerDistance" />
@@ -110,7 +130,9 @@ public sealed class GuardAnchor(Vector2 position, IReadOnlyList<string> objectiv
 }
 
 /// <summary>
-///     A patrol's route (<see cref="ForceOrder.Patrol" />): posts visited in turn and then again from the first. The squad
+///     A patrol's route (<see cref="ForceOrder.Patrol" />): posts visited in turn and then again from the first, with ways round
+///     stranded escort units where a leg between two posts would pass within <see cref="GuardPosts.StrandedClearance" /> of
+///     one. The squad
 ///     moves on once it has stood <see cref="DwellSeconds" /> within <see cref="Arrival" /> of its post, or when it has
 ///     come no <see cref="Progress" /> closer to it for <see cref="StuckSeconds" />; while it is engaged it keeps its post.
 /// </summary>
@@ -131,6 +153,9 @@ public sealed class PatrolRoute
     /// <summary>How near an opponent must be to the squad for it to count as engaged.</summary>
     public const float EngageRange = 120f;
 
+    // The largest turn between two points of a way round a stranded unit: an eighth of a circle.
+    private const double RoundStep = Math.PI / 4;
+
     private double? _arrived;
     private float _best = float.MaxValue;
     private double? _progressed;
@@ -148,9 +173,12 @@ public sealed class PatrolRoute
 
     /// <summary>
     ///     A route through <paramref name="posts" /> (at least one), starting at the post nearest <paramref name="from" />
-    ///     and going on to the nearest post not yet visited.
+    ///     and going on to the nearest post not yet visited. A leg, the one back to the first post included, that passes
+    ///     within <see cref="GuardPosts.StrandedClearance" /> of a <paramref name="stranded" /> escort unit goes round it
+    ///     instead, through points on the circle of <see cref="GuardPosts.StrandedRing" /> round it, the shorter way and at
+    ///     most an eighth of a turn apart.
     /// </summary>
-    public static PatrolRoute Through(IReadOnlyList<Vector2> posts, Vector2 from)
+    public static PatrolRoute Through(IReadOnlyList<Vector2> posts, Vector2 from, IReadOnlyCollection<Vector2>? stranded = null)
     {
         var left = posts.ToList();
         var points = new List<Vector2>();
@@ -163,7 +191,7 @@ public sealed class PatrolRoute
             at = next;
         }
 
-        return new PatrolRoute(points);
+        return new PatrolRoute(stranded is { Count: > 0 } ? RoundStranded(points, stranded) : points);
     }
 
     /// <summary>
@@ -201,6 +229,43 @@ public sealed class PatrolRoute
         }
 
         return Current;
+    }
+
+    // The loop through points, with each leg that passes within the clearance of a stranded unit taken round it.
+    private static List<Vector2> RoundStranded(IReadOnlyList<Vector2> loop, IReadOnlyCollection<Vector2> stranded)
+    {
+        var points = new List<Vector2>();
+        for (var i = 0; i < loop.Count; i++)
+        {
+            var from = loop[i];
+            var to = loop[(i + 1) % loop.Count];
+            points.Add(from);
+            if (stranded.Where(s => Distance(from, to, s) < GuardPosts.StrandedClearance).Cast<Vector2?>().FirstOrDefault() is not { } unit)
+                continue;
+            var start = Math.Atan2(from.Y - unit.Y, from.X - unit.X);
+            var turn = Math.Atan2(to.Y - unit.Y, to.X - unit.X) - start;
+            if (turn > Math.PI)
+                turn -= 2 * Math.PI;
+            else if (turn <= -Math.PI)
+                turn += 2 * Math.PI;
+            var steps = Math.Max(2, (int)Math.Ceiling(Math.Abs(turn) / RoundStep));
+            for (var step = 1; step < steps; step++)
+            {
+                var angle = start + turn * step / steps;
+                points.Add(unit + GuardPosts.StrandedRing * new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)));
+            }
+        }
+
+        return points;
+    }
+
+    // The distance from point to the segment from a to b.
+    private static float Distance(Vector2 a, Vector2 b, Vector2 point)
+    {
+        var along = b - a;
+        var length = along.LengthSquared();
+        var share = length == 0 ? 0 : Math.Clamp(Vector2.Dot(point - a, along) / length, 0f, 1f);
+        return Vector2.Distance(point, a + along * share);
     }
 
     private void Next(double time)

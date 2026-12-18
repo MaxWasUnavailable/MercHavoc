@@ -61,9 +61,10 @@ internal sealed class ProtectTarget : ContractTarget
 
     /// <summary>
     ///     The positions of the sites still standing of the running contract's active protect objectives and of the escorted
-    ///     units on their way (<see cref="EscortGroup.Standing" />), which count as sites.
+    ///     units on their way (<see cref="EscortGroup.Standing" />), which count as sites; stranded escorted units left out
+    ///     when not <paramref name="stranded" />.
     /// </summary>
-    public static IEnumerable<Vector2> StandingSites() => ActiveSites().Concat(EscortGroup.Standing());
+    public static IEnumerable<Vector2> StandingSites(bool stranded = true) => ActiveSites().Concat(EscortGroup.Standing(stranded));
 
     /// <summary>
     ///     The standing sites assault waves go for: those of <see cref="StandingSites" />, with stranded escorted units only

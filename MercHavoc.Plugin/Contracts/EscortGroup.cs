@@ -139,8 +139,15 @@ internal sealed class EscortGroup : MonoBehaviour
     /// </summary>
     public static bool AnyWaiting => All.Any(g => g.enabled && g._stranded && !g._waves.Drawn && g.OnWay > 0);
 
-    /// <summary>The positions of the units of the running mission that are on their way (not home, not lost).</summary>
-    public static IEnumerable<Vector2> Standing() => All.SelectMany(g => g.Walking().Select(u => u.Position));
+    /// <summary>
+    ///     The positions of the units of the running mission that are on their way (not home, not lost); stranded ones left
+    ///     out when not <paramref name="stranded" />.
+    /// </summary>
+    public static IEnumerable<Vector2> Standing(bool stranded = true) =>
+        All.Where(g => stranded || !g._stranded).SelectMany(g => g.Walking().Select(u => u.Position));
+
+    /// <summary>The positions of the stranded units of the running mission that are on their way.</summary>
+    public static IEnumerable<Vector2> Stranded() => All.Where(g => g._stranded).SelectMany(g => g.Walking().Select(u => u.Position));
 
     /// <summary>
     ///     The positions of the units on their way that assault waves go for: stranded ones only once the player's unit has

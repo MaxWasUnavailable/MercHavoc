@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Assault waves go for stranded escorted units only once the player's unit has come within 175 of them and hold where they entered until then, and Follow and Hold are greyed out while they are stranded.
 - Assault waves and hunting squads, such as a kill squad, hold a post while stranded escorted units wait for the main unit, so what the enemy spots doesn't draw them.
 - No enemy notices stranded escorted units until the main unit has come within 175 of them.
+- Enemy guard and patrol posts keep 100 from stranded escorted units, and patrols walk round them.
 - Greyed-out squad order buttons are dark grey with a thin frame.
 - A contract escorting units to the extraction puts it at least 200 from the squad's drop where the map allows.
 - Barbican's Tortoise escort is replaced by a walk-out, and Dune Gateway's by a column.

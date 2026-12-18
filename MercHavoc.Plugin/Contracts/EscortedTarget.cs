@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
@@ -64,12 +65,12 @@ internal sealed class EscortedTarget : ContractTarget
             return null;
         var near = player ?? (Vector2)transform.position;
         WorkTarget? work = null;
-        if (_terms.Stranded is { } stranded)
+        if (_terms.Stranded != null)
         {
-            work = ContractRun.Objectives().SelectMany(o => o.Targets ?? []).OfType<WorkTarget>().FirstOrDefault(t => t != null && t.ObjectiveId == stranded);
+            work = StrandedWork();
             if (work == null || !work.IsPlaced)
                 return null;
-            near = work.Spots.DefaultIfEmpty((Vector2)work.transform.position).First();
+            near = StrandedSpot(work);
         }
 
         if (_terms.Column)
@@ -77,6 +78,23 @@ internal sealed class EscortedTarget : ContractTarget
         var (places, _) = ScenePlaces.Candidates(Objective.Id, _terms.Destination);
         return EscortGroup.Field(Objective, _look, near, places.Count == 0 ? null : (Vector2)places[0], work);
     }
+
+    /// <summary>
+    ///     Where the running mission's escort units are to be stranded that aren't fielded yet: the first spot of each placed
+    ///     work objective they are stranded at.
+    /// </summary>
+    public static IEnumerable<Vector2> StrandedSpots() =>
+        ContractRun.Objectives().SelectMany(o => o.Targets ?? []).OfType<EscortedTarget>()
+            .Where(t => t != null && t._group == null && t._terms is { Stranded: not null })
+            .Select(t => t.StrandedWork())
+            .Where(w => w != null && w.IsPlaced)
+            .Select(w => StrandedSpot(w!));
+
+    // The work objective the units are stranded at; null when it isn't in the scene.
+    private WorkTarget? StrandedWork() =>
+        ContractRun.Objectives().SelectMany(o => o.Targets ?? []).OfType<WorkTarget>().FirstOrDefault(t => t != null && t.ObjectiveId == _terms.Stranded);
+
+    private static Vector2 StrandedSpot(WorkTarget work) => work.Spots.DefaultIfEmpty((Vector2)work.transform.position).First();
 
     private static GameObject Mark(GameObject objects, string name)
     {
