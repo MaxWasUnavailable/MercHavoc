@@ -36,7 +36,7 @@ internal static class SquadKeys
     /// <summary>Orders the addressed squadmates to hold.</summary>
     public static InputAction Hold { get; private set; } = null!;
 
-    /// <summary>Addresses orders to the next squadmate, after the last one to all.</summary>
+    /// <summary>Addresses orders to the next squadmate, after the last one to the escort while a unit of it is on its way, then to all.</summary>
     public static InputAction AddressNext { get; private set; } = null!;
 
     /// <summary>The squad actions with the label of their row in the key rebinding page, in the page's order.</summary>
