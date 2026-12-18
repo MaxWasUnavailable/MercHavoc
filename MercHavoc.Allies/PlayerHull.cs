@@ -7,7 +7,8 @@ namespace MercHavoc.Allies;
 
 /// <summary>
 ///     The player's vehicle as one the player-side AI vehicles give way to (<see cref="GiveWay" />): where its body is, how it
-///     moves and how far its hull reaches, measured once per body; standing, it holds the places within its room.
+///     moves and how far its hull reaches, measured once per body; once it has stood for a moment (<see cref="Standing" />), it
+///     holds the places within its room.
 /// </summary>
 internal static class PlayerHull
 {
@@ -21,6 +22,7 @@ internal static class PlayerHull
     private static readonly List<Collider2D> Colliders = [];
     private static Rigidbody2D? _body;
     private static float _reach;
+    private static Standing _standing = new();
 
     /// <summary>The player's vehicle, or null while none is spawned.</summary>
     public static Passer? Passer()
@@ -32,10 +34,11 @@ internal static class PlayerHull
         {
             _body = body;
             _reach = Reach(body);
+            _standing = new Standing();
         }
 
         return new Passer(AiSquads.Numeric(body.position), AiSquads.Numeric(body.linearVelocity), _reach, Margin,
-            settled: body.linearVelocity.magnitude < GiveWay.Moving);
+            settled: _standing.Settled(Time.time, body.linearVelocity.magnitude));
     }
 
     // The furthest the body's solid colliders (its avoidance circle aside) reach from its centre, in the directions round it;
