@@ -7,21 +7,27 @@ namespace MercHavoc.Common.Driving;
 
 /// <summary>
 ///     Which place of its squad's shape each member keeps, and whether the squad keeps its arc or files. Places go to
-///     members by least total travel: whenever the members change, the shape changes, or the leader's heading has turned
-///     <see cref="Turn" /> degrees or more since the last assignment, pairs of members swap places while a swap shortens
-///     their two ways by more than <see cref="Gain" />, so no two members' straight ways to their places cross. The squad files
-///     for <see cref="FileTime" /> seconds after a member last found its slot out of reach.
+///     members whenever the members change, the shape changes, or the leader's heading has turned <see cref="Turn" />
+///     degrees or more since the last assignment. A way to a place is measured round the room kept from the leader's hull
+///     (<see cref="RoundWay" />). Up to <see cref="Exhaustive" /> members take, of all orders whose longest way is within
+///     <see cref="Gain" /> of the least, the one with the least total travel, so on a turn they keep their order round the
+///     leader and none goes round it past the others; larger squads swap pairs while a swap shortens their two ways by more
+///     than <see cref="Gain" />. The present places stay while they are within <see cref="Gain" /> of the best. The squad
+///     files for <see cref="FileTime" /> seconds after a member last found its slot out of reach.
 /// </summary>
 public sealed class SquadSlots
 {
     /// <summary>The turn of the leader's heading that has the members take places afresh, in degrees.</summary>
     public const float Turn = 30f;
 
-    /// <summary>The least that a swap of two members' places must shorten their ways by.</summary>
+    /// <summary>The least that new places must shorten the members' ways by.</summary>
     public const float Gain = 1f;
 
     /// <summary>How long the squad files after a member last found its slot out of reach, in seconds.</summary>
     public const float FileTime = 1.5f;
+
+    /// <summary>The most members whose every order is weighed.</summary>
+    public const int Exhaustive = 6;
 
     private const int MaxRounds = 50;
 
@@ -40,10 +46,12 @@ public sealed class SquadSlots
 
     /// <summary>
     ///     Gives the <paramref name="members" /> (an id and where it is) the places 0 to their count less one at
-    ///     <paramref name="time" />, the leader heading along <paramref name="heading" />: <paramref name="place" /> says
-    ///     where a place is, for the arc or for the column.
+    ///     <paramref name="time" />, the leader at <paramref name="leader" /> heading along <paramref name="heading" />, with
+    ///     <paramref name="room" /> kept from its centre: <paramref name="place" /> says where a place is, for the arc or for
+    ///     the column.
     /// </summary>
-    public void Assign(float time, IReadOnlyList<(int Id, Vector2 Position)> members, Vector2 heading, Func<int, bool, Vector2> place)
+    public void Assign(float time, IReadOnlyList<(int Id, Vector2 Position)> members, Vector2 heading, Vector2 leader, float room,
+        Func<int, bool, Vector2> place)
     {
         var files = time - _narrowAt < FileTime;
         var ids = members.Select(member => member.Id).ToList();
@@ -56,20 +64,56 @@ public sealed class SquadSlots
         Files = files;
         var at = members.ToDictionary(member => member.Id, member => member.Position);
         var places = Enumerable.Range(0, _members.Count).Select(i => place(i, files)).ToArray();
-        for (var round = 0; round < MaxRounds && Swap(at, places); round++)
+        Func<Vector2, Vector2, float> way = (from, to) => RoundWay.Length(from, to, leader, room);
+        if (_members.Count <= Exhaustive)
+            Best(at, places, way);
+        else
+            for (var round = 0; round < MaxRounds && Swap(at, places, way); round++)
+            {
+            }
+    }
+
+    // Takes, of the orders whose longest way is within Gain of the least longest way, the one with the least total travel,
+    // unless the present one is among them and travels no more than Gain over it.
+    private void Best(Dictionary<int, Vector2> at, Vector2[] places, Func<Vector2, Vector2, float> way)
+    {
+        (float Longest, float Total) Measure(IReadOnlyList<int> order)
         {
+            var ways = order.Select((id, i) => way(at[id], places[i])).ToList();
+            return (ways.Max(), ways.Sum());
         }
+
+        var orders = Orders(_members).Select(order => (Order: order, Ways: Measure(order))).ToList();
+        var shortest = orders.Min(order => order.Ways.Longest);
+        var eligible = orders.Where(order => order.Ways.Longest <= shortest + Gain).ToList();
+        var best = eligible.OrderBy(order => order.Ways.Total).First();
+        var present = Measure(_members);
+        if (present.Longest > shortest + Gain || present.Total > best.Ways.Total + Gain)
+            _members = best.Order;
+    }
+
+    private static IEnumerable<List<int>> Orders(List<int> ids)
+    {
+        if (ids.Count <= 1)
+        {
+            yield return ids.ToList();
+            yield break;
+        }
+
+        foreach (var first in ids)
+        foreach (var rest in Orders(ids.Where(id => id != first).ToList()))
+            yield return [first, ..rest];
     }
 
     // Swaps the first pair whose swap shortens their ways by more than Gain; false for none.
-    private bool Swap(Dictionary<int, Vector2> at, Vector2[] places)
+    private bool Swap(Dictionary<int, Vector2> at, Vector2[] places, Func<Vector2, Vector2, float> way)
     {
         for (var i = 0; i < _members.Count; i++)
         for (var j = i + 1; j < _members.Count; j++)
         {
             var (a, b) = (at[_members[i]], at[_members[j]]);
-            var kept = Vector2.Distance(a, places[i]) + Vector2.Distance(b, places[j]);
-            var swapped = Vector2.Distance(a, places[j]) + Vector2.Distance(b, places[i]);
+            var kept = way(a, places[i]) + way(b, places[j]);
+            var swapped = way(a, places[j]) + way(b, places[i]);
             if (swapped >= kept - Gain)
                 continue;
             (_members[i], _members[j]) = (_members[j], _members[i]);

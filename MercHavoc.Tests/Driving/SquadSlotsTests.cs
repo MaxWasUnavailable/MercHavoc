@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -9,6 +10,7 @@ namespace MercHavoc.Tests.Driving;
 public class SquadSlotsTests
 {
     private const float Distance = 12f;
+    private const float Room = 9f;
     private static readonly Vector2 Leader = new(100f, 50f);
     private static readonly Vector2 North = new(0f, 1f);
     private static readonly Vector2 South = new(0f, -1f);
@@ -37,8 +39,9 @@ public class SquadSlotsTests
     }
 
     [TestCase(90f)]
+    [TestCase(-90f)]
     [TestCase(180f)]
-    public void Assign_OnATurnSendsTheMembersOnWaysThatDontCross(float degrees)
+    public void Assign_OnATurnKeepsTheMembersOrderRoundTheLeader(float degrees)
     {
         var slots = new SquadSlots();
         var members = new[] { (1, Slot(North, 0)), (2, Slot(North, 1)), (3, Slot(North, 2)) };
@@ -47,23 +50,23 @@ public class SquadSlotsTests
 
         Assign(slots, 1f, heading, members);
 
-        var ways = members.Select(m => (From: m.Item2, To: Slot(heading, slots.PlaceOf(m.Item1)))).ToList();
-        for (var i = 0; i < ways.Count; i++)
-        for (var j = i + 1; j < ways.Count; j++)
-            Crosses(ways[i].From, ways[i].To, ways[j].From, ways[j].To).Should().BeFalse($"ways {i} and {j} cross");
+        Round(members.Select(m => (m.Item1, m.Item2))).Should().Equal(Round(members.Select(m => (m.Item1, Slot(heading, slots.PlaceOf(m.Item1))))));
     }
 
-    [Test]
-    public void Assign_OnAHalfTurnKeepsTheMembersOnEitherSideOnTheirSide()
+    [TestCase(90f, 45f)]
+    [TestCase(-90f, 45f)]
+    [TestCase(180f, 60f)]
+    public void Assign_OnATurnSendsNoMemberThroughTheLeadersRoom(float degrees, float half)
     {
         var slots = new SquadSlots();
         var members = new[] { (1, Slot(North, 0)), (2, Slot(North, 1)), (3, Slot(North, 2)) };
         Assign(slots, 0f, North, members);
+        var heading = Rotate(North, degrees);
 
-        Assign(slots, 1f, South, members);
+        Assign(slots, 1f, heading, members);
 
-        foreach (var (id, at) in members.Skip(1))
-            Slot(South, slots.PlaceOf(id)).X.Should().BeApproximately(at.X, 0.01f);
+        foreach (var (id, at) in members)
+            Passing(Leader, at, Slot(heading, slots.PlaceOf(id))).Should().BeGreaterThanOrEqualTo(Distance * MathF.Cos(half * MathF.PI / 180f) - 0.01f, $"member {id}");
     }
 
     [Test]
@@ -121,7 +124,7 @@ public class SquadSlotsTests
     }
 
     private static void Assign(SquadSlots slots, float time, Vector2 heading, params (int, Vector2)[] members) =>
-        slots.Assign(time, members.ToList(), heading,
+        slots.Assign(time, members.ToList(), heading, Leader, Room,
             (place, files) => files ? SquadFormation.Column(Leader, heading, place, Distance) : Slot(heading, place));
 
     private static Vector2 Slot(Vector2 heading, int slot) => SquadFormation.Slot(Leader, heading, slot, Distance);
@@ -130,14 +133,23 @@ public class SquadSlotsTests
 
     private static Vector2 Rotate(Vector2 v, float degrees)
     {
-        var angle = degrees * System.MathF.PI / 180f;
-        var (sin, cos) = (System.MathF.Sin(angle), System.MathF.Cos(angle));
+        var angle = degrees * MathF.PI / 180f;
+        var (sin, cos) = (MathF.Sin(angle), MathF.Cos(angle));
         return new Vector2(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
     }
 
-    private static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    private static float Passing(Vector2 point, Vector2 from, Vector2 to)
     {
-        static float Side(Vector2 o, Vector2 p, Vector2 q) => (p.X - o.X) * (q.Y - o.Y) - (p.Y - o.Y) * (q.X - o.X);
-        return Side(a, b, c) * Side(a, b, d) < 0f && Side(c, d, a) * Side(c, d, b) < 0f;
+        var way = to - from;
+        var along = Math.Clamp(Vector2.Dot(point - from, way) / way.LengthSquared(), 0f, 1f);
+        return Vector2.Distance(point, from + way * along);
+    }
+
+    // The ids in their order round the leader, starting from the least.
+    private static List<int> Round(IEnumerable<(int Id, Vector2 At)> members)
+    {
+        var order = members.OrderBy(m => MathF.Atan2(m.At.Y - Leader.Y, m.At.X - Leader.X)).Select(m => m.Id).ToList();
+        var first = order.IndexOf(order.Min());
+        return order.Skip(first).Concat(order.Take(first)).ToList();
     }
 }

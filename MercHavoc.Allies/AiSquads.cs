@@ -53,8 +53,19 @@ internal sealed class AiSquad
         if (Active.Count == 0)
             return;
         var distance = Active.Average(member => member.Behaviour.Tuning.FollowDistance);
-        Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Heading,
-            (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
+        Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Heading, leader,
+            Room(distance), (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
+    }
+
+    // The room the members keep from the leader's hull (GiveWay), their mean reach and the player's hull or one as wide as
+    // theirs; within three quarters of the follow distance, so the slots lie outside it.
+    private float Room(float distance)
+    {
+        var reach = Active.Average(member => member.Reach);
+        var leader = _leader.GetComponent<Rigidbody2D>() == PlayerUnit.Body() && PlayerHull.Passer() is { } player
+            ? player.Reach + player.Margin
+            : reach + GiveWay.Margin;
+        return Mathf.Min(reach + leader, distance * 0.75f);
     }
 
     // Away from the members, so their slots start on their side of the leader.
