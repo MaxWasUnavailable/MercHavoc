@@ -28,26 +28,4 @@ public class RoundWayTests
     {
         RoundWay.Length(Centre + new Vector2(-2f, 0f), Centre + new Vector2(10f, 0f), Centre, 5f).Should().BeApproximately(12f, 0.001f);
     }
-
-    [Test]
-    public void Via_IsTheEndWhenTheStraightWayPassesClear()
-    {
-        var to = Centre + new Vector2(10f, 6f);
-
-        RoundWay.Via(Centre + new Vector2(-10f, 6f), to, Centre, 5f).Should().Be(to);
-    }
-
-    [TestCase(1f)]
-    [TestCase(-1f)]
-    public void Via_IsThePointOfTheRoomsEdgeTheWayTouchesOnTheShorterSide(float side)
-    {
-        var from = Centre + new Vector2(-10f, side);
-        var to = Centre + new Vector2(10f, 2f * side);
-
-        var via = RoundWay.Via(from, to, Centre, 5f);
-
-        Vector2.Distance(via, Centre).Should().BeApproximately(5f, 0.001f);
-        RoundWay.Passing(Centre, from, via).Should().BeApproximately(5f, 0.01f);
-        MathF.Sign(via.Y - Centre.Y).Should().Be((int)side);
-    }
 }

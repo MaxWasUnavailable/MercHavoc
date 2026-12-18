@@ -93,7 +93,6 @@ public sealed class AiVehicle : MonoBehaviour
     private int _slot;
     private Vector2 _spread;
     private bool _spreadKept;
-    private bool _toPlace;
     private int _slots;
     private int _spot = -1;
     private float _nextSpotCheck;
@@ -520,7 +519,7 @@ public sealed class AiVehicle : MonoBehaviour
     // again (StuckWatch).
     private Vector2 Steer()
     {
-        _arrived = _held = _toPlace = false;
+        _arrived = _held = false;
         if (Time.time < _backOffUntil)
             return _backOff;
 
@@ -543,7 +542,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = Passers();
         _held = goal != null && (goal.Value - position).magnitude >= Arrived &&
-                GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, Holders(passers));
+                GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, Holders(goal.Value, passers));
         if (goal == null || (goal.Value - position).magnitude < Arrived || _held)
         {
             _arrived = true;
@@ -595,12 +594,12 @@ public sealed class AiVehicle : MonoBehaviour
         return step;
     }
 
-    // The vehicles that may hold the goal: all but the player's when the vehicle heads for its place in the player's squad
-    // and that lies outside the room kept from the player's hull, so the member drives round the standing player to it.
-    private List<Passer> Holders(List<Passer> passers)
+    // The vehicles that may hold the goal: all but the player's when the goal is the place of a member of the player's squad
+    // outside the room kept from the player's hull, so the member drives round the standing player to its place.
+    private List<Passer> Holders(Vector2 goal, List<Passer> passers)
     {
-        if (!_toPlace || SquadPlace is not { } place || Leader == null || Leader.GetComponent<Rigidbody2D>() != PlayerUnit.Body() ||
-            PlayerHull.Passer() is not { } player || System.Numerics.Vector2.Distance(player.Position, AiSquads.Numeric(place)) < Reach + player.Reach + player.Margin)
+        if (SquadPlace != goal || Leader == null || Leader.GetComponent<Rigidbody2D>() != PlayerUnit.Body() || PlayerHull.Passer() is not { } player ||
+            System.Numerics.Vector2.Distance(player.Position, AiSquads.Numeric(goal)) < Reach + player.Reach + player.Margin)
             return passers;
         return passers.Where(passer => passer.Position != player.Position).ToList();
     }
@@ -683,8 +682,8 @@ public sealed class AiVehicle : MonoBehaviour
         return LeaderPoint(position, leader, Behaviour.Tuning.FollowDistance);
     }
 
-    // The member's spot plus where it roams around it while the leader stands still and no opponent is known, snapped, and
-    // reached round the room kept from the leader (Common's RoundWay); none while it stands there. It stops within Arrived and drives again once the place is ResumeDistance away. False
+    // The member's spot plus where it roams around it while the leader stands still and no opponent is known, snapped;
+    // none while it stands there. It stops within Arrived and drives again once the place is ResumeDistance away. False
     // without a spot in reach, and from two stuck strikes until the leader moves on.
     private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, out Vector2? goal)
     {
@@ -710,8 +709,7 @@ public sealed class AiVehicle : MonoBehaviour
         SquadStation = spot;
         var off = (place - position).magnitude;
         _settled = off < Arrived || _settled && off <= ResumeDistance;
-        goal = _settled ? null : AiSquads.Unity(RoundWay.Via(AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(leader), squad.Room));
-        _toPlace = true;
+        goal = _settled ? null : place;
         return true;
     }
 

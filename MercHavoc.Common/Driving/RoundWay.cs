@@ -26,25 +26,6 @@ public static class RoundWay
         return MathF.Sqrt(da * da - radius * radius) + MathF.Sqrt(db * db - radius * radius) + radius * MathF.Max(arc, 0f);
     }
 
-    /// <summary>
-    ///     Where to head from <paramref name="from" /> for <paramref name="to" /> outside the room of
-    ///     <paramref name="radius" /> round <paramref name="centre" />: <paramref name="to" /> where the straight way passes
-    ///     clear of the room or either end is within it, otherwise the point of the room's edge where the way round it on the
-    ///     shorter side leaves the straight line.
-    /// </summary>
-    public static Vector2 Via(Vector2 from, Vector2 to, Vector2 centre, float radius)
-    {
-        var (a, b) = (from - centre, to - centre);
-        var da = a.Length();
-        if (da <= radius || b.Length() <= radius || Passing(centre, from, to) >= radius)
-            return to;
-
-        var turn = MathF.Acos(radius / da) * (a.X * b.Y - a.Y * b.X >= 0f ? 1f : -1f);
-        var (sin, cos) = (MathF.Sin(turn), MathF.Cos(turn));
-        var edge = a / da * radius;
-        return centre + new Vector2(edge.X * cos - edge.Y * sin, edge.X * sin + edge.Y * cos);
-    }
-
     /// <summary>How close the straight way from <paramref name="from" /> to <paramref name="to" /> passes <paramref name="point" />.</summary>
     public static float Passing(Vector2 point, Vector2 from, Vector2 to)
     {
