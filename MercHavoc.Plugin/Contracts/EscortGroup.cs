@@ -19,7 +19,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The units an escort objective fields (<see cref="EscortTerms" />): unarmed AI vehicles of its variant on the player's
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
-///     taking no orders, until it is done; assault waves and hunting squads go for them once the player's unit has been near them. Units start with their terms' hull share of full health. Each follows a goal
+///     taking no orders, until it is done; until the player's unit has been near them no enemy notices them
+///     (<see cref="AiVehicle.Unnoticed" />) and assault waves and hunting squads hold. Units start with their terms' hull share of full health. Each follows a goal
 ///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A column's units (<see cref="EscortTerms.Column" />) are spawned at the end of the map's escort path nearer the player's unit and
 ///     drive it to its other end, their goals moved to their route points and their speed set ten times a second as
@@ -150,7 +151,10 @@ internal sealed class EscortGroup : MonoBehaviour
 
     /// <summary>The units of every group with their state, for <c>dump-state</c>.</summary>
     public static string Status() =>
-        Groups.Count == 0 || !All.Any() ? "none" : string.Join("; ", All.Select(g => $"{g._id} ({g.Move.ToString().ToLowerInvariant()}{g.ColumnStatus()}): " + string.Join(", ", g._units)));
+        Groups.Count == 0 || !All.Any() ? "none" : string.Join("; ", All.Select(g => $"{g._id} ({g.Move.ToString().ToLowerInvariant()}{(g.Unnoticed ? ", unnoticed" : "")}{g.ColumnStatus()}): " + string.Join(", ", g._units)));
+
+    // True while the enemy doesn't notice the units: stranded and the player's unit not yet near them.
+    private bool Unnoticed => enabled && _waves.Unnoticed(_stranded);
 
     /// <summary>
     ///     Spawns the units of <paramref name="objective" /> beside <paramref name="near" /> and has them walk to
@@ -198,6 +202,7 @@ internal sealed class EscortGroup : MonoBehaviour
             MercHavocPlugin.Log.Error($"Objective '{objective.Id}': escorted units of variant '{group._terms.Variant}' couldn't be spawned", e);
         }
 
+        group.Conceal();
         MercHavocPlugin.Log.Info($"Objective '{objective.Id}': escorting {group._units.Count} of {group._terms.Count} unit(s) " +
                                  (group._stranded ? $"stranded at '{group._terms.Stranded}' " : "") +
                                  (route != null ? $"as a column along the map's escort path, {ConvoyRoute.Length(route):0} units by {string.Join(", ", route.Select(p => $"({p.X:0}, {p.Y:0})"))}, " : "") +
@@ -318,6 +323,7 @@ internal sealed class EscortGroup : MonoBehaviour
         _stranded = false;
         _strandedAt = null;
         MercHavocPlugin.Log.Info($"Objective '{_id}': '{_terms.Stranded}' done at {Time.timeSinceLevelLoad:0}s; {OnWay} unit(s) set off: {string.Join(", ", _units)}");
+        Conceal();
         Order(true);
     }
 
@@ -397,7 +403,10 @@ internal sealed class EscortGroup : MonoBehaviour
         if (_stranded)
         {
             if (!_waves.Drawn && _waves.Update(Nearest(player)))
-                MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; waves and hunters go for them");
+            {
+                MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; the enemy notices them, and waves and hunters go for them");
+                Conceal();
+            }
             ShowDestination(false);
             return;
         }
@@ -562,6 +571,16 @@ internal sealed class EscortGroup : MonoBehaviour
             unit.Vehicle.StandDown();
         ShowDestination(false);
         enabled = false;
+        Conceal();
+    }
+
+    // Has the enemy notice the units or not, as Unnoticed says.
+    private void Conceal()
+    {
+        var unnoticed = Unnoticed;
+        foreach (var unit in _units)
+            if (unit.Vehicle != null)
+                unit.Vehicle.Unnoticed = unnoticed;
     }
 
     /// <summary>An escorted unit.</summary>

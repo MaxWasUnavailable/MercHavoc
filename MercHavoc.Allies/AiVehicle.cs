@@ -97,6 +97,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Yield _yield;
     private bool _arrived;
     private bool _held;
+    private bool _unnoticed;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -121,6 +122,22 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>How the vehicle carries out its orders.</summary>
     public IAiBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
+
+    /// <summary>
+    ///     True while no opponent notices the vehicle: the game's unit detectors and the AI vehicles of the other side pass
+    ///     over it, as if it weren't there. Shots and blasts still hit it.
+    /// </summary>
+    public bool Unnoticed
+    {
+        get => _unnoticed;
+        set
+        {
+            if (_unnoticed == value)
+                return;
+            _unnoticed = value;
+            AiVehicles.SetUnnoticed(transform, _detached, value);
+        }
+    }
 
     /// <summary>True while it sees an opponent within its detection radius, which it fires on.</summary>
     public bool IsEngaged => !IsDestroyed && !IsStoodDown && _target != null && _targetVisible;
@@ -445,7 +462,7 @@ public sealed class AiVehicle : MonoBehaviour
         var position = _body.position;
         var radius = Order == AiOrder.Engage ? tuning.EngageSearchRadius : tuning.DetectionRadius;
         var candidates = Physics2D.OverlapCircleAll(position, radius, 1 << Side.OpposingLayer())
-            .Where(c => c.GetComponentInParent<HitHandler>() != null)
+            .Where(c => c.GetComponentInParent<HitHandler>() != null && !AiVehicles.IsUnnoticed(c.gameObject))
             .OrderBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
             .ToList();
 

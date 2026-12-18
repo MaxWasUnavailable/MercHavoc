@@ -22,7 +22,8 @@ namespace MercHavoc.Allies;
 ///     An enemy-side vehicle is then moved to the enemy side with its projectiles (<see cref="Sides.SideFlip" />). The
 ///     player-scoped static events (<see cref="PlayerEvents" />) never take a handler from an AI vehicle, also when its
 ///     components are disabled and enabled again, the mission triggers (<c>CollisionTrigger</c>) ignore its colliders,
-///     and collisions between vehicles of one side do no damage.
+///     and collisions between vehicles of one side do no damage. A vehicle can go unnoticed by its opponents
+///     (<see cref="AiVehicle.Unnoticed" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner.LoadWeapon))]
@@ -43,6 +44,9 @@ public static class AiVehicles
 
     // The roots of every AI vehicle's objects, its detached avoidance objects included, with the vehicle's side.
     private static readonly Dictionary<Transform, UnitSide> OwnedRoots = new();
+
+    // The roots of the vehicles no opponent notices (AiVehicle.Unnoticed), their detached avoidance objects included.
+    private static readonly HashSet<Transform> UnnoticedRoots = [];
     private static ILogger _logger = null!;
     private static bool _guarded;
     private static int _nextIndex = 1;
@@ -96,6 +100,7 @@ public static class AiVehicles
         DebugState.Register("ai-subscriptions-blocked", () => PlayerEventGuard.Blocked);
         DebugState.Register("ai-triggers-ignored", () => CollisionTriggerPatch.Ignored);
         DebugState.Register("ai-collisions-ignored", () => FriendlyCollisionPatch.Ignored);
+        DebugState.Register("ai-unnoticed", () => $"{All.Count(v => v.Unnoticed)} vehicle(s), passed over {UnitDetectorPatch.Passed + AiDetectorPatch.Passed} time(s)");
     }
 
     /// <summary>The AI vehicles on <paramref name="side" />, in spawn order.</summary>
@@ -191,12 +196,30 @@ public static class AiVehicles
 
     internal static void OnDestroyed(AiVehicle vehicle) => Raise(Destroyed, vehicle, nameof(Destroyed));
 
+    /// <summary>True if <paramref name="target" /> belongs to an AI vehicle no opponent notices (<see cref="AiVehicle.Unnoticed" />).</summary>
+    public static bool IsUnnoticed(GameObject? target) =>
+        UnnoticedRoots.Count > 0 && target != null && UnnoticedRoots.Contains(target.transform.root);
+
+    /// <summary>True while an AI vehicle goes unnoticed.</summary>
+    internal static bool AnyUnnoticed => UnnoticedRoots.Count > 0;
+
+    internal static void SetUnnoticed(Transform root, IEnumerable<Transform> detached, bool unnoticed)
+    {
+        foreach (var transform in detached.Prepend(root))
+            if (unnoticed)
+                UnnoticedRoots.Add(transform);
+            else
+                UnnoticedRoots.Remove(transform);
+    }
+
     internal static void Release(Transform root, IEnumerable<Transform> detached)
     {
         OwnedRoots.Remove(root);
+        UnnoticedRoots.Remove(root);
         foreach (var transform in detached)
         {
             OwnedRoots.Remove(transform);
+            UnnoticedRoots.Remove(transform);
             if (transform != null)
                 Object.Destroy(transform.gameObject);
         }

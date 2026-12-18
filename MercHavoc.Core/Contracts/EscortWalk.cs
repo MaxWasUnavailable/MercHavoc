@@ -51,8 +51,9 @@ public static class EscortWalk
 }
 
 /// <summary>
-///     Whether assault waves and hunting squads go for escorted units stranded at a work objective: only once the
-///     player's unit has come within <see cref="Near" /> of them, and from then on.
+///     Whether the enemy goes for escorted units stranded at a work objective: only once the player's unit has come within
+///     <see cref="Near" /> of them, and from then on. Until then no enemy notices them, and assault waves and hunting
+///     squads hold.
 /// </summary>
 public sealed class StrandedWaves
 {
@@ -61,6 +62,9 @@ public sealed class StrandedWaves
 
     /// <summary>True once waves go for the units.</summary>
     public bool Drawn { get; private set; }
+
+    /// <summary>True while units, stranded when <paramref name="stranded" />, go unnoticed by the enemy: stranded and not yet drawn.</summary>
+    public bool Unnoticed(bool stranded) => stranded && !Drawn;
 
     /// <summary>Takes the distance from the player's unit to the nearest unit (null when either is unknown); returns <see cref="Drawn" />.</summary>
     public bool Update(float? playerDistance)

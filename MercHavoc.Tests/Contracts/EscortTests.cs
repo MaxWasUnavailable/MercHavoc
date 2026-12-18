@@ -226,6 +226,17 @@ public class EscortTests
     }
 
     [Test]
+    public void StrandedWaves_LeaveStrandedUnitsUnnoticedUntilThePlayerHasBeenNear()
+    {
+        var waves = new StrandedWaves();
+
+        waves.Unnoticed(true).Should().BeTrue();
+        waves.Unnoticed(false).Should().BeFalse();
+        waves.Update(StrandedWaves.Near);
+        waves.Unnoticed(true).Should().BeFalse();
+    }
+
+    [Test]
     public void AssaultAim_IsTheNearestSiteElseThePlayerUnlessStrandedUnitsWait()
     {
         Vector2[] sites = [new(100, 0), new(20, 0)];
