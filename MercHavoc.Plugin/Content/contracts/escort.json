@@ -60,7 +60,7 @@
       "native": "hive-industrial", "employers": ["haulers", "uee", "militia"], "targets": ["raiders", "coalition"], "recipe": "gauntlet",
       "site": { "x": 434, "y": 186 },
       "objectives": [
-        { "id": "out", "kind": "escort", "label": "See the Tortoise through", "required": true, "variant": "tortoise-h1", "count": 1, "column": true }
+        { "id": "out", "kind": "escort", "label": "See the Tortoise through", "required": true, "variant": "tortoise-c0", "count": 1, "column": true }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
       "briefing": [

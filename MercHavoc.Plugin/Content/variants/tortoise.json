@@ -4,6 +4,23 @@
   "chassis": "0908870a-2e03-448d-be3d-c8ac608973e0", // Tortoise-C1b
   "variants": [
     {
+      // A hauler without guns or turrets, fielded by escort contracts; kept off the market.
+      "id": "tortoise-c0",
+      "designation": "Tortoise-C1b C-0",
+      "nickname": "Packhorse",
+      "availability": [ "market" ],
+      "price": 0,
+      "weapons": [],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 4, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 5, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 5, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
       "id": "tortoise-h1",
       "designation": "Tortoise-C1b H-1",
       "nickname": "Bandwagon",
