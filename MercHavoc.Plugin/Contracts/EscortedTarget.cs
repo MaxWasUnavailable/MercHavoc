@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
@@ -10,15 +9,18 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The target of an escort objective. Once the objective is active and the player's unit is in the scene (or after
 ///     <see cref="PlacedTarget.PlayerWait" /> seconds), an objective with a variant fields its units (<see cref="EscortGroup" />)
-///     beside the player's unit, bound for the first place of its destination (<see cref="ScenePlaces" />), and marks each
-///     unit on its way on the tac map, radar and HUD: the first mark is the target's <c>Target</c>, each other a
-///     <see cref="MarkerTarget" />. An objective for another's units reads that objective's group and marks nothing. Its
-///     check is fed the units home and lost.
+///     beside the player's unit, bound for the first place of its destination (<see cref="ScenePlaces" />); an objective
+///     for another's units reads that objective's group. While it is the first undecided objective counting the units
+///     (<see cref="EscortGroup.Marks" />), it marks each unit on its way on the tac map, radar and HUD: the first mark is the
+///     target's <c>Target</c>, each other a <see cref="MarkerTarget" />. So a bonus objective for all of them marks those
+///     still walking once the required one is completed. The group marks its destination. Its check is fed the units home
+///     and lost.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 internal sealed class EscortedTarget : ContractTarget
 {
-    private readonly List<GameObject> _marks = [];
+    private GameObject[] _marks = [];
+    private ObjectiveTypeData _look = null!;
     private EscortTerms _terms = null!;
     private EscortGroup? _group;
 
@@ -27,17 +29,8 @@ internal sealed class EscortedTarget : ContractTarget
     {
         base.Setup(contract, objective, type, objects);
         _terms = objective.Spec!.Escort!;
-        Target = objects;
-        if (_terms.Of != null)
-            return;
-        for (var i = 0; i < _terms.Count; i++)
-        {
-            var mark = new GameObject($"Escorted {i + 1}");
-            mark.transform.SetParent(objects.transform, false);
-            mark.SetActive(false);
-            _marks.Add(mark);
-        }
-
+        _look = type;
+        _marks = Enumerable.Range(1, _terms.Count).Select(i => Mark(objects, $"Escorted {i}")).ToArray();
         Target = _marks[0];
         Markers = _marks.Skip(1).Select(mark => MarkerTarget.For(mark, transform.parent)).ToList();
     }
@@ -46,17 +39,18 @@ internal sealed class EscortedTarget : ContractTarget
     protected override ObjectiveInput? Input()
     {
         if (_group == null && (_terms.Of is { } of ? EscortGroup.Of(of) : Field()) is { } group)
+        {
             _group = group;
+            group.CountedBy(this);
+        }
+
         if (_group == null)
         {
             Objects.SetActive(false);
             return null;
         }
 
-        if (_terms.Of != null)
-            Objects.SetActive(false);
-        else
-            Mark(_group);
+        Mark(_group);
         return new ObjectiveInput(Time.deltaTime, null) { Escorted = _group.Tally };
     }
 
@@ -66,14 +60,27 @@ internal sealed class EscortedTarget : ContractTarget
         if (player == null && Time.timeSinceLevelLoad < PlacedTarget.PlayerWait)
             return null;
         var (places, _) = ScenePlaces.Candidates(Objective.Id, _terms.Destination);
-        return EscortGroup.Field(Objective, player ?? (Vector2)transform.position, places.Count == 0 ? null : (Vector2)places[0]);
+        return EscortGroup.Field(Objective, _look, player ?? (Vector2)transform.position, places.Count == 0 ? null : (Vector2)places[0]);
     }
 
-    // Each mark follows its unit while it is on its way.
+    private static GameObject Mark(GameObject objects, string name)
+    {
+        var mark = new GameObject(name);
+        mark.transform.SetParent(objects.transform, false);
+        mark.SetActive(false);
+        return mark;
+    }
+
+    // Each mark follows its unit while it is on its way; all hidden while another objective marks them.
     private void Mark(EscortGroup group)
     {
-        Objects.SetActive(true);
-        for (var i = 0; i < _marks.Count; i++)
+        var marking = group.Marks(this);
+        if (Objects.activeSelf != marking)
+            Objects.SetActive(marking);
+        if (!marking)
+            return;
+
+        for (var i = 0; i < _marks.Length; i++)
         {
             var unit = i < group.Units.Count ? group.Units[i] : null;
             var shown = unit is { Home: false, Lost: false };

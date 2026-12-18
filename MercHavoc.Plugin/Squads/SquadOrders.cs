@@ -3,63 +3,89 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
+using MercHavoc.Core.Squads;
+using MercHavoc.Plugin.Contracts;
 
 namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
-///     The player's orders to the deployed squadmates: an order goes to every squadmate still standing, or to the one
-///     addressed (<see cref="Addressed" />). The order panel and its keys, and <c>merc squad order</c>, give them here.
+///     The player's orders to the deployed squadmates and the escorted units (<see cref="OrderAddressing" />): an order
+///     goes to every squadmate still standing, to the one addressed, or to the escorted units on their way when they are
+///     addressed, which follow or wait (<see cref="EscortGroup.OrderAll" />) and don't engage. The order panel and its keys,
+///     and <c>merc squad order</c>, give them here.
 /// </summary>
 internal static class SquadOrders
 {
-    /// <summary>The unit id of the squadmate orders go to, or null for all of them.</summary>
-    public static int? Addressed { get; private set; }
+    private static readonly List<int> StandingIds = [];
+    private static Addressee _chosen;
 
-    /// <summary>The deployed squadmates that can take orders, in deployment order.</summary>
-    private static IEnumerable<(int UnitId, AiVehicle Ally)> Standing => SquadDeployment.Deployed.Where(d => !d.Ally.IsDestroyed);
+    /// <summary>Whom orders go to now: the addressee chosen last while it can take orders (<see cref="OrderAddressing.Resolve" />).</summary>
+    public static Addressee Addressed => OrderAddressing.Resolve(_chosen, Standing(), EscortGroup.AnyOnWay);
 
-    /// <summary>Gives <paramref name="order" /> to the addressed squadmate, or to all of them; returns how many took it.</summary>
+    /// <summary>Gives <paramref name="order" /> to the addressee; returns how many took it.</summary>
     public static int Give(AiOrder order)
     {
-        if (Addressed != null && Standing.All(d => d.UnitId != Addressed))
-            Addressed = null;
-        var taking = Standing.Where(d => Addressed == null || d.UnitId == Addressed).ToList();
+        var addressed = Addressed;
+        if (!addressed.TakesOrder(ToSquadOrder(order)))
+            return 0;
+        if (addressed.IsEscort)
+            return EscortGroup.OrderAll(order == AiOrder.Follow);
+
+        var taking = SquadDeployment.Deployed.Where(d => !d.Ally.IsDestroyed && (addressed.IsAll || d.UnitId == addressed.UnitId)).ToList();
         foreach (var (_, ally) in taking)
             ally.Command(order);
         return taking.Count;
     }
 
-    /// <summary>Addresses the squadmate <paramref name="unitId" />, or all of them for null.</summary>
-    public static void Address(int? unitId) =>
-        Addressed = unitId != null && Standing.Any(d => d.UnitId == unitId) ? unitId : null;
+    /// <summary>Addresses <paramref name="addressee" />; orders go to all of them while it can't take orders.</summary>
+    public static void Address(Addressee addressee) => _chosen = addressee;
 
-    /// <summary>Addresses the next squadmate still standing, after the last one all of them.</summary>
-    public static void AddressNext()
-    {
-        var ids = Standing.Select(d => d.UnitId).ToList();
-        var next = Addressed == null ? 0 : ids.IndexOf(Addressed.Value) + 1;
-        Addressed = next < ids.Count ? ids[next] : null;
-    }
+    /// <summary>Addresses the next in the cycle: each squadmate still standing, the escorted units on their way, then all.</summary>
+    public static void AddressNext() => _chosen = OrderAddressing.Next(_chosen, Standing(), EscortGroup.AnyOnWay);
 
     /// <summary>
-    ///     The debug channel's way to the order keys: <paramref name="action" /> is an order or <c>next</c>, given to the
-    ///     squadmate <paramref name="unitId" /> if named.
+    ///     The debug channel's way to the order keys: <paramref name="action" /> is an order or <c>next</c>, given to
+    ///     <paramref name="addressee" /> if named (a squadmate's unit id or <c>escort</c>).
     /// </summary>
-    public static string Give(string action, string? unitId)
+    public static string Give(string action, string? addressee)
     {
-        if (unitId != null)
-            Address(int.TryParse(unitId, out var id) && Standing.Any(d => d.UnitId == id)
-                ? id
-                : throw new CommandException($"No standing squadmate #{unitId}"));
+        if (addressee != null)
+            Address(Named(addressee));
 
         if (action.Equals("next", StringComparison.OrdinalIgnoreCase))
             AddressNext();
         else if (Enum.TryParse<AiOrder>(action, true, out var order))
             Give(order);
         else
-            throw new CommandException("Usage: merc squad order <follow|engage|hold|next> [unit-id]");
+            throw new CommandException("Usage: merc squad order <follow|engage|hold|next> [unit-id|escort]");
 
         var lines = SquadDeployment.Deployed.Select(d => $"#{d.UnitId} {d.Ally.State}").DefaultIfEmpty("No squadmates deployed");
-        return $"Orders to {(Addressed == null ? "all" : $"#{Addressed}")}\n{string.Join("\n", lines)}";
+        return $"Orders to {Addressed}\n{string.Join("\n", lines)}\nEscort: {EscortGroup.Status()}";
+    }
+
+    private static Addressee Named(string addressee)
+    {
+        if (addressee.Equals("escort", StringComparison.OrdinalIgnoreCase))
+            return EscortGroup.AnyOnWay ? Addressee.Escort : throw new CommandException("No escorted unit on its way");
+        return int.TryParse(addressee, out var id) && Standing().Contains(id)
+            ? Addressee.Squadmate(id)
+            : throw new CommandException($"No standing squadmate #{addressee}");
+    }
+
+    private static SquadOrder ToSquadOrder(AiOrder order) => order switch
+    {
+        AiOrder.Follow => SquadOrder.Follow,
+        AiOrder.Engage => SquadOrder.Engage,
+        _ => SquadOrder.Hold
+    };
+
+    // The unit ids of the deployed squadmates that can take orders, in deployment order.
+    private static List<int> Standing()
+    {
+        StandingIds.Clear();
+        foreach (var (unitId, ally) in SquadDeployment.Deployed)
+            if (!ally.IsDestroyed)
+                StandingIds.Add(unitId);
+        return StandingIds;
     }
 }

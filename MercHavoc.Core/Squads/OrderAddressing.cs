@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MercHavoc.Core.Squads;
+
+/// <summary>An order the player gives through the squad keys and the order buttons.</summary>
+public enum SquadOrder
+{
+    /// <summary>Follow the player's unit.</summary>
+    Follow,
+
+    /// <summary>Close in on opponents.</summary>
+    Engage,
+
+    /// <summary>Stay where they are.</summary>
+    Hold
+}
+
+/// <summary>Whom the player's orders go to: every squadmate, one squadmate, or the escorted units.</summary>
+public readonly record struct Addressee
+{
+    /// <summary>Every squadmate still standing.</summary>
+    public static Addressee All => default;
+
+    /// <summary>The escorted units on their way.</summary>
+    public static Addressee Escort => new() { IsEscort = true };
+
+    /// <summary>The squadmate whose unit id this is, or null.</summary>
+    public int? UnitId { get; private init; }
+
+    /// <summary>True for the escorted units.</summary>
+    public bool IsEscort { get; private init; }
+
+    /// <summary>True for every squadmate.</summary>
+    public bool IsAll => UnitId == null && !IsEscort;
+
+    /// <summary>The squadmate <paramref name="unitId" /> alone.</summary>
+    public static Addressee Squadmate(int unitId) => new() { UnitId = unitId };
+
+    /// <summary>
+    ///     True when <paramref name="order" /> applies to this addressee: squadmates take every order, the escorted units
+    ///     follow and hold but don't engage.
+    /// </summary>
+    public bool TakesOrder(SquadOrder order) => !IsEscort || order != SquadOrder.Engage;
+
+    /// <inheritdoc />
+    public override string ToString() => IsEscort ? "escort" : UnitId is { } id ? $"#{id}" : "all";
+}
+
+/// <summary>
+///     Whom the squad keys address: "All", each squadmate still standing in deployment order, then the escorted units while
+///     any of them is on its way, then "All" again. Without a squadmate standing, orders go to the escorted units.
+/// </summary>
+public static class OrderAddressing
+{
+    /// <summary>
+    ///     Whom orders go to now, <paramref name="current" /> being addressed: the escorted units while none of
+    ///     <paramref name="standing" /> (the squadmates' unit ids) stands and <paramref name="escortOnWay" />; else
+    ///     <paramref name="current" /> while it can take orders, otherwise all.
+    /// </summary>
+    public static Addressee Resolve(Addressee current, IReadOnlyCollection<int> standing, bool escortOnWay)
+    {
+        if (escortOnWay && standing.Count == 0)
+            return Addressee.Escort;
+        if (current.IsEscort)
+            return escortOnWay ? current : Addressee.All;
+        return current.UnitId is { } id && !standing.Contains(id) ? Addressee.All : current;
+    }
+
+    /// <summary>The addressee after <paramref name="current" /> in the cycle.</summary>
+    public static Addressee Next(Addressee current, IReadOnlyList<int> standing, bool escortOnWay)
+    {
+        var cycle = new List<Addressee> { Addressee.All };
+        cycle.AddRange(standing.Select(Addressee.Squadmate));
+        if (escortOnWay)
+            cycle.Add(Addressee.Escort);
+        var index = cycle.IndexOf(Resolve(current, standing, escortOnWay));
+        return Resolve(cycle[(index + 1) % cycle.Count], standing, escortOnWay);
+    }
+}

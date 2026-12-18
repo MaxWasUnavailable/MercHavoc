@@ -74,6 +74,52 @@ public class SquadStripLayoutTests
     }
 
     [Test]
+    public void Of_PutsTheEscortRowBetweenTheSquadmatesAndTheOrders_TwoLinesHighForAnyCount()
+    {
+        var few = SquadStripLayout.Of(ScreenHeight, 3, 2, 1);
+        var many = SquadStripLayout.Of(ScreenHeight, 3, 2, 8);
+
+        var escort = many.Escort!;
+        escort.Y.Should().BeGreaterThanOrEqualTo(many.Squadmates[1].Card.Bottom);
+        many.Orders[0].Y.Should().BeGreaterThanOrEqualTo(escort.Bottom);
+        escort.Height.Should().Be(SquadStripLayout.EscortLines * SquadStripLayout.LineHeight);
+        few.Escort!.Height.Should().Be(escort.Height);
+    }
+
+    [Test]
+    public void Of_PutsAPipPerEscortedUnitAtTheEndOfTheEscortsFirstLine_InOrder()
+    {
+        var strip = SquadStripLayout.Of(ScreenHeight, 3, 1, 3);
+
+        var pips = strip.EscortPips;
+        pips.Should().HaveCount(3);
+        pips[2].Right.Should().BeApproximately(strip.Escort!.Right, 1e-9);
+        pips[1].Right.Should().BeLessThan(pips[2].X);
+        pips[0].Right.Should().BeLessThan(pips[1].X);
+        pips.Should().OnlyContain(p => p.Y >= strip.Escort.Y && p.Bottom <= strip.Escort.Y + SquadStripLayout.LineHeight);
+    }
+
+    [Test]
+    public void Of_GivesTheEscortTheOrdersWithoutSquadmates()
+    {
+        var strip = SquadStripLayout.Of(ScreenHeight, 3, 0, 1);
+
+        strip.Header.Should().BeNull();
+        strip.All.Should().BeNull();
+        strip.Escort.Should().NotBeNull();
+        strip.Orders.Should().HaveCount(3);
+        strip.Bounds.Bottom.Should().Be(strip.Orders[0].Bottom);
+    }
+
+    [Test]
+    public void Of_FitsTheLargestSquadAndEscortInTheLowerTwoThirds()
+    {
+        var strip = SquadStripLayout.Of(ScreenHeight, 7, 3, 8);
+
+        strip.Bounds.Y.Should().BeGreaterThan(ScreenHeight / 3);
+    }
+
+    [Test]
     public void Of_LeavesOutThePlayerCardWithoutPlayerLines()
     {
         var strip = SquadStripLayout.Of(ScreenHeight, null, 2);

@@ -20,8 +20,9 @@ public sealed record StripCard(StripBox Card, StripBox Picture, StripBox Text);
 /// <summary>
 ///     The squad strip of the mission HUD, docked to the bottom left of the screen, top to bottom: the player's unit
 ///     (the larger picture, with a title line and its readout lines), the squad header with the "All" toggle at its
-///     end, a card per squadmate, and the row of order buttons. Without squadmates the squad part is left out; without
-///     player lines the player's card is.
+///     end, a card per squadmate, the escort's row (its title with a pip per escorted unit, then its line), two lines high
+///     for any number of units, and the row of order buttons. Without squadmates the header and their cards are left out, without escorted units the escort's
+///     card, without either the order buttons; without player lines the player's card is.
 /// </summary>
 public sealed class SquadStripLayout
 {
@@ -43,19 +44,29 @@ public sealed class SquadStripLayout
     /// <summary>The lines of a squadmate's card: name, order, condition.</summary>
     public const int SquadLines = 3;
 
+    /// <summary>The lines of the escort's row: the title with the pips, then the order, counts and distance.</summary>
+    public const int EscortLines = 2;
+
+    /// <summary>The side of an escorted unit's pip.</summary>
+    public const double PipSize = 18;
+
+    private const double PipGap = 6;
+
     private const double Gap = 10;
     private const double TextGap = 12;
     private const double HeaderHeight = 32;
     private const double AllWidth = 104;
     private const double OrderHeight = 36;
 
-    private SquadStripLayout(StripCard? player, StripBox? header, StripBox? all, IReadOnlyList<StripCard> squadmates, IReadOnlyList<StripBox> orders,
-        StripBox bounds)
+    private SquadStripLayout(StripCard? player, StripBox? header, StripBox? all, IReadOnlyList<StripCard> squadmates, StripBox? escort,
+        IReadOnlyList<StripBox> escortPips, IReadOnlyList<StripBox> orders, StripBox bounds)
     {
+        EscortPips = escortPips;
         Player = player;
         Header = header;
         All = all;
         Squadmates = squadmates;
+        Escort = escort;
         Orders = orders;
         Bounds = bounds;
     }
@@ -72,7 +83,13 @@ public sealed class SquadStripLayout
     /// <summary>A card per squadmate, in order.</summary>
     public IReadOnlyList<StripCard> Squadmates { get; }
 
-    /// <summary>The order buttons from left to right (follow, engage, hold); empty without squadmates.</summary>
+    /// <summary>The escort's row, or null without escorted units.</summary>
+    public StripBox? Escort { get; }
+
+    /// <summary>A pip per escorted unit, from left to right at the end of the escort's first line.</summary>
+    public IReadOnlyList<StripBox> EscortPips { get; }
+
+    /// <summary>The order buttons from left to right (follow, engage, hold); empty without squadmates and escorted units.</summary>
     public IReadOnlyList<StripBox> Orders { get; }
 
     /// <summary>The whole strip.</summary>
@@ -80,17 +97,23 @@ public sealed class SquadStripLayout
 
     /// <summary>
     ///     The strip on a screen <paramref name="screenHeight" /> high, with the player's card for a title and
-    ///     <paramref name="playerLines" /> readout lines (none for null) and <paramref name="squadmates" /> squadmates.
+    ///     <paramref name="playerLines" /> readout lines (none for null), <paramref name="squadmates" /> squadmates and
+    ///     <paramref name="escorted" /> escorted units.
     /// </summary>
-    public static SquadStripLayout Of(double screenHeight, int? playerLines, int squadmates)
+    public static SquadStripLayout Of(double screenHeight, int? playerLines, int squadmates, int escorted = 0)
     {
         var playerHeight = playerLines is { } lines ? Math.Max(PlayerPicture, (lines + 1) * LineHeight) : 0;
         var squadHeight = Math.Max(SquadPicture, SquadLines * LineHeight);
+        const double escortHeight = EscortLines * LineHeight;
         var parts = new List<double>();
         if (playerLines != null)
             parts.Add(playerHeight);
         if (squadmates > 0)
-            parts.AddRange(new[] { HeaderHeight }.Concat(Enumerable.Repeat(squadHeight, squadmates)).Append(OrderHeight));
+            parts.AddRange(new[] { HeaderHeight }.Concat(Enumerable.Repeat(squadHeight, squadmates)));
+        if (escorted > 0)
+            parts.Add(escortHeight);
+        if (squadmates > 0 || escorted > 0)
+            parts.Add(OrderHeight);
         var total = parts.Sum() + Gap * Math.Max(0, parts.Count - 1);
 
         const double x = Margin;
@@ -104,22 +127,37 @@ public sealed class SquadStripLayout
             y += playerHeight + Gap;
         }
 
-        if (squadmates == 0)
-            return new SquadStripLayout(player, null, null, [], [], new StripBox(x, top, Width, total));
+        if (squadmates == 0 && escorted == 0)
+            return new SquadStripLayout(player, null, null, [], null, [], [], new StripBox(x, top, Width, total));
 
-        var header = new StripBox(x, y, Width, HeaderHeight);
-        var all = new StripBox(header.Right - AllWidth, y, AllWidth, HeaderHeight);
-        y += HeaderHeight + Gap;
+        StripBox? header = null, all = null;
         var cards = new List<StripCard>();
-        for (var i = 0; i < squadmates; i++)
+        if (squadmates > 0)
         {
-            cards.Add(Card(x, y, squadHeight, SquadPicture));
-            y += squadHeight + Gap;
+            header = new StripBox(x, y, Width, HeaderHeight);
+            all = new StripBox(header.Right - AllWidth, y, AllWidth, HeaderHeight);
+            y += HeaderHeight + Gap;
+            for (var i = 0; i < squadmates; i++)
+            {
+                cards.Add(Card(x, y, squadHeight, SquadPicture));
+                y += squadHeight + Gap;
+            }
+        }
+
+        StripBox? escort = null;
+        var pips = new List<StripBox>();
+        if (escorted > 0)
+        {
+            escort = new StripBox(x, y, Width, escortHeight);
+            var pipY = y + (LineHeight - PipSize) / 2;
+            for (var i = 0; i < escorted; i++)
+                pips.Add(new StripBox(escort.Right - PipSize - (escorted - 1 - i) * (PipSize + PipGap), pipY, PipSize, PipSize));
+            y += escortHeight + Gap;
         }
 
         var orderWidth = (Width - 2 * Gap) / 3;
         var orders = Enumerable.Range(0, 3).Select(i => new StripBox(x + i * (orderWidth + Gap), y, orderWidth, OrderHeight)).ToList();
-        return new SquadStripLayout(player, header, all, cards, orders, new StripBox(x, top, Width, total));
+        return new SquadStripLayout(player, header, all, cards, escort, pips, orders, new StripBox(x, top, Width, total));
     }
 
     private static StripCard Card(double x, double y, double height, double picture) =>

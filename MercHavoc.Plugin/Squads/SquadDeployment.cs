@@ -133,7 +133,7 @@ internal static class SquadDeployment
         var company = ActiveOutfit.Company;
         if (company == null || company.HasEnded || ContractRun.Deployed is not { } squad)
             return;
-        SquadOrders.Address(null);
+        SquadOrders.Address(Addressee.All);
         foreach (var refused in squad.Squadmates.Where(id => Squad.Refusal(company, id) != DeployRefusal.None))
             _logger.Warn($"Squadmate #{refused} stays behind: {OutfitSquad.Describe(Squad.Refusal(company, refused))}");
         var units = squad.Squadmates.Where(id => Squad.Refusal(company, id) == DeployRefusal.None).Select(company.Unit).ToList();

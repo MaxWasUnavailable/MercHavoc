@@ -8,6 +8,8 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
 using MercHavoc.Plugin.Units;
+using UI.TacMap;
+using UI.TacRadar;
 using UnityEngine;
 using Numerics = System.Numerics;
 
@@ -18,8 +20,12 @@ namespace MercHavoc.Plugin.Contracts;
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Each follows a goal without a body, which the group moves to whom it
 ///     follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
-///     A unit lost shows a notice naming it. They stand down when the mission ends or the contract's run does. Groups are kept by the id of the
-///     objective that fields them; an escort objective for another's units reads that objective's group.
+///     A unit lost shows a notice naming it. The first undecided objective counting the units marks them
+///     (<see cref="Marks" />), and while one is on its way the destination is a green diamond on the tac map and the radar,
+///     kept at the radar's edge while out of its range. They stand down when the mission fails or is finished, the main
+///     unit is lost or the contract's run ends otherwise; once the mission is completed, units a bonus objective still
+///     counts walk on. Groups are kept by the id of the objective that fields them; an escort objective for another's units
+///     reads that objective's group.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 [RequiresMember(typeof(PlayerHealthManager), nameof(PlayerHealthManager.OnPlayerDeath))]
@@ -30,13 +36,19 @@ internal sealed class EscortGroup : MonoBehaviour
     // A unit that is farther than this beyond its follow distance from whom it follows is to walk.
     private const float WalkSlack = 5f;
 
+    private static readonly Color DestinationColor = new(0.44f, 0.83f, 0.44f);
+
     private static readonly Dictionary<string, EscortGroup> Groups = new();
     private static bool _subscribed;
 
     private readonly List<Escortee> _units = [];
+    private readonly List<ObjectiveTarget> _counters = [];
     private EscortTerms _terms = null!;
     private string _id = "";
     private Vector2 _destination;
+    private TacMapMarker? _mapMarker;
+    private GameObject? _radarMark;
+    private TacRadarMarkerData? _radarData;
 
     /// <summary>Raised with a unit's name when it is lost.</summary>
     public static event Action<string>? Lost;
@@ -54,6 +66,40 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>The units, in the order of their file.</summary>
     public IReadOnlyList<Escortee> Units => _units;
 
+    /// <summary>Where the units are bound.</summary>
+    public Vector2 Destination => _destination;
+
+    /// <summary>True once the group has stood down with the mission.</summary>
+    public bool StoodDown => !enabled;
+
+    /// <summary>The groups of the running mission; destroyed ones read as null.</summary>
+    public static Dictionary<string, EscortGroup>.ValueCollection Fielded => Groups.Values;
+
+    /// <summary>True while a unit of the running mission is on its way.</summary>
+    public static bool AnyOnWay
+    {
+        get
+        {
+            foreach (var group in Groups.Values)
+                if (group != null && group.enabled && group.OnWay > 0)
+                    return true;
+            return false;
+        }
+    }
+
+    /// <summary>The units on their way (not home, not lost).</summary>
+    public int OnWay
+    {
+        get
+        {
+            var count = 0;
+            foreach (var unit in _units)
+                if (!unit.Home && !unit.Lost)
+                    count++;
+            return count;
+        }
+    }
+
     /// <summary>The group the objective <paramref name="id" /> fields, or null.</summary>
     public static EscortGroup? Of(string id) => Groups.TryGetValue(id, out var group) && group != null ? group : null;
 
@@ -69,9 +115,10 @@ internal sealed class EscortGroup : MonoBehaviour
 
     /// <summary>
     ///     Spawns the units of <paramref name="objective" /> beside <paramref name="near" /> and has them walk to
-    ///     <paramref name="destination" />. Units that can't be spawned are logged and count as lost.
+    ///     <paramref name="destination" />, marked with the icons of <paramref name="look" /> (the objective's type). Units
+    ///     that can't be spawned are logged and count as lost.
     /// </summary>
-    public static EscortGroup Field(ContractObjective objective, Vector2 near, Vector2? destination)
+    public static EscortGroup Field(ContractObjective objective, ObjectiveTypeData look, Vector2 near, Vector2? destination)
     {
         Subscribe();
         foreach (var gone in Groups.Where(g => g.Value == null).Select(g => g.Key).ToList())
@@ -87,6 +134,7 @@ internal sealed class EscortGroup : MonoBehaviour
         }
 
         group._destination = to;
+        group.MarkDestination(look);
         try
         {
             group.Spawn(near);
@@ -107,6 +155,35 @@ internal sealed class EscortGroup : MonoBehaviour
         Coming = come;
         foreach (var unit in Walking())
             unit.Vehicle.Command(come ? AiOrder.Follow : AiOrder.Hold);
+    }
+
+    /// <summary>Has the units on their way of every standing group follow or wait; returns how many took the order.</summary>
+    public static int OrderAll(bool come)
+    {
+        var taking = 0;
+        foreach (var group in All.Where(g => g.enabled).ToList())
+        {
+            taking += group.OnWay;
+            group.Order(come);
+        }
+
+        return taking;
+    }
+
+    /// <summary>Adds <paramref name="target" /> to the objectives that count the units, after those added before.</summary>
+    public void CountedBy(ObjectiveTarget target)
+    {
+        if (!_counters.Contains(target))
+            _counters.Add(target);
+    }
+
+    /// <summary>True when <paramref name="target" /> marks the units: it is the first undecided objective counting them.</summary>
+    public bool Marks(ObjectiveTarget target)
+    {
+        foreach (var counter in _counters)
+            if (counter != null && !counter.TargetCompleted && !counter.TargetFailed)
+                return counter == target;
+        return false;
     }
 
     private void Spawn(Vector2 near)
@@ -132,6 +209,48 @@ internal sealed class EscortGroup : MonoBehaviour
     }
 
     private IEnumerable<Escortee> Walking() => _units.Where(u => !u.Home && !u.Lost);
+
+    // The destination's tac map marker and radar marker, hidden until a unit is on its way.
+    private void MarkDestination(ObjectiveTypeData look)
+    {
+        var mark = new GameObject("Destination");
+        mark.transform.SetParent(transform, false);
+        mark.transform.position = _destination;
+        if (look.Texture != null)
+        {
+            _mapMarker = mark.AddComponent<TacMapMarker>();
+            _mapMarker.MarkerName = look.Name;
+            _mapMarker.LocalizedName = look.LocalizedNameString;
+            _mapMarker.MarkerTexture = look.Texture;
+            _mapMarker.MarkerColor = DestinationColor;
+            _mapMarker.Type = TacMapMarker.MarkerType.MainObjective;
+            _mapMarker.Enabled = false;
+        }
+
+        if (look.RadarMarkerData == null)
+            return;
+        _radarData = Instantiate(look.RadarMarkerData);
+        _radarData.MarkerColor = DestinationColor;
+        _radarData.AlwaysDisplay = true;
+        _radarMark = new GameObject("Radar");
+        _radarMark.SetActive(false);
+        _radarMark.transform.SetParent(mark.transform, false);
+        _radarMark.AddComponent<TacRadarMarker>().MarkerData = _radarData;
+    }
+
+    private void ShowDestination(bool shown)
+    {
+        if (_mapMarker != null)
+            _mapMarker.Enabled = shown;
+        if (_radarMark != null && _radarMark.activeSelf != shown)
+            _radarMark.SetActive(shown);
+    }
+
+    private void OnDestroy()
+    {
+        if (_radarData != null)
+            Destroy(_radarData);
+    }
 
     private void Update()
     {
@@ -167,6 +286,8 @@ internal sealed class EscortGroup : MonoBehaviour
             if (unit.Stall.Update(Time.time, ScenePlaces.ToVector(unit.Position), walking, player is { } at ? Vector2.Distance(at, unit.Position) : null))
                 Rescue(unit, leader);
         }
+
+        ShowDestination(OnWay > 0);
     }
 
     /// <summary>Moves the unit <paramref name="number" /> (from 1) along its way as if it were stuck; false when it isn't on its way.</summary>
@@ -197,18 +318,39 @@ internal sealed class EscortGroup : MonoBehaviour
         PlayerHealthManager.OnPlayerDeath += StandDownAll;
         PlayerExitHandler.OnMissionFailed += StandDownAll;
         PlayerExitHandler.OnMissionFinish += StandDownAll;
-        ContractRun.Ended += _ => StandDownAll();
+        ContractRun.Ended += ending =>
+        {
+            if (ending == ContractEnding.Completed)
+                StandDownUncounted();
+            else
+                StandDownAll();
+        };
     }
 
     // The mission is over: no unit is lost or arrives any more.
     private static void StandDownAll()
     {
         foreach (var group in All.ToList())
-        {
-            foreach (var unit in group.Walking())
-                unit.Vehicle.StandDown();
-            group.enabled = false;
-        }
+            group.StandDown();
+    }
+
+    // The mission is completed: the groups no undecided objective counts any more stand down; the others walk on for
+    // their bonus objective.
+    private static void StandDownUncounted()
+    {
+        foreach (var group in All.Where(g => !g.Counted).ToList())
+            group.StandDown();
+    }
+
+    // True while an undecided objective counts the units.
+    private bool Counted => _counters.Any(c => c != null && !c.TargetCompleted && !c.TargetFailed);
+
+    private void StandDown()
+    {
+        foreach (var unit in Walking())
+            unit.Vehicle.StandDown();
+        ShowDestination(false);
+        enabled = false;
     }
 
     /// <summary>An escorted unit.</summary>
