@@ -237,6 +237,16 @@ public class EscortTests
     }
 
     [Test]
+    public void HuntAim_IsThePlayerUnlessStrandedUnitsWait()
+    {
+        var player = new Vector2(0, 50);
+
+        HuntAim.Target(false, player).Should().Be(player);
+        HuntAim.Target(true, player).Should().BeNull();
+        HuntAim.Target(false, null).Should().BeNull();
+    }
+
+    [Test]
     public void Exit_IsOneAtLeastTheLeastWalkFromTheDrop()
     {
         Vector2[] exits = [new(50, 0), new(EscortWalk.LeastWalk, 0), new(0, EscortWalk.LeastWalk + 100)];

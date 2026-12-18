@@ -51,8 +51,8 @@ public static class EscortWalk
 }
 
 /// <summary>
-///     Whether assault waves go for escorted units stranded at a work objective: only once the player's unit has come
-///     within <see cref="Near" /> of them, and from then on.
+///     Whether assault waves and hunting squads go for escorted units stranded at a work objective: only once the
+///     player's unit has come within <see cref="Near" /> of them, and from then on.
 /// </summary>
 public sealed class StrandedWaves
 {
@@ -72,9 +72,19 @@ public sealed class StrandedWaves
 }
 
 /// <summary>
-///     Where an assaulting squad steers: the standing site nearest it; with none, nowhere while escorted units stranded
-///     at a work objective wait for the player's unit (<see cref="StrandedWaves" />), so it holds where it entered rather
-///     than crossing them on its way, else the player's unit.
+///     Where a squad that closes on the player's unit steers: nowhere while escorted units stranded at a work objective
+///     wait for the player's unit (<see cref="StrandedWaves" />), so it holds where it is rather than crossing them on its
+///     way, else the player's unit.
+/// </summary>
+public static class HuntAim
+{
+    /// <summary>The point the squad steers at, the player's unit at <paramref name="player" /> (null when there is none); null when it holds.</summary>
+    public static Vector2? Target(bool strandedWaiting, Vector2? player) => strandedWaiting ? null : player;
+}
+
+/// <summary>
+///     Where an assaulting squad steers: the standing site nearest it; with none, where a hunting squad does
+///     (<see cref="HuntAim" />).
 /// </summary>
 public static class AssaultAim
 {
@@ -83,7 +93,7 @@ public static class AssaultAim
     ///     <paramref name="player" /> (null when there is none); null when it holds.
     /// </summary>
     public static Vector2? Target(Vector2 from, IReadOnlyCollection<Vector2> sites, bool strandedWaiting, Vector2? player) =>
-        sites.Count > 0 ? sites.OrderBy(s => Vector2.Distance(s, from)).First() : strandedWaiting ? null : player;
+        sites.Count > 0 ? sites.OrderBy(s => Vector2.Distance(s, from)).First() : HuntAim.Target(strandedWaiting, player);
 }
 
 /// <summary>

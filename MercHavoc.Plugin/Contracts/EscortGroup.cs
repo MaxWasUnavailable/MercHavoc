@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The units an escort objective fields (<see cref="EscortTerms" />): unarmed AI vehicles of its variant on the player's
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
-///     taking no orders, until it is done; assault waves go for them once the player's unit has been near them. Units start with their terms' hull share of full health. Each follows a goal
+///     taking no orders, until it is done; assault waves and hunting squads go for them once the player's unit has been near them. Units start with their terms' hull share of full health. Each follows a goal
 ///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A column's units (<see cref="EscortTerms.Column" />) are spawned at the end of the map's escort path nearer the player's unit and
 ///     drive it to its other end, their goals moved to their route points and their speed set ten times a second as
@@ -132,8 +132,11 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>True while units of the running mission are stranded, so the escort takes no orders.</summary>
     public static bool AnyStranded => All.Any(g => g.enabled && g._stranded);
 
-    /// <summary>True while units of the running mission are stranded and assault waves don't go for them yet (<see cref="StrandedWaves" />).</summary>
-    public static bool AnyWaiting => All.Any(g => g.enabled && g._stranded && !g._waves.Drawn);
+    /// <summary>
+    ///     True while units of the running mission are stranded, on their way, and assault waves and hunting squads don't go
+    ///     for them yet (<see cref="StrandedWaves" />).
+    /// </summary>
+    public static bool AnyWaiting => All.Any(g => g.enabled && g._stranded && !g._waves.Drawn && g.OnWay > 0);
 
     /// <summary>The positions of the units of the running mission that are on their way (not home, not lost).</summary>
     public static IEnumerable<Vector2> Standing() => All.SelectMany(g => g.Walking().Select(u => u.Position));
@@ -394,7 +397,7 @@ internal sealed class EscortGroup : MonoBehaviour
         if (_stranded)
         {
             if (!_waves.Drawn && _waves.Update(Nearest(player)))
-                MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; waves go for them");
+                MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; waves and hunters go for them");
             ShowDestination(false);
             return;
         }

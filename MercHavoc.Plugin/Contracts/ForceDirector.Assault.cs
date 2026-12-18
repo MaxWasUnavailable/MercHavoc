@@ -13,8 +13,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     copy are sent (<see cref="Unit.SetTargetPosition" />) to the site of the contract's active protect objectives
 ///     standing nearest the copy (<see cref="ProtectTarget.AssaultedSites" />), where their perception finds it and they
 ///     open fire, and its vehicles' goals with them (the variant part); with no site standing they close on the player's
-///     unit as hunting units do, except while escorted units stranded at a work objective wait for the player's unit
-///     (<see cref="EscortGroup.AnyWaiting" />): then they hold where they entered (<see cref="AssaultAim" />).
+///     unit as hunting units do, and hold where they are while escorted units stranded at a work objective wait for the
+///     player's unit (<see cref="EscortGroup.AnyWaiting" />, <see cref="AssaultAim" />).
 /// </summary>
 internal sealed partial class ForceDirector
 {
