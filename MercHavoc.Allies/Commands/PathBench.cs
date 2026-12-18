@@ -46,12 +46,17 @@ internal sealed class PathBench : MonoBehaviour
     private const float WallSearch = 30f;
     private const int ObstacleLayers = (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21);
     private const int MaxContacts = 16;
+    private const float TrailInterval = 0.25f;
+    private const float TrailWindow = 5f;
+    private const float CrossAngle = 30f;
+    private const float TrailStep = 0.3f;
 
     private static PathBench? _instance;
 
     private readonly List<Runner> _runners = [];
     private readonly List<string> _events = [];
     private readonly Dictionary<string, int> _hotspots = new();
+    private readonly Dictionary<(int, int), float> _crossedAt = new();
     private string _mode = "";
     private float _started;
     private float _nextClear;
@@ -399,6 +404,16 @@ internal sealed class PathBench : MonoBehaviour
 
         runner.InPlayerContact = lag < PlayerContact;
         CountTouches(runner);
+        if (Time.time >= runner.NextTrail)
+        {
+            runner.NextTrail = Time.time + TrailInterval;
+            Trail(runner, p);
+        }
+
+        if (vehicle.SquadSpotKept == 1)
+            runner.ColumnTime += Time.deltaTime;
+        else if (vehicle.SquadSpotKept < 0)
+            runner.LeaderTime += Time.deltaTime;
         if (_paused && runner.RejoinFrom > 0f && lag < Rejoined)
         {
             runner.Rejoins.Add(Time.time - runner.RejoinFrom);
@@ -406,7 +421,57 @@ internal sealed class PathBench : MonoBehaviour
         }
 
         if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && !vehicle.IsGoalHeld && lag > Rejoined)
+        {
             runner.StoppedFar += Time.deltaTime;
+            runner.Standing += Time.deltaTime;
+            if (runner.Standing >= StandingLogged && runner.Standing - Time.deltaTime < StandingLogged)
+                Event($"STOP t{Time.time - _started:0} [{vehicle.Index}] {runner.Chassis} at {p.x:0.#},{p.y:0.#} lag {lag:0} " +
+                      $"giving way {vehicle.GivingWay}, spot {vehicle.SquadSpotKept} | {Obstacle(vehicle)} | {Near(vehicle)}");
+        }
+        else
+            runner.Standing = 0f;
+    }
+
+    // Counts a crossing when the vehicle's way since its last trail point crosses, CrossAngle or more off its line, the way another
+    // measured vehicle took within the last TrailWindow seconds; once per pair within that window.
+    private void Trail(Runner runner, Vector2 p)
+    {
+        var trail = runner.Trail;
+        if (trail.Count > 0 && (p - trail[trail.Count - 1].At).magnitude >= TrailStep)
+        {
+            var from = trail[trail.Count - 1].At;
+            foreach (var other in _runners.Where(o => o != runner && o.Vehicle != null && !o.Vehicle.IsDestroyed))
+            {
+                var pair = (Mathf.Min(runner.Vehicle.Index, other.Vehicle.Index), Mathf.Max(runner.Vehicle.Index, other.Vehicle.Index));
+                if (_crossedAt.TryGetValue(pair, out var at) && Time.time - at < TrailWindow)
+                    continue;
+                for (var i = 1; i < other.Trail.Count; i++)
+                {
+                    var (a, b) = (other.Trail[i - 1].At, other.Trail[i].At);
+                    if ((b - a).magnitude < TrailStep || !Crosses(from, p, a, b))
+                        continue;
+                    var angle = Vector2.Angle(p - from, b - a);
+                    if (Mathf.Min(angle, 180f - angle) < CrossAngle)
+                        continue;
+                    _crossedAt[pair] = Time.time;
+                    runner.Crossings++;
+                    Event($"CROSS t{Time.time - _started:0} [{runner.Vehicle.Index}] over [{other.Vehicle.Index}]'s way of {Time.time - other.Trail[i].Time:0.0}s ago " +
+                          $"at {p.x:0.#},{p.y:0.#} angle {angle:0}{(_paused ? " (player stopped)" : "")}");
+                    break;
+                }
+            }
+        }
+
+        if (trail.Count == 0 || (p - trail[trail.Count - 1].At).magnitude >= TrailStep)
+            trail.Add((Time.time, p));
+        trail.RemoveAll(point => Time.time - point.Time > TrailWindow);
+    }
+
+    // True if the segments a-b and c-d cross.
+    private static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        static float Side(Vector2 o, Vector2 p, Vector2 q) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+        return Side(a, b, c) * Side(a, b, d) < 0f && Side(c, d, a) * Side(c, d, b) < 0f;
     }
 
     private void NextLeg(Runner runner)
@@ -479,6 +544,21 @@ internal sealed class PathBench : MonoBehaviour
         return null;
     }
 
+    // Where a member stands as the player sets off from a stop: how far from its place, from the nearest member and from
+    // the player, and whether a vehicle standing there held its place.
+    private void StopEnd(Runner runner, float lag)
+    {
+        var vehicle = runner.Vehicle;
+        var p = vehicle.Position;
+        runner.StopPlayer.Add(lag);
+        runner.StopGap.Add(_runners.Where(o => o != runner && o.Vehicle != null && !o.Vehicle.IsDestroyed)
+            .Select(o => (o.Vehicle.Position - p).magnitude).DefaultIfEmpty(99f).Min());
+        if (vehicle.SquadPlace is { } place)
+            runner.StopOff.Add((place - p).magnitude);
+        if (vehicle.IsGoalHeld)
+            runner.StopHeld++;
+    }
+
     // Drives the player from stop to stop; a stop lasts PlayerStop seconds, and the player skips a leg it is stuck on.
     private void PlayerUpdate()
     {
@@ -492,6 +572,7 @@ internal sealed class PathBench : MonoBehaviour
                 foreach (var runner in _runners.Where(r => r.Vehicle != null && !r.Vehicle.IsDestroyed))
                 {
                     var lag = (p - runner.Vehicle.Position).magnitude;
+                    StopEnd(runner, lag);
                     runner.LagSum += lag;
                     runner.LagCount++;
                     runner.RejoinFrom = 0f;
@@ -651,6 +732,7 @@ internal sealed class PathBench : MonoBehaviour
                           $"rejoined [{string.Join(" ", r.Rejoins.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], " +
                           $"not in 20s {r.Late}/{r.LagCount}, mean lag {(r.LagCount == 0 ? 0 : r.LagSum / r.LagCount):0}, max lag {r.MaxLag:0}, " +
                           $"min gap {r.MinGap:0.0}, contacts {r.Contacts} player {r.PlayerContacts}, touches {r.Touches} player {r.PlayerTouches}, driven {r.Driven:0} path {r.PathTotal:0}, " +
+                          $"crossings {r.Crossings}, column {r.ColumnTime:0}s leader {r.LeaderTime:0}s, stop off [{Join(r.StopOff)}] gap [{Join(r.StopGap)}] player [{Join(r.StopPlayer)}] held {r.StopHeld}, " +
                           $"leg s [{string.Join(" ", r.LegTimes.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], active {r.Active}, " +
                           $"{(r.Vehicle == null ? "gone" : r.Vehicle.Navigation.Describe())}, destroyed {r.Vehicle != null && r.Vehicle.IsDestroyed}\n");
         }
@@ -660,6 +742,8 @@ internal sealed class PathBench : MonoBehaviour
             report.Append('\n').Append(line);
         return report.ToString();
     }
+
+    private static string Join(IEnumerable<float> values) => string.Join(" ", values.Select(x => x.ToString("0", CultureInfo.InvariantCulture)));
 
     private static int Int(string value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");
@@ -686,6 +770,12 @@ internal sealed class PathBench : MonoBehaviour
         public readonly List<float> LegTimes = [];
         public readonly List<float> Held = [];
         public readonly List<float> Rejoins = [];
+        public readonly List<(float Time, Vector2 At)> Trail = [];
+        public readonly List<float> StopOff = [];
+        public readonly List<float> StopGap = [];
+        public readonly List<float> StopPlayer = [];
+        public float NextTrail, ColumnTime, LeaderTime;
+        public int Crossings, StopHeld;
         public float Ready;
         public bool Active;
         public int Leg, Ok, Failed, Strikes, LastStrikes, Late, LagCount, Contacts, PlayerContacts, Touches, PlayerTouches;

@@ -221,6 +221,12 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>How far the vehicle's hull reaches from its centre.</summary>
     internal float Reach { get; private set; } = 1f;
 
+    /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
+    internal Vector2? SquadPlace { get; private set; }
+
+    /// <summary>The squad spot a member keeps: 0 its slot, 1 its column spot, -1 none.</summary>
+    internal int SquadSpotKept => _spot;
+
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
         Index = index;
@@ -654,6 +660,7 @@ public sealed class AiVehicle : MonoBehaviour
         else if (SquadPoint(position, leader, squad, out var goal))
             return goal;
         _spot = -1;
+        SquadPlace = null;
         _roam.Return();
         _settled = false;
         return LeaderPoint(position, leader, Behaviour.Tuning.FollowDistance);
@@ -682,6 +689,7 @@ public sealed class AiVehicle : MonoBehaviour
                 point => Roamable(AiSquads.Unity(point), spot, leader, squad.Members, tuning.FollowDistance));
 
         var place = _navigator.Snap(spot + AiSquads.Unity(_roam.Offset));
+        SquadPlace = place;
         var off = (place - position).magnitude;
         _settled = off < Arrived || _settled && off <= ResumeDistance;
         goal = _settled ? null : place;
