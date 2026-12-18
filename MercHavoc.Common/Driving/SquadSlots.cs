@@ -9,7 +9,7 @@ namespace MercHavoc.Common.Driving;
 ///     Which place of its squad's shape each member keeps, and whether the squad keeps its arc or files. Places go to
 ///     members by least total travel: whenever the members change, the shape changes, or the leader's heading has turned
 ///     <see cref="Turn" /> degrees or more since the last assignment, pairs of members swap places while a swap shortens
-///     their two ways by more than <see cref="Gain" />, so no two members' ways to their places cross. The squad files
+///     their two ways by more than <see cref="Gain" />, so no two members' straight ways to their places cross. The squad files
 ///     for <see cref="FileTime" /> seconds after a member last found its slot out of reach.
 /// </summary>
 public sealed class SquadSlots
