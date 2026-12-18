@@ -163,18 +163,28 @@ internal sealed partial class ForceDirector
         }
 
         // A patrol's posts: one at each anchor, the placement's at its own; posts round a lone anchor; the sectors' first
-        // defend points without one.
+        // defend points without one, or while units are stranded and no anchor has a clear post, since the sector a
+        // patrol without posts holds may lie by the units.
         private List<Vector2> PatrolPosts(PostPlan? plan, IReadOnlyCollection<Numerics.Vector2> guarded, IReadOnlyCollection<Numerics.Vector2> stranded)
         {
             var anchors = Anchors();
+            var defendPoints = FirstDefendPoints().Where(p =>
+                    guarded.All(g => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), g) >= SpawnSites.MinSiteDistance) &&
+                    stranded.All(s => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), s) >= GuardPosts.StrandedClearance))
+                .Select(p => (Vector2?)p);
             IEnumerable<Vector2?> posts = anchors.Count switch
             {
-                0 => FirstDefendPoints().Where(p => guarded.All(g => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), g) >= SpawnSites.MinSiteDistance) &&
-                                                    stranded.All(s => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), s) >= GuardPosts.StrandedClearance))
-                    .Select(p => (Vector2?)p),
+                0 => defendPoints,
                 1 => Enumerable.Range(0, LoopPosts).Select(i => PostAt(anchors[0].Position, guarded, stranded, (float)i / LoopPosts)),
                 _ => anchors.Select(a => plan is { } own && Vector2.Distance(own.Anchor, ToUnity(a.Position)) < GuardPosts.Inner ? own.Post : PostAt(a.Position, guarded, stranded))
             };
+            var distinct = Distinct(posts);
+            return distinct.Count == 0 && anchors.Count > 0 && stranded.Count > 0 ? Distinct(defendPoints) : distinct;
+        }
+
+        // The posts without those within two post radii of one before them.
+        private static List<Vector2> Distinct(IEnumerable<Vector2?> posts)
+        {
             var distinct = new List<Vector2>();
             foreach (var post in posts)
                 if (post is { } at && distinct.All(d => Vector2.Distance(d, at) >= PostRadius * 2))
