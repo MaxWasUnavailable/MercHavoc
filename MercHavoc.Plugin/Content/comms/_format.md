@@ -43,6 +43,8 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 - `objective-done`: an objective is completed, bonus ones too
 - `objective-failed`: an objective is failed and the mission goes on, so a bonus one (a main one is `failed`)
 - `site-lost`: a site to protect is destroyed
+- `escorted-lost`: a unit you escort is destroyed
+- `escorted-home`: a unit you escort is home
 - `time-short`: the time limit is close (`seconds` left, 120)
 - `completed`: the mission is completed and the extraction opens
 - `failed`: the mission is failed, other than by losing the main unit
@@ -58,7 +60,7 @@ oldest first. One that has waited for the box longer than its `staleSeconds` is 
 
 - `hull-low` once `hull-critical` can be said
 - an `escort-` event once a worse one can be said
-- `objective-done`, `time-short` and the `escort-` events once `completed` can be said
+- `objective-done`, `time-short`, `escorted-home` and the `escort-` events once `completed` can be said
 - everything once the mission is failed, the main unit is destroyed or the end screen comes up
 
 Events that carry news have no `chance` and always speak, as long as they have a line left; the others have a `chance` and
@@ -85,7 +87,7 @@ urgency 0. Give what can't wait an urgency of 3, what is soon out of date 2, and
   is also after an abbreviation: "Sgt. {employer.short}" becomes "Sgt. The Militia"
 - `{unit}` the main unit, `{outfit}` the outfit. A unit is said by its variant's nickname, else its short designation ("Doorknocker",
   "Badger R-3"); a name the player gave it and the names of other units are said as they are.
-- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`); `{section}`
+- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`); `{escorted}` escorted-lost, escorted-home ("Mule R-1 #2"); `{section}`
   section-lost ("left arm", capitalised as the short names are); `{kill}` first-kill (an enemy vehicle of a variant is named as a unit is)
 - `{target:is|are}`: singular or plural, by the name. Works for employer and target.
 - A line with a placeholder that has no value (`{bonus}` without bonus objectives) stays out of the draw.

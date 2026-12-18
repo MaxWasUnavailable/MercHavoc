@@ -71,6 +71,7 @@ public class CommsContentTests
             "Gateway raid, 3, 7,000 Scrip, 500 Scrip, 20%.",
             "Scrap raiders have it in for Planetary Militia.");
         Texts("# squadmate-lost\n- ops: {squadmate}, Base.", Situation with { Squadmate = "Badger" }, CommsEvent.SquadmateLost).Should().Equal("Badger, Base.");
+        Texts("# escorted-lost\n- ops: {escorted}, Base.", Situation with { Escorted = "Mule #2" }, CommsEvent.EscortedLost).Should().Equal("Mule #2, Base.");
         Texts("# section-lost\n- ops: That {section}.\n- bay: {section} gone.", Situation with { Section = "left arm" }, CommsEvent.SectionLost)
             .Should().Equal("That left arm.", "Left arm gone.");
         Texts("# first-kill\n- ops: One {kill}.", Situation with { Kill = "Lifter" }, CommsEvent.FirstKill).Should().Equal("One Lifter.");

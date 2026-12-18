@@ -36,6 +36,7 @@ public static class CommsText
         values["outfit"] = situation.Outfit;
         values["objective"] = situation.Objective;
         values["squadmate"] = situation.Squadmate;
+        values["escorted"] = situation.Escorted;
         values["section"] = situation.Section;
         values["kill"] = situation.Kill;
         foreach (var phrase in Phrases)

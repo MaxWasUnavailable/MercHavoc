@@ -59,14 +59,18 @@ internal sealed class ProtectTarget : ContractTarget
     /// <summary>True once its sites are set up.</summary>
     public bool IsPlaced => _placed;
 
-    /// <summary>The positions of the sites still standing of the running contract's active protect objectives.</summary>
+    /// <summary>
+    ///     The positions of the sites still standing of the running contract's active protect objectives and of the escorted
+    ///     units on their way (<see cref="EscortGroup.Standing" />), which count as sites.
+    /// </summary>
     public static IEnumerable<Vector2> StandingSites() =>
         ContractRun.Objectives()
             .Where(o => o.State == MissionObjective.ObjectiveState.active)
             .SelectMany(o => o.Targets ?? [])
             .OfType<ProtectTarget>()
             .Where(t => t != null)
-            .SelectMany(t => t.Standing());
+            .SelectMany(t => t.Standing())
+            .Concat(EscortGroup.Standing());
 
     /// <summary>
     ///     The sites of the running contract's protect objectives with their health and the nearest enemy unit, for

@@ -97,7 +97,8 @@ internal static class ContractRules
         }
 
         var problems = LoadForces(logger, Path.Combine(folder, ForcesFileName), content)
-            .Concat(LoadRecipes(logger, Path.Combine(folder, RecipesFileName), content)).ToList();
+            .Concat(LoadRecipes(logger, Path.Combine(folder, RecipesFileName), content))
+            .Concat(EscortTerms.UnknownVariants(content, VariantIds())).ToList();
         foreach (var problem in problems)
             logger.Error(problem.Located);
         Content = content.Without(problems);

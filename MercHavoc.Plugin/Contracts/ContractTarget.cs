@@ -51,6 +51,7 @@ internal abstract class ContractTarget : EliminationTarget
         ObjectiveKind.Protect => typeof(ProtectTarget),
         ObjectiveKind.Work => typeof(WorkTarget),
         ObjectiveKind.Spare => typeof(SpareTarget),
+        ObjectiveKind.Escort => typeof(EscortedTarget),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No target for this kind")
     };
 

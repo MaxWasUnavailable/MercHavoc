@@ -43,6 +43,12 @@ public sealed record CommsEvent(string Name)
     /// <summary>A site to protect is destroyed.</summary>
     public static readonly CommsEvent SiteLost = new("site-lost");
 
+    /// <summary>A unit the outfit escorts is destroyed.</summary>
+    public static readonly CommsEvent EscortedLost = new("escorted-lost") { Placeholders = ["escorted"] };
+
+    /// <summary>A unit the outfit escorts is home.</summary>
+    public static readonly CommsEvent EscortedHome = new("escorted-home") { Placeholders = ["escorted"] };
+
     /// <summary>The time limit is close.</summary>
     public static readonly CommsEvent TimeShort = new("time-short") { Threshold = "seconds" };
 
@@ -64,14 +70,14 @@ public sealed record CommsEvent(string Name)
     /// <summary>The mission is completed and the extraction open.</summary>
     public static readonly CommsEvent Completed = new("completed")
     {
-        Overtakes = [ObjectiveDone, TimeShort, EscortMoving, EscortArmor, EscortHalf, EscortCritical]
+        Overtakes = [ObjectiveDone, TimeShort, EscortMoving, EscortArmor, EscortHalf, EscortCritical, EscortedHome]
     };
 
     /// <summary>Every event.</summary>
     public static readonly IReadOnlyList<CommsEvent> All =
     [
         Deployed, Quiet, FirstContact, FirstKill, Inbound, HullLow, HullCritical, SectionLost, SquadmateLost, ObjectiveDone, ObjectiveFailed,
-        SiteLost, TimeShort, Completed, Failed, EscortMoving, EscortArmor, EscortHalf, EscortCritical
+        SiteLost, EscortedLost, EscortedHome, TimeShort, Completed, Failed, EscortMoving, EscortArmor, EscortHalf, EscortCritical
     ];
 
     /// <summary>The placeholders only lines of events that list them can use.</summary>

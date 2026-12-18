@@ -88,6 +88,8 @@ internal sealed class MissionComms : MonoBehaviour
         ContractRun.Ended += OnEnded;
         ForceDirector.Reinforced += squad => Note(CommsEvent.Inbound, s => s with { Inbound = squad });
         ProtectTarget.SiteLost += () => Note(CommsEvent.SiteLost);
+        EscortGroup.Lost += name => Note(CommsEvent.EscortedLost, s => s with { Escorted = name });
+        EscortGroup.Arrived += name => Note(CommsEvent.EscortedHome, s => s with { Escorted = name });
         SectionDamage.SectionDestroyed += (vehicle, section) =>
         {
             if (vehicle.Role == VehicleRole.Player)

@@ -124,6 +124,7 @@ internal sealed class ContractRun : MonoBehaviour
         DebugState.Register("contract-site", () => _run?.Site.Status() ?? "none");
         DebugState.Register("safe-exit", () => _run?.Exit.Status() ?? "none");
         DebugState.Register("protect-sites", ProtectTarget.Status);
+        DebugState.Register("escorted", EscortGroup.Status);
         DebugState.Register("protect-turrets", SiteTurretDrop.Status);
         DebugState.Register("protect-artillery", SiteArtilleryPieces.Status);
         DebugState.Register("protect-guns", SiteGuns.Status);

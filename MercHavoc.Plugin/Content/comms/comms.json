@@ -32,6 +32,8 @@
     "objective-done": { "urgency": 1, "staleSeconds": 60 },
     "objective-failed": { "urgency": 1, "staleSeconds": 60 },
     "site-lost": { "urgency": 1, "staleSeconds": 60 },
+    "escorted-lost": { "urgency": 2, "staleSeconds": 30 },
+    "escorted-home": { "chance": 0.5, "staleSeconds": 10 },
     "time-short": { "urgency": 2, "staleSeconds": 30, "seconds": 120 },
     "completed": { "wait": 2, "urgency": 3, "staleSeconds": 30 },
     "failed": { "urgency": 3, "staleSeconds": 1 },

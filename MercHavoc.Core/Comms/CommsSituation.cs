@@ -43,6 +43,9 @@ public sealed record CommsSituation(Contract Contract, ContractContent Contracts
     /// <summary>The name of the squadmate lost.</summary>
     public string? Squadmate { get; init; }
 
+    /// <summary>The name of the escorted unit lost or home.</summary>
+    public string? Escorted { get; init; }
+
     /// <summary>The player-facing name of the section lost ("left arm").</summary>
     public string? Section { get; init; }
 
@@ -91,6 +94,7 @@ public sealed record CommsSituation(Contract Contract, ContractContent Contracts
             "inbound" => this with { Inbound = value },
             "objective" => this with { Objective = value },
             "squadmate" => this with { Squadmate = value },
+            "escorted" => this with { Escorted = value },
             "section" => this with { Section = value },
             "kill" => this with { Kill = value },
             _ => null
