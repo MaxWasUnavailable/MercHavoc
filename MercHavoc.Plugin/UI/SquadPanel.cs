@@ -54,6 +54,9 @@ internal sealed class SquadPanel : MonoBehaviour
     private const string EscortTitle = "Escort";
     private static readonly Color Hover = new(1f, 1f, 1f, 0.14f);
 
+    // The text and frame of a button that can't be pressed.
+    private static readonly Color Disabled = new(0.4f, 0.4f, 0.4f);
+
     // The cells of a home pip's check and a lost pip's cross, on a grid of PipCell squares inside the pip's border.
     private static readonly Vector2[] CheckCells = [new(0, 1), new(1, 2), new(2, 1), new(3, 0)];
     private static readonly Vector2[] CrossCells = [new(0, 0), new(3, 0), new(1, 1), new(2, 1), new(1, 2), new(2, 2), new(0, 3), new(3, 3)];
@@ -445,17 +448,18 @@ internal sealed class SquadPanel : MonoBehaviour
         _buttonEdges.Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), HudPaint.Outline, 1);
     }
 
-    // A HUD button: a dark edge (DrawButtonEdges), a white frame, filled white with dark text while selected, washed under the pointer.
+    // A HUD button: a dark edge (DrawButtonEdges), a white frame, filled white with dark text while selected, washed under
+    // the pointer; dark grey with a thin frame while disabled.
     private bool Button(MenuStyle style, Rect rect, string label, bool selected)
     {
         if (Event.current.type == EventType.Repaint)
         {
-            var color = GUI.enabled ? Color.white : MenuStyle.MutedColor;
+            var color = GUI.enabled ? Color.white : Disabled;
             if (selected)
                 HudPaint.Fill(rect, color);
             else if (GUI.enabled && rect.Contains(Event.current.mousePosition))
                 HudPaint.Fill(rect, Hover);
-            _cache.Frame(rect, color, Frame);
+            _cache.Frame(rect, color, GUI.enabled ? Frame : 1f);
             if (selected)
                 _cache.Text(rect, label, style.HudButton, Color.black, 0);
             else
