@@ -99,6 +99,11 @@ public class EscortTests
             .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to and of need kind escort");
 
     [Test]
+    public void Parse_ReportsAPlaceNearAnEscortObjective() =>
+        Parse(Reserves, """{ "id": "scout", "kind": "reach", "label": "Scout ahead", "required": false, "place": "nearObjective:reserves" }""")
+            .Errors.Should().ContainSingle().Which.Should().Contain("'scout'").And.Contain("escort objective, which has no place");
+
+    [Test]
     public void UnknownVariants_NamesTheTemplatesOfVariantsThatArentThere()
     {
         var content = Parse(Reserves).Content!;
