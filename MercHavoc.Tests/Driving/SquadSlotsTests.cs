@@ -25,13 +25,12 @@ public class SquadSlotsTests
     }
 
     [Test]
-    public void Assign_KeepsThePlacesWhileTheLeaderTurnsLessThanTheTurn()
+    public void Assign_KeepsThePlacesUntilTheLeaderMoves()
     {
         var slots = new SquadSlots();
         Assign(slots, 0f, North, (1, Slot(North, 0)), (2, Slot(North, 1)), (3, Slot(North, 2)));
-        var turned = Rotate(North, 25f);
 
-        Assign(slots, 1f, turned, (1, Slot(North, 2)), (2, Slot(North, 1)), (3, Slot(North, 0)));
+        slots.Assign(0.5f, [(1, Slot(North, 2)), (2, Slot(North, 1)), (3, Slot(North, 0))], 0, (place, _) => Slot(North, place));
 
         Places(slots).Should().Equal(0, 1, 2);
     }
@@ -121,7 +120,7 @@ public class SquadSlotsTests
     }
 
     private static void Assign(SquadSlots slots, float time, Vector2 heading, params (int, Vector2)[] members) =>
-        slots.Assign(time, members.ToList(), heading,
+        slots.Assign(time, members.ToList(), (int)time,
             (place, files) => files ? SquadFormation.Column(Leader, heading, place, Distance) : Slot(heading, place));
 
     private static Vector2 Slot(Vector2 heading, int slot) => SquadFormation.Slot(Leader, heading, slot, Distance);
