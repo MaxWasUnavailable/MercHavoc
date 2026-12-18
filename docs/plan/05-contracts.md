@@ -109,7 +109,7 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
 
   A human target's push costs far more than HIVE Industrial's of the same threat. Squads of about 40 threat lost gun-yard and gate-guns at difficulty 3 with most of the hold done. Cold guns kept their health through every fight in the yard, squadmates beside them.
 
-  **Human targets.** Twenty-three templates list human targets only. They leave out the objectives whose targets are HIVE's own units (turrets, artillery emplacements, named units). The assassinations among them are generated: their required objective is the command squad of the recipe they name ([14](14-opposing-forces.md)), all of it, and some have its screen as a bonus objective. Convoy contracts, as no template names the `convoy` recipe that fields human columns, and the escorts on the map's own spawning stay HIVE's; the escorts with a force of their own (Staged contracts below) take humans. Only the Coalition is hostile to the Militia and the UEE, so their shares follow the number of templates the Coalition posts.
+  **Human targets.** Twenty-four templates list human targets only. They leave out the objectives whose targets are HIVE's own units (turrets, artillery emplacements, named units). The assassinations among them are generated: their required objective is the command squad of the recipe they name ([14](14-opposing-forces.md)), all of it, and some have its screen as a bonus objective. Convoy contracts, as no template names the `convoy` recipe that fields human columns, and the escorts on the map's own spawning stay HIVE's; the escorts with a force of their own (Staged contracts below) take humans. Only the Coalition is hostile to the Militia and the UEE, so their shares follow the number of templates the Coalition posts.
 
   | Template | Map | Type | Difficulty | Employers | Targets |
   |---|---|---|---|---|---|
@@ -145,7 +145,7 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
   | 27 | 6.1 | 5.8 | 11.2 | 18.9 | 28.2 | 29.8 | 42.1 | 10.2 | 94.5 |
   | 86 | 5.5 | 5.6 | 10.7 | 16.5 | 31.8 | 29.9 | 38.3 | 9.6 | 91.7 |
 
-  Of the 80 templates that reach difficulty 8, 33 list HIVE alone (the convoys and the escorts on the map's own spawning among them), 33 list both and 14 humans alone. The shares here are of boards without the 13 templates on hand-made maps. The six staged templates are 2, 9 and 10% of the offers at notoriety 0, 27 and 86.
+  Of the 86 templates that reach difficulty 8, 32 list HIVE alone (the convoys and the escorts on the map's own spawning among them), 39 list both and 15 humans alone. The shares here are of boards without the 13 templates on hand-made maps. The six staged templates are 2, 9 and 10% of the offers at notoriety 0, 27 and 86.
 
   | Notoriety | installations | strike | duel | recovery | assassination | defence | escort | convoy |
   |---|---|---|---|---|---|---|---|---|
