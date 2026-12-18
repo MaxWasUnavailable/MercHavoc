@@ -36,24 +36,23 @@ public class GiveWayTests
         step.Should().Be(new GiveWayStep(Vector2.Zero, Yield.Wait, true));
     }
 
-    [TestCase(true, 1f)]
-    [TestCase(false, -1f)]
-    public void Step_DrivesRoundOneStandingStraightAheadOnTheGivenSideAtTheEdgeOfItsRoom(bool left, float y)
+    [Test]
+    public void Step_DrivesRoundOneStandingStraightAheadOnItsRightAtTheEdgeOfItsRoom()
     {
-        var step = Step(East, new Passer(new Vector2(5.25f, 0f), Vector2.Zero, Truck), left: left);
+        var step = Step(East, new Passer(new Vector2(5.25f, 0f), Vector2.Zero, Truck));
 
         step.Yield.Should().Be(Yield.Around);
         step.Move.X.Should().BeApproximately(0f, 0.05f);
-        step.Move.Y.Should().BeApproximately(y, 0.01f);
+        step.Move.Y.Should().BeApproximately(-1f, 0.01f);
     }
 
     [Test]
     public void Step_DrivesRoundOneStandingAheadOnItsOwnSideOfIt()
     {
-        var step = Step(Vector2.Normalize(new Vector2(1f, -1f)), new Passer(new Vector2(5.25f, 0f), Vector2.Zero, Truck), left: true);
+        var step = Step(Vector2.Normalize(new Vector2(1f, 1f)), new Passer(new Vector2(5.25f, 0f), Vector2.Zero, Truck));
 
         step.Yield.Should().Be(Yield.Around);
-        step.Move.Y.Should().BeApproximately(-1f, 0.01f);
+        step.Move.Y.Should().BeApproximately(1f, 0.01f);
     }
 
     [Test]
@@ -66,7 +65,8 @@ public class GiveWayTests
 
     [TestCase(1f, -1f)]
     [TestCase(-1f, 1f)]
-    public void Step_MovesOffTheWayOfOneDrivingAtItToItsSide(float y, float aside)
+    [TestCase(0f, 1f)]
+    public void Step_MovesOffTheWayOfOneDrivingAtItToItsSideOrToItsLeft(float y, float aside)
     {
         var step = Step(Vector2.Zero, new Passer(new Vector2(-12f, y), new Vector2(12f, 0f), Truck));
 
@@ -88,7 +88,7 @@ public class GiveWayTests
     [Test]
     public void Step_DoesNotMoveOffAWayIntoTheRoomOfAnother()
     {
-        var step = _giveWay.Step(0f, Vector2.Zero, Vector2.Zero, Truck, Vector2.Zero, true,
+        var step = _giveWay.Step(0f, Vector2.Zero, Vector2.Zero, Truck, Vector2.Zero,
             [new Passer(new Vector2(-12f, 1f), new Vector2(12f, 0f), Truck), new Passer(new Vector2(0f, -4f), Vector2.Zero, Truck)], _ => true);
 
         step.Move.Y.Should().Be(1f, "its own side, below the way, has another within its room");
@@ -101,7 +101,7 @@ public class GiveWayTests
 
     [Test]
     public void Step_DrivesRoundTheOtherSideOfOneStandingWhenItsOwnIsBlocked() =>
-        Step(East, new Passer(new Vector2(5.25f, 0f), Vector2.Zero, Truck), left: true, clear: way => way.Y < 0.5f).Move.Y.Should().BeApproximately(-1f, 0.01f);
+        Step(East, new Passer(new Vector2(5.25f, 0f), Vector2.Zero, Truck), clear: way => way.Y > -0.5f).Move.Y.Should().BeApproximately(1f, 0.01f);
 
     [Test]
     public void Step_BacksAwayFromOneStandingDeepWithinItsRoomWhateverItsMove()
@@ -110,12 +110,29 @@ public class GiveWayTests
 
         Step(Vector2.Zero, standing).Should().Be(new GiveWayStep(-East * 0.5f, Yield.Around, true));
         Step(new Vector2(0f, -1f), standing).Move.Should().Be(new Vector2(-0.5f, -1f));
-        Step(Vector2.Zero, new Passer(new Vector2(4.5f, 0f), Vector2.Zero, Truck)).Yield.Should().Be(Yield.None, "it is within half the margin of the room's edge");
+        Step(Vector2.Zero, new Passer(new Vector2(4.5f, 0f), Vector2.Zero, Truck)).Yield.Should().Be(Yield.None, "it is within the depth of the room's edge");
+    }
+
+    [Test]
+    public void Step_BacksAwayFromTheStandingPlayerOnceItIsDeeperThanTheDepthWithinItsWiderRoom()
+    {
+        Step(Vector2.Zero, new Passer(new Vector2(6.2f, 0f), Vector2.Zero, 1.7f, 4f)).Yield.Should().Be(Yield.Around, "the room is 7.35");
+        Step(Vector2.Zero, new Passer(new Vector2(6.5f, 0f), Vector2.Zero, 1.7f, 4f)).Yield.Should().Be(Yield.None);
     }
 
     [Test]
     public void Step_StaysForOneDrivingAtItThatPassesClear() =>
         Step(Vector2.Zero, new Passer(new Vector2(-12f, 6f), new Vector2(12f, 0f), Truck)).Yield.Should().Be(Yield.None);
+
+    [Test]
+    public void Step_FollowsOneMovingOnAheadAsFastAsItClosesWithinTheDepthOfItsRoom()
+    {
+        var ahead = new Passer(new Vector2(5f, 0f), new Vector2(6f, 0f), Truck);
+
+        Step(East, ahead, velocity: new Vector2(5f, 0f)).Yield.Should().Be(Yield.None);
+        Step(East, ahead, velocity: new Vector2(7f, 0f)).Yield.Should().Be(Yield.Wait);
+        Step(East, new Passer(new Vector2(4f, 0f), new Vector2(6f, 0f), Truck), velocity: new Vector2(5f, 0f)).Yield.Should().Be(Yield.Wait);
+    }
 
     [Test]
     public void Step_StaysForOneDrivingAwayAsFastAsItFollows() =>
@@ -144,10 +161,23 @@ public class GiveWayTests
     }
 
     [Test]
-    public void Step_DoesNotPressOnIntoOneThatDoesNotGoFirst()
+    public void Step_BrakesForOneThatDoesNotGoFirstOnlyShortOfTheDepthWithinItsRoom()
     {
-        Step(East, new Passer(new Vector2(4f, 0f), Vector2.Zero, Truck, first: false)).Should().Be(new GiveWayStep(Vector2.Zero, Yield.Wait, true));
-        Step(East, new Passer(new Vector2(5f, 0f), Vector2.Zero, Truck, first: false)).Yield.Should().Be(Yield.None, "it is within half the margin of the room's edge");
+        Step(East, new Passer(new Vector2(10.5f, 0f), Vector2.Zero, Truck, first: false), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.None);
+        Step(East, new Passer(new Vector2(10.5f, 0f), Vector2.Zero, Truck), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.Wait);
+    }
+
+    [Test]
+    public void Step_DoesNotPressOnIntoOneThatDoesNotGoFirstAndDrivesRoundItOnItsRight()
+    {
+        var standing = new Passer(new Vector2(4f, 0f), Vector2.Zero, Truck, first: false);
+
+        Step(East, standing).Should().Be(new GiveWayStep(new Vector2(0f, -1f), Yield.Around, true));
+        Step(East, standing, clear: way => way.Y > -0.5f).Move.Should().Be(new Vector2(0f, 1f));
+        Step(East, standing, clear: _ => false).Should().Be(new GiveWayStep(Vector2.Zero, Yield.Wait, true));
+        Step(Vector2.Normalize(new Vector2(1f, 1f)), standing).Move.X.Should().BeApproximately(0f, 0.001f, "it keeps the part that passes");
+        Step(East, new Passer(new Vector2(4f, 0f), new Vector2(0f, 3f), Truck, first: false)).Move.Should().Be(Vector2.Zero, "it waits for a moving one");
+        Step(East, new Passer(new Vector2(5f, 0f), Vector2.Zero, Truck, first: false)).Yield.Should().Be(Yield.None, "it is within the depth of the room's edge");
     }
 
     [Test]
@@ -184,16 +214,103 @@ public class GiveWayTests
     }
 
     [Test]
+    public void Step_IsPatientForAsLongAsItMovesOffTheWayOfOneDrivingAtIt()
+    {
+        var driving = new Passer(new Vector2(-12f, 1f), new Vector2(12f, 0f), Truck);
+
+        Step(Vector2.Zero, driving, time: 0f).Patient.Should().BeTrue();
+        Step(Vector2.Zero, driving, time: GiveWay.Patience + 1f).Should().Be(new GiveWayStep(new Vector2(0f, -1f), Yield.Aside, true));
+    }
+
+    [Test]
+    public void Holds_ASettledPasserHoldsAGoalWithinItsRoomAndTheMarginForAVehicleAsNear()
+    {
+        var goal = Vector2.Zero;
+
+        GiveWay.Holds(goal, new Vector2(7f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck, settled: true)]).Should().BeTrue();
+        GiveWay.Holds(goal, new Vector2(12.5f, 0f), Truck, [new Passer(new Vector2(5.5f, 0f), Vector2.Zero, Truck, settled: true)])
+            .Should().BeTrue("one held short of the goal holds it in turn");
+        GiveWay.Holds(goal, new Vector2(7f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck)]).Should().BeFalse("it stands but isn't settled");
+        GiveWay.Holds(goal, new Vector2(8f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck, settled: true)]).Should().BeFalse("it is further");
+        GiveWay.Holds(new Vector2(-8f, 0f), new Vector2(7f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck, settled: true)]).Should().BeFalse();
+    }
+
+    [Test]
+    public void Step_LetsTwoMeetingHeadOnInAPassagePassWithoutTheirHullsMeeting()
+    {
+        var vehicles = new[] { new Driver(new Vector2(-30f, 0f), new Vector2(30f, 0f)), new Driver(new Vector2(30f, 0f), new Vector2(-30f, 0f)) };
+
+        var (time, closest) = Drive(vehicles, way => MathF.Abs(way.Y) < 6f);
+
+        time.Should().BeLessThan(20f, "both get where they are going");
+        closest.Should().BeGreaterThan(2f * Truck);
+    }
+
+    [Test]
+    public void Step_LetsALineOfThreeSettleShortOfAGoalTheFirstHolds()
+    {
+        var vehicles = new[] { new Driver(new Vector2(-30f, 0f), Vector2.Zero), new Driver(new Vector2(-38f, 0f), Vector2.Zero), new Driver(new Vector2(-46f, 0f), Vector2.Zero) };
+
+        var (time, closest) = Drive(vehicles, _ => true);
+
+        time.Should().BeLessThan(20f, "the two behind count the goal as reached at the room of the one before them");
+        closest.Should().BeGreaterThan(2f * Truck);
+    }
+
+    [Test]
     public void Step_StopsAtTheFirstOneDrivingAtIt()
     {
-        var step = _giveWay.Step(0f, Vector2.Zero, Vector2.Zero, Truck, East, true,
+        var step = _giveWay.Step(0f, Vector2.Zero, Vector2.Zero, Truck, East,
             new[] { new Passer(new Vector2(-12f, 1f), new Vector2(12f, 0f), Truck), new Passer(new Vector2(4f, 0f), new Vector2(0f, 8f), Truck) }
                 .ToList(), _ => true);
 
         step.Yield.Should().Be(Yield.Aside);
     }
 
-    private GiveWayStep Step(Vector2 move, Passer passer, Vector2 velocity = default, float reach = Truck, bool left = true, float time = 0f,
+    private GiveWayStep Step(Vector2 move, Passer passer, Vector2 velocity = default, float reach = Truck, float time = 0f,
         Func<Vector2, bool>? clear = null) =>
-        _giveWay.Step(time, Vector2.Zero, velocity, reach, move, left, [passer], clear ?? (_ => true));
+        _giveWay.Step(time, Vector2.Zero, velocity, reach, move, [passer], clear ?? (_ => true));
+
+    // Trucks that steer straight at their goals at up to 6 units a second, taking a third of a second to change speed, and
+    // stop within 3 of them or where the goal is held, the earlier going first; the time all are settled (or 60) and the
+    // least distance between two of them.
+    private static (float Time, float Closest) Drive(Driver[] vehicles, Func<Vector2, bool> open)
+    {
+        const float speed = 6f;
+        const float grip = 3f;
+        const float step = 0.05f;
+        var closest = float.MaxValue;
+        for (var time = 0f; time < 60f; time += step)
+        {
+            foreach (var (vehicle, index) in vehicles.Select((v, i) => (v, i)))
+            {
+                var others = vehicles.Where(o => o != vehicle)
+                    .Select(o => new Passer(o.Position, o.Velocity, Truck, first: Array.IndexOf(vehicles, o) < index, settled: o.Settled)).ToList();
+                var to = vehicle.Goal - vehicle.Position;
+                vehicle.Settled = to.Length() < 3f || GiveWay.Holds(vehicle.Goal, vehicle.Position, Truck, others);
+                var move = vehicle.Settled ? Vector2.Zero : Vector2.Normalize(to) * Math.Min(to.Length() / 6f, 1f);
+                var position = vehicle.Position;
+                var input = vehicle.GiveWay.Step(time, position, vehicle.Velocity, Truck, move, others,
+                    way => open(position + way * (Truck + GiveWay.Margin))).Move;
+                vehicle.Velocity += (input * speed - vehicle.Velocity) * Math.Min(1f, grip * step);
+            }
+
+            foreach (var vehicle in vehicles)
+                vehicle.Position += vehicle.Velocity * step;
+            closest = Math.Min(closest, vehicles.SelectMany(v => vehicles.Where(o => o != v).Select(o => Vector2.Distance(v.Position, o.Position))).Min());
+            if (vehicles.All(v => v.Settled))
+                return (time, closest);
+        }
+
+        return (60f, closest);
+    }
+
+    private sealed class Driver(Vector2 position, Vector2 goal)
+    {
+        public readonly GiveWay GiveWay = new();
+        public readonly Vector2 Goal = goal;
+        public Vector2 Position = position;
+        public Vector2 Velocity;
+        public bool Settled;
+    }
 }

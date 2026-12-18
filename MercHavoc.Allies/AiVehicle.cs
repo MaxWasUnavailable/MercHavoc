@@ -95,6 +95,8 @@ public sealed class AiVehicle : MonoBehaviour
     private float _nextSpotCheck;
     private int? _struckOutAt;
     private Yield _yield;
+    private bool _arrived;
+    private bool _held;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -189,6 +191,12 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>The way the vehicle backs off after its last stuck strike.</summary>
     internal Vector2 BackOffMove => _backOff;
+
+    /// <summary>True while the vehicle stands where it was going, or as near as a vehicle standing there lets it.</summary>
+    internal bool IsArrived => _arrived;
+
+    /// <summary>True while the vehicle stands short of where it was going because another vehicle holds the place.</summary>
+    internal bool IsGoalHeld => _held;
 
     /// <summary>How far the vehicle's hull reaches from its centre.</summary>
     internal float Reach { get; private set; } = 1f;
@@ -479,6 +487,7 @@ public sealed class AiVehicle : MonoBehaviour
     // again (StuckWatch).
     private Vector2 Steer()
     {
+        _arrived = _held = false;
         if (Time.time < _backOffUntil)
             return _backOff;
 
@@ -499,17 +508,21 @@ public sealed class AiVehicle : MonoBehaviour
             return Vector2.zero;
         }
 
-        if (goal == null || (goal.Value - position).magnitude < Arrived)
+        var passers = Passers();
+        _held = goal != null && (goal.Value - position).magnitude >= Arrived &&
+                GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, passers);
+        if (goal == null || (goal.Value - position).magnitude < Arrived || _held)
         {
+            _arrived = true;
             ClearStrikes();
-            return AiSquads.Unity(GiveWayTo(position, Vector2.zero).Move);
+            return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
         }
 
         var next = _navigator.Next(position, goal.Value);
         if (next == null)
         {
             _stuck.Pause();
-            return AiSquads.Unity(GiveWayTo(position, Vector2.zero).Move);
+            return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
         }
 
         // An engine's force goes with the input of walkers and with its square for the others.
@@ -518,7 +531,7 @@ public sealed class AiVehicle : MonoBehaviour
         if (_mover is P_WheeledMoveController)
             move = TurnForward(move);
         // A vehicle giving way isn't stuck, until it has given way for longer than its patience.
-        var step = GiveWayTo(position, move);
+        var step = GiveWayTo(position, move, passers);
         if (step.Yield != Yield.None && step.Patient)
         {
             _stuck.Pause();
@@ -536,22 +549,33 @@ public sealed class AiVehicle : MonoBehaviour
     // A player-side vehicle, whatever its order, keeps from driving into its side's vehicles and gives way to the player's
     // vehicle and to those with a lower number, nearest first. Vehicles of the enemy side drive through each other (the
     // layer matrix), so they don't.
-    private GiveWayStep GiveWayTo(Vector2 position, Vector2 move)
+    private GiveWayStep GiveWayTo(Vector2 position, Vector2 move, List<Passer> passers)
     {
         if (Side != UnitSide.Player)
             return new GiveWayStep(AiSquads.Numeric(move), Yield.None, true);
 
-        var passers = AiVehicles.OnSide(UnitSide.Player)
-            .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
-            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: other.Index < Index));
-        if (PlayerHull.Passer() is { } player)
-            passers = passers.Append(player);
         var at = AiSquads.Numeric(position);
-        var step = _giveWay.Step(Time.time, at, AiSquads.Numeric(_body.linearVelocity), Reach, AiSquads.Numeric(move), Index % 2 == 0,
+        var step = _giveWay.Step(Time.time, at, AiSquads.Numeric(_body.linearVelocity), Reach, AiSquads.Numeric(move),
             passers.OrderBy(passer => System.Numerics.Vector2.DistanceSquared(passer.Position, at)),
             way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)));
         _yield = step.Yield;
         return step;
+    }
+
+    // The player's vehicle and the other player-side vehicles, for a player-side vehicle; none for the enemy side's.
+    private List<Passer> Passers()
+    {
+        if (Side != UnitSide.Player)
+            return [];
+
+        var passers = AiVehicles.OnSide(UnitSide.Player)
+            .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
+            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: other.Index < Index,
+                settled: other.IsArrived && other.Velocity.magnitude < GiveWay.Moving))
+            .ToList();
+        if (PlayerHull.Passer() is { } player)
+            passers.Add(player);
+        return passers;
     }
 
     // A wheeled vehicle whose way lies behind it reverses toward it (the controller's HandleControllerMovement), unless its
@@ -781,6 +805,6 @@ public sealed class AiVehicle : MonoBehaviour
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}, {Squad()}, shots {weapons}";
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, {Squad()}, shots {weapons}";
     }
 }

@@ -345,10 +345,13 @@ internal sealed class PathBench : MonoBehaviour
         runner.Track(p, Time.deltaTime);
         CountTouches(runner);
         var left = ((Vector2)runner.Goal!.position - p).magnitude;
-        if (runner.Vehicle.Velocity.magnitude < StoppedSpeed && !runner.Vehicle.IsBackingOff && left > FarFromGoal)
+        var held = runner.Vehicle.IsGoalHeld;
+        if (runner.Vehicle.Velocity.magnitude < StoppedSpeed && !runner.Vehicle.IsBackingOff && !held && left > FarFromGoal)
             runner.StoppedFar += Time.deltaTime;
-        if (left < LegReached)
+        if (left < LegReached || held)
         {
+            if (left >= LegReached)
+                runner.Held.Add(left);
             runner.Ok++;
             runner.LegTimes.Add(Time.time - runner.LegStart);
             NextLeg(runner);
@@ -393,7 +396,7 @@ internal sealed class PathBench : MonoBehaviour
             runner.RejoinFrom = 0f;
         }
 
-        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && lag > Rejoined)
+        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && !vehicle.IsGoalHeld && lag > Rejoined)
             runner.StoppedFar += Time.deltaTime;
     }
 
@@ -634,6 +637,7 @@ internal sealed class PathBench : MonoBehaviour
         {
             var minutes = Mathf.Max(r.Elapsed / 60f, 0.01f);
             report.Append($"[{(r.Vehicle == null ? -1 : r.Vehicle.Index)}] {r.Chassis}: legs ok {r.Ok} failed {r.Failed} of {r.Leg}, " +
+                          $"held {r.Held.Count} at [{string.Join(" ", r.Held.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], " +
                           $"strikes {r.Strikes} ({r.Strikes / minutes:0.0}/min), stopped-far {r.StoppedFar:0}s, " +
                           $"rejoined [{string.Join(" ", r.Rejoins.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], " +
                           $"not in 20s {r.Late}/{r.LagCount}, mean lag {(r.LagCount == 0 ? 0 : r.LagSum / r.LagCount):0}, max lag {r.MaxLag:0}, " +
@@ -671,6 +675,7 @@ internal sealed class PathBench : MonoBehaviour
         public readonly Transform? Goal = goal;
         public readonly string Chassis = chassis;
         public readonly List<float> LegTimes = [];
+        public readonly List<float> Held = [];
         public readonly List<float> Rejoins = [];
         public float Ready;
         public bool Active;
