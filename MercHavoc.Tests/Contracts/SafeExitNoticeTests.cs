@@ -49,6 +49,16 @@ public class SafeExitNoticeTests
     }
 
     [Test]
+    public void Applies_NotToAContractWithAnEscortToTheExtraction()
+    {
+        var toExtraction = new ContractObjective("reserves", "Walk out", true, ObjectiveSpec.Escorting(new EscortTerms("mule", 3)));
+        var toSite = toExtraction with { Spec = ObjectiveSpec.Escorting(new EscortTerms("mule", 3, new ForcePlacement(ForcePlacementKind.Site))) };
+
+        SafeExitNotice.Applies(WithForce with { Objectives = [toExtraction] }).Should().BeFalse();
+        SafeExitNotice.Applies(WithForce with { Objectives = [toSite] }).Should().BeTrue();
+    }
+
+    [Test]
     public void Applies_NotToAContractWithADelivery()
     {
         var recover = new ContractObjective("crate", "Recover cargo", true,

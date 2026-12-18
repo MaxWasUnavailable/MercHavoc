@@ -39,7 +39,10 @@ public enum ObjectiveKind
     ///     Leave the units of the contract's force tagged <see cref="ObjectiveSpec.Tag" /> alone: it fails once
     ///     <see cref="ObjectiveSpec.Losses" /> of them are destroyed.
     /// </summary>
-    Spare
+    Spare,
+
+    /// <summary>Bring unarmed units of the player's side home (<see cref="ObjectiveSpec.Escort" />).</summary>
+    Escort
 }
 
 /// <summary>An objective the game mode adds to a contract's mission, with its parameters (<see cref="ObjectiveCheck" />).</summary>
@@ -151,6 +154,12 @@ public sealed record ObjectiveSpec(
     /// </summary>
     public static ObjectiveSpec Protecting(ProtectTerms terms, ForcePlacement? place = null) =>
         new(ObjectiveKind.Protect, Place: terms.Structures == null ? place : null) { Protect = terms };
+
+    /// <summary>Escort: what it escorts and where to; null for the other kinds.</summary>
+    public EscortTerms? Escort { get; init; }
+
+    /// <summary>Bring the units of <paramref name="terms" /> home.</summary>
+    public static ObjectiveSpec Escorting(EscortTerms terms) => new(ObjectiveKind.Escort) { Escort = terms };
 }
 
 /// <summary>

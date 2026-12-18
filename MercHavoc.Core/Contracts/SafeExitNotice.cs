@@ -32,11 +32,12 @@ public sealed class SafeExitNotice
 
     /// <summary>
     ///     True when <paramref name="contract" /> gets the notice: it has a force of its own and no required objective takes
-    ///     the player's unit to the extraction (a reach near it) or to a delivery point (a recover).
+    ///     the player's unit to the extraction (a reach near it or an escort to it) or to a delivery point (a recover).
     /// </summary>
     public static bool Applies(Contract contract) =>
         contract.Force != null && !contract.Objectives.Any(o => o.Required && o.Spec is
-            { Kind: ObjectiveKind.Recover } or { Kind: ObjectiveKind.Reach, Place.Kind: ForcePlacementKind.NearExtraction });
+            { Kind: ObjectiveKind.Recover } or { Kind: ObjectiveKind.Reach, Place.Kind: ForcePlacementKind.NearExtraction } or
+            { Kind: ObjectiveKind.Escort, Escort.Destination.Kind: ForcePlacementKind.NearExtraction });
 
     /// <summary>Advances with whether the escape menu's Exit completes the contract now; returns what the notice does.</summary>
     public SafeExitChange Update(bool exitCompletes)

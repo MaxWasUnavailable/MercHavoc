@@ -126,7 +126,7 @@ public sealed record ContractTemplate(
     ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,
     ///     destroy, spare), so a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
     /// </summary>
-    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy or ObjectiveKind.Spare });
+    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy or ObjectiveKind.Spare or ObjectiveKind.Escort });
 
     /// <summary>
     ///     The kind of the objective <paramref name="id" /> as content writes it, such as <c>survive</c>; empty for one of

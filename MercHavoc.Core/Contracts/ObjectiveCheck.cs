@@ -44,6 +44,9 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
     /// </summary>
     public TargetTally? Force { get; init; }
 
+    /// <summary>Escort: the units home and lost so far; null while they aren't fielded yet.</summary>
+    public EscortTally? Escorted { get; init; }
+
     /// <summary>Protect and spare: true once the mission is completed (its main objectives done).</summary>
     public bool MissionCompleted { get; init; }
 }
@@ -59,6 +62,9 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
 /// <param name="Coming">True while more of them can still be fielded.</param>
 /// <param name="Missed">The units among those fielded that failed to spawn, so they can't be destroyed.</param>
 public readonly record struct TargetTally(int Fielded, int Destroyed, int Escaped = 0, bool Unfieldable = false, bool Coming = false, int Missed = 0);
+
+/// <summary>The units of an escort objective (<see cref="EscortTerms" />) that are home and those lost, units that failed to spawn among them.</summary>
+public readonly record struct EscortTally(int Home, int Lost);
 
 /// <summary>Where an objective the game mode added stands.</summary>
 public enum ObjectiveCheckState
@@ -124,6 +130,7 @@ public abstract class ObjectiveCheck
             { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
             { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Spare } spec => new SpareCheck(objective.Label, spec.Losses),
+            { Kind: ObjectiveKind.Escort, Escort: { } terms } => new EscortCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds,
                 spec.Find ? SeededRandom.From($"{seed}/find").Range(0, spec.Sites - 1) : null),
             _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
@@ -234,6 +241,28 @@ public abstract class ObjectiveCheck
             if (targets.Destroyed >= losses)
                 return ObjectiveCheckState.Failed;
             return input.MissionCompleted && targets.Fielded > 0 ? ObjectiveCheckState.Completed : ObjectiveCheckState.Active;
+        }
+    }
+
+    // Counts the units home up to those it needs; completes there, and fails once too few are left to get there.
+    private sealed class EscortCheck : ObjectiveCheck
+    {
+        private readonly EscortTerms _terms;
+
+        public EscortCheck(string label, EscortTerms terms) : base(label)
+        {
+            _terms = terms;
+            Quota = terms.Needed;
+        }
+
+        private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+        {
+            if (input.Escorted is not { } tally)
+                return ObjectiveCheckState.Active;
+            Progress = Math.Min(tally.Home, Quota);
+            if (tally.Home >= Quota)
+                return ObjectiveCheckState.Completed;
+            return _terms.Count - tally.Lost < Quota ? ObjectiveCheckState.Failed : ObjectiveCheckState.Active;
         }
     }
 

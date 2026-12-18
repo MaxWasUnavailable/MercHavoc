@@ -1,0 +1,154 @@
+using System.Linq;
+using System.Numerics;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+using Newtonsoft.Json;
+
+namespace MercHavoc.Tests.Contracts;
+
+public class EscortTests
+{
+    private const string Hold = """{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180 }""";
+
+    private const string Reserves =
+        """{ "id": "reserves", "kind": "escort", "label": "Walk the reserves out", "required": true, "variant": "mule", "count": 3, "need": 2 }""";
+
+    private const string AllOfThem = """{ "id": "all", "kind": "escort", "label": "Bring all of them", "required": false, "of": "reserves" }""";
+
+    private static ObjectiveCheck Check(EscortTerms terms, bool required = true) =>
+        ObjectiveCheck.For(new ContractObjective("reserves", "Walk the reserves out", required, ObjectiveSpec.Escorting(terms)));
+
+    private static ObjectiveInput Tally(int home, int lost) => new(1, null) { Escorted = new EscortTally(home, lost) };
+
+    private static ContractFile Parse(params string[] objectives) =>
+        ContractFixtures.Parse(Regex.Replace(ContractFixtures.WithObjectiveKinds.Replace(Hold, string.Join(",\n", objectives)), ",\\s*\\{ \"id\": \"relay\"[^}]*\\}", ""));
+
+    [Test]
+    public void Check_WithANeed_CompletesOnceAsManyAreHome()
+    {
+        var check = Check(new EscortTerms("mule", 3, Need: 2));
+
+        check.Update(new ObjectiveInput(1, null));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 0, Quota = 2 });
+        check.Update(Tally(1, 1));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 1, Quota = 2 });
+
+        check.Update(Tally(2, 1));
+
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Completed, Progress = 2 });
+    }
+
+    [Test]
+    public void Check_WithANeed_FailsOnceTooFewAreLeft()
+    {
+        var check = Check(new EscortTerms("mule", 3, Need: 2));
+
+        check.Update(Tally(0, 2));
+
+        check.State.Should().Be(ObjectiveCheckState.Failed);
+    }
+
+    [Test]
+    public void Check_ForAll_FailsWithTheFirstLossAndCompletesWithAllHome()
+    {
+        var all = Check(new EscortTerms("mule", 3) { Of = "reserves" }, required: false);
+        all.Update(Tally(2, 0));
+        all.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 2, Quota = 3 });
+        all.Update(Tally(3, 0));
+        all.State.Should().Be(ObjectiveCheckState.Completed);
+
+        var single = Check(new EscortTerms("mule", 1));
+        single.Update(Tally(0, 1));
+        single.State.Should().Be(ObjectiveCheckState.Failed);
+    }
+
+    [Test]
+    public void Parse_ReadsAnEscortAndOneForAllOfItsUnits()
+    {
+        var file = Parse(Reserves, AllOfThem, """{ "id": "courier", "kind": "escort", "label": "Bring the courier", "variant": "scout", "to": "site" }""");
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'courier'").And.Contain("site");
+        var objectives = ContractFixtures.Parse(ContractFixtures.WithObjectiveKinds.Replace(Hold, $"{Reserves},\n{AllOfThem}")).Content!
+            .Template("hold-the-town")!.Objectives;
+        objectives[1].Spec.Should().Be(ObjectiveSpec.Escorting(new EscortTerms("mule", 3, Need: 2)));
+        objectives[2].Spec.Should().Be(ObjectiveSpec.Escorting(new EscortTerms("mule", 3) { Of = "reserves" }));
+        objectives[1].Spec!.Escort!.Destination.Should().Be(new ForcePlacement(ForcePlacementKind.NearExtraction));
+    }
+
+    [TestCase("\"variant\": \"mule\", \"count\": 5", "count must be from 1 to 4")]
+    [TestCase("\"variant\": \"mule\", \"count\": 2, \"need\": 3", "need must be from 1 to its count")]
+    [TestCase("\"count\": 2", "escort needs a variant or of")]
+    [TestCase("\"variant\": \"mule\", \"to\": \"sectors\"", "to must be nearExtraction or site")]
+    [TestCase("\"variant\": \"mule\", \"place\": \"sectors\"", "escort takes no")]
+    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count or to")]
+    [TestCase("\"of\": \"hold\"", "must name an escort objective of the same stage")]
+    [TestCase("\"of\": \"reserves\", \"need\": 4", "need must be from 1 to the 3 units")]
+    [TestCase("\"variant\": \"mule\", \"stage\": 2, \"notice\": \"Go.\"", "an escort can only be in stage 1")]
+    public void Parse_ReportsBadEscorts(string parameters, string error)
+    {
+        var file = Parse(Reserves, """{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180 }""",
+            $$"""{ "id": "other", "kind": "escort", "label": "Escort", {{parameters}} }""");
+
+        file.Errors.Should().ContainSingle().Which.Should().Contain("'other'").And.Contain(error);
+    }
+
+    [Test]
+    public void Parse_ReportsEscortParametersOnAnotherKind() =>
+        Parse("""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, "variant": "mule" }""")
+            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to and of need kind escort");
+
+    [Test]
+    public void UnknownVariants_NamesTheTemplatesOfVariantsThatArentThere()
+    {
+        var content = Parse(Reserves).Content!;
+
+        EscortTerms.UnknownVariants(content, ["mule"]).Should().BeEmpty();
+        EscortTerms.UnknownVariants(content, ["scout"]).Should().ContainSingle()
+            .Which.ToString().Should().Contain("hold-the-town").And.Contain("'reserves'").And.Contain("'mule'");
+    }
+
+    [Test]
+    public void Spec_SurvivesTheContractsDocument()
+    {
+        var spec = ObjectiveSpec.Escorting(new EscortTerms("mule", 3, new ForcePlacement(ForcePlacementKind.Site), 2) { Of = "reserves" });
+
+        JsonConvert.DeserializeObject<ObjectiveSpec>(JsonConvert.SerializeObject(spec)).Should().Be(spec);
+    }
+
+    [Test]
+    public void Walk_PutsTheFirstBehindThePlayerAndTheRestInFile()
+    {
+        EscortWalk.FollowDistance(0).Should().Be(EscortWalk.LeadDistance);
+        EscortWalk.FollowDistance(2).Should().Be(EscortWalk.FileDistance);
+        EscortWalk.IsHome(new Vector2(40, 0), Vector2.Zero).Should().BeTrue();
+        EscortWalk.IsHome(new Vector2(50, 0), Vector2.Zero).Should().BeFalse();
+        EscortWalk.Name("Mule R-1", 2, 3).Should().Be("Mule R-1 #2");
+        EscortWalk.Name("Mule R-1", 1, 1).Should().Be("Mule R-1");
+    }
+
+    [Test]
+    public void Stall_MovesAUnitThatGotNowhereOnceThePlayerIsOutOfSight()
+    {
+        var stall = new EscortStall();
+        var at = new Vector2(10, 10);
+
+        stall.Update(0, at, true, 30).Should().BeFalse();
+        stall.Update(EscortStall.Window, at + Vector2.UnitX, true, 30).Should().BeFalse();
+        stall.Update(EscortStall.Window + 1, at, true, EscortStall.PlayerClear + 1).Should().BeTrue();
+        stall.Update(EscortStall.Window + 2, at, true, EscortStall.PlayerClear + 1).Should().BeFalse();
+    }
+
+    [Test]
+    public void Stall_LeavesAUnitThatMovesOrNeedNot()
+    {
+        var stall = new EscortStall();
+
+        stall.Update(0, Vector2.Zero, true, 100);
+        stall.Update(EscortStall.Window - 1, new Vector2(EscortStall.Progress + 1, 0), true, 100);
+        stall.Update(EscortStall.Window + 1, new Vector2(EscortStall.Progress + 1, 0), true, 100).Should().BeFalse();
+
+        stall.Update(EscortStall.Window * 2, new Vector2(EscortStall.Progress + 1, 0), false, 100).Should().BeFalse();
+        stall.Update(EscortStall.Window * 3 + 2, new Vector2(EscortStall.Progress + 1, 0), true, 100).Should().BeFalse();
+    }
+}

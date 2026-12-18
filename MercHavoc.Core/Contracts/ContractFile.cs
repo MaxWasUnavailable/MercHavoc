@@ -336,7 +336,8 @@ public sealed class ContractFile
             yield return "site needs an x and a y above 0";
         if (template.Site == null)
             foreach (var objective in template.Objectives.Where(o => o.ToSite || o.Spec?.Place?.Kind == ForcePlacementKind.Site ||
-                                                                     o.Spec?.DeliverTo?.Kind == ForcePlacementKind.Site))
+                                                                     o.Spec?.DeliverTo?.Kind == ForcePlacementKind.Site ||
+                                                                     o.Spec?.Escort?.To?.Kind == ForcePlacementKind.Site))
                 yield return $"objective '{objective.Id}' names the site, which the template doesn't have";
         if (template.Objectives.Count(o => o.ToSite) > 1)
             yield return "has more than one escortTo";
@@ -363,6 +364,8 @@ public sealed class ContractFile
         foreach (var problem in placesWithout)
             yield return problem;
         foreach (var problem in kinds.Where(o => o.Spec!.Protect != null).SelectMany(o => CheckHold(template, o, o.Spec!.Protect!)))
+            yield return problem;
+        foreach (var problem in kinds.Where(o => o.Spec!.Escort != null).SelectMany(o => CheckEscort(o, o.Spec!.Escort!)))
             yield return problem;
         foreach (var tag in kinds.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy, Tag: not null }).GroupBy(o => o.Spec!.Tag)
                      .Where(g => g.Select(o => o.Spec!.Reveal).Distinct().Count() > 1).Select(g => g.Key))
@@ -393,6 +396,19 @@ public sealed class ContractFile
             yield return $"objective '{hold.Id}': guns must stand at least {SiteTurrets.EscortClearance} from the site, where the escort stops";
     }
 
+    // Escorted units walk from the start, and an objective for another's units counts those that objective fields.
+    private static IEnumerable<string> CheckEscort(ObjectiveOption escort, EscortTerms terms)
+    {
+        if (escort.Stage > 1)
+            yield return $"objective '{escort.Id}': an escort can only be in stage 1";
+        if (terms.Of is not { } of)
+            yield break;
+        if (terms.Count == 0)
+            yield return $"objective '{escort.Id}': of '{of}' must name an escort objective of the same stage that has a variant";
+        else if (terms.Need > terms.Count)
+            yield return $"objective '{escort.Id}': need must be from 1 to the {terms.Count} units of '{of}'";
+    }
+
     // Every stage starts once the required objectives of the one before are done, so each but the last needs one, and the
     // mission passes a stage without objectives at once.
     private static IEnumerable<string> CheckStages(ContractTemplate template)
@@ -416,7 +432,7 @@ public sealed class ContractFile
         var ids = objectives.Select(o => o.Id).ToList();
         return new ContractTemplate(
             t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
-            objectives.Select(o => ToOption(o, ids, errors)).ToList(),
+            WithEscortedUnits(objectives.Select(o => ToOption(o, ids, errors)).ToList()),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
             Forces = t.Forces ?? [],
@@ -429,6 +445,14 @@ public sealed class ContractFile
             Layout = t.Layout
         };
     }
+
+    // An escort objective for another's units takes that objective's variant, count and destination; one that names no
+    // escort objective of its stage with a variant keeps a count of 0, which the template's check reports.
+    private static List<ObjectiveOption> WithEscortedUnits(List<ObjectiveOption> objectives) =>
+        objectives.Select(o => o.Spec?.Escort is { Of: { } of } terms &&
+                               objectives.FirstOrDefault(f => f.Id == of && f.Stage == o.Stage && f.Spec?.Escort is { Of: null }) is { } fielding
+            ? o with { Spec = o.Spec with { Escort = fielding.Spec!.Escort! with { Need = terms.Need, Of = of } } }
+            : o).ToList();
 
     internal static ObjectiveOption ToOption(ObjectiveDto o, IReadOnlyList<string> ids, List<string> errors)
     {
@@ -453,8 +477,8 @@ public sealed class ContractFile
         ObjectiveSpec? spec = null;
         if (o.Kind != null && o.Label == "")
             problems.Add("an objective with a kind needs a label");
-        if (o.Within != null && o.Kind is not ("reach" or "destroy" or "recover" or "work"))
-            problems.Add("within needs kind reach, destroy, recover or work");
+        if (o.Within != null && o.Kind is not ("reach" or "destroy" or "recover" or "work" or "escort"))
+            problems.Add("within needs kind reach, destroy, recover, work or escort");
         if (o.Within is < 1)
             problems.Add("within must be seconds of at least 1");
         var takes = o.Kind switch { "reach" => o.Seconds ?? 0, "work" => (o.Sites ?? 1) * (o.Seconds ?? 0), _ => 0 };
@@ -464,9 +488,11 @@ public sealed class ContractFile
             problems.Add("clear needs kind reach");
         if (o.Prompt != null && o.Kind != "work")
             problems.Add("prompt needs kind work");
-        if ((o.Need != null || o.Reveal != null) && o.Kind != "destroy")
-            problems.Add("need and reveal need kind destroy");
-        else if ((o.Need != null || o.Reveal != null) && string.IsNullOrEmpty(o.Tag))
+        if (o.Need != null && o.Kind is not ("destroy" or "escort"))
+            problems.Add("need needs kind destroy or escort");
+        if (o.Reveal != null && o.Kind != "destroy")
+            problems.Add("reveal needs kind destroy");
+        else if ((o.Need != null || o.Reveal != null) && o.Kind == "destroy" && string.IsNullOrEmpty(o.Tag))
             problems.Add("need and reveal need a tag");
         if (o.Need is < 1)
             problems.Add("need must be at least 1");
@@ -556,13 +582,18 @@ public sealed class ContractFile
             case "protect":
                 spec = Protect(o, ids, problems);
                 break;
+            case "escort":
+                spec = Escort(o, problems);
+                break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work or spare");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare or escort");
                 break;
         }
 
         if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
             problems.Add($"{string.Join(", ", named)} need kind protect");
+        if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null))
+            problems.Add("variant, count, to and of need kind escort");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec == null ? null : spec with { Within = o.Within };
     }
@@ -670,6 +701,32 @@ public sealed class ContractFile
         if (o.Guns is { } guns && (guns.Count is 0 or > ProtectTerms.MaxGuns || guns.Any(g => g is not { X: > 0, Y: > 0 })))
             problems.Add($"guns must be 1 to {ProtectTerms.MaxGuns} points, each an x and a y above 0");
         return ObjectiveSpec.Protecting(terms, place);
+    }
+
+    // Units of a variant (count, default 1; need, default all) to the extraction (default) or the site, or of another
+    // escort objective's units with a need of its own.
+    private static ObjectiveSpec Escort(ObjectiveDto o, List<string> problems)
+    {
+        if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null || o.DeliverTo != null || o.DeliverLabel != null)
+            problems.Add("escort takes no seconds, place, radius, tag, deliverTo or deliverLabel");
+        if (o.Of != null)
+        {
+            if (o.Variant != null || o.Count != null || o.To != null)
+                problems.Add("of takes no variant, count or to");
+            return ObjectiveSpec.Escorting(new EscortTerms("", 0, Need: o.Need) { Of = o.Of });
+        }
+
+        if (string.IsNullOrEmpty(o.Variant))
+            problems.Add("escort needs a variant or of");
+        var count = o.Count ?? 1;
+        if (count is < 1 or > EscortTerms.MaxUnits)
+            problems.Add($"count must be from 1 to {EscortTerms.MaxUnits}");
+        else if (o.Need > count)
+            problems.Add("need must be from 1 to its count");
+        var to = o.To == null ? null : ForcePlacement.Parse(o.To);
+        if (o.To != null && to?.Kind is not (ForcePlacementKind.NearExtraction or ForcePlacementKind.Site))
+            problems.Add($"to must be nearExtraction or site, not '{o.To}'");
+        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need));
     }
 
     // A fixture count (turrets, artillery): a number or { "min", "max" }, from 0 to most, min at most max; null when left out.
@@ -830,5 +887,9 @@ public sealed class ContractFile
         public JToken? Until { get; set; }
         public JToken? Turrets { get; set; }
         public JToken? Artillery { get; set; }
+        public string? Variant { get; set; }
+        public int? Count { get; set; }
+        public string? To { get; set; }
+        public string? Of { get; set; }
     }
 }
