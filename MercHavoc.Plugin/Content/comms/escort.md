@@ -22,5 +22,5 @@ The units the outfit walks out, not the Tortoise.
 - client: I'll need the serial off {escorted}, if there's a bit with it on.
 
 # escorted-home
-- ops: Got {escorted}. Next one.
+- ops: Got {escorted}. That's one home.
 - ops: {escorted} is in. Someone's buying the driver a drink.
