@@ -158,7 +158,7 @@ internal sealed class SquadPanel : MonoBehaviour
 
     // Reads the escorted units of the running mission (those of groups that haven't stood down; none once no unit is on
     // its way), their line and whom orders go to, at most every EscortReadSeconds unless forced. The meters to go are the
-    // lead's, rounded to tens.
+    // lead's to where it is home, rounded to tens.
     private void ReadEscort(bool force)
     {
         var now = Time.unscaledTime;
@@ -181,9 +181,9 @@ internal sealed class SquadPanel : MonoBehaviour
                 var state = unit.Home ? EscortUnitState.Home : unit.Lost ? EscortUnitState.Lost : EscortUnitState.OnWay;
                 if (_flashes.Count <= _escort.Count)
                     _flashes.Add(new DamageFlash());
-                var health = state == EscortUnitState.OnWay ? unit.Vehicle.Status.HealthFraction : 0f;
-                var flashing = _flashes[_escort.Count].Update(now, health) && state == EscortUnitState.OnWay;
-                _escort.Add(new EscortPip(state, DamageShades.Of(health), flashing));
+                var status = state == EscortUnitState.OnWay ? unit.Vehicle.Status : null;
+                var flashing = status != null && _flashes[_escort.Count].Update(now, status.HitsTaken);
+                _escort.Add(new EscortPip(state, DamageShades.Of(status?.HealthFraction ?? 0f), flashing));
                 if (state == EscortUnitState.Home)
                     home++;
                 else if (state == EscortUnitState.Lost)
@@ -191,7 +191,7 @@ internal sealed class SquadPanel : MonoBehaviour
                 else
                 {
                     left++;
-                    nearest = Mathf.Min(nearest, Vector2.Distance(unit.Position, group.Destination));
+                    nearest = Mathf.Min(nearest, Mathf.Max(0f, Vector2.Distance(unit.Position, group.Destination) - EscortWalk.HomeRadius));
                 }
             }
         }
@@ -315,7 +315,7 @@ internal sealed class SquadPanel : MonoBehaviour
     }
 
     // The escort's row: its title with a pip per unit, then its line; outlined while orders go to the escort, washed under
-    // the pointer. A pip is filled in its unit's shade on its way, outlined white and blinking while it takes damage, and
+    // the pointer. A pip is filled in its unit's shade on its way, outlined white and blinking while it takes hits, and
     // outlined with a check home or a cross lost.
     private void DrawEscort(MenuStyle style, SquadStripLayout strip, bool addressed)
     {

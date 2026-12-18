@@ -23,21 +23,21 @@ public static class EscortReadout
     public static string Line(bool coming, int home, int count, int lost, int? meters) =>
         $"{(coming ? "Coming" : "Waiting")} · Home {home}/{count}  Lost {lost}" + (meters is { } m ? $" · {m}m" : "");}
 
-/// <summary>Whether a unit is to flash as taking damage: for <see cref="Seconds" /> after its health was last seen to drop.</summary>
+/// <summary>Whether a unit is to flash as taking damage: for <see cref="Seconds" /> after it was last seen to take a hit.</summary>
 public sealed class DamageFlash
 {
     /// <summary>How long a unit flashes after a hit, in seconds.</summary>
     public const double Seconds = 0.8;
 
-    private double? _health;
+    private int? _hits;
     private double _until = double.MinValue;
 
-    /// <summary>Takes the unit's <paramref name="health" /> at <paramref name="now" />; true while it is to flash.</summary>
-    public bool Update(double now, double health)
+    /// <summary>Takes the <paramref name="hits" /> the unit has taken so far at <paramref name="now" />; true while it is to flash.</summary>
+    public bool Update(double now, int hits)
     {
-        if (_health is { } last && health < last)
+        if (_hits is { } last && hits > last)
             _until = now + Seconds;
-        _health = health;
+        _hits = hits;
         return now < _until;
     }
 }

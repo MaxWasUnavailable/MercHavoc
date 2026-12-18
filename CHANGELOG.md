@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
-- Escort objectives: unarmed units that follow the main unit to the extraction or a site, with a bonus for bringing all of them home.
+- Escort objectives: unarmed units that follow the main unit to the extraction or a site, with a bonus for bringing all of them home; units the bonus still needs walk on once the contract's objectives are done.
 - Comms lines for an escorted unit lost or home.
 - Debug command `merc-escort`.
 - The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
@@ -22,7 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
 
 ### Fixed
-- Escorted units walking for a bonus keep walking and stay marked once the required objective is completed.
 - Exit Mission completes the contract after a failed bonus objective.
 - AI tanks turning in place are no longer taken for stuck, so tank squadmates keep their formation slot.
 - Wheeled AI vehicles keep their length clear of wall corners and take a wider path after getting stuck three times on one way.

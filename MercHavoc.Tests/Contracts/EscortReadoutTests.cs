@@ -13,13 +13,13 @@ public class EscortReadoutTests
     }
 
     [Test]
-    public void DamageFlash_FlashesForAWhileAfterHealthDrops_AndNotOnTheFirstReading()
+    public void DamageFlash_FlashesForAWhileAfterAHit_AndNotOnTheFirstReading()
     {
         var flash = new DamageFlash();
 
-        flash.Update(0, 1.0).Should().BeFalse();
-        flash.Update(1, 0.9).Should().BeTrue();
-        flash.Update(1 + DamageFlash.Seconds - 0.1, 0.9).Should().BeTrue();
-        flash.Update(1 + DamageFlash.Seconds + 0.1, 0.9).Should().BeFalse();
+        flash.Update(0, 2).Should().BeFalse();
+        flash.Update(1, 3).Should().BeTrue();
+        flash.Update(1 + DamageFlash.Seconds - 0.1, 3).Should().BeTrue();
+        flash.Update(1 + DamageFlash.Seconds + 0.1, 3).Should().BeFalse();
     }
 }
