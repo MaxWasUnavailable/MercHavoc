@@ -55,22 +55,27 @@ internal sealed partial class ForceDirector
         {
             if (_holds.Count == 0)
                 return;
-            foreach (var (id, point) in _holds)
-            {
-                foreach (var group in _groups.TryGetValue(id, out var groups) ? groups.Where(Alive) : [])
-                {
-                    if (!group.TryGetComponent<UnitGroup>(out var unitGroup))
-                        continue;
-                    unitGroup.UnitGroupType = UnitGroupType.Attack;
-                    PostWatch.Release(group);
-                }
+            _logger.Info($"Force '{Force.Id}': {_holds.Count} squad(s) holding for stranded units close in");
+            foreach (var id in _holds.Keys.ToList())
+                ReleaseHold(id);
+        }
 
-                if (point != null)
-                    Object.Destroy(point.gameObject);
+        // Has the copy attack again if it holds: an assaulting copy that has a protect site to go for while stranded
+        // units still wait.
+        private void ReleaseHold(int id)
+        {
+            if (!_holds.Remove(id, out var point))
+                return;
+            foreach (var group in _groups.TryGetValue(id, out var groups) ? groups.Where(Alive) : [])
+            {
+                if (!group.TryGetComponent<UnitGroup>(out var unitGroup))
+                    continue;
+                unitGroup.UnitGroupType = UnitGroupType.Attack;
+                PostWatch.Release(group);
             }
 
-            _logger.Info($"Force '{Force.Id}': {_holds.Count} squad(s) holding for stranded units close in");
-            _holds.Clear();
+            if (point != null)
+                Object.Destroy(point.gameObject);
         }
 
         // Removes every hold post, when the force stops being fielded.

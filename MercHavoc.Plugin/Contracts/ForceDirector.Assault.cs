@@ -14,7 +14,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     standing nearest the copy (<see cref="ProtectTarget.AssaultedSites" />), where their perception finds it and they
 ///     open fire, and its vehicles' goals with them (the variant part); with no site standing they close on the player's
 ///     unit as hunting units do, and hold a post where they are while escorted units stranded at a work objective wait
-///     for the player's unit (<see cref="EscortGroup.AnyWaiting" />, <see cref="AssaultAim" />, <c>HoldWhileWaiting</c>).
+///     for the player's unit (<see cref="EscortGroup.AnyWaiting" />, <see cref="AssaultAim" />, <c>HoldWhileWaiting</c>), until a
+///     site stands again.
 /// </summary>
 internal sealed partial class ForceDirector
 {
@@ -43,6 +44,7 @@ internal sealed partial class ForceDirector
                     continue;
                 }
 
+                ReleaseHold(copy.Id);
                 var at = ToUnity(target);
                 var spread = sites.Count > 0 ? AssaultSpread : HuntSpread;
                 foreach (var unit in units)
