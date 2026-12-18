@@ -9,7 +9,8 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The target of an escort objective. Once the objective is active and the player's unit is in the scene (or after
 ///     <see cref="PlacedTarget.PlayerWait" /> seconds), an objective with a variant fields its units (<see cref="EscortGroup" />)
-///     beside the player's unit, or beside the first spot of the work objective they are stranded at once it is placed, bound for the first place of its destination (<see cref="ScenePlaces" />); an objective
+///     beside the player's unit, or beside the first spot of the work objective they are stranded at once it is placed, bound for the first place of its destination (<see cref="ScenePlaces" />),
+///     or as a column at the end of the map's escort path nearer the player's unit, bound for its other end; an objective
 ///     for another's units reads that objective's group. While it is the first undecided objective counting the units
 ///     (<see cref="EscortGroup.Marks" />), it marks each unit on its way on the tac map, radar and HUD: the first mark is the
 ///     target's <c>Target</c>, each other a <see cref="MarkerTarget" />. So a bonus objective for all of them marks those
@@ -71,6 +72,8 @@ internal sealed class EscortedTarget : ContractTarget
             near = work.Spots.DefaultIfEmpty((Vector2)work.transform.position).First();
         }
 
+        if (_terms.Column)
+            return EscortGroup.Field(Objective, _look, near, null);
         var (places, _) = ScenePlaces.Candidates(Objective.Id, _terms.Destination);
         return EscortGroup.Field(Objective, _look, near, places.Count == 0 ? null : (Vector2)places[0], work);
     }

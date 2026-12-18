@@ -610,8 +610,9 @@ public sealed class ContractFile
 
         if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
             problems.Add($"{string.Join(", ", named)} need kind protect");
-        if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null || o.Stranded != null || o.Hull != null))
-            problems.Add("variant, count, to, of, stranded and hull need kind escort");
+        if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null || o.Stranded != null || o.Hull != null ||
+                                   o.Column != null))
+            problems.Add("variant, count, to, of, stranded, hull and column need kind escort");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec == null ? null : spec with { Within = o.Within };
     }
@@ -721,16 +722,16 @@ public sealed class ContractFile
         return ObjectiveSpec.Protecting(terms, place);
     }
 
-    // Units of a variant (count, default 1; need, default all) to the extraction (default) or the site, or of another
-    // escort objective's units with a need of its own.
+    // Units of a variant (count, default 1; need, default all) to the extraction (default) or the site, or as a column to
+    // the end of the map's route, or of another escort objective's units with a need of its own.
     private static ObjectiveSpec Escort(ObjectiveDto o, List<string> problems)
     {
         if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null || o.DeliverTo != null || o.DeliverLabel != null)
             problems.Add("escort takes no seconds, place, radius, tag, deliverTo or deliverLabel");
         if (o.Of != null)
         {
-            if (o.Variant != null || o.Count != null || o.To != null || o.Stranded != null || o.Hull != null)
-                problems.Add("of takes no variant, count, to, stranded or hull");
+            if (o.Variant != null || o.Count != null || o.To != null || o.Stranded != null || o.Hull != null || o.Column != null)
+                problems.Add("of takes no variant, count, to, stranded, hull or column");
             return ObjectiveSpec.Escorting(new EscortTerms("", 0, Need: o.Need) { Of = o.Of });
         }
 
@@ -746,7 +747,9 @@ public sealed class ContractFile
             problems.Add($"to must be nearExtraction or site, not '{o.To}'");
         if (o.Hull is <= 0 or > 1)
             problems.Add("hull must be above 0 and at most 1");
-        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need) { Stranded = o.Stranded, Hull = o.Hull });
+        if (o.Column == true && (o.To != null || o.Stranded != null))
+            problems.Add("a column takes no to or stranded: it drives the map's route to its end");
+        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need) { Stranded = o.Stranded, Hull = o.Hull, Column = o.Column == true });
     }
 
     // A fixture count (turrets, artillery): a number or { "min", "max" }, from 0 to most, min at most max; null when left out.
@@ -913,5 +916,6 @@ public sealed class ContractFile
         public string? Of { get; set; }
         public string? Stranded { get; set; }
         public double? Hull { get; set; }
+        public bool? Column { get; set; }
     }
 }

@@ -3,13 +3,14 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Plugin.Contracts;
 using Units.ComponentSystem;
 
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The escorted units of the running mission (<see cref="EscortGroup" />): their state, an order to come or wait, a unit
+///     The escorted units of the running mission (<see cref="EscortGroup" />): their state and where the player's unit is, an order to come or wait, a unit
 ///     destroyed through its health, moved along its way as a stuck one is, or made to take damage again.
 /// </summary>
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
@@ -28,11 +29,11 @@ internal sealed class EscortCommand : ICommand
         switch (args.Count > 0 ? args[0].ToLowerInvariant() : "status")
         {
             case "status":
-                return EscortGroup.Status();
+                return Report();
             case "come":
             case "wait":
                 group.Order(args[0].ToLowerInvariant() == "come");
-                return EscortGroup.Status();
+                return Report();
             case "kill" when args.Count > 1:
                 var unit = Unit(group, args[1]);
                 if (unit.Lost || unit.Home)
@@ -42,13 +43,17 @@ internal sealed class EscortCommand : ICommand
             case "vulnerable":
                 foreach (var escorted in group.Units.Where(u => !u.Lost && !u.Home))
                     escorted.Vehicle.Health.ToggleInvulnerable(false);
-                return EscortGroup.Status();
+                return Report();
             case "nudge" when args.Count > 1:
-                return group.Nudge(Number(group, args[1])) ? EscortGroup.Status() : throw new CommandException("That unit isn't on its way");
+                return group.Nudge(Number(group, args[1])) ? Report() : throw new CommandException("That unit isn't on its way");
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
     }
+
+    // The groups' state and where the player's unit is.
+    private static string Report() =>
+        EscortGroup.Status() + (PlayerUnit.Position() is { } at ? $"; player's unit at ({at.x:0}, {at.y:0})" : "; no player's unit");
 
     private static EscortGroup.Escortee Unit(EscortGroup group, string number) => group.Units[Number(group, number) - 1];
 

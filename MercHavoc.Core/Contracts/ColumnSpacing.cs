@@ -43,13 +43,14 @@ public static class ColumnSpacing
 
 /// <summary>
 ///     Tells when a column's unit gets nowhere: since it last got <see cref="Away" /> from where it was it has driven for
-///     <see cref="Patience" />, and should have covered twice that distance. Time spent holding doesn't count, and
+///     its patience (a convoy's <see cref="Patience" />), and should have covered twice that distance. Time spent holding doesn't count, and
 ///     doesn't start the count afresh either, so units that take turns at holding each other up stall too.
 /// </summary>
 /// <param name="backOff">How far the unit may back off when it is stuck.</param>
-public sealed class ColumnStall(float backOff)
+/// <param name="patience">How long the unit drives without getting away before it stalls, in seconds.</param>
+public sealed class ColumnStall(float backOff, float patience = ColumnStall.Patience)
 {
-    /// <summary>How long a unit drives without getting away before it stalls, in seconds.</summary>
+    /// <summary>How long a convoy's unit drives without getting away before it stalls, in seconds.</summary>
     public const float Patience = 15f;
 
     /// <summary>The least distance that counts as getting away.</summary>
@@ -88,7 +89,7 @@ public sealed class ColumnStall(float backOff)
         }
 
         _last = time;
-        if (_driven < Patience || _due < 2f * Away)
+        if (_driven < patience || _due < 2f * Away)
             return false;
         Stalled = true;
         Restart(time);

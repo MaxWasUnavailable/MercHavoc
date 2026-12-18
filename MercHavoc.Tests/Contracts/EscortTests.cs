@@ -83,8 +83,9 @@ public class EscortTests
     [TestCase("\"count\": 2", "escort needs a variant or of")]
     [TestCase("\"variant\": \"mule\", \"to\": \"sectors\"", "to must be nearExtraction or site")]
     [TestCase("\"variant\": \"mule\", \"place\": \"sectors\"", "escort takes no")]
-    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count, to, stranded or hull")]
-    [TestCase("\"of\": \"reserves\", \"hull\": 0.5", "of takes no variant, count, to, stranded or hull")]
+    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count, to, stranded, hull or column")]
+    [TestCase("\"of\": \"reserves\", \"hull\": 0.5", "of takes no variant, count, to, stranded, hull or column")]
+    [TestCase("\"variant\": \"mule\", \"column\": true, \"to\": \"nearExtraction\"", "a column takes no to or stranded")]
     [TestCase("\"variant\": \"mule\", \"hull\": 0", "hull must be above 0 and at most 1")]
     [TestCase("\"variant\": \"mule\", \"hull\": 1.5", "hull must be above 0 and at most 1")]
     [TestCase("\"variant\": \"mule\", \"stranded\": \"hold\"", "stranded 'hold' must name a required work objective of its stage")]
@@ -102,7 +103,18 @@ public class EscortTests
     [Test]
     public void Parse_ReportsEscortParametersOnAnotherKind() =>
         Parse("""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, "variant": "mule" }""")
-            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded and hull need kind escort");
+            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded, hull and column need kind escort");
+
+    [Test]
+    public void Parse_ReadsAColumn_AndItsBonusDrivesAsOne()
+    {
+        var file = Parse(Reserves.Replace("\"need\": 2", "\"need\": 2, \"column\": true"), AllOfThem);
+
+        file.Errors.Should().BeEmpty();
+        var objectives = file.Content!.Template("hold-the-town")!.Objectives;
+        objectives.Single(o => o.Id == "reserves").Spec!.Escort.Should().Be(new EscortTerms("mule", 3, Need: 2) { Column = true });
+        objectives.Single(o => o.Id == "all").Spec!.Escort!.Column.Should().BeTrue();
+    }
 
     [Test]
     public void Parse_ReadsAStrandedStartAtReducedHull()

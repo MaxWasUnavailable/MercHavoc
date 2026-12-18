@@ -42,15 +42,17 @@
       ]
     },
     {
-      "id": "dune-tortoise", "name": "Gateway Tortoise", "mission": "SD_Escort", "region": "Open Dunes", "map": "Dune Gateway", "type": "escort",
-      "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "id": "gateway-column", "name": "Gateway column", "mission": "SD_Escort", "region": "Open Dunes", "map": "Dune Gateway", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "road-block",
+      "site": { "x": 434, "y": 186 },
       "objectives": [
-        { "id": "Obj_Escort_EscortCrawler", "label": "Escort Tortoise", "required": true }
+        { "id": "out", "kind": "escort", "label": "Bring the trucks through", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
+        { "id": "all", "kind": "escort", "label": "Bring all three through", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
-        "{target} holds the road through {map}, and a Tortoise goes out on it today. See it through.",
-        "The next haul from {map} goes by Tortoise, and {target} is sure to try for it. Bring it to the other side."
+        "{employer} {employer:has|have} three trucks going across {map} on the old road. {target} {target:is|are} out there on it. Ride along.",
+        "Three loaded trucks, one road across {map}, and {target} waiting on it. The drivers won't move without you."
       ]
     },
     {
@@ -137,6 +139,20 @@
       ]
     },
     {
+      "id": "fork-run", "name": "Fork run", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "escort",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders", "hive-industrial"], "recipe": "road-block",
+      "site": { "x": 297, "y": 183 },
+      "objectives": [
+        { "id": "out", "kind": "escort", "label": "Bring the trucks through", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
+        { "id": "all", "kind": "escort", "label": "Bring all three through", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "briefing": [
+        "{employer} {employer:is|are} running three trucks of stores over the winter road at {map}. {target} {target:knows|know} the road too.",
+        "Three trucks, the ice road through {map}, and {target} somewhere along it. They keep to the road and they keep to you."
+      ]
+    },
+    {
       "id": "checkpoint-walk", "name": "Checkpoint walk", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 290, "y": 92 },
@@ -174,7 +190,7 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
-        "The depot at {map} is being emptied, frames last. Three of them have no guns in yet. {target} {target:knows|know} the schedule.",
+        "The depot at {map} is being emptied, frames last, three of them still without guns. {target} {target:knows|know} the schedule.",
         "{employer} {employer:is|are} moving three bare frames out of {map}. {target} {target:has|have} people on the way out."
       ]
     },

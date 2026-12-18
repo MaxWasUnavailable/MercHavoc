@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comms lines for an escorted unit lost or home.
 - Debug command `merc-escort`.
 - Walk-out contracts on Canyon Checkpoint, Lost Field, Depot and Barbican, and stranded escorts on Small Town, Ice Circle and Zwinger, with the force recipes `road-block` and `cut-off`.
+- Escorted columns: unarmed trucks drive the map's road while the main unit is with them, waiting for the last of them; Gateway column on Dune Gateway and Fork run on Cold Fork.
 - `invulnerable player` covers the player's unit alone.
 - The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
 - The order keys address the escort as one: Follow and Hold.
@@ -28,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Assault waves go for stranded escorted units only once the player's unit has come within 175 of them and hold where they entered until then, and Follow and Hold are greyed out while they are stranded.
 - A contract escorting units to the extraction puts it at least 200 from the squad's drop where the map allows.
-- Barbican's Tortoise escort is replaced by a walk-out.
+- Barbican's Tortoise escort is replaced by a walk-out, and Dune Gateway's by a column.
 - The Next Squadmate key binding row reads Address Next.
 
 ### Fixed
