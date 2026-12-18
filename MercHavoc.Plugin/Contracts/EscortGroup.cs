@@ -20,8 +20,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
 ///     taking no orders, until it is done. Units start with their terms' hull share of full health. Each follows a goal
-///     without a body, which the group moves to whom it
-///     follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
+///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A unit lost shows a notice naming it. The first undecided objective counting the units marks them
 ///     (<see cref="Marks" />), and while one is on its way the destination is a green diamond on the tac map and the radar,
 ///     kept at the radar's edge while out of its range. They stand down when the mission fails or is finished, the main

@@ -121,6 +121,11 @@ public class EscortTests
             .Errors.Should().ContainSingle().Which.Should().Contain("stranded 'patch' must name a required work objective of its stage");
 
     [Test]
+    public void Parse_ReportsAStrandedStartAtAWorkOfAnotherStage() =>
+        Parse(Patch.Replace("\"required\": true", "\"required\": true, \"stage\": 2, \"notice\": \"Go.\""), Reserves.Replace("\"need\": 2", "\"need\": 2, \"stranded\": \"patch\""))
+            .Errors.Should().ContainSingle().Which.Should().Contain("stranded 'patch' must name a required work objective of its stage");
+
+    [Test]
     public void StartHealth_IsTheHullShareOfFull_AndAtLeastOne()
     {
         new EscortTerms("mule", 1).StartHealth(500).Should().Be(500);
