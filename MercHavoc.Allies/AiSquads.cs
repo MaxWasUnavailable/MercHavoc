@@ -31,6 +31,9 @@ internal sealed class AiSquad
     /// <summary>The places the members keep, and whether the squad files.</summary>
     public SquadSlots Slots { get; } = new();
 
+    /// <summary>The room the members keep from the leader's hull, at most three quarters of the follow distance.</summary>
+    public float Room { get; private set; }
+
     /// <summary>The members in spawn order, gathered once a frame.</summary>
     public List<AiVehicle> Members { get; private set; }
 
@@ -53,13 +56,14 @@ internal sealed class AiSquad
         if (Active.Count == 0)
             return;
         var distance = Active.Average(member => member.Behaviour.Tuning.FollowDistance);
+        Room = LeaderRoom(distance);
         Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Heading, leader,
-            Room(distance), (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
+            Room, (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
     }
 
     // The room the members keep from the leader's hull (GiveWay), their mean reach and the player's hull or one as wide as
     // theirs; within three quarters of the follow distance, so the slots lie outside it.
-    private float Room(float distance)
+    private float LeaderRoom(float distance)
     {
         var reach = Active.Average(member => member.Reach);
         var leader = _leader.GetComponent<Rigidbody2D>() == PlayerUnit.Body() && PlayerHull.Passer() is { } player
