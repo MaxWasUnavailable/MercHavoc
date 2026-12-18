@@ -72,6 +72,21 @@ public sealed class StrandedWaves
 }
 
 /// <summary>
+///     Where an assaulting squad steers: the standing site nearest it; with none, nowhere while escorted units stranded
+///     at a work objective wait for the player's unit (<see cref="StrandedWaves" />), so it holds where it entered rather
+///     than crossing them on its way, else the player's unit.
+/// </summary>
+public static class AssaultAim
+{
+    /// <summary>
+    ///     The point a squad at <paramref name="from" /> steers at among <paramref name="sites" /> and the player's unit at
+    ///     <paramref name="player" /> (null when there is none); null when it holds.
+    /// </summary>
+    public static Vector2? Target(Vector2 from, IReadOnlyCollection<Vector2> sites, bool strandedWaiting, Vector2? player) =>
+        sites.Count > 0 ? sites.OrderBy(s => Vector2.Distance(s, from)).First() : strandedWaiting ? null : player;
+}
+
+/// <summary>
 ///     Whether an escorted unit is stuck and is to be moved along its way: one that is to walk and hasn't got
 ///     <see cref="Progress" /> units from where it was for <see cref="Window" /> seconds is stuck, and is moved once the
 ///     player's unit is more than <see cref="PlayerClear" /> from it.

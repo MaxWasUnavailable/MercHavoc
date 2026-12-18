@@ -120,6 +120,9 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>True while units of the running mission are stranded, so the escort takes no orders.</summary>
     public static bool AnyStranded => All.Any(g => g.enabled && g._stranded);
 
+    /// <summary>True while units of the running mission are stranded and assault waves don't go for them yet (<see cref="StrandedWaves" />).</summary>
+    public static bool AnyWaiting => All.Any(g => g.enabled && g._stranded && !g._waves.Drawn);
+
     /// <summary>The positions of the units of the running mission that are on their way (not home, not lost).</summary>
     public static IEnumerable<Vector2> Standing() => All.SelectMany(g => g.Walking().Select(u => u.Position));
 

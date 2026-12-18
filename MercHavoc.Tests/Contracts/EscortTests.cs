@@ -214,6 +214,17 @@ public class EscortTests
     }
 
     [Test]
+    public void AssaultAim_IsTheNearestSiteElseThePlayerUnlessStrandedUnitsWait()
+    {
+        Vector2[] sites = [new(100, 0), new(20, 0)];
+        var player = new Vector2(0, 50);
+
+        AssaultAim.Target(Vector2.Zero, sites, true, player).Should().Be(new Vector2(20, 0));
+        AssaultAim.Target(Vector2.Zero, [], false, player).Should().Be(player);
+        AssaultAim.Target(Vector2.Zero, [], true, player).Should().BeNull();
+    }
+
+    [Test]
     public void Exit_IsOneAtLeastTheLeastWalkFromTheDrop()
     {
         Vector2[] exits = [new(50, 0), new(EscortWalk.LeastWalk, 0), new(0, EscortWalk.LeastWalk + 100)];
