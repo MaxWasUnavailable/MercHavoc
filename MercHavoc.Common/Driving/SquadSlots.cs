@@ -7,15 +7,18 @@ namespace MercHavoc.Common.Driving;
 
 /// <summary>
 ///     Which place of its squad's shape each member keeps, and whether the squad keeps its arc or files. Places go to
-///     members by least total travel: whenever the members change, the shape changes or the leader makes a move (a new
-///     heading, <see cref="SquadLead.Moves" />), pairs of members swap places while a swap shortens their two ways by more
-///     than <see cref="Gain" />, so no two members' ways to their places cross. The squad files for
-///     <see cref="FileTime" /> seconds after a member last found its slot out of reach.
+///     members by least total travel: whenever the members change, the shape changes, or the leader's heading has turned
+///     <see cref="Turn" /> degrees or more since the last assignment, pairs of members swap places while a swap shortens
+///     their two ways by more than <see cref="Gain" />, so no two members' ways to their places cross. The squad files
+///     for <see cref="FileTime" /> seconds after a member last found its slot out of reach.
 /// </summary>
 public sealed class SquadSlots
 {
+    /// <summary>The turn of the leader's heading that has the members take places afresh, in degrees.</summary>
+    public const float Turn = 30f;
+
     /// <summary>The least that a swap of two members' places must shorten their ways by.</summary>
-    public const float Gain = 2f;
+    public const float Gain = 1f;
 
     /// <summary>How long the squad files after a member last found its slot out of reach, in seconds.</summary>
     public const float FileTime = 1.5f;
@@ -23,7 +26,7 @@ public sealed class SquadSlots
     private const int MaxRounds = 50;
 
     private List<int> _members = [];
-    private int _moves = -1;
+    private Vector2 _heading;
     private float _narrowAt = float.NegativeInfinity;
 
     /// <summary>True while the squad files: each member keeps a place in a column behind the leader, not a slot of the arc.</summary>
@@ -37,19 +40,19 @@ public sealed class SquadSlots
 
     /// <summary>
     ///     Gives the <paramref name="members" /> (an id and where it is) the places 0 to their count less one at
-    ///     <paramref name="time" />, after the leader's <paramref name="moves" />th move: <paramref name="place" /> says where
-    ///     a place is, in the arc or in the file.
+    ///     <paramref name="time" />, the leader heading along <paramref name="heading" />: <paramref name="place" /> says
+    ///     where a place is, for the arc or for the column.
     /// </summary>
-    public void Assign(float time, IReadOnlyList<(int Id, Vector2 Position)> members, int moves, Func<int, bool, Vector2> place)
+    public void Assign(float time, IReadOnlyList<(int Id, Vector2 Position)> members, Vector2 heading, Func<int, bool, Vector2> place)
     {
         var files = time - _narrowAt < FileTime;
         var ids = members.Select(member => member.Id).ToList();
         var same = ids.Count == _members.Count && ids.All(_members.Contains);
-        if (same && files == Files && moves == _moves)
+        if (same && files == Files && !Turned(heading))
             return;
 
         _members = _members.Where(ids.Contains).Concat(ids.Where(id => !_members.Contains(id))).ToList();
-        _moves = moves;
+        _heading = heading;
         Files = files;
         var at = members.ToDictionary(member => member.Id, member => member.Position);
         var places = Enumerable.Range(0, _members.Count).Select(i => place(i, files)).ToArray();
@@ -76,4 +79,11 @@ public sealed class SquadSlots
         return false;
     }
 
+    private bool Turned(Vector2 heading)
+    {
+        if (heading == Vector2.Zero || _heading == Vector2.Zero)
+            return heading != _heading;
+        var cos = Vector2.Dot(Vector2.Normalize(heading), Vector2.Normalize(_heading));
+        return cos <= MathF.Cos(Turn * MathF.PI / 180f);
+    }
 }

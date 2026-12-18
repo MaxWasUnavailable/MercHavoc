@@ -53,7 +53,7 @@ internal sealed class AiSquad
         if (Active.Count == 0)
             return;
         var distance = Active.Average(member => member.Behaviour.Tuning.FollowDistance);
-        Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Moves,
+        Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Heading,
             (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
     }
 
