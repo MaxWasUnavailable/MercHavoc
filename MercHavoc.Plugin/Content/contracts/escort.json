@@ -1,4 +1,4 @@
-// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start. See _format.md for the format.
+// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start, or drive trucks out as a column. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [
