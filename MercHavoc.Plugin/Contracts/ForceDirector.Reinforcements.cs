@@ -260,7 +260,9 @@ internal sealed partial class ForceDirector
             lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault && _groups.ContainsKey(c.Id)).Select(c =>
                 sites.Count > 0
                     ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: {sites.Min(s => Distance(c, s)):0} from the nearest protect site"
-                    : $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; hunting"));
+                    : EscortGroup.AnyWaiting
+                        ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; holding while stranded units wait"
+                        : $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; hunting"));
             return lines;
         }
 
