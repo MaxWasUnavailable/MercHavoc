@@ -541,7 +541,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = Passers();
         _held = goal != null && (goal.Value - position).magnitude >= Arrived &&
-                GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, passers);
+                GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, Holders(goal.Value, passers));
         if (goal == null || (goal.Value - position).magnitude < Arrived || _held)
         {
             _arrived = true;
@@ -591,6 +591,16 @@ public sealed class AiVehicle : MonoBehaviour
             way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)));
         _yield = step.Yield;
         return step;
+    }
+
+    // The vehicles that may hold the goal: all but the player's when the goal is the place of a member of the player's squad
+    // outside the room kept from the player's hull, so the member drives round the standing player to its place.
+    private List<Passer> Holders(Vector2 goal, List<Passer> passers)
+    {
+        if (SquadPlace != goal || Leader == null || Leader.GetComponent<Rigidbody2D>() != PlayerUnit.Body() || PlayerHull.Passer() is not { } player ||
+            System.Numerics.Vector2.Distance(player.Position, AiSquads.Numeric(goal)) < Reach + player.Reach + player.Margin)
+            return passers;
+        return passers.Where(passer => passer.Position != player.Position).ToList();
     }
 
     // The player's vehicle and the other player-side vehicles, for a player-side vehicle; none for the enemy side's.
