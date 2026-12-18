@@ -671,7 +671,8 @@ internal sealed class PathBench : MonoBehaviour
         var p = vehicle.Position;
         var player = _player!;
         Event($"{kind} t{Time.time - _started:0} [{vehicle.Index}] at {p.x:0.#},{p.y:0.#} gap {gap:0.0} speed {vehicle.Velocity.magnitude:0.0} " +
-              $"player speed {player.linearVelocity.magnitude:0.0}{(_paused ? " (player stopped)" : "")} | {Near(vehicle)}");
+              $"player speed {player.linearVelocity.magnitude:0.0}{(_paused ? " (player stopped)" : "")}, spot {vehicle.SquadSpotKept}" +
+              $"{(vehicle.SquadStation is { } station ? $" off {(station - p).magnitude:0}" : "")}, giving way {vehicle.GivingWay} | {Near(vehicle)}");
     }
 
     // Hull contacts that start with another measured vehicle or the player.
