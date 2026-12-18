@@ -32,7 +32,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         <see cref="ForceOrder.Hunt" /> groups get their units' target (<see cref="Unit.SetTargetPosition" />) set near
 ///         the player's unit every few seconds, over the defend point their sector gives them, except while escorted units
 ///         stranded at a work objective wait for the player's unit (<see cref="EscortGroup.AnyWaiting" />): then they hold
-///         a post where they are (<see cref="HuntAim" />, <see cref="HoldWhileWaiting" />). A copy spawned in a wave
+///         a post where they are (<see cref="HuntAim" />, <c>HoldWhileWaiting</c>). A copy spawned in a wave
 ///         area switches the area's map and radar markers on (<see cref="WaveSpawnArea._marker" />,
 ///         <see cref="WaveSpawnArea._radarMarker" />) as the game's waves do, and off again once the area isn't spawning.
 ///     </para>
