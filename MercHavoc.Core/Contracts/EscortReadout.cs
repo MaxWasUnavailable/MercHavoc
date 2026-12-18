@@ -21,7 +21,11 @@ public static class EscortReadout
     ///     and the <paramref name="meters" /> the lead still has to go (left out for null).
     /// </summary>
     public static string Line(bool coming, int home, int count, int lost, int? meters) =>
-        $"{(coming ? "Coming" : "Waiting")} · Home {home}/{count}  Lost {lost}" + (meters is { } m ? $" · {m}m" : "");}
+        $"{(coming ? "Coming" : "Waiting")} · Home {home}/{count}  Lost {lost}" + (meters is { } m ? $" · {Distance(m)}" : "");
+
+    /// <summary>A distance of <paramref name="meters" />, as the HUD shows it.</summary>
+    public static string Distance(int meters) => $"{meters}m";
+}
 
 /// <summary>Whether a unit is to flash as taking damage: for <see cref="Seconds" /> after it was last seen to take a hit.</summary>
 public sealed class DamageFlash

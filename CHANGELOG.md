@@ -14,12 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Debug command `merc-escort`.
 - The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
 - The order keys address the escort as one: Follow and Hold.
-- Escort destinations are marked on the tac map and radar.
+- Escort destinations are marked on the tac map, the radar and, while off the screen, at the screen's edge with the distance to go.
+- Escorted units are marked by faint brackets, apart from a target's.
 - A "Safe to exit mission" notice once Exit Mission completes the contract, naming an open last order.
 - Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
 - Debug command `pathing bench`, which measures how AI vehicles get stuck, and `tools/pathing-bench.ps1`, which runs it from a plan file.
 - An AI vehicle stuck for good in one place logs one warning.
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
+
+### Changed
+- The Next Squadmate key binding row reads Address Next.
 
 ### Fixed
 - Exit Mission completes the contract after a failed bonus objective.

@@ -36,7 +36,8 @@ internal sealed class EscortGroup : MonoBehaviour
     // A unit that is farther than this beyond its follow distance from whom it follows is to walk.
     private const float WalkSlack = 5f;
 
-    private static readonly Color DestinationColor = new(0.44f, 0.83f, 0.44f);
+    /// <summary>The colour of the destination's marks.</summary>
+    public static readonly Color DestinationColor = new(0.44f, 0.83f, 0.44f);
 
     private static readonly Dictionary<string, EscortGroup> Groups = new();
     private static bool _subscribed;
@@ -68,6 +69,9 @@ internal sealed class EscortGroup : MonoBehaviour
 
     /// <summary>Where the units are bound.</summary>
     public Vector2 Destination => _destination;
+
+    /// <summary>The destination's mark on the radar, or null without one.</summary>
+    public Sprite? DestinationSprite => _radarData != null ? _radarData.MarkerSprite : null;
 
     /// <summary>True once the group has stood down with the mission.</summary>
     public bool StoodDown => !enabled;

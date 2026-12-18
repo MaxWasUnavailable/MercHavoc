@@ -34,7 +34,8 @@ namespace MercHavoc.Plugin.UI;
 ///     squadmate's card addresses orders to it alone, pressing it again or "All" to all of them. While escorted units are
 ///     on their way (<see cref="EscortGroup" />), the escort's row shows a pip per unit (its shade, a blink while it takes
 ///     damage, home or lost) and whether they come or wait, how many are home and lost and the meters the lead has to go,
-///     two lines for any number of units; pressing it addresses orders to the escort as one, which follows or holds and
+///     two lines for any number of units, and while their destination is off the screen it is marked at the screen's edge
+///     (<see cref="DestinationEdge" />); pressing the row addresses orders to the escort as one, which follows or holds and
 ///     doesn't engage, and the "All" button then reads "Escort". The squad keys (<see cref="SquadKeys" />, rebound in the game's key rebinding page) give the same
 ///     orders, the next-squadmate key cycles through the squadmates and the escort (<see cref="OrderAddressing" />), and the
 ///     buttons show them by the active layout's names. The escort is read ten times a second. The player's weapons don't fire while the mouse pointer is over the squad
@@ -68,6 +69,7 @@ internal sealed class SquadPanel : MonoBehaviour
     private readonly Dictionary<InputAction, string> _keyNames = new();
     private readonly List<EscortPip> _escort = [];
     private readonly List<DamageFlash> _flashes = [];
+    private readonly DestinationEdge _edge = new();
     private (int? PlayerLines, int Squadmates, int Escorted, SquadStripLayout Layout)? _strip;
     private float _escortRead = float.MinValue;
     private (bool Coming, int Home, int Count, int Lost, int? Meters, string Text) _escortLine = (false, -1, -1, -1, null, "");
@@ -167,6 +169,7 @@ internal sealed class SquadPanel : MonoBehaviour
         _escortRead = now;
 
         _escort.Clear();
+        _edge.Clear();
         int home = 0, lost = 0, left = 0;
         var coming = true;
         var nearest = float.MaxValue;
@@ -175,6 +178,7 @@ internal sealed class SquadPanel : MonoBehaviour
             if (group == null || group.StoodDown)
                 continue;
             coming &= group.Coming;
+            var lead = float.MaxValue;
             for (var i = 0; i < group.Units.Count; i++)
             {
                 var unit = group.Units[i];
@@ -191,28 +195,43 @@ internal sealed class SquadPanel : MonoBehaviour
                 else
                 {
                     left++;
-                    nearest = Mathf.Min(nearest, Mathf.Max(0f, Vector2.Distance(unit.Position, group.Destination) - EscortWalk.HomeRadius));
+                    lead = Mathf.Min(lead, Mathf.Max(0f, Vector2.Distance(unit.Position, group.Destination) - EscortWalk.HomeRadius));
                 }
             }
+
+            nearest = Mathf.Min(nearest, lead);
+            var sprite = group.DestinationSprite;
+            if (lead < float.MaxValue && sprite != null)
+                _edge.Add(group.Destination, sprite, Meters(lead));
         }
 
         if (left == 0)
         {
             _escort.Clear();
             _flashes.Clear();
+            _edge.Clear();
         }
 
-        int? meters = left == 0 ? null : Mathf.RoundToInt(nearest / 10f) * 10;
+        int? meters = left == 0 ? null : Meters(nearest);
         var count = _escort.Count;
         if (_escortLine.Coming != coming || _escortLine.Home != home || _escortLine.Count != count || _escortLine.Lost != lost || _escortLine.Meters != meters)
             _escortLine = (coming, home, count, lost, meters, EscortReadout.Line(coming, home, count, lost, meters));
         _addressed = SquadOrders.Addressed;
     }
 
+    // A distance in tens of meters.
+    private static int Meters(float distance) => Mathf.RoundToInt(distance / 10f) * 10;
+
     private void OnGUI() => _guard.Run();
 
     private void Draw()
     {
+        if (_edge.Count > 0 && Event.current.type == EventType.Repaint && Active && Features.IsEnabled(typeof(SquadPanel)))
+        {
+            var (edgeStyle, screenWidth) = MenuStyle.Begin();
+            _edge.Draw(edgeStyle, screenWidth);
+        }
+
         var player = SectionHud.Shown ? PlayerView.Current() : null;
         var shown = _shown.Value && Active && Features.IsEnabled(typeof(SquadPanel));
         var squad = shown ? SquadDeployment.Deployed.ToList() : [];

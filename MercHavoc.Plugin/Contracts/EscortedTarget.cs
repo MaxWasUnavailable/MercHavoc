@@ -20,6 +20,7 @@ namespace MercHavoc.Plugin.Contracts;
 internal sealed class EscortedTarget : ContractTarget
 {
     private GameObject[] _marks = [];
+    private bool[] _softened = [];
     private ObjectiveTypeData _look = null!;
     private EscortTerms _terms = null!;
     private EscortGroup? _group;
@@ -31,6 +32,7 @@ internal sealed class EscortedTarget : ContractTarget
         _terms = objective.Spec!.Escort!;
         _look = type;
         _marks = Enumerable.Range(1, _terms.Count).Select(i => Mark(objects, $"Escorted {i}")).ToArray();
+        _softened = new bool[_marks.Length];
         Target = _marks[0];
         Markers = _marks.Skip(1).Select(mark => MarkerTarget.For(mark, transform.parent)).ToList();
     }
@@ -86,6 +88,8 @@ internal sealed class EscortedTarget : ContractTarget
             var shown = unit is { Home: false, Lost: false };
             if (shown)
                 _marks[i].transform.position = unit!.Position;
+            if (shown && !_softened[i])
+                _softened[i] = EscortBrackets.Soften(_marks[i]);
             if (_marks[i].activeSelf != shown)
                 _marks[i].SetActive(shown);
         }
