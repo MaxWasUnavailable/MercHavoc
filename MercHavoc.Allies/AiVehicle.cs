@@ -42,6 +42,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const float ResumeDistance = 5f;
     private const float SquadSpacing = 6f;
     private const float SpotInterval = 0.25f;
+    private const float SpreadSpacing = 0.75f;
     private const float StuckWindow = 2f;
     private const float StuckProgress = 1.5f;
     private const float StuckTurn = 20f;
@@ -90,6 +91,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2? _goal;
     private bool _settled;
     private int _slot;
+    private Vector2 _spread;
     private int _slots;
     private int _spot = -1;
     private float _nextSpotCheck;
@@ -718,9 +720,22 @@ public sealed class AiVehicle : MonoBehaviour
             if (!slotInReach)
                 squad.Slots.Narrow(Time.time);
             _spot = !files ? slotInReach ? 0 : -1 : InReach(leader, spot, distance) ? 1 : -1;
+            _spread = _spot < 0 ? Vector2.zero : Spread(leader, spot, squad, distance) - spot;
         }
 
-        return _spot < 0 ? null : spot;
+        return _spot < 0 ? null : spot + _spread;
+    }
+
+    // The spot moved to stand spread from the members with a lower number and the player (Common's SquadSpread), to a point
+    // in sight of it and in reach.
+    private Vector2 Spread(Vector2 leader, Vector2 spot, AiSquad squad, float distance)
+    {
+        var others = squad.Active.Where(member => member.Index < Index).Select(member => AiSquads.Numeric(member.SquadStation ?? member.Position)).ToList();
+        var player = PlayerUnit.Body();
+        if (player != null)
+            others.Add(AiSquads.Numeric(player.position));
+        return AiSquads.Unity(SquadSpread.Place(AiSquads.Numeric(spot), AiSquads.Numeric(leader), others, distance * SpreadSpacing,
+            point => _navigator.InSight(spot, AiSquads.Unity(point)) && InReach(leader, AiSquads.Unity(point), distance)));
     }
 
     private bool InReach(Vector2 leader, Vector2 place, float distance) =>
