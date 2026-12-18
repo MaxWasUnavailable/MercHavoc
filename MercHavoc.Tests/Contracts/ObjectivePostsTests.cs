@@ -53,7 +53,7 @@ public class ObjectivePostsTests
         GuardPosts.Candidates(Objective, 0f, [Objective]).Should().BeEmpty();
     }
 
-private static readonly Vector2[] Stranded = [new(505, 3), new(496, 6), new(500, -7)];
+    private static readonly Vector2[] Stranded = [new(505, 3), new(496, 6), new(500, -7)];
 
     [Test]
     public void Candidates_AroundStrandedUnits_LieOnTheStrandedRing_ClearOfThem()
@@ -98,6 +98,18 @@ private static readonly Vector2[] Stranded = [new(505, 3), new(496, 6), new(500,
 
         route.Points.Should().HaveCountGreaterThan(2);
         route.Points.Should().OnlyContain(p => System.Math.Abs(Vector2.Distance(p, Objective) - GuardPosts.StrandedRing) < 0.01f);
+    }
+
+    [Test]
+    public void Route_RoundStrandedUnits_TakesTheShorterWay()
+    {
+        var angle = 100 * System.Math.PI / 180;
+        Vector2 Post(double a) => Objective + GuardPosts.StrandedRing * new Vector2((float)System.Math.Cos(a), (float)System.Math.Sin(a));
+        IReadOnlyList<Vector2> posts = [Post(angle), Post(-angle)];
+
+        var route = PatrolRoute.Through(posts, new Vector2(0, 0), [Objective]);
+
+        route.Points.Should().HaveCountGreaterThan(2).And.OnlyContain(p => p.X <= Objective.X + 0.01f, "the way over the near side, not round the far one");
     }
 
     [Test]
