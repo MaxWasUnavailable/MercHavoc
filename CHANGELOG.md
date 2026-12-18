@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Escort objectives can start stranded: the units start damaged beside a work objective and hold there until it is done.
 - Comms lines for an escorted unit lost or home.
 - Debug command `merc-escort`.
+- Walk-out contracts on Canyon Checkpoint, Lost Field, Depot and Barbican, and stranded escorts on Small Town, Ice Circle and Zwinger, with the force recipes `road-block` and `cut-off`.
+- `invulnerable player` covers the player's unit alone.
 - The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
 - The order keys address the escort as one: Follow and Hold.
 - Escort destinations are marked on the tac map, the radar and, while off the screen, at the screen's edge with the distance to go, clear of the HUD's panels.
@@ -24,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
 
 ### Changed
+- Assault waves go for stranded escorted units only once the player's unit has come within 175 of them, and Follow and Hold are greyed out while they are stranded.
+- A contract escorting units to the extraction puts it at least 200 from the squad's drop where the map allows.
+- Barbican's Tortoise escort is replaced by a walk-out.
 - The Next Squadmate key binding row reads Address Next.
 
 ### Fixed

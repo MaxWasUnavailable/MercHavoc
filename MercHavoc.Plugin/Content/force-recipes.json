@@ -114,7 +114,9 @@
   // factions: "speed" is a share of a vehicle's top speed, and theirs are about as fast as each other. The HIVE convoys
   // field their templates' hand-written forces. For templates in stages: relay (a held site, squads on the road, a push at
   // the second stage), crossroads (the same without the held site), overrun, gate (guards, then a push) and marks (guards at
-  // every spot, then pursuit). Duels have a recipe per size, named by their templates: one squad of that
+  // every spot, then pursuit). For escorted units: road-block (a post held on the way and squads sent at the head of the
+  // file from the extraction) for walk-outs, and cut-off (squads on the road, sent for the stranded units, and more once
+  // the work is done). Duels have a recipe per size, named by their templates: one squad of that
   // many single-unit entries that hunts the player, with nothing else in the mission.
   "recipes": [
     {
@@ -259,6 +261,33 @@
         { "pattern": "wave", "share": 0.3, "when": { "everySeconds": 75 }, "times": { "min": 3, "max": 6 }, "at": "waveArea", "order": "assault" },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." }
+      ]
+    },
+    {
+      "id": "road-block", "label": "Road block", "missionTypes": [],
+      "start": [
+        { "pattern": ["firebase", "patrol"], "share": 0.55, "at": "site", "order": "hold" },
+        { "pattern": ["patrol", "picket"], "share": 0.3, "order": "patrol", "optional": true }
+      ],
+      "reinforcements": [
+        { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 1, "when": { "afterSeconds": 30 }, "at": "nearExtraction", "order": "assault",
+          "notice": "Movement up the road." },
+        { "pattern": ["wave", "patrol"], "share": 0.4, "maxCopies": 1, "when": { "afterSeconds": 75 }, "at": "nearExtraction", "order": "assault" },
+        { "pattern": "vanguard", "share": 0.45, "maxCopies": 1, "minDifficulty": 5, "when": { "afterSeconds": 110 }, "at": "nearExtraction", "order": "assault",
+          "notice": "More of them, up ahead." }
+      ]
+    },
+    {
+      "id": "cut-off", "label": "Cut off", "missionTypes": [],
+      "start": [
+        { "pattern": ["patrol", "picket"], "share": 0.65, "order": "patrol" }
+      ],
+      "reinforcements": [
+        { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 1, "when": { "afterSeconds": 45 }, "at": "sectors", "order": "assault" },
+        { "pattern": ["wave", "patrol"], "share": 0.4, "maxCopies": 1, "when": { "objectiveCompleted": "required" }, "at": "sectors", "order": "assault",
+          "notice": "They heard the engines." },
+        { "pattern": "vanguard", "share": 0.45, "maxCopies": 1, "minDifficulty": 5, "when": { "objectiveCompleted": "required" }, "delaySeconds": 40, "at": "sectors",
+          "order": "assault" }
       ]
     },
     {

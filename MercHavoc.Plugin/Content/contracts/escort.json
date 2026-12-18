@@ -1,4 +1,4 @@
-// Escort contracts: bring the game's Tortoise through. See _format.md for the format.
+// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [
@@ -13,18 +13,6 @@
       "briefing": [
         "A Tortoise transport has to get through the {map} area in one piece, and {target} knows the route.",
         "Escort duty: one Tortoise, one road through {map}, and {target} waiting along it."
-      ]
-    },
-    {
-      "id": "pass-convoy", "name": "Pass convoy", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
-      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
-      "objectives": [
-        { "id": "Obj_FOB_Convoy", "label": "Escort Tortoise", "required": true },
-        { "id": "Obj_FOB_Turret", "label": "Destroy Turret", "required": false }
-      ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500,
-      "briefing": [
-        "A Tortoise has to cross the pass at {map} under the guns of {target}. Get it through."
       ]
     },
     {
@@ -146,6 +134,107 @@
       "briefing": [
         "One Tortoise is due in the gun yard at {map}, and {target} holds the lane. Bring it in.",
         "The gun yard at {map} is waiting for a Tortoise, and {target} has crews along the lane to it."
+      ]
+    },
+    {
+      "id": "checkpoint-walk", "name": "Checkpoint walk", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "escort",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "road-block",
+      "site": { "x": 290, "y": 92 },
+      "objectives": [
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
+      "briefing": [
+        "Three of {employer:its|their} frames sit at {map} with no guns fitted. {target} {target:has|have} the road out blocked.",
+        "Three unarmed frames, one road out of {map}, and {target} sitting on it. {employer} {employer:wants|want} the frames."
+      ]
+    },
+    {
+      "id": "field-walk", "name": "Field walk", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "holdouts"], "targets": ["raiders", "hive-industrial"], "recipe": "road-block",
+      "site": { "x": 370, "y": 200 },
+      "objectives": [
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
+      "briefing": [
+        "Three loader frames were left at {map} when the strip closed. They run, they don't shoot, and {target} {target:has|have} been watching.",
+        "Loader frames, stripped, sitting at {map}. {target} would have them for parts. {employer} would rather have them back."
+      ]
+    },
+    {
+      "id": "depot-walk", "name": "Depot walk", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "escort",
+      "native": "hive-industrial", "employers": ["coalition", "militia"], "targets": ["raiders", "uee", "coalition", "militia"], "recipe": "road-block",
+      "site": { "x": 240, "y": 230 },
+      "objectives": [
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
+      "briefing": [
+        "The depot at {map} is being emptied, frames last. Three of them have no guns in yet. {target} {target:knows|know} the schedule.",
+        "{employer} {employer:is|are} moving three bare frames out of {map}. {target} {target:has|have} people on the way out."
+      ]
+    },
+    {
+      "id": "pass-walk", "name": "Pass walk", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders", "hive-industrial", "hive-haven"], "recipe": "road-block",
+      "site": { "x": 360, "y": 175 },
+      "objectives": [
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "briefing": [
+        "Three frames have to cross the pass at {map} before {target} {target:closes|close} it. They carry no guns. You do.",
+        "{employer} {employer:needs|need} three frames on the far side of {map}. Unarmed, slow, and {target} on the road."
+      ]
+    },
+    {
+      "id": "town-tow", "name": "Town tow", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "escort",
+      "native": "hive-industrial", "employers": ["holdouts", "haulers"], "targets": ["raiders", "hive-industrial"], "recipe": "cut-off",
+      "site": { "x": 300, "y": 170 },
+      "objectives": [
+        { "id": "restart", "kind": "work", "label": "Get the frames running", "required": true, "place": "site", "seconds": 10 },
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "briefing": [
+        "Three frames broke down in {map} and the crews walked. Get them going before {target} {target:finds|find} them.",
+        "Frames stuck in {map}, engines dead, {target} on the roads around. Start them up and walk them home."
+      ]
+    },
+    {
+      "id": "circle-thaw", "name": "Circle thaw", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "escort",
+      "native": "hive-industrial", "employers": ["uee", "militia"], "targets": ["coalition", "hive-industrial", "raiders"], "recipe": "cut-off",
+      "site": { "x": 420, "y": 180 },
+      "objectives": [
+        { "id": "restart", "kind": "work", "label": "Thaw the frames", "required": true, "place": "site", "seconds": 10 },
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
+      "briefing": [
+        "Three frames froze up at {map} and the crews left on foot. {target} {target:is|are} out there too.",
+        "{employer} {employer:has|have} three frames iced in at {map}, and {target} watching the only ways out."
+      ]
+    },
+    {
+      "id": "zwinger-strays", "name": "Zwinger strays", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "escort",
+      "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["hive-haven", "uee", "coalition"], "recipe": "cut-off",
+      "site": { "x": 300, "y": 300 },
+      "objectives": [
+        { "id": "restart", "kind": "work", "label": "Get the frames running", "required": true, "place": "site", "seconds": 10 },
+        { "id": "out", "kind": "escort", "label": "Walk the frames out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
+      "briefing": [
+        "Three frames went down in {map} on the last push. {target} {target:hasn't|haven't} found them yet. Start them up and bring them home.",
+        "{employer} left three frames dead in the yard at {map}. They still start. {target} {target:holds|hold} the ground around them."
       ]
     }
   ]
