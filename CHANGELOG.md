@@ -46,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates and other player-side AI vehicles keep clear of each other and give way to the player instead of pushing; vehicles meeting head-on pass on their right, and a column sent to one point stops round whoever got there first.
 - Squadmates keep their order round the player when it turns instead of cutting past it, and file one behind another through openings too narrow for the arc.
 - Squadmates keep a little apart from each other and the player where there is room.
-- Squadmates stop short of a place by the player only once the player has stood for two seconds, and drive round the standing player to a formation place clear of it.
+- Squadmates stop short of a place by the player only once the player has stood for two seconds.
 
 ## [0.6.2] - 2026-11-25
 
