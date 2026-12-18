@@ -35,6 +35,7 @@ internal sealed class PathBench : MonoBehaviour
     private const float LegReached = 6f;
     private const float StandingLogged = 2f;
     private const float StoppedSpeed = 0.5f;
+    private const float RestTime = 1f;
     private const float FarFromGoal = 8f;
     private const float Rejoined = 25f;
     private const float Contact = 4.5f;
@@ -404,6 +405,8 @@ internal sealed class PathBench : MonoBehaviour
 
         runner.InPlayerContact = lag < PlayerContact;
         CountTouches(runner);
+        if (_paused && !runner.Rested)
+            Rest(runner, lag);
         if (Time.time >= runner.NextTrail)
         {
             runner.NextTrail = Time.time + TrailInterval;
@@ -544,6 +547,24 @@ internal sealed class PathBench : MonoBehaviour
         return null;
     }
 
+    // Where a member first comes to rest in a stop, having stood RestTime: how far from its station (its place without the
+    // roam; -1 without one), with "h" when its goal was held and "g" when it gave way; an event when that is over FarFromGoal.
+    private void Rest(Runner runner, float lag)
+    {
+        var vehicle = runner.Vehicle;
+        runner.RestFor = vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff ? runner.RestFor + Time.deltaTime : 0f;
+        if (runner.RestFor < RestTime)
+            return;
+        runner.Rested = true;
+        var p = vehicle.Position;
+        var off = vehicle.SquadStation is { } station ? (station - p).magnitude : -1f;
+        var giving = vehicle.GivingWay != Common.Driving.Yield.None;
+        runner.Rest.Add($"{off:0}{(vehicle.IsGoalHeld ? "h" : "")}{(giving ? "g" : "")}");
+        if (off > FarFromGoal)
+            Event($"SHORT t{Time.time - _started:0} [{vehicle.Index}] {runner.Chassis} at {p.x:0.#},{p.y:0.#} off {off:0} lag {lag:0} held {vehicle.IsGoalHeld} " +
+                  $"giving way {vehicle.GivingWay}, spot {vehicle.SquadSpotKept} | {Near(vehicle)}");
+    }
+
     // Where a member stands as the player sets off from a stop: how far from its place, from the nearest member and from
     // the player, and whether a vehicle standing there held its place.
     private void StopEnd(Runner runner, float lag)
@@ -617,7 +638,11 @@ internal sealed class PathBench : MonoBehaviour
         _paused = true;
         _pauseUntil = Time.time + PlayerStop;
         foreach (var runner in _runners)
+        {
             runner.RejoinFrom = Time.time;
+            runner.Rested = false;
+            runner.RestFor = 0f;
+        }
     }
 
     // The player's controller reads its input every frame, so the move is written on both of the frame's steps.
@@ -732,7 +757,7 @@ internal sealed class PathBench : MonoBehaviour
                           $"rejoined [{string.Join(" ", r.Rejoins.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], " +
                           $"not in 20s {r.Late}/{r.LagCount}, mean lag {(r.LagCount == 0 ? 0 : r.LagSum / r.LagCount):0}, max lag {r.MaxLag:0}, " +
                           $"min gap {r.MinGap:0.0}, contacts {r.Contacts} player {r.PlayerContacts}, touches {r.Touches} player {r.PlayerTouches}, driven {r.Driven:0} path {r.PathTotal:0}, " +
-                          $"crossings {r.Crossings}, column {r.ColumnTime:0}s leader {r.LeaderTime:0}s, stop off [{Join(r.StopOff)}] gap [{Join(r.StopGap)}] player [{Join(r.StopPlayer)}] held {r.StopHeld}, " +
+                          $"crossings {r.Crossings}, column {r.ColumnTime:0}s leader {r.LeaderTime:0}s, stop off [{Join(r.StopOff)}] gap [{Join(r.StopGap)}] player [{Join(r.StopPlayer)}] held {r.StopHeld}, rest [{string.Join(" ", r.Rest)}], " +
                           $"leg s [{string.Join(" ", r.LegTimes.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))}], active {r.Active}, " +
                           $"{(r.Vehicle == null ? "gone" : r.Vehicle.Navigation.Describe())}, destroyed {r.Vehicle != null && r.Vehicle.IsDestroyed}\n");
         }
@@ -775,7 +800,10 @@ internal sealed class PathBench : MonoBehaviour
         public readonly List<float> StopGap = [];
         public readonly List<float> StopPlayer = [];
         public float NextTrail, ColumnTime, LeaderTime;
+        public readonly List<string> Rest = [];
         public int Crossings, StopHeld;
+        public float RestFor;
+        public bool Rested;
         public float Ready;
         public bool Active;
         public int Leg, Ok, Failed, Strikes, LastStrikes, Late, LagCount, Contacts, PlayerContacts, Touches, PlayerTouches;

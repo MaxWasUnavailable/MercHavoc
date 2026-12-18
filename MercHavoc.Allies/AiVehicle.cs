@@ -224,6 +224,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadPlace { get; private set; }
 
+    /// <summary>Where a squad member keeps station without its roam; null while it follows the leader point or is in no squad.</summary>
+    internal Vector2? SquadStation { get; private set; }
+
     /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
     internal int SquadSpotKept => _spot;
 
@@ -660,7 +663,7 @@ public sealed class AiVehicle : MonoBehaviour
         else if (SquadPoint(position, leader, squad, out var goal))
             return goal;
         _spot = -1;
-        SquadPlace = null;
+        SquadPlace = SquadStation = null;
         _roam.Return();
         _settled = false;
         return LeaderPoint(position, leader, Behaviour.Tuning.FollowDistance);
@@ -690,6 +693,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var place = _navigator.Snap(spot + AiSquads.Unity(_roam.Offset));
         SquadPlace = place;
+        SquadStation = spot;
         var off = (place - position).magnitude;
         _settled = off < Arrived || _settled && off <= ResumeDistance;
         goal = _settled ? null : place;
