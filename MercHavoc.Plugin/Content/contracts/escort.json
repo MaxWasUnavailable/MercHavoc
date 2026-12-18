@@ -146,7 +146,7 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
-        "Three of {employer:its|their} frames sit at {map} with no guns fitted. {target} {target:has|have} the road out blocked.",
+        "{employer} {employer:has|have} three frames at {map} with no guns fitted. {target} {target:has|have} the road out blocked.",
         "Three unarmed frames, one road out of {map}, and {target} sitting on it. {employer} {employer:wants|want} the frames."
       ]
     },
