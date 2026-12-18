@@ -33,14 +33,11 @@ public static class SquadFormation
     }
 
     /// <summary>
-    ///     The places to keep station at for the slot, best first: the slot itself, and a spot of the slot's own in a column
-    ///     behind the leader, clear of the ring, for when walls leave no room beside the leader.
+    ///     The place &lt;paramref name="place" /&gt; (from 0) of a squad filing behind the leader, for when walls leave no room
+    ///     beside it: the first at the follow distance straight behind it, each next half the follow distance further.
     /// </summary>
-    public static IEnumerable<Vector2> Spots(Vector2 leader, Vector2 heading, int slot, float distance)
-    {
-        yield return Slot(leader, heading, slot, distance);
-        yield return leader - Ahead(heading) * distance * (1.5f + 0.5f * slot);
-    }
+    public static Vector2 Column(Vector2 leader, Vector2 heading, int place, float distance) =>
+        leader - Ahead(heading) * distance * (1f + 0.5f * place);
 
     private static Vector2 Ahead(Vector2 heading) => heading == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(heading);
 

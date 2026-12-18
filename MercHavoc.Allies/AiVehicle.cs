@@ -224,7 +224,7 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadPlace { get; private set; }
 
-    /// <summary>The squad spot a member keeps: 0 its slot, 1 its column spot, -1 none.</summary>
+    /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
     internal int SquadSpotKept => _spot;
 
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
@@ -674,11 +674,11 @@ public sealed class AiVehicle : MonoBehaviour
         goal = null;
         var tuning = Behaviour.Tuning;
         var lead = squad.Lead;
-        _slot = squad.Members.IndexOf(this);
-        _slots = squad.Members.Count;
+        _slot = squad.Slots.PlaceOf(Index);
+        _slots = squad.Active.Count;
         if (_stuck.Strikes >= StrikesBeforeLeader)
             _struckOutAt = lead.Moves;
-        if (_struckOutAt == lead.Moves || SquadSpot(leader, lead, tuning.FollowDistance) is not { } spot)
+        if (_slot < 0 || _struckOutAt == lead.Moves || SquadSpot(leader, squad, tuning.FollowDistance) is not { } spot)
             return false;
 
         if (!lead.IsStill(Time.time))
@@ -696,20 +696,31 @@ public sealed class AiVehicle : MonoBehaviour
         return true;
     }
 
-    // The first of the slot's spots in reach, chosen every SpotInterval; null for none. A spot is in reach in the leader's
-    // sight and, snapped to the vehicle's grid, still half the follow distance from the leader (a spot by a wall snaps
-    // toward it).
-    private Vector2? SquadSpot(Vector2 leader, SquadLead lead, float distance)
+    // The member's place in the squad's arc, or in its file while it files; null when it is out of reach. Reach is checked
+    // every SpotInterval, and a slot of the arc out of reach has the squad file. A place is in reach when the vehicle's hull
+    // fits along the straight way from the leader to it and, snapped to the vehicle's grid, it is still half the follow
+    // distance from the leader (a place by a wall snaps toward it).
+    private Vector2? SquadSpot(Vector2 leader, AiSquad squad, float distance)
     {
-        var spots = SquadFormation.Spots(AiSquads.Numeric(leader), lead.Heading, _slot, distance).Select(AiSquads.Unity).ToList();
+        var at = AiSquads.Numeric(leader);
+        var heading = squad.Lead.Heading;
+        var slot = AiSquads.Unity(SquadFormation.Slot(at, heading, _slot, distance));
+        var files = squad.Slots.Files;
+        var spot = files ? AiSquads.Unity(SquadFormation.Column(at, heading, _slot, distance)) : slot;
         if (Time.time >= _nextSpotCheck)
         {
             _nextSpotCheck = Time.time + SpotInterval;
-            _spot = spots.FindIndex(spot => _navigator.InSight(leader, spot) && (_navigator.Nearest(spot) - leader).magnitude >= distance * 0.5f);
+            var slotInReach = InReach(leader, slot, distance);
+            if (!slotInReach)
+                squad.Slots.Narrow(Time.time);
+            _spot = !files ? slotInReach ? 0 : -1 : InReach(leader, spot, distance) ? 1 : -1;
         }
 
-        return _spot < 0 ? null : spots[_spot];
+        return _spot < 0 ? null : spot;
     }
+
+    private bool InReach(Vector2 leader, Vector2 place, float distance) =>
+        _navigator.Fits(leader, place) && (_navigator.Nearest(place) - leader).magnitude >= distance * 0.5f;
 
     // A roam point in sight of the vehicle's spot, three quarters of the follow distance from the leader, the squad spacing
     // from the other members and where they are heading, and reached by a straight way passing the leader at half the
@@ -812,12 +823,12 @@ public sealed class AiVehicle : MonoBehaviour
             Destroy(Loadout);
     }
 
-    // The vehicle's formation slot, the spot it keeps (0 the slot, 1 the column, or the leader) and its roam offset.
+    // The vehicle's place in the squad, what it keeps (the arc, the file or the leader) and its roam offset.
     private string Squad()
     {
         if (_slots == 0)
             return "no squad slot";
-        var spot = _spot < 0 ? "leader" : $"spot {_spot}";
+        var spot = _spot < 0 ? "leader" : _spot == 0 ? "arc" : "file";
         var goal = _goal is { } g ? $"{g.x:0.#},{g.y:0.#}" : "none";
         return $"squad slot {_slot + 1}/{_slots} ({spot}), roam {_roam.Offset.X:0.#},{_roam.Offset.Y:0.#}, goal {goal}{(_settled ? " (settled)" : "")}";
     }

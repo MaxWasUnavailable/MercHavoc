@@ -63,23 +63,13 @@ public class SquadFormationTests
     }
 
     [Test]
-    public void Spots_TryTheSlotThenAColumnSpotBehindTheLeader()
+    public void Column_FilesBehindTheLeaderHalfTheFollowDistanceApart()
     {
-        var spots = SquadFormation.Spots(Leader, North, 0, Distance).ToList();
+        var column = Enumerable.Range(0, 3).Select(i => SquadFormation.Column(Leader, North, i, Distance) - Leader).ToList();
 
-        spots.Should().HaveCount(2);
-        spots[0].Should().Be(SquadFormation.Slot(Leader, North, 0, Distance));
-        Close(spots[1] - Leader, new Vector2(0f, -18f));
-    }
-
-    [Test]
-    public void Spots_GiveEachSlotItsOwnColumnSpot()
-    {
-        var columns = Enumerable.Range(0, 3).Select(i => SquadFormation.Spots(Leader, North, i, Distance).Last() - Leader).ToList();
-
-        Close(columns[0], new Vector2(0f, -18f));
-        Close(columns[1], new Vector2(0f, -24f));
-        Close(columns[2], new Vector2(0f, -30f));
+        Close(column[0], new Vector2(0f, -12f));
+        Close(column[1], new Vector2(0f, -18f));
+        Close(column[2], new Vector2(0f, -24f));
     }
 
     private static Vector2 Offset(int slot, Vector2 heading) => SquadFormation.Slot(Leader, heading, slot, Distance) - Leader;

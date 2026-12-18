@@ -8,9 +8,9 @@ using Numerics = System.Numerics;
 namespace MercHavoc.Allies;
 
 /// <summary>
-///     A squad: the player-side AI vehicles following one vehicle, each holding the formation slot of its place among them
-///     in spawn order (<see cref="SquadFormation" />), and what they read from their leader's movement
-///     (<see cref="SquadLead" />). Destroyed members stay in, so every member keeps its slot.
+///     A squad: the player-side AI vehicles following one vehicle, what they read from their leader's movement
+///     (<see cref="SquadLead" />) and the place each member keeps in the squad's arc or file (<see cref="SquadSlots" />),
+///     given to the members still in the fight by least travel.
 /// </summary>
 internal sealed class AiSquad
 {
@@ -28,17 +28,33 @@ internal sealed class AiSquad
     /// <summary>The leader's movement, observed once a frame.</summary>
     public SquadLead Lead { get; }
 
+    /// <summary>The places the members keep, and whether the squad files.</summary>
+    public SquadSlots Slots { get; } = new();
+
     /// <summary>The members in spawn order, gathered once a frame.</summary>
     public List<AiVehicle> Members { get; private set; }
 
-    /// <summary>Gathers the members and observes the leader, once a frame.</summary>
+    /// <summary>The members still in the fight, gathered once a frame.</summary>
+    public List<AiVehicle> Active { get; private set; } = [];
+
+    /// <summary>
+    ///     Gathers the members, observes the leader and gives the members still in the fight their places, once a frame; the
+    ///     places are laid out at the members' mean follow distance.
+    /// </summary>
     public void Refresh()
     {
         if (_frame == Time.frameCount)
             return;
         _frame = Time.frameCount;
         Members = AiSquads.Following(_leader);
-        Lead.Observe(AiSquads.Numeric(_leader.position), Time.time);
+        Active = Members.Where(member => !member.IsDestroyed && !member.IsStoodDown).ToList();
+        var leader = AiSquads.Numeric(_leader.position);
+        Lead.Observe(leader, Time.time);
+        if (Active.Count == 0)
+            return;
+        var distance = Active.Average(member => member.Behaviour.Tuning.FollowDistance);
+        Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Heading,
+            (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
     }
 
     // Away from the members, so their slots start on their side of the leader.

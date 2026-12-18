@@ -34,6 +34,7 @@ internal sealed class AiNavigator
     private readonly bool _turnsInPlace;
     private readonly GridFallback? _fallback;
     private readonly RaycastHit2D[] _hits = new RaycastHit2D[1];
+    private readonly RaycastHit2D[] _wide = new RaycastHit2D[8];
     private readonly Collider2D[] _near = new Collider2D[8];
     private float _castRadius;
 
@@ -101,6 +102,22 @@ internal sealed class AiNavigator
 
     /// <summary>True if no obstacle stands on the line between the two points.</summary>
     public bool InSight(Vector2 from, Vector2 to) => Physics2D.Linecast(from, to, _obstacles, _hits) == 0;
+
+    /// <summary>
+    ///     True if the vehicle's hull fits along the straight way between the two points: no obstacle on the line, and none
+    ///     within its half width of it but those the hull would already touch at the start (a wall beside the leader).
+    /// </summary>
+    public bool Fits(Vector2 from, Vector2 to)
+    {
+        if (!InSight(from, to))
+            return false;
+        var way = to - from;
+        var count = Physics2D.CircleCast(from, _halfWidth, way.normalized, _obstacles, _wide, way.magnitude);
+        for (var i = 0; i < count; i++)
+            if (_wide[i].distance > 0f)
+                return false;
+        return true;
+    }
 
     /// <summary>
     ///     The point to steer at from <paramref name="position" /> on the way to <paramref name="destination" />, or null
