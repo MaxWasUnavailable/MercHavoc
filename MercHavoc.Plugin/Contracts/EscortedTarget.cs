@@ -9,7 +9,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The target of an escort objective. Once the objective is active and the player's unit is in the scene (or after
 ///     <see cref="PlacedTarget.PlayerWait" /> seconds), an objective with a variant fields its units (<see cref="EscortGroup" />)
-///     beside the player's unit, bound for the first place of its destination (<see cref="ScenePlaces" />); an objective
+///     beside the player's unit, or beside the first spot of the work objective they are stranded at once it is placed, bound for the first place of its destination (<see cref="ScenePlaces" />); an objective
 ///     for another's units reads that objective's group. While it is the first undecided objective counting the units
 ///     (<see cref="EscortGroup.Marks" />), it marks each unit on its way on the tac map, radar and HUD: the first mark is the
 ///     target's <c>Target</c>, each other a <see cref="MarkerTarget" />. So a bonus objective for all of them marks those
@@ -61,8 +61,18 @@ internal sealed class EscortedTarget : ContractTarget
         var player = PlayerUnit.Position();
         if (player == null && Time.timeSinceLevelLoad < PlacedTarget.PlayerWait)
             return null;
+        var near = player ?? (Vector2)transform.position;
+        WorkTarget? work = null;
+        if (_terms.Stranded is { } stranded)
+        {
+            work = ContractRun.Objectives().SelectMany(o => o.Targets ?? []).OfType<WorkTarget>().FirstOrDefault(t => t != null && t.ObjectiveId == stranded);
+            if (work == null || !work.IsPlaced)
+                return null;
+            near = work.Spots.DefaultIfEmpty((Vector2)work.transform.position).First();
+        }
+
         var (places, _) = ScenePlaces.Candidates(Objective.Id, _terms.Destination);
-        return EscortGroup.Field(Objective, _look, player ?? (Vector2)transform.position, places.Count == 0 ? null : (Vector2)places[0]);
+        return EscortGroup.Field(Objective, _look, near, places.Count == 0 ? null : (Vector2)places[0], work);
     }
 
     private static GameObject Mark(GameObject objects, string name)

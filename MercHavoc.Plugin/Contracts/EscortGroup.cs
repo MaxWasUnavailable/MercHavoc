@@ -18,7 +18,9 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The units an escort objective fields (<see cref="EscortTerms" />): unarmed AI vehicles of its variant on the player's
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
-///     objective's destination, where it stands down. Each follows a goal without a body, which the group moves to whom it
+///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
+///     taking no orders, until it is done. Units start with their terms' hull share of full health. Each follows a goal
+///     without a body, which the group moves to whom it
 ///     follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A unit lost shows a notice naming it. The first undecided objective counting the units marks them
 ///     (<see cref="Marks" />), and while one is on its way the destination is a green diamond on the tac map and the radar,
@@ -50,6 +52,8 @@ internal sealed class EscortGroup : MonoBehaviour
     private TacMapMarker? _mapMarker;
     private GameObject? _radarMark;
     private TacRadarMarkerData? _radarData;
+    private ObjectiveTarget? _strandedAt;
+    private bool _stranded;
 
     /// <summary>Raised with a unit's name when it is lost.</summary>
     public static event Action<string>? Lost;
@@ -61,8 +65,11 @@ internal sealed class EscortGroup : MonoBehaviour
     public EscortTally Tally =>
         new(_units.Count(u => u.Home), _units.Count(u => u.Lost) + _terms.Count - _units.Count);
 
-    /// <summary>True while the units follow; false while they wait where they are.</summary>
+    /// <summary>True while the units follow; false while they wait where they are or are stranded.</summary>
     public bool Coming { get; private set; } = true;
+
+    /// <summary>Whether the units follow, wait on the player's order or are stranded.</summary>
+    public EscortMove Move => _stranded ? EscortMove.Stranded : Coming ? EscortMove.Coming : EscortMove.Waiting;
 
     /// <summary>The units, in the order of their file.</summary>
     public IReadOnlyList<Escortee> Units => _units;
@@ -115,14 +122,16 @@ internal sealed class EscortGroup : MonoBehaviour
 
     /// <summary>The units of every group with their state, for <c>dump-state</c>.</summary>
     public static string Status() =>
-        Groups.Count == 0 || !All.Any() ? "none" : string.Join("; ", All.Select(g => $"{g._id} ({(g.Coming ? "coming" : "waiting")}): " + string.Join(", ", g._units)));
+        Groups.Count == 0 || !All.Any() ? "none" : string.Join("; ", All.Select(g => $"{g._id} ({g.Move.ToString().ToLowerInvariant()}): " + string.Join(", ", g._units)));
 
     /// <summary>
     ///     Spawns the units of <paramref name="objective" /> beside <paramref name="near" /> and has them walk to
     ///     <paramref name="destination" />, marked with the icons of <paramref name="look" /> (the objective's type). Units
-    ///     that can't be spawned are logged and count as lost.
+    ///     stranded at <paramref name="strandedAt" /> hold until its objective is completed. Units that can't be spawned are
+    ///     logged and count as lost.
     /// </summary>
-    public static EscortGroup Field(ContractObjective objective, ObjectiveTypeData look, Vector2 near, Vector2? destination)
+    public static EscortGroup Field(ContractObjective objective, ObjectiveTypeData look, Vector2 near, Vector2? destination,
+        ObjectiveTarget? strandedAt = null)
     {
         Subscribe();
         foreach (var gone in Groups.Where(g => g.Value == null).Select(g => g.Key).ToList())
@@ -130,6 +139,9 @@ internal sealed class EscortGroup : MonoBehaviour
         var group = new GameObject($"MercHavoc escort {objective.Id}").AddComponent<EscortGroup>();
         group._id = objective.Id;
         group._terms = objective.Spec!.Escort!;
+        group._strandedAt = strandedAt;
+        group._stranded = strandedAt != null;
+        group.Coming = !group._stranded;
         Groups[objective.Id] = group;
         if (destination is not { } to)
         {
@@ -149,6 +161,7 @@ internal sealed class EscortGroup : MonoBehaviour
         }
 
         MercHavocPlugin.Log.Info($"Objective '{objective.Id}': escorting {group._units.Count} of {group._terms.Count} unit(s) " +
+                                 (group._stranded ? $"stranded at '{group._terms.Stranded}' " : "") +
                                  $"to ({to.x:0}, {to.y:0}), {Vector2.Distance(near, to):0} units away: {string.Join(", ", group._units)}");
         return group;
     }
@@ -156,6 +169,8 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>Has the units on their way follow (<paramref name="come" />) or wait where they are.</summary>
     public void Order(bool come)
     {
+        if (_stranded)
+            return;
         Coming = come;
         foreach (var unit in Walking())
             unit.Vehicle.Command(come ? AiOrder.Follow : AiOrder.Hold);
@@ -165,7 +180,7 @@ internal sealed class EscortGroup : MonoBehaviour
     public static int OrderAll(bool come)
     {
         var taking = 0;
-        foreach (var group in All.Where(g => g.enabled).ToList())
+        foreach (var group in All.Where(g => g.enabled && !g._stranded).ToList())
         {
             taking += group.OnWay;
             group.Order(come);
@@ -208,8 +223,31 @@ internal sealed class EscortGroup : MonoBehaviour
             var behaviour = new EscortBehaviour();
             var vehicle = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(near, GroundSpots.Walkable), UnitSide.Player, goal,
                 $"MercHavoc escorted {name}", behaviour);
+            StartDamaged(vehicle);
+            if (_stranded)
+                vehicle.Command(AiOrder.Hold);
             _units.Add(new Escortee(name, vehicle, goal, behaviour));
         }
+    }
+
+    // The pool is sized by the spawn; SetHealth doesn't tell its listeners.
+    private void StartDamaged(AiVehicle vehicle)
+    {
+        if (_terms.Hull == null)
+            return;
+        var max = vehicle.Status.MaxHealth;
+        var current = (float)_terms.StartHealth(max);
+        vehicle.Health.SetHealth(max, current);
+        vehicle.Health.OnHealthChange.Invoke(max, current);
+    }
+
+    // The work the units are stranded at is done: they follow from here.
+    private void Release()
+    {
+        _stranded = false;
+        _strandedAt = null;
+        MercHavocPlugin.Log.Info($"Objective '{_id}': '{_terms.Stranded}' done at {Time.timeSinceLevelLoad:0}s; {OnWay} unit(s) set off: {string.Join(", ", _units)}");
+        Order(true);
     }
 
     private IEnumerable<Escortee> Walking() => _units.Where(u => !u.Home && !u.Lost);
@@ -264,6 +302,14 @@ internal sealed class EscortGroup : MonoBehaviour
             MercHavocPlugin.Log.Info($"Objective '{_id}': {unit.Name} lost at {Time.timeSinceLevelLoad:0}s");
             HudNotices.Show($"{unit.Name} lost");
             Lost?.Invoke(unit.Name);
+        }
+
+        if (_stranded && (_strandedAt == null || _strandedAt.TargetCompleted))
+            Release();
+        if (_stranded)
+        {
+            ShowDestination(false);
+            return;
         }
 
         var player = PlayerUnit.Position();

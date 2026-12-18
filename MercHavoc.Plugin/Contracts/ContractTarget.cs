@@ -29,6 +29,9 @@ internal abstract class ContractTarget : EliminationTarget
     /// <summary>The objective this target is for.</summary>
     protected ContractObjective Objective { get; private set; } = null!;
 
+    /// <summary>The id of the objective this target is for.</summary>
+    public string ObjectiveId => Objective.Id;
+
     /// <summary>The objective's check.</summary>
     protected ObjectiveCheck Check { get; private set; } = null!;
 

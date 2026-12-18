@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
 - Escort objectives: unarmed units that follow the main unit to the extraction or a site, with a bonus for bringing all of them home; units the bonus still needs walk on once the contract's objectives are done.
+- Escort objectives can start stranded: the units start damaged beside a work objective and hold there until it is done.
 - Comms lines for an escorted unit lost or home.
 - Debug command `merc-escort`.
 - The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.

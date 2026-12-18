@@ -8,8 +8,17 @@ public class EscortReadoutTests
     [Test]
     public void Line_GivesTheOrderTheCountsAndTheDistanceToGo()
     {
-        EscortReadout.Line(true, 1, 3, 0, 240).Should().Be("Coming · Home 1/3  Lost 0 · 240m");
-        EscortReadout.Line(false, 0, 2, 1, null).Should().Be("Waiting · Home 0/2  Lost 1");
+        EscortReadout.Line(EscortMove.Coming, 1, 3, 0, 240).Should().Be("Coming · Home 1/3  Lost 0 · 240m");
+        EscortReadout.Line(EscortMove.Waiting, 0, 2, 1, null).Should().Be("Waiting · Home 0/2  Lost 1");
+        EscortReadout.Line(EscortMove.Stranded, 0, 3, 0, 410).Should().Be("Stranded · Home 0/3  Lost 0 · 410m");
+    }
+
+    [Test]
+    public void Of_TwoGroups_IsTheMostHeldBack()
+    {
+        EscortReadout.Of(EscortMove.Coming, EscortMove.Waiting).Should().Be(EscortMove.Waiting);
+        EscortReadout.Of(EscortMove.Stranded, EscortMove.Waiting).Should().Be(EscortMove.Stranded);
+        EscortReadout.Of(EscortMove.Coming, EscortMove.Coming).Should().Be(EscortMove.Coming);
     }
 
     [Test]

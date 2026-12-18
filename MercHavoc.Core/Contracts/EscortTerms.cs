@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
@@ -25,6 +26,15 @@ public sealed record EscortTerms(string Variant, int Count, ForcePlacement? To =
     /// </summary>
     public string? Of { get; init; }
 
+    /// <summary>
+    ///     The work objective of its stage the units are stranded at until it is done, or null: they are fielded beside its
+    ///     first spot and hold there, taking no orders, until it completes, then walk home.
+    /// </summary>
+    public string? Stranded { get; init; }
+
+    /// <summary>The share of their full health the units start with (above 0, at most 1); null for full.</summary>
+    public double? Hull { get; init; }
+
     /// <summary>Where the units go.</summary>
     [JsonIgnore]
     public ForcePlacement Destination => To ?? ObjectiveSpec.DefaultDelivery;
@@ -32,6 +42,9 @@ public sealed record EscortTerms(string Variant, int Count, ForcePlacement? To =
     /// <summary>How many of the units home complete it.</summary>
     [JsonIgnore]
     public int Needed => Need ?? Count;
+
+    /// <summary>The health a unit of <paramref name="maxHealth" /> full starts with: its hull share, at least 1.</summary>
+    public double StartHealth(double maxHealth) => Math.Max(1, maxHealth * (Hull ?? 1));
 
     /// <summary>
     ///     The templates of <paramref name="content" /> with an escort objective whose variant isn't among

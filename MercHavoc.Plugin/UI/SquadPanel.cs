@@ -72,7 +72,7 @@ internal sealed class SquadPanel : MonoBehaviour
     private readonly DestinationEdge _edge = new();
     private (int? PlayerLines, int Squadmates, int Escorted, SquadStripLayout Layout)? _strip;
     private float _escortRead = float.MinValue;
-    private (bool Coming, int Home, int Count, int Lost, int? Meters, string Text) _escortLine = (false, -1, -1, -1, null, "");
+    private (EscortMove Move, int Home, int Count, int Lost, int? Meters, string Text) _escortLine = (EscortMove.Coming, -1, -1, -1, null, "");
     private Addressee _addressed;
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
@@ -171,13 +171,13 @@ internal sealed class SquadPanel : MonoBehaviour
         _escort.Clear();
         _edge.Clear();
         int home = 0, lost = 0, left = 0;
-        var coming = true;
+        var move = EscortMove.Coming;
         var nearest = float.MaxValue;
         foreach (var group in EscortGroup.Fielded)
         {
             if (group == null || group.StoodDown)
                 continue;
-            coming &= group.Coming;
+            move = EscortReadout.Of(move, group.Move);
             var lead = float.MaxValue;
             for (var i = 0; i < group.Units.Count; i++)
             {
@@ -201,7 +201,7 @@ internal sealed class SquadPanel : MonoBehaviour
 
             nearest = Mathf.Min(nearest, lead);
             var sprite = group.DestinationSprite;
-            if (lead < float.MaxValue && sprite != null)
+            if (lead < float.MaxValue && sprite != null && group.Move != EscortMove.Stranded)
                 _edge.Add(group.Destination, sprite, Meters(lead));
         }
 
@@ -214,8 +214,8 @@ internal sealed class SquadPanel : MonoBehaviour
 
         int? meters = left == 0 ? null : Meters(nearest);
         var count = _escort.Count;
-        if (_escortLine.Coming != coming || _escortLine.Home != home || _escortLine.Count != count || _escortLine.Lost != lost || _escortLine.Meters != meters)
-            _escortLine = (coming, home, count, lost, meters, EscortReadout.Line(coming, home, count, lost, meters));
+        if (_escortLine.Move != move || _escortLine.Home != home || _escortLine.Count != count || _escortLine.Lost != lost || _escortLine.Meters != meters)
+            _escortLine = (move, home, count, lost, meters, EscortReadout.Line(move, home, count, lost, meters));
         _addressed = SquadOrders.Addressed;
     }
 

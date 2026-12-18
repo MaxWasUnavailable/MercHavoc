@@ -14,6 +14,8 @@ public class EscortTests
     private const string Reserves =
         """{ "id": "reserves", "kind": "escort", "label": "Walk the reserves out", "required": true, "variant": "mule", "count": 3, "need": 2 }""";
 
+    private const string Patch = """{ "id": "patch", "kind": "work", "label": "Patch them up", "required": true, "place": "sectors", "seconds": 10 }""";
+
     private const string AllOfThem = """{ "id": "all", "kind": "escort", "label": "Bring all of them", "required": false, "of": "reserves" }""";
 
     private static ObjectiveCheck Check(EscortTerms terms, bool required = true) =>
@@ -81,7 +83,11 @@ public class EscortTests
     [TestCase("\"count\": 2", "escort needs a variant or of")]
     [TestCase("\"variant\": \"mule\", \"to\": \"sectors\"", "to must be nearExtraction or site")]
     [TestCase("\"variant\": \"mule\", \"place\": \"sectors\"", "escort takes no")]
-    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count or to")]
+    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count, to, stranded or hull")]
+    [TestCase("\"of\": \"reserves\", \"hull\": 0.5", "of takes no variant, count, to, stranded or hull")]
+    [TestCase("\"variant\": \"mule\", \"hull\": 0", "hull must be above 0 and at most 1")]
+    [TestCase("\"variant\": \"mule\", \"hull\": 1.5", "hull must be above 0 and at most 1")]
+    [TestCase("\"variant\": \"mule\", \"stranded\": \"hold\"", "stranded 'hold' must name a required work objective of its stage")]
     [TestCase("\"of\": \"hold\"", "must name an escort objective of the same stage")]
     [TestCase("\"of\": \"reserves\", \"need\": 4", "need must be from 1 to the 3 units")]
     [TestCase("\"variant\": \"mule\", \"stage\": 2, \"notice\": \"Go.\"", "an escort can only be in stage 1")]
@@ -96,7 +102,31 @@ public class EscortTests
     [Test]
     public void Parse_ReportsEscortParametersOnAnotherKind() =>
         Parse("""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, "variant": "mule" }""")
-            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to and of need kind escort");
+            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded and hull need kind escort");
+
+    [Test]
+    public void Parse_ReadsAStrandedStartAtReducedHull()
+    {
+        var file = Parse(Patch, Reserves.Replace("\"need\": 2", "\"need\": 2, \"stranded\": \"patch\", \"hull\": 0.4"), AllOfThem);
+
+        file.Errors.Should().BeEmpty();
+        var objectives = file.Content!.Template("hold-the-town")!.Objectives;
+        objectives.Single(o => o.Id == "reserves").Spec!.Escort.Should().Be(new EscortTerms("mule", 3, Need: 2) { Stranded = "patch", Hull = 0.4 });
+        objectives.Single(o => o.Id == "all").Spec!.Escort!.Stranded.Should().Be("patch");
+    }
+
+    [Test]
+    public void Parse_ReportsAStrandedStartAtABonusWork() =>
+        Parse(Patch.Replace("\"required\": true", "\"required\": false"), Reserves.Replace("\"need\": 2", "\"need\": 2, \"stranded\": \"patch\""))
+            .Errors.Should().ContainSingle().Which.Should().Contain("stranded 'patch' must name a required work objective of its stage");
+
+    [Test]
+    public void StartHealth_IsTheHullShareOfFull_AndAtLeastOne()
+    {
+        new EscortTerms("mule", 1).StartHealth(500).Should().Be(500);
+        new EscortTerms("mule", 1) { Hull = 0.4 }.StartHealth(500).Should().BeApproximately(200, 0.001);
+        new EscortTerms("mule", 1) { Hull = 0.001 }.StartHealth(500).Should().Be(1);
+    }
 
     [Test]
     public void Parse_ReportsAPlaceNearAnEscortObjective() =>
@@ -116,7 +146,7 @@ public class EscortTests
     [Test]
     public void Spec_SurvivesTheContractsDocument()
     {
-        var spec = ObjectiveSpec.Escorting(new EscortTerms("mule", 3, new ForcePlacement(ForcePlacementKind.Site), 2) { Of = "reserves" });
+        var spec = ObjectiveSpec.Escorting(new EscortTerms("mule", 3, new ForcePlacement(ForcePlacementKind.Site), 2) { Of = "reserves", Stranded = "patch", Hull = 0.4 });
 
         JsonConvert.DeserializeObject<ObjectiveSpec>(JsonConvert.SerializeObject(spec)).Should().Be(spec);
     }

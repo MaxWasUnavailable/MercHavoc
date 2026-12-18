@@ -365,7 +365,7 @@ public sealed class ContractFile
             yield return problem;
         foreach (var problem in kinds.Where(o => o.Spec!.Protect != null).SelectMany(o => CheckHold(template, o, o.Spec!.Protect!)))
             yield return problem;
-        foreach (var problem in kinds.Where(o => o.Spec!.Escort != null).SelectMany(o => CheckEscort(o, o.Spec!.Escort!)))
+        foreach (var problem in kinds.Where(o => o.Spec!.Escort != null).SelectMany(o => CheckEscort(template, o, o.Spec!.Escort!)))
             yield return problem;
         foreach (var tag in kinds.Where(o => o.Spec is { Kind: ObjectiveKind.Destroy, Tag: not null }).GroupBy(o => o.Spec!.Tag)
                      .Where(g => g.Select(o => o.Spec!.Reveal).Distinct().Count() > 1).Select(g => g.Key))
@@ -396,11 +396,15 @@ public sealed class ContractFile
             yield return $"objective '{hold.Id}': guns must stand at least {SiteTurrets.EscortClearance} from the site, where the escort stops";
     }
 
-    // Escorted units walk from the start, and an objective for another's units counts those that objective fields.
-    private static IEnumerable<string> CheckEscort(ObjectiveOption escort, EscortTerms terms)
+    // Escorted units walk from the start or once the work they are stranded at is done, and an objective for another's
+    // units counts those that objective fields.
+    private static IEnumerable<string> CheckEscort(ContractTemplate template, ObjectiveOption escort, EscortTerms terms)
     {
         if (escort.Stage > 1)
             yield return $"objective '{escort.Id}': an escort can only be in stage 1";
+        if (terms.Stranded is { } work &&
+            !template.Objectives.Any(o => o.Id == work && o.Required && o.Stage == escort.Stage && o.Spec?.Kind == ObjectiveKind.Work))
+            yield return $"objective '{escort.Id}': stranded '{work}' must name a required work objective of its stage";
         if (terms.Of is not { } of)
             yield break;
         if (terms.Count == 0)
@@ -592,8 +596,8 @@ public sealed class ContractFile
 
         if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
             problems.Add($"{string.Join(", ", named)} need kind protect");
-        if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null))
-            problems.Add("variant, count, to and of need kind escort");
+        if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null || o.Stranded != null || o.Hull != null))
+            problems.Add("variant, count, to, of, stranded and hull need kind escort");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec == null ? null : spec with { Within = o.Within };
     }
@@ -711,8 +715,8 @@ public sealed class ContractFile
             problems.Add("escort takes no seconds, place, radius, tag, deliverTo or deliverLabel");
         if (o.Of != null)
         {
-            if (o.Variant != null || o.Count != null || o.To != null)
-                problems.Add("of takes no variant, count or to");
+            if (o.Variant != null || o.Count != null || o.To != null || o.Stranded != null || o.Hull != null)
+                problems.Add("of takes no variant, count, to, stranded or hull");
             return ObjectiveSpec.Escorting(new EscortTerms("", 0, Need: o.Need) { Of = o.Of });
         }
 
@@ -726,7 +730,9 @@ public sealed class ContractFile
         var to = o.To == null ? null : ForcePlacement.Parse(o.To);
         if (o.To != null && to?.Kind is not (ForcePlacementKind.NearExtraction or ForcePlacementKind.Site))
             problems.Add($"to must be nearExtraction or site, not '{o.To}'");
-        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need));
+        if (o.Hull is <= 0 or > 1)
+            problems.Add("hull must be above 0 and at most 1");
+        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need) { Stranded = o.Stranded, Hull = o.Hull });
     }
 
     // A fixture count (turrets, artillery): a number or { "min", "max" }, from 0 to most, min at most max; null when left out.
@@ -891,5 +897,7 @@ public sealed class ContractFile
         public int? Count { get; set; }
         public string? To { get; set; }
         public string? Of { get; set; }
+        public string? Stranded { get; set; }
+        public double? Hull { get; set; }
     }
 }
