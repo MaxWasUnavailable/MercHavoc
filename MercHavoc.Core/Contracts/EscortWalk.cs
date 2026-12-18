@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace MercHavoc.Core.Contracts;
@@ -5,9 +8,13 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     How escorted units walk: the first follows the player's unit at <see cref="LeadDistance" />, each other the one
 ///     ahead of it at <see cref="FileDistance" />, and a unit within <see cref="HomeRadius" /> of its destination is home.
+///     Units bound for the extraction have at least <see cref="LeastWalk" /> to go from the drop where the map allows it.
 /// </summary>
 public static class EscortWalk
 {
+    /// <summary>How far from the squad's drop the extraction of a contract escorting units to it is, where the map has one so far.</summary>
+    public const float LeastWalk = 200f;
+
     /// <summary>How far from its destination a unit is home.</summary>
     public const float HomeRadius = 45f;
 
@@ -28,6 +35,40 @@ public static class EscortWalk
     ///     variant's short name, numbered when there are several.
     /// </summary>
     public static string Name(string shortName, int number, int count) => count == 1 ? shortName : $"{shortName} #{number}";
+
+    /// <summary>
+    ///     The index of the extraction among <paramref name="exits" /> (at least one) for a squad dropped at
+    ///     <paramref name="drop" />: one of those at least <see cref="LeastWalk" /> from it, picked by <paramref name="roll" />
+    ///     (0 to 1), else the farthest.
+    /// </summary>
+    public static int Exit(Vector2 drop, IReadOnlyList<Vector2> exits, double roll)
+    {
+        var far = Enumerable.Range(0, exits.Count).Where(i => Vector2.Distance(drop, exits[i]) >= LeastWalk).ToList();
+        if (far.Count > 0)
+            return far[Math.Min(far.Count - 1, (int)(roll * far.Count))];
+        return Enumerable.Range(0, exits.Count).OrderByDescending(i => Vector2.Distance(drop, exits[i])).First();
+    }
+}
+
+/// <summary>
+///     Whether assault waves go for escorted units stranded at a work objective: only once the player's unit has come
+///     within <see cref="Near" /> of them, and from then on.
+/// </summary>
+public sealed class StrandedWaves
+{
+    /// <summary>How near the player's unit comes before waves go for the stranded units: the game's spawn distance.</summary>
+    public const float Near = 175f;
+
+    /// <summary>True once waves go for the units.</summary>
+    public bool Drawn { get; private set; }
+
+    /// <summary>Takes the distance from the player's unit to the nearest unit (null when either is unknown); returns <see cref="Drawn" />.</summary>
+    public bool Update(float? playerDistance)
+    {
+        if (playerDistance <= Near)
+            Drawn = true;
+        return Drawn;
+    }
 }
 
 /// <summary>

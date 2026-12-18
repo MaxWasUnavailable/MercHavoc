@@ -36,7 +36,7 @@ namespace MercHavoc.Plugin.UI;
 ///     damage, home or lost) and whether they come or wait, how many are home and lost and the meters the lead has to go,
 ///     two lines for any number of units, and while their destination is off the screen it is marked at the screen's edge
 ///     (<see cref="DestinationEdge" />); pressing the row addresses orders to the escort as one, which follows or holds and
-///     doesn't engage, and the "All" button then reads "Escort". The squad keys (<see cref="SquadKeys" />, rebound in the game's key rebinding page) give the same
+///     doesn't engage, and takes no order while stranded, and the "All" button then reads "Escort". The squad keys (<see cref="SquadKeys" />, rebound in the game's key rebinding page) give the same
 ///     orders, the next-squadmate key cycles through the squadmates and the escort (<see cref="OrderAddressing" />), and the
 ///     buttons show them by the active layout's names. The escort is read ten times a second. The player's weapons don't fire while the mouse pointer is over the squad
 ///     part, or while a press that began there is held; the squad part is shown only while that guard is applied.
@@ -74,6 +74,7 @@ internal sealed class SquadPanel : MonoBehaviour
     private float _escortRead = float.MinValue;
     private (EscortMove Move, int Home, int Count, int Lost, int? Meters, string Text) _escortLine = (EscortMove.Coming, -1, -1, -1, null, "");
     private Addressee _addressed;
+    private bool _escortStranded;
     private ILogger _logger = null!;
     private ConfigEntry<bool> _shown = null!;
     private Action? _pending;
@@ -217,6 +218,7 @@ internal sealed class SquadPanel : MonoBehaviour
         if (_escortLine.Move != move || _escortLine.Home != home || _escortLine.Count != count || _escortLine.Lost != lost || _escortLine.Meters != meters)
             _escortLine = (move, home, count, lost, meters, EscortReadout.Line(move, home, count, lost, meters));
         _addressed = SquadOrders.Addressed;
+        _escortStranded = EscortGroup.AnyStranded;
     }
 
     // A distance in tens of meters.
@@ -329,9 +331,9 @@ internal sealed class SquadPanel : MonoBehaviour
                 _pending = () => SquadOrders.Address(addressed.IsEscort ? Addressee.All : Addressee.Escort);
         }
 
-        DrawOrder(style, strip.Orders[0], AiOrder.Follow, SquadKeys.Follow, addressed.TakesOrder(SquadOrder.Follow));
+        DrawOrder(style, strip.Orders[0], AiOrder.Follow, SquadKeys.Follow, addressed.TakesOrder(SquadOrder.Follow, _escortStranded));
         DrawOrder(style, strip.Orders[1], AiOrder.Engage, SquadKeys.Engage, addressed.TakesOrder(SquadOrder.Engage));
-        DrawOrder(style, strip.Orders[2], AiOrder.Hold, SquadKeys.Hold, addressed.TakesOrder(SquadOrder.Hold));
+        DrawOrder(style, strip.Orders[2], AiOrder.Hold, SquadKeys.Hold, addressed.TakesOrder(SquadOrder.Hold, _escortStranded));
     }
 
     // The escort's row: its title with a pip per unit, then its line; outlined while orders go to the escort, washed under

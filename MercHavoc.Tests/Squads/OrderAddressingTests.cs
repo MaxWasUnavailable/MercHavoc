@@ -48,4 +48,13 @@ public class OrderAddressingTests
         Addressee.Escort.TakesOrder(SquadOrder.Engage).Should().BeFalse();
         Addressee.All.TakesOrder(SquadOrder.Engage).Should().BeTrue();
     }
+
+    [Test]
+    public void TakesOrder_LetsAStrandedEscortTakeNone()
+    {
+        Addressee.Escort.TakesOrder(SquadOrder.Follow, escortStranded: true).Should().BeFalse();
+        Addressee.Escort.TakesOrder(SquadOrder.Hold, escortStranded: true).Should().BeFalse();
+        Addressee.All.TakesOrder(SquadOrder.Hold, escortStranded: true).Should().BeTrue();
+        Addressee.Squadmate(4).TakesOrder(SquadOrder.Follow, escortStranded: true).Should().BeTrue();
+    }
 }

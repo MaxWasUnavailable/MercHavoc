@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The units an escort objective fields (<see cref="EscortTerms" />): unarmed AI vehicles of its variant on the player's
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
-///     taking no orders, until it is done. Units start with their terms' hull share of full health. Each follows a goal
+///     taking no orders, until it is done; assault waves go for them once the player's unit has been near them. Units start with their terms' hull share of full health. Each follows a goal
 ///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A unit lost shows a notice naming it. The first undecided objective counting the units marks them
 ///     (<see cref="Marks" />), and while one is on its way the destination is a green diamond on the tac map and the radar,
@@ -53,6 +53,7 @@ internal sealed class EscortGroup : MonoBehaviour
     private TacRadarMarkerData? _radarData;
     private ObjectiveTarget? _strandedAt;
     private bool _stranded;
+    private readonly StrandedWaves _waves = new();
 
     /// <summary>Raised with a unit's name when it is lost.</summary>
     public static event Action<string>? Lost;
@@ -116,8 +117,18 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>Every group of the running mission.</summary>
     public static IEnumerable<EscortGroup> All => Groups.Values.Where(g => g != null);
 
+    /// <summary>True while units of the running mission are stranded, so the escort takes no orders.</summary>
+    public static bool AnyStranded => All.Any(g => g.enabled && g._stranded);
+
     /// <summary>The positions of the units of the running mission that are on their way (not home, not lost).</summary>
     public static IEnumerable<Vector2> Standing() => All.SelectMany(g => g.Walking().Select(u => u.Position));
+
+    /// <summary>
+    ///     The positions of the units on their way that assault waves go for: stranded ones only once the player's unit has
+    ///     been near them (<see cref="StrandedWaves" />).
+    /// </summary>
+    public static IEnumerable<Vector2> Assailable() =>
+        All.Where(g => !g._stranded || g._waves.Drawn).SelectMany(g => g.Walking().Select(u => u.Position));
 
     /// <summary>The units of every group with their state, for <c>dump-state</c>.</summary>
     public static string Status() =>
@@ -149,6 +160,8 @@ internal sealed class EscortGroup : MonoBehaviour
         }
 
         group._destination = to;
+        if (group._stranded && EscortWalk.IsHome(ScenePlaces.ToVector(near), ScenePlaces.ToVector(to)))
+            MercHavocPlugin.Log.Warn($"Objective '{objective.Id}': the units are stranded {Vector2.Distance(near, to):0} from their destination, so they are home once released");
         group.MarkDestination(look);
         try
         {
@@ -251,6 +264,22 @@ internal sealed class EscortGroup : MonoBehaviour
 
     private IEnumerable<Escortee> Walking() => _units.Where(u => !u.Home && !u.Lost);
 
+    // The distance from the player's unit to the nearest unit on its way, or null.
+    private float? Nearest(Vector2? player)
+    {
+        if (player is not { } at)
+            return null;
+        float? nearest = null;
+        foreach (var unit in Walking())
+        {
+            var distance = Vector2.Distance(at, unit.Position);
+            if (nearest is not { } n || distance < n)
+                nearest = distance;
+        }
+
+        return nearest;
+    }
+
     // The destination's tac map marker and radar marker, hidden until a unit is on its way.
     private void MarkDestination(ObjectiveTypeData look)
     {
@@ -303,15 +332,17 @@ internal sealed class EscortGroup : MonoBehaviour
             Lost?.Invoke(unit.Name);
         }
 
-        if (_stranded && (_strandedAt == null || _strandedAt.TargetCompleted))
+        var player = PlayerUnit.Position();
+        if (_stranded && _strandedAt != null && _strandedAt.TargetCompleted)
             Release();
         if (_stranded)
         {
+            if (!_waves.Drawn && _waves.Update(Nearest(player)))
+                MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; waves go for them");
             ShowDestination(false);
             return;
         }
 
-        var player = PlayerUnit.Position();
         var ahead = player;
         var place = 0;
         foreach (var unit in Walking().ToList())

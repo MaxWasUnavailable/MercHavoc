@@ -26,7 +26,7 @@ internal static class SquadOrders
     public static int Give(AiOrder order)
     {
         var addressed = Addressed;
-        if (!addressed.TakesOrder(ToSquadOrder(order)))
+        if (!addressed.TakesOrder(ToSquadOrder(order), EscortGroup.AnyStranded))
             return 0;
         if (addressed.IsEscort)
             return EscortGroup.OrderAll(order == AiOrder.Follow);

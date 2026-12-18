@@ -256,7 +256,7 @@ internal sealed partial class ForceDirector
             if (player is { } unit)
                 lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>
                     $"  #{c.Id} '{c.Spawn.Squad}' hunting: {Distance(c, unit):0} from the player's unit"));
-            var sites = ProtectTarget.StandingSites().ToList();
+            var sites = ProtectTarget.AssaultedSites().ToList();
             lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault && _groups.ContainsKey(c.Id)).Select(c =>
                 sites.Count > 0
                     ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: {sites.Min(s => Distance(c, s)):0} from the nearest protect site"

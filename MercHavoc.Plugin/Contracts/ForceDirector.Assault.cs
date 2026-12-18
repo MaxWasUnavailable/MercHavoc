@@ -10,7 +10,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     <see cref="ForceOrder.Assault" /> steering: with the hunt orders, every few seconds, the units of each assaulting
 ///     copy are sent (<see cref="Unit.SetTargetPosition" />) to the site of the contract's active protect objectives
-///     standing nearest the copy (<see cref="ProtectTarget.StandingSites" />), where their perception finds it and they
+///     standing nearest the copy (<see cref="ProtectTarget.AssaultedSites" />), where their perception finds it and they
 ///     open fire, and its vehicles' goals with them (the variant part); with no site standing they close on the player's
 ///     unit as hunting units do.
 /// </summary>
@@ -26,7 +26,7 @@ internal sealed partial class ForceDirector
             var copies = Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault).ToList();
             if (copies.Count == 0)
                 return;
-            var sites = ProtectTarget.StandingSites().ToList();
+            var sites = ProtectTarget.AssaultedSites().ToList();
             var player = PlayerUnit.Position();
             foreach (var copy in copies)
             {

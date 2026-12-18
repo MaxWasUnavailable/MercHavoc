@@ -63,14 +63,21 @@ internal sealed class ProtectTarget : ContractTarget
     ///     The positions of the sites still standing of the running contract's active protect objectives and of the escorted
     ///     units on their way (<see cref="EscortGroup.Standing" />), which count as sites.
     /// </summary>
-    public static IEnumerable<Vector2> StandingSites() =>
+    public static IEnumerable<Vector2> StandingSites() => ActiveSites().Concat(EscortGroup.Standing());
+
+    /// <summary>
+    ///     The standing sites assault waves go for: those of <see cref="StandingSites" />, with stranded escorted units only
+    ///     once the player's unit has been near them (<see cref="EscortGroup.Assailable" />).
+    /// </summary>
+    public static IEnumerable<Vector2> AssaultedSites() => ActiveSites().Concat(EscortGroup.Assailable());
+
+    private static IEnumerable<Vector2> ActiveSites() =>
         ContractRun.Objectives()
             .Where(o => o.State == MissionObjective.ObjectiveState.active)
             .SelectMany(o => o.Targets ?? [])
             .OfType<ProtectTarget>()
             .Where(t => t != null)
-            .SelectMany(t => t.Standing())
-            .Concat(EscortGroup.Standing());
+            .SelectMany(t => t.Standing());
 
     /// <summary>
     ///     The sites of the running contract's protect objectives with their health and the nearest enemy unit, for

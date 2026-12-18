@@ -39,9 +39,9 @@ public readonly record struct Addressee
 
     /// <summary>
     ///     True when <paramref name="order" /> applies to this addressee: squadmates take every order, the escorted units
-    ///     follow and hold but don't engage.
+    ///     follow and hold but don't engage, and take none while they are stranded (<paramref name="escortStranded" />).
     /// </summary>
-    public bool TakesOrder(SquadOrder order) => !IsEscort || order != SquadOrder.Engage;
+    public bool TakesOrder(SquadOrder order, bool escortStranded = false) => !IsEscort || (!escortStranded && order != SquadOrder.Engage);
 
     /// <inheritdoc />
     public override string ToString() => IsEscort ? "escort" : UnitId is { } id ? $"#{id}" : "all";

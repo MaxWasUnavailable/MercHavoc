@@ -402,15 +402,29 @@ public sealed class ContractFile
     {
         if (escort.Stage > 1)
             yield return $"objective '{escort.Id}': an escort can only be in stage 1";
-        if (terms.Stranded is { } work &&
-            !template.Objectives.Any(o => o.Id == work && o.Required && o.Stage == escort.Stage && o.Spec?.Kind == ObjectiveKind.Work))
-            yield return $"objective '{escort.Id}': stranded '{work}' must name a required work objective of its stage";
         if (terms.Of is not { } of)
+        {
+            foreach (var problem in CheckStranded(template, escort, terms))
+                yield return problem;
             yield break;
+        }
+
         if (terms.Count == 0)
             yield return $"objective '{escort.Id}': of '{of}' must name an escort objective of the same stage that has a variant";
         else if (terms.Need > terms.Count)
             yield return $"objective '{escort.Id}': need must be from 1 to the {terms.Count} units of '{of}'";
+    }
+
+    // Stranded units wait at a required work of their stage, away from their destination, where they would be home at once.
+    private static IEnumerable<string> CheckStranded(ContractTemplate template, ObjectiveOption escort, EscortTerms terms)
+    {
+        if (terms.Stranded is not { } work)
+            yield break;
+        var at = template.Objectives.FirstOrDefault(o => o.Id == work && o.Required && o.Stage == escort.Stage && o.Spec?.Kind == ObjectiveKind.Work);
+        if (at == null)
+            yield return $"objective '{escort.Id}': stranded '{work}' must name a required work objective of its stage";
+        else if ((at.Spec!.Place ?? ForcePlacement.Sectors) == terms.Destination)
+            yield return $"objective '{escort.Id}': stranded '{work}' must not be at its destination, where its units would be home at once";
     }
 
     // Every stage starts once the required objectives of the one before are done, so each but the last needs one, and the

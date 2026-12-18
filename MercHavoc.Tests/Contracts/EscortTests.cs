@@ -191,4 +191,38 @@ public class EscortTests
         stall.Update(EscortStall.Window * 2, new Vector2(EscortStall.Progress + 1, 0), false, 100).Should().BeFalse();
         stall.Update(EscortStall.Window * 3 + 2, new Vector2(EscortStall.Progress + 1, 0), true, 100).Should().BeFalse();
     }
+
+    [Test]
+    public void Parse_ReportsABadStrandedStartOnceWhenABonusCountsItsUnits() =>
+        Parse(Patch.Replace("\"required\": true", "\"required\": false"), Reserves.Replace("\"need\": 2", "\"need\": 2, \"stranded\": \"patch\""), AllOfThem)
+            .Errors.Should().ContainSingle().Which.Should().Contain("stranded 'patch' must name a required work objective of its stage");
+
+    [Test]
+    public void Parse_ReportsAStrandedStartAtItsDestination() =>
+        Parse(Patch.Replace("\"place\": \"sectors\"", "\"place\": \"nearExtraction\""), Reserves.Replace("\"need\": 2", "\"need\": 2, \"stranded\": \"patch\""))
+            .Errors.Should().ContainSingle().Which.Should().Contain("stranded 'patch' must not be at its destination");
+
+    [Test]
+    public void StrandedWaves_GoForTheUnitsOnceThePlayerHasBeenNear()
+    {
+        var waves = new StrandedWaves();
+
+        waves.Update(null).Should().BeFalse();
+        waves.Update(StrandedWaves.Near + 1).Should().BeFalse();
+        waves.Update(StrandedWaves.Near).Should().BeTrue();
+        waves.Update(StrandedWaves.Near * 3).Should().BeTrue();
+    }
+
+    [Test]
+    public void Exit_IsOneAtLeastTheLeastWalkFromTheDrop()
+    {
+        Vector2[] exits = [new(50, 0), new(EscortWalk.LeastWalk, 0), new(0, EscortWalk.LeastWalk + 100)];
+
+        EscortWalk.Exit(Vector2.Zero, exits, 0).Should().Be(1);
+        EscortWalk.Exit(Vector2.Zero, exits, 0.99).Should().Be(2);
+    }
+
+    [Test]
+    public void Exit_IsTheFarthestWhenNoneIsFarEnough() =>
+        EscortWalk.Exit(Vector2.Zero, [new Vector2(50, 0), new Vector2(0, 80), new Vector2(10, 0)], 0.5).Should().Be(1);
 }
