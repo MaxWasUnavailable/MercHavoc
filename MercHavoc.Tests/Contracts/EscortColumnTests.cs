@@ -79,6 +79,19 @@ public class EscortColumnTests
         column.Stalled(0).Should().BeFalse();
     }
 
+    [Test]
+    public void Update_DrivesOnlyWithThePlayersUnitNearOneThatIsntStuck()
+    {
+        var column = Column(100, 80, 60);
+        for (var t = 0; t <= 10; t++)
+            Update(column, t, [100 + 7 * t, 80 + 7 * t, 60], player: 40);
+        column.Stalled(2).Should().BeTrue();
+
+        Update(column, 11, [170, 150, 60], player: 40).Take(2).Select(d => d!.Value.Throttle).Should().OnlyContain(t => t == 0f,
+            "the player's unit stays by the stuck one");
+        Update(column, 12, [170, 150, 60], player: 130).Take(2).Select(d => d!.Value.Throttle).Should().Equal(1f, 1f);
+    }
+
     // Three trucks at 7 units a second on a straight road, the middle one never past 150 until it is moved 20 along. The
     // player's unit keeps beside the one nearest the end.
     [Test]

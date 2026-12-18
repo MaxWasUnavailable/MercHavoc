@@ -14,8 +14,8 @@ public readonly record struct ColumnDrive(Vector2 Destination, float Throttle, b
 
 /// <summary>
 ///     How escorted units drive the map's route as a column (<see cref="EscortTerms.Column" />). The column drives at
-///     <see cref="Cruise" /> while the player's unit is within <see cref="Gate" /> of one of its units on their way and they
-///     come, faster from its contact on (<see cref="ColumnContact" />, <see cref="OnContact" />). Its units keep apart as
+///     <see cref="Cruise" /> while the player's unit is within <see cref="Gate" /> of one of its units on their way that isn't
+///     stuck (of any while all are) and they come, faster from its contact on (<see cref="ColumnContact" />, <see cref="OnContact" />). Its units keep apart as
 ///     a convoy's do (<see cref="ColumnSpacing" />), and each holds while the one behind it has more than
 ///     <see cref="TailGap" /> more of the way left, so the head waits for the tail. One that gets nowhere for
 ///     <see cref="Patience" /> seconds of driving (<see cref="ColumnStall" />) is passed and waited for no more, and is
@@ -96,7 +96,8 @@ public sealed class EscortColumn
         foreach (var i in onWay)
             _progress[i].Update(positions[i]!.Value);
         var units = onWay.Select(i => new ColumnUnit(positions[i]!.Value, Remaining(i, positions[i]!.Value), Stalled(i))).ToList();
-        var drives = coming && player is { } at && units.Any(u => Vector2.Distance(u.Position, at) <= Gate);
+        var gated = units.Any(u => !u.Stalled) ? units.Where(u => !u.Stalled) : units;
+        var drives = coming && player is { } at && gated.Any(u => Vector2.Distance(u.Position, at) <= Gate);
         var spacing = ColumnSpacing.Throttles(units);
 
         var result = new ColumnDrive?[positions.Count];
