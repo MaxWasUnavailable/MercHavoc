@@ -18,10 +18,13 @@ namespace MercHavoc.Plugin.Contracts;
 ///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Each follows a goal without a body, which the group moves to whom it
 ///     follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
-///     A unit lost shows a notice naming it. They stand down when the mission ends. Groups are kept by the id of the
+///     A unit lost shows a notice naming it. They stand down when the mission ends or the contract's run does. Groups are kept by the id of the
 ///     objective that fields them; an escort objective for another's units reads that objective's group.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
+[RequiresMember(typeof(PlayerHealthManager), nameof(PlayerHealthManager.OnPlayerDeath))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFailed))]
+[RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFinish))]
 internal sealed class EscortGroup : MonoBehaviour
 {
     // A unit that is farther than this beyond its follow distance from whom it follows is to walk.
@@ -194,6 +197,7 @@ internal sealed class EscortGroup : MonoBehaviour
         PlayerHealthManager.OnPlayerDeath += StandDownAll;
         PlayerExitHandler.OnMissionFailed += StandDownAll;
         PlayerExitHandler.OnMissionFinish += StandDownAll;
+        ContractRun.Ended += _ => StandDownAll();
     }
 
     // The mission is over: no unit is lost or arrives any more.
