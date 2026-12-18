@@ -46,8 +46,8 @@
       "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 434, "y": 186 },
       "objectives": [
-        { "id": "out", "kind": "escort", "label": "Bring the trucks through", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
-        { "id": "all", "kind": "escort", "label": "Bring all three through", "required": false, "of": "out" }
+        { "id": "out", "kind": "escort", "label": "Run the trucks out", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
@@ -143,8 +143,8 @@
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 297, "y": 183 },
       "objectives": [
-        { "id": "out", "kind": "escort", "label": "Bring the trucks through", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
-        { "id": "all", "kind": "escort", "label": "Bring all three through", "required": false, "of": "out" }
+        { "id": "out", "kind": "escort", "label": "Run the trucks out", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
+        { "id": "all", "kind": "escort", "label": "Bring all three out", "required": false, "of": "out" }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
