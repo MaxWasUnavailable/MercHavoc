@@ -32,7 +32,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///         <see cref="ForceOrder.Hunt" /> groups get their units' target (<see cref="Unit.SetTargetPosition" />) set near
 ///         the player's unit every few seconds, over the defend point their sector gives them, except while escorted units
 ///         stranded at a work objective wait for the player's unit (<see cref="EscortGroup.AnyWaiting" />): then they hold
-///         where they are (<see cref="HuntAim" />). A copy spawned in a wave
+///         a post where they are (<see cref="HuntAim" />, <see cref="HoldWhileWaiting" />). A copy spawned in a wave
 ///         area switches the area's map and radar markers on (<see cref="WaveSpawnArea._marker" />,
 ///         <see cref="WaveSpawnArea._radarMarker" />) as the game's waves do, and off again once the area isn't spawning.
 ///     </para>
@@ -218,17 +218,30 @@ internal sealed partial class ForceDirector
         // player's unit; the vehicles of reinforcing copies too, which no sector moves. None while stranded units wait.
         private void Hunt()
         {
+            var waiting = EscortGroup.AnyWaiting;
+            if (!waiting)
+                ReleaseHolds();
             var player = PlayerUnit.Position() is { } p ? ScenePlaces.ToVector(p) : (System.Numerics.Vector2?)null;
-            if (HuntAim.Target(EscortGroup.AnyWaiting, player) is not { } aim)
-                return;
-            var target = new Vector2(aim.X, aim.Y);
+            var aim = HuntAim.Target(waiting, player);
             foreach (var copy in Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt))
             {
-                foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
-                foreach (var unit in group.GetComponentsInChildren<Unit>().Where(u => u._unitPosition != null))
-                    unit.SetTargetPosition(target + Random.insideUnitCircle * HuntSpread);
-                SteerVehicles(copy, target, HuntSpread);
+                var units = UnitsOf(copy);
+                if (aim is not { } point)
+                {
+                    if (waiting && Lead(copy, units) is { } lead)
+                        HoldWhileWaiting(copy, lead);
+                    continue;
+                }
+
+                var at = new Vector2(point.X, point.Y);
+                foreach (var unit in units)
+                    unit.SetTargetPosition(at + Random.insideUnitCircle * HuntSpread);
+                SteerVehicles(copy, at, HuntSpread);
             }
+
+            if (aim is not { } aimed)
+                return;
+            var target = new Vector2(aimed.X, aimed.Y);
 
             foreach (var escort in _convoys.Values.SelectMany(c => c.Escorts).Where(e => e.Living && e.Released))
                 escort.SendTo(target + Random.insideUnitCircle * HuntSpread);
@@ -258,12 +271,9 @@ internal sealed partial class ForceDirector
                 : $"  reinforcement '{p.Reinforcement.Spawn.Squad}' spawns at {p.At:0}s"));
             lines.AddRange(_schedule.Waiting.Select(r => $"  reinforcement '{r.Spawn.Squad}' waits for {Describe(r.When)}"));
             var waiting = EscortGroup.AnyWaiting;
-            var escorted = waiting ? EscortGroup.Standing().ToList() : new List<Vector2>();
             if (player is { } unit)
-                lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c => waiting
-                    ? $"  #{c.Id} '{c.Spawn.Squad}' hunting: holding while stranded units wait; {Distance(c, unit):0} from the player's unit, " +
-                      $"{escorted.Select(e => Distance(c, e)).DefaultIfEmpty(float.NaN).Min():0} from the nearest escorted unit"
-                    : $"  #{c.Id} '{c.Spawn.Squad}' hunting: {Distance(c, unit):0} from the player's unit"));
+                lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Hunt && _groups.ContainsKey(c.Id)).Select(c =>
+                    $"  #{c.Id} '{c.Spawn.Squad}' hunting: {(waiting ? "holding while stranded units wait; " : "")}{Distance(c, unit):0} from the player's unit"));
             var sites = ProtectTarget.AssaultedSites().ToList();
             lines.AddRange(Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault && _groups.ContainsKey(c.Id)).Select(c =>
                 sites.Count > 0
@@ -272,6 +282,13 @@ internal sealed partial class ForceDirector
                         ? $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; holding while stranded units wait"
                         : $"  #{c.Id} '{c.Spawn.Squad}' assaulting: no protect site standing; hunting"));
             return lines;
+        }
+
+        // ", 120 from the nearest escorted unit" while escorted units are on their way; empty otherwise.
+        private string EscortedDistance(ForceCopy copy)
+        {
+            var escorted = EscortGroup.Standing().ToList();
+            return escorted.Count == 0 || !_groups.ContainsKey(copy.Id) ? "" : $", {escorted.Min(e => Distance(copy, e)):0} from the nearest escorted unit";
         }
 
         // The distance from the copy's nearest unit or vehicle to the position. A unit moves as the object of its

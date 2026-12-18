@@ -149,6 +149,7 @@ internal sealed partial class ForceDirector
                 Object.Destroy(goal.gameObject);
             _goals.Clear();
             DropPosts();
+            DropHolds();
         }
     }
 }

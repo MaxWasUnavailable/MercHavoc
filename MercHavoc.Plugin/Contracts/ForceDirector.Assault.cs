@@ -13,8 +13,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     copy are sent (<see cref="Unit.SetTargetPosition" />) to the site of the contract's active protect objectives
 ///     standing nearest the copy (<see cref="ProtectTarget.AssaultedSites" />), where their perception finds it and they
 ///     open fire, and its vehicles' goals with them (the variant part); with no site standing they close on the player's
-///     unit as hunting units do, and hold where they are while escorted units stranded at a work objective wait for the
-///     player's unit (<see cref="EscortGroup.AnyWaiting" />, <see cref="AssaultAim" />).
+///     unit as hunting units do, and hold a post where they are while escorted units stranded at a work objective wait
+///     for the player's unit (<see cref="EscortGroup.AnyWaiting" />, <see cref="AssaultAim" />, <see cref="HoldWhileWaiting" />).
 /// </summary>
 internal sealed partial class ForceDirector
 {
@@ -33,16 +33,16 @@ internal sealed partial class ForceDirector
             var waiting = EscortGroup.AnyWaiting;
             foreach (var copy in copies)
             {
-                var units = (_groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
-                    .SelectMany(g => g.GetComponentsInChildren<Unit>())
-                    .Where(u => u._unitPosition != null)
-                    .ToList();
-                var vehicles = Vehicles(copy).ToList();
-                Vector2? from = units.Count > 0 ? units[0]._unitPosition.transform.position : vehicles.Count > 0 ? vehicles[0].Position : null;
-                if (from is not { } position)
+                var units = UnitsOf(copy);
+                if (Lead(copy, units) is not { } position)
                     continue;
                 if (AssaultAim.Target(ScenePlaces.ToVector(position), sites, waiting, player) is not { } target)
+                {
+                    if (waiting)
+                        HoldWhileWaiting(copy, position);
                     continue;
+                }
+
                 var at = ToUnity(target);
                 var spread = sites.Count > 0 ? AssaultSpread : HuntSpread;
                 foreach (var unit in units)

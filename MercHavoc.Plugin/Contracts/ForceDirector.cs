@@ -495,7 +495,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             };
             lines.Add(TargetStatus());
             lines.AddRange(Roster.Alive.Select(c =>
-                $"  #{c.Id} '{c.Spawn.Squad}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive"));
+                $"  #{c.Id} '{c.Spawn.Squad}' life {c.Life}: {(_groups.TryGetValue(c.Id, out var g) ? g.Count(Alive) : 0)} group(s) alive{EscortedDistance(c)}"));
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Squad}' respawns at {p.At:0}s"));
             lines.AddRange(Landings().Select(l => $"  {l}"));
             lines.AddRange(PostStatus());
