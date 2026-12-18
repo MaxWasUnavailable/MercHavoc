@@ -574,7 +574,8 @@ public sealed class AiVehicle : MonoBehaviour
         var passers = AiVehicles.OnSide(UnitSide.Player)
             .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
             .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: other.Index < Index,
-                settled: other.IsArrived && other.Velocity.magnitude < GiveWay.Moving))
+                settled: other.IsArrived && !other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving,
+                held: other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving))
             .ToList();
         if (PlayerHull.Passer() is { } player)
             passers.Add(player);

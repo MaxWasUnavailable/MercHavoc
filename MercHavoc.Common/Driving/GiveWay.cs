@@ -10,7 +10,8 @@ namespace MercHavoc.Common.Driving;
 ///     from its hull, whether it goes first, so that the other gives way to it, or the other only keeps from driving into
 ///     it, and whether it stands where it was going.
 /// </summary>
-public readonly struct Passer(Vector2 position, Vector2 velocity, float reach, float margin = GiveWay.Margin, bool first = true, bool settled = false)
+public readonly struct Passer(Vector2 position, Vector2 velocity, float reach, float margin = GiveWay.Margin, bool first = true, bool settled = false,
+    bool held = false)
 {
     /// <summary>Where its centre is.</summary>
     public Vector2 Position { get; } = position;
@@ -29,6 +30,9 @@ public readonly struct Passer(Vector2 position, Vector2 velocity, float reach, f
 
     /// <summary>True when it stands where it was going, so a place within its room is as far as another gets.</summary>
     public bool Settled { get; } = settled;
+
+    /// <summary>True when it stands short of where it was going because others hold the place.</summary>
+    public bool Held { get; } = held;
 }
 
 /// <summary>How a vehicle gives way.</summary>
@@ -277,17 +281,17 @@ public sealed class GiveWay
     /// <summary>
     ///     True when settled passers hold the goal and the vehicle at <paramref name="position" />, whose hull reaches
     ///     <paramref name="reach" />, is as near them as it gets: within the room and another <see cref="Margin" /> of one of
-    ///     them. Settled passers hold the goal when one has it within that distance, and with it each settled passer within that
-    ///     distance of one holding it, so a goal held by one holds it for a crowd of them.
+    ///     them. Settled passers hold the goal when one has it within that distance, and with it each settled or held passer
+    ///     within that distance of one holding it, so a goal held by one holds it for a crowd; held ones alone hold nothing.
     /// </summary>
     public static bool Holds(Vector2 goal, Vector2 position, float reach, IEnumerable<Passer> passers)
     {
-        var settled = passers.Where(passer => passer.Settled).ToList();
-        var holding = settled.Where(passer => Vector2.Distance(passer.Position, goal) < reach + passer.Reach + passer.Margin + Margin).ToList();
+        var standing = passers.Where(passer => passer.Settled || passer.Held).ToList();
+        var holding = standing.Where(passer => passer.Settled && Vector2.Distance(passer.Position, goal) < reach + passer.Reach + passer.Margin + Margin).ToList();
         for (var i = 0; i < holding.Count; i++)
         {
             var near = holding[i];
-            holding.AddRange(settled.Where(passer => !holding.Contains(passer) &&
+            holding.AddRange(standing.Where(passer => !holding.Contains(passer) &&
                                                      Vector2.Distance(passer.Position, near.Position) < passer.Reach + near.Reach + near.Margin + Margin));
         }
 

@@ -230,8 +230,10 @@ public class GiveWayTests
         GiveWay.Holds(goal, new Vector2(7f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck, settled: true)]).Should().BeTrue();
         GiveWay.Holds(goal, new Vector2(12.5f, 0f), Truck, [new Passer(new Vector2(5.5f, 0f), Vector2.Zero, Truck, settled: true)])
             .Should().BeTrue("one held short of the goal holds it in turn");
-        GiveWay.Holds(goal, new Vector2(17f, 0f), Truck, [new Passer(new Vector2(3f, 0f), Vector2.Zero, Truck, settled: true), new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck, settled: true)])
+        GiveWay.Holds(goal, new Vector2(17f, 0f), Truck, [new Passer(new Vector2(3f, 0f), Vector2.Zero, Truck, settled: true), new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck, held: true)])
             .Should().BeTrue("one settled by another that holds the goal holds it too");
+        GiveWay.Holds(goal, new Vector2(7f, 0f), Truck, [new Passer(new Vector2(3f, 0f), Vector2.Zero, Truck, held: true)])
+            .Should().BeFalse("held ones alone hold nothing once the one they stood by has left");
         GiveWay.Holds(goal, new Vector2(7f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck)]).Should().BeFalse("it stands but isn't settled");
         GiveWay.Holds(goal, new Vector2(8f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck, settled: true)]).Should().BeFalse("it is further");
         GiveWay.Holds(new Vector2(-8f, 0f), new Vector2(7f, 0f), Truck, [new Passer(goal, Vector2.Zero, Truck, settled: true)]).Should().BeFalse();
@@ -287,9 +289,11 @@ public class GiveWayTests
             foreach (var (vehicle, index) in vehicles.Select((v, i) => (v, i)))
             {
                 var others = vehicles.Where(o => o != vehicle)
-                    .Select(o => new Passer(o.Position, o.Velocity, Truck, first: Array.IndexOf(vehicles, o) < index, settled: o.Settled)).ToList();
+                    .Select(o => new Passer(o.Position, o.Velocity, Truck, first: Array.IndexOf(vehicles, o) < index, settled: o.Settled && !o.Held,
+                        held: o.Held)).ToList();
                 var to = vehicle.Goal - vehicle.Position;
-                vehicle.Settled = to.Length() < 3f || GiveWay.Holds(vehicle.Goal, vehicle.Position, Truck, others);
+                vehicle.Held = to.Length() >= 3f && GiveWay.Holds(vehicle.Goal, vehicle.Position, Truck, others);
+                vehicle.Settled = to.Length() < 3f || vehicle.Held;
                 var move = vehicle.Settled ? Vector2.Zero : Vector2.Normalize(to) * Math.Min(to.Length() / 6f, 1f);
                 var position = vehicle.Position;
                 var input = vehicle.GiveWay.Step(time, position, vehicle.Velocity, Truck, move, others,
@@ -314,5 +318,6 @@ public class GiveWayTests
         public Vector2 Position = position;
         public Vector2 Velocity;
         public bool Settled;
+        public bool Held;
     }
 }
