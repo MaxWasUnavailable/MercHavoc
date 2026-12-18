@@ -10,16 +10,17 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The escorted units of the running mission (<see cref="EscortGroup" />): their state, an order to come or wait, a unit
-///     destroyed through its health, or moved along its way as a stuck one is.
+///     destroyed through its health, moved along its way as a stuck one is, or made to take damage again.
 /// </summary>
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler.ToggleInvulnerable))]
 internal sealed class EscortCommand : ICommand
 {
     public string Name => "merc-escort";
 
-    public string Usage => "[status | come | wait | kill <n> | nudge <n>]";
+    public string Usage => "[status | come | wait | kill <n> | nudge <n> | vulnerable]";
 
-    public string Description => "Shows the escorted units of the running mission, has them come or wait, destroys one, or moves one along its way.";
+    public string Description => "Shows the escorted units of the running mission, has them come or wait, destroys one, moves one along its way, or makes them take damage again after invulnerable.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -38,6 +39,10 @@ internal sealed class EscortCommand : ICommand
                     throw new CommandException($"{unit.Name} isn't on its way");
                 unit.Vehicle.Health.ApplyDamage(unit.Vehicle.Health._currentHealth + unit.Vehicle.Health._currentArmor + unit.Vehicle.Health._currentShield + 1);
                 return $"Destroyed {unit.Name}";
+            case "vulnerable":
+                foreach (var escorted in group.Units.Where(u => !u.Lost && !u.Home))
+                    escorted.Vehicle.Health.ToggleInvulnerable(false);
+                return EscortGroup.Status();
             case "nudge" when args.Count > 1:
                 return group.Nudge(Number(group, args[1])) ? EscortGroup.Status() : throw new CommandException("That unit isn't on its way");
             default:

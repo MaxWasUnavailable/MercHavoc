@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
+- Escort objectives: unarmed units that follow the main unit to the extraction or a site, with a bonus for bringing all of them home.
+- Comms lines for an escorted unit lost or home.
+- Debug command `merc-escort`.
 - A "Safe to exit mission" notice once Exit Mission completes the contract, naming an open last order.
 - Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
 - Debug command `pathing bench`, which measures how AI vehicles get stuck, and `tools/pathing-bench.ps1`, which runs it from a plan file.
