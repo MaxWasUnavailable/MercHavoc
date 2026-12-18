@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wheeled AI vehicles keep their length clear of wall corners and take a wider path after getting stuck three times on one way.
 - Wheeled AI vehicles with their tail at a wall turn forward toward their way instead of reversing into the wall.
 - AI vehicles drive out of a cut-off pocket of their path grid instead of waiting there.
-- Squadmates and other player-side AI vehicles keep clear of each other and give way to the player instead of pushing.
+- Squadmates and other player-side AI vehicles keep clear of each other and give way to the player instead of pushing; vehicles meeting head-on pass on their right, and a column sent to one point stops round whoever got there first.
 
 ## [0.6.2] - 2026-11-25
 

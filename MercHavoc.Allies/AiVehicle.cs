@@ -195,6 +195,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>True while the vehicle stands where it was going, or as near as a vehicle standing there lets it.</summary>
     internal bool IsArrived => _arrived;
 
+    /// <summary>How the vehicle gave way on its last step.</summary>
+    internal Yield GivingWay => _yield;
+
     /// <summary>True while the vehicle stands short of where it was going because another vehicle holds the place.</summary>
     internal bool IsGoalHeld => _held;
 

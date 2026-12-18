@@ -33,6 +33,7 @@ internal sealed class PathBench : MonoBehaviour
     private const float ClearInterval = 2f;
     private const float StartDelay = 1.5f;
     private const float LegReached = 6f;
+    private const float StandingLogged = 2f;
     private const float StoppedSpeed = 0.5f;
     private const float FarFromGoal = 8f;
     private const float Rejoined = 25f;
@@ -347,7 +348,15 @@ internal sealed class PathBench : MonoBehaviour
         var left = ((Vector2)runner.Goal!.position - p).magnitude;
         var held = runner.Vehicle.IsGoalHeld;
         if (runner.Vehicle.Velocity.magnitude < StoppedSpeed && !runner.Vehicle.IsBackingOff && !held && left > FarFromGoal)
+        {
             runner.StoppedFar += Time.deltaTime;
+            runner.Standing += Time.deltaTime;
+            if (runner.Standing >= StandingLogged && runner.Standing - Time.deltaTime < StandingLogged)
+                Event($"STOP t{Time.time - _started:0} [{runner.Vehicle.Index}] {runner.Chassis} at {p.x:0.#},{p.y:0.#} left {left:0} " +
+                      $"giving way {runner.Vehicle.GivingWay} | {Obstacle(runner.Vehicle)} | {Near(runner.Vehicle)}");
+        }
+        else
+            runner.Standing = 0f;
         if (left < LegReached || held)
         {
             if (left >= LegReached)
@@ -681,6 +690,7 @@ internal sealed class PathBench : MonoBehaviour
         public bool Active;
         public int Leg, Ok, Failed, Strikes, LastStrikes, Late, LagCount, Contacts, PlayerContacts, Touches, PlayerTouches;
         public bool InContact, InPlayerContact;
+        public float Standing;
         public float LegStart, LegLimit, PathTotal, Driven, Elapsed, StoppedFar, LagSum, MaxLag, RejoinFrom;
         public float MinGap = 99f;
         private Vector2? _last;
