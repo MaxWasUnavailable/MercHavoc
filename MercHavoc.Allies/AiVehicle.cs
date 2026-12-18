@@ -92,6 +92,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _settled;
     private int _slot;
     private Vector2 _spread;
+    private bool _spreadKept;
     private bool _toPlace;
     private int _slots;
     private int _spot = -1;
@@ -714,8 +715,9 @@ public sealed class AiVehicle : MonoBehaviour
         return true;
     }
 
-    // The member's place in the squad's arc, or in its file while it files; null when it is out of reach. Reach is checked
-    // every SpotInterval, and a slot of the arc out of reach has the squad file. A place is in reach when the vehicle's hull
+    // The member's place in the squad's arc, or in its file while it files, moved to stand spread from the others (kept while
+    // the leader stands still); null when it is out of reach. Reach is checked every SpotInterval, and a slot of the arc out
+    // of reach while the leader moves has the squad file. A place is in reach when the vehicle's hull
     // fits along the straight way from the leader to it and, snapped to the vehicle's grid, it is still half the follow
     // distance from the leader (a place by a wall snaps toward it).
     private Vector2? SquadSpot(Vector2 leader, AiSquad squad, float distance)
@@ -729,10 +731,15 @@ public sealed class AiVehicle : MonoBehaviour
         {
             _nextSpotCheck = Time.time + SpotInterval;
             var slotInReach = InReach(leader, slot, distance);
-            if (!slotInReach)
+            var still = squad.Lead.IsStill(Time.time);
+            if (!slotInReach && !still)
                 squad.Slots.Narrow(Time.time);
             _spot = !files ? slotInReach ? 0 : -1 : InReach(leader, spot, distance) ? 1 : -1;
-            _spread = _spot < 0 ? Vector2.zero : Spread(leader, spot, squad, distance) - spot;
+            if (_spot < 0)
+                _spread = Vector2.zero;
+            else if (!still || !_spreadKept)
+                _spread = Spread(leader, spot, squad, distance) - spot;
+            _spreadKept = _spot >= 0 && still;
         }
 
         return _spot < 0 ? null : spot + _spread;
@@ -742,7 +749,7 @@ public sealed class AiVehicle : MonoBehaviour
     // in sight of it and in reach.
     private Vector2 Spread(Vector2 leader, Vector2 spot, AiSquad squad, float distance)
     {
-        var others = squad.Active.Where(member => member.Index < Index).Select(member => AiSquads.Numeric(member.SquadStation ?? member.Position)).ToList();
+        var others = squad.Active.Where(member => member.Index < Index && member.SquadStation != null).Select(member => AiSquads.Numeric(member.SquadStation!.Value)).ToList();
         var player = PlayerUnit.Body();
         if (player != null)
             others.Add(AiSquads.Numeric(player.position));
