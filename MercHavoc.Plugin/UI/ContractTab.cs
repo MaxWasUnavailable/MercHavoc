@@ -22,6 +22,12 @@ internal static class ContractTab
     private static readonly Color Fill = new(0f, 0f, 0f, 0.55f);
     private static readonly Color Edge = new(1f, 1f, 1f, 0.9f);
 
+    private static Rect _drawn;
+    private static int _drawnFrame = -2;
+
+    /// <summary>The tab's area on the reference screen while it is drawn (this frame or the last), else null.</summary>
+    public static ScreenBox? Shown => Time.frameCount - _drawnFrame <= 1 ? new ScreenBox(_drawn.x, _drawn.y, _drawn.width, _drawn.height) : null;
+
     /// <summary>The tab of contract <paramref name="name" /> with <paramref name="clock" /> left, or <paramref name="ending" /> once the mission ended.</summary>
     public static void Draw(string name, ClockReading? clock, string? ending)
     {
@@ -42,6 +48,8 @@ internal static class ContractTab
         var width = contentWidth + 2 * (Slant + Padding);
         var tab = new Rect((screenWidth - width) / 2, 0f, width, Height);
         HudPaint.Tab(tab, Slant, Fill, Edge, EdgeWidth);
+        _drawn = tab;
+        _drawnFrame = Time.frameCount;
 
         var body = new Rect(tab.x + Slant + Padding, tab.y, contentWidth, Height - EdgeWidth);
         HudPaint.Text(new Rect(body.x, body.y, nameWidth, body.height), name, style.HudName, Color.white);

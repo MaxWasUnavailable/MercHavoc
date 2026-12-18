@@ -226,27 +226,28 @@ internal sealed class SquadPanel : MonoBehaviour
 
     private void Draw()
     {
-        if (_edge.Count > 0 && Event.current.type == EventType.Repaint && Active && Features.IsEnabled(typeof(SquadPanel)))
-        {
-            var (edgeStyle, screenWidth) = MenuStyle.Begin();
-            _edge.Draw(edgeStyle, screenWidth);
-        }
-
         var player = SectionHud.Shown ? PlayerView.Current() : null;
         var shown = _shown.Value && Active && Features.IsEnabled(typeof(SquadPanel));
         var squad = shown ? SquadDeployment.Deployed.ToList() : [];
         var escorted = shown ? _escort.Count : 0;
+        var drawn = player != null || squad.Count > 0 || escorted > 0;
+        var strip = drawn ? Strip(player == null ? null : player.Readout.Count, squad.Count, escorted) : null;
+        var repaint = Event.current.type == EventType.Repaint;
+        if (_edge.Count > 0 && repaint && Active && Features.IsEnabled(typeof(SquadPanel)))
+        {
+            var (edgeStyle, screenWidth) = MenuStyle.Begin();
+            _edge.Draw(edgeStyle, screenWidth, strip?.Bounds);
+        }
+
         if (squad.Count == 0 && escorted == 0)
             _keyNames.Clear();
-        if (player == null && squad.Count == 0 && escorted == 0)
+        if (strip == null)
         {
             _screenRect = Rect.zero;
             return;
         }
 
         var (style, _) = MenuStyle.Begin();
-        var strip = Strip(player == null ? null : player.Readout.Count, squad.Count, escorted);
-        var repaint = Event.current.type == EventType.Repaint;
         if (player != null && strip.Player != null && repaint)
             DrawPlayer(style, strip.Player, player);
         if (squad.Count > 0 || escorted > 0)
