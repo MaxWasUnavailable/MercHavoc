@@ -23,7 +23,7 @@ internal sealed partial class ForceDirector
     {
         private readonly Dictionary<int, SectorPoint> _holds = new();
 
-        // Keeps the copy on its hold post, made at its lead's position at when it first holds.
+        // Keeps the copy on its hold post, made where its lead stands when it first holds.
         private void HoldWhileWaiting(ForceCopy copy, Vector2 at)
         {
             if (!_holds.TryGetValue(copy.Id, out var point) || point == null)
