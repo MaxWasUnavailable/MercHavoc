@@ -1,4 +1,4 @@
-// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start, or drive trucks out as a column. See _format.md for the format.
+// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start, or drive trucks or an unarmed Tortoise of the outfit's kind out as a column. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [
@@ -53,6 +53,19 @@
       "briefing": [
         "{employer} {employer:has|have} three trucks going across {map} on the old road. {target} {target:is|are} out there on it. Ride along.",
         "Three loaded trucks, one road across {map}, and {target} waiting on it. The drivers won't move without you."
+      ]
+    },
+    {
+      "id": "gateway-haul", "name": "Gateway haul", "mission": "SD_Escort", "region": "Open Dunes", "map": "Dune Gateway", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "uee", "militia"], "targets": ["raiders", "coalition"], "recipe": "gauntlet",
+      "site": { "x": 434, "y": 186 },
+      "objectives": [
+        { "id": "out", "kind": "escort", "label": "See the Tortoise through", "required": true, "variant": "tortoise-h1", "count": 1, "column": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
+      "briefing": [
+        "{employer} {employer:is|are} moving a Tortoise across {map}, guns pulled to carry more. It's slow and loud, and {target} {target:has|have} heard it.",
+        "One Tortoise, no guns, the old road through {map}. {target} will have all day to line up on it. Stay close."
       ]
     },
     {

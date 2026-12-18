@@ -635,7 +635,7 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "road-block", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);

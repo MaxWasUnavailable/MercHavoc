@@ -278,6 +278,21 @@
       ]
     },
     {
+      "id": "gauntlet", "label": "Gauntlet", "missionTypes": [],
+      "start": [
+        { "pattern": ["firebase", "patrol"], "share": 0.5, "at": "site", "order": "hold" },
+        { "pattern": ["patrol", "picket"], "share": 0.3, "order": "patrol", "optional": true }
+      ],
+      "reinforcements": [
+        { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 1, "when": { "afterSeconds": 30 }, "at": "nearExtraction", "order": "assault",
+          "notice": "Engines on the road ahead." },
+        { "pattern": ["wave", "patrol"], "share": 0.4, "maxCopies": 1, "when": { "afterSeconds": 90 }, "at": "nearExtraction", "order": "assault" },
+        { "pattern": "vanguard", "share": 0.45, "maxCopies": 1, "minDifficulty": 5, "when": { "afterSeconds": 140 }, "at": "nearExtraction", "order": "assault" },
+        { "pattern": ["wave", "patrol"], "share": 0.45, "maxCopies": 1, "when": { "afterSeconds": 190 }, "at": "nearExtraction", "order": "assault",
+          "notice": "More of them at the far end." }
+      ]
+    },
+    {
       "id": "cut-off", "label": "Cut off", "missionTypes": [],
       "start": [
         { "pattern": ["patrol", "picket"], "share": 0.65, "order": "patrol" }
