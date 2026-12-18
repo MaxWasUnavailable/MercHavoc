@@ -125,7 +125,7 @@ public class GiveWayTests
         Step(Vector2.Zero, new Passer(new Vector2(-12f, 6f), new Vector2(12f, 0f), Truck)).Yield.Should().Be(Yield.None);
 
     [Test]
-    public void Step_FollowsOneMovingOnAheadAsFastAsItClosesWithinTheDepthOfItsRoom()
+    public void Step_FollowsOneMovingOnAwayAheadWithinTheDepthOfItsRoomAndBrakesWhenClosing()
     {
         var ahead = new Passer(new Vector2(5f, 0f), new Vector2(6f, 0f), Truck);
 

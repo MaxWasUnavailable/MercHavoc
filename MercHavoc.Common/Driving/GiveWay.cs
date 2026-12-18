@@ -76,7 +76,7 @@ public readonly struct GiveWayStep(Vector2 move, Yield yield, bool patient)
 ///     way, across it to the side it is on, or to its left when it is straight in its way, so that the two pass on their
 ///     right; and it keeps only the part of its move that passes each one in front of it that is within the room and what
 ///     the vehicle closes on it in <see cref="BrakeTime" /> seconds: it waits behind one that is moving, unless that one moves
-///     on as fast as it closes and it is no deeper than <see cref="Depth" /> within the room, and drives round one that
+///     on away from it and it is no deeper than <see cref="Depth" /> within the room, and drives round one that
 ///     stands, on its side of it or on its right when it is straight ahead, turning away from it the further it is within
 ///     the room, until it drives straight away at the margin from its hull. Deeper than <see cref="Depth" /> within the room
 ///     of one that stands, it backs away whatever its move, also when it was standing still. Moving off a way is patient for
@@ -217,8 +217,8 @@ public sealed class GiveWay
     }
 
     // The part of the move that passes the passer, while the vehicle closes on it within the room; away from a standing
-    // one that is deeper than the depth within the room, whatever the move; null otherwise, and for a moving one that moves
-    // on as fast as the vehicle closes while the vehicle is no deeper than the depth.
+    // one that is deeper than the depth within the room, whatever the move; null otherwise, and for one that moves on away
+    // from the vehicle while the vehicle is no deeper than the depth (braking keeps it from closing in).
     private static (Vector2 Move, Yield Yield)? Past(Vector2 position, Vector2 velocity, Vector2 move, Passer passer, float room,
         Func<Vector2, bool> clear)
     {
@@ -237,7 +237,7 @@ public sealed class GiveWay
                 : null;
         if (distance >= room + closing * BrakeTime)
             return null;
-        if (!standing && closing == 0f && Vector2.Dot(passer.Velocity, toward) > 0f && distance >= room - Depth)
+        if (!standing && Vector2.Dot(passer.Velocity, toward) >= Moving && distance >= room - Depth)
             return null;
 
         var past = move - toward * into;
