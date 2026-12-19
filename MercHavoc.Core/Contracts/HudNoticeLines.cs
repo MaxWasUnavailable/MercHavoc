@@ -7,7 +7,8 @@ public readonly record struct HudNoticeLine(string Text, double? Until);
 
 /// <summary>
 ///     The notice lines of the mission HUD, oldest first: each shown for <see cref="ShowSeconds" />, or held until it is
-///     withdrawn. At most <see cref="MaxLines" /> show; a line past them drops the oldest timed one.
+///     withdrawn. At most <see cref="MaxLines" /> show; a line past them drops the oldest timed one, or the oldest held one
+///     when every line shown is held and the new one is held too (a new timed line then drops itself).
 /// </summary>
 public sealed class HudNoticeLines
 {

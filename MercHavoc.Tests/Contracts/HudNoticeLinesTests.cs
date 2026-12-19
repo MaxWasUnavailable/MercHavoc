@@ -58,6 +58,28 @@ public class HudNoticeLinesTests
     }
 
     [Test]
+    public void Hold_WithThreeHeldLinesShown_ReplacesTheOldestHeldLine()
+    {
+        _lines.Hold("first");
+        _lines.Hold("second");
+        _lines.Hold("third");
+        _lines.Hold("fourth");
+
+        Texts().Should().Equal("second", "third", "fourth");
+    }
+
+    [Test]
+    public void Show_WithThreeHeldLinesShown_ShowsNothingNew()
+    {
+        _lines.Hold("first");
+        _lines.Hold("second");
+        _lines.Hold("third");
+        _lines.Show("fourth", 0);
+
+        Texts().Should().Equal("first", "second", "third");
+    }
+
+    [Test]
     public void Withdraw_ALineNotShown_ChangesNothing()
     {
         _lines.Show("first", 0);
