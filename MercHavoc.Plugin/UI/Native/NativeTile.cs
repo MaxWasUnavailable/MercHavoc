@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using TMPro;
@@ -284,6 +285,7 @@ internal sealed class NativeTile
 
         button.interactable = true;
         var root = copy.transform;
+        DropInactive(root, new Component?[] { button, preview, typeColour, typeIcon, selection }.Concat(sizes.Select(s => s == null ? null : s.transform)));
         return new Parts(NativeClone.PathTo(root, button)!, NativeClone.PathTo(root, preview), NativeClone.PathTo(root, typeColour),
             NativeClone.PathTo(root, typeIcon), NativeClone.PathTo(root, selection), sizes.Select(s => NativeClone.PathTo(root, s == null ? null : s.transform)).ToArray(),
             highlight, weaponTypes);
@@ -300,6 +302,22 @@ internal sealed class NativeTile
         public int[]?[] Sizes { get; } = sizes;
         public Color Highlight { get; } = highlight;
         public ItemTypeListData? WeaponTypes { get; } = weaponTypes;
+    }
+
+    // Destroys the inactive objects under root that aren't kept parts or hold one: the game's tooltips, indicators and
+    // texts the tile never shows, which would only make each copy slower to make.
+    private static void DropInactive(Transform root, IEnumerable<Component?> kept)
+    {
+        var keep = new HashSet<Transform>();
+        foreach (var part in kept)
+            for (var t = part == null ? null : part.transform; t != null && keep.Add(t); t = t.parent)
+            {
+            }
+
+        var unused = root.GetComponentsInChildren<Transform>(true).Where(t => t != root && !t.gameObject.activeSelf && !keep.Contains(t)).ToList();
+        foreach (var t in unused)
+            if (t != null)
+                Object.DestroyImmediate(t.gameObject);
     }
 
     // The child of root that holds descendant, or null.
