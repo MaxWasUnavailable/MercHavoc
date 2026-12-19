@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Combat;
+using Helper;
 using ManagerData;
 using MercHavoc.Common.Units;
 using MercHavoc.Damage.Core;
@@ -12,7 +13,7 @@ namespace MercHavoc.Damage;
 /// <summary>
 ///     A vehicle with weapon sections, on the object <see cref="SectionDamage.Attach" /> was given. If some of its
 ///     sections share hull hits, every hit on its hull hit handlers strikes at most one of them, each with its share
-///     (<see cref="HullHitShares" />), at the hit's full damage.
+///     (<see cref="HullHitShares" />), at the part of the hit's damage that passes the pooled shield.
 /// </summary>
 public sealed class SectionedVehicle : MonoBehaviour
 {
@@ -32,7 +33,10 @@ public sealed class SectionedVehicle : MonoBehaviour
     /// <summary>The loadout the vehicle was spawned with.</summary>
     public PlayerLoadoutData Loadout { get; private set; } = null!;
 
-    /// <summary>The vehicle's pooled health: every hull hit reaches it, and the pass-through share of each section hit.</summary>
+    /// <summary>
+    ///     The vehicle's pooled health: every hull hit reaches it, and of each section hit what its shield stops and the
+    ///     pass-through share of the rest.
+    /// </summary>
     public HealthHandler Pooled { get; private set; } = null!;
 
     /// <summary>The vehicle's sections.</summary>
@@ -56,16 +60,21 @@ public sealed class SectionedVehicle : MonoBehaviour
         Hull = hull;
     }
 
+    /// <summary>The vehicle's pooled shield as a hit of <paramref name="type" /> meets it.</summary>
+    internal PooledShield Shield(DamageType type) =>
+        Pooled == null || Pooled._maxShield <= 0 ? default : new PooledShield(Pooled._currentShield, DamageHelperClass.GetShieldDamageModifier(type));
+
     /// <summary>
-    ///     Applies a hull hit to the sections that share hull hits: it strikes at most one of them, by their shares.
-    ///     Called for every hull hit that damages the pooled health, at the damage the hull handler applies.
+    ///     Applies a hull hit to the sections that share hull hits: it strikes at most one of them, by their shares, with
+    ///     the part of the hit that passes the pooled shield. Called for every hull hit that reaches the pooled health,
+    ///     at the damage the hull handler applies, before the pooled health takes it.
     /// </summary>
     private void ShareHullHit(float damage, DamageType type)
     {
         HullHitCount++;
         var struck = HullHitShares.Struck(_hullShares, Rolls.NextDouble());
         if (struck != HullHitShares.None)
-            _hullShared[struck].TakeHullHit(damage, type);
+            _hullShared[struck].TakeHullHit((float)Shield(type).Passed(damage), type);
     }
 
     // Hooks the hull hit handlers once, when the first section that shares hull hits is added, so other vehicles keep no listener.

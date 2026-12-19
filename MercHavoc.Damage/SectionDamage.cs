@@ -48,6 +48,8 @@ public enum VehicleRole
 [RequiresMember(typeof(HudWeaponGroupRowHandler), nameof(HudWeaponGroupRowHandler._ammoText))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentShield))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxShield))]
 [RequiresMember(typeof(ModifierHelperClass), nameof(ModifierHelperClass.CalculateMaxHealth))]
 [RequiresMember(typeof(ModifierHelperClass), nameof(ModifierHelperClass.CalculateMaxArmor))]
 public static class SectionDamage

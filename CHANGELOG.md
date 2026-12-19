@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates on Engage stand on an arc round the opponent, out of the player's line of fire.
 - Hunting and assaulting enemy vehicles head for fixed spots round their target instead of new random points every 2 s.
 - The player's vehicle holds squad places only once it has stood for 2 s from its spawn on.
+- A unit's shield takes hits on its arms and turrets first: sections take damage only once the shield is down.
 
 ### Fixed
 - The contract tab is shorter, so it no longer touches the game's "Health Critical" banner.

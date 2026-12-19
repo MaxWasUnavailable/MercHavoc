@@ -13,8 +13,8 @@ namespace MercHavoc.Damage;
 ///     A weapon-carrying section of a vehicle, laid out like the game's ablative armour plates: a
 ///     <see cref="UnitComponent" /> on the section object and a child hitbox on the hull's layer, shaped from the
 ///     section's sprites, whose <see cref="HitHandler" /> is on the vehicle's pooled health; each hit on it is split
-///     (<see cref="SectionHitSplit" />): the section takes all but its <see cref="PassThrough" /> share, which the pooled
-///     health takes. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
+///     (<see cref="SectionHitSplit" />): the pooled shield takes it first, and of what passes the shield the section takes
+///     all but its <see cref="PassThrough" /> share, which the pooled health takes. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
 ///     share of the hull's hits through <see cref="SectionedVehicle" />. When the section is destroyed its weapons go
 ///     offline, its hitbox is disabled so later hits land on the hull, its sprites darken, and on the player's vehicle
 ///     the HUD rows of its mounts are marked destroyed.
@@ -112,15 +112,24 @@ public sealed class WeaponSection : MonoBehaviour
     internal static WeaponSection? OfHitbox(HitHandler hits) => ByHitbox.TryGetValue(hits, out var section) ? section : null;
 
     /// <summary>
-    ///     Applies the section's part of a hit of <paramref name="damage" /> on its hitbox and returns the part that passes
-    ///     through to the pooled health: all of it once the section is destroyed.
+    ///     Applies the section's part of a hit of <paramref name="damage" /> on its hitbox and returns the part the pooled
+    ///     health takes: what the pooled shield stops and the pass-through share of the rest, all of it once the section is
+    ///     destroyed.
     /// </summary>
     internal float Absorb(float damage, DamageType type)
+    {
+        var split = SectionHitSplit.Of(damage, PassThrough, Unit.IsDestroyed, Vehicle.Shield(type));
+        if (split.Section > 0)
+            TakeHit((float)split.Section, type);
+        return (float)split.Hull;
+    }
+
+    /// <summary>Applies the section's part of a hit of <paramref name="damage" /> that has passed the pooled shield, and nothing to the pooled health.</summary>
+    internal void AbsorbPassed(float damage, DamageType type)
     {
         var split = SectionHitSplit.Of(damage, PassThrough, Unit.IsDestroyed);
         if (split.Section > 0)
             TakeHit((float)split.Section, type);
-        return (float)split.Hull;
     }
 
     // A burning UnitComponent loses structure between hits; the state follows it.
@@ -139,11 +148,12 @@ public sealed class WeaponSection : MonoBehaviour
             ByHitbox.Remove(Hits);
     }
 
-    /// <summary>Damages the section with a hull hit that struck it.</summary>
+    /// <summary>Damages the section with a hull hit that struck it, at the part of the hit that passed the pooled shield.</summary>
     internal void TakeHullHit(float damage, DamageType type)
     {
         HitCount++;
-        TakeHit(damage, type);
+        if (damage > 0)
+            TakeHit(damage, type);
     }
 
     private void Restore(PlannedSection planned)

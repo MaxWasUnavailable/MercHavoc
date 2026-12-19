@@ -47,6 +47,40 @@ public class ExplosionHitFilterTests
     }
 
     [Test]
+    public void DropsTheHullHitAfterASectionHitTheShieldStopped()
+    {
+        var filter = new ExplosionHitFilter();
+        filter.Begin();
+
+        filter.SectionHit(_vehicle, PassThrough, passed: 0).Route.Should().Be(HitRoute.Full);
+        filter.HullHit(_vehicle).Route.Should().Be(HitRoute.Skip);
+        filter.SectionHit(_vehicle, PassThrough).Should().Be(new ExplosionHit(HitRoute.SectionOnly, PassedShare: 0));
+    }
+
+    [Test]
+    public void GivesLaterHitsWhatPassedTheShieldOnTheFirstHit()
+    {
+        var filter = new ExplosionHitFilter();
+        filter.Begin();
+
+        filter.SectionHit(_vehicle, PassThrough, passed: 0.6).Route.Should().Be(HitRoute.Full);
+        filter.SectionHit(_vehicle, PassThrough).Should().Be(new ExplosionHit(HitRoute.SectionOnly, PassedShare: 0.6));
+        var hull = filter.HullHit(_vehicle);
+        hull.Route.Should().Be(HitRoute.HullRemainder);
+        hull.PooledShare.Should().BeApproximately(0.6 * (1 - PassThrough), 1e-9);
+    }
+
+    [Test]
+    public void ShieldsLaterSectionHitsByTheFirstHullHit()
+    {
+        var filter = new ExplosionHitFilter();
+        filter.Begin();
+
+        filter.HullHit(_vehicle, passed: 0.5).Route.Should().Be(HitRoute.Full);
+        filter.SectionHit(_vehicle, PassThrough).Should().Be(new ExplosionHit(HitRoute.SectionOnly, PassedShare: 0.5));
+    }
+
+    [Test]
     public void TracksNestedExplosionsSeparately()
     {
         var filter = new ExplosionHitFilter();
