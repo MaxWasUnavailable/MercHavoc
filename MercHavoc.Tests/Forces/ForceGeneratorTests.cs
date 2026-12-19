@@ -111,6 +111,23 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_LeavesAStartTheBandsUnitCapDoesNotBindAsWithoutIt()
+    {
+        ContractForce Force(string band, int seed)
+        {
+            var recipes = ForceRecipeFile.Parse(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", band), Contracts.ContractFixtures.Parse().Content!).Content!;
+            return new ForceGenerator(recipes).Generate(recipes.Recipe("garrison")!, Faction("industrial"), 2, new SeededRandom(seed))!;
+        }
+
+        var unbound = Enumerable.Range(0, 200).Select(seed => (Seed: seed, Force: Force("{ \"max\": 2, \"ceiling\": 2,", seed)))
+            .Where(f => f.Force.Origin!.StartUnits <= 6).ToList();
+
+        unbound.Should().NotBeEmpty();
+        foreach (var (seed, uncapped) in unbound)
+            Force("{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": 6,", seed).Should().BeEquivalentTo(uncapped);
+    }
+
+    [Test]
     public void Generate_SpendsTheThreatTheVariantCeilingLeavesOnCostlierUnitsBelowIt()
     {
         var json = ForceRecipeFixtures.With(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2, \"mix\": { \"1\": 80, \"2\": 20 } }",
