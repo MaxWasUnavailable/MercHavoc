@@ -111,8 +111,9 @@ internal static class NativeFields
     /// <summary>
     ///     A <see cref="NativeWidgets.Header" /> titled <paramref name="title" /> that edits <paramref name="text" /> in place:
     ///     clicking the header turns it the selected filter's orange and shows the text, selected, in place of the title, of at most <paramref name="maxLength" />
-    ///     characters, with <paramref name="placeholder" /> while it is empty; Enter runs <paramref name="onSubmit" /> with
-    ///     it, and Escape or a click elsewhere shows the title again.
+    ///     characters, with <paramref name="placeholder" /> while it is empty. Enter or a click elsewhere runs
+    ///     <paramref name="onSubmit" /> with it, a click elsewhere only when it differs from <paramref name="text" />; Escape, or
+    ///     the field being disabled, shows the title again.
     /// </summary>
     public static TMP_InputField HeaderField(Transform parent, string title, string text, string placeholder, int maxLength, Action<string> onSubmit)
     {
@@ -151,28 +152,41 @@ internal static class NativeFields
         header.SetActive(true);
 
         var submitted = false;
+        var cancelled = false;
         field.onSelect.AddListener(_ =>
         {
             submitted = false;
+            cancelled = false;
             shown.enabled = false;
             hint.alpha = PlaceholderAlpha;
             field.SetTextWithoutNotify(text);
         });
         field.onSubmit.AddListener(value =>
         {
+            if (submitted)
+                return;
             submitted = true;
             onSubmit(value);
         });
-        field.onEndEdit.AddListener(_ =>
+        field.onEndEdit.AddListener(value =>
         {
             if (submitted)
                 return;
+            var keep = !cancelled && !field.wasCanceled && field.isActiveAndEnabled && value != text;
             field.SetTextWithoutNotify("");
             hint.alpha = 0f;
             shown.enabled = true;
             Leave(field);
+            if (!keep)
+                return;
+            submitted = true;
+            onSubmit(value);
         });
-        EscapeGuard.Attach(field, () => field.isFocused, () => Leave(field));
+        EscapeGuard.Attach(field, () => field.isFocused, () =>
+        {
+            cancelled = true;
+            Leave(field);
+        });
         return field;
     }
 

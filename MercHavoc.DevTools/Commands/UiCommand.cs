@@ -22,7 +22,7 @@ internal sealed class UiCommand : ICommand
 
     private static readonly List<GameObject> Hovered = [];
 
-    public string Usage => "list [text] | click <index> | click <label> [n] | type <text> | hover <index> | hover <label> [n] | hover /<path> | leave | escape | back | graphics [text] | fonts | " +
+    public string Usage => "list [text] | click <index> | click <label> [n] | type <text> | hover <index> | hover <label> [n] | hover /<path> | leave | deselect | escape | back | graphics [text] | fonts | " +
                            "tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
@@ -30,7 +30,7 @@ internal sealed class UiCommand : ICommand
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
         "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on, a dropdown by opening its list, whose entries are toggles, a text field by focusing it. " +
         "'type' types <text> into the focused text field, key by key. " +
-        "'hover' picks one the same way, or the first active object whose path ends with /<path>, and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
+        "'hover' picks one the same way, or the first active object whose path ends with /<path>, and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'deselect' clears the event system's selection, as a click on empty space does. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
         "'tree' writes the hierarchy under every object whose path ('<scene>:<root>/.../<name>') ends with <path> to dumps/ui-tree.txt: " +
@@ -57,6 +57,13 @@ internal sealed class UiCommand : ICommand
                 return graphics.Count == 0 ? "No texts or images" : string.Join("\n", graphics);
             case "fonts":
                 return string.Join("\n", Fonts());
+            case "deselect":
+                var events = EventSystem.current;
+                if (events == null || events.currentSelectedGameObject == null)
+                    return "Nothing selected";
+                var selected = events.currentSelectedGameObject;
+                events.SetSelectedGameObject(null);
+                return $"Deselected {Path(selected.transform)}";
             case "escape":
             case "back":
                 var navigation = Object.FindAnyObjectByType<PanelNavigation>();
