@@ -62,4 +62,13 @@ public class MarketFileTests
         file.Errors.Should().BeEmpty();
         file.Rules.Should().NotBeNull();
     }
+
+    [Test]
+    public void ShippedFile_FixesTheShieldModulePrices()
+    {
+        var file = MarketFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "market.json")));
+
+        file.Rules!.Overrides.Should().Contain("e2176bc1-37c9-4681-b3f6-a71fb782a27a", 14000, "the Compact Shield's price is fixed")
+            .And.Contain("529558b6-2c4f-4ec2-871d-7acf85dc2453", 24000, "the Shield Generator's price is fixed");
+    }
 }
