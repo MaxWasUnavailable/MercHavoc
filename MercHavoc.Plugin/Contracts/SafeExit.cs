@@ -42,6 +42,9 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
         catch (Exception e)
         {
             _applies = false;
+            if (_shown != null)
+                HudNotices.Withdraw(_shown);
+            _shown = null;
             logger.Error($"Contract '{contract.Name}': could not check whether the mission can be left safely; no notice is shown", e);
         }
     }
@@ -52,7 +55,7 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
         {
             case SafeExitChange.Show:
                 _shown = SafeExitNotice.Text(MissionTemplates.HudObjectives(contract), [..outcomes.Completed, ..outcomes.Failed]);
-                HudNotices.Show(_shown);
+                HudNotices.Hold(_shown);
                 logger.Info($"Contract '{contract.Name}': the mission can be left safely ({_shown})");
                 break;
             case SafeExitChange.Withdraw:

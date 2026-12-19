@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The order keys address the escort as one: Follow and Hold.
 - Escort destinations are marked on the tac map, the radar and, while off the screen, at the screen's edge with the distance to go, clear of the HUD's panels.
 - Escorted units are marked by faint green brackets.
-- A "Safe to exit mission" notice once Exit Mission completes the contract, naming an open last order.
+- A "Safe to exit mission" notice that stays up while Exit Mission completes the contract, naming an open last order.
 - Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
 - Debug command `pathing bench`, which measures how AI vehicles get stuck, and `tools/pathing-bench.ps1`, which runs it from a plan file.
 - An AI vehicle stuck for good in one place logs one warning.
@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates take fresh places by least travel when the player turns, and file one behind another through openings too narrow for the arc.
 - Squadmates keep a little apart from each other and the player where there is room.
 - Squadmates stop short of a place by the player only once the player has stood for two seconds.
+- Mission HUD notices show below the game's "Health Critical" banner instead of over it.
 
 ## [0.6.2] - 2026-11-25
 
