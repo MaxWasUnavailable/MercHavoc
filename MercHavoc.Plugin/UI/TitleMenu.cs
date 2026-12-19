@@ -35,6 +35,7 @@ internal sealed class TitleMenu : MonoBehaviour
     private string? _message;
     private Action? _pending;
     private Vector2 _scroll;
+    private bool _warmUp;
 
     private static TitleMenu? _instance;
 
@@ -53,6 +54,7 @@ internal sealed class TitleMenu : MonoBehaviour
         var menu = _instance != null ? _instance : throw new InvalidOperationException("The title menu isn't running.");
         menu._continueButton = TitleButtons.TakeOver(panel, menu.ContinueLatest, () => menu.Open(Window.NewGame), () => menu.Open(Window.LoadGame));
         menu.RefreshSlots();
+        menu.WarmUp();
     }
 
     /// <summary>
@@ -72,6 +74,14 @@ internal sealed class TitleMenu : MonoBehaviour
         menu.Open(Window.Founded);
         menu._founded = founded;
         return founded;
+    }
+
+    // Works out the scenarios the New Game window offers and lays the window out once, unseen, as the title screen
+    // starts, so its first opening does neither.
+    private void WarmUp()
+    {
+        _scenarioId = StartingScenarios.Offered.FirstOrDefault()?.Id;
+        _warmUp = true;
     }
 
     private void Update()
@@ -127,6 +137,12 @@ internal sealed class TitleMenu : MonoBehaviour
 
     private void OnGUI()
     {
+        if (_warmUp && _window == Window.None)
+        {
+            DrawUnseen();
+            return;
+        }
+
         if (_window == Window.None || !SessionFlow.OnTitleScreen)
             return;
 
@@ -150,6 +166,20 @@ internal sealed class TitleMenu : MonoBehaviour
 
         GUILayout.EndArea();
         RunPending();
+    }
+
+    // The New Game window, transparent and off the screen; its first layout is the slow one.
+    private void DrawUnseen()
+    {
+        var (style, screenWidth) = MenuStyle.Begin();
+        GUI.color = Color.clear;
+        GUILayout.BeginArea(new Rect(-2f * screenWidth, 0f, 720f, 640f), style.Panel);
+        DrawNewGame(style);
+        GUILayout.EndArea();
+        GUI.color = Color.white;
+        _pending = null;
+        if (Event.current.type == EventType.Repaint)
+            _warmUp = false;
     }
 
     private void DrawNewGame(MenuStyle style)

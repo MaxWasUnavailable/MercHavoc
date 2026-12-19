@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates keep a little apart from each other and the player where there is room.
 - Squadmates stop short of a place by the player only once the player has stood for two seconds.
 - Mission HUD notices show below the game's "Health Critical" banner instead of over it.
+- The first New Game click opens its window at once.
 
 ## [0.6.2] - 2026-11-25
 
