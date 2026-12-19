@@ -587,6 +587,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 Steer()
     {
         _arrived = _held = false;
+        _yield = Yield.None;
         if (Time.time < _backOffUntil)
             return _backOff;
 
