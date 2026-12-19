@@ -14,7 +14,9 @@ namespace MercHavoc.Core.Forces;
 ///     names one, capped at the ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of
 ///     that tier picked evenly; a slot that is the same takes the unit of the slot before it. Against a faction that fields
 ///     variants the band's variant ceiling caps every slot but those that take the lowest tier and those that name a tier in
-///     a recipe the contract's template names. A squad over its share, or over
+///     a recipe the contract's template names. Under a band's start unit cap or variant ceiling, the start is strengthened
+///     up to the threat the generation's first start drawn without them spends, from the same point of the sequence: units
+///     are swapped for costlier ones of their slots' roles within the caps. A squad over its share, or over
 ///     the units one spawn may field, drops its optional slots, then swaps a unit for a cheaper or smaller one of the same
 ///     roles, with the slots that are the same as it. It is copied as often as its share buys, within the guardrails. A
 ///     draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't fill a
@@ -44,7 +46,8 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named);
         var start = recipe.Start.Where(s => Applies(s, difficulty, random)).ToList();
         var reinforcements = recipe.Reinforcements.Where(r => Applies(r.Spawn, difficulty, random)).ToList();
-        return Enumerable.Range(0, Attempts).Select(_ => Draw(recipe, start, reinforcements, context)).FirstOrDefault(f => f != null);
+        var uncapped = new Uncapped();
+        return Enumerable.Range(0, Attempts).Select(_ => Draw(recipe, start, reinforcements, context, uncapped)).FirstOrDefault(f => f != null);
     }
 
     /// <summary>
@@ -79,14 +82,27 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random, false))
             : null;
 
-    // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails.
-    private ContractForce? Draw(ForceRecipe recipe, IReadOnlyList<RecipeSpawn> spawns, IReadOnlyList<RecipeReinforcement> reinforcements, Context context)
+    // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails. Under the
+    // band's caps the start is also drawn without them, from a copy of the sequence, until a draw fields one, and the capped
+    // start is strengthened up to that start's threat.
+    private ContractForce? Draw(ForceRecipe recipe, IReadOnlyList<RecipeSpawn> spawns, IReadOnlyList<RecipeReinforcement> reinforcements, Context context,
+        Uncapped uncapped)
     {
         var budget = Recipes.Budget.At(context.Difficulty);
         var limits = Recipes.Guardrails;
-        var start = Start(spawns, budget, recipe.StartUnits ?? context.Band.MaxStartUnits ?? limits.MaxStartUnits, context);
-        if (start == null || (!recipe.Ambient && (!StartSizeFits(recipe, start.Sum(s => s.Copies * s.Squad.UnitCount)) || !start.Any(s => s.Spawn.Target))))
+        var bandCap = recipe.StartUnits == null ? context.Band.MaxStartUnits : null;
+        var maxUnits = Math.Min(recipe.StartUnits ?? bandCap ?? limits.MaxStartUnits, limits.MaxStartUnits);
+        var capped = bandCap != null || context.VariantCapped;
+        if (capped && uncapped.Threat == null &&
+            Start(spawns, budget, recipe.StartUnits ?? limits.MaxStartUnits,
+                context with { Band = context.Band with { MaxStartUnits = null, VariantCeiling = null }, Random = context.Random.Copy() }) is { } free &&
+            Fields(recipe, free))
+            uncapped.Threat = free.Sum(s => s.Copies * s.Squad.Threat);
+        var start = Start(spawns, budget, maxUnits, context);
+        if (start == null || !Fields(recipe, start))
             return null;
+        if (capped && uncapped.Threat is { } threat)
+            start = Strengthen(start, threat, recipe.StartUnits ?? limits.MinStartUnits, maxUnits, context with { Random = context.Random.Copy() });
 
         var fielded = new List<ForceReinforcement>();
         foreach (var reinforcement in reinforcements)
@@ -117,6 +133,10 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             : new ForceReinforcement(ToSpawn(reinforcement.Spawn, squad!, copies), reinforcement.When,
                 Times(reinforcement.Times, context.Difficulty, context.Random), reinforcement.DelaySeconds, reinforcement.Notice);
     }
+
+    // True when the start is one the recipe fields: an ambient one, or one of the right size with a target.
+    private bool Fields(ForceRecipe recipe, List<(RecipeSpawn Spawn, Squad Squad, int Copies)> start) =>
+        recipe.Ambient || (StartSizeFits(recipe, start.Sum(s => s.Copies * s.Squad.UnitCount)) && start.Any(s => s.Spawn.Target));
 
     private bool StartSizeFits(ForceRecipe recipe, int units) =>
         recipe.StartUnits is { } exact ? units == exact : units >= Recipes.Guardrails.MinStartUnits;
@@ -224,7 +244,11 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             var overShare = picks.Sum(p => p.Unit.Threat) > share;
             var overUnits = picks.Sum(p => p.Unit.Units) > maxUnits;
             if (!overShare && !overUnits)
-                return new Squad(pattern.Id, picks.Select(p => p.Unit).ToList()) { Tags = picks.Any(p => p.Slot.Tag != null) ? picks.Select(p => p.Slot.Tag).ToList() : null };
+                return new Squad(pattern.Id, picks.Select(p => p.Unit).ToList())
+                {
+                    Tags = picks.Any(p => p.Slot.Tag != null) ? picks.Select(p => p.Slot.Tag).ToList() : null,
+                    Picks = picks
+                };
 
             Func<CatalogueUnit, int> size = overShare ? u => u.Threat : u => u.Units;
             Func<CatalogueUnit, int> other = overShare ? u => u.Units : u => u.Threat;
@@ -260,6 +284,43 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return false;
     }
 
+    // Swaps units of the start for costlier ones of their slot's roles while its threat stays within the threat and its
+    // units within the bounds (or no further below the minimum): a slot that draws its tier up to the tier it may field, one
+    // that names a tier within that tier, a run of same slots in every copy of its squad as one; slots that take the lowest
+    // tier, and squads of a faction's line-ups, keep their units. Each swap is picked evenly among those that fit.
+    private static List<(RecipeSpawn Spawn, Squad Squad, int Copies)> Strengthen(List<(RecipeSpawn Spawn, Squad Squad, int Copies)> start, int threat,
+        int minUnits, int maxUnits, Context context)
+    {
+        while (true)
+        {
+            var fielded = start.SelectMany(s => s.Squad.Units.SelectMany(u => Enumerable.Repeat(u, s.Copies))).ToList();
+            var total = fielded.Sum(u => u.Threat);
+            var units = fielded.Sum(u => u.Units);
+            var used = fielded.GroupBy(u => u.Id).ToDictionary(g => g.Key, g => g.Count());
+            var swaps = (
+                from index in Enumerable.Range(0, start.Count)
+                let picks = start[index].Squad.Picks
+                where picks != null
+                from run in picks.GroupBy(p => p.Run)
+                let slot = run.First().Slot
+                where slot.Tier.Kind != SlotTierKind.Low
+                let unit = run.First().Unit
+                let count = run.Count() * start[index].Copies
+                from better in Candidates(slot.Roles, context.Ceiling(slot.Tier), context, used, count)
+                let after = units + count * (better.Units - unit.Units)
+                where better.Threat > unit.Threat && (slot.Tier.Kind == SlotTierKind.Drawn || better.Tier == unit.Tier) &&
+                      total + count * (better.Threat - unit.Threat) <= threat && after >= Math.Min(minUnits, units) && after <= maxUnits
+                select (Index: index, Run: run.Key, Unit: better)).ToList();
+            if (swaps.Count == 0)
+                return start;
+
+            var swap = context.Random.Pick(swaps);
+            var (spawn, squad, copies) = start[swap.Index];
+            var swapped = squad.Picks!.Select(p => p.Run == swap.Run ? p with { Unit = swap.Unit } : p).ToList();
+            start[swap.Index] = (spawn, new Squad(squad.Id, swapped.Select(p => p.Unit).ToList()) { Tags = squad.Tags, Picks = swapped }, copies);
+        }
+    }
+
     private static CatalogueUnit? PickUnit(SquadSlot slot, Context context, IReadOnlyDictionary<string, int> used, int needed)
     {
         var ceiling = context.Ceiling(slot.Tier);
@@ -272,7 +333,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             SlotTierKind.Exact => Math.Min(slot.Tier.Value, ceiling),
             SlotTierKind.Low => 1,
             SlotTierKind.Ceiling => ceiling,
-            _ => DrawTier(context, ceiling)
+            _ => Math.Min(DrawTier(context, context.Band.Ceiling), ceiling)
         };
         var order = Enumerable.Range(1, target).Reverse().Concat(Enumerable.Range(target + 1, Math.Max(0, ceiling - target)));
         if (slot.Tier.Kind == SlotTierKind.Low)
@@ -335,6 +396,9 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     // Named: the contract's template names the recipe.
     private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random, bool Named)
     {
+        // True when the band's variant ceiling holds against the faction.
+        public bool VariantCapped => Faction.FieldsVariants && Band.VariantCeiling != null;
+
         // The highest tier a slot of the tier fields: the band's ceiling, against a faction that fields variants its variant
         // ceiling, but in slots that take the lowest tier the faction has and slots that name a tier of a named recipe.
         public int Ceiling(SlotTier tier) =>
@@ -342,6 +406,12 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             !(Named && tier.Kind is SlotTierKind.Exact or SlotTierKind.Ceiling)
                 ? variant
                 : Band.Ceiling;
+    }
+
+    // The threat of the start a generation fields without the band's caps, once a draw has fielded one.
+    private sealed class Uncapped
+    {
+        public int? Threat { get; set; }
     }
 
     // A slot's unit; the slots of a run, the first by its index, have the same one.
@@ -353,5 +423,8 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         public IReadOnlyList<string?>? Tags { get; init; }
         public int Threat => Units.Sum(u => u.Threat);
         public int UnitCount => Units.Sum(u => u.Units);
+
+        // The slot each unit fills, for a squad filled from a pattern.
+        public IReadOnlyList<Pick>? Picks { get; init; }
     }
 }

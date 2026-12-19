@@ -871,6 +871,24 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_KeepsTheStartThreatOfHumanTargetsUnderTheLowDifficultyCaps()
+    {
+        var contracts = ContractFixtures.Shipped().Content!;
+        var json = System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "force-recipes.json"));
+        var capped = ForceRecipeFile.Parse(json, contracts).Content!;
+        var uncapped = ForceRecipeFile.Parse(System.Text.RegularExpressions.Regex.Replace(json, @", ""(maxStartUnits|variantCeiling)"": \d+(?=(, ""variantCeiling"": \d+)? \})", ""), contracts).Content!;
+        double Threat(ForceRecipes recipes, string recipe, Faction faction, int difficulty) =>
+            Enumerable.Range(0, 200).Select(seed => new ForceGenerator(recipes).Generate(recipes.Recipe(recipe)!, faction, difficulty, new SeededRandom(seed))?.Origin)
+                .OfType<ForceOrigin>().Average(o => o.StartThreat);
+
+        uncapped.Band(1).MaxStartUnits.Should().BeNull();
+        foreach (var faction in contracts.Factions.Where(f => f.FieldsVariants))
+        foreach (var recipe in new[] { "garrison", "dug-in" })
+        foreach (var difficulty in new[] { 1, 2 })
+            Threat(capped, recipe, faction, difficulty).Should().BeGreaterThan(0.95 * Threat(uncapped, recipe, faction, difficulty), $"of {recipe} by {faction.Id} at {difficulty}");
+    }
+
+    [Test]
     public void ShippedContent_LeadsSomeGarrisonGuardsWithAHeavyFromDifficulty4()
     {
         var (contracts, _, recipes, _) = Shipped();

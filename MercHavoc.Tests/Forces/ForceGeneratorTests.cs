@@ -86,6 +86,48 @@ public class ForceGeneratorTests
         Enumerable.Range(0, 100).Select(seed => Units(3, seed)).Should().Contain(units => units > 4);
     }
 
+    [Test]
+    public void Generate_SpendsTheThreatTheBandsUnitCapLeavesOnCostlierUnits()
+    {
+        var raiders = FactionFixtures.HumanFactions().Single(f => f.Id == "raiders");
+        var groups = raiders.Units.ToDictionary(u => u.Id, u => u.Group);
+        List<ContractForce?> Forces(string band)
+        {
+            var json = ForceRecipeFixtures.With(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", band), """
+                    { "id": "line", "label": "Line", "missionTypes": [], "start": [ { "pattern": "patrol", "share": 1.0 } ] },
+                """);
+            var recipes = ForceRecipeFile.Parse(json, Contracts.ContractFixtures.Parse().Content!).Content!;
+            var generator = new ForceGenerator(recipes);
+            return Enumerable.Range(0, 50).Select(seed => generator.Generate(recipes.Recipe("line")!, raiders, 2, new SeededRandom(seed))).ToList();
+        }
+
+        var uncapped = Forces("{ \"max\": 2, \"ceiling\": 2,");
+        var capped = Forces("{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": 3,");
+
+        uncapped.Should().OnlyContain(f => f != null).And.Contain(f => f!.Origin!.StartUnits > 3);
+        capped.Should().OnlyContain(f => f != null && f.Start.Count == 1 && f.Start[0].Count == 1);
+        capped.Average(f => f!.Origin!.StartThreat).Should().BeGreaterThan(0.75 * uncapped.Average(f => f!.Origin!.StartThreat));
+        capped.Should().Contain(f => f!.Start[0].Groups.SequenceEqual(new[] { groups["uhlan"], groups["uhlan"], groups["scout-car"] }));
+    }
+
+    [Test]
+    public void Generate_SpendsTheThreatTheVariantCeilingLeavesOnCostlierUnitsBelowIt()
+    {
+        var json = ForceRecipeFixtures.With(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2, \"mix\": { \"1\": 80, \"2\": 20 } }",
+            "{ \"max\": 2, \"ceiling\": 2, \"mix\": { \"1\": 1, \"2\": 99 }, \"variantCeiling\": 1 }"), """
+                { "id": "line", "label": "Line", "missionTypes": [], "start": [ { "pattern": "patrol", "share": 1.0, "maxCopies": 1 } ] },
+            """);
+        var recipes = ForceRecipeFile.Parse(json, Contracts.ContractFixtures.Parse().Content!).Content!;
+        var generator = new ForceGenerator(recipes);
+        var raiders = FactionFixtures.HumanFactions().Single(f => f.Id == "raiders");
+        var groups = raiders.Units.ToDictionary(u => u.Id, u => u.Group);
+
+        var forces = Enumerable.Range(0, 50).Select(seed => generator.Generate(recipes.Recipe("line")!, raiders, 1, new SeededRandom(seed))).ToList();
+
+        forces.Should().OnlyContain(f => f != null);
+        forces.Select(f => string.Join(",", f!.Start.Single().Groups)).Distinct().Should().Equal(string.Join(",", groups["badger"], groups["badger"], groups["scout-car"]));
+    }
+
     [TestCase(false, 1)]
     [TestCase(true, 2)]
     public void Generate_FieldsAHumanFactionUpToTheVariantCeilingButTheTiersANamedRecipeAsks(bool named, int highest)

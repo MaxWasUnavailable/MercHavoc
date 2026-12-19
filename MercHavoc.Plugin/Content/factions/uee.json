@@ -10,7 +10,7 @@
     { "id": "cs-gunner-e0", "variant": "cs-gunner-e0", "tier": 1, "roles": ["line"], "threat": 7 },
     { "id": "scout-car-e4", "variant": "scout-car-e4", "tier": 1, "roles": ["scout"] },
     { "id": "badger-e4", "variant": "badger-e4", "tier": 1, "roles": ["line", "fire-support"] },
-    { "id": "cs-gunner-e2", "variant": "cs-gunner-e2", "tier": 1, "roles": ["line", "fire-support"], "minDifficulty": 2 },
+    { "id": "cs-gunner-e2", "variant": "cs-gunner-e2", "tier": 1, "roles": ["line", "fire-support"] },
     { "id": "hev-e", "variant": "hev-e-s1", "tier": 2, "roles": ["line", "assault"] },
     { "id": "ht-e28", "variant": "ht-e28-e1", "tier": 2, "roles": ["assault", "line"] },
     { "id": "photon", "variant": "photon-e1", "tier": 2, "roles": ["transport"], "threat": 17 },

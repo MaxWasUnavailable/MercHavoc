@@ -24,6 +24,9 @@ public sealed class SeededRandom(long seed)
         }
     }
 
+    /// <summary>A sequence apart from this one that gives the values this one gives next.</summary>
+    public SeededRandom Copy() => new(unchecked((long)_state));
+
     /// <summary>A whole number from <paramref name="min" /> to <paramref name="max" />, both included.</summary>
     public int Range(int min, int max)
     {
