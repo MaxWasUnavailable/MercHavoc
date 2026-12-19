@@ -26,6 +26,9 @@ public sealed class WeaponSection : MonoBehaviour
 
     private bool _restoring;
 
+    // The structure the section's state was last taken at.
+    private float _stateStructure;
+
     /// <summary>The vehicle the section belongs to.</summary>
     public SectionedVehicle Vehicle { get; private set; } = null!;
 
@@ -119,6 +122,15 @@ public sealed class WeaponSection : MonoBehaviour
         return (float)split.Hull;
     }
 
+    // A burning UnitComponent loses structure between hits; the state follows it.
+    private void LateUpdate()
+    {
+        if (State is null || Unit == null || Unit.IsDestroyed || Unit._currentStructureHealth == _stateStructure)
+            return;
+        RefreshState(State.Items, State.Mounts);
+        SectionDamage.RaiseDamaged(Vehicle, this);
+    }
+
     // A reference check: the hit handler is destroyed along with the section, possibly before this runs.
     private void OnDestroy()
     {
@@ -138,6 +150,7 @@ public sealed class WeaponSection : MonoBehaviour
         Unit._currentStructureHealth = (float)planned.Structure;
         Unit._currentArmorValue = (float)planned.Armor;
         State = SectionState.Of(SectionName, planned.Structure, planned.MaxStructure, planned.Armor, planned.MaxArmor, planned.Items, planned.Mounts);
+        _stateStructure = Unit._currentStructureHealth;
         if (!planned.Destroyed)
             return;
 
@@ -196,8 +209,11 @@ public sealed class WeaponSection : MonoBehaviour
     // The recorded items as "mount:item".
     private string CarriedText() => string.Join(", ", State.Items.Select((item, i) => $"{State.Mounts[i]}:{item}"));
 
-    private void RefreshState(IReadOnlyList<string> items, IReadOnlyList<int> mounts) =>
+    private void RefreshState(IReadOnlyList<string> items, IReadOnlyList<int> mounts)
+    {
         State = SectionState.Of(SectionName, Unit._currentStructureHealth, Unit._structureHealth, Unit._currentArmorValue, Unit._armorValue, items, mounts);
+        _stateStructure = Unit._currentStructureHealth;
+    }
 
     private static Collider2D ShapeHitbox(GameObject hitboxObject, Transform root, IReadOnlyCollection<P_WeaponSpawner> mounts)
     {
