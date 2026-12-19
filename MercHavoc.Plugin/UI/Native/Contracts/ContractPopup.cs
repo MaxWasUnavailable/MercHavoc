@@ -28,6 +28,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(MissionSelector), nameof(MissionSelector._availableIndicator))]
 [RequiresMember(typeof(MissionSelector), nameof(MissionSelector._availableColor))]
 [RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler._content))]
+[RequiresMember(typeof(MissionListBuilder), nameof(MissionListBuilder._scrollRect))]
+[RequiresMember(typeof(MissionListBuilder), nameof(MissionListBuilder._scrollCoroutine))]
 internal static class ContractPopup
 {
     private const string ModPrefix = "MercHavoc.";
@@ -71,9 +73,11 @@ internal static class ContractPopup
     ///     Replaces the mission buttons <see cref="MissionListBuilder.BuildList" /> just made for
     ///     <paramref name="missions" /> with a row per contract on those missions, adds the popup's Accept button and
     ///     refusal line if it has none, and shows the preselected contract and the waiting notice (<see cref="Notices" />).
+    ///     The list opens at its first row.
     /// </summary>
     public static void Build(MissionListBuilder builder, List<MissionData> missions)
     {
+        KeepAtTop(builder);
         HideMissionButtons(builder);
         Rows.Clear();
         var popup = builder.GetComponentInParent<MissionPanelHandler>(true);
@@ -101,6 +105,19 @@ internal static class ContractPopup
             Select(preselected!);
         if (Notices.Take() is { } notice)
             Refuse(notice);
+    }
+
+    // BuildList starts a scroll to the list's last row for the next frame; it is stopped and the list shown from the top.
+    private static void KeepAtTop(MissionListBuilder builder)
+    {
+        if (builder._scrollCoroutine != null)
+        {
+            builder.StopCoroutine(builder._scrollCoroutine);
+            builder._scrollCoroutine = null;
+        }
+
+        if (builder._scrollRect != null)
+            builder._scrollRect.verticalNormalizedPosition = 1f;
     }
 
     /// <summary>Selects the row of the contract with id <paramref name="contractId" /> and shows it.</summary>
