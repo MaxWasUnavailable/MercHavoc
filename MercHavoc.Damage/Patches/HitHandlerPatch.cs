@@ -6,7 +6,7 @@ using MercHavoc.Common.Requirements;
 namespace MercHavoc.Damage.Patches;
 
 /// <summary>Filters the hits an explosion deals to vehicles with sections (see <see cref="ExplosionHits" />).</summary>
-[HarmonyPatch(typeof(HitHandler), nameof(HitHandler.HandleHit), typeof(float), typeof(DamageType), typeof(bool))]
+[HarmonyPatch(typeof(HitHandler), nameof(HitHandler.HandleHit), typeof(float), typeof(DamageType), typeof(bool), typeof(float))]
 [Feature(ExplosionHits.FeatureName)]
 internal static class HitHandlerPatch
 {

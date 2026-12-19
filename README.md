@@ -18,7 +18,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 Planned: regional markets, world events, pilots and a campaign layer.
 
 ## Compatibility
-MechHavoc build `3750163f58d0481eb12aa4bc14787a7f` (Unity 6000.0.59), BepInEx 5.4.23.6.
+MechHavoc build `2b4ae374d3814488a43855089391f1f5` (Unity 6000.0.59), BepInEx 5.4.23.6.
 
 ## Installation
 With a release zip (`MercHavoc-x.y.z.zip`): install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder, then extract the zip into the MechHavoc folder so `BepInEx/plugins/` merges. `just package` builds the zip from a checkout.
