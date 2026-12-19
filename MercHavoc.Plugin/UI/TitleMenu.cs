@@ -80,8 +80,15 @@ internal sealed class TitleMenu : MonoBehaviour
     // starts, so its first opening does neither.
     private void WarmUp()
     {
-        _scenarioId = StartingScenarios.Offered.FirstOrDefault()?.Id;
-        _warmUp = true;
+        try
+        {
+            _scenarioId = StartingScenarios.Offered.FirstOrDefault()?.Id;
+            _warmUp = true;
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not work out the starting scenarios ahead", e);
+        }
     }
 
     private void Update()
@@ -139,7 +146,17 @@ internal sealed class TitleMenu : MonoBehaviour
     {
         if (_warmUp && _window == Window.None)
         {
-            DrawUnseen();
+            try
+            {
+                DrawUnseen();
+            }
+            catch (Exception e) when (e is not ExitGUIException)
+            {
+                _warmUp = false;
+                GUI.color = Color.white;
+                _logger.Error("Could not lay out the New Game window ahead", e);
+            }
+
             return;
         }
 
