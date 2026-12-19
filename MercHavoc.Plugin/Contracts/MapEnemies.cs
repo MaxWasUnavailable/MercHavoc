@@ -96,7 +96,7 @@ internal static class MapEnemies
         IEnumerable<string> Lines(IEnumerable<MapUnit> units, string what) => units.Where(u => u.Active).Select(unit =>
         {
             var core = objects[unit.Id].GetComponent<CoreComponent>();
-            return $"{Describe(unit, objects)} at {Position(objects[unit.Id].transform.position)}: {(force.Contains(core.GetInstanceID()) ? "force" : what)}";
+            return $"{Describe(unit, objects)} at {Position(EnemyUnit.Of(core).Position)}: {(force.Contains(core.GetInstanceID()) ? "force" : what)}";
         });
         var vehicles = EnemyUnits.LivingVehicles().Select(EnemyUnit.Of).Select(unit =>
             $"{unit.Name} ({unit.GameObject!.name}) at {Position(unit.Position)}: {(force.Contains(unit.Id) ? "force" : "enemy vehicle")}");
