@@ -78,8 +78,19 @@ internal sealed class EscortGroup : MonoBehaviour
     public static event Action<string>? Arrived;
 
     /// <summary>The units home and lost, those that couldn't be spawned among the lost.</summary>
-    public EscortTally Tally =>
-        new(_units.Count(u => u.Home), _units.Count(u => u.Lost) + _terms.Count - _units.Count);
+    public EscortTally Tally
+    {
+        get
+        {
+            int home = 0, lost = _terms.Count - _units.Count;
+            foreach (var unit in _units)
+                if (unit.Home)
+                    home++;
+                else if (unit.Lost)
+                    lost++;
+            return new EscortTally(home, lost);
+        }
+    }
 
     /// <summary>True while the units follow; false while they wait where they are or are stranded.</summary>
     public bool Coming { get; private set; } = true;
@@ -134,13 +145,31 @@ internal sealed class EscortGroup : MonoBehaviour
     public static IEnumerable<EscortGroup> All => Groups.Values.Where(g => g != null);
 
     /// <summary>True while units of the running mission are stranded, so the escort takes no orders.</summary>
-    public static bool AnyStranded => All.Any(g => g.enabled && g._stranded);
+    public static bool AnyStranded
+    {
+        get
+        {
+            foreach (var group in Groups.Values)
+                if (group != null && group.enabled && group._stranded)
+                    return true;
+            return false;
+        }
+    }
 
     /// <summary>
     ///     True while units of the running mission are stranded, on their way, and assault waves and hunting squads don't go
     ///     for them yet (<see cref="StrandedWaves" />).
     /// </summary>
-    public static bool AnyWaiting => All.Any(g => g.enabled && g._waves.Waiting(g._stranded, g.OnWay));
+    public static bool AnyWaiting
+    {
+        get
+        {
+            foreach (var group in Groups.Values)
+                if (group != null && group.enabled && group._waves.Waiting(group._stranded, group.OnWay))
+                    return true;
+            return false;
+        }
+    }
 
     /// <summary>
     ///     The positions of the units of the running mission that are on their way (not home, not lost) in groups that
@@ -356,8 +385,10 @@ internal sealed class EscortGroup : MonoBehaviour
         if (player is not { } at)
             return null;
         float? nearest = null;
-        foreach (var unit in Walking())
+        foreach (var unit in _units)
         {
+            if (unit.Home || unit.Lost)
+                continue;
             var distance = Vector2.Distance(at, unit.Position);
             if (nearest is not { } n || distance < n)
                 nearest = distance;
@@ -410,8 +441,10 @@ internal sealed class EscortGroup : MonoBehaviour
 
     private void Update()
     {
-        foreach (var unit in _units.Where(u => u.Lost && !u.Reported))
+        foreach (var unit in _units)
         {
+            if (!unit.Lost || unit.Reported)
+                continue;
             unit.Reported = true;
             MercHavocPlugin.Log.Info($"Objective '{_id}': {unit.Name} lost at {Time.timeSinceLevelLoad:0}s");
             HudNotices.Show($"{unit.Name} lost");
@@ -441,8 +474,10 @@ internal sealed class EscortGroup : MonoBehaviour
 
         var ahead = player;
         var place = 0;
-        foreach (var unit in Walking().ToList())
+        foreach (var unit in _units)
         {
+            if (unit.Home || unit.Lost)
+                continue;
             if (EscortWalk.IsHome(ScenePlaces.ToVector(unit.Position), ScenePlaces.ToVector(_destination)))
             {
                 unit.Arrive();
@@ -620,7 +655,7 @@ internal sealed class EscortGroup : MonoBehaviour
         public EscortStall Stall { get; } = new();
         public bool Home { get; private set; }
         public bool Reported { get; set; }
-        public bool Lost => !Home && (Vehicle == null || Vehicle.Status.Destroyed);
+        public bool Lost => !Home && (Vehicle == null || Vehicle.IsDestroyed || Vehicle.Health.IsDead);
         public Vector2 Position => Vehicle == null ? Goal.position : Vehicle.Position;
 
         public void Arrive()
@@ -637,10 +672,22 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>Follows its goal at the distance its place in the file asks, and never roams.</summary>
     internal sealed class EscortBehaviour : IAiBehaviour
     {
-        public float Distance { get; set; } = EscortWalk.LeadDistance;
+        private AiTuning _tuning = TuningAt(EscortWalk.LeadDistance);
 
-        public AiTuning Tuning => AiTuning.Default with { FollowDistance = Distance, RoamRadius = 0f };
+        public float Distance
+        {
+            get => _tuning.FollowDistance;
+            set
+            {
+                if (value != _tuning.FollowDistance)
+                    _tuning = TuningAt(value);
+            }
+        }
+
+        public AiTuning Tuning => _tuning;
 
         public AiOrder Decide(AiOrder ordered, AiSituation situation) => ordered;
+
+        private static AiTuning TuningAt(float distance) => AiTuning.Default with { FollowDistance = distance, RoamRadius = 0f };
     }
 }
