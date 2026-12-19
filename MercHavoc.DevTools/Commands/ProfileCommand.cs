@@ -74,14 +74,17 @@ internal sealed class ProfileCommand : ICommand
         var frames = new List<double>();
         var firstStep = steps.Steps;
         var collections = GC.CollectionCount(0);
-        var end = Time.realtimeSinceStartup + seconds;
+        var last = Time.realtimeSinceStartupAsDouble;
+        var end = last + seconds;
         MethodTimer.Start();
         try
         {
-            while (Time.realtimeSinceStartup < end)
+            while (last < end)
             {
                 yield return null;
-                frames.Add(Time.unscaledDeltaTime * 1000.0);
+                var now = Time.realtimeSinceStartupAsDouble;
+                frames.Add((now - last) * 1000.0);
+                last = now;
             }
         }
         finally
