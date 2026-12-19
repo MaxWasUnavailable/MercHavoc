@@ -23,6 +23,8 @@
   "roundTo": 50,
   "sellFraction": 0.5,
   "prices": {
-    "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24": 16000 // Scout Car
+    "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24": 16000, // Scout Car
+    "e2176bc1-37c9-4681-b3f6-a71fb782a27a": 14000, // Compact Shield
+    "529558b6-2c4f-4ec2-871d-7acf85dc2453": 24000 // Shield Generator
   }
 }

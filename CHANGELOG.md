@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).
+- The Compact Shield sells for 14,000 Scrip and the Shield Generator for 24,000.
 - Fire hits build up on a weapon section and set it burning, as on the game's own units, instead of damaging it at once.
 - Generated forces field at most 6 units at the start at difficulty 1 and 7 at difficulty 2, and no tier-2 unit of a human target at difficulty 1 unless the contract asks for one.
 - A low-difficulty start held to fewer units or to tier 1 fields costlier units in their place, keeping about the threat it would have without those limits; the UEE fields its CS-Gunner E-2 from difficulty 1.
