@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.GameMode;
 /// <summary>
 ///     The outfit being played and its company. The company is saved into the outfit's slot when the game saves its own
 ///     documents (entering and leaving a mission, see <see cref="CompanyAutosave" />), on returning to the title screen,
-///     and right after every action that changes it outside a mission: waiting, refits and repairs here, and the actions
+///     and right after every action that changes it outside a mission: waiting, refits, repairs and renames here, and the actions
 ///     of <c>OutfitMarket</c>, <c>UnitBay</c>, <c>UnitRepairs</c> and <c>OutfitDebrief</c>.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
@@ -133,6 +133,34 @@ internal static class ActiveOutfit
         if (outcome.Succeeded && !outcome.Unit.Loadout.SameAs(before))
             Save();
         return outcome;
+    }
+
+    /// <summary>
+    ///     Gives the unit <paramref name="unitId" /> the nickname <paramref name="text" />, or its default name back for an
+    ///     empty one (<see cref="UnitNickname" />), and saves the company if its name changed.
+    /// </summary>
+    public static UnitInstance Rename(int unitId, string? text)
+    {
+        var company = RunningCompany();
+        UnitInstance unit;
+        string before;
+        try
+        {
+            before = company.Unit(unitId).Name;
+            unit = company.Rename(unitId, text);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+
+        if (unit.Name != before)
+        {
+            _logger.Info($"Renamed unit #{unit.Id} from '{before}' to '{unit.Name}'");
+            Save();
+        }
+
+        return unit;
     }
 
     /// <summary>

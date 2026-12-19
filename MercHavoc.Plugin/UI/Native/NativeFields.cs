@@ -12,8 +12,8 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     The widget kit's input widgets: a dropdown copied from the game's display settings, and a search field and a
-///     text area made of the same box; the dropdown and the search field are the height of a
-///     <see cref="NativeWidgets.FilterButton" />. While a field is focused or a list is open, Escape and Back only leave it (<see cref="EscapeGuard" />).
+///     text area made of the same box, and a header whose title can be edited in place; the dropdown and the search field
+///     are the height of a <see cref="NativeWidgets.FilterButton" />. While a field is focused or a list is open, Escape and Back only leave it (<see cref="EscapeGuard" />).
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._toggleInteractable))]
@@ -104,6 +104,74 @@ internal static class NativeFields
         field.SetTextWithoutNotify(text);
         NativeClone.Place(copy, parent);
         field.onValueChanged.AddListener(value => onChange(value));
+        EscapeGuard.Attach(field, () => field.isFocused, () => Leave(field));
+        return field;
+    }
+
+    /// <summary>
+    ///     A <see cref="NativeWidgets.Header" /> titled <paramref name="title" /> that edits <paramref name="text" /> in place:
+    ///     clicking the header turns it the selected filter's orange and shows the text, selected, in place of the title, of at most <paramref name="maxLength" />
+    ///     characters, with <paramref name="placeholder" /> while it is empty; Enter runs <paramref name="onSubmit" /> with
+    ///     it, and Escape or a click elsewhere shows the title again.
+    /// </summary>
+    public static TMP_InputField HeaderField(Transform parent, string title, string text, string placeholder, int maxLength, Action<string> onSubmit)
+    {
+        var shown = NativeWidgets.Header(parent, title);
+        var header = parent.GetChild(parent.childCount - 1).gameObject;
+        var edited = Object.Instantiate(shown.gameObject, shown.transform.parent, false).GetComponent<TMP_Text>();
+        edited.name = "Edited";
+        edited.richText = false;
+        edited.text = "";
+        var hint = Object.Instantiate(edited.gameObject, shown.transform.parent, false).GetComponent<TMP_Text>();
+        hint.name = "Placeholder";
+        hint.text = placeholder;
+        hint.alpha = 0f;
+
+        header.SetActive(false);
+        var field = header.AddComponent<TMP_InputField>();
+        field.textViewport = (RectTransform)shown.transform.parent;
+        field.textComponent = edited;
+        field.placeholder = hint;
+        field.targetGraphic = header.GetComponentInChildren<Graphic>(true);
+        field.targetGraphic.raycastTarget = true;
+        field.pointSize = shown.fontSize;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.characterLimit = maxLength;
+        field.richText = false;
+        field.onFocusSelectAll = true;
+        field.restoreOriginalTextOnEscape = false;
+        field.customCaretColor = true;
+        field.caretColor = shown.color;
+        field.caretWidth = 2;
+        field.selectionColor = SelectionColor;
+        field.navigation = new Navigation { mode = Navigation.Mode.None };
+        var colors = field.colors;
+        colors.selectedColor = NativeWidgets.SelectedColor;
+        field.colors = colors;
+        header.SetActive(true);
+
+        var submitted = false;
+        field.onSelect.AddListener(_ =>
+        {
+            submitted = false;
+            shown.enabled = false;
+            hint.alpha = PlaceholderAlpha;
+            field.SetTextWithoutNotify(text);
+        });
+        field.onSubmit.AddListener(value =>
+        {
+            submitted = true;
+            onSubmit(value);
+        });
+        field.onEndEdit.AddListener(_ =>
+        {
+            if (submitted)
+                return;
+            field.SetTextWithoutNotify("");
+            hint.alpha = 0f;
+            shown.enabled = true;
+            Leave(field);
+        });
         EscapeGuard.Attach(field, () => field.isFocused, () => Leave(field));
         return field;
     }

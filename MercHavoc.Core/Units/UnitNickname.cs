@@ -9,7 +9,7 @@ namespace MercHavoc.Core.Units;
 /// </summary>
 public static class UnitNickname
 {
-    /// <summary>The longest nickname, which fits a squad strip row and a Unit Bay tile.</summary>
+    /// <summary>The longest nickname, which fits a squad strip row, the Unit Bay's detail header and a unit's hover card.</summary>
     public const int MaxLength = 20;
 
     private static readonly Regex Whitespace = new(@"\s+");

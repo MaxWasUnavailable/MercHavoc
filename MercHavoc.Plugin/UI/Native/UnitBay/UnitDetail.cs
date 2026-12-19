@@ -7,6 +7,7 @@ using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage.Core;
 using MercHavoc.Damage.Hud;
+using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
@@ -15,7 +16,8 @@ using Bay = MercHavoc.Plugin.Units.UnitBay;
 namespace MercHavoc.Plugin.UI.Native.UnitBay;
 
 /// <summary>
-///     The unit bay's detail column for a unit: "Open Vehicle Builder" on it, a warning for a destroyed weapon section or
+///     The unit bay's detail column for a unit: its label as a header that renames it in place
+///     (<see cref="NativeFields.HeaderField" />, <see cref="UnitNickname" />), "Open Vehicle Builder" on it, a warning for a destroyed weapon section or
 ///     low condition, the chassis picture tinted by section damage with each section's condition
 ///     (<see cref="SectionPicture" />), the unit's chassis, variant, condition and state, its traits, its loadout, its
 ///     repair quote per part with "Repair", and the chassis' stats.
@@ -27,7 +29,8 @@ internal static class UnitDetail
         var company = context.Company;
         var state = company.StateOf(unit);
 
-        NativeWidgets.Header(parent, NativeWidgets.UnitLabel(unit));
+        NativeFields.HeaderField(parent, NativeWidgets.UnitLabel(unit), unit.Nickname ?? "", unit.DefaultName, UnitNickname.MaxLength,
+            name => context.Run(() => ActiveOutfit.Rename(unit.Id, name)));
         NativeWidgets.Button(parent, "Open Vehicle Builder", () => context.Run(() => Bay.OpenBuilder(unit.Id)));
         if (Warning(unit) is { } warning)
             NativeWidgets.Label(parent, warning, NativeWidgets.RefusalColor);
