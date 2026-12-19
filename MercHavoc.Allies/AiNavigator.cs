@@ -276,10 +276,15 @@ internal sealed class AiNavigator
     private bool Clear(Vector2 from, Vector2 to) => Clear(from, to, _castRadius);
 
     // True if a circle of the radius moves from one point to the other without touching an obstacle, those it touches at
-    // the start aside, such as a window's collider on the grid's layers that a vehicle stands beside.
+    // the start aside, such as a window's collider on the grid's layers that a vehicle stands beside, and its centre crosses
+    // none (a wall it touches is one collider all along).
     private bool Leaves(Vector2 from, Vector2 to, float radius)
     {
         var way = to - from;
+        var crossed = Physics2D.Linecast(from, to, _obstacles, _wide);
+        for (var i = 0; i < crossed; i++)
+            if (_wide[i].distance > 0f)
+                return false;
         var count = Physics2D.CircleCast(from, radius, way.normalized, _obstacles, _wide, way.magnitude);
         for (var i = 0; i < count; i++)
             if (_wide[i].distance > 0f)
