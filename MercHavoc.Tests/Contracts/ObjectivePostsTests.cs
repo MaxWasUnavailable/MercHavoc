@@ -131,7 +131,7 @@ public class ObjectivePostsTests
         var route = PatrolRoute.Through(posts, new Vector2(200, 0), [unit]);
 
         var legs = route.Points.Select((p, i) => (From: p, To: route.Points[(i + 1) % route.Points.Count]));
-        legs.Should().OnlyContain(l => Distance(l.From, l.To, unit) >= GuardPosts.StrandedWay, "a leg 120 from the unit leaves a squad's units within 100 of it");
+        legs.Should().OnlyContain(l => Distance(l.From, l.To, unit) >= 150f, "a leg 120 from the unit leaves a squad's units within 100 of it");
     }
 
     [Test]
