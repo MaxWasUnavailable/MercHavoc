@@ -143,21 +143,24 @@ internal sealed class EscortGroup : MonoBehaviour
     public static bool AnyWaiting => All.Any(g => g.enabled && g._waves.Waiting(g._stranded, g.OnWay));
 
     /// <summary>
-    ///     The positions of the units of the running mission that are on their way (not home, not lost); stranded ones left
-    ///     out when not <paramref name="stranded" />.
+    ///     The positions of the units of the running mission that are on their way (not home, not lost) in groups that
+    ///     haven't stood down; stranded ones left out when not <paramref name="stranded" />.
     /// </summary>
     public static IEnumerable<Vector2> Standing(bool stranded = true) =>
-        All.Where(g => stranded || !g._stranded).SelectMany(g => g.Walking().Select(u => u.Position));
+        Afield().Where(g => stranded || !g._stranded).SelectMany(g => g.Walking().Select(u => u.Position));
 
-    /// <summary>The positions of the stranded units of the running mission that are on their way.</summary>
-    public static IEnumerable<Vector2> Stranded() => All.Where(g => g._stranded).SelectMany(g => g.Walking().Select(u => u.Position));
+    /// <summary>The positions of the stranded units of the running mission that are on their way, in groups that haven't stood down.</summary>
+    public static IEnumerable<Vector2> Stranded() => Afield().Where(g => g._stranded).SelectMany(g => g.Walking().Select(u => u.Position));
 
     /// <summary>
-    ///     The positions of the units on their way that assault waves go for: stranded ones only once the player's unit has
-    ///     been near them (<see cref="StrandedWaves" />).
+    ///     The positions of the units on their way, in groups that haven't stood down, that assault waves go for: stranded
+    ///     ones only once the player's unit has been near them (<see cref="StrandedWaves" />).
     /// </summary>
     public static IEnumerable<Vector2> Assailable() =>
-        All.Where(g => !g._stranded || g._waves.Drawn).SelectMany(g => g.Walking().Select(u => u.Position));
+        Afield().Where(g => !g._stranded || g._waves.Drawn).SelectMany(g => g.Walking().Select(u => u.Position));
+
+    // The groups of the running mission that haven't stood down.
+    private static IEnumerable<EscortGroup> Afield() => All.Where(g => g.enabled);
 
     /// <summary>The units of every group with their state, for <c>dump-state</c>.</summary>
     public static string Status() =>
