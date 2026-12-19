@@ -28,7 +28,9 @@ internal sealed class MarketFilterRow
     /// </summary>
     public MarketFilterRow(Transform parent, MarketFilter filter, IReadOnlyList<FilterListing> listings, IReadOnlyList<string> facets, bool forSale)
     {
-        var row = NativeWidgets.Row(NativeWidgets.Row(parent, expandWidth: false), Spacing, false);
+        var outer = NativeWidgets.Row(parent, expandWidth: false);
+        Root = outer.gameObject;
+        var row = NativeWidgets.Row(outer, Spacing, false);
         Width(row, Columns * SubTabBar.ButtonWidth + (Columns - 1) * Spacing);
 
         TMP_InputField search = null!;
@@ -57,6 +59,9 @@ internal sealed class MarketFilterRow
         countLayout.flexibleWidth = 1f;
         countLayout.minHeight = NativeWidgets.Layout(search).minHeight;
     }
+
+    /// <summary>The row's root object.</summary>
+    public GameObject Root { get; }
 
     /// <summary>Raised after each change of the filter.</summary>
     public event Action? Changed;

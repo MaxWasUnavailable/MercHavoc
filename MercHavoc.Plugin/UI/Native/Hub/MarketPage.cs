@@ -11,7 +11,9 @@ using MercHavoc.Core.Text;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.UnitBay;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
@@ -24,13 +26,16 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     in the order <see cref="Market.Items" /> lists them; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a variant a unit with the
 ///     variant's loadout fitted; selling a unit returns its fitted items to stock. A unit in work can't be sold, and a buy
 ///     the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes. The view and
-///     each kind's filter are kept while the outfit is played; a selected entry the filter hides is let go.
+///     each kind's filter are kept while the outfit is played; a selected entry the filter hides is let go. Switching views,
+///     selecting and filtering change the page in place; a view's tiles beyond what the page shows are made on the frames
+///     after it (&lt;see cref="FrameSlices" /&gt;).
 /// </summary>
 [Feature(OutfitMarket.FeatureName)]
 internal sealed class MarketPage : IHubPage
 {
     private const float PaneSpacing = 24f;
     private const string VariantPrefix = "variant:";
+    private const int FirstRows = 3;
 
     private static readonly (View View, string Label)[] Views =
         [(View.Chassis, "Chassis"), (View.Equipment, "Weapons"), (View.Modules, "Modules"), (View.Units, "Your Units"), (View.Stock, "Your Stock")];
@@ -90,93 +95,131 @@ internal sealed class MarketPage : IHubPage
 
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 2f, true);
-        var filters = NativeWidgets.Row(left, expandWidth: false);
+        var buttons = NativeWidgets.Row(left, expandWidth: false);
+        var viewButtons = new Dictionary<View, Button>();
+        Action<View>? showView = null;
         foreach (var (view, label) in Views)
-            NativeWidgets.Layout(NativeWidgets.FilterButton(filters, label, () => context.Run(() => Show(context, view)), view == _view)).preferredWidth = SubTabBar.ButtonWidth;
+        {
+            var button = NativeWidgets.FilterButton(buttons, label, () => showView?.Invoke(view), view == _view);
+            NativeWidgets.Layout(button).preferredWidth = SubTabBar.ButtonWidth;
+            viewButtons[view] = button;
+        }
 
-        var entries = Entries(context.Company, market);
-        var listings = entries.Select(entry => entry.Listing).ToList();
-        var filter = FilterOf(_view);
-        var forSale = _view is not (View.Units or View.Stock);
-        var shown = Shown();
-        DropHiddenSelection();
-
-        var bar = new MarketFilterRow(left, filter, listings, FacetsOf(_view), forSale);
+        var bars = NativeWidgets.Column(left);
+        NativeWidgets.Layout(bars).flexibleHeight = 0f;
         if (_lastTrade != null)
             NativeWidgets.Label(left, _lastTrade, NativeWidgets.MutedColor);
         var list = NativeWidgets.ScrollList(left);
-        var empty = NativeWidgets.Label(list, _view == View.Stock && entries.Count == 0 ? "Nothing in stock." : "Nothing here.", NativeWidgets.MutedColor);
-        var grid = NativeWidgets.TileGrid(list, HubRows.TileColumns(context.Root, 2f / 3f, PaneSpacing));
-        var tiles = entries.Select(entry => Tile(grid, context, entry)).ToList();
         var details = HubRows.Pane(row, 1f);
-        ShowTiles();
+        var columns = HubRows.TileColumns(context.Root, 2f / 3f, PaneSpacing);
+        // The first rows of tiles are made with the page; the rest follow a few at a time on later frames.
+        var firstTiles = columns * FirstRows;
+        var panels = new Dictionary<View, ViewPanel>();
+        var shown = PanelOf(_view);
+        shown.Show(true);
         BuildDetails(details, context, market);
+        showView = Show;
 
-        // Filters the tiles in place, so the filter's controls keep their focus.
-        bar.Changed += () =>
+        // Switches the view in place; a view's panel is made the first time it is shown and kept until the page is rebuilt.
+        void Show(View view)
         {
-            try
-            {
-                Refresh();
-            }
-            catch (Exception e)
-            {
-                // Shown as a failed action, which rebuilds the page.
-                context.Run(() => ExceptionDispatchInfo.Capture(e).Throw());
-            }
-        };
-
-        void Refresh()
-        {
-            shown = Shown();
-            var selected = _selected;
-            DropHiddenSelection();
-            if (_selected != selected)
-            {
-                foreach (var tile in tiles)
-                    tile.Selected(false);
-                for (var i = details.childCount - 1; i >= 0; i--)
-                    UnityEngine.Object.DestroyImmediate(details.GetChild(i).gameObject);
-                BuildDetails(details, context, market);
-            }
-
-            ShowTiles();
+            if (view == _view)
+                return;
+            shown.Show(false);
+            NativeWidgets.Mark(viewButtons[_view], false);
+            _view = view;
+            _selected = null;
+            shown = PanelOf(view);
+            NativeWidgets.Mark(viewButtons[view], true);
+            shown.Show(true);
             list.anchoredPosition = Vector2.zero;
+            RebuildDetails();
         }
 
-        HashSet<Entry> Shown() => [.. filter.Apply(entries, entry => entry.Listing, context.Company.Funds)];
-
-        void DropHiddenSelection()
+        ViewPanel PanelOf(View view)
         {
-            if (_selected != null && shown.All(entry => entry.Id != _selected))
+            if (panels.TryGetValue(view, out var panel))
+                return panel;
+            var entries = Entries(view, context.Company, market);
+            panel = new ViewPanel(entries, FilterOf(view));
+            var listings = entries.Select(entry => entry.Listing).ToList();
+            panel.Bar = new MarketFilterRow(bars, panel.Filter, listings, FacetsOf(view), view is not (View.Units or View.Stock));
+            panel.Empty = NativeWidgets.Label(list, view == View.Stock && entries.Count == 0 ? "Nothing in stock." : "Nothing here.", NativeWidgets.MutedColor);
+            panel.Grid = NativeWidgets.TileGrid(list, columns);
+            panel.Refilter(context.Company.Funds);
+            DropHiddenSelection(panel);
+            var slices = FrameSlices.On(panel.Grid.gameObject, MercHavocPlugin.Log);
+            for (var i = 0; i < entries.Count; i++)
+            {
+                var index = i;
+                if (i < firstTiles)
+                    MakeTile(panel, index);
+                else
+                    slices.Add(() => MakeTile(panel, index));
+            }
+
+            panel.ShowTiles();
+            // Filters the tiles in place, so the filter's controls keep their focus.
+            panel.Bar.Changed += () =>
+            {
+                try
+                {
+                    var selected = _selected;
+                    panel.Refilter(context.Company.Funds);
+                    DropHiddenSelection(panel);
+                    if (_selected != selected)
+                    {
+                        panel.Select(selected, false);
+                        RebuildDetails();
+                    }
+
+                    panel.ShowTiles();
+                    list.anchoredPosition = Vector2.zero;
+                }
+                catch (Exception e)
+                {
+                    // Shown as a failed action, which rebuilds the page.
+                    context.Run(() => ExceptionDispatchInfo.Capture(e).Throw());
+                }
+            };
+            panels[view] = panel;
+            return panel;
+        }
+
+        void MakeTile(ViewPanel panel, int index)
+        {
+            var entry = panel.Entries[index];
+            var tile = NativeWidgets.Tile(panel.Grid, _items!.Find(entry.Item), entry.Caption, () => Select(panel, entry.Id))
+                .Badge(entry.Badge)
+                .Selected(entry.Id == _selected);
+            entry.Card(tile);
+            tile.GameObject.SetActive(panel.IsShown(entry));
+            panel.Tiles[index] = tile;
+        }
+
+        // Selects a tile in place: only the two tiles and the details change.
+        void Select(ViewPanel panel, string id)
+        {
+            if (id == _selected)
+                return;
+            panel.Select(_selected, false);
+            _selected = id;
+            panel.Select(id, true);
+            RebuildDetails();
+        }
+
+        void DropHiddenSelection(ViewPanel panel)
+        {
+            if (_selected != null && !panel.Shows(_selected))
                 _selected = null;
         }
 
-        void ShowTiles()
+        void RebuildDetails()
         {
-            for (var i = 0; i < entries.Count; i++)
-                tiles[i].GameObject.SetActive(shown.Contains(entries[i]));
-            empty.gameObject.SetActive(shown.Count == 0);
-            bar.Count(shown.Count, entries.Count, filter.IsActive(listings));
+            for (var i = details.childCount - 1; i >= 0; i--)
+                UnityEngine.Object.DestroyImmediate(details.GetChild(i).gameObject);
+            BuildDetails(details, context, market);
         }
-    }
-
-    private void Show(PageContext context, View view)
-    {
-        if (view == _view)
-            return;
-        _view = view;
-        _selected = null;
-        context.ScrollToTop();
-    }
-
-    private NativeTile Tile(Transform grid, PageContext context, Entry entry)
-    {
-        var tile = NativeWidgets.Tile(grid, _items!.Find(entry.Item), entry.Caption, () => context.Run(() => _selected = entry.Id))
-            .Badge(entry.Badge)
-            .Selected(entry.Id == _selected);
-        entry.Card(tile);
-        return tile;
     }
 
     // The view's filter, made on first use.
@@ -191,14 +234,14 @@ internal sealed class MarketPage : IHubPage
     private static IReadOnlyList<string> FacetsOf(View view) => view is View.Units or View.Stock ? [] : MarketFacets.Names(KindOf(view));
 
     // The view's tiles.
-    private List<Entry> Entries(Company company, Market market) => _view switch
+    private List<Entry> Entries(View view, Company company, Market market) => view switch
     {
         View.Units => company.Units.Select(u => new Entry(u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%",
             tile => StatCards.OfUnit(tile, company, u, _items!), Listing(u.ToString(), u.Chassis))).ToList(),
         View.Stock => company.Stock.Items.Select(g => new Entry(g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}",
             tile => StatCards.OfItem(tile, _items!, g.Item), Listing(_items!.Name(g.Item), g.Item))).ToList(),
         View.Chassis => ChassisEntries(market),
-        _ => market.Items.Where(i => i.Kind == KindOf(_view)).Select(ForSale).ToList()
+        _ => market.Items.Where(i => i.Kind == KindOf(view)).Select(ForSale).ToList()
     };
 
     // Each chassis for sale followed by its variants; variants of a chassis that isn't sold bare come last.
@@ -348,6 +391,60 @@ internal sealed class MarketPage : IHubPage
         View.Equipment => ContentKind.Equipment,
         _ => ContentKind.Module
     };
+
+    // A view's part of the page: its filter row, its line for an empty list and its tile grid, with the entries and the
+    // tiles made so far.
+    private sealed class ViewPanel(List<Entry> entries, MarketFilter filter)
+    {
+        private readonly List<FilterListing> _listings = entries.Select(entry => entry.Listing).ToList();
+        private HashSet<Entry> _shown = [];
+
+        public List<Entry> Entries { get; } = entries;
+
+        public MarketFilter Filter { get; } = filter;
+
+        public NativeTile?[] Tiles { get; } = new NativeTile?[entries.Count];
+
+        public MarketFilterRow Bar { get; set; } = null!;
+
+        public TMP_Text Empty { get; set; } = null!;
+
+        public RectTransform Grid { get; set; } = null!;
+
+        public bool IsShown(Entry entry) => _shown.Contains(entry);
+
+        public bool Shows(string id) => _shown.Any(entry => entry.Id == id);
+
+        public void Refilter(int funds) => _shown = [.. Filter.Apply(Entries, entry => entry.Listing, funds)];
+
+        public void Show(bool shown)
+        {
+            Bar.Root.SetActive(shown);
+            Grid.gameObject.SetActive(shown);
+            Empty.gameObject.SetActive(shown && _shown.Count == 0);
+        }
+
+        // Shows the tiles the filter leaves. The grid is as tall as all of them, made or not, so the list keeps its
+        // height while the rest are made.
+        public void ShowTiles()
+        {
+            for (var i = 0; i < Tiles.Length; i++)
+                if (Tiles[i] is { } tile)
+                    tile.GameObject.SetActive(_shown.Contains(Entries[i]));
+            Empty.gameObject.SetActive(Grid.gameObject.activeSelf && _shown.Count == 0);
+            var grid = Grid.GetComponent<GridLayoutGroup>();
+            var rows = (_shown.Count + grid.constraintCount - 1) / grid.constraintCount;
+            NativeWidgets.Layout(Grid).minHeight = rows == 0 ? 0f : rows * (grid.cellSize.y + grid.spacing.y) - grid.spacing.y + grid.padding.vertical;
+            Bar.Count(_shown.Count, Entries.Count, Filter.IsActive(_listings));
+        }
+
+        public void Select(string? id, bool selected)
+        {
+            for (var i = 0; i < Entries.Count; i++)
+                if (Entries[i].Id == id && Tiles[i] is { } tile)
+                    tile.Selected(selected);
+        }
+    }
 
     // A tile of the list: the id the selection holds, the item shown, its caption and badge, what attaches its hover
     // card, and what the filter tests.
