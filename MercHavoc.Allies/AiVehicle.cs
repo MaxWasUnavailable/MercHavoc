@@ -728,12 +728,14 @@ public sealed class AiVehicle : MonoBehaviour
                                       $"{_stuckForGood.Strikes} strikes within {_stuckForGood.Radius:0.#} on its way to {(_goal is { } goal ? $"{goal.x:0.#},{goal.y:0.#}" : "nowhere")}");
     }
 
-    // Strikes count toward one destination, so they and what they set off end when it is reached or changes.
+    // Strikes count toward one destination, so they and what they set off end when it is reached or changes, as does a
+    // forward turn toward it.
     private void ClearStrikes()
     {
         _stuck.Reset();
         _stuckForGood.Reset();
         _navigator.ClearFallback();
+        _forwardTurn.Reset();
     }
 
     // A squad member keeps its place in the formation (SquadPoint); any other follower, and a member without a spot in

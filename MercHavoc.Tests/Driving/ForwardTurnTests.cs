@@ -38,4 +38,14 @@ public class ForwardTurnTests
         _turn.Steer(130f, true, false).Should().Be(130f);
         _turn.Steer(130f, false, false).Should().Be(130f);
     }
+
+    [Test]
+    public void Reset_EndsTheTurn()
+    {
+        _turn.Steer(130f, false, true);
+
+        _turn.Reset();
+
+        _turn.Steer(130f, false, false).Should().Be(130f);
+    }
 }

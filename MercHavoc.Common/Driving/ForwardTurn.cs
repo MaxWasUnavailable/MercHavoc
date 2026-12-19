@@ -27,4 +27,7 @@ public sealed class ForwardTurn
             _turning = true;
         return _turning ? (way < 0f ? -SteerAngle : SteerAngle) : way;
     }
+
+    /// <summary>Ends a turn, as when the vehicle takes a new way.</summary>
+    public void Reset() => _turning = false;
 }
