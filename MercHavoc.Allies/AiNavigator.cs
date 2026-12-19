@@ -54,6 +54,8 @@ internal sealed class AiNavigator
 
     private Vector2? _exit;
     private float _nextExit;
+    private (uint From, uint To)? _exitAreas;
+    private string? _pathError;
 
     private Vector2 _snapFrom;
     private Vector2 _snapped;
@@ -150,6 +152,7 @@ internal sealed class AiNavigator
         _nextPath = 0f;
         _exit = null;
         _nextExit = 0f;
+        _exitAreas = null;
     }
 
     /// <summary>
@@ -181,7 +184,9 @@ internal sealed class AiNavigator
     public GraphMask Mask => _graphMask;
 
     /// <summary>The graph the vehicle paths on and its progress along the path.</summary>
-    public string Describe() => $"{_graph}{(_widened ? " (fallback)" : "")} for radius {_radius:0.##}, waypoints {_waypoint}/{_waypoints.Count}";
+    public string Describe() => $"{_graph}{(_widened ? " (fallback)" : "")} for radius {_radius:0.##}, waypoints {_waypoint}/{_waypoints.Count}" +
+                                (_pathError != null ? $", path error '{_pathError}'" : "") +
+                                (_exitAreas is { } areas ? $", exit from area {areas.From} to {areas.To} {(_exit is { } at ? $"at {at.x:0.#},{at.y:0.#}" : "none")}" : "");
 
     private bool Ready()
     {
@@ -239,24 +244,26 @@ internal sealed class AiNavigator
 
     // Where a vehicle in a part of its grid cut off from the destination's part (a pocket it got into past a passage
     // narrower than the grid's clearance), whose path ends where it stands, steers: the nearest point of the destination's
-    // part within ExitReach that it reaches in a straight line with its half width clear, as it got in; null for none, or
-    // when both are in one part. Looked up every ExitInterval.
+    // part within ExitReach that it reaches in a straight line with its half width clear, as it got in, of the obstacles
+    // it doesn't already touch (Leaves); null for none, or when both are in one part. Looked up every ExitInterval.
     private Vector2? Exit(Vector2 position, Vector2 destination)
     {
         var radius = _halfWidth + Shortcut.Margin;
         if (Time.time < _nextExit)
-            return _exit is { } kept && Clear(position, kept, radius) ? kept : null;
+            return _exit is { } kept && Leaves(position, kept, radius) ? kept : null;
         _nextExit = Time.time + ExitInterval;
         _exit = null;
+        _exitAreas = null;
         var constraint = NearestNodeConstraint.Walkable;
         constraint.graphMask = _graphMask;
         var here = AstarPath.active.GetNearest(position, constraint).node;
         var there = AstarPath.active.GetNearest(destination, constraint).node;
         if (here == null || there == null || here.Area == there.Area)
             return null;
+        _exitAreas = (here.Area, there.Area);
         constraint.area = (int)there.Area;
         constraint.maxDistance = ExitReach;
-        constraint.filter = node => Clear(position, (Vector3)node.position, radius);
+        constraint.filter = node => Leaves(position, (Vector3)node.position, radius);
         var exit = AstarPath.active.GetNearest(position, constraint);
         if (exit.node != null)
             _exit = (Vector3)exit.node.position;
@@ -267,6 +274,18 @@ internal sealed class AiNavigator
         Physics2D.Raycast(from, direction, _obstacles, _hits, most) == 0 ? most : _hits[0].distance;
 
     private bool Clear(Vector2 from, Vector2 to) => Clear(from, to, _castRadius);
+
+    // True if a circle of the radius moves from one point to the other without touching an obstacle, those it touches at
+    // the start aside, such as a window's collider on the grid's layers that a vehicle stands beside.
+    private bool Leaves(Vector2 from, Vector2 to, float radius)
+    {
+        var way = to - from;
+        var count = Physics2D.CircleCast(from, radius, way.normalized, _obstacles, _wide, way.magnitude);
+        for (var i = 0; i < count; i++)
+            if (_wide[i].distance > 0f)
+                return false;
+        return true;
+    }
 
     private bool Clear(Vector2 from, Vector2 to, float radius)
     {
@@ -296,6 +315,7 @@ internal sealed class AiNavigator
         if (path != _path)
             return;
         _waypoints = path.error ? [] : path.vectorPath.ToList();
+        _pathError = path.error ? path.errorLog.Split('\n')[0].Trim() : null;
         _waypoint = 0;
     }
 }
