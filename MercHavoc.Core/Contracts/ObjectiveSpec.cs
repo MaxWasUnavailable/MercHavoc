@@ -41,7 +41,7 @@ public enum ObjectiveKind
     /// </summary>
     Spare,
 
-    /// <summary>Bring unarmed units of the player's side home (<see cref="ObjectiveSpec.Escort" />).</summary>
+    /// <summary>Bring units of the player's side home (<see cref="ObjectiveSpec.Escort" />).</summary>
     Escort
 }
 
