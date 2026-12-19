@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hud;
 using MercHavoc.Core.Contracts;
@@ -5,7 +6,9 @@ using TMPro;
 using UI.Dialogue;
 using UI.TacRadar;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace MercHavoc.Plugin.UI;
 
@@ -14,16 +17,31 @@ namespace MercHavoc.Plugin.UI;
 ///     bottom left, the combat log and the radar at the top right, the comms box while it shows and the weapon rows at the
 ///     bottom right, each the box
 ///     around the graphics it shows, in pixels of the reference screen (<see cref="MenuStyle.ReferenceHeight" />) from its
-///     top left. The panels and their graphics are looked up once a second, as rows come and go; panels found are kept.
+///     top left. The graphics are looked up once a second, as rows come and go. Panels found are kept. The others are looked
+///     up with them until one is found in the scene, then not again until a scene loads.
 /// </summary>
 internal sealed class HudPanels
 {
     private const float RefreshSeconds = 1f;
     private static readonly Vector3[] Corners = new Vector3[4];
 
-    private readonly Panel[] _panels = [new(), new(), new(), new(), new(), new()];
+    private static int _sceneLoads;
+
+    private readonly Panel[] _panels =
+    [
+        new(() => Parent(Object.FindAnyObjectByType<HudHealthBarHandler>())),
+        new(() => Parent(Object.FindAnyObjectByType<TacRadarHandler>())),
+        new(() => Own(Object.FindAnyObjectByType<HudSupportListHandler>(FindObjectsInactive.Include))),
+        new(() => Own(Object.FindAnyObjectByType<HudWeaponGroupsManager>(FindObjectsInactive.Include))),
+        new(() => Own(Object.FindAnyObjectByType<HudWeaponDisplayHandler>(FindObjectsInactive.Include))),
+        new(() => Own(Object.FindAnyObjectByType<DialogueBoxHandler>(FindObjectsInactive.Include)))
+    ];
+
     private readonly List<ScreenBox> _boxes = [];
     private float _refreshed = float.MinValue;
+    private int _searchedIn = -1;
+
+    static HudPanels() => SceneManager.sceneLoaded += (_, _) => _sceneLoads++;
 
     /// <summary>The boxes of the panels shown, as of the last <see cref="Read" />.</summary>
     public IReadOnlyList<ScreenBox> Boxes => _boxes;
@@ -47,48 +65,41 @@ internal sealed class HudPanels
                 _boxes.Add(box);
     }
 
-    // Looks up the panels while one isn't found yet or went with its scene.
+    // Looks up the panels not found, until a panel is found in the scene.
     private void Find()
     {
-        if (AllFound())
+        if (_searchedIn == _sceneLoads)
             return;
-
-        var health = Object.FindAnyObjectByType<HudHealthBarHandler>();
-        _panels[0].Root = health == null ? null : health.transform.parent;
-        var radar = Object.FindAnyObjectByType<TacRadarHandler>();
-        _panels[1].Root = radar == null ? null : radar.transform.parent;
-        var support = Object.FindAnyObjectByType<HudSupportListHandler>(FindObjectsInactive.Include);
-        _panels[2].Root = support == null ? null : support.transform;
-        var groups = Object.FindAnyObjectByType<HudWeaponGroupsManager>(FindObjectsInactive.Include);
-        _panels[3].Root = groups == null ? null : groups.transform;
-        var weapons = Object.FindAnyObjectByType<HudWeaponDisplayHandler>(FindObjectsInactive.Include);
-        _panels[4].Root = weapons == null ? null : weapons.transform;
-        var comms = Object.FindAnyObjectByType<DialogueBoxHandler>(FindObjectsInactive.Include);
-        _panels[5].Root = comms == null ? null : comms.transform;
-    }
-
-    private bool AllFound()
-    {
+        var any = false;
         foreach (var panel in _panels)
-            if (!panel.Found)
-                return false;
-        return true;
+            any |= panel.Find();
+        if (any)
+            _searchedIn = _sceneLoads;
     }
 
-    // A panel: its root and the graphics under it.
-    private sealed class Panel
+    private static Transform? Parent(Component? handler) => handler == null ? null : handler.transform.parent;
+
+    private static Transform? Own(Component? handler) => handler == null ? null : handler.transform;
+
+    // A panel: its root, found by find, and the graphics under it.
+    private sealed class Panel(Func<Transform?> find)
     {
         private readonly List<Graphic> _graphics = [];
+        private Transform? _root;
 
-        public Transform? Root { private get; set; }
-
-        public bool Found => Root != null;
+        // Looks up the root unless it is found; true when it is.
+        public bool Find()
+        {
+            if (_root == null)
+                _root = find();
+            return _root != null;
+        }
 
         public void Refresh()
         {
             _graphics.Clear();
-            if (Root != null)
-                Root.GetComponentsInChildren(true, _graphics);
+            if (_root != null)
+                _root.GetComponentsInChildren(true, _graphics);
         }
 
         // The box around the graphics shown, or null while none is.
