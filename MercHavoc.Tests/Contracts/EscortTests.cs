@@ -104,9 +104,10 @@ public class EscortTests
         file.Errors.Should().ContainSingle().Which.Should().Contain("'other'").And.Contain(error);
     }
 
-    [Test]
-    public void Parse_ReportsEscortParametersOnAnotherKind() =>
-        Parse("""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, "variant": "mule" }""")
+    [TestCase("\"variant\": \"mule\"")]
+    [TestCase("\"byDifficulty\": [{ \"difficulty\": { \"min\": 2 }, \"weapons\": true }]")]
+    public void Parse_ReportsEscortParametersOnAnotherKind(string parameter) =>
+        Parse($$"""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, {{parameter}} }""")
             .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded, hull, column and byDifficulty need kind escort");
 
     [Test]
