@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.UI;
 /// </summary>
 internal static class ContractTab
 {
-    private const float Height = 44f;
+    private const float Height = 38f;
     private const float Slant = 26f;
     private const float Padding = 18f;
     private const float Spacing = 18f;
