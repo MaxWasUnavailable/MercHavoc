@@ -38,7 +38,8 @@ internal static class SiteArtilleryPieces
     // The name the pieces are given, for the log.
     private const string PieceName = "MercHavoc site artillery";
 
-    // How far from the player's unit pieces keep, clear of the squadmates spawning around it.
+    // How far from the player's unit pieces keep, clear of the squadmates spawning around it; half of it where the rings
+    // have no spot that far (SiteFixtures.NearerAvoidShare).
     private const float SquadClearance = 40f;
 
     // The radius a piece's spot must have clear of colliders.

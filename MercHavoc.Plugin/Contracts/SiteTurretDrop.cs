@@ -33,7 +33,8 @@ internal static class SiteTurretDrop
     // The name the turrets' pods are given, for finding them again.
     private const string PodName = "MercHavoc site turret";
 
-    // How far from the player's unit turrets keep, clear of the squadmates spawning around it.
+    // How far from the player's unit turrets keep, clear of the squadmates spawning around it; half of it where the rings
+    // have no spot that far (SiteFixtures.NearerAvoidShare).
     private const float SquadClearance = 40f;
 
     // The radius a turret's spot must have clear of colliders.
