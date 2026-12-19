@@ -12,8 +12,9 @@ namespace MercHavoc.Core.Forces;
 ///     difficulty's budget (<see cref="ForceBudget" />) and each reinforcement firing its share on top. A spawn picks one
 ///     of its patterns open at the difficulty and fills it slot by slot: a tier from the difficulty's mix unless the slot
 ///     names one, capped at the ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of
-///     that tier picked evenly. Against a faction that fields variants the band's variant ceiling caps every slot but those
-///     that take the lowest tier and those that name a tier in a recipe the contract's template names; a slot that is the same takes the unit of the slot before it. A squad over its share, or over
+///     that tier picked evenly; a slot that is the same takes the unit of the slot before it. Against a faction that fields
+///     variants the band's variant ceiling caps every slot but those that take the lowest tier and those that name a tier in
+///     a recipe the contract's template names. A squad over its share, or over
 ///     the units one spawn may field, drops its optional slots, then swaps a unit for a cheaper or smaller one of the same
 ///     roles, with the slots that are the same as it. It is copied as often as its share buys, within the guardrails. A
 ///     draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't fill a
@@ -35,10 +36,10 @@ public sealed class ForceGenerator(ForceRecipes recipes)
 
     /// <summary>
     ///     The force of <paramref name="recipe" /> fielded by <paramref name="faction" /> at <paramref name="difficulty" />,
-    ///     drawn from <paramref name="random" />; null when the faction's catalogue can't field it.
+    ///     drawn from <paramref name="random" />; null when the faction's catalogue can't field it. <paramref name="named" /> is
+///     true when the contract's template names the recipe, so its slots that name a tier take it.
     /// </summary>
-    /// <param name="named">True when the contract's template names the recipe, so its slots that name a tier take it.</param>
-    public ContractForce? Generate(ForceRecipe recipe, Faction faction, int difficulty, SeededRandom random, bool named = false)
+        public ContractForce? Generate(ForceRecipe recipe, Faction faction, int difficulty, SeededRandom random, bool named = false)
     {
         var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named);
         var start = recipe.Start.Where(s => Applies(s, difficulty, random)).ToList();

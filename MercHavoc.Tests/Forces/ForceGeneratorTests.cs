@@ -74,7 +74,7 @@ public class ForceGeneratorTests
             .Select(f => f.Difficulty).Should().NotBeEmpty().And.OnlyContain(d => d >= 4);
     }
 
-[Test]
+    [Test]
     public void Generate_KeepsTheStartWithinItsBandsUnitCap()
     {
         var recipes = ForceRecipeFile.Parse(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", "{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": 4,"),
