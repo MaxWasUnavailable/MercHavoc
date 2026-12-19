@@ -5,6 +5,7 @@ using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
+using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Comms;
 
@@ -13,7 +14,7 @@ namespace MercHavoc.Core.Comms;
 /// <param name="standing">The standing rules, whose bands are the standing words.</param>
 /// <param name="recipes">The force recipes, whose squad patterns can be inbound; null if there are none.</param>
 /// <param name="forces">The hand-written forces, whose squads can be inbound; null if there are none.</param>
-/// <param name="unitNames">The names a unit, a squadmate or an enemy can have.</param>
+/// <param name="unitNames">The names a unit, a squadmate or an enemy can have, besides a nickname (<see cref="UnitNickname" />).</param>
 public sealed class CommsVocabulary(ContractContent contracts, StandingRules standing, ForceRecipes? recipes, ForceContent? forces,
     IReadOnlyList<string> unitNames)
 {
@@ -32,8 +33,8 @@ public sealed class CommsVocabulary(ContractContent contracts, StandingRules sta
         ["bonus"] = "99,999 Scrip",
         ["salvage"] = "100%",
         ["timeLimit"] = "99",
-        ["unit"] = Longest(unitNames),
-        ["squadmate"] = Longest(unitNames),
+        ["unit"] = Longest([..unitNames, Nickname]),
+        ["squadmate"] = Longest([..unitNames, Nickname]),
         ["kill"] = Longest(unitNames),
         ["section"] = "torso turret",
         ["outfit"] = new string('x', OutfitName.MaxLength)
@@ -60,6 +61,8 @@ public sealed class CommsVocabulary(ContractContent contracts, StandingRules sta
     /// <summary>The most characters <paramref name="text" /> can have filled; 0 if it can't be.</summary>
     public int MaxLength(string text) =>
         new[] { [], ["employer"], ["target"], new[] { "employer", "target" } }.Max(plural => BriefingText.Fill(text, _longest, plural)?.Length ?? 0);
+
+    private static readonly string Nickname = new('x', UnitNickname.MaxLength);
 
     private static string Said(Faction faction) => faction.Short ?? faction.Name;
 

@@ -42,6 +42,22 @@ public class CompanyUnitsTests
     }
 
     [Test]
+    public void Rename_ShowsTheNicknameAndAnEmptyOneRestoresTheDefaultName()
+    {
+        var company = Company.Found(Scenario);
+
+        company.Rename(1, " Old Faithful ").Name.Should().Be("Old Faithful");
+        company.Unit(1).DefaultName.Should().Be("Creaker");
+        company.Units[1].Name.Should().Be("Rattler");
+        company.Rename(1, "").Name.Should().Be("Creaker");
+        company.Unit(1).Nickname.Should().BeNull();
+    }
+
+    [Test]
+    public void Rename_OfAnUnknownUnit_IsRefused() =>
+        Company.Found(Scenario).Invoking(c => c.Rename(7, "Ghost")).Should().Throw<ArgumentException>();
+
+    [Test]
     public void Refit_TakesFittedItemsFromStockAndLeavesOtherUnitsAlone()
     {
         var company = Company.Found(Scenario);

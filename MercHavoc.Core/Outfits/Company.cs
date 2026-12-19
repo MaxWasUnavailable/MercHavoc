@@ -171,6 +171,18 @@ public sealed class Company
         return unit;
     }
 
+    /// <summary>
+    ///     Gives the unit with id <paramref name="unitId" /> the nickname <paramref name="text" /> (<see cref="UnitNickname" />);
+    ///     an empty one restores its default name.
+    /// </summary>
+    /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
+    public UnitInstance Rename(int unitId, string? text)
+    {
+        var unit = Unit(unitId);
+        unit.Rename(text);
+        return unit;
+    }
+
     /// <summary>Takes the unit with id <paramref name="unitId" /> off the roster; its fitted items go with it.</summary>
     /// <exception cref="ArgumentException">The outfit has no such unit, or it is in work.</exception>
     internal UnitInstance RemoveUnit(int unitId)

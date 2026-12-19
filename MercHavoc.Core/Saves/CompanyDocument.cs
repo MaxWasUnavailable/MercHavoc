@@ -178,8 +178,12 @@ public sealed class UnitDocument
     /// <summary>The unit's number in its outfit.</summary>
     public int Id { get; set; }
 
-    /// <summary>The unit's name.</summary>
+    /// <summary>The unit's default name.</summary>
     public string Name { get; set; } = "";
+
+    /// <summary>The name the player gave the unit, or null for none; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? Nickname { get; set; }
 
     /// <summary>Identifier of the chassis.</summary>
     public string Chassis { get; set; } = "";
@@ -213,7 +217,8 @@ public sealed class UnitDocument
     public static UnitDocument From(UnitInstance unit) => new()
     {
         Id = unit.Id,
-        Name = unit.Name,
+        Name = unit.DefaultName,
+        Nickname = unit.Nickname,
         Chassis = unit.Chassis,
         Variant = unit.Variant,
         Changes = unit.Changes.IsNone ? null : ChassisChangesDocument.From(unit.Changes),
@@ -227,7 +232,7 @@ public sealed class UnitDocument
 
     internal UnitInstance ToUnit() =>
         new(Id, Name, Chassis, Condition, new UnitLoadout(Weapons, Modules, WeaponGroups), Sections.Select(section => section.ToCondition()).ToList(),
-            Wrecked, Variant, Changes?.ToChanges());
+            Wrecked, Variant, Changes?.ToChanges(), Nickname);
 }
 
 /// <summary>A stored <see cref="ChassisChanges" />.</summary>

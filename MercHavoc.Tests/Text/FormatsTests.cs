@@ -59,6 +59,14 @@ public class FormatsTests
     public void UnitTitle_OfAUnitNamedAfterItsVariant_NamesTheVariantOnce() =>
         Formats.UnitTitle(Unit("Badger S-1 \"Scrapheap\""), Scrapheap).Should().Be("#3 Badger S-1 \"Scrapheap\"");
 
+    [Test]
+    public void UnitTitle_OfARenamedUnit_IsItsNicknameAndVariant()
+    {
+        var unit = Unit("Badger S-1 \"Scrapheap\"");
+        unit.Rename("Rust Bucket");
+        Formats.UnitTitle(unit, Scrapheap).Should().Be("#3 Rust Bucket - Badger S-1 \"Scrapheap\"");
+    }
+
     private static readonly Variant Scrapheap = new("badger-s1", "Badger S-1", "Scrapheap", "chassis", UnitLoadout.Empty, [VariantAvailability.Market]);
 
     private static UnitInstance Unit(string name) => new(3, name, "chassis", 1, UnitLoadout.Empty, variant: Scrapheap.Id);

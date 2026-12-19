@@ -5,7 +5,10 @@ using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Units;
 
-/// <summary>A unit the outfit owns: one chassis with its own name, condition, section damage and loadout.</summary>
+/// <summary>
+///     A unit the outfit owns: one chassis with its own name, condition, section damage and loadout. Its name is the
+///     nickname the player gave it, else its default name.
+/// </summary>
 public sealed class UnitInstance
 {
     /// <summary>The condition below which a unit is reported as badly damaged.</summary>
@@ -14,14 +17,16 @@ public sealed class UnitInstance
     /// <summary>
     ///     Restores a unit from its parts; without <paramref name="sections" /> its weapon sections are intact, and
     ///     without <paramref name="variant" /> and <paramref name="changes" /> it is a plain stock chassis.
+    ///     <paramref name="name" /> is its default name, which <paramref name="nickname" /> replaces (<see cref="UnitNickname" />).
     /// </summary>
     public UnitInstance(int id, string name, string chassis, double condition, UnitLoadout loadout, IReadOnlyList<SectionCondition>? sections = null,
-        bool wrecked = false, string? variant = null, ChassisChanges? changes = null)
+        bool wrecked = false, string? variant = null, ChassisChanges? changes = null, string? nickname = null)
     {
+        DefaultName = name;
+        Nickname = UnitNickname.Normalize(nickname, name);
         Variant = variant;
         Changes = changes ?? ChassisChanges.None;
         Id = id;
-        Name = name;
         Chassis = chassis;
         Condition = condition;
         Loadout = loadout;
@@ -32,8 +37,14 @@ public sealed class UnitInstance
     /// <summary>The unit's number in its outfit, unique there.</summary>
     public int Id { get; }
 
-    /// <summary>The unit's name.</summary>
-    public string Name { get; }
+    /// <summary>The unit's shown name: its nickname, else its default name.</summary>
+    public string Name => Nickname ?? DefaultName;
+
+    /// <summary>The name the unit was given when the outfit got it: its variant's or chassis's, or a starting scenario's.</summary>
+    public string DefaultName { get; }
+
+    /// <summary>The name the player gave the unit, or null for none.</summary>
+    public string? Nickname { get; private set; }
 
     /// <summary>Identifier of the chassis.</summary>
     public string Chassis { get; }
@@ -88,6 +99,9 @@ public sealed class UnitInstance
 
     /// <summary>What the unit has fitted. Fitted items belong to the unit, not to the outfit's stock.</summary>
     public UnitLoadout Loadout { get; internal set; }
+
+    /// <summary>Gives the unit the nickname <paramref name="text" /> by the <see cref="UnitNickname" /> rules; an empty one restores its default name.</summary>
+    internal void Rename(string? text) => Nickname = UnitNickname.Normalize(text, DefaultName);
 
     /// <summary>The unit numbered <paramref name="id" /> built from a starter unit.</summary>
     public static UnitInstance FromSpec(int id, UnitSpec spec) =>

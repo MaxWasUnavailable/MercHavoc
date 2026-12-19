@@ -38,6 +38,14 @@ public class CommsNamesTests
     }
 
     [Test]
+    public void Unit_RenamedUnitOfAVariantGoesByItsNickname()
+    {
+        var unit = Unit(Nicknamed.Name, Nicknamed.Id);
+        unit.Rename("Rust Bucket");
+        CommsNames.Unit(unit, Book).Should().Be("Rust Bucket");
+    }
+
+    [Test]
     public void Kill_EnemyVehicleOfAVariantGoesByItsShortName()
     {
         var wreck = new VehicleWreck("chassis", UnitLoadout.Empty, [], Nicknamed.Id);
