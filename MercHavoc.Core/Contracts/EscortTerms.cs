@@ -57,7 +57,7 @@ public sealed record EscortTerms(string Variant, int Count, ForcePlacement? To =
     public int Needed => Need ?? Count;
 
     /// <summary>
-    ///     The variant the units are fielded as at <paramref name="difficulty" /> and whether they keep its weapons: the first
+    ///     The variant the units are fielded as at <paramref name="difficulty" /> and whether they keep its weapons: the choice
     ///     of <see cref="ByDifficulty" /> whose range holds it, else <see cref="Variant" /> without weapons.
     /// </summary>
     public EscortFielding Fielded(int difficulty) =>

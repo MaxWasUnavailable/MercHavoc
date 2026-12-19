@@ -27,14 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An AI vehicle stuck for good in one place logs one warning.
 - `pathing bench fight` measures how long squadmates on Engage stand in the player's line of fire.
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
-- Escort objectives can field another variant or keep the units' weapons at some difficulties (`byDifficulty`); armed escorts fire at what they see but never engage on order.
+- Escort objectives can field another variant or keep the units' weapons at some difficulties (`byDifficulty`); armed escorts fire at what they see but never engage on order, and hold their fire while stranded.
 - Gateway haul escorts the Tortoise-C1b H-1 "Bandwagon", with its two turrets, from difficulty 7.
 
 ### Changed
 - Generated forces field at most 6 units at the start at difficulty 1 and 7 at difficulty 2, and no tier-2 unit of a human target at difficulty 1 unless the contract asks for one.
 - Assault waves go for stranded escorted units only once the player's unit has come within 175 of them and hold where they entered until then, and Follow and Hold are greyed out while they are stranded.
 - Assault waves and hunting squads, such as a kill squad, hold a post while stranded escorted units wait for the main unit, so what the enemy spots doesn't draw them.
-- No enemy notices stranded escorted units until the main unit has come within 175 of them, or one of them fires.
+- No enemy notices stranded escorted units until the main unit has come within 175 of them.
 - Enemy guard and patrol posts keep 100 from stranded escorted units, and patrols walk round them.
 - Greyed-out squad order buttons are dark grey with a thin frame.
 - A contract escorting units to the extraction puts it at least 200 from the squad's drop where the map allows.

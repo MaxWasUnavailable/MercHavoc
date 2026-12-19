@@ -89,6 +89,7 @@ public class EscortTests
     [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"min\": 2 } }]", "byDifficulty: each needs a variant or weapons")]
     [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"min\": 6, \"max\": 4 }, \"weapons\": true }]", "byDifficulty: each difficulty must be a range within 1 to 10")]
     [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"max\": 11 }, \"weapons\": true }]", "byDifficulty: each difficulty must be a range within 1 to 10")]
+    [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"min\": 7 }, \"variant\": \"ox\" }, { \"difficulty\": { \"max\": 7 }, \"weapons\": true }]", "byDifficulty: the difficulty ranges must not overlap")]
     [TestCase("\"variant\": \"mule\", \"column\": true, \"to\": \"nearExtraction\"", "a column takes no to or stranded")]
     [TestCase("\"variant\": \"mule\", \"hull\": 0", "hull must be above 0 and at most 1")]
     [TestCase("\"variant\": \"mule\", \"hull\": 1.5", "hull must be above 0 and at most 1")]
@@ -155,15 +156,15 @@ public class EscortTests
     }
 
     [Test]
-    public void Fielded_IsTheFirstChoiceForTheDifficulty_ElseTheVariantWithoutWeapons()
+    public void Fielded_IsTheChoiceForTheDifficulty_ElseTheVariantWithoutWeapons()
     {
         var terms = new EscortTerms("mule", 3)
         {
-            ByDifficulty = [new EscortChoice(new IntRange(1, 3), Weapons: true), new EscortChoice(new IntRange(3, 10), "ox")]
+            ByDifficulty = [new EscortChoice(new IntRange(1, 3), Weapons: true), new EscortChoice(new IntRange(7, 10), "ox")]
         };
 
-        terms.Fielded(2).Should().Be(new EscortFielding("mule", true));
         terms.Fielded(3).Should().Be(new EscortFielding("mule", true));
+        terms.Fielded(5).Should().Be(new EscortFielding("mule", false));
         terms.Fielded(7).Should().Be(new EscortFielding("ox", false));
         new EscortTerms("mule", 3).Fielded(7).Should().Be(new EscortFielding("mule", false));
     }
@@ -283,18 +284,6 @@ public class EscortTests
         waves.Unnoticed(false).Should().BeFalse();
         waves.Update(StrandedWaves.Near);
         waves.Unnoticed(true).Should().BeFalse();
-    }
-
-    [Test]
-    public void StrandedWaves_ReportUnitsThatFired_WhileWavesStillWaitForThePlayer()
-    {
-        var waves = new StrandedWaves();
-
-        waves.Reveal();
-
-        waves.Unnoticed(true).Should().BeFalse();
-        waves.Drawn.Should().BeFalse();
-        waves.Update(StrandedWaves.Near + 1).Should().BeFalse();
     }
 
     [Test]

@@ -18,10 +18,11 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The units an escort objective fields (<see cref="EscortTerms" />): AI vehicles on the player's side of the variant its
 ///     terms field at the contract's difficulty, without their weapons unless the terms keep them (mounted turrets stay), and
-///     never engaging on order but firing at what they see; spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
+///     never engaging on order but firing at what they see unless stranded; spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
-///     taking no orders, until it is done; until the player's unit has been near them no enemy notices them
-///     (<see cref="AiVehicle.Unnoticed" />), unless one of them has fired, and assault waves and hunting squads hold. Units start with their terms' hull share of full health. Each follows a goal
+///     taking no orders and holding their fire (<see cref="AiVehicle.HoldsFire" />), until it is done; until the player's
+///     unit has been near them no enemy notices them (<see cref="AiVehicle.Unnoticed" />), and assault waves and hunting
+///     squads hold. Units start with their terms' hull share of full health. Each follows a goal
 ///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A column's units (<see cref="EscortTerms.Column" />) are spawned at the end of the map's escort path nearer the player's unit and
 ///     drive it to its other end, their goals moved to their route points and their speed set ten times a second as
@@ -271,7 +272,10 @@ internal sealed class EscortGroup : MonoBehaviour
             var unit = SpawnUnit(number, near, behaviour);
             unit.Walk = behaviour;
             if (_stranded)
+            {
                 unit.Vehicle.Command(AiOrder.Hold);
+                unit.Vehicle.HoldsFire = true;
+            }
         }
     }
 
@@ -336,16 +340,9 @@ internal sealed class EscortGroup : MonoBehaviour
         _strandedAt = null;
         MercHavocPlugin.Log.Info($"Objective '{_id}': '{_terms.Stranded}' done at {Time.timeSinceLevelLoad:0}s; {OnWay} unit(s) set off: {string.Join(", ", _units)}");
         Conceal();
+        foreach (var unit in Walking())
+            unit.Vehicle.HoldsFire = false;
         Order(true);
-    }
-
-    // The first unit on its way that has fired, or null.
-    private Escortee? Fired()
-    {
-        foreach (var unit in _units)
-            if (!unit.Home && !unit.Lost && unit.Vehicle.Shots > 0)
-                return unit;
-        return null;
     }
 
     private IEnumerable<Escortee> Walking() => _units.Where(u => !u.Home && !u.Lost);
@@ -426,12 +423,6 @@ internal sealed class EscortGroup : MonoBehaviour
             if (!_waves.Drawn && _waves.Update(Nearest(player)))
             {
                 MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; the enemy notices them, and waves and hunters go for them");
-                Conceal();
-            }
-            else if (Unnoticed && Fired() is { } firing)
-            {
-                _waves.Reveal();
-                MercHavocPlugin.Log.Info($"Objective '{_id}': {firing.Name} fired at {Time.timeSinceLevelLoad:0}s; the enemy notices the stranded units, and waves and hunters wait for the player's unit");
                 Conceal();
             }
             ShowDestination(false);
@@ -637,7 +628,7 @@ internal sealed class EscortGroup : MonoBehaviour
 
         public override string ToString() =>
             $"{Name} {(Lost ? "lost" : Home ? "home" : Vehicle.State)} at ({Position.x:0}, {Position.y:0}), health {(Lost ? 0 : Vehicle.Status.HealthFraction):0.00}" +
-            (Vehicle != null && Vehicle.Shots > 0 ? $", shots {Vehicle.Shots}" : "");
+            (Vehicle != null && Vehicle.HoldsFire ? ", holding fire" : "") + (Vehicle != null && Vehicle.Shots > 0 ? $", shots {Vehicle.Shots}" : "");
     }
 
     /// <summary>Follows its goal at the distance its place in the file asks, and never roams.</summary>

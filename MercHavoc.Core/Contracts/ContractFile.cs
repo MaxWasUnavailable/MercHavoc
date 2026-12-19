@@ -754,7 +754,7 @@ public sealed class ContractFile
     }
 
     // What an escort's units are fielded as by difficulty: each a range within 1 to 10 (either bound optional) and a
-    // variant, weapons or both.
+    // variant, weapons or both; no two ranges overlap.
     private static IReadOnlyList<EscortChoice>? Choices(List<EscortChoiceDto?>? choices, List<string> problems)
     {
         if (choices == null)
@@ -762,9 +762,18 @@ public sealed class ContractFile
         var read = choices.OfType<EscortChoiceDto>().ToList();
         if (read.Count < choices.Count || read.Any(c => c.Variant == null && c.Weapons == null))
             problems.Add("byDifficulty: each needs a variant or weapons");
+        var parsed = read.Select(c => new EscortChoice(new IntRange(c.Difficulty?.Min ?? 1, c.Difficulty?.Max ?? 10), c.Variant, c.Weapons == true)).ToList();
         if (read.Any(c => c.Difficulty is not { Min: >= 1, Max: <= 10 } range || range.Min > range.Max))
             problems.Add("byDifficulty: each difficulty must be a range within 1 to 10");
-        return read.Select(c => new EscortChoice(new IntRange(c.Difficulty?.Min ?? 1, c.Difficulty?.Max ?? 10), c.Variant, c.Weapons == true)).ToList();
+        else if (Overlap(parsed.Select(c => c.Difficulty)))
+            problems.Add("byDifficulty: the difficulty ranges must not overlap");
+        return parsed;
+    }
+
+    private static bool Overlap(IEnumerable<IntRange> ranges)
+    {
+        var ordered = ranges.OrderBy(r => r.Min).ToList();
+        return ordered.Skip(1).Where((range, i) => range.Min <= ordered[i].Max).Any();
     }
 
     // A fixture count (turrets, artillery): a number or { "min", "max" }, from 0 to most, min at most max; null when left out.
