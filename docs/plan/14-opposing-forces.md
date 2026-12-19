@@ -86,6 +86,22 @@ The vanilla chassis (`ItemsData.Items`, `VehicleItemData`: pooled `MaxHealth` + 
 | 3 | L1A1 (700), Wojtech (800), REX mech (700), Mr. Riggs (800), Arachne (600), Fury (wheeled, 450 + 50), Goblin (hover, 500 + 50), Valkyr (600), Buster H-1 (900 + 50), Mathilde and Mathilde-H (tracked, 1650) |
 | 4 | Marauder (850 + 125), Conqueror HBT (tracked, 1700 + 100), Tortoise-C1b (2500, the escort missions' transport) |
 
+### Modules: Power mounts and shields
+- **Power** is a module type (an `ItemTypeData` asset) and nothing else: no game code reads it. A module mount admits the types in its `ModuleMountTypeData.AllowedModuleTypes`, and the Systems mount of 13 of the 33 chassis takes Power beside System; nothing draws, budgets or limits power. The shield modules' `Uniqueness` is `None`, so they stack.
+
+| Chassis | Systems mount (slots) |
+|---|---|
+| Arachne, Falcon, Valkyr, HEV-E, HT E28, Mr. Riggs, Scout Car | 2 (2) |
+| HT C32 | 2 (1) |
+| Technical | 2 (3) |
+| Mathilde-H, Photon | 3 (2) |
+| REX | 4 (3) |
+| Goblin | 4 (1) |
+
+- **Shield modules:** the Compact Shield (Power, `ShieldAmount` +25, `ShieldRegenerationRate` +1/s, weight 1), the Shield Generator (Power, +25, +3/s, weight 2) and the M-Shield (Mounted, +100, +0.5/s, weight 4, a dish with a `HealthHandler` of its own). `ModifierHelperClass.CalculateMaxShield` and `CalculateShieldRegeneration` add up the fitted modules' modifiers for the player's unit (`PlayerHealthHandler.SetupHealthHandler`) and for every AI vehicle (`AiVehicle`), squadmates and enemy variants alike. No chassis has a shield of its own. The most one unit carries: the REX 275 (three Power slots, two Mounted), the Conqueror HBT, Marauder and Tortoise-C1b 200 (M-Shields), the Photon 150, the Goblin 125. How the shield regenerates is in [03](03-component-damage.md).
+- **M-Radar** (Mounted, `RadarRange` +100) acts only through `TacRadarHandler`'s `GetModifiedRadarRadius`, the player's tactical radar, so it does nothing on an AI vehicle.
+*(`dump-items` from the main game menu; `.decomp` for the readers.)*
+
 ### Modded units
 - Only vehicles can be JSON-modded (`Modding.VehicleDto`). `JsonVehicleModLoader.CreateVehicleItem` instantiates a `VehicleItemData` template with `UnlockGuid = "mod:" + id`, asset name `ModVehicle_<id>`, `IsModded` true, and adds it to `ItemsData.Items`; `CreateResearchNode` adds a `ResearchNoteData` with the mod's resource costs.
 - Local mods load from `<game>/Mods/Vehicles/<folder>/vehicle.json` with `IsLocalMod` true (`ModHelper.GetModsRootFolder`); Steam Workshop items load through `WorkshopVehicleModLoader` → `LoadVehicleModFromFolder(folder)` with `IsLocalMod` false. `ModsRefreshButton.OnRefreshMods` → `RefreshVehicleMods` removes and reloads the local ones at runtime and raises `OnLocalModdedVehiclesRefreshed`. `ItemDataManager.RemoveGhostItems` drops modded items from the list on `Awake`.
@@ -245,6 +261,31 @@ What each target faction fields, from its catalogue through the shipped recipes;
 - **HIVE Haven:** the policing strain: Constables and Cruisers at difficulties 1 and 2 (three quarters of a difficulty 1 garrison is Constables), then Fast Response and Monitors as fire support, RIOT and Breachers from 3, Interceptors, Wardens, Fast Response groups, medium Hounds and missile Enforcement from 4, and the Peacekeeper from 5. Boss: the Armed Response (from 7), which defence contracts also place on the player's side as artillery.
 
 *(Shipped content, the garrison over 500 seeds per faction at difficulties 1, 3, 5 and 8, start units / weapons / threat of the budget / tiers 1-2-3 in % of units: Militia 5.3/14.6/57 of 70/100-0-0, 6.9/18.5/90 of 110/73-27-0, 6.4/18.5/123 of 150/59-32-9, 6.6/20.7/166 of 210/41-41-18; UEE 5.3/13.1/58/100-0-0, 6.5/17.1/89/81-19-0, 6.3/18.8/127/65-26-8, 6.3/20.4/168/48-35-17; Coalition 5.5/10.9/58/100-0-0, 6.1/14.5/91/78-22-0, 5.9/16.2/130/57-35-8, 5.9/18.2/168/37-48-15; raiders 5.4/12.9/57/100-0-0, 7.1/19.7/90/73-27-0, 6.8/19.2/122/53-38-9, 7.2/20.6/165/41-39-20; Haven 4.5/-/49/67-33-0, 8.5/-/93/70-29-1, 8.6/-/118/58-33-10, 10.2/-/175/40-42-19; Industrial 5.5/-/57/80-20-0, 9.7/-/89/51-49-0, 10.0/-/123/38-58-4, 10.0/-/165/30-59-11. A start holds a tier-3 unit in 49 (Coalition) to 57% (raiders) of human garrisons at difficulty 5, 55% of Haven's and 38% of Industrial's, and in 75 to 84% of all at 8; with the reinforcements 67 to 78% and 87 to 91%.)*
+
+### Items of the 18 December build
+Planned: each item new to the build goes to one faction, by its theme (D61); no shipped variant carries one yet. The chassis are candidates whose mounts take the item; M-Radar goes to no faction.
+
+| Item | Faction | Candidate chassis (mount) |
+|---|---|---|
+| C.L.B. | United Earth Empire | Goblin or Photon |
+| Rail Lance | United Earth Empire | Valkyr (2) or Goblin |
+| L-PRISM | United Earth Empire | HEV-E or Arachne arms |
+| Lx-Focus | United Earth Empire | HT C32 or Falcon |
+| Compact Shield | United Earth Empire | tier-2 HEV-E and HT units |
+| Shield Generator | United Earth Empire | tier-3 units and the Valkyr bosses |
+| M-Shield | United Earth Empire | Photon or Goblin |
+| Bombard | Planetary Militia | Mathilde-H (1) |
+| Tyrant | Planetary Militia | Conqueror HBT (2) or Mathilde (0) |
+| Burst Cannon | Planetary Militia | Mathilde-H (0) |
+| Needle Swarm | Free Systems Coalition | a tier-3 REX (arms 0 and 1) |
+| Sandblaster | Free Systems Coalition | Fury (0) |
+| Breaker | Dune raiders | Marauder or Lancer (arm 3) |
+| Wrecker | Dune raiders | Mr. Riggs (arm 1) or a Raider-LT turret |
+| M-Radar | none | a market-only Dragonder build |
+
+- Shields go to the UEE alone. A shield module's price is part of its variant's, so the Compact Shield adds about 5 threat and the Shield Generator 8.
+- The Bombard goes off at 23 at least (`ProjectileWeaponHandler.DynamicRange`), beyond the raiders' fighting distance of 15 (D60), so they don't field it.
+- M-Radar's radar range acts on the player alone (see "Modules: Power mounts and shields"), so no faction is to field it and no loot table to drop it.
 
 ## Content format
 - **Factions and catalogues:** `Content/factions/<id>.json`, one file per faction, every file in the folder read ([05](05-contracts.md) has the faction fields). A catalogue unit has an `id`, a `group` (unit group asset name, with `units` for groups of several), `tier`, `roles`, `threat`, and optional `minDifficulty` and `maxPerForce`. `squads` are named line-ups of unit ids with `tags`. A unit may name an `import` (its id in `Content/unit-imports.json`) instead of a `group`, which is one unit, or a `variant` (its id in `Content/variants/`); a variant is one vehicle, and its threat comes from its variant's market price unless it sets `threat`. A unit can carry `requires` (D47), and the faction `drawsModdedUnits` (D49), `vehicleDamage` (D52), `recipes` (D70) and `fightingDistance` (D60), which a variant entry can set for itself.
