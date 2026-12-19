@@ -28,7 +28,7 @@ internal sealed class PathBench : MonoBehaviour
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
         "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | followroute <chassis> <n> <x1> <y1> <x2> <y2> ... | " +
-        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | room <x> <y> | clear | report | stop";
+        "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | " + FightBench.Usage + " | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
     private const float StartDelay = 1.5f;
@@ -90,12 +90,17 @@ internal sealed class PathBench : MonoBehaviour
         switch (verb)
         {
             case "clear":
-                return Clear();
+                return ClearMap();
+            case "fight":
+                if (PlayerUnit.Body() == null || AiVehicles.PlayerLoadout == null)
+                    throw new CommandException("No player vehicle has spawned in this scene");
+                return FightBench.Start(args);
             case "report":
-                return _instance == null ? "No bench running" : _instance.Report();
+                return FightBench.Running ? FightBench.Report() : _instance == null ? "No bench running" : _instance.Report();
             case "room" when args.Count >= 3:
                 return Room(new Vector2(Float(args[1]), Float(args[2])));
             case "stop":
+                FightBench.Stop();
                 if (_instance != null)
                     _instance.Stop();
                 return "Bench stopped";
@@ -163,13 +168,13 @@ internal sealed class PathBench : MonoBehaviour
     }
 
     // Takes the map's own units out and makes the player invulnerable.
-    private static string Clear()
+    internal static string ClearMap()
     {
         var cleared = 0;
         foreach (var brain in Object.FindObjectsByType<UnitBrain>(FindObjectsSortMode.None))
         {
             var root = brain.transform.root.gameObject;
-            if (root.layer == UnitSide.Player.Layer() || !root.activeSelf)
+            if (root.layer == UnitSide.Player.Layer() || !root.activeSelf || root.GetComponentInChildren<AiVehicle>() != null)
                 continue;
             root.SetActive(false);
             cleared++;
@@ -264,7 +269,7 @@ internal sealed class PathBench : MonoBehaviour
         if (Time.time >= _nextClear)
         {
             _nextClear = Time.time + ClearInterval;
-            Clear();
+            ClearMap();
         }
 
         foreach (var runner in _runners.Where(r => r.Vehicle != null && !r.Vehicle.IsDestroyed))

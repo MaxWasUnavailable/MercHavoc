@@ -60,6 +60,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const float BlockedGap = 0.75f;
     private const float PerceptionInterval = 0.25f;
     private const float TurretScanInterval = 1f;
+    private const float GoalJump = 2f;
 
     // Weapon ids are offset per vehicle, so HUD rows (matched by weapon id) keep to the player's weapons.
     private const int WeaponIdOffset = 100;
@@ -103,6 +104,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _unnoticed;
     private readonly List<AI.Units.UnitWeaponHandler> _mounted = [];
     private int _turretShots;
+    private Vector2? _lastLeader;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -246,6 +248,12 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
     internal int SquadSpotKept => _spot;
+
+    /// <summary>How often the leader, as a goal, has jumped by more than <see cref="GoalJump" /> while the vehicle followed it.</summary>
+    internal int GoalMoves { get; private set; }
+
+    /// <summary>How long the vehicle has followed its leader, in seconds.</summary>
+    internal float FollowTime { get; private set; }
 
     internal void Setup(int index, PlayerLoadoutData loadout, UnitSide side, Transform? leader, IAiBehaviour behaviour, List<Transform> detached)
     {
@@ -695,6 +703,10 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2? FollowPoint(Vector2 position)
     {
         var leader = (Vector2)Leader!.position;
+        if (_lastLeader is { } last && (leader - last).magnitude > GoalJump)
+            GoalMoves++;
+        _lastLeader = leader;
+        FollowTime += Time.fixedDeltaTime;
         var squad = AiSquads.Of(this);
         if (squad == null)
             _slots = 0;
@@ -908,7 +920,7 @@ public sealed class AiVehicle : MonoBehaviour
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, {Squad()}, shots {weapons}" +
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, goal moves {GoalMoves} in {FollowTime:0}s following, {Squad()}, shots {weapons}" +
                (_mounted.Count > 0 ? $"{(_weapons.Length > 0 ? ", " : "")}{_mounted.Count} mounted turret(s): {_turretShots}" : "");
     }
 }

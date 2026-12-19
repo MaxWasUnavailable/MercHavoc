@@ -1,0 +1,10 @@
+# The squad on Engage against foes that hold a point, with the player standing and aiming at the first foe: three of a chassis
+# spawned beside the player on open ground at Respite, the foes 80 ahead (east) or 80 off at an angle (south-east).
+M_Respite | fight C_Truck 3 260 301 340 301 Badger 2 45 | 60
+M_Respite | fight C_Truck 3 260 301 340 301 Badger 2 45 | 60
+M_Respite | fight C_Truck 3 260 301 320 250 Badger 2 45 | 60
+M_Respite | fight C_Truck 3 260 301 320 250 Badger 2 45 | 60
+M_Respite | fight Mathilde 3 260 301 340 301 Badger 2 45 | 60
+M_Respite | fight Mathilde 3 260 301 340 301 Badger 2 45 | 60
+M_Respite | fight Mathilde 3 260 301 320 250 Badger 2 45 | 60
+M_Respite | fight Mathilde 3 260 301 320 250 Badger 2 45 | 60
