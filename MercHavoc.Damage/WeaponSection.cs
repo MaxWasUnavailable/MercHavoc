@@ -25,6 +25,7 @@ public sealed class WeaponSection : MonoBehaviour
     private static readonly Dictionary<HitHandler, WeaponSection> ByHitbox = new();
 
     private bool _restoring;
+    private bool _hitting;
 
     // The structure the section's state was last taken at.
     private float _stateStructure;
@@ -164,7 +165,16 @@ public sealed class WeaponSection : MonoBehaviour
     {
         if (Unit.IsDestroyed)
             return;
-        Unit.DamageComponent(damage, type);
+        _hitting = true;
+        try
+        {
+            Unit.DamageComponent(damage, type);
+        }
+        finally
+        {
+            _hitting = false;
+        }
+
         if (!Unit.IsDestroyed)
             RefreshState(State.Items, State.Mounts);
         SectionDamage.Logger.Debug($"Section '{SectionName}' hit for {damage:0.##} {type}: {Summary()}");
@@ -195,8 +205,12 @@ public sealed class WeaponSection : MonoBehaviour
         SectionDamage.Logger.Info($"Section '{SectionName}' {(_restoring ? "restored as destroyed" : "destroyed")}: " +
                                   $"{weapons.Count} weapon object(s) offline on mount(s) {string.Join(",", MountIds)}, {rows} HUD row(s) marked, " +
                                   $"items [{CarriedText()}]");
-        if (!_restoring)
-            SectionDamage.RaiseDestroyed(Vehicle, this);
+        if (_restoring)
+            return;
+        SectionDamage.RaiseDestroyed(Vehicle, this);
+        // A section burnt out has no hit to report its last state.
+        if (!_hitting)
+            SectionDamage.RaiseDamaged(Vehicle, this);
     }
 
     // The game identifiers of the weapons fitted on the section's mounts, with their mounts.
