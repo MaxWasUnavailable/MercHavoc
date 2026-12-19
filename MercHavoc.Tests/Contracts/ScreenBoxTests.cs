@@ -27,6 +27,16 @@ public class ScreenBoxTests
     }
 
     [Test]
+    public void Overlaps_BoxesThatOnlyTouch_DoNot()
+    {
+        ScreenBox box = new(100, 100, 50, 50);
+
+        box.Overlaps(new ScreenBox(150, 100, 50, 50)).Should().BeFalse();
+        box.Overlaps(new ScreenBox(100, 150, 50, 50)).Should().BeFalse();
+        box.Overlaps(new ScreenBox(149, 149, 50, 50)).Should().BeTrue();
+    }
+
+    [Test]
     public void Below_ABoxInTheWayOnceMoved_MovesTheBoxBelowThatToo()
     {
         ScreenBox lower = new(900, 150, 100, 30), banner = new(700, 50, 520, 40);

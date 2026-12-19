@@ -19,7 +19,9 @@ internal sealed class DestinationEdge
     private const float Inset = 32f;
     private const float MarkSize = 20f;
     private const float Rim = 2f;
-    private const float LabelWidth = 80f;
+
+    // Twice the inset, so at a side edge the label stays on the screen centred under the mark; longer text overflows it evenly.
+    private const float LabelWidth = 2 * Inset;
     private const float Shadow = 1.5f;
     private const float Clearance = 6f;
 

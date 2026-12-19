@@ -75,6 +75,19 @@ public class EdgePinTests
     }
 
     [Test]
+    public void ClearOf_APanelMidEdge_SlidesThePinToItsNearerSide()
+    {
+        var comms = new ScreenBox(1700, 400, 220, 200);
+
+        // Its top (400) is nearer the pin at 450 than its bottom (600): the footprint's bottom (22 below the mark) meets it.
+        new EdgePin(Width - Inset, 450, ScreenSide.Right).ClearOf([comms], Footprint, Width, Height, Inset)
+            .Should().Be(new EdgePin(Width - Inset, 378, ScreenSide.Right));
+        // Its bottom is nearer the pin at 560: the footprint's top (10 above the mark) meets it.
+        new EdgePin(Width - Inset, 560, ScreenSide.Right).ClearOf([comms], Footprint, Width, Height, Inset)
+            .Should().Be(new EdgePin(Width - Inset, 610, ScreenSide.Right));
+    }
+
+    [Test]
     public void ClearOf_PanelsCoveringTheWholeEdge_KeepsThePin()
     {
         var pin = new EdgePin(Inset, 540, ScreenSide.Left);
