@@ -30,12 +30,12 @@ internal sealed class HudPanels
 
     private readonly Panel[] _panels =
     [
-        new(() => Parent(Object.FindAnyObjectByType<HudHealthBarHandler>())),
-        new(() => Parent(Object.FindAnyObjectByType<TacRadarHandler>())),
-        new(() => Own(Object.FindAnyObjectByType<HudSupportListHandler>(FindObjectsInactive.Include))),
-        new(() => Own(Object.FindAnyObjectByType<HudWeaponGroupsManager>(FindObjectsInactive.Include))),
-        new(() => Own(Object.FindAnyObjectByType<HudWeaponDisplayHandler>(FindObjectsInactive.Include))),
-        new(() => Own(Object.FindAnyObjectByType<DialogueBoxHandler>(FindObjectsInactive.Include)))
+        new(() => Parent(Object.FindAnyObjectByType<HudHealthBarHandler>()), true),
+        new(() => Parent(Object.FindAnyObjectByType<TacRadarHandler>()), true),
+        new(() => Own(Object.FindAnyObjectByType<HudSupportListHandler>(FindObjectsInactive.Include)), false),
+        new(() => Own(Object.FindAnyObjectByType<HudWeaponGroupsManager>(FindObjectsInactive.Include)), false),
+        new(() => Own(Object.FindAnyObjectByType<HudWeaponDisplayHandler>(FindObjectsInactive.Include)), false),
+        new(() => Own(Object.FindAnyObjectByType<DialogueBoxHandler>(FindObjectsInactive.Include)), false)
     ];
 
     private readonly List<ScreenBox> _boxes = [];
@@ -54,9 +54,11 @@ internal sealed class HudPanels
         if (now >= _refreshed + RefreshSeconds)
         {
             _refreshed = now;
-            if (_lookups.Due(_sceneLoads))
+            var search = _lookups.Due(_sceneLoads);
+            if (search != PanelSearch.None)
                 foreach (var panel in _panels)
-                    panel.Find();
+                    if (search == PanelSearch.All || panel.ShownOnly)
+                        panel.Find();
             foreach (var panel in _panels)
                 panel.Refresh();
         }
@@ -72,11 +74,13 @@ internal sealed class HudPanels
 
     private static Transform? Own(Component? handler) => handler == null ? null : handler.transform;
 
-    // A panel: its root, found by find, and the graphics under it.
-    private sealed class Panel(Func<Transform?> find)
+    // A panel: its root, found by find among shown objects only when shownOnly, and the graphics under it.
+    private sealed class Panel(Func<Transform?> find, bool shownOnly)
     {
         private readonly List<Graphic> _graphics = [];
         private Transform? _root;
+
+        public bool ShownOnly { get; } = shownOnly;
 
         // Looks up the root unless it is found.
         public void Find()
