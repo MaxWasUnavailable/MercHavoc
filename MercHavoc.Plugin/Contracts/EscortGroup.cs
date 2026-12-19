@@ -140,7 +140,7 @@ internal sealed class EscortGroup : MonoBehaviour
     ///     True while units of the running mission are stranded, on their way, and assault waves and hunting squads don't go
     ///     for them yet (<see cref="StrandedWaves" />).
     /// </summary>
-    public static bool AnyWaiting => All.Any(g => g.enabled && g._stranded && !g._waves.Drawn && g.OnWay > 0);
+    public static bool AnyWaiting => All.Any(g => g.enabled && g._waves.Waiting(g._stranded, g.OnWay));
 
     /// <summary>
     ///     The positions of the units of the running mission that are on their way (not home, not lost); stranded ones left

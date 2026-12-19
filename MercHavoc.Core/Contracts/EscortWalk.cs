@@ -66,6 +66,12 @@ public sealed class StrandedWaves
     /// <summary>True while units, stranded when <paramref name="stranded" />, go unnoticed by the enemy: stranded and not yet drawn.</summary>
     public bool Unnoticed(bool stranded) => stranded && !Drawn;
 
+    /// <summary>
+    ///     True while waves and hunters wait for the player's unit: the units are <paramref name="stranded" />, not yet drawn,
+    ///     and some are on their way (<paramref name="onWay" />), so a group with every unit lost holds nothing.
+    /// </summary>
+    public bool Waiting(bool stranded, int onWay) => Unnoticed(stranded) && onWay > 0;
+
     /// <summary>Takes the distance from the player's unit to the nearest unit (null when either is unknown); returns <see cref="Drawn" />.</summary>
     public bool Update(float? playerDistance)
     {

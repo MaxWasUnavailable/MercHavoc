@@ -287,6 +287,18 @@ public class EscortTests
     }
 
     [Test]
+    public void StrandedWaves_WaitOnlyWhileStrandedUnitsAreOnTheirWayAndNotDrawn()
+    {
+        var waves = new StrandedWaves();
+
+        waves.Waiting(true, 3).Should().BeTrue();
+        waves.Waiting(true, 0).Should().BeFalse("every unit is lost");
+        waves.Waiting(false, 3).Should().BeFalse();
+        waves.Update(StrandedWaves.Near);
+        waves.Waiting(true, 3).Should().BeFalse();
+    }
+
+    [Test]
     public void AssaultAim_IsTheNearestSiteElseThePlayerUnlessStrandedUnitsWait()
     {
         Vector2[] sites = [new(100, 0), new(20, 0)];
