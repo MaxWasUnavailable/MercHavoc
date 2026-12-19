@@ -45,6 +45,9 @@ public static class GuardPosts
     /// <summary>The number of spots on a ring.</summary>
     public const int Directions = 12;
 
+    // The distance between two rings of the band.
+    private const float RingStep = (Outer - Inner) / (Rings - 1);
+
     /// <summary>How far posts, and the ways of patrols between them, keep from stranded escort units.</summary>
     public const float StrandedClearance = 100f;
 
@@ -72,9 +75,7 @@ public static class GuardPosts
     {
         stranded ??= [];
         var inner = stranded.Any(s => Vector2.Distance(s, objective) <= Outer) ? StrandedRing : Inner;
-        return Enumerable.Range(0, Rings)
-            .SelectMany(ring => Enumerable.Range(0, Directions).Select(direction =>
-                SiteDrop.OnRing(objective, inner + ring * (Outer - Inner) / (Rings - 1), turn + (double)direction / Directions)))
+        return Band(objective, inner, turn)
             .Where(spot => guarded.All(g => Vector2.Distance(spot, g) >= SpawnSites.MinSiteDistance))
             .Where(spot => stranded.All(s => Vector2.Distance(spot, s) >= StrandedClearance))
             .ToList();
@@ -104,10 +105,7 @@ public static class GuardPosts
         var unit = stranded.OrderBy(s => Vector2.Distance(s, at)).First();
         var away = at - unit;
         var turn = Math.Atan2(away.Y, away.X) / (2 * Math.PI);
-        const float step = (Outer - Inner) / (Rings - 1);
-        var band = Enumerable.Range(1, Rings).SelectMany(ring => Enumerable.Range(0, Directions).Select(direction =>
-            SiteDrop.OnRing(unit, StrandedRing + ring * step, turn + (double)direction / Directions)));
-        return Clear(band, guarded, stranded).OrderBy(s => Vector2.Distance(s, at))
+        return Clear(Band(unit, StrandedRing + RingStep, turn), guarded, stranded).OrderBy(s => Vector2.Distance(s, at))
             .Concat(Clear(defendPoints, guarded, stranded).OrderBy(p => Vector2.Distance(p, at)))
             .ToList();
     }
@@ -117,6 +115,12 @@ public static class GuardPosts
     ///     from the player's unit (<paramref name="player" />, null when it isn't in the scene), as the game's spawn points keep.
     /// </summary>
     public static bool CanEnter(Vector2 post, Vector2? player) => player is not { } at || Vector2.Distance(post, at) >= SpawnSites.MinPlayerDistance;
+
+    // The spots of a band Outer - Inner wide round centre from inner out, the inner ring first, each ring starting turn (a
+    // share of the circle) round from the right.
+    private static IEnumerable<Vector2> Band(Vector2 centre, float inner, double turn) =>
+        Enumerable.Range(0, Rings).SelectMany(ring => Enumerable.Range(0, Directions).Select(direction =>
+            SiteDrop.OnRing(centre, inner + ring * RingStep, turn + (double)direction / Directions)));
 
     /// <summary>
     ///     The places guards spread over from the <paramref name="spots" /> of the contract's objectives (an objective's
