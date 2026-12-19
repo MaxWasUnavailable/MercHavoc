@@ -101,7 +101,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _arrived;
     private bool _held;
     private bool _unnoticed;
-    private int _mountedTurrets;
+    private readonly List<AI.Units.UnitWeaponHandler> _mounted = [];
     private int _turretShots;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
@@ -277,7 +277,7 @@ public sealed class AiVehicle : MonoBehaviour
         // Mounted turret modules are units of their own that aim and fire by themselves.
         foreach (var turret in GetComponentsInChildren<AI.Units.UnitWeaponHandler>())
         {
-            _mountedTurrets++;
+            _mounted.Add(turret);
             CountShots(turret.GetComponent<IWeaponHandler>(), () => _turretShots++);
         }
 
@@ -862,13 +862,15 @@ public sealed class AiVehicle : MonoBehaviour
         AiVehicles.OnDestroyed(this);
     }
 
-    // Stops the vehicle and its weapons and disables its hitboxes, section hitboxes included: both sides pick targets by
-    // layer, so a vehicle left with hitboxes on its side's layer would keep drawing fire and taking hits.
+    // Stops the vehicle, its weapons and its mounted turrets and disables its hitboxes, section hitboxes included: both sides
+    // pick targets by layer, so a vehicle left with hitboxes on its side's layer would keep drawing fire and taking hits.
     private void Disarm()
     {
         _mover.MoveVector = Vector2.zero;
         foreach (var weapon in _weapons.Where(w => w.Handler != null))
             weapon.Handler.enabled = false;
+        foreach (var turret in _mounted.Where(t => t != null))
+            turret.enabled = false;
         var own = Side.Layer();
         foreach (var hitbox in GetComponentsInChildren<Collider2D>().Where(c => c.gameObject.layer == own))
             hitbox.enabled = false;
@@ -907,6 +909,6 @@ public sealed class AiVehicle : MonoBehaviour
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
                $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, {Squad()}, shots {weapons}" +
-               (_mountedTurrets > 0 ? $"{(_weapons.Length > 0 ? ", " : "")}{_mountedTurrets} mounted turret(s): {_turretShots}" : "");
+               (_mounted.Count > 0 ? $"{(_weapons.Length > 0 ? ", " : "")}{_mounted.Count} mounted turret(s): {_turretShots}" : "");
     }
 }
