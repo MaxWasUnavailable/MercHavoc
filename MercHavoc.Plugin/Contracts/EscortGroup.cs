@@ -338,11 +338,11 @@ internal sealed class EscortGroup : MonoBehaviour
     {
         _stranded = false;
         _strandedAt = null;
-        MercHavocPlugin.Log.Info($"Objective '{_id}': '{_terms.Stranded}' done at {Time.timeSinceLevelLoad:0}s; {OnWay} unit(s) set off: {string.Join(", ", _units)}");
         Conceal();
         foreach (var unit in Walking())
             unit.Vehicle.HoldsFire = false;
         Order(true);
+        MercHavocPlugin.Log.Info($"Objective '{_id}': '{_terms.Stranded}' done at {Time.timeSinceLevelLoad:0}s; {OnWay} unit(s) set off: {string.Join(", ", _units)}");
     }
 
     private IEnumerable<Escortee> Walking() => _units.Where(u => !u.Home && !u.Lost);
