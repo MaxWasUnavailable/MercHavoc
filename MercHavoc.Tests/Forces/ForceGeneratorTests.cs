@@ -111,6 +111,24 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_KeepsTheTierASlotNamesWhenSpendingTheThreatTheBandsUnitCapLeaves()
+    {
+        var raiders = FactionFixtures.HumanFactions().Single(f => f.Id == "raiders");
+        var tier1 = raiders.Units.Where(u => u.Tier == 1).Select(u => u.Group).ToList();
+        var json = ForceRecipeFixtures.With(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", "{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": 3,")
+            .Replace("{ \"role\": \"line\" }, { \"role\": \"line\" }, { \"role\": [\"scout\", \"swarm\"], \"optional\": true }",
+                "{ \"role\": \"line\", \"tier\": 1 }, { \"role\": \"line\", \"tier\": 1 }, { \"role\": \"line\", \"tier\": 1 }"), """
+                { "id": "line", "label": "Line", "missionTypes": [], "start": [ { "pattern": "patrol", "share": 1.0 } ] },
+            """);
+        var recipes = ForceRecipeFile.Parse(json, Contracts.ContractFixtures.Parse().Content!).Content!;
+        var generator = new ForceGenerator(recipes);
+
+        var forces = Enumerable.Range(0, 50).Select(seed => generator.Generate(recipes.Recipe("line")!, raiders, 2, new SeededRandom(seed))).ToList();
+
+        forces.Should().OnlyContain(f => f != null).And.OnlyContain(f => f!.Start.SelectMany(s => s.Groups).All(g => tier1.Contains(g)));
+    }
+
+    [Test]
     public void Generate_LeavesAStartTheBandsUnitCapDoesNotBindAsWithoutIt()
     {
         ContractForce Force(string band, int seed)
