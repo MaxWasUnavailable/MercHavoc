@@ -34,8 +34,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         its placement's, else one at the anchor nearest where it entered. A patrol's post moves along its route
 ///         (<see cref="PatrolRoute" />) every two seconds: a post at each anchor (its placement's at that anchor), from the
 ///         one nearest where it entered; four posts round a lone anchor; the sectors' first defend points without one.
-///         Posts keep their distance from stranded escorted units, fielded or to be fielded at a placed work spot, and a
-///         patrol's way goes round them (<see cref="GuardPosts.StrandedClearance" />). A patrol counts as engaged while the player's unit or a squadmate is within <see cref="PatrolRoute.EngageRange" />
+///         Posts keep their distance from stranded escorted units, fielded or to be fielded at a placed work spot
+///         (<see cref="GuardPosts.StrandedClearance" />), and a patrol's way goes round them (<see cref="GuardPosts.StrandedWay" />). A patrol counts as engaged while the player's unit or a squadmate is within <see cref="PatrolRoute.EngageRange" />
 ///         of its units' centre. A group a sector assigns elsewhere (<see cref="AICommandSector.ReassignUnitGroup" />) is
 ///         assigned to its post again. A guard with no post holds its sector as a defending copy does, unless units are
 ///         stranded: then it guards the sectors' first defend point nearest where it entered that is clear of them

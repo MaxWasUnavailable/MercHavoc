@@ -18,11 +18,14 @@ namespace MercHavoc.Plugin.UI;
 ///     bottom right, each the box
 ///     around the graphics it shows, in pixels of the reference screen (<see cref="MenuStyle.ReferenceHeight" />) from its
 ///     top left. The graphics are looked up once a second, as rows come and go. Panels found are kept. The others are looked
-///     up with them until one is found in the scene, then not again until a scene loads.
+///     up with them for ten seconds after one is found in the scene, then not again until a scene loads.
 /// </summary>
 internal sealed class HudPanels
 {
     private const float RefreshSeconds = 1f;
+
+    // Lookups of the panels not found, after one is found in the scene, before they are taken as absent.
+    private const int FoundLookups = 10;
     private static readonly Vector3[] Corners = new Vector3[4];
 
     private static int _sceneLoads;
@@ -39,7 +42,8 @@ internal sealed class HudPanels
 
     private readonly List<ScreenBox> _boxes = [];
     private float _refreshed = float.MinValue;
-    private int _searchedIn = -1;
+    private int _scene = -1;
+    private int _lookups;
 
     static HudPanels() => SceneManager.sceneLoaded += (_, _) => _sceneLoads++;
 
@@ -65,16 +69,22 @@ internal sealed class HudPanels
                 _boxes.Add(box);
     }
 
-    // Looks up the panels not found, until a panel is found in the scene.
+    // Looks up the panels not found, until they have been looked up FoundLookups times with a panel found in the scene.
     private void Find()
     {
-        if (_searchedIn == _sceneLoads)
+        if (_scene != _sceneLoads)
+        {
+            _scene = _sceneLoads;
+            _lookups = 0;
+        }
+
+        if (_lookups >= FoundLookups)
             return;
         var any = false;
         foreach (var panel in _panels)
             any |= panel.Find();
         if (any)
-            _searchedIn = _sceneLoads;
+            _lookups++;
     }
 
     private static Transform? Parent(Component? handler) => handler == null ? null : handler.transform.parent;
