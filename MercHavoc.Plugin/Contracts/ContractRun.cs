@@ -161,6 +161,7 @@ internal sealed class ContractRun : MonoBehaviour
         try
         {
             UnitHull.Forget();
+            HudNotices.Clear();
             _run = new Run(contract, mission, applied, squad);
             ForceDirector.Begin(contract, _run.SceneName);
             missionManager.SelectMission(mission);

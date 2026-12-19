@@ -12,7 +12,8 @@ namespace MercHavoc.Plugin.UI;
 ///     Short lines for the player over the mission HUD, such as a contract force's reinforcement notice: centred under the
 ///     contract line and clear of the game's warning banners (<see cref="WarningBanners" />), on its dark panel, in the
 ///     menus' accent colour, each for a few seconds or held until it is withdrawn (<see cref="HudNoticeLines" />). They
-///     show only while a contract's mission is played (<see cref="ContractRun.Playing" />) and are dropped once it is left.
+///     show only while a contract's mission is played (<see cref="ContractRun.Playing" />) and are dropped once it is left
+///     and as the next contract's mission is launched.
 /// </summary>
 internal sealed class HudNotices : MonoBehaviour
 {
@@ -50,6 +51,9 @@ internal sealed class HudNotices : MonoBehaviour
 
     /// <summary>Takes <paramref name="text" /> down if it is still shown.</summary>
     public static void Withdraw(string text) => Lines.Withdraw(text);
+
+    /// <summary>Takes every line down.</summary>
+    public static void Clear() => Lines.Clear();
 
     private void Update()
     {
