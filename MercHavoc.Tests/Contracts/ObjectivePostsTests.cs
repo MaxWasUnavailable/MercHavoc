@@ -92,7 +92,18 @@ public class ObjectivePostsTests
         var lead = new Vector2(500, 200);
 
         GuardPosts.Holds(lead, [], [], Stranded).Should().Equal(lead);
+        GuardPosts.Holds(new Vector2(500, 190), [], [], Stranded).Should().Equal(new Vector2(500, 190));
         GuardPosts.Holds(Objective, [], [], []).Should().Equal(Objective);
+    }
+
+    [Test]
+    public void Holds_ALeadPastTheClearanceButWithinTheStrandedRing_IsMovedOut()
+    {
+        var lead = new Vector2(500, 150);
+
+        var spots = GuardPosts.Holds(lead, [], [], Stranded);
+
+        spots.Should().NotBeEmpty().And.NotContain(lead).And.OnlyContain(s => Stranded.All(u => Vector2.Distance(s, u) >= 180));
     }
 
     [Test]
