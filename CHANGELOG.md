@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
 
 ### Changed
+- Generated forces field at most 6 units at the start at difficulty 1 and 7 at difficulty 2, and no tier-2 unit of a human target at difficulty 1 unless the contract asks for one.
 - Assault waves go for stranded escorted units only once the player's unit has come within 175 of them and hold where they entered until then, and Follow and Hold are greyed out while they are stranded.
 - Assault waves and hunting squads, such as a kill squad, hold a post while stranded escorted units wait for the main unit, so what the enemy spots doesn't draw them.
 - No enemy notices stranded escorted units until the main unit has come within 175 of them.

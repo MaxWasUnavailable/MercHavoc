@@ -74,6 +74,37 @@ public class ForceGeneratorTests
             .Select(f => f.Difficulty).Should().NotBeEmpty().And.OnlyContain(d => d >= 4);
     }
 
+[Test]
+    public void Generate_KeepsTheStartWithinItsBandsUnitCap()
+    {
+        var recipes = ForceRecipeFile.Parse(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", "{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": 4,"),
+            Contracts.ContractFixtures.Parse().Content!).Content!;
+        var generator = new ForceGenerator(recipes);
+        int Units(int difficulty, int seed) => generator.Generate(recipes.Recipe("garrison")!, Faction("industrial"), difficulty, new SeededRandom(seed))!.Origin!.StartUnits;
+
+        Enumerable.Range(0, 100).Select(seed => Units(2, seed)).Should().OnlyContain(units => units >= 3 && units <= 4);
+        Enumerable.Range(0, 100).Select(seed => Units(3, seed)).Should().Contain(units => units > 4);
+    }
+
+    [TestCase(false, 1)]
+    [TestCase(true, 2)]
+    public void Generate_FieldsAHumanFactionUpToTheVariantCeilingButTheTiersANamedRecipeAsks(bool named, int highest)
+    {
+        var json = ForceRecipeFixtures.With(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", "{ \"max\": 2, \"ceiling\": 2, \"variantCeiling\": 1,"), """
+                { "id": "leader", "label": "Leader", "missionTypes": [], "start": [ { "pattern": "heavy", "share": 0.4, "maxCopies": 1 }, { "pattern": "patrol", "share": 0.6 } ] },
+            """);
+        var recipes = ForceRecipeFile.Parse(json, Contracts.ContractFixtures.Parse().Content!).Content!;
+        var generator = new ForceGenerator(recipes);
+        var raiders = FactionFixtures.HumanFactions().Single(f => f.Id == "raiders");
+        int Highest(ContractForce force) =>
+            force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Max(g => raiders.Units.Single(u => u.Group == g).Tier);
+
+        var forces = Enumerable.Range(0, 100).Select(seed => generator.Generate(recipes.Recipe("leader")!, raiders, 1, new SeededRandom(seed), named)).ToList();
+
+        forces.Should().OnlyContain(f => f != null);
+        forces.Select(f => Highest(f!)).Distinct().Should().Equal(highest);
+    }
+
     [Test]
     public void Generate_SettlesConditionalReinforcementsAtGeneration()
     {

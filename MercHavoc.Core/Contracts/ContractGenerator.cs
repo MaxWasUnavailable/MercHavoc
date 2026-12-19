@@ -265,7 +265,7 @@ public sealed class ContractGenerator
         if (recipes.Count == 0)
             return MapFields(template, faction);
         return Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1)
-            .All(d => recipes.Any(r => _generator!.CanField(r, faction, d)));
+            .All(d => recipes.Any(r => _generator!.CanField(r, faction, d, r.Id == template.Recipe)));
     }
 
     private (ContractForce? Force, double PayFactor) PickForce(string id, ContractTemplate template, Faction target, int difficulty,
@@ -276,11 +276,11 @@ public sealed class ContractGenerator
         if (handWritten.Count > 0)
             return (_forces!.Resolve(random.Pick(handWritten), difficulty, objectives.Select(o => o.Id).ToList(), random), 1);
 
-        var recipes = Recipes(template, target).Where(r => _generator!.CanField(r, target, difficulty)).ToList();
+        var recipes = Recipes(template, target).Where(r => _generator!.CanField(r, target, difficulty, r.Id == template.Recipe)).ToList();
         while (recipes.Count > 0)
         {
             var recipe = PickRecipe(recipes, target, random);
-            if (_generator!.Generate(recipe, target, difficulty, random) is { } force)
+            if (_generator!.Generate(recipe, target, difficulty, random, recipe.Id == template.Recipe) is { } force)
                 return (force, recipe.PayMultiplier);
             recipes.Remove(recipe);
         }

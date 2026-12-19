@@ -78,6 +78,8 @@ public sealed class ForceRecipeFile
             errors.Add("budget: base must be at least 1 and perDifficulty can't be negative");
         var bands = Bands(file.Difficulty ?? [], errors);
         var guardrails = Guardrails(file.Guardrails, errors);
+        foreach (var band in bands.Where(b => b.MaxStartUnits is { } units && (units < guardrails.MinStartUnits || units > guardrails.MaxStartUnits)))
+            errors.Add($"difficulty band up to {band.Max}: maxStartUnits must be from the guardrails' minStartUnits to their maxStartUnits");
 
         var patterns = (file.SquadPatterns ?? []).Select(p => ToPattern(p, errors)).ToList();
         CheckIds("squad pattern", patterns.Select(p => p.Id), errors);
@@ -159,7 +161,9 @@ public sealed class ForceRecipeFile
                     errors.Add($"{where}: mix '{pair.Key}': {pair.Value} must be a tier from 1 to {CatalogueUnit.MaxTier} with a weight of at least 0");
             if (!mix.Any(m => m.Key <= dto.Ceiling && m.Value > 0))
                 errors.Add($"{where}: mix needs a weight on a tier up to the ceiling");
-            bands.Add(new DifficultyBand(dto.Max, dto.Ceiling, mix));
+            if (dto.VariantCeiling is { } variantCeiling && (variantCeiling < 1 || variantCeiling > dto.Ceiling))
+                errors.Add($"{where}: variantCeiling must be from 1 to its ceiling");
+            bands.Add(new DifficultyBand(dto.Max, dto.Ceiling, mix, dto.MaxStartUnits, dto.VariantCeiling));
             previous = Math.Max(previous, dto.Max);
         }
 
@@ -421,6 +425,8 @@ public sealed class ForceRecipeFile
         public int Max { get; set; }
         public int Ceiling { get; set; }
         public Dictionary<string, int>? Mix { get; set; }
+        public int? MaxStartUnits { get; set; }
+        public int? VariantCeiling { get; set; }
     }
 
     private sealed class GuardrailsDto

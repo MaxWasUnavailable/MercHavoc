@@ -34,6 +34,23 @@ public class ForceRecipeFileTests
         content.Recipe("duel")!.Start[0].SquadTag.Should().Be("duel-2");
     }
 
+    [TestCase(6, 1, null)]
+    [TestCase(2, 1, "maxStartUnits")]
+    [TestCase(25, 1, "maxStartUnits")]
+    [TestCase(6, 3, "variantCeiling")]
+    public void Parse_ReadsABandsUnitCapAndVariantCeilingWithinTheGuardrailsAndItsCeiling(int maxStartUnits, int variantCeiling, string? error)
+    {
+        var json = ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,",
+            $"{{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": {maxStartUnits}, \"variantCeiling\": {variantCeiling},");
+
+        var file = ForceRecipeFixtures.Parse(json);
+
+        if (error == null)
+            file.Content!.Band(1).Should().BeEquivalentTo(new { MaxStartUnits = maxStartUnits, VariantCeiling = variantCeiling });
+        else
+            file.Errors.Should().ContainSingle().Which.Should().Contain("difficulty band up to 2").And.Contain(error);
+    }
+
     [Test]
     public void Parse_ReportsBadPatternsAndRecipes()
     {

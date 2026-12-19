@@ -855,6 +855,22 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void ShippedContent_BoundsTheStartAtDifficulties1And2AndFieldsHumanTargetsWithTier1AtDifficulty1()
+    {
+        var (contracts, _, _, generator) = Shipped();
+
+        var board = Enumerable.Range(0, 1000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize))
+            .Where(c => c.Difficulty <= 2 && c.Force?.Origin != null).ToList();
+        int Highest(Contract c) => c.Force!.Start.Concat(c.Force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups)
+            .Max(g => contracts.Faction(c.TargetId)!.Units.Single(u => u.Group == g).Tier);
+
+        board.Should().OnlyContain(c => c.Force!.Origin!.StartUnits <= 5 + c.Difficulty);
+        board.Where(c => c.Difficulty == 1 && contracts.Faction(c.TargetId)!.FieldsVariants && c.TemplateId != "raider-captain")
+            .Select(Highest).Should().NotBeEmpty().And.OnlyContain(tier => tier == 1);
+        board.Where(c => c.TemplateId == "raider-captain" && c.Difficulty == 1).Select(Highest).Should().Contain(2);
+    }
+
+    [Test]
     public void ShippedContent_LeadsSomeGarrisonGuardsWithAHeavyFromDifficulty4()
     {
         var (contracts, _, recipes, _) = Shipped();

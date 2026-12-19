@@ -3,8 +3,10 @@
 // template's "recipe", then a recipe of the template's mission "type" picked by "weight"; "recipe": "none" keeps the map's
 // own spawning.
 // "budget": the threat the start spends, base at difficulty 1 plus perDifficulty per level above.
-// "difficulty": bands up to a difficulty ("max"), each with the highest tier fielded ("ceiling") and the weights of the
-// tiers drawn for slots that don't name one ("mix").
+// "difficulty": bands up to a difficulty ("max"), each with the highest tier fielded ("ceiling"), the weights of the
+// tiers drawn for slots that don't name one ("mix"), optionally the units the start fields at most ("maxStartUnits", in
+// place of the guardrails' maximum) and the highest tier fielded against a faction that fields variants
+// ("variantCeiling"), but in "low" slots and in slots that name a tier of a recipe the contract's template names.
 // "guardrails": enemy units alive at once (maxLiving), units the start fields at most and, for a force that isn't
 // ambient, at least (maxStartUnits, minStartUnits; a force with fewer isn't generated), units one reinforcement firing
 // fields at most (maxFiringUnits), squad copies the start fields at most (maxStartSquads) and a pod spawn at most
@@ -36,8 +38,8 @@
   "schemaVersion": 1,
   "budget": { "base": 70, "perDifficulty": 20 },
   "difficulty": [
-    { "max": 1, "ceiling": 2, "mix": { "1": 80, "2": 20 } },
-    { "max": 2, "ceiling": 2, "mix": { "1": 65, "2": 35 } },
+    { "max": 1, "ceiling": 2, "mix": { "1": 80, "2": 20 }, "maxStartUnits": 6, "variantCeiling": 1 },
+    { "max": 2, "ceiling": 2, "mix": { "1": 65, "2": 35 }, "maxStartUnits": 7 },
     { "max": 3, "ceiling": 3, "mix": { "1": 50, "2": 40, "3": 10 } },
     { "max": 4, "ceiling": 3, "mix": { "1": 40, "2": 43, "3": 17 } },
     { "max": 5, "ceiling": 3, "mix": { "1": 30, "2": 45, "3": 25 } },

@@ -131,11 +131,16 @@ public sealed record ForceRecipe(
     public bool SpawnsAtSite => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.At.Kind == ForcePlacementKind.Site);
 }
 
-/// <summary>The tier ceiling and mix of the difficulties up to <paramref name="Max" />.</summary>
+/// <summary>The tier ceiling and mix of the difficulties up to <paramref name="Max" />, and the units their start fields at most.</summary>
 /// <param name="Max">The highest difficulty it covers; it starts after the previous band's.</param>
 /// <param name="Ceiling">The highest tier fielded.</param>
 /// <param name="Mix">Weights of the tiers drawn for slots that don't name one.</param>
-public sealed record DifficultyBand(int Max, int Ceiling, IReadOnlyDictionary<int, int> Mix);
+/// <param name="MaxStartUnits">Units the start fields at most, below the guardrails' maximum; null for that maximum.</param>
+/// <param name="VariantCeiling">
+///     The highest tier fielded against a faction that fields variants, but in slots that take the lowest tier the faction
+///     has and slots that name a tier of a recipe the contract's template names; null for <paramref name="Ceiling" />.
+/// </param>
+public sealed record DifficultyBand(int Max, int Ceiling, IReadOnlyDictionary<int, int> Mix, int? MaxStartUnits = null, int? VariantCeiling = null);
 
 /// <summary>The threat a force's start spends: <paramref name="Base" /> at difficulty 1, plus <paramref name="PerDifficulty" /> per level above.</summary>
 public sealed record ForceBudget(int Base, int PerDifficulty)

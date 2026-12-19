@@ -12,7 +12,8 @@ namespace MercHavoc.Core.Forces;
 ///     difficulty's budget (<see cref="ForceBudget" />) and each reinforcement firing its share on top. A spawn picks one
 ///     of its patterns open at the difficulty and fills it slot by slot: a tier from the difficulty's mix unless the slot
 ///     names one, capped at the ceiling and stepping to the nearest tier the faction has for the slot's roles, then a unit of
-///     that tier picked evenly; a slot that is the same takes the unit of the slot before it. A squad over its share, or over
+///     that tier picked evenly. Against a faction that fields variants the band's variant ceiling caps every slot but those
+///     that take the lowest tier and those that name a tier in a recipe the contract's template names; a slot that is the same takes the unit of the slot before it. A squad over its share, or over
 ///     the units one spawn may field, drops its optional slots, then swaps a unit for a cheaper or smaller one of the same
 ///     roles, with the slots that are the same as it. It is copied as often as its share buys, within the guardrails. A
 ///     draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't fill a
@@ -27,7 +28,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     // The fixed seeds CanField draws with.
     private const int ProbeSeeds = 8;
 
-    private readonly Dictionary<(ForceRecipe, Faction, int), bool> _fieldable = new();
+    private readonly Dictionary<(ForceRecipe, Faction, int, bool), bool> _fieldable = new();
 
     /// <summary>The recipe content it generates from.</summary>
     public ForceRecipes Recipes { get; } = recipes;
@@ -36,9 +37,10 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     ///     The force of <paramref name="recipe" /> fielded by <paramref name="faction" /> at <paramref name="difficulty" />,
     ///     drawn from <paramref name="random" />; null when the faction's catalogue can't field it.
     /// </summary>
-    public ContractForce? Generate(ForceRecipe recipe, Faction faction, int difficulty, SeededRandom random)
+    /// <param name="named">True when the contract's template names the recipe, so its slots that name a tier take it.</param>
+    public ContractForce? Generate(ForceRecipe recipe, Faction faction, int difficulty, SeededRandom random, bool named = false)
     {
-        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random);
+        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named);
         var start = recipe.Start.Where(s => Applies(s, difficulty, random)).ToList();
         var reinforcements = recipe.Reinforcements.Where(r => Applies(r.Spawn, difficulty, random)).ToList();
         return Enumerable.Range(0, Attempts).Select(_ => Draw(recipe, start, reinforcements, context)).FirstOrDefault(f => f != null);
@@ -48,11 +50,11 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     ///     True when <paramref name="faction" />'s catalogue fields <paramref name="recipe" /> at
     ///     <paramref name="difficulty" />: one of a few fixed seeds generates a force of it.
     /// </summary>
-    public bool CanField(ForceRecipe recipe, Faction faction, int difficulty)
+    public bool CanField(ForceRecipe recipe, Faction faction, int difficulty, bool named = false)
     {
-        var key = (recipe, faction, difficulty);
+        var key = (recipe, faction, difficulty, named);
         if (!_fieldable.TryGetValue(key, out var fieldable))
-            _fieldable[key] = fieldable = Enumerable.Range(0, ProbeSeeds).Any(seed => Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null);
+            _fieldable[key] = fieldable = Enumerable.Range(0, ProbeSeeds).Any(seed => Generate(recipe, faction, difficulty, new SeededRandom(seed), named) != null);
         return fieldable;
     }
 
@@ -73,7 +75,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     /// </summary>
     public ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Faction faction, int difficulty, SeededRandom random) =>
         Applies(reinforcement.Spawn, difficulty, random)
-            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random))
+            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random, false))
             : null;
 
     // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails.
@@ -81,7 +83,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     {
         var budget = Recipes.Budget.At(context.Difficulty);
         var limits = Recipes.Guardrails;
-        var start = Start(spawns, budget, recipe.StartUnits ?? limits.MaxStartUnits, context);
+        var start = Start(spawns, budget, recipe.StartUnits ?? context.Band.MaxStartUnits ?? limits.MaxStartUnits, context);
         if (start == null || (!recipe.Ambient && (!StartSizeFits(recipe, start.Sum(s => s.Copies * s.Squad.UnitCount)) || !start.Any(s => s.Spawn.Target))))
             return null;
 
@@ -193,7 +195,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         context.Faction.Squads
             .Where(s => s.Tags.Contains(tag))
             .Select(s => new Squad(s.Id, s.Units.Select(id => context.Faction.Unit(id)!).ToList()))
-            .Where(s => s.Units.All(u => u.MinDifficulty <= context.Difficulty && u.Tier <= context.Band.Ceiling) &&
+            .Where(s => s.Units.All(u => u.MinDifficulty <= context.Difficulty && u.Tier <= context.Ceiling(SlotTier.Drawn)) &&
                         s.Units.GroupBy(u => u).All(g => Room(g.Key, used) >= g.Count()));
 
     // Fills the pattern's slots, then brings the squad within its share and unit limit: optional slots go first, then
@@ -259,7 +261,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
 
     private static CatalogueUnit? PickUnit(SquadSlot slot, Context context, IReadOnlyDictionary<string, int> used, int needed)
     {
-        var ceiling = context.Band.Ceiling;
+        var ceiling = context.Ceiling(slot.Tier);
         var candidates = Candidates(slot.Roles, ceiling, context, used, needed).ToList();
         if (candidates.Count == 0)
             return null;
@@ -269,7 +271,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
             SlotTierKind.Exact => Math.Min(slot.Tier.Value, ceiling),
             SlotTierKind.Low => 1,
             SlotTierKind.Ceiling => ceiling,
-            _ => DrawTier(context)
+            _ => DrawTier(context, ceiling)
         };
         var order = Enumerable.Range(1, target).Reverse().Concat(Enumerable.Range(target + 1, Math.Max(0, ceiling - target)));
         if (slot.Tier.Kind == SlotTierKind.Low)
@@ -278,9 +280,9 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return context.Random.Pick(candidates.Where(u => u.Tier == tier).ToList());
     }
 
-    private static int DrawTier(Context context)
+    private static int DrawTier(Context context, int ceiling)
     {
-        var weights = context.Band.Mix.Where(m => m.Key <= context.Band.Ceiling && m.Value > 0).OrderBy(m => m.Key).ToList();
+        var weights = context.Band.Mix.Where(m => m.Key <= ceiling && m.Value > 0).OrderBy(m => m.Key).ToList();
         return context.Random.PickWeighted(weights, m => m.Value).Key;
     }
 
@@ -329,7 +331,17 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return whole + (scaled > whole && random.Chance(scaled - whole) ? 1 : 0);
     }
 
-    private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random);
+    // Named: the contract's template names the recipe.
+    private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random, bool Named)
+    {
+        // The highest tier a slot of the tier fields: the band's ceiling, against a faction that fields variants its variant
+        // ceiling, but in slots that take the lowest tier the faction has and slots that name a tier of a named recipe.
+        public int Ceiling(SlotTier tier) =>
+            Faction.FieldsVariants && Band.VariantCeiling is { } variant && tier.Kind != SlotTierKind.Low &&
+            !(Named && tier.Kind is SlotTierKind.Exact or SlotTierKind.Ceiling)
+                ? variant
+                : Band.Ceiling;
+    }
 
     // A slot's unit; the slots of a run, the first by its index, have the same one.
     private sealed record Pick(SquadSlot Slot, CatalogueUnit Unit, int Run);
