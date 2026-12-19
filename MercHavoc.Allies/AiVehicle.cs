@@ -249,6 +249,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
     internal int SquadSpotKept => _spot;
 
+    /// <summary>The opponent the vehicle closes on or fires at; null for none.</summary>
+    internal Collider2D? EngageTarget => _target;
+
     /// <summary>How often the leader, as a goal, has jumped by more than <see cref="GoalJump" /> while the vehicle followed it.</summary>
     internal int GoalMoves { get; private set; }
 
@@ -561,7 +564,7 @@ public sealed class AiVehicle : MonoBehaviour
         {
             AiOrder.Follow when Leader != null => FollowPoint(position),
             AiOrder.Hold => _navigator.Snap(HoldPosition),
-            AiOrder.Engage when _target != null => EngagePoint(position) is { } point ? _navigator.Snap(point) : null,
+            AiOrder.Engage when _target != null => (SquadEngageSpot() ?? EngagePoint(position)) is { } point ? _navigator.Snap(point) : null,
             AiOrder.Engage when Leader != null => FollowPoint(position),
             _ => null
         };
@@ -823,6 +826,20 @@ public sealed class AiVehicle : MonoBehaviour
             return null;
         var point = leader + away.normalized * distance;
         return _navigator.Snap(_stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point);
+    }
+
+    // The member's spot in its squad's engaging arc (AiSquad.Positions); null outside a squad or without a spot.
+    private Vector2? SquadEngageSpot() =>
+        AiSquads.Of(this) is { } squad && squad.Positions.TryGet(Index, out var spot) ? AiSquads.Unity(spot) : null;
+
+    /// <summary>
+    ///     True when the vehicle can fire on <paramref name="target" /> from <paramref name="point" />: its grid has a node
+    ///     within <see cref="Arrived" /> of the point and the target is in sight from that node.
+    /// </summary>
+    internal bool FiringSpot(Vector2 point, Collider2D target)
+    {
+        var place = _navigator.Snap(point);
+        return (place - point).magnitude < Arrived && InSight(place, target);
     }
 
     private Vector2? EngagePoint(Vector2 position)

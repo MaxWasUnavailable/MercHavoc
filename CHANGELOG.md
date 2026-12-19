@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
 - Debug command `pathing bench`, which measures how AI vehicles get stuck, and `tools/pathing-bench.ps1`, which runs it from a plan file.
 - An AI vehicle stuck for good in one place logs one warning.
+- `pathing bench fight` measures how long squadmates on Engage stand in the player's line of fire.
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
 - Escort objectives can field another variant or keep the units' weapons at some difficulties (`byDifficulty`); armed escorts fire at what they see but never engage on order.
 - Gateway haul escorts the Tortoise-C1b H-1 "Bandwagon", with its two turrets, from difficulty 7.
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A contract escorting units to the extraction puts it at least 200 from the squad's drop where the map allows.
 - Barbican's Tortoise escort is replaced by a walk-out, and Dune Gateway's by a column.
 - The Next Squadmate key binding row reads Address Next.
+- Squadmates on Engage stand on an arc round the opponent, out of the player's line of fire.
 
 ### Fixed
 - Exit Mission completes the contract after a failed bonus objective.
