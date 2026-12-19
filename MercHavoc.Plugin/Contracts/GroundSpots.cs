@@ -49,7 +49,30 @@ internal static class GroundSpots
     ///     True when <paramref name="spot" /> is walkable and no collider on <paramref name="layers" /> and no site gun, cold or
     ///     not, lies within <paramref name="clearance" /> of it.
     /// </summary>
-    public static bool Clear(Vector2 spot, float clearance, int layers = Blocking) =>
-        Walkable(spot) && Physics2D.OverlapCircle(spot, clearance, layers) == null &&
-        SiteGuns.Spots().All(gun => Vector2.Distance(gun, spot) >= clearance + SiteGuns.BodyRadius);
+    public static bool Clear(Vector2 spot, float clearance, int layers = Blocking) => Refusal(spot, clearance, layers) == null;
+
+    /// <summary>
+    ///     Why <paramref name="spot" /> isn't <see cref="Clear" />: off the map, not walkable, blocked by a collider (named
+    ///     without its copy number) or near a site gun; null when it is.
+    /// </summary>
+    public static string? Refusal(Vector2 spot, float clearance, int layers = Blocking)
+    {
+        if (!MapBounds.Contains(spot))
+            return "off the map";
+        if (!Walkable(spot))
+            return "not walkable";
+        var hit = Physics2D.OverlapCircle(spot, clearance, layers);
+        if (hit != null)
+            return $"blocked by {BaseName(hit.name)}";
+        return SiteGuns.Spots().All(gun => Vector2.Distance(gun, spot) >= clearance + SiteGuns.BodyRadius) ? null : "near a site gun";
+    }
+
+    // A scene object's name without the copy number or clone mark Unity appends.
+    private static string BaseName(string name)
+    {
+        var mark = name.IndexOf(" (", System.StringComparison.Ordinal);
+        if (mark < 0)
+            mark = name.IndexOf("(Clone)", System.StringComparison.Ordinal);
+        return mark < 0 ? name : name.Substring(0, mark);
+    }
 }

@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The contract tab is shorter, so it no longer touches the game's "Health Critical" banner.
+- Defences at an extraction in a map corner, such as Cold outpost's, drop all their turrets.
 - Exit Mission completes the contract after a failed bonus objective.
 - AI tanks turning in place are no longer taken for stuck, so tank squadmates keep their formation slot.
 - Wheeled AI vehicles keep their length clear of wall corners and take a wider path after getting stuck three times on one way.

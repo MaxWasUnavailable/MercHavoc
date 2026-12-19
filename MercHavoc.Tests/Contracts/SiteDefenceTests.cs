@@ -12,6 +12,12 @@ public class SiteDefenceTests
     private static readonly IReadOnlyList<Vector2> Sites = [new(0, 0), new(20, 0), new(10, 17)];
     private static readonly Vector2 Centre = new(10, 17 / 3f);
 
+    private static string? Anywhere(Vector2 _) => null;
+
+    // The sites stand in a corner of the map, the squad dropped on the map side of them.
+    private static string? InACorner(Vector2 spot) => spot.X > 20 || spot.Y > 15 ? "off the map" : null;
+    private static readonly Vector2 CornerSquad = new(-20, -20);
+
     [TestCase(1, 2)]
     [TestCase(5, 4)]
     [TestCase(10, 6)]
@@ -42,7 +48,7 @@ public class SiteDefenceTests
     {
         var avoid = new Vector2(10, -40);
 
-        var spots = SiteTurrets.Spots(Sites, 4, 0f, [avoid], 25f, _ => true);
+        var spots = SiteTurrets.Spots(Sites, 4, 0f, [avoid], 25f, Anywhere).Spots;
 
         spots.Should().HaveCount(4);
         Vector2.Distance(spots[0], Centre).Should().BeApproximately(23.5f, 0.1f, "the first turret takes the innermost ring, 12 units beyond the farthest site");
@@ -54,8 +60,32 @@ public class SiteDefenceTests
     [Test]
     public void TurretSpots_SkipUnusableSpots_AndReturnFewerWhenNoneIsLeft()
     {
-        SiteTurrets.Spots(Sites, 3, 0f, [], 0f, s => s.X > 10).Should().HaveCount(3).And.OnlyContain(s => s.X > 10);
-        SiteTurrets.Spots(Sites, 3, 0f, [], 0f, _ => false).Should().BeEmpty();
+        SiteTurrets.Spots(Sites, 3, 0f, [], 0f, s => s.X > 10 ? null : "off").Spots.Should().HaveCount(3).And.OnlyContain(s => s.X > 10);
+        SiteTurrets.Spots(Sites, 3, 0f, [], 0f, _ => "off").Spots.Should().BeEmpty();
+    }
+
+    [Test]
+    public void TurretSpots_ComeUpToHalfAsNearTheSquad_WhereTheRingsHaveNoRoomClearOfIt()
+    {
+        var placed = SiteTurrets.Spots(Sites, 8, 0f, [CornerSquad], 40f, InACorner);
+
+        placed.Spots.Should().HaveCount(8);
+        placed.Spots.Should().OnlyContain(s => Vector2.Distance(s, CornerSquad) >= 20f)
+            .And.Contain(s => Vector2.Distance(s, CornerSquad) < 40f, "the rings have room for fewer than eight turrets 40 units from the squad");
+        placed.Refused.Should().BeEmpty();
+    }
+
+    [Test]
+    public void TurretSpots_CountWhyTheRingSpotsWereRefused_ForTurretsWithoutASpot()
+    {
+        var placed = SiteTurrets.Spots(Sites, 8, 0f, [CornerSquad], 80f, InACorner);
+
+        placed.Spots.Should().HaveCountLessThan(8);
+        var unplaced = 8 - placed.Spots.Count;
+        placed.Refused.Values.Sum().Should().Be(unplaced * 72, "every ring spot of each turret without a spot was refused");
+        placed.Refused.Keys.Should().Contain(["off the map", SiteFixtures.NearAvoided]);
+        placed.DescribeRefused().Should().StartWith($"ring spots refused: {placed.Refused.Values.Max()} ");
+        SiteTurrets.Spots(Sites, 3, 0f, [CornerSquad], 40f, Anywhere).Refused.Should().BeEmpty();
     }
 
     [TestCase(0f)]
@@ -66,10 +96,10 @@ public class SiteDefenceTests
         var stop = new Vector2(20, 20);
         IReadOnlyList<Vector2> depots = [new(40, 20), new(30, 37)];
 
-        var spots = SiteTurrets.Spots(depots, 8, turn, [], 0f, _ => true, stop);
+        var spots = SiteTurrets.Spots(depots, 8, turn, [], 0f, Anywhere, stop).Spots;
 
         spots.Should().HaveCount(8).And.OnlyContain(s => Vector2.Distance(s, stop) >= 20f);
-        SiteTurrets.Spots(depots, 8, turn, [], 0f, _ => true).Should().Contain(s => Vector2.Distance(s, stop) < 20f);
+        SiteTurrets.Spots(depots, 8, turn, [], 0f, Anywhere).Spots.Should().Contain(s => Vector2.Distance(s, stop) < 20f);
     }
 
     [TestCase(1, 300, 0)]
@@ -88,9 +118,9 @@ public class SiteDefenceTests
     public void ArtillerySpots_StandBeyondTheTurrets_ApartFromThemAndClearOfWhatToAvoid()
     {
         var avoid = new Vector2(10, -50);
-        var turrets = SiteTurrets.Spots(Sites, 4, 0f, [avoid], 40f, _ => true);
+        var turrets = SiteTurrets.Spots(Sites, 4, 0f, [avoid], 40f, Anywhere).Spots;
 
-        var spots = SiteArtillery.Spots(Sites, 3, 0f, turrets, [avoid], 40f, _ => true);
+        var spots = SiteArtillery.Spots(Sites, 3, 0f, turrets, [avoid], 40f, Anywhere).Spots;
 
         spots.Should().HaveCount(3);
         Vector2.Distance(spots[0], Centre).Should().BeApproximately(51.5f, 0.1f, "the first piece takes the innermost ring, 40 units beyond the farthest site");
@@ -104,10 +134,10 @@ public class SiteDefenceTests
     public void ArtillerySpots_MoveOffATurretOnTheirSpot()
     {
         var innermost = new Vector2(Centre.X + 51.5f, Centre.Y);
-        var free = SiteArtillery.Spots(Sites, 1, 0f, [], [], 0f, _ => true).Should().ContainSingle().Subject;
+        var free = SiteArtillery.Spots(Sites, 1, 0f, [], [], 0f, Anywhere).Spots.Should().ContainSingle().Subject;
         Vector2.Distance(free, innermost).Should().BeLessThan(0.1f, "without a turret the piece takes the innermost spot of its direction");
 
-        var spot = SiteArtillery.Spots(Sites, 1, 0f, [innermost], [], 0f, _ => true).Should().ContainSingle().Subject;
+        var spot = SiteArtillery.Spots(Sites, 1, 0f, [innermost], [], 0f, Anywhere).Spots.Should().ContainSingle().Subject;
 
         Vector2.Distance(spot, innermost).Should().BeGreaterThanOrEqualTo(20f, "a piece keeps 20 units from the turrets");
     }
@@ -116,7 +146,7 @@ public class SiteDefenceTests
     public void ArtillerySpots_KeepPiecesApart_WhereOnlyANarrowStripIsUsable()
     {
         // Only the three spots nearest the right of the innermost ring (13.4 units apart) and a few on the outer rings are usable.
-        var spots = SiteArtillery.Spots(Sites, 2, 0f, [], [], 0f, s => s.X > 58f);
+        var spots = SiteArtillery.Spots(Sites, 2, 0f, [], [], 0f, s => s.X > 58f ? null : "off").Spots;
 
         spots.Should().HaveCount(2);
         Vector2.Distance(spots[0], spots[1]).Should().BeGreaterThanOrEqualTo(20f, "pieces keep 20 units from each other");

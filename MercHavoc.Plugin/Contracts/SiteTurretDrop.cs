@@ -60,15 +60,18 @@ internal static class SiteTurretDrop
 
             var random = SeededRandom.From($"{seed}/turrets");
             var layers = strikes.Select(s => (int)s.Pod._collisionLayers).Aggregate(0, (all, l) => all | l);
-            var spots = SiteTurrets.Spots(sites.Select(ScenePlaces.ToVector).ToList(), count, random.Range(0, 99) / 100f,
-                player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance, spot => GroundSpots.Clear(new Vector2(spot.X, spot.Y), SpotClearance, layers),
+            var placed = SiteTurrets.Spots(sites.Select(ScenePlaces.ToVector).ToList(), count, random.Range(0, 99) / 100f,
+                player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance, spot => GroundSpots.Refusal(new Vector2(spot.X, spot.Y), SpotClearance, layers),
                 ContractRun.EscortSite is { } stop ? ScenePlaces.ToVector(stop) : null);
+            var spots = placed.Spots;
             var templates = new GameObject("MercHavoc site turret templates");
             templates.SetActive(false);
             Object.Destroy(templates, TemplateSeconds);
             var dropped = spots.Select(spot => Call(random.Pick(strikes), new Vector2(spot.X, spot.Y), templates.transform)).ToList();
             MercHavocPlugin.Log.Info($"Objective '{objective}': dropping {dropped.Count} of {count} turret(s) around its sites: " +
                                      string.Join(", ", dropped));
+            if (dropped.Count < count)
+                MercHavocPlugin.Log.Warn($"Objective '{objective}': {count - dropped.Count} turret(s) found no spot; {placed.DescribeRefused()}");
             return spots.Select(s => new Vector2(s.X, s.Y)).ToList();
         }
         catch (Exception e)

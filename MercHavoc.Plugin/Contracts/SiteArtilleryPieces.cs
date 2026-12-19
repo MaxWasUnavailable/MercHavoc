@@ -62,9 +62,10 @@ internal static class SiteArtilleryPieces
             }
 
             var random = SeededRandom.From($"{seed}/artillery");
-            var spots = SiteArtillery.Spots(sites.Select(ScenePlaces.ToVector).ToList(), count, random.Range(0, 99) / 100f,
+            var found = SiteArtillery.Spots(sites.Select(ScenePlaces.ToVector).ToList(), count, random.Range(0, 99) / 100f,
                 turrets.Select(ScenePlaces.ToVector).ToList(), player is { } at ? [ScenePlaces.ToVector(at)] : [], SquadClearance,
-                spot => GroundSpots.Clear(new Vector2(spot.X, spot.Y), SpotClearance));
+                spot => GroundSpots.Refusal(new Vector2(spot.X, spot.Y), SpotClearance));
+            var spots = found.Spots;
             var holder = new GameObject($"{PieceName} holder");
             holder.SetActive(false);
             try
@@ -72,6 +73,8 @@ internal static class SiteArtilleryPieces
                 var placed = spots.Select(spot => Spawn(prefab, new Vector2(spot.X, spot.Y), random.Range(0, 359), holder.transform)).ToList();
                 MercHavocPlugin.Log.Info($"Objective '{objective}': placed {placed.Count} of {count} artillery piece(s) beyond its turrets: " +
                                          string.Join("; ", placed));
+                if (placed.Count < count)
+                    MercHavocPlugin.Log.Warn($"Objective '{objective}': {count - placed.Count} artillery piece(s) found no spot; {found.DescribeRefused()}");
             }
             finally
             {

@@ -13,6 +13,18 @@ namespace MercHavoc.Core.Contracts;
 public sealed record FixtureRings(float First, float Step, int Rings, int Directions, float Spacing);
 
 /// <summary>
+///     The spots <see cref="SiteFixtures.Spots" /> found, and for the fixtures that found none, how many of the ring spots
+///     each was offered were refused for each reason (<see cref="SiteFixtures.NearSite" />, <see cref="SiteFixtures.NearFixture" />,
+///     <see cref="SiteFixtures.NearAvoided" /> or the reason the ground was refused); empty when every fixture found a spot.
+/// </summary>
+public sealed record FixtureSpots(IReadOnlyList<Vector2> Spots, IReadOnlyDictionary<string, int> Refused)
+{
+    /// <summary>The refused ring spots by reason, most first, for the log: "ring spots refused: 30 off the map, 12 near a fixture".</summary>
+    public string DescribeRefused() =>
+        "ring spots refused: " + string.Join(", ", Refused.OrderByDescending(r => r.Value).ThenBy(r => r.Key, StringComparer.Ordinal).Select(r => $"{r.Value} {r.Key}"));
+}
+
+/// <summary>
 ///     The mission fixtures a protect objective places at its sites (<see cref="SiteTurrets" />,
 ///     <see cref="SiteArtillery" />): how many of a kind, and where around the sites.
 /// </summary>
@@ -20,6 +32,18 @@ public static class SiteFixtures
 {
     /// <summary>The hold a content count is for; a longer or shorter hold scales it.</summary>
     public const int ReferenceHoldSeconds = 300;
+
+    /// <summary>The reason for a spot within the layout's spacing of a site.</summary>
+    public const string NearSite = "near a site";
+
+    /// <summary>The reason for a spot within the layout's spacing of another fixture.</summary>
+    public const string NearFixture = "near a fixture";
+
+    /// <summary>The reason for a spot within the avoid radius of a place to avoid.</summary>
+    public const string NearAvoided = "near the squad";
+
+    /// <summary>The share of the avoid radius a fixture keeps where the rings have no spot the whole radius away.</summary>
+    public const float NearerAvoidShare = 0.5f;
 
     /// <summary>
     ///     How many fixtures <paramref name="range" /> places for <paramref name="terms" /> at <paramref name="difficulty" />:
@@ -39,39 +63,60 @@ public static class SiteFixtures
     /// <summary>
     ///     Up to <paramref name="count" /> fixture spots on <paramref name="rings" /> around <paramref name="sites" />, spread
     ///     round them starting <paramref name="turn" /> (0 to 1) of the circle from the right: each fixture takes the spot
-    ///     nearest its direction on the innermost ring that is <paramref name="usable" />, the rings' spacing from the sites,
-    ///     the spots already <paramref name="taken" /> and the other fixtures, and <paramref name="avoidRadius" /> from every
-    ///     place to <paramref name="avoid" />. Fewer when the rings run out of such spots.
+    ///     nearest its direction on the innermost ring that is the rings' spacing from the sites, the spots already
+    ///     <paramref name="taken" /> and the other fixtures, <paramref name="avoidRadius" /> from every place to
+    ///     <paramref name="avoid" /> (or, where no spot is, <see cref="NearerAvoidShare" /> of it), and whose ground
+    ///     <paramref name="refuse" /> gives no reason against. Fewer when the rings run out of such spots, with the reasons
+    ///     their spots were refused.
     /// </summary>
-    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, FixtureRings rings, IReadOnlyCollection<Vector2> taken,
-        IReadOnlyCollection<Vector2> avoid, float avoidRadius, Func<Vector2, bool> usable)
+    public static FixtureSpots Spots(IReadOnlyList<Vector2> sites, int count, float turn, FixtureRings rings, IReadOnlyCollection<Vector2> taken,
+        IReadOnlyCollection<Vector2> avoid, float avoidRadius, Func<Vector2, string?> refuse)
     {
         var spots = new List<Vector2>();
+        var refused = new Dictionary<string, int>();
         if (sites.Count == 0 || count <= 0)
-            return spots;
+            return new FixtureSpots(spots, refused);
         var centre = SiteDrop.Centre(sites);
         var reach = sites.Max(s => Vector2.Distance(s, centre));
 
-        bool Fits(Vector2 spot) =>
-            sites.Concat(taken).Concat(spots).All(s => Vector2.Distance(s, spot) >= rings.Spacing) &&
-            avoid.All(a => Vector2.Distance(a, spot) >= avoidRadius) && usable(spot);
+        string? Refusal(Vector2 spot, float radius) =>
+            sites.Any(s => Vector2.Distance(s, spot) < rings.Spacing) ? NearSite
+            : taken.Concat(spots).Any(s => Vector2.Distance(s, spot) < rings.Spacing) ? NearFixture
+            : avoid.Any(a => Vector2.Distance(a, spot) < radius) ? NearAvoided
+            : refuse(spot);
+
+        // The first candidate refused for no reason at radius; otherwise null, with the reasons each was refused.
+        Vector2? First(IReadOnlyList<Vector2> candidates, float radius, List<string> reasons)
+        {
+            reasons.Clear();
+            foreach (var spot in candidates)
+            {
+                if (Refusal(spot, radius) is not { } reason)
+                    return spot;
+                reasons.Add(reason);
+            }
+
+            return null;
+        }
 
         for (var fixture = 0; fixture < count; fixture++)
         {
             var direction = (turn + (double)fixture / count) * rings.Directions;
             var offsets = Enumerable.Range(0, rings.Directions).Select(step => (step + 1) / 2 * (step % 2 == 0 ? 1 : -1));
             var candidates = Enumerable.Range(0, rings.Rings).SelectMany(ring => offsets.Select(offset =>
-                SiteDrop.OnRing(centre, reach + rings.First + ring * rings.Step, (direction + offset) / rings.Directions)));
-            foreach (var spot in candidates)
+                SiteDrop.OnRing(centre, reach + rings.First + ring * rings.Step, (direction + offset) / rings.Directions))).ToList();
+            var reasons = new List<string>();
+            if ((First(candidates, avoidRadius, reasons) ?? First(candidates, avoidRadius * NearerAvoidShare, reasons)) is { } found)
             {
-                if (!Fits(spot))
-                    continue;
-                spots.Add(spot);
-                break;
+                spots.Add(found);
+                continue;
             }
+
+            foreach (var reason in reasons)
+                refused[reason] = refused.TryGetValue(reason, out var n) ? n + 1 : 1;
         }
 
-        return spots;
+        return new FixtureSpots(spots, refused);
     }
 }
 
@@ -87,6 +132,9 @@ public static class SiteTurrets
     /// <summary>The least distance between a turret and where an escort stops.</summary>
     public const float EscortClearance = 20f;
 
+    /// <summary>The reason for a spot within <see cref="EscortClearance" /> of where an escort stops.</summary>
+    public const string NearEscortStop = "near the escort's stop";
+
     /// <summary>How many turrets <paramref name="terms" /> place at <paramref name="difficulty" /> (<see cref="SiteFixtures.Count" />).</summary>
     public static int Count(ProtectTerms terms, int difficulty) => SiteFixtures.Count(terms.Turrets, terms, difficulty, MaxTurrets);
 
@@ -94,10 +142,10 @@ public static class SiteTurrets
     ///     Up to <paramref name="count" /> turret spots on the <see cref="Layout" /> (<see cref="SiteFixtures.Spots" />), clear
     ///     of where an escort stops (<paramref name="escortStop" />).
     /// </summary>
-    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> avoid, float avoidRadius,
-        Func<Vector2, bool> usable, Vector2? escortStop = null) =>
+    public static FixtureSpots Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> avoid, float avoidRadius,
+        Func<Vector2, string?> refuse, Vector2? escortStop = null) =>
         SiteFixtures.Spots(sites, count, turn, Layout, [], avoid, avoidRadius,
-            spot => (escortStop is not { } stop || Vector2.Distance(stop, spot) >= EscortClearance) && usable(spot));
+            spot => escortStop is { } stop && Vector2.Distance(stop, spot) < EscortClearance ? NearEscortStop : refuse(spot));
 }
 
 /// <summary>
@@ -120,9 +168,9 @@ public static class SiteArtillery
     ///     Up to <paramref name="count" /> spots for pieces on the <see cref="Layout" />, clear of the
     ///     <paramref name="turrets" /> (<see cref="SiteFixtures.Spots" />).
     /// </summary>
-    public static IReadOnlyList<Vector2> Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> turrets,
-        IReadOnlyCollection<Vector2> avoid, float avoidRadius, Func<Vector2, bool> usable) =>
-        SiteFixtures.Spots(sites, count, turn, Layout, turrets, avoid, avoidRadius, usable);
+    public static FixtureSpots Spots(IReadOnlyList<Vector2> sites, int count, float turn, IReadOnlyCollection<Vector2> turrets,
+        IReadOnlyCollection<Vector2> avoid, float avoidRadius, Func<Vector2, string?> refuse) =>
+        SiteFixtures.Spots(sites, count, turn, Layout, turrets, avoid, avoidRadius, refuse);
 }
 
 /// <summary>
