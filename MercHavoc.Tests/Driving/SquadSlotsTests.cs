@@ -123,6 +123,36 @@ public class SquadSlotsTests
         Places(slots, 1, 2).Should().BeEquivalentTo([0, 1]);
     }
 
+    [Test]
+    public void Assign_SwapsAPairOfALargeSquadWhenThatShortensTheirWays()
+    {
+        var slots = new SquadSlots();
+        var members = Enumerable.Range(0, 8).Select(i => (i + 1, Slot(North, i))).ToArray();
+        Assign(slots, 0f, North, members);
+        (members[0], members[1]) = ((1, Slot(North, 1)), (2, Slot(North, 0)));
+
+        Assign(slots, 1f, Rotate(North, 1f), members);
+        Assign(slots, 2f, Rotate(North, 40f), members.Select(m => (m.Item1, m.Item2)).ToArray());
+
+        Places(slots, 1, 2).Should().NotEqual([0, 1]);
+    }
+
+    [Test]
+    public void Assign_AllocatesNothingWhileNothingChanges()
+    {
+        var slots = new SquadSlots();
+        var members = new List<(int, Vector2)> { (1, Slot(North, 0)), (2, Slot(North, 1)), (3, Slot(North, 2)) };
+        Func<int, bool, Vector2> place = (slot, _) => Slot(North, slot);
+        for (var i = 0; i < 3; i++)
+            slots.Assign(-i, members, North, Leader, Room, place);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 1; i < 1000; i++)
+            slots.Assign(i, members, North, Leader, Room, place);
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+    }
+
     private static void Assign(SquadSlots slots, float time, Vector2 heading, params (int, Vector2)[] members) =>
         slots.Assign(time, members.ToList(), heading, Leader, Room,
             (place, files) => files ? SquadFormation.Column(Leader, heading, place, Distance) : Slot(heading, place));

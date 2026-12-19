@@ -25,6 +25,10 @@ internal sealed class AiSquad
 
     private readonly Transform _leader;
     private readonly List<(int Id, Numerics.Vector2 Position)> _engaging = [];
+    private readonly List<(int Id, Numerics.Vector2 Position)> _places = [];
+    private readonly Func<int, bool, Numerics.Vector2> _place;
+    private Numerics.Vector2 _placeLeader;
+    private float _placeDistance;
     private readonly Func<Numerics.Vector2, bool> _firingSpot;
     private AiVehicle? _probe;
     private Collider2D? _threat;
@@ -34,6 +38,9 @@ internal sealed class AiSquad
     public AiSquad(Transform leader, List<AiVehicle> members)
     {
         _leader = leader;
+        _place = (place, files) => files
+            ? SquadFormation.Column(_placeLeader, Lead.Heading, place, _placeDistance)
+            : SquadFormation.Slot(_placeLeader, Lead.Heading, place, _placeDistance);
         _firingSpot = point => _probe != null && _threat != null && _probe.FiringSpot(AiSquads.Unity(point), _threat);
         Members = members;
         var position = (Vector2)leader.position;
@@ -54,10 +61,10 @@ internal sealed class AiSquad
     public SquadPositions Positions { get; } = new();
 
     /// <summary>The members in spawn order, gathered once a frame.</summary>
-    public List<AiVehicle> Members { get; private set; }
+    public List<AiVehicle> Members { get; }
 
     /// <summary>The members still in the fight, gathered once a frame.</summary>
-    public List<AiVehicle> Active { get; private set; } = [];
+    public List<AiVehicle> Active { get; } = [];
 
     /// <summary>
     ///     Gathers the members, observes the leader and gives the members still in the fight their places, once a frame; the
@@ -68,15 +75,27 @@ internal sealed class AiSquad
         if (_frame == Time.frameCount)
             return;
         _frame = Time.frameCount;
-        Members = AiSquads.Following(_leader);
-        Active = Members.Where(member => !member.IsDestroyed && !member.IsStoodDown).ToList();
+        AiSquads.Following(_leader, Members);
+        Active.Clear();
+        _places.Clear();
+        var distance = 0f;
+        foreach (var member in Members)
+        {
+            if (member.IsDestroyed || member.IsStoodDown)
+                continue;
+            Active.Add(member);
+            _places.Add((member.Index, AiSquads.Numeric(member.Position)));
+            distance += member.Behaviour.Tuning.FollowDistance;
+        }
+
         var leader = AiSquads.Numeric(_leader.position);
         Lead.Observe(leader, Time.time);
         if (Active.Count == 0)
             return;
-        var distance = Active.Average(member => member.Behaviour.Tuning.FollowDistance);
-        Slots.Assign(Time.time, Active.Select(member => (member.Index, AiSquads.Numeric(member.Position))).ToList(), Lead.Heading, leader,
-            Room(distance), (place, files) => files ? SquadFormation.Column(leader, Lead.Heading, place, distance) : SquadFormation.Slot(leader, Lead.Heading, place, distance));
+        distance /= Active.Count;
+        _placeLeader = leader;
+        _placeDistance = distance;
+        Slots.Assign(Time.time, _places, Lead.Heading, leader, Room(distance), _place);
         if (Time.time >= _nextLay)
         {
             _nextLay = Time.time + LayInterval;
@@ -135,7 +154,10 @@ internal sealed class AiSquad
     // theirs; within three quarters of the follow distance, so the slots lie outside it.
     private float Room(float distance)
     {
-        var reach = Active.Average(member => member.Reach);
+        var reach = 0f;
+        foreach (var member in Active)
+            reach += member.Reach;
+        reach /= Active.Count;
         var leader = _leader.GetComponent<Rigidbody2D>() == PlayerUnit.Body() && PlayerHull.Passer() is { } player
             ? player.Reach + player.Margin
             : reach + GiveWay.Margin;
@@ -174,8 +196,18 @@ internal static class AiSquads
     }
 
     /// <summary>The player-side vehicles following <paramref name="leader" />, in spawn order.</summary>
-    public static List<AiVehicle> Following(Transform leader) =>
-        AiVehicles.All.Where(v => v.Side == UnitSide.Player && v.Leader == leader).ToList();
+    public static List<AiVehicle> Following(Transform leader) => Following(leader, []);
+
+    /// <summary>Fills <paramref name="into" /> with the player-side vehicles following <paramref name="leader" />, in spawn order.</summary>
+    public static List<AiVehicle> Following(Transform leader, List<AiVehicle> into)
+    {
+        into.Clear();
+        var all = AiVehicles.All;
+        for (var i = 0; i < all.Count; i++)
+            if (all[i].Side == UnitSide.Player && all[i].Leader == leader)
+                into.Add(all[i]);
+        return into;
+    }
 
     public static Numerics.Vector2 Numeric(Vector2 v) => new(v.x, v.y);
 

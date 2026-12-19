@@ -71,6 +71,7 @@ public sealed class AiVehicle : MonoBehaviour
     private readonly ForwardTurn _forwardTurn = new();
     private readonly FiringLine _line = new();
     private readonly GiveWay _giveWay = new();
+    private readonly List<Passer> _holders = [];
 
     private Transform _aim = null!;
     private AiNavigator _navigator = null!;
@@ -637,7 +638,11 @@ public sealed class AiVehicle : MonoBehaviour
         if (SquadPlace != goal || Leader == null || Leader.GetComponent<Rigidbody2D>() != PlayerUnit.Body() || PlayerHull.Passer() is not { } player ||
             System.Numerics.Vector2.Distance(player.Position, AiSquads.Numeric(goal)) < Reach + player.Reach + player.Margin)
             return passers;
-        return passers.Where(passer => passer.Position != player.Position).ToList();
+        _holders.Clear();
+        foreach (var passer in passers)
+            if (passer.Position != player.Position)
+                _holders.Add(passer);
+        return _holders;
     }
 
     // The player's vehicle and the other player-side vehicles, for a player-side vehicle; none for the enemy side's.

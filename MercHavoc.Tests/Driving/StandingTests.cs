@@ -20,7 +20,8 @@ public class StandingTests
     public void Settled_StartsAfreshWhenACreepingVehicleMovesAgain()
     {
         var standing = new Standing();
-        standing.Settled(0f, 0f).Should().BeTrue();
+        standing.Settled(0f, 0f).Should().BeFalse();
+        standing.Settled(Standing.Settle, 0f).Should().BeTrue();
 
         standing.Settled(5f, GiveWay.Moving).Should().BeFalse();
         standing.Settled(6f, 0.5f).Should().BeFalse();

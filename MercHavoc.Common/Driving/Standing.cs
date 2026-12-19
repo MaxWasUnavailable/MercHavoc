@@ -10,13 +10,16 @@ public sealed class Standing
     /// <summary>How long a vehicle stands before it holds places, in seconds.</summary>
     public const float Settle = 2f;
 
-    private float _movingAt = float.NegativeInfinity;
+    private float? _movingAt;
 
-    /// <summary>Records the vehicle's <paramref name="speed" /> at <paramref name="time" />; true once it has stood for <see cref="Settle" />.</summary>
+    /// <summary>
+    ///     Records the vehicle's <paramref name="speed" /> at <paramref name="time" />; true once it has stood for
+    ///     <see cref="Settle" />, counted from the first call at the earliest.
+    /// </summary>
     public bool Settled(float time, float speed)
     {
-        if (speed >= GiveWay.Moving)
+        if (_movingAt == null || speed >= GiveWay.Moving)
             _movingAt = time;
-        return time - _movingAt >= Settle;
+        return time - _movingAt.Value >= Settle;
     }
 }

@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Next Squadmate key binding row reads Address Next.
 - Squadmates on Engage stand on an arc round the opponent, out of the player's line of fire.
 - Hunting and assaulting enemy vehicles head for fixed spots round their target instead of new random points every 2 s.
+- The player's vehicle holds squad places only once it has stood for 2 s from its spawn on.
 
 ### Fixed
 - Exit Mission completes the contract after a failed bonus objective.

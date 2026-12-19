@@ -54,10 +54,14 @@ public sealed class SquadSlots
         Func<int, bool, Vector2> place)
     {
         var files = time - _narrowAt < FileTime;
+        if (!Same(members) || files != Files || Turned(heading))
+            Reassign(members, heading, leader, room, place, files);
+    }
+
+    private void Reassign(IReadOnlyList<(int Id, Vector2 Position)> members, Vector2 heading, Vector2 leader, float room, Func<int, bool, Vector2> place,
+        bool files)
+    {
         var ids = members.Select(member => member.Id).ToList();
-        var same = ids.Count == _members.Count && ids.All(_members.Contains);
-        if (same && files == Files && !Turned(heading))
-            return;
 
         _members = _members.Where(ids.Contains).Concat(ids.Where(id => !_members.Contains(id))).ToList();
         _heading = heading;
@@ -121,6 +125,16 @@ public sealed class SquadSlots
         }
 
         return false;
+    }
+
+    private bool Same(IReadOnlyList<(int Id, Vector2 Position)> members)
+    {
+        if (members.Count != _members.Count)
+            return false;
+        for (var i = 0; i < members.Count; i++)
+            if (!_members.Contains(members[i].Id))
+                return false;
+        return true;
     }
 
     private bool Turned(Vector2 heading)
