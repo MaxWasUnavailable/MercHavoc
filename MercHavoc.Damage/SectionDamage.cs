@@ -26,9 +26,10 @@ public enum VehicleRole
 
 /// <summary>
 ///     Per-section damage for player-type vehicles. <see cref="Attach" /> gives a spawned vehicle its weapon sections:
-///     the chassis's sections from the section map, or one per weapon-carrying arm if the chassis isn't mapped. A
-///     section with its own hitbox takes most of each hit on it and passes the rest through to the vehicle's pooled
-///     health; a section inside the hull outline takes its share of the hull's hits, which the pooled health takes in
+///     the chassis's sections from the section map, or one per weapon-carrying arm if the chassis isn't mapped. The
+///     vehicle's pooled shield takes every hit first; of what passes it, a section with its own hitbox takes most of each
+///     hit on it and passes the rest through to the vehicle's pooled health, and a section inside the hull outline takes
+///     its share of the hull's hits, which the pooled health takes in
 ///     full. The vehicle still dies through the game's health flow. A destroyed section takes the weapons on its mounts
 ///     offline and records which items they were. Section state is read with <see cref="SectionedVehicle.Snapshot" />
 ///     and restored by passing it to <see cref="Attach" />.

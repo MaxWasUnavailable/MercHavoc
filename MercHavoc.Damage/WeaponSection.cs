@@ -14,10 +14,11 @@ namespace MercHavoc.Damage;
 ///     <see cref="UnitComponent" /> on the section object and a child hitbox on the hull's layer, shaped from the
 ///     section's sprites, whose <see cref="HitHandler" /> is on the vehicle's pooled health; each hit on it is split
 ///     (<see cref="SectionHitSplit" />): the pooled shield takes it first, and of what passes the shield the section takes
-///     all but its <see cref="PassThrough" /> share, which the pooled health takes. A section inside the hull outline (<see cref="HullShare" /> above 0) has no hitbox; it takes its
-///     share of the hull's hits through <see cref="SectionedVehicle" />. When the section is destroyed its weapons go
-///     offline, its hitbox is disabled so later hits land on the hull, its sprites darken, and on the player's vehicle
-///     the HUD rows of its mounts are marked destroyed.
+///     all but its <see cref="PassThrough" /> share, which the pooled health takes. A section inside the hull outline
+///     (<see cref="HullShare" /> above 0) has no hitbox; it takes its share of the hull's hits through
+///     <see cref="SectionedVehicle" />. When the section is destroyed its weapons go offline, its hitbox is disabled so
+///     later hits land on the hull, its sprites darken, and on the player's vehicle the HUD rows of its mounts are marked
+///     destroyed.
 /// </summary>
 public sealed class WeaponSection : MonoBehaviour
 {
@@ -51,7 +52,7 @@ public sealed class WeaponSection : MonoBehaviour
     /// <summary>The share of the vehicle's hull hits that strike the section; 0 for a section with its own hitbox.</summary>
     public double HullShare { get; private set; }
 
-    /// <summary>The share of each hit on the section's hitbox that passes through to the vehicle's pooled health.</summary>
+    /// <summary>The share of each hit on the section's hitbox, of what passes the pooled shield, that reaches the vehicle's pooled health.</summary>
     public double PassThrough { get; private set; }
 
     /// <summary>The weapon spawners below the root.</summary>

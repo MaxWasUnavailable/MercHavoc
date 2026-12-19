@@ -7,8 +7,8 @@ namespace MercHavoc.Damage.Patches;
 /// <summary>
 ///     Applies the <see cref="ExplosionHitFilter" /> to vehicles with sections: an explosion damages such a vehicle's
 ///     pooled health by at most one hit, however many of its hitboxes (hull and sections) it overlaps, still damages each
-///     overlapped section by its part of what passed the pooled shield on the first hit, and gives the sections that share hull hits one hull hit if it overlaps
-///     the hull. Vehicles without sections are untouched.
+///     overlapped section by its part of what passed the pooled shield on the first hit, and gives the sections that share
+///     hull hits one hull hit if it overlaps the hull. Vehicles without sections are untouched.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._healthHandler))]

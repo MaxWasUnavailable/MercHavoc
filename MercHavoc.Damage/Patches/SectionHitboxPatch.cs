@@ -26,8 +26,9 @@ internal static class SectionHitboxPatch
         }
     }
 
-    // A prefix, since the pooled health must take only the pass-through part before the game applies the hit. It skips the
-    // game's method only when nothing passes through, so the pooled health isn't charged the game's 0.1 minimum hit.
+    // A prefix, since the pooled health must take only its part (what the shield stops and the pass-through part of the
+    // rest) before the game applies the hit. It skips the game's method only when that part is 0, so the pooled health
+    // isn't charged the game's 0.1 minimum hit.
     [HarmonyPrefix]
     private static bool HandleHealthHandlerHitPrefix(HitHandler __instance, ref float damage, DamageType dType)
     {
