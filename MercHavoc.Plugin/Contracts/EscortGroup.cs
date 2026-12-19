@@ -144,13 +144,13 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>Every group of the running mission.</summary>
     public static IEnumerable<EscortGroup> All => Groups.Values.Where(g => g != null);
 
-    /// <summary>True while units of the running mission are stranded, so the escort takes no orders.</summary>
+    /// <summary>True while units of the running mission are stranded and on their way, so the escort takes no orders.</summary>
     public static bool AnyStranded
     {
         get
         {
             foreach (var group in Groups.Values)
-                if (group != null && group.enabled && group._stranded)
+                if (group != null && group.enabled && group._stranded && group.OnWay > 0)
                     return true;
             return false;
         }
