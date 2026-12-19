@@ -3,6 +3,7 @@ using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Units;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Bay = MercHavoc.Plugin.Units.UnitBay;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -14,7 +15,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     (<see cref="Notices" />) and the page area its <see cref="ITabPage" /> builds into. Shown and hidden with the panel
 ///     by the tab's toggle; it rebuilds the page at the end of a frame in which it was shown, asked to or days passed on the outfit's calendar, laid out first so
 ///     the page can read its rect, and scrolls the page's scroll lists back to where they were unless the tab was just
-///     shown or the page asked for the top. While the vehicle builder covers it, the page and its refusal line are hidden
+///     shown or the page asked for the top; a rebuild waits while the left pointer button is held. While the vehicle builder covers it, the page and its refusal line are hidden
 ///     and take no input, so only the window backdrop shows behind the builder.
 /// </summary>
 internal sealed class TabRoot : MonoBehaviour
@@ -100,7 +101,9 @@ internal sealed class TabRoot : MonoBehaviour
             _content.alpha = shown ? 1f : 0f;
         }
 
-        if (!_dirty)
+        // Not while a pointer press is down: a rebuild between its press and release replaces the pressed widget, and the
+        // release then clicks nothing.
+        if (!_dirty || Mouse.current is { leftButton.isPressed: true })
             return;
 
         _dirty = false;
