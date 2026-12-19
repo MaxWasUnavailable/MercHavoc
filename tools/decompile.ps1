@@ -20,7 +20,7 @@ if (-not $ilspy) { throw 'ilspycmd not found in the NuGet cache.' }
 
 if (Test-Path $out) {
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    Rename-Item $out "$out-$stamp"
+    Rename-Item $out ".decomp-$stamp"
     Write-Host "Previous decompile kept at .decomp-$stamp for diffing."
 }
 
