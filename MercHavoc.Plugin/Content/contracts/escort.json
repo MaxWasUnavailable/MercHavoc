@@ -1,4 +1,4 @@
-// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start, or drive trucks or an unarmed Tortoise of the outfit's kind out as a column. See _format.md for the format.
+// Escort contracts: bring the game's Tortoise through, or walk unarmed frames out, some of them stranded at the start, or drive trucks or a Tortoise out as a column, unarmed or, at the top difficulties, with its turrets. See _format.md for the format.
 {
   "schemaVersion": 1,
   "templates": [
@@ -60,12 +60,14 @@
       "native": "hive-industrial", "employers": ["haulers", "uee", "militia"], "targets": ["raiders", "coalition"], "recipe": "gauntlet",
       "site": { "x": 434, "y": 186 },
       "objectives": [
-        { "id": "out", "kind": "escort", "label": "See the Tortoise through", "required": true, "variant": "tortoise-c0", "count": 1, "column": true }
+        { "id": "out", "kind": "escort", "label": "See the Tortoise through", "required": true, "variant": "tortoise-c0", "count": 1, "column": true,
+          "byDifficulty": [{ "difficulty": { "min": 7 }, "variant": "tortoise-h1" }] }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
       "briefing": [
         "{employer} {employer:is|are} moving a Tortoise across {map}, guns pulled to carry more. It's slow and loud, and {target} {target:has|have} heard it.",
-        "One Tortoise, no guns, the old road through {map}. {target} will have all day to line up on it. Stay close."
+        { "when": { "difficulty": { "max": 6 } }, "text": "One Tortoise, no guns, the old road through {map}. {target} will have all day to line up on it. Stay close." },
+        { "when": { "difficulty": { "min": 7 } }, "text": "One Tortoise on the old road through {map}, turrets still on. It'll need them: {target} will be waiting. Stay close." }
       ]
     },
     {
