@@ -90,6 +90,29 @@ public static class GuardPosts
                           stranded.All(s => Vector2.Distance(p, s) >= StrandedRing));
 
     /// <summary>
+    ///     The posts a squad holding while escort units are stranded can take, its lead standing at <paramref name="at" />:
+    ///     <paramref name="at" /> itself when it lies <see cref="StrandedRing" /> from every <paramref name="stranded" /> unit;
+    ///     else the spots of the band beyond <see cref="StrandedRing" /> round the stranded unit nearest it, nearest
+    ///     <paramref name="at" /> first, then the <paramref name="defendPoints" />, nearest first, each of them
+    ///     <see cref="Clear" />.
+    /// </summary>
+    public static IReadOnlyList<Vector2> Holds(Vector2 at, IEnumerable<Vector2> defendPoints, IReadOnlyCollection<Vector2> guarded,
+        IReadOnlyCollection<Vector2> stranded)
+    {
+        if (stranded.All(s => Vector2.Distance(at, s) >= StrandedRing))
+            return [at];
+        var unit = stranded.OrderBy(s => Vector2.Distance(s, at)).First();
+        var away = at - unit;
+        var turn = Math.Atan2(away.Y, away.X) / (2 * Math.PI);
+        const float step = (Outer - Inner) / (Rings - 1);
+        var band = Enumerable.Range(1, Rings).SelectMany(ring => Enumerable.Range(0, Directions).Select(direction =>
+            SiteDrop.OnRing(unit, StrandedRing + ring * step, turn + (double)direction / Directions)));
+        return Clear(band, guarded, stranded).OrderBy(s => Vector2.Distance(s, at))
+            .Concat(Clear(defendPoints, guarded, stranded).OrderBy(p => Vector2.Distance(p, at)))
+            .ToList();
+    }
+
+    /// <summary>
     ///     True when a squad can enter the map at <paramref name="post" />: at least <see cref="SpawnSites.MinPlayerDistance" />
     ///     from the player's unit (<paramref name="player" />, null when it isn't in the scene), as the game's spawn points keep.
     /// </summary>

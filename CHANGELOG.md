@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Generated forces field at most 6 units at the start at difficulty 1 and 7 at difficulty 2, and no tier-2 unit of a human target at difficulty 1 unless the contract asks for one.
 - Assault waves go for stranded escorted units only once the player's unit has come within 175 of them and hold where they entered until then, and Follow and Hold are greyed out while they are stranded.
-- Assault waves and hunting squads, such as a kill squad, hold a post while stranded escorted units wait for the main unit, so what the enemy spots doesn't draw them.
+- Assault waves and hunting squads, such as a kill squad, hold a post 180 or more from stranded escorted units while they wait for the main unit, so what the enemy spots doesn't draw them.
 - No enemy notices stranded escorted units until the main unit has come within 175 of them.
 - Enemy guard and patrol posts keep 100 from stranded escorted units, guards and patrols with no such post keep to defend points clear of them, and patrols walk round them.
 - Greyed-out squad order buttons are dark grey with a thin frame.

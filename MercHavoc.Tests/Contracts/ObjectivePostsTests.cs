@@ -87,6 +87,43 @@ public class ObjectivePostsTests
     }
 
     [Test]
+    public void Holds_ALeadClearOfTheStrandedRing_HoldsWhereItIs()
+    {
+        var lead = new Vector2(500, 200);
+
+        GuardPosts.Holds(lead, [], [], Stranded).Should().Equal(lead);
+        GuardPosts.Holds(Objective, [], [], []).Should().Equal(Objective);
+    }
+
+    [Test]
+    public void Holds_ALeadWithinTheStrandedRing_TakesSpots180FromEveryUnit_NearestItFirst()
+    {
+        var lead = new Vector2(500, 95);
+
+        var spots = GuardPosts.Holds(lead, [], [], Stranded);
+
+        spots.Should().NotBeEmpty().And.OnlyContain(s => Stranded.All(u => Vector2.Distance(s, u) >= 180));
+        spots.Select(s => Vector2.Distance(s, lead)).Should().BeInAscendingOrder();
+        spots[0].Y.Should().BeGreaterThan(lead.Y, "the nearest spot lies on the far side of the lead from the units");
+        Vector2.Distance(spots[0], lead).Should().BeLessThan(120);
+    }
+
+    [Test]
+    public void Holds_ALeadWithinTheStrandedRing_KeepsClearOfGuardedPlaces_AndTakesTheClearDefendPointsLast()
+    {
+        var near = new Vector2(500, 150);
+        var far = new Vector2(500, -600);
+        var guardedOff = new Vector2(-600, 0);
+        var site = new Vector2(500, 300);
+
+        var spots = GuardPosts.Holds(new Vector2(500, 95), [near, far, guardedOff], [new Vector2(-650, 0), site], Stranded);
+
+        spots.Should().NotBeEmpty().And.OnlyContain(s => Vector2.Distance(s, site) >= 175);
+        spots[^1].Should().Be(far);
+        spots.Should().NotContain(near).And.NotContain(guardedOff);
+    }
+
+    [Test]
     public void Route_GoesRoundStrandedUnits_OnEveryLeg()
     {
         var ring = GuardPosts.Candidates(Objective, 0f, [], Stranded).Take(GuardPosts.Directions).ToList();

@@ -245,16 +245,20 @@ internal sealed partial class ForceDirector
             foreach (var group in _groups.TryGetValue(copy.Id, out var groups) ? groups.Where(Alive) : [])
                 if (group.TryGetComponent<UnitGroup>(out var unitGroup) && (moved || unitGroup.AssignedSectorPoint != post.Point))
                     unitGroup.AssignSectorPoint(post.Point);
-            Vector2 at = post.Point.transform.position;
+            GoalsRound(copy, post.Point.transform.position);
+            if (copy.Spawn.Order == ForceOrder.Hold)
+                foreach (var vehicle in Vehicles(copy))
+                    if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
+                        HoldAt(vehicle, goal.position);
+        }
+
+        // Stands the goals of the copy's vehicles round at, the first on it.
+        private void GoalsRound(ForceCopy copy, Vector2 at)
+        {
             var slot = 0;
             foreach (var vehicle in Vehicles(copy))
-            {
-                if (!_goals.TryGetValue(vehicle, out var goal) || goal == null)
-                    continue;
-                goal.position = at + (slot++ == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, 60f * slot) * Vector2.right * VehicleSpacing));
-                if (copy.Spawn.Order == ForceOrder.Hold)
-                    HoldAt(vehicle, goal.position);
-            }
+                if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
+                    goal.position = at + (slot++ == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, 60f * slot) * Vector2.right * VehicleSpacing));
         }
 
         // Has a vehicle hold where it stands once it is at its goal, until it is hit.
