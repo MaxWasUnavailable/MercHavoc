@@ -113,6 +113,18 @@ public class ObjectivePostsTests
     }
 
     [Test]
+    public void Route_CrossingFarApartStrandedGroups_GoesRoundEach()
+    {
+        Vector2[] stranded = [new(0, 0), new(8, 10), new(700, 20), new(706, 10)];
+        IReadOnlyList<Vector2> posts = [new(-300, 0), new(1000, 0)];
+
+        var route = PatrolRoute.Through(posts, new Vector2(-400, 0), stranded);
+
+        var legs = route.Points.Select((p, i) => (From: p, To: route.Points[(i + 1) % route.Points.Count]));
+        legs.Should().OnlyContain(l => stranded.All(s => Distance(l.From, l.To, s) >= GuardPosts.StrandedClearance));
+    }
+
+    [Test]
     public void Route_WithoutStrandedUnits_IsThePostsAlone()
     {
         IReadOnlyList<Vector2> posts = [new(650, 0), new(350, 0)];

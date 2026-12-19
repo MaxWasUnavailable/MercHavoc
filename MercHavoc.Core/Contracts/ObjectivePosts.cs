@@ -176,7 +176,7 @@ public sealed class PatrolRoute
     ///     and going on to the nearest post not yet visited. A leg, the one back to the first post included, that passes
     ///     within <see cref="GuardPosts.StrandedClearance" /> of a <paramref name="stranded" /> escort unit goes round it
     ///     instead, through points on the circle of <see cref="GuardPosts.StrandedRing" /> round it, the shorter way and at
-    ///     most an eighth of a turn apart.
+    ///     most an eighth of a turn apart, and each part of that way goes round the other units it passes the same way.
     /// </summary>
     public static PatrolRoute Through(IReadOnlyList<Vector2> posts, Vector2 from, IReadOnlyCollection<Vector2>? stranded = null)
     {
@@ -231,32 +231,57 @@ public sealed class PatrolRoute
         return Current;
     }
 
-    // The loop through points, with each leg that passes within the clearance of a stranded unit taken round it.
+    // The loop through points, with each leg that passes within the clearance of stranded units taken round them.
     private static List<Vector2> RoundStranded(IReadOnlyList<Vector2> loop, IReadOnlyCollection<Vector2> stranded)
     {
         var points = new List<Vector2>();
         for (var i = 0; i < loop.Count; i++)
         {
-            var from = loop[i];
-            var to = loop[(i + 1) % loop.Count];
-            points.Add(from);
-            if (stranded.Where(s => Distance(from, to, s) < GuardPosts.StrandedClearance).Cast<Vector2?>().FirstOrDefault() is not { } unit)
-                continue;
-            var start = Math.Atan2(from.Y - unit.Y, from.X - unit.X);
-            var turn = Math.Atan2(to.Y - unit.Y, to.X - unit.X) - start;
-            if (turn > Math.PI)
-                turn -= 2 * Math.PI;
-            else if (turn <= -Math.PI)
-                turn += 2 * Math.PI;
-            var steps = Math.Max(2, (int)Math.Ceiling(Math.Abs(turn) / RoundStep));
-            for (var step = 1; step < steps; step++)
-            {
-                var angle = start + turn * step / steps;
-                points.Add(unit + GuardPosts.StrandedRing * new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)));
-            }
+            points.Add(loop[i]);
+            points.AddRange(Round(loop[i], loop[(i + 1) % loop.Count], stranded.ToList()));
         }
 
         return points;
+    }
+
+    // The points between from and to of a way round the units of left it passes within the clearance of: round the one
+    // nearest the way, then each part of that way round the others. Each unit is gone round at most once.
+    private static List<Vector2> Round(Vector2 from, Vector2 to, List<Vector2> left)
+    {
+        var passed = left.Where(s => Distance(from, to, s) < GuardPosts.StrandedClearance).ToList();
+        if (passed.Count == 0)
+            return [];
+        var unit = passed.OrderBy(s => Distance(from, to, s)).First();
+        var others = left.Where(s => s != unit).ToList();
+        var way = new List<Vector2>();
+        var at = from;
+        foreach (var point in Arc(from, to, unit))
+        {
+            way.AddRange(Round(at, point, others));
+            way.Add(point);
+            at = point;
+        }
+
+        way.AddRange(Round(at, to, others));
+        return way;
+    }
+
+    // The points on the stranded ring round unit between the directions of from and to, the shorter way and at most an
+    // eighth of a turn apart.
+    private static IEnumerable<Vector2> Arc(Vector2 from, Vector2 to, Vector2 unit)
+    {
+        var start = Math.Atan2(from.Y - unit.Y, from.X - unit.X);
+        var turn = Math.Atan2(to.Y - unit.Y, to.X - unit.X) - start;
+        if (turn > Math.PI)
+            turn -= 2 * Math.PI;
+        else if (turn <= -Math.PI)
+            turn += 2 * Math.PI;
+        var steps = Math.Max(2, (int)Math.Ceiling(Math.Abs(turn) / RoundStep));
+        for (var step = 1; step < steps; step++)
+        {
+            var angle = start + turn * step / steps;
+            yield return unit + GuardPosts.StrandedRing * new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
+        }
     }
 
     // The distance from point to the segment from a to b.
