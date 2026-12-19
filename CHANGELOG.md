@@ -61,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates stop short of a place by the player only once the player has stood for two seconds.
 - Mission HUD notices show below the game's "Health Critical" banner instead of over it.
 - The first New Game click opens its window at once.
-- The market opens, switches tabs, selects and filters without stalling.
+- The market switches views, selects and filters without a pause, and reopens quickly.
 
 ## [0.6.2] - 2026-11-25
 
