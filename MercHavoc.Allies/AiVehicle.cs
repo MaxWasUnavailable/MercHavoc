@@ -101,6 +101,8 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _arrived;
     private bool _held;
     private bool _unnoticed;
+    private int _mountedTurrets;
+    private int _turretShots;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -184,7 +186,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         get
         {
-            var shots = 0;
+            var shots = _turretShots;
             foreach (var weapon in _weapons)
                 shots += weapon.Shots;
             return shots;
@@ -272,6 +274,13 @@ public sealed class AiVehicle : MonoBehaviour
 
         foreach (var weapon in _weapons)
             PrepareWeapon(weapon);
+        // Mounted turret modules are units of their own that aim and fire by themselves.
+        foreach (var turret in GetComponentsInChildren<AI.Units.UnitWeaponHandler>())
+        {
+            _mountedTurrets++;
+            CountShots(turret.GetComponent<IWeaponHandler>(), () => _turretShots++);
+        }
+
         TakePointer();
         enabled = true;
     }
@@ -410,8 +419,12 @@ public sealed class AiVehicle : MonoBehaviour
         if (handler._aimline != null)
             handler._aimline.gameObject.SetActive(false);
         handler._aimline = null;
-        UnityAction shot = () => weapon.Shots++;
-        switch (handler.GetComponent<IWeaponHandler>())
+        CountShots(handler.GetComponent<IWeaponHandler>(), () => weapon.Shots++);
+    }
+
+    private static void CountShots(IWeaponHandler? handler, UnityAction shot)
+    {
+        switch (handler)
         {
             case ProjectileWeaponHandler projectile: projectile.OnShoot.AddListener(shot); break;
             case BeamWeaponHandler beam: beam.OnShoot.AddListener(shot); break;
@@ -893,6 +906,7 @@ public sealed class AiVehicle : MonoBehaviour
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, {Squad()}, shots {weapons}";
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, {Squad()}, shots {weapons}" +
+               (_mountedTurrets > 0 ? $"{(_weapons.Length > 0 ? ", " : "")}{_mountedTurrets} mounted turret(s): {_turretShots}" : "");
     }
 }
