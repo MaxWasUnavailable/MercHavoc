@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     (<see cref="OutfitStatus" />), each a value over a caption in the game's font, behind a thin rule, the value and
 ///     caption coloured by their <see cref="StatusTone" />. Installed with the menu tabs, it follows the outfit a few
 ///     times a second and the toggles' extent every frame. When the fields don't fit, the next job and then the outfit's
-///     name shrink with an ellipsis, then drop out.
+///     name shrink with an ellipsis, then drop out; a shrinking field shows its full value and caption in a hover card.
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 internal sealed class StatusBar : MonoBehaviour
@@ -33,6 +33,7 @@ internal sealed class StatusBar : MonoBehaviour
     private const float ShrunkWidth = 72f;
     private const float LineOverhang = 8f;
     private const float RefreshSeconds = 0.25f;
+    private const float HoverWidth = 460f;
     private static readonly Color RuleColor = new(0.7f, 0.7f, 0.7f, 0.45f);
 
     private static StatusBar? _shown;
@@ -228,6 +229,8 @@ internal sealed class StatusBar : MonoBehaviour
             columnGroup.childAlignment = TextAnchor.MiddleLeft;
             Value = Line(column, ValueSize);
             _caption = Line(column, CaptionSize);
+            if (shrinks)
+                HoverCard.Attach(_root, name, ShowFull, HoverWidth, HoverSide.Below);
         }
 
         public TMP_Text Value { get; }
@@ -261,6 +264,14 @@ internal sealed class StatusBar : MonoBehaviour
             var width = Mathf.Ceil(Mathf.Max(Value.GetPreferredValues(field.Value).x, _caption.GetPreferredValues(field.Caption).x));
             _layout.preferredWidth = width + RuleWidth + RuleGap;
             _layout.minWidth = _shrinks ? Mathf.Min(width, ShrunkWidth) + RuleWidth + RuleGap : _layout.preferredWidth;
+        }
+
+        private void ShowFull(Transform card)
+        {
+            if (_field == null)
+                return;
+            NativeWidgets.Label(card, _field.Value);
+            NativeWidgets.Label(card, _field.Caption, NativeWidgets.MutedColor);
         }
 
         public string Describe() => $"{_field!.Value} [{_field.ValueTone}] / {_field.Caption} [{_field.CaptionTone}]";

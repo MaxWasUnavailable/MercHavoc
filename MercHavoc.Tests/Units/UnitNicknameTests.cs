@@ -22,9 +22,10 @@ public class UnitNicknameTests
         UnitNickname.Normalize(text, Default).Should().Be(expected);
 
     // A lone surrogate can't pass through an attribute, which stores its strings as UTF-8.
-    [Test]
-    public void Normalize_DropsALoneSurrogate() =>
-        UnitNickname.Normalize("Rust Bucket Prime X\uD83D", Default).Should().Be("Rust Bucket Prime X");
+    [TestCase(0xD83D)]
+    [TestCase(0xDD25)]
+    public void Normalize_DropsALoneSurrogate(int surrogate) =>
+        UnitNickname.Normalize("Rust Bucket Prime X" + (char)surrogate, Default).Should().Be("Rust Bucket Prime X");
 
     [Test]
     public void Normalize_DropsMarkupAndControlCharacters() =>
