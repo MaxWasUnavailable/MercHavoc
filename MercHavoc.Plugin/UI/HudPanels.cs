@@ -17,15 +17,13 @@ namespace MercHavoc.Plugin.UI;
 ///     bottom left, the combat log and the radar at the top right, the comms box while it shows and the weapon rows at the
 ///     bottom right, each the box
 ///     around the graphics it shows, in pixels of the reference screen (<see cref="MenuStyle.ReferenceHeight" />) from its
-///     top left. The graphics are looked up once a second, as rows come and go. Panels found are kept. The others are looked
-///     up with them for ten seconds after one is found in the scene, then not again until a scene loads.
+///     top left. The graphics are looked up once a second, as rows come and go. Panels found are kept; the others are looked
+///     up as <see cref="PanelLookups" /> says.
 /// </summary>
 internal sealed class HudPanels
 {
     private const float RefreshSeconds = 1f;
 
-    // Lookups of the panels not found, after one is found in the scene, before they are taken as absent.
-    private const int FoundLookups = 10;
     private static readonly Vector3[] Corners = new Vector3[4];
 
     private static int _sceneLoads;
@@ -41,9 +39,8 @@ internal sealed class HudPanels
     ];
 
     private readonly List<ScreenBox> _boxes = [];
+    private readonly PanelLookups _lookups = new();
     private float _refreshed = float.MinValue;
-    private int _scene = -1;
-    private int _lookups;
 
     static HudPanels() => SceneManager.sceneLoaded += (_, _) => _sceneLoads++;
 
@@ -57,7 +54,9 @@ internal sealed class HudPanels
         if (now >= _refreshed + RefreshSeconds)
         {
             _refreshed = now;
-            Find();
+            if (_lookups.Due(_sceneLoads))
+                foreach (var panel in _panels)
+                    panel.Find();
             foreach (var panel in _panels)
                 panel.Refresh();
         }
@@ -67,24 +66,6 @@ internal sealed class HudPanels
         foreach (var panel in _panels)
             if (panel.Box(scale) is { } box)
                 _boxes.Add(box);
-    }
-
-    // Looks up the panels not found, until they have been looked up FoundLookups times with a panel found in the scene.
-    private void Find()
-    {
-        if (_scene != _sceneLoads)
-        {
-            _scene = _sceneLoads;
-            _lookups = 0;
-        }
-
-        if (_lookups >= FoundLookups)
-            return;
-        var any = false;
-        foreach (var panel in _panels)
-            any |= panel.Find();
-        if (any)
-            _lookups++;
     }
 
     private static Transform? Parent(Component? handler) => handler == null ? null : handler.transform.parent;
@@ -97,12 +78,11 @@ internal sealed class HudPanels
         private readonly List<Graphic> _graphics = [];
         private Transform? _root;
 
-        // Looks up the root unless it is found; true when it is.
-        public bool Find()
+        // Looks up the root unless it is found.
+        public void Find()
         {
             if (_root == null)
                 _root = find();
-            return _root != null;
         }
 
         public void Refresh()
