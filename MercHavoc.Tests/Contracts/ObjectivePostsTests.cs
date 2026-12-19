@@ -123,6 +123,18 @@ public class ObjectivePostsTests
     }
 
     [Test]
+    public void Route_PassingStrandedUnitsWithinTheirWayDistance_GoesRoundThem()
+    {
+        var unit = new Vector2(500, 120);
+        IReadOnlyList<Vector2> posts = [new(300, 0), new(700, 0)];
+
+        var route = PatrolRoute.Through(posts, new Vector2(200, 0), [unit]);
+
+        var legs = route.Points.Select((p, i) => (From: p, To: route.Points[(i + 1) % route.Points.Count]));
+        legs.Should().OnlyContain(l => Distance(l.From, l.To, unit) >= GuardPosts.StrandedWay, "a leg 120 from the unit leaves a squad's units within 100 of it");
+    }
+
+    [Test]
     public void Route_CrossingFarApartStrandedGroups_GoesRoundEach()
     {
         Vector2[] stranded = [new(0, 0), new(8, 10), new(700, 20), new(706, 10)];

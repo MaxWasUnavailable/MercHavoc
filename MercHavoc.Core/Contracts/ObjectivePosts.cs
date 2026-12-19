@@ -49,6 +49,12 @@ public static class GuardPosts
     public const float StrandedClearance = 100f;
 
     /// <summary>
+    ///     How far the ways of patrols between posts keep from stranded escort units: the clearance and half the spread of a
+    ///     squad's units round their centre.
+    /// </summary>
+    public const float StrandedWay = 150f;
+
+    /// <summary>
     ///     The inner edge of the band around an objective with stranded escort units within its outer edge, and the radius
     ///     at which a patrol's way goes round stranded units: the clearance and the spread of a squad's units round its post.
     /// </summary>
@@ -140,7 +146,7 @@ public sealed class GuardAnchor(Vector2 position, IReadOnlyList<string> objectiv
 
 /// <summary>
 ///     A patrol's route (<see cref="ForceOrder.Patrol" />): posts visited in turn and then again from the first, with ways round
-///     stranded escort units where a leg between two posts would pass within <see cref="GuardPosts.StrandedClearance" /> of
+///     stranded escort units where a leg between two posts would pass within <see cref="GuardPosts.StrandedWay" /> of
 ///     one. The squad
 ///     moves on once it has stood <see cref="DwellSeconds" /> within <see cref="Arrival" /> of its post, or when it has
 ///     come no <see cref="Progress" /> closer to it for <see cref="StuckSeconds" />; while it is engaged it keeps its post.
@@ -183,7 +189,7 @@ public sealed class PatrolRoute
     /// <summary>
     ///     A route through <paramref name="posts" /> (at least one), starting at the post nearest <paramref name="from" />
     ///     and going on to the nearest post not yet visited. A leg, the one back to the first post included, that passes
-    ///     within <see cref="GuardPosts.StrandedClearance" /> of a <paramref name="stranded" /> escort unit goes round it
+    ///     within <see cref="GuardPosts.StrandedWay" /> of a <paramref name="stranded" /> escort unit goes round it
     ///     instead, through points on the circle of <see cref="GuardPosts.StrandedRing" /> round it, the shorter way and at
     ///     most an eighth of a turn apart, and each part of that way goes round the other units it passes the same way.
     /// </summary>
@@ -240,7 +246,7 @@ public sealed class PatrolRoute
         return Current;
     }
 
-    // The loop through points, with each leg that passes within the clearance of stranded units taken round them.
+    // The loop through points, with each leg that passes within the way distance of stranded units taken round them.
     private static List<Vector2> RoundStranded(IReadOnlyList<Vector2> loop, IReadOnlyCollection<Vector2> stranded)
     {
         var points = new List<Vector2>();
@@ -253,11 +259,11 @@ public sealed class PatrolRoute
         return points;
     }
 
-    // The points between from and to of a way round the units of left it passes within the clearance of: round the one
+    // The points between from and to of a way round the units of left it passes within the way distance of: round the one
     // nearest the way, then each part of that way round the others. Each unit is gone round at most once.
     private static List<Vector2> Round(Vector2 from, Vector2 to, List<Vector2> left)
     {
-        var passed = left.Where(s => Distance(from, to, s) < GuardPosts.StrandedClearance).ToList();
+        var passed = left.Where(s => Distance(from, to, s) < GuardPosts.StrandedWay).ToList();
         if (passed.Count == 0)
             return [];
         var unit = passed.OrderBy(s => Distance(from, to, s)).First();
