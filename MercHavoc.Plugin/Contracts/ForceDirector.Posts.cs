@@ -37,7 +37,9 @@ namespace MercHavoc.Plugin.Contracts;
 ///         Posts keep their distance from stranded escorted units, fielded or to be fielded at a placed work spot, and a
 ///         patrol's way goes round them (<see cref="GuardPosts.StrandedClearance" />). A patrol counts as engaged while the player's unit or a squadmate is within <see cref="PatrolRoute.EngageRange" />
 ///         of its units' centre. A group a sector assigns elsewhere (<see cref="AICommandSector.ReassignUnitGroup" />) is
-///         assigned to its post again. A guard with no post holds its sector as a defending copy does.
+///         assigned to its post again. A guard with no post holds its sector as a defending copy does, unless units are
+///         stranded: then it guards the sectors' first defend point nearest where it entered that is clear of them
+///         (<see cref="GuardPosts.Clear" />).
 ///     </para>
 ///     <para>
 ///         A holding copy is a guard that isn't called away: its unit groups hear only alerts about what is at their post
@@ -141,6 +143,12 @@ internal sealed partial class ForceDirector
                 post = ToUnity(route.Current);
             }
 
+            if (post == null && order != ForceOrder.Patrol && stranded.Count > 0)
+            {
+                anchor = null;
+                post = ClearDefendPoints(guarded, stranded).OrderBy(p => Vector2.Distance(p, entered)).Cast<Vector2?>().FirstOrDefault();
+            }
+
             if (post is not { } at)
             {
                 Warn($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' has no post to {(order == ForceOrder.Patrol ? "patrol" : "guard")}; it holds its sector");
@@ -162,16 +170,12 @@ internal sealed partial class ForceDirector
                          (stranded.Count == 0 ? "" : $", {(route?.Points ?? [ScenePlaces.ToVector(at)]).Min(p => stranded.Min(s => Numerics.Vector2.Distance(p, s))):0} from the nearest stranded unit"));
         }
 
-        // A patrol's posts: one at each anchor, the placement's at its own; posts round a lone anchor; the sectors' first
-        // defend points without one, or while units are stranded and no anchor has a clear post, since the sector a
-        // patrol without posts holds may lie by the units.
+        // A patrol's posts: one at each anchor, the placement's at its own; posts round a lone anchor; the sectors' clear
+        // first defend points without one, or while units are stranded and no anchor has a clear post.
         private List<Vector2> PatrolPosts(PostPlan? plan, IReadOnlyCollection<Numerics.Vector2> guarded, IReadOnlyCollection<Numerics.Vector2> stranded)
         {
             var anchors = Anchors();
-            var defendPoints = FirstDefendPoints().Where(p =>
-                    guarded.All(g => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), g) >= SpawnSites.MinSiteDistance) &&
-                    stranded.All(s => Numerics.Vector2.Distance(ScenePlaces.ToVector(p), s) >= GuardPosts.StrandedClearance))
-                .Select(p => (Vector2?)p);
+            var defendPoints = ClearDefendPoints(guarded, stranded).Select(p => (Vector2?)p);
             IEnumerable<Vector2?> posts = anchors.Count switch
             {
                 0 => defendPoints,
@@ -191,6 +195,10 @@ internal sealed partial class ForceDirector
                     distinct.Add(at);
             return distinct;
         }
+
+        // The sectors' first defend points clear for a post (GuardPosts.Clear).
+        private static IEnumerable<Vector2> ClearDefendPoints(IReadOnlyCollection<Numerics.Vector2> guarded, IReadOnlyCollection<Numerics.Vector2> stranded) =>
+            GuardPosts.Clear(FirstDefendPoints().Select(ScenePlaces.ToVector), guarded, stranded).Select(ToUnity);
 
         private static IEnumerable<Vector2> FirstDefendPoints()
         {

@@ -75,6 +75,15 @@ public static class GuardPosts
     }
 
     /// <summary>
+    ///     The <paramref name="points" /> a post can stand on away from the band: those at least
+    ///     <see cref="SpawnSites.MinSiteDistance" /> from every <paramref name="guarded" /> place and
+    ///     <see cref="StrandedRing" /> from every <paramref name="stranded" /> escort unit.
+    /// </summary>
+    public static IEnumerable<Vector2> Clear(IEnumerable<Vector2> points, IReadOnlyCollection<Vector2> guarded, IReadOnlyCollection<Vector2> stranded) =>
+        points.Where(p => guarded.All(g => Vector2.Distance(p, g) >= SpawnSites.MinSiteDistance) &&
+                          stranded.All(s => Vector2.Distance(p, s) >= StrandedRing));
+
+    /// <summary>
     ///     True when a squad can enter the map at <paramref name="post" />: at least <see cref="SpawnSites.MinPlayerDistance" />
     ///     from the player's unit (<paramref name="player" />, null when it isn't in the scene), as the game's spawn points keep.
     /// </summary>

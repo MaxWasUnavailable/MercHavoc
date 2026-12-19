@@ -77,6 +77,16 @@ public class ObjectivePostsTests
     }
 
     [Test]
+    public void Clear_KeepsTheSiteDistanceFromGuardedPlacesAndTheStrandedRingFromStrandedUnits()
+    {
+        var site = new Vector2(0, 0);
+        var unit = new Vector2(1000, 0);
+        Vector2[] points = [new(174, 0), new(176, 0), new(1000, 179), new(1000, 181), new(600, 0)];
+
+        GuardPosts.Clear(points, [site], [unit]).Should().Equal(new Vector2(176, 0), new Vector2(1000, 181), new Vector2(600, 0));
+    }
+
+    [Test]
     public void Route_GoesRoundStrandedUnits_OnEveryLeg()
     {
         var ring = GuardPosts.Candidates(Objective, 0f, [], Stranded).Take(GuardPosts.Directions).ToList();
