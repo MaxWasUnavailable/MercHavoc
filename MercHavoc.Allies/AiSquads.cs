@@ -39,7 +39,7 @@ internal sealed class AiSquad
     {
         _leader = leader;
         _place = (place, files) => files
-            ? SquadFormation.Column(_placeLeader, Lead.Heading, place, _placeDistance)
+            ? SquadFormation.Column(_placeLeader, Lead.Heading, place, _placeDistance, Reach)
             : SquadFormation.Slot(_placeLeader, Lead.Heading, place, _placeDistance);
         _firingSpot = point => _probe != null && _threat != null && _probe.FiringSpot(AiSquads.Unity(point), _threat);
         Members = members;
@@ -66,6 +66,9 @@ internal sealed class AiSquad
     /// <summary>The members still in the fight, gathered once a frame.</summary>
     public List<AiVehicle> Active { get; } = [];
 
+    /// <summary>The widest reach of a member still in the fight, gathered once a frame.</summary>
+    public float Reach { get; private set; }
+
     /// <summary>
     ///     Gathers the members, observes the leader and gives the members still in the fight their places, once a frame; the
     ///     places are laid out at the members' mean follow distance.
@@ -78,6 +81,7 @@ internal sealed class AiSquad
         AiSquads.Following(_leader, Members);
         Active.Clear();
         _places.Clear();
+        Reach = 0f;
         var distance = 0f;
         foreach (var member in Members)
         {
@@ -86,6 +90,7 @@ internal sealed class AiSquad
             Active.Add(member);
             _places.Add((member.Index, AiSquads.Numeric(member.Position)));
             distance += member.Behaviour.Tuning.FollowDistance;
+            Reach = Mathf.Max(Reach, member.Reach);
         }
 
         var leader = AiSquads.Numeric(_leader.position);

@@ -9,6 +9,7 @@ public class SquadFormationTests
 {
     private const float Distance = 12f;
     private const float Side = 10.3923f; // 12 · sin 60°
+    private const float MathildeReach = 3.65f;
     private static readonly Vector2 Leader = new(100f, 50f);
     private static readonly Vector2 North = new(0f, 1f);
 
@@ -63,13 +64,24 @@ public class SquadFormationTests
     }
 
     [Test]
-    public void Column_FilesBehindTheLeaderHalfTheFollowDistanceApart()
+    public void Column_FilesBehindTheLeaderHalfTheFollowDistanceApartForNarrowHulls()
     {
-        var column = Enumerable.Range(0, 3).Select(i => SquadFormation.Column(Leader, North, i, Distance) - Leader).ToList();
+        var column = Enumerable.Range(0, 3).Select(i => SquadFormation.Column(Leader, North, i, Distance, 1f) - Leader).ToList();
 
         Close(column[0], new Vector2(0f, -12f));
         Close(column[1], new Vector2(0f, -18f));
         Close(column[2], new Vector2(0f, -24f));
+    }
+
+    [Test]
+    public void Column_FilesWideHullsTwoReachesAndTheGiveWayMarginApart()
+    {
+        var column = Enumerable.Range(0, 3).Select(i => SquadFormation.Column(Leader, North, i, Distance, MathildeReach) - Leader).ToList();
+
+        SquadFormation.FileSpacing(Distance, MathildeReach).Should().BeApproximately(9.3f, 0.001f);
+        Close(column[0], new Vector2(0f, -12f));
+        Close(column[1], new Vector2(0f, -21.3f));
+        Close(column[2], new Vector2(0f, -30.6f));
     }
 
     private static Vector2 Offset(int slot, Vector2 heading) => SquadFormation.Slot(Leader, heading, slot, Distance) - Leader;

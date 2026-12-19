@@ -799,7 +799,7 @@ public sealed class AiVehicle : MonoBehaviour
         var heading = squad.Lead.Heading;
         var slot = AiSquads.Unity(SquadFormation.Slot(at, heading, _slot, distance));
         var files = squad.Slots.Files;
-        var spot = files ? AiSquads.Unity(SquadFormation.Column(at, heading, _slot, distance)) : slot;
+        var spot = files ? AiSquads.Unity(SquadFormation.Column(at, heading, _slot, distance, squad.Reach)) : slot;
         if (Time.time >= _nextSpotCheck)
         {
             _nextSpotCheck = Time.time + SpotInterval;

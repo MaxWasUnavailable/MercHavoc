@@ -33,11 +33,19 @@ public static class SquadFormation
     }
 
     /// <summary>
-    ///     The place &lt;paramref name="place" /&gt; (from 0) of a squad filing behind the leader, for when walls leave no room
-    ///     beside it: the first at the follow distance straight behind it, each next half the follow distance further.
+    ///     The place <paramref name="place" /> (from 0) of a squad filing behind the leader, for when walls leave no room
+    ///     beside it: the first at the follow distance straight behind it, each next <see cref="FileSpacing" /> further,
+    ///     for a squad whose widest member reaches <paramref name="reach" /> from its centre.
     /// </summary>
-    public static Vector2 Column(Vector2 leader, Vector2 heading, int place, float distance) =>
-        leader - Ahead(heading) * distance * (1f + 0.5f * place);
+    public static Vector2 Column(Vector2 leader, Vector2 heading, int place, float distance, float reach) =>
+        leader - Ahead(heading) * (distance + FileSpacing(distance, reach) * place);
+
+    /// <summary>
+    ///     How far apart the places of a file are: two of the widest member's reaches and the give-way margin
+    ///     (<see cref="GiveWay.Margin" />), so neighbours keep clear of each other's hulls, and at least half the follow
+    ///     distance.
+    /// </summary>
+    public static float FileSpacing(float distance, float reach) => MathF.Max(distance * 0.5f, 2f * reach + GiveWay.Margin);
 
     private static Vector2 Ahead(Vector2 heading) => heading == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(heading);
 

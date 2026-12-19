@@ -155,7 +155,7 @@ public class SquadSlotsTests
 
     private static void Assign(SquadSlots slots, float time, Vector2 heading, params (int, Vector2)[] members) =>
         slots.Assign(time, members.ToList(), heading, Leader, Room,
-            (place, files) => files ? SquadFormation.Column(Leader, heading, place, Distance) : Slot(heading, place));
+            (place, files) => files ? SquadFormation.Column(Leader, heading, place, Distance, 1f) : Slot(heading, place));
 
     private static Vector2 Slot(Vector2 heading, int slot) => SquadFormation.Slot(Leader, heading, slot, Distance);
 

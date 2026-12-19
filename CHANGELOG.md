@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI vehicles drive out of a cut-off pocket of their path grid instead of waiting there.
 - Squadmates and other player-side AI vehicles keep clear of each other and give way to the player instead of pushing; vehicles meeting head-on pass on their right, and a column sent to one point stops round whoever got there first.
 - Squadmates take fresh places by least travel when the player turns, and file one behind another through openings too narrow for the arc.
+- Tank squadmates filing through an opening keep their hulls apart.
 - Squadmates keep a little apart from each other and the player where there is room.
 - Squadmates stop short of a place by the player only once the player has stood for two seconds.
 - Mission HUD notices show below the game's "Health Critical" banner instead of over it.
