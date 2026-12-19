@@ -25,6 +25,7 @@ internal sealed class EscortedTarget : ContractTarget
     private bool[] _softened = [];
     private ObjectiveTypeData _look = null!;
     private EscortTerms _terms = null!;
+    private int _difficulty;
     private EscortGroup? _group;
 
     /// <inheritdoc />
@@ -32,6 +33,7 @@ internal sealed class EscortedTarget : ContractTarget
     {
         base.Setup(contract, objective, type, objects);
         _terms = objective.Spec!.Escort!;
+        _difficulty = contract.Difficulty;
         _look = type;
         _marks = Enumerable.Range(1, _terms.Count).Select(i => Mark(objects, $"Escorted {i}")).ToArray();
         _softened = new bool[_marks.Length];
@@ -74,9 +76,9 @@ internal sealed class EscortedTarget : ContractTarget
         }
 
         if (_terms.Column)
-            return EscortGroup.Field(Objective, _look, near, null);
+            return EscortGroup.Field(Objective, _difficulty, _look, near, null);
         var (places, _) = ScenePlaces.Candidates(Objective.Id, _terms.Destination);
-        return EscortGroup.Field(Objective, _look, near, places.Count == 0 ? null : (Vector2)places[0], work);
+        return EscortGroup.Field(Objective, _difficulty, _look, near, places.Count == 0 ? null : (Vector2)places[0], work);
     }
 
     /// <summary>

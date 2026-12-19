@@ -52,8 +52,8 @@ public static class EscortWalk
 
 /// <summary>
 ///     Whether the enemy goes for escorted units stranded at a work objective: only once the player's unit has come within
-///     <see cref="Near" /> of them, and from then on. Until then no enemy notices them, and assault waves and hunting
-///     squads hold.
+///     <see cref="Near" /> of them, and from then on. Until then no enemy notices them, unless one of them has fired, and
+///     assault waves and hunting squads hold.
 /// </summary>
 public sealed class StrandedWaves
 {
@@ -63,8 +63,17 @@ public sealed class StrandedWaves
     /// <summary>True once waves go for the units.</summary>
     public bool Drawn { get; private set; }
 
-    /// <summary>True while units, stranded when <paramref name="stranded" />, go unnoticed by the enemy: stranded and not yet drawn.</summary>
-    public bool Unnoticed(bool stranded) => stranded && !Drawn;
+    /// <summary>True once one of the units has fired, from when the enemy notices them; waves still wait for the player's unit.</summary>
+    public bool Revealed { get; private set; }
+
+    /// <summary>
+    ///     True while units, stranded when <paramref name="stranded" />, go unnoticed by the enemy: stranded, not yet drawn and
+    ///     not revealed.
+    /// </summary>
+    public bool Unnoticed(bool stranded) => stranded && !Drawn && !Revealed;
+
+    /// <summary>One of the units has fired: the enemy notices them from now on.</summary>
+    public void Reveal() => Revealed = true;
 
     /// <summary>Takes the distance from the player's unit to the nearest unit (null when either is unknown); returns <see cref="Drawn" />.</summary>
     public bool Update(float? playerDistance)

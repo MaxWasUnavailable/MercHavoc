@@ -16,11 +16,12 @@ using Numerics = System.Numerics;
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The units an escort objective fields (<see cref="EscortTerms" />): unarmed AI vehicles of its variant on the player's
-///     side, spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
+///     The units an escort objective fields (<see cref="EscortTerms" />): AI vehicles on the player's side of the variant its
+///     terms field at the contract's difficulty, without their weapons unless the terms keep them (mounted turrets stay), and
+///     never engaging on order but firing at what they see; spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
 ///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
 ///     taking no orders, until it is done; until the player's unit has been near them no enemy notices them
-///     (<see cref="AiVehicle.Unnoticed" />) and assault waves and hunting squads hold. Units start with their terms' hull share of full health. Each follows a goal
+///     (<see cref="AiVehicle.Unnoticed" />), unless one of them has fired, and assault waves and hunting squads hold. Units start with their terms' hull share of full health. Each follows a goal
 ///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
 ///     A column's units (<see cref="EscortTerms.Column" />) are spawned at the end of the map's escort path nearer the player's unit and
 ///     drive it to its other end, their goals moved to their route points and their speed set ten times a second as
@@ -56,6 +57,7 @@ internal sealed class EscortGroup : MonoBehaviour
     private readonly List<Escortee> _units = [];
     private readonly List<ObjectiveTarget> _counters = [];
     private EscortTerms _terms = null!;
+    private EscortFielding _fielding;
     private string _id = "";
     private Vector2 _destination;
     private TacMapMarker? _mapMarker;
@@ -164,12 +166,13 @@ internal sealed class EscortGroup : MonoBehaviour
     private bool Unnoticed => enabled && _waves.Unnoticed(_stranded);
 
     /// <summary>
-    ///     Spawns the units of <paramref name="objective" /> beside <paramref name="near" /> and has them walk to
+    ///     Spawns the units of <paramref name="objective" /> as its terms field them at <paramref name="difficulty" />
+    ///     beside <paramref name="near" /> and has them walk to
     ///     <paramref name="destination" />, marked with the icons of <paramref name="look" /> (the objective's type). Units
     ///     stranded at <paramref name="strandedAt" /> hold until its objective is completed. Units that can't be spawned are
     ///     logged and count as lost.
     /// </summary>
-    public static EscortGroup Field(ContractObjective objective, ObjectiveTypeData look, Vector2 near, Vector2? destination,
+    public static EscortGroup Field(ContractObjective objective, int difficulty, ObjectiveTypeData look, Vector2 near, Vector2? destination,
         ObjectiveTarget? strandedAt = null)
     {
         Subscribe();
@@ -178,6 +181,7 @@ internal sealed class EscortGroup : MonoBehaviour
         var group = new GameObject($"MercHavoc escort {objective.Id}").AddComponent<EscortGroup>();
         group._id = objective.Id;
         group._terms = objective.Spec!.Escort!;
+        group._fielding = group._terms.Fielded(difficulty);
         group._strandedAt = strandedAt;
         group._stranded = strandedAt != null;
         group.Coming = !group._stranded;
@@ -206,11 +210,12 @@ internal sealed class EscortGroup : MonoBehaviour
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error($"Objective '{objective.Id}': escorted units of variant '{group._terms.Variant}' couldn't be spawned", e);
+            MercHavocPlugin.Log.Error($"Objective '{objective.Id}': escorted units of variant '{group._fielding.Variant}' couldn't be spawned", e);
         }
 
         group.Conceal();
         MercHavocPlugin.Log.Info($"Objective '{objective.Id}': escorting {group._units.Count} of {group._terms.Count} unit(s) " +
+                                 $"of '{group._fielding.Variant}' {(group._fielding.Weapons ? "with" : "without")} weapons at difficulty {difficulty} " +
                                  (group._stranded ? $"stranded at '{group._terms.Stranded}' " : "") +
                                  (route != null ? $"as a column along the map's escort path, {ConvoyRoute.Length(route):0} units by {string.Join(", ", route.Select(p => $"({p.X:0}, {p.Y:0})"))}, " : "") +
                                  $"to ({to.x:0}, {to.y:0}), {Vector2.Distance(near, to):0} units away: {string.Join(", ", group._units)}");
@@ -296,11 +301,11 @@ internal sealed class EscortGroup : MonoBehaviour
     {
         if (!AiVehicles.IsAvailable)
             throw new InvalidOperationException($"Feature '{AiVehicles.FeatureName}' is disabled");
-        var variant = UnitVariants.Parsed.Find(_terms.Variant) ?? throw new InvalidOperationException($"No variant '{_terms.Variant}'");
+        var variant = UnitVariants.Parsed.Find(_fielding.Variant) ?? throw new InvalidOperationException($"No variant '{_fielding.Variant}'");
         var chassis = EnemyVehicles.Chassis(variant);
-        var unarmed = variant.Loadout with { Weapons = [], WeaponGroups = [] };
+        var fitted = _fielding.Weapons ? variant.Loadout : variant.Loadout with { Weapons = [], WeaponGroups = [] };
         var name = EscortWalk.Name(variant.ShortName, number, _terms.Count);
-        var loadout = UnitLoadouts.Build(UnitVehicles.For(variant, chassis), unarmed, GameItems.Load().All);
+        var loadout = UnitLoadouts.Build(UnitVehicles.For(variant, chassis), fitted, GameItems.Load().All);
         loadout.name = $"MercHavoc escorted {name}";
         var goal = new GameObject($"Goal {name}").transform;
         goal.SetParent(transform, false);
@@ -332,6 +337,15 @@ internal sealed class EscortGroup : MonoBehaviour
         MercHavocPlugin.Log.Info($"Objective '{_id}': '{_terms.Stranded}' done at {Time.timeSinceLevelLoad:0}s; {OnWay} unit(s) set off: {string.Join(", ", _units)}");
         Conceal();
         Order(true);
+    }
+
+    // The first unit on its way that has fired, or null.
+    private Escortee? Fired()
+    {
+        foreach (var unit in _units)
+            if (!unit.Home && !unit.Lost && unit.Vehicle.Shots > 0)
+                return unit;
+        return null;
     }
 
     private IEnumerable<Escortee> Walking() => _units.Where(u => !u.Home && !u.Lost);
@@ -412,6 +426,12 @@ internal sealed class EscortGroup : MonoBehaviour
             if (!_waves.Drawn && _waves.Update(Nearest(player)))
             {
                 MercHavocPlugin.Log.Info($"Objective '{_id}': the player's unit is near the stranded units at {Time.timeSinceLevelLoad:0}s; the enemy notices them, and waves and hunters go for them");
+                Conceal();
+            }
+            else if (Unnoticed && Fired() is { } firing)
+            {
+                _waves.Reveal();
+                MercHavocPlugin.Log.Info($"Objective '{_id}': {firing.Name} fired at {Time.timeSinceLevelLoad:0}s; the enemy notices the stranded units, and waves and hunters wait for the player's unit");
                 Conceal();
             }
             ShowDestination(false);
@@ -616,7 +636,8 @@ internal sealed class EscortGroup : MonoBehaviour
         }
 
         public override string ToString() =>
-            $"{Name} {(Lost ? "lost" : Home ? "home" : Vehicle.State)} at ({Position.x:0}, {Position.y:0}), health {(Lost ? 0 : Vehicle.Status.HealthFraction):0.00}";
+            $"{Name} {(Lost ? "lost" : Home ? "home" : Vehicle.State)} at ({Position.x:0}, {Position.y:0}), health {(Lost ? 0 : Vehicle.Status.HealthFraction):0.00}" +
+            (Vehicle != null && Vehicle.Shots > 0 ? $", shots {Vehicle.Shots}" : "");
     }
 
     /// <summary>Follows its goal at the distance its place in the file asks, and never roams.</summary>

@@ -83,8 +83,12 @@ public class EscortTests
     [TestCase("\"count\": 2", "escort needs a variant or of")]
     [TestCase("\"variant\": \"mule\", \"to\": \"sectors\"", "to must be nearExtraction or site")]
     [TestCase("\"variant\": \"mule\", \"place\": \"sectors\"", "escort takes no")]
-    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count, to, stranded, hull or column")]
-    [TestCase("\"of\": \"reserves\", \"hull\": 0.5", "of takes no variant, count, to, stranded, hull or column")]
+    [TestCase("\"of\": \"reserves\", \"variant\": \"mule\"", "of takes no variant, count, to, stranded, hull, column or byDifficulty")]
+    [TestCase("\"of\": \"reserves\", \"hull\": 0.5", "of takes no variant, count, to, stranded, hull, column or byDifficulty")]
+    [TestCase("\"of\": \"reserves\", \"byDifficulty\": [{ \"difficulty\": { \"min\": 2 }, \"weapons\": true }]", "of takes no")]
+    [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"min\": 2 } }]", "byDifficulty: each needs a variant or weapons")]
+    [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"min\": 6, \"max\": 4 }, \"weapons\": true }]", "byDifficulty: each difficulty must be a range within 1 to 10")]
+    [TestCase("\"variant\": \"mule\", \"byDifficulty\": [{ \"difficulty\": { \"max\": 11 }, \"weapons\": true }]", "byDifficulty: each difficulty must be a range within 1 to 10")]
     [TestCase("\"variant\": \"mule\", \"column\": true, \"to\": \"nearExtraction\"", "a column takes no to or stranded")]
     [TestCase("\"variant\": \"mule\", \"hull\": 0", "hull must be above 0 and at most 1")]
     [TestCase("\"variant\": \"mule\", \"hull\": 1.5", "hull must be above 0 and at most 1")]
@@ -103,7 +107,7 @@ public class EscortTests
     [Test]
     public void Parse_ReportsEscortParametersOnAnotherKind() =>
         Parse("""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, "variant": "mule" }""")
-            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded, hull and column need kind escort");
+            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded, hull, column and byDifficulty need kind escort");
 
     [Test]
     public void Parse_ReadsAColumn_AndItsBonusDrivesAsOne()
@@ -138,6 +142,32 @@ public class EscortTests
             .Errors.Should().ContainSingle().Which.Should().Contain("stranded 'patch' must name a required work objective of its stage");
 
     [Test]
+    public void Parse_ReadsVariantsByDifficulty_AndTheirBonusFieldsTheSame()
+    {
+        var file = Parse(Reserves.Replace("\"need\": 2", "\"need\": 2" + """, "byDifficulty": [{ "difficulty": { "max": 3 }, "weapons": true }, { "difficulty": { "min": 7 }, "variant": "ox" }]"""), AllOfThem);
+
+        file.Errors.Should().BeEmpty();
+        var objectives = file.Content!.Template("hold-the-town")!.Objectives;
+        objectives.Single(o => o.Id == "reserves").Spec!.Escort!.ByDifficulty.Should().BeEquivalentTo(
+            [new EscortChoice(new IntRange(1, 3), Weapons: true), new EscortChoice(new IntRange(7, 10), "ox")]);
+        objectives.Single(o => o.Id == "all").Spec!.Escort!.Fielded(8).Should().Be(new EscortFielding("ox", false));
+    }
+
+    [Test]
+    public void Fielded_IsTheFirstChoiceForTheDifficulty_ElseTheVariantWithoutWeapons()
+    {
+        var terms = new EscortTerms("mule", 3)
+        {
+            ByDifficulty = [new EscortChoice(new IntRange(1, 3), Weapons: true), new EscortChoice(new IntRange(3, 10), "ox")]
+        };
+
+        terms.Fielded(2).Should().Be(new EscortFielding("mule", true));
+        terms.Fielded(3).Should().Be(new EscortFielding("mule", true));
+        terms.Fielded(7).Should().Be(new EscortFielding("ox", false));
+        new EscortTerms("mule", 3).Fielded(7).Should().Be(new EscortFielding("mule", false));
+    }
+
+    [Test]
     public void StartHealth_IsTheHullShareOfFull_AndAtLeastOne()
     {
         new EscortTerms("mule", 1).StartHealth(500).Should().Be(500);
@@ -161,11 +191,29 @@ public class EscortTests
     }
 
     [Test]
+    public void UnknownVariants_NamesAVariantForADifficultyThatIsntThere()
+    {
+        var content = Parse(Reserves.Replace("\"need\": 2", "\"need\": 2" + """, "byDifficulty": [{ "difficulty": { "min": 7 }, "variant": "ox" }]""")).Content!;
+
+        EscortTerms.UnknownVariants(content, ["mule", "ox"]).Should().BeEmpty();
+        EscortTerms.UnknownVariants(content, ["mule"]).Should().ContainSingle().Which.ToString().Should().Contain("'ox'");
+    }
+
+    [Test]
     public void Spec_SurvivesTheContractsDocument()
     {
         var spec = ObjectiveSpec.Escorting(new EscortTerms("mule", 3, new ForcePlacement(ForcePlacementKind.Site), 2) { Of = "reserves", Stranded = "patch", Hull = 0.4 });
 
         JsonConvert.DeserializeObject<ObjectiveSpec>(JsonConvert.SerializeObject(spec)).Should().Be(spec);
+    }
+
+    [Test]
+    public void Spec_WithVariantsByDifficulty_SurvivesTheContractsDocument()
+    {
+        var terms = new EscortTerms("mule", 3) { ByDifficulty = [new EscortChoice(new IntRange(7, 10), "ox", true)] };
+
+        JsonConvert.DeserializeObject<ObjectiveSpec>(JsonConvert.SerializeObject(ObjectiveSpec.Escorting(terms)))!.Escort!.Fielded(8)
+            .Should().Be(new EscortFielding("ox", true));
     }
 
     [Test]
@@ -234,6 +282,18 @@ public class EscortTests
         waves.Unnoticed(false).Should().BeFalse();
         waves.Update(StrandedWaves.Near);
         waves.Unnoticed(true).Should().BeFalse();
+    }
+
+    [Test]
+    public void StrandedWaves_ReportUnitsThatFired_WhileWavesStillWaitForThePlayer()
+    {
+        var waves = new StrandedWaves();
+
+        waves.Reveal();
+
+        waves.Unnoticed(true).Should().BeFalse();
+        waves.Drawn.Should().BeFalse();
+        waves.Update(StrandedWaves.Near + 1).Should().BeFalse();
     }
 
     [Test]

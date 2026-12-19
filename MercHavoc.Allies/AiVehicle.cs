@@ -179,6 +179,18 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The hits the vehicle has taken.</summary>
     public int HitsTaken { get; private set; }
 
+    /// <summary>The shots its weapons and mounted turrets have fired.</summary>
+    public int Shots
+    {
+        get
+        {
+            var shots = 0;
+            foreach (var weapon in _weapons)
+                shots += weapon.Shots;
+            return shots;
+        }
+    }
+
     /// <summary>The factor on the damage the vehicle deals (<see cref="ScaleDamage" />); 1 as spawned.</summary>
     public double DamageFactor { get; private set; } = 1;
 

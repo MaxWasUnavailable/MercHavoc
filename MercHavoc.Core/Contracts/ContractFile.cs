@@ -611,8 +611,8 @@ public sealed class ContractFile
         if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
             problems.Add($"{string.Join(", ", named)} need kind protect");
         if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null || o.Stranded != null || o.Hull != null ||
-                                   o.Column != null))
-            problems.Add("variant, count, to, of, stranded, hull and column need kind escort");
+                                   o.Column != null || o.ByDifficulty != null))
+            problems.Add("variant, count, to, of, stranded, hull, column and byDifficulty need kind escort");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec == null ? null : spec with { Within = o.Within };
     }
@@ -730,8 +730,8 @@ public sealed class ContractFile
             problems.Add("escort takes no seconds, place, radius, tag, deliverTo or deliverLabel");
         if (o.Of != null)
         {
-            if (o.Variant != null || o.Count != null || o.To != null || o.Stranded != null || o.Hull != null || o.Column != null)
-                problems.Add("of takes no variant, count, to, stranded, hull or column");
+            if (o.Variant != null || o.Count != null || o.To != null || o.Stranded != null || o.Hull != null || o.Column != null || o.ByDifficulty != null)
+                problems.Add("of takes no variant, count, to, stranded, hull, column or byDifficulty");
             return ObjectiveSpec.Escorting(new EscortTerms("", 0, Need: o.Need) { Of = o.Of });
         }
 
@@ -749,7 +749,22 @@ public sealed class ContractFile
             problems.Add("hull must be above 0 and at most 1");
         if (o.Column == true && (o.To != null || o.Stranded != null))
             problems.Add("a column takes no to or stranded: it drives the map's route to its end");
-        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need) { Stranded = o.Stranded, Hull = o.Hull, Column = o.Column == true });
+        return ObjectiveSpec.Escorting(new EscortTerms(o.Variant ?? "", count, to, o.Need)
+            { Stranded = o.Stranded, Hull = o.Hull, Column = o.Column == true, ByDifficulty = Choices(o.ByDifficulty, problems) });
+    }
+
+    // What an escort's units are fielded as by difficulty: each a range within 1 to 10 (either bound optional) and a
+    // variant, weapons or both.
+    private static IReadOnlyList<EscortChoice>? Choices(List<EscortChoiceDto?>? choices, List<string> problems)
+    {
+        if (choices == null)
+            return null;
+        var read = choices.OfType<EscortChoiceDto>().ToList();
+        if (read.Count < choices.Count || read.Any(c => c.Variant == null && c.Weapons == null))
+            problems.Add("byDifficulty: each needs a variant or weapons");
+        if (read.Any(c => c.Difficulty is not { Min: >= 1, Max: <= 10 } range || range.Min > range.Max))
+            problems.Add("byDifficulty: each difficulty must be a range within 1 to 10");
+        return read.Select(c => new EscortChoice(new IntRange(c.Difficulty?.Min ?? 1, c.Difficulty?.Max ?? 10), c.Variant, c.Weapons == true)).ToList();
     }
 
     // A fixture count (turrets, artillery): a number or { "min", "max" }, from 0 to most, min at most max; null when left out.
@@ -917,5 +932,19 @@ public sealed class ContractFile
         public string? Stranded { get; set; }
         public double? Hull { get; set; }
         public bool? Column { get; set; }
+        public List<EscortChoiceDto?>? ByDifficulty { get; set; }
+    }
+
+    internal sealed class EscortChoiceDto
+    {
+        public BoundsDto? Difficulty { get; set; }
+        public string? Variant { get; set; }
+        public bool? Weapons { get; set; }
+    }
+
+    internal sealed class BoundsDto
+    {
+        public int Min { get; set; } = 1;
+        public int Max { get; set; } = 10;
     }
 }
