@@ -1,6 +1,8 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Comms;
+using MercHavoc.Core.Units;
+using MercHavoc.Tests.Reputations;
 
 namespace MercHavoc.Tests.Comms;
 
@@ -120,6 +122,12 @@ public class CommsFileTests
         CommsFixtures.Parse(text).Errors.Should().BeEmpty();
         CommsFixtures.Parse(text + "a").Errors.Should().Equal("comms/fight.md:2: 111 characters with the longest values, at most 110");
     }
+
+    [TestCase("{unit}")]
+    [TestCase("{squadmate}")]
+    public void Vocabulary_MeasuresAUnitPlaceholderAsALongestNickname(string placeholder) =>
+        new CommsVocabulary(CommsFixtures.Contracts, ReputationFixtures.Rules.Standing, null, null, ["Rust"]).MaxLength(placeholder)
+            .Should().Be(UnitNickname.MaxLength);
 
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion")]
     [TestCase("\"#102030\"", "\"blue\"", "speaker 'ops': the color must be #RRGGBB")]
