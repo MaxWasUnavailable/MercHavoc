@@ -33,9 +33,9 @@
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
-        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
-        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
-        { "mount": 3, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 2, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 2, "slot": 1, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
+        { "mount": 3, "slot": 0, "item": "item:plate-mender" }, // Plate Mender
         { "mount": 3, "slot": 1, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
       ]
     },

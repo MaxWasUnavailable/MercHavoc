@@ -25,6 +25,37 @@
       "priceFactor": 1.2,
       "availability": [ "market" ]
     },
+    {
+      "id": "patch-rig",
+      "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a", // Compact Shield
+      "name": "Patch Rig",
+      "modifiers": [ { "type": "HealthRegenerationRate", "amount": 3 } ],
+      "weight": 3,
+      "price": 20000,
+      "availability": [ "market" ]
+    },
+
+    // The Militia's.
+    {
+      "id": "plate-mender",
+      "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a", // Compact Shield
+      "name": "Plate Mender",
+      "modifiers": [ { "type": "ArmorRegenerationRate", "amount": 2 } ],
+      "weight": 2,
+      "price": 18000,
+      "availability": [ "market" ]
+    },
+
+    // The Coalition's.
+    {
+      "id": "torque-cell",
+      "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a", // Compact Shield
+      "name": "Torque Cell",
+      "modifiers": [ { "type": "WeightPercentage", "amount": -0.25 }, { "type": "HealthPercentage", "amount": -0.1 } ],
+      "weight": 0,
+      "price": 15000,
+      "availability": [ "market" ]
+    },
 
     // No faction's.
     {
