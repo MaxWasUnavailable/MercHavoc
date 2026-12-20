@@ -49,7 +49,7 @@ internal static class ItemVariantReport
         : string.Format(CultureInfo.InvariantCulture, " | autoloader after {0:0.##} s{1}", autoloader.Delay,
             autoloader.Rate is { } rate ? string.Format(CultureInfo.InvariantCulture, ", {0:0.##}/s", rate) : "");
 
-    // " | keywords [Autoloader 0 s (Delay 0 s); Jams 2% (Clears 1.5 s); Unique]".
+    // " | keywords [Autoloader 0 s; Jams 2% (Clears 1.5 s); Unique]".
     private static string Keywords(ItemVariant itemVariant) =>
         itemVariant.Keywords.Count == 0 ? "" : $" | keywords [{string.Join("; ", itemVariant.Keywords.Select(Keyword))}]";
 

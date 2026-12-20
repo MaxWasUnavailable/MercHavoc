@@ -9,14 +9,13 @@
     { "id": "unique-per-vehicle", "name": "Unique", "tooltip": "One per vehicle. Fitting a second removes the first." },
     { "id": "unique-per-mount", "name": "Unique", "tooltip": "One per module mount." },
     { "id": "autoloader", "name": "Autoloader", "value": "{delay}", // {delay}
-      "tooltip": "Reloads actively while not firing.",
-      "rows": [ { "name": "Delay", "value": "{delay}" } ] },
+      "tooltip": "Reloads actively while not firing." },
     { "id": "jams", "name": "Jams", "value": "{chance}", // {chance} {clear}
       "tooltip": "Firing has a chance to jam the weapon.",
       "rows": [ { "name": "Clears", "value": "{clear}" } ] },
     { "id": "overheats", "name": "Overheats", "value": "{shots} shots", // {shots} {cool}
       "tooltip": "Heats up while firing and cools when it stops. At the limit it locks until cold.",
-      "rows": [ { "name": "Limit", "value": "{shots} shots" }, { "name": "Cools", "value": "{cool}" } ] },
+      "rows": [ { "name": "Cools", "value": "{cool}" } ] },
     { "id": "recharge", "name": "Recharge", "tooltip": "Lasers and autoloaders refill faster, and reload faster when empty." },
     { "id": "recharge-delay", "name": "Recharge delay", "tooltip": "How long lasers and autoloaders wait after firing before they refill." },
     { "id": "shield-delay", "name": "Shield delay", "tooltip": "How long the shield waits after a hit before it regenerates." }

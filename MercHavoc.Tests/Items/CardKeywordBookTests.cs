@@ -101,6 +101,7 @@ public class CardKeywordBookTests
         given.Select(book.Resolve).Should().NotContainNulls();
         given.Select(book.Resolve).Select(text => (text!.Name, text.Value)).Should().Equal(("Autoloader", "0 s"), ("Jams", "2%"), ("Overheats", "50 shots"),
             ("Unique", ""), ("Unique", ""), ("Recharge", ""), ("Recharge delay", ""), ("Shield delay", ""));
-        book.Resolve(given[2])!.Rows.Should().Equal(("Limit", "50 shots"), ("Cools", "4 s"));
+        book.Resolve(given[0])!.Rows.Should().BeEmpty();
+        book.Resolve(given[2])!.Rows.Should().Equal(("Cools", "4 s"));
     }
 }
