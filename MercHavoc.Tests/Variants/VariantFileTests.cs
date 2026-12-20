@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using FluentAssertions;
@@ -171,5 +172,19 @@ public class VariantFileTests
         }
 
         book.SameAsStock().Select(variant => variant.Id).Should().BeEmpty("every other variant differs from its chassis's stock build");
+    }
+
+    [Test]
+    public void ShippedVariants_HaveUniqueNicknames()
+    {
+        var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "variants");
+        var book = VariantBook.Parse(Directory.GetFiles(folder, "*.json").OrderBy(path => path).Select(path => (Path.GetFileName(path), System.IO.File.ReadAllText(path))));
+
+        var duplicates = book.All.Where(variant => variant.Nickname != null)
+            .GroupBy(variant => variant.Nickname!, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .Select(group => $"{group.Key}: {string.Join(", ", group.Select(variant => variant.Id))}");
+
+        duplicates.Should().BeEmpty("a nickname names one variant");
     }
 }
