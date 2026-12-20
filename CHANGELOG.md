@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
 ### Added
 - The UEE fields shielded energy builds: the HEV-E L-4 "Lantern" and HT E28 D-4 "Bubble" from difficulty 3, HT C32 D-4 "Spindle" from 5, Photon D-4 "Kiln" from 6 and the Valkyr D-4 "Halo" boss from 8.
 - The Planetary Militia fields the Mathilde-H R-4 "Landslide" and B-5 "Chatterbox" from difficulty 4 and the Mathilde T-4 "Anvil" from 5.
@@ -385,7 +387,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.5.2...v0.6.0
