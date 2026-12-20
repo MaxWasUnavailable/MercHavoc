@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using MercHavoc.Common.Commands;
@@ -31,8 +32,8 @@ internal enum HoverSide
 ///     (<see cref="HoverCardWindow" />), over the nearest canvas that sorts on its own (the menu's root canvas, a modal
 ///     screen's layer). It sits on its <see cref="HoverSide" /> of the widget, on the screen, and follows the widget's place
 ///     and its own size. One card shows at a time; it hides on pointer exit, when its widget is disabled or destroyed (a
-///     page rebuild) and on <see cref="Hide()" />. The first card of each kind is built unseen with its page, as what the later
-///     cards reuse takes tens of milliseconds to make.
+///     page rebuild) and on <see cref="Hide()" />. The first card of each kind is built unseen in the frame after its page, as
+///     what the later cards reuse takes tens of milliseconds to make.
 /// </summary>
 internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -115,10 +116,14 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         return true;
     }
 
-    private void Start()
+    // The first card of its kind is built in the frame after the widget's, which has the page's own work.
+    private IEnumerator Start()
     {
+        if (Prepared.Contains(_fill.Method))
+            yield break;
+        yield return null;
         if (_shown != null || Prepared.Contains(_fill.Method))
-            return;
+            yield break;
         Show();
         Prepared.Add(_fill.Method);
         Hide();

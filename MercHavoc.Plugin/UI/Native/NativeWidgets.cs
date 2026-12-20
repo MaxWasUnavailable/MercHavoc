@@ -228,27 +228,11 @@ internal static class NativeWidgets
         var column = Column(parent, 0f);
         column.name = "MercHavoc.ItemProperties";
 
-        var (statsPrepared, _) = NativeClone.Prepare<object?>(Templates.ItemInformation, "item stats", copy =>
-        {
-            NativeClone.Strip(copy, typeof(ItemInformationPanel), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
-            // Enabled, the panel would follow the vehicle builder's hovered cards; disabled, it shows only this item. Its
-            // references to the card's name, description and extra property list are outside the copy and cleared, so the
-            // extra properties come from the list copied below.
-            copy.GetComponent<ItemInformationPanel>().enabled = false;
-            return null;
-        });
-        var stats = NativeClone.Stage(statsPrepared, "MercHavoc.ItemStats");
+        var stats = NativeClone.Stage(StatsPrepared(), "MercHavoc.ItemStats");
         var panel = stats.GetComponent<ItemInformationPanel>();
         NativeClone.Place(stats, column);
 
-        var (extrasPrepared, _) = NativeClone.Prepare<object?>(Templates.PropertiesList, "item extras", copy =>
-        {
-            NativeClone.Strip(copy, typeof(ItemPropertiesList), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
-            for (var i = copy.transform.childCount - 1; i >= 0; i--)
-                Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
-            return null;
-        });
-        var extras = NativeClone.Stage(extrasPrepared, "MercHavoc.ItemExtras");
+        var extras = NativeClone.Stage(ExtrasPrepared(), "MercHavoc.ItemExtras");
         var list = extras.GetComponent<ItemPropertiesList>();
         list.ContentList = extras.transform;
         NativeClone.Place(extras, column);
@@ -260,6 +244,40 @@ internal static class NativeWidgets
         rows.Show(item);
         return column;
     }
+
+    /// <summary>
+    ///     Makes the stripped copies that tiles (<see cref="Tile" />), stat rows (<see cref="ItemProperties" />) and the
+    ///     input widgets (<see cref="NativeFields.Prepare" />) are copied from, which the first of each would otherwise make.
+    /// </summary>
+    public static void Prepare()
+    {
+        NativeTile.Prepare(Templates);
+        StatsPrepared();
+        ExtrasPrepared();
+        NativeFields.Prepare();
+    }
+
+    // The stat card's rows without game behaviour.
+    private static GameObject StatsPrepared() =>
+        NativeClone.Prepare<object?>(Templates.ItemInformation, "item stats", copy =>
+        {
+            NativeClone.Strip(copy, typeof(ItemInformationPanel), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+            // Enabled, the panel would follow the vehicle builder's hovered cards; disabled, it shows only this item. Its
+            // references to the card's name, description and extra property list are outside the copy and cleared, so the
+            // extra properties come from the list copied below.
+            copy.GetComponent<ItemInformationPanel>().enabled = false;
+            return null;
+        }).Prepared;
+
+    // The stat card's list of extra properties without game behaviour or rows.
+    private static GameObject ExtrasPrepared() =>
+        NativeClone.Prepare<object?>(Templates.PropertiesList, "item extras", copy =>
+        {
+            NativeClone.Strip(copy, typeof(ItemPropertiesList), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
+            for (var i = copy.transform.childCount - 1; i >= 0; i--)
+                Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
+            return null;
+        }).Prepared;
 
     /// <summary>Empty space of <paramref name="height" /> units in a column.</summary>
     public static LayoutElement Spacer(Transform parent, float height)

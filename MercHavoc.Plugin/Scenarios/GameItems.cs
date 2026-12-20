@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.Scenarios;
 ///     The game's loaded items by <see cref="UnlockableData.UnlockGuid" /> and the item variants' copies by their keys
 ///     (<see cref="ItemVariants" />), without other runtime copies (<see cref="ItemCopies" />) and the Mods panel's preview
 ///     copies of modded vehicles (modded items that aren't in <see cref="ItemsData.Items" />).
-///     The items are loaded from the title screen on. <see cref="Load" /> keeps the lookup until a scene loads or unloads,
+///     The items are loaded from the title screen on. <see cref="Load" /> keeps the lookup until the loaded scenes change,
 ///     the installed mods change (<see cref="ModRefresh" />) or one of its items is destroyed.
 /// </summary>
 internal sealed class GameItems
@@ -21,13 +21,9 @@ internal sealed class GameItems
     private static GameItems? _current;
 
     private readonly Dictionary<string, ItemData> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly int[] _scenes = LoadedScenes();
 
-    static GameItems()
-    {
-        SceneManager.sceneLoaded += (_, _) => _current = null;
-        SceneManager.sceneUnloaded += _ => _current = null;
-        ModRefresh.Refreshed += () => _current = null;
-    }
+    static GameItems() => ModRefresh.Refreshed += () => _current = null;
 
     private GameItems()
     {
@@ -51,7 +47,7 @@ internal sealed class GameItems
     public static GameItems Load()
     {
         ModRefresh.Poll();
-        if (_current == null || _current._items.Values.Any(item => item == null))
+        if (_current == null || !_current.SameScenes() || _current._items.Values.Any(item => item == null))
             _current = new GameItems();
         return _current;
     }
@@ -83,5 +79,25 @@ internal sealed class GameItems
         {
             return item.ItemName;
         }
+    }
+
+    // Whether the scenes loaded now are the ones loaded when the lookup was made.
+    private bool SameScenes()
+    {
+        var loaded = 0;
+        for (var i = 0; i < SceneManager.sceneCount; i++)
+            if (SceneManager.GetSceneAt(i) is { isLoaded: true } scene && (loaded >= _scenes.Length || _scenes[loaded++] != scene.handle))
+                return false;
+        return loaded == _scenes.Length;
+    }
+
+    // The handles of the loaded scenes, which a scene that finishes loading or unloads changes.
+    private static int[] LoadedScenes()
+    {
+        var scenes = new List<int>(SceneManager.sceneCount);
+        for (var i = 0; i < SceneManager.sceneCount; i++)
+            if (SceneManager.GetSceneAt(i) is { isLoaded: true } scene)
+                scenes.Add(scene.handle);
+        return scenes.ToArray();
     }
 }

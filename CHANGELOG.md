@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The contract tab and the mission HUD's notices stay clear of the game's "Health Critical" banner.
 - The first New Game click opens its window at once.
 - The market switches views, selects and filters without a pause, and reopens quickly.
+- The market opens without a pause the first time too.
 
 ## [0.6.2] - 2026-11-25
 

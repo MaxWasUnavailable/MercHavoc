@@ -184,7 +184,7 @@ internal sealed class NativeTile
 
     internal static NativeTile Create(NativeTemplates templates, Transform parent, ItemData? item, string caption, Action onClick)
     {
-        var (prepared, parts) = NativeClone.Prepare(templates.Tile, "tile", Prepare);
+        var (prepared, parts) = Prepared(templates);
         var copy = NativeClone.Stage(prepared, $"MercHavoc.Tile {caption}");
         var root = copy.transform;
         var preview = NativeClone.Follow<Image>(root, parts.Preview);
@@ -239,6 +239,11 @@ internal sealed class NativeTile
         var tile = new NativeTile(templates, face, copy, button, captionText, badge, preview, selection, parts.Highlight);
         return tile.Badge(null).Selected(false);
     }
+
+    /// <summary>Makes the stripped copy of the tile prefab that tiles are copied from, which the first tile would otherwise make.</summary>
+    internal static void Prepare(NativeTemplates templates) => Prepared(templates);
+
+    private static (GameObject Prepared, Parts Parts) Prepared(NativeTemplates templates) => NativeClone.Prepare(templates.Tile, "tile", Prepare);
 
     // The tile prefab without game behaviour and what depends on the item: the parts are found through the references
     // of the original's UiResearchNoteHandler before it is stripped.

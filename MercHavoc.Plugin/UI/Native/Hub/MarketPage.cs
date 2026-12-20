@@ -28,7 +28,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes. The view and
 ///     each kind's filter are kept while the outfit is played; a selected entry the filter hides is let go. Switching views,
 ///     selecting and filtering change the page in place; a view's tiles beyond what the page shows are made on the frames
-///     after it (&lt;see cref="FrameSlices" /&gt;).
+///     after it (&lt;see cref="FrameSlices" /&gt;). The item lookup, the market and the copies the first build makes are made as
+///     the main game menu loads.
 /// </summary>
 [Feature(OutfitMarket.FeatureName)]
 internal sealed class MarketPage : IHubPage
@@ -59,6 +60,8 @@ internal sealed class MarketPage : IHubPage
         Stock
     }
 
+    public MarketPage() => MenuTabs.Installed += Prepare;
+
     public string Title => "Market";
 
     public int Order => 30;
@@ -77,10 +80,7 @@ internal sealed class MarketPage : IHubPage
         {
             _selected = null;
             _lastTrade = null;
-            var items = GameItems.Load();
-            if (items != _items)
-                _facets = new MarketFacets();
-            _items = items;
+            LoadItems();
         }
 
         var market = OutfitMarket.Current(out var unavailable);
@@ -220,6 +220,23 @@ internal sealed class MarketPage : IHubPage
                 UnityEngine.Object.DestroyImmediate(details.GetChild(i).gameObject);
             BuildDetails(details, context, market);
         }
+    }
+
+    // Makes what the first build needs as the main game menu loads: the item lookup and its facets, the market and the
+    // copies the tiles and stat rows are made from.
+    private void Prepare()
+    {
+        LoadItems();
+        OutfitMarket.Current(out _);
+        NativeWidgets.Prepare();
+    }
+
+    private void LoadItems()
+    {
+        var items = GameItems.Load();
+        if (items != _items)
+            _facets = new MarketFacets();
+        _items = items;
     }
 
     // The view's filter, made on first use.

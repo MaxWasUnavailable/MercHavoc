@@ -16,8 +16,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     (<see cref="Movement" />, as the roster's filter) and its tier from pooled health and armor
 ///     (<see cref="DerivedRules.Tier" />), a weapon by its item type and size, a module by its item type and slot cost.
 ///     Types and sizes are named as the game's stat card names them: a type by its <see cref="ItemTypeData" />, a size
-///     by the property the card shows for it (<see cref="ItemInformationPanel_WeaponProperties.GetSizePropertyData" />),
-///     or by its own name without the card.
+///     by the property the card shows for it (<see cref="ItemInformationPanel_WeaponProperties.GetSizePropertyData" />, of the
+///     card's template in <see cref="NativeTemplates" />), or by its own name without the card.
 /// </summary>
 [RequiresMember(typeof(ItemInformationPanel_WeaponProperties), nameof(ItemInformationPanel_WeaponProperties._portablePropertyData))]
 [RequiresMember(typeof(ItemInformationPanel_WeaponProperties), nameof(ItemInformationPanel_WeaponProperties._smallPropertyData))]
@@ -27,8 +27,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 internal sealed class MarketFacets
 {
     private readonly Movement _movement = Units.Movement.Load();
-    private readonly ItemInformationPanel_WeaponProperties? _card = Features.IsEnabled(typeof(MarketFacets))
-        ? Resources.FindObjectsOfTypeAll<ItemInformationPanel>().Select(panel => panel.WeaponProperties).FirstOrDefault(card => card?._largePropertyData != null)
+    private readonly ItemInformationPanel_WeaponProperties? _card = Features.IsEnabled(typeof(MarketFacets)) && NativeTemplates.Current is { } templates
+        ? templates.ItemInformation.GetComponent<ItemInformationPanel>().WeaponProperties
         : null;
 
     /// <summary>The names of the facets of <paramref name="kind" />, by facet, as their "All" entries show them.</summary>

@@ -34,14 +34,25 @@ internal static class NativeFields
     private static NativeTemplates Templates =>
         NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available once the native menu tabs were installed.");
 
+    /// <summary>Makes the stripped copies that dropdowns and search fields are copied from, which the first of each would otherwise make.</summary>
+    public static void Prepare()
+    {
+        DropdownPrepared();
+        SearchFieldPrepared();
+    }
+
+    private static GameObject DropdownPrepared() => NativeClone.Prepare<object?>(Templates.Dropdown, "dropdown", PrepareDropdown).Prepared;
+
+    private static GameObject SearchFieldPrepared() =>
+        NativeClone.Prepare<object?>(Templates.Dropdown, "search field", copy => PrepareTextField(copy, ClearSize, false)).Prepared;
+
     /// <summary>
     ///     A dropdown of <paramref name="options" /> showing the one at <paramref name="selected" />; picking another runs
     ///     <paramref name="onSelect" /> with its index. Its list draws over the menu and closes on a click beside it.
     /// </summary>
     public static TMP_Dropdown Dropdown(Transform parent, IReadOnlyList<string> options, int selected, Action<int> onSelect)
     {
-        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "dropdown", PrepareDropdown);
-        var copy = NativeClone.Stage(prepared, $"MercHavoc.Dropdown {options[0]}");
+        var copy = NativeClone.Stage(DropdownPrepared(), $"MercHavoc.Dropdown {options[0]}");
         var dropdown = copy.GetComponent<TMP_Dropdown>();
         dropdown.ClearOptions();
         dropdown.AddOptions(options.ToList());
@@ -61,8 +72,7 @@ internal static class NativeFields
     /// </summary>
     public static TMP_InputField SearchField(Transform parent, string placeholder, string text, Action<string> onChange)
     {
-        var (prepared, _) = NativeClone.Prepare<object?>(Templates.Dropdown, "search field", copy => PrepareTextField(copy, ClearSize, false));
-        var copy = NativeClone.Stage(prepared, $"MercHavoc.SearchField {placeholder}");
+        var copy = NativeClone.Stage(SearchFieldPrepared(), $"MercHavoc.SearchField {placeholder}");
         var field = copy.GetComponent<TMP_InputField>();
         ((TMP_Text)field.placeholder).text = placeholder;
         field.SetTextWithoutNotify(text);
