@@ -273,7 +273,10 @@ public sealed class AiVehicle : MonoBehaviour
     internal bool IsGoalHeld => _held;
 
     /// <summary>How far the vehicle's hull reaches from its centre.</summary>
-    internal float Reach { get; private set; } = 1f;
+    public float Reach { get; private set; } = 1f;
+
+    /// <summary>True when the vehicle is a member of a squad: of the player's side, following a vehicle.</summary>
+    public bool InSquad => AiSquads.Of(this) != null;
 
     /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadPlace { get; private set; }
@@ -673,8 +676,8 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // A player-side vehicle, whatever its order, keeps from driving into its side's vehicles and gives way to the player's
-    // vehicle and to those with a lower number, nearest first. Vehicles of the enemy side drive through each other (the
-    // layer matrix), so they don't.
+    // vehicle and to those that go first (Common's GiveWay.GoesFirst: squad members, then lower numbers), nearest first.
+    // Vehicles of the enemy side drive through each other (the layer matrix), so they don't.
     private GiveWayStep GiveWayTo(Vector2 position, Vector2 move, List<Passer> passers)
     {
         if (Side != UnitSide.Player)
@@ -710,7 +713,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = AiVehicles.OnSide(UnitSide.Player)
             .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
-            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: other.Index < Index,
+            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: GiveWay.GoesFirst(other.Index, other.InSquad, Index, InSquad),
                 settled: other.IsArrived && !other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving,
                 held: other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving))
             .ToList();

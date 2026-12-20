@@ -219,14 +219,22 @@ public class EscortTests
     }
 
     [Test]
-    public void Walk_PutsTheFirstBehindThePlayerAndTheRestInFile()
+    public void Walk_PutsTheFirstBehindTheSquadAndTheRestInFile()
     {
-        EscortWalk.FollowDistance(0).Should().Be(EscortWalk.LeadDistance);
-        EscortWalk.FollowDistance(2).Should().Be(EscortWalk.FileDistance);
+        EscortWalk.FollowDistance(0, 12f, false, 6f).Should().Be(12f);
+        EscortWalk.FollowDistance(0, 12f, true, 6f).Should().Be(18f);
+        EscortWalk.FollowDistance(2, 12f, true, 6f).Should().Be(6f);
         EscortWalk.IsHome(new Vector2(40, 0), Vector2.Zero).Should().BeTrue();
         EscortWalk.IsHome(new Vector2(50, 0), Vector2.Zero).Should().BeFalse();
         EscortWalk.Name("Mule R-1", 2, 3).Should().Be("Mule R-1 #2");
         EscortWalk.Name("Mule R-1", 1, 1).Should().Be("Mule R-1");
+    }
+
+    [Test]
+    public void Walk_StandsWithinItsDistanceAndElseWalksToItOnItsSide()
+    {
+        EscortWalk.Place(Vector2.Zero, new Vector2(-10f, 0f), 12f).Should().Be(new Vector2(-10f, 0f));
+        EscortWalk.Place(Vector2.Zero, new Vector2(0f, -30f), 12f).Should().Be(new Vector2(0f, -12f));
     }
 
     [Test]

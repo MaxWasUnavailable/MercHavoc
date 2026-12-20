@@ -18,6 +18,14 @@ public class GiveWayTests
     [SetUp]
     public void SetUp() => _giveWay = new GiveWay();
 
+    [TestCase(1, false, 2, false, true)]
+    [TestCase(2, false, 1, false, false)]
+    [TestCase(1, true, 2, true, true)]
+    [TestCase(4, true, 1, false, true)]
+    [TestCase(1, false, 4, true, false)]
+    public void GoesFirst_PutsSquadMembersBeforeOthersAndElseTheLowerNumber(int index, bool member, int other, bool otherMember, bool first) =>
+        GiveWay.GoesFirst(index, member, other, otherMember).Should().Be(first);
+
     [Test]
     public void Step_KeepsTheMoveWithNoOneNear() =>
         Step(East, new Passer(new Vector2(20f, 0f), Vector2.Zero, Truck)).Should().Be(new GiveWayStep(East, Yield.None, true));

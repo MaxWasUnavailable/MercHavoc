@@ -6,9 +6,10 @@ using System.Numerics;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     How escorted units walk: the first follows the player's unit at <see cref="LeadDistance" />, each other the one
-///     ahead of it at <see cref="FileDistance" />, and a unit within <see cref="HomeRadius" /> of its destination is home.
-///     Units bound for the extraction have at least <see cref="LeastWalk" /> to go from the drop where the map allows it.
+///     How escorted units walk: in file behind the player's unit and its squad (<see cref="FollowDistance" />), each
+///     standing while within its distance of whom it follows (<see cref="Place" />), and a unit within
+///     <see cref="HomeRadius" /> of its destination is home. Units bound for the extraction have at least
+///     <see cref="LeastWalk" /> to go from the drop where the map allows it.
 /// </summary>
 public static class EscortWalk
 {
@@ -18,14 +19,25 @@ public static class EscortWalk
     /// <summary>How far from its destination a unit is home.</summary>
     public const float HomeRadius = 45f;
 
-    /// <summary>How far behind the player's unit the first unit of the file walks.</summary>
-    public const float LeadDistance = 28f;
+    /// <summary>
+    ///     How far behind whom it follows the unit at <paramref name="place" /> in the file (from 0) walks: the first at the
+    ///     squad's follow distance <paramref name="squadDistance" /> behind the player's unit, and a <paramref name="spacing" />
+    ///     further while <paramref name="squadmates" /> follow it, so it walks behind the squadmate straight behind the
+    ///     player's unit; each other the spacing behind the one ahead.
+    /// </summary>
+    public static float FollowDistance(int place, float squadDistance, bool squadmates, float spacing) =>
+        place > 0 ? spacing : squadmates ? squadDistance + spacing : squadDistance;
 
-    /// <summary>How far behind the unit ahead of it each other unit walks.</summary>
-    public const float FileDistance = 11f;
-
-    /// <summary>How far behind whom it follows the unit at <paramref name="place" /> in the file (from 0) walks.</summary>
-    public static float FollowDistance(int place) => place == 0 ? LeadDistance : FileDistance;
+    /// <summary>
+    ///     Where a unit at <paramref name="at" /> following one at <paramref name="ahead" /> at <paramref name="distance" />
+    ///     walks to: where it stands while within that distance, else the point that far from the one ahead on its side.
+    /// </summary>
+    public static Vector2 Place(Vector2 ahead, Vector2 at, float distance)
+    {
+        var away = at - ahead;
+        var length = away.Length();
+        return length <= distance ? at : ahead + away / length * distance;
+    }
 
     /// <summary>True when a unit at <paramref name="at" /> is home at <paramref name="destination" />.</summary>
     public static bool IsHome(Vector2 at, Vector2 destination) => Vector2.Distance(at, destination) <= HomeRadius;

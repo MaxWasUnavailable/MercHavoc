@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Allies;
+using MercHavoc.Common.Driving;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
@@ -300,9 +301,7 @@ internal sealed class EscortGroup : MonoBehaviour
     {
         for (var number = 1; number <= _terms.Count; number++)
         {
-            var behaviour = new EscortBehaviour();
-            var unit = SpawnUnit(number, near, behaviour);
-            unit.Walk = behaviour;
+            var unit = SpawnUnit(number, near, EscortBehaviour.Instance);
             if (_stranded)
             {
                 unit.Vehicle.Command(AiOrder.Hold);
@@ -474,6 +473,8 @@ internal sealed class EscortGroup : MonoBehaviour
 
         var ahead = player;
         var place = 0;
+        var follow = AiTuning.Default.FollowDistance;
+        var squadmates = AiVehicles.All.Any(vehicle => vehicle.InSquad && !vehicle.IsDestroyed && !vehicle.IsStoodDown);
         foreach (var unit in _units)
         {
             if (unit.Home || unit.Lost)
@@ -486,13 +487,13 @@ internal sealed class EscortGroup : MonoBehaviour
                 continue;
             }
 
-            var distance = EscortWalk.FollowDistance(place++);
-            unit.Walk!.Distance = distance;
+            var distance = EscortWalk.FollowDistance(place++, follow, squadmates, SquadFormation.FileSpacing(follow, unit.Vehicle.Reach));
             var follows = ahead;
             ahead = unit.Position;
             if (follows is not { } leader)
                 continue;
-            unit.Goal.position = leader;
+            var to = EscortWalk.Place(ScenePlaces.ToVector(leader), ScenePlaces.ToVector(unit.Position), distance);
+            unit.Goal.position = new Vector2(to.X, to.Y);
             var walking = Coming && Vector2.Distance(unit.Position, leader) > distance + WalkSlack;
             if (unit.Stall.Update(Time.time, ScenePlaces.ToVector(unit.Position), walking, player is { } at ? Vector2.Distance(at, unit.Position) : null))
                 Rescue(unit, leader);
@@ -646,9 +647,6 @@ internal sealed class EscortGroup : MonoBehaviour
         public AiVehicle Vehicle { get; } = vehicle;
         public Transform Goal { get; } = goal;
 
-        /// <summary>How it follows in file; null in a column.</summary>
-        public EscortBehaviour? Walk { get; set; }
-
         /// <summary>How it drives in a column; null in a file.</summary>
         public DrivingBehaviour? Drive { get; set; }
 
@@ -669,25 +667,13 @@ internal sealed class EscortGroup : MonoBehaviour
             (Vehicle != null && Vehicle.HoldsFire ? ", holding fire" : "") + (Vehicle != null && Vehicle.Shots > 0 ? $", shots {Vehicle.Shots}" : "");
     }
 
-    /// <summary>Follows its goal at the distance its place in the file asks, and never roams.</summary>
+    /// <summary>Walks to its goal, its place in the file (<see cref="EscortWalk.Place" />), and never roams.</summary>
     internal sealed class EscortBehaviour : IAiBehaviour
     {
-        private AiTuning _tuning = TuningAt(EscortWalk.LeadDistance);
+        public static EscortBehaviour Instance { get; } = new();
 
-        public float Distance
-        {
-            get => _tuning.FollowDistance;
-            set
-            {
-                if (value != _tuning.FollowDistance)
-                    _tuning = TuningAt(value);
-            }
-        }
-
-        public AiTuning Tuning => _tuning;
+        public AiTuning Tuning { get; } = AiTuning.Default with { FollowDistance = 0f, RoamRadius = 0f };
 
         public AiOrder Decide(AiOrder ordered, AiSituation situation) => ordered;
-
-        private static AiTuning TuningAt(float distance) => AiTuning.Default with { FollowDistance = distance, RoamRadius = 0f };
     }
 }

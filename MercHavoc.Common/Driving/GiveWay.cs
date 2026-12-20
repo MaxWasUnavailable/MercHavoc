@@ -121,6 +121,13 @@ public sealed class GiveWay
     private float? _since;
 
     /// <summary>
+    ///     True when the vehicle numbered <paramref name="index" /> goes first before the one numbered
+    ///     <paramref name="other" />: a member of a squad (<paramref name="member" />, <paramref name="otherMember" />) before
+    ///     a vehicle outside one, else the lower number.
+    /// </summary>
+    public static bool GoesFirst(int index, bool member, int other, bool otherMember) => member != otherMember ? member : index < other;
+
+    /// <summary>
     ///     The move of a vehicle at <paramref name="position" /> moving at <paramref name="velocity" />, whose hull reaches
     ///     <paramref name="reach" /> from its centre and that would make <paramref name="move" />, after giving way to the
     ///     <paramref name="passers" /> at <paramref name="time" />. <paramref name="clear" /> tells whether a way is clear of
