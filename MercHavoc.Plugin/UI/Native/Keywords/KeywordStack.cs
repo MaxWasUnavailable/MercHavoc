@@ -37,7 +37,13 @@ internal sealed class KeywordStack : MonoBehaviour
         var fitter = rect.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         foreach (var keyword in keywords)
-            KeywordTooltip.Create(rect, keyword);
+        {
+            // The column sizes its tooltips; their own fitter would resize them about their pivot, off the column's edge.
+            var tooltip = KeywordTooltip.Create(rect, keyword);
+            var own = tooltip == null ? null : tooltip.GetComponent<ContentSizeFitter>();
+            if (own != null)
+                own.enabled = false;
+        }
         LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
         rect.gameObject.AddComponent<KeywordStack>().LateUpdate();
     }
