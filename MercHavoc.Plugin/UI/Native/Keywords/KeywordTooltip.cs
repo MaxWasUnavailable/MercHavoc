@@ -52,8 +52,11 @@ internal sealed class KeywordTooltip : MonoBehaviour
         return tooltip;
     }
 
-    /// <summary>Shows the floating tooltip with <paramref name="keyword" /> above <paramref name="target" />, or below it where there is no room above.</summary>
-    public static void ShowOver(RectTransform target, KeywordText keyword)
+    /// <summary>
+    ///     Shows the floating tooltip with <paramref name="keyword" /> above <paramref name="target" />, or below it where there
+    ///     is no room above; with <paramref name="below" />, the other way round.
+    /// </summary>
+    public static void ShowOver(RectTransform target, KeywordText keyword, bool below = false)
     {
         var canvas = target.GetComponentInParent<Canvas>();
         if (canvas == null)
@@ -79,7 +82,7 @@ internal sealed class KeywordTooltip : MonoBehaviour
 
         tooltip.gameObject.SetActive(true);
         tooltip.Fill(keyword);
-        tooltip.Place(target, (RectTransform)root.transform);
+        tooltip.Place(target, (RectTransform)root.transform, below);
         _floatingTarget = target;
     }
 
@@ -137,15 +140,17 @@ internal sealed class KeywordTooltip : MonoBehaviour
         LayoutRebuilder.ForceRebuildLayoutImmediate(Rect);
     }
 
-    // Above the target's left edge, inside the root canvas: below the target where the top would leave it.
-    private void Place(RectTransform target, RectTransform root)
+    // Above the target's left edge (below it with preferBelow), inside the root canvas: on the other side where this one would leave it.
+    private void Place(RectTransform target, RectTransform root, bool preferBelow)
     {
         var corners = new Vector3[4];
         target.GetWorldCorners(corners);
         Vector2 bottomLeft = root.InverseTransformPoint(corners[0]), topLeft = root.InverseTransformPoint(corners[1]);
         var size = Rect.rect.size;
         var bounds = root.rect;
-        var above = topLeft.y + Gap + size.y <= bounds.yMax;
+        var fitsAbove = topLeft.y + Gap + size.y <= bounds.yMax;
+        var fitsBelow = bottomLeft.y - Gap - size.y >= bounds.yMin;
+        var above = preferBelow ? !fitsBelow && fitsAbove : fitsAbove;
         Rect.pivot = above ? Vector2.zero : Vector2.up;
         var x = Mathf.Clamp(topLeft.x, bounds.xMin, Mathf.Max(bounds.xMin, bounds.xMax - size.x));
         Rect.localPosition = new Vector3(x, above ? topLeft.y + Gap : bottomLeft.y - Gap, 0f);

@@ -168,7 +168,7 @@ internal static class CardKeywordRows
         dots.pixelsPerUnitMultiplier = 0.5f;
         dots.color = name.color;
         dots.raycastTarget = false;
-        KeywordHover.Attach(name.gameObject, keyword);
+        KeywordHover.Attach(name.gameObject, keyword, below: true);
     }
 
     // Two pixels on, two off.

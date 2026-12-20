@@ -13,19 +13,21 @@ internal sealed class KeywordHover : MonoBehaviour, IPointerEnterHandler, IPoint
 {
     private KeywordText _keyword = null!;
     private Action<bool>? _highlight;
+    private bool _below;
 
-    /// <summary>Makes <paramref name="target" /> show <paramref name="keyword" />, calling <paramref name="highlight" /> as the pointer enters and leaves.</summary>
-    public static void Attach(GameObject target, KeywordText keyword, Action<bool>? highlight = null)
+    /// <summary>Makes <paramref name="target" /> show <paramref name="keyword" />, calling <paramref name="highlight" /> as the pointer enters and leaves; <paramref name="below" /> opens the tooltip below it.</summary>
+    public static void Attach(GameObject target, KeywordText keyword, Action<bool>? highlight = null, bool below = false)
     {
         var hover = target.AddComponent<KeywordHover>();
         hover._keyword = keyword;
         hover._highlight = highlight;
+        hover._below = below;
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
         _highlight?.Invoke(true);
-        KeywordTooltip.ShowOver((RectTransform)transform, _keyword);
+        KeywordTooltip.ShowOver((RectTransform)transform, _keyword, _below);
     }
 
     public void OnPointerExit(PointerEventData eventData) => Leave();
