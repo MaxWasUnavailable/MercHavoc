@@ -229,8 +229,9 @@ public class ItemVariantTests
             Entry("plate-each", Plate, "Plate Each", "\"thick\"", more: """, "uniqueness": "perMount" """),
             Entry("plate-any", Plate, "Plate Any", "\"thick\"", more: """, "uniqueness": "none" """));
 
-        book.All[0].Rows.Select(row => row.Name).Should().Equal("Weight", "Thick", "One per vehicle");
-        book.All[1].Rows.Last().Should().Be(("One per mount", ""));
+        book.All[0].Rows.Select(row => row.Name).Should().Equal("Weight", "Thick", "Unique");
+        book.All[0].Rows.Last().Should().Be(("Unique", "One per vehicle"));
+        book.All[1].Rows.Last().Should().Be(("Unique", "One per mount"));
         book.All[2].Rows.Select(row => row.Name).Should().Equal("Thick");
     }
 

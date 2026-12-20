@@ -51,11 +51,11 @@ public sealed record ModuleSettings(IReadOnlyList<ModuleModifierSetting>? Modifi
     /// <summary>True if it sets nothing.</summary>
     public bool IsNone => Modifiers == null && Weight == null && Uniqueness == null;
 
-    /// <summary>The stat rows for the player: "One per vehicle" or "One per mount" for a module it makes unique, none otherwise.</summary>
+    /// <summary>The stat rows for the player: "Unique", "One per vehicle" or "One per mount" for a module it makes unique, none otherwise.</summary>
     public IReadOnlyList<(string Name, string Value)> Rows => Uniqueness switch
     {
-        ModuleUniqueness.PerVehicle => [("One per vehicle", "")],
-        ModuleUniqueness.PerMount => [("One per mount", "")],
+        ModuleUniqueness.PerVehicle => [("Unique", "One per vehicle")],
+        ModuleUniqueness.PerMount => [("Unique", "One per mount")],
         _ => []
     };
 
