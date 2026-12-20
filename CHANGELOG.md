@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Planetary Militia fields the Mathilde-H R-4 "Landslide" (Bombard) and B-5 "Chatterbox" (Burst Cannon) from difficulty 4 and the Mathilde T-4 "Anvil" (Tyrant) from 5, also on the market.
 - The Free Systems Coalition fields the Fury X-4 "Dust Devil" (Sandblaster) from difficulty 6 and the REX R-4 "Wasp Nest" (Needle Swarm) from 7, also on the market.
 - The Dune raiders field the Lancer K-4 "Doorbuster" (Breaker) from difficulty 4 and the Mr. Riggs K-4 "Jackhammer" (Wrecker) from 5, also on the market.
+- Item variants of the new items: the Heavy Emitter (a Shield Generator with twice the shield and three times the weight), C.L.B. Scorch, Tight Prism, Needle Storm, Bombard Heavy Fill and Rust Breaker on the market, and the Sandblaster Twin-Load from wrecks only.
+- Faction builds carry them, among them the Coalition's new Fury X-5 "Sirocco" from difficulty 6.
 - Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter, faster, less health), on the market and on Militia, raider and Coalition units.
 - Debug command `merc-mission damage`; `dump-state` shows the player's unit's health, armour and shield, regeneration, mass and speed.
 

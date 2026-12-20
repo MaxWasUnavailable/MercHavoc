@@ -315,14 +315,14 @@ public class FactionFileTests
     public void ShippedFactions_FieldTheEnergyShieldAndHeavyWeaponBuildsFromTheirDifficulties()
     {
         var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
-        var builds = new[] { "ht-e28-d4", "hev-e-l4", "ht-c32-d4", "photon-d4", "mathilde-h-r4", "mathilde-h-b5", "mathilde-t4", "fury-x4", "rex-r4", "lancer-k4", "mr-riggs-k4" };
+        var builds = new[] { "ht-e28-d4", "hev-e-l4", "ht-c32-d4", "photon-d4", "mathilde-h-r4", "mathilde-h-b5", "mathilde-t4", "fury-x4", "fury-x5", "rex-r4", "lancer-k4", "mr-riggs-k4" };
 
         parsed.Where(f => f.FieldsVariants).SelectMany(f => f.Units.Where(u => builds.Contains(u.Variant)).Select(u => (f.Id, u.Variant, u.Tier, u.MinDifficulty, u.MaxPerForce)))
             .Should().BeEquivalentTo(new (string, string?, int, int, int?)[]
             {
                 ("uee", "ht-e28-d4", 2, 3, null), ("uee", "hev-e-l4", 2, 3, null), ("uee", "ht-c32-d4", 3, 5, null), ("uee", "photon-d4", 3, 6, null),
                 ("militia", "mathilde-h-r4", 3, 4, null), ("militia", "mathilde-h-b5", 3, 4, null), ("militia", "mathilde-t4", 3, 5, null),
-                ("coalition", "fury-x4", 3, 6, null), ("coalition", "rex-r4", 3, 7, 1),
+                ("coalition", "fury-x4", 3, 6, null), ("coalition", "fury-x5", 3, 6, null), ("coalition", "rex-r4", 3, 7, 1),
                 ("raiders", "lancer-k4", 3, 4, null), ("raiders", "mr-riggs-k4", 3, 5, null)
             });
     }

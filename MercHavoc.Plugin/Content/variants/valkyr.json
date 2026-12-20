@@ -68,8 +68,8 @@
       "nickname": "Halo",
       "availability": [ "market" ],
       "weapons": [
-        { "mount": 0, "item": "d27b85aa-5807-4493-b6c2-c459b22836b4" }, // L-PRISM
-        { "mount": 1, "item": "d27b85aa-5807-4493-b6c2-c459b22836b4" }, // L-PRISM
+        { "mount": 0, "item": "item:tight-prism" }, // Tight Prism
+        { "mount": 1, "item": "item:tight-prism" }, // Tight Prism
         { "mount": 2, "item": "f26f0661-d525-4ddc-9d67-8f340498676c" } // Rail Lance
       ],
       "modules": [

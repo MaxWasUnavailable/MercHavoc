@@ -73,7 +73,7 @@
       "availability": [ "market" ],
       "traits": [ "field-conversion" ],
       "weapons": [
-        { "mount": 0, "item": "f3738337-19b2-49de-b6c2-b389fc9c6f12", "locked": true }, // Bombard
+        { "mount": 0, "item": "item:bombard-heavy-fill", "locked": true }, // Bombard Heavy Fill
         { "mount": 1, "item": "7b36706c-873b-4067-9ad0-d0157a5179c1" }, // MML16
         { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG

@@ -42,6 +42,15 @@
   "itemVariants": [
     // The raiders' scrap: cheap and crude, with jams and spread.
     {
+      "id": "rust-breaker",
+      "item": "35837dfa-6996-44d2-bfc7-97827df2e16a", // Breaker
+      "name": "Rust Breaker",
+      "effects": [ { "kind": "spread", "percent": 40 } ],
+      "jam": { "chancePercent": 6, "clearSeconds": 1.5 },
+      "priceFactor": 0.6,
+      "availability": [ "market" ]
+    },
+    {
       "id": "mg7-scrap",
       "item": "b6583316-5def-4a66-820a-3666f0d4ed30", // MG7
       "name": "MG7 Scrap-Built",
@@ -158,6 +167,14 @@
 
     // The Militia's: heavy, slow shots.
     {
+      "id": "bombard-heavy-fill",
+      "item": "f3738337-19b2-49de-b6c2-b389fc9c6f12", // Bombard
+      "name": "Bombard Heavy Fill",
+      "effects": [ { "kind": "damage", "percent": 35 }, { "kind": "reloadTime", "percent": 60 }, { "kind": "recoil", "percent": 60 } ],
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
       "id": "hmg-slow-hand",
       "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
       "name": "HMG Slow Hand",
@@ -226,6 +243,23 @@
 
     // The UEE's: tuned lasers, plasma and rails.
     {
+      "id": "clb-scorch",
+      "item": "5285db9c-acdd-4d60-ad22-dbc58f90be67", // C.L.B.
+      "name": "C.L.B. Scorch",
+      "effects": [ { "kind": "damage", "percent": 40 } ],
+      "heat": { "perShot": 1.6667, "coolPerSecond": 25 },
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "tight-prism",
+      "item": "d27b85aa-5807-4493-b6c2-c459b22836b4", // L-PRISM
+      "name": "Tight Prism",
+      "effects": [ { "kind": "fireRate", "percent": -30 }, { "kind": "spread", "percent": -60 } ],
+      "priceFactor": 1.15,
+      "availability": [ "market" ]
+    },
+    {
       "id": "l16-flash",
       "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f", // L-16
       "name": "L-16 Flash",
@@ -286,6 +320,22 @@
     },
 
     // The Coalition's: a rush or a second load, then a long reload.
+    {
+      "id": "needle-storm",
+      "item": "5c159e6a-3865-40e7-bae5-117c7993866b", // Needle Swarm
+      "name": "Needle Storm",
+      "effects": [ { "kind": "fireRate", "percent": 150 }, { "kind": "reloadTime", "percent": 50 }, { "kind": "spread", "percent": 40 } ],
+      "priceFactor": 1.1,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "sandblaster-twin-load",
+      "item": "a07f520a-6243-4c40-8f9e-2d49424fc703", // Sandblaster
+      "name": "Sandblaster Twin-Load",
+      "effects": [ { "kind": "magazine", "amount": 1 }, { "kind": "reloadTime", "percent": 110 } ],
+      "priceFactor": 1.25,
+      "availability": []
+    },
     {
       "id": "ql-slam-fire",
       "item": "f37bcda4-e740-499e-a0a7-558accb83119", // QL-Missile

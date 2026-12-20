@@ -8,6 +8,16 @@
 {
   "schemaVersion": 1,
   "itemVariants": [
+    // The UEE's.
+    {
+      "id": "heavy-emitter",
+      "item": "529558b6-2c4f-4ec2-871d-7acf85dc2453", // Shield Generator
+      "name": "Heavy Emitter",
+      "effects": [ { "kind": "strength", "percent": 100 }, { "kind": "weight", "percent": 200 } ],
+      "priceFactor": 2.2,
+      "availability": [ "market" ]
+    },
+
     // The raiders'.
     {
       "id": "scrap-cladding",

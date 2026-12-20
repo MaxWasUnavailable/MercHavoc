@@ -72,6 +72,23 @@
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "fury-x5",
+      "designation": "Fury X-5",
+      "nickname": "Sirocco",
+      "availability": [ "scenarios" ],
+      "weapons": [
+        { "mount": 0, "item": "item:sandblaster-twin-load" }, // Sandblaster Twin-Load
+        { "mount": 1, "item": "a6091421-8d5d-49d8-a4c4-8828a4eb2e42" } // Twin HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 2, "slot": 1, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
     }
   ]
 }

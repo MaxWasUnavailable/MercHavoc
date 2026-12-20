@@ -72,7 +72,7 @@
       "nickname": "Wasp Nest",
       "availability": [ "market" ],
       "weapons": [
-        { "mount": 0, "item": "5c159e6a-3865-40e7-bae5-117c7993866b" }, // Needle Swarm
+        { "mount": 0, "item": "item:needle-storm" }, // Needle Storm
         { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
         { "mount": 2, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" }, // Missile Pod
         { "mount": 3, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" } // Missile Pod

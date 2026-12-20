@@ -27,7 +27,7 @@
         { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 2, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
-        { "mount": 3, "item": "44cd5bff-922b-4ac7-87df-c5ebc16d73b0" } // Buckshot Cannon
+        { "mount": 3, "item": "item:rust-breaker" } // Rust Breaker
       ],
       "modules": [
         { "mount": 0, "slot": 0, "item": "38726261-a2f2-4483-b868-52a3b37d95f9" }, // Plasteel Plating I
