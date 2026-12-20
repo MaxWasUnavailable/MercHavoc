@@ -63,7 +63,7 @@ public sealed record ItemVariant(
     ///     book defines, its name and value the keyword's, then its <see cref="Rows" />.
     /// </summary>
     public IReadOnlyList<CardRow> CardRows(CardKeywordBook book) =>
-        Keywords.Select(book.Resolve).Where(text => text != null).Select(text => new CardRow(text!.Name, text.Value, text))
+        Keywords.Select(book.Resolve).Where(text => text != null).Select(text => new CardRow(text!.Name, text.Value, text, true))
             .Concat(Rows.Select(row => new CardRow(row.Name, row.Value, row.Keyword == null ? null : book.Resolve(new CardKeyword(row.Keyword)))))
             .ToList();
 

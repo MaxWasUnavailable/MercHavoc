@@ -28,7 +28,8 @@ public sealed record StatRow(string Name, string Value, string? Keyword = null);
 /// <param name="Name">The row's name.</param>
 /// <param name="Value">The row's value; empty for a keyword without one.</param>
 /// <param name="Keyword">The texts of the keyword that explains the row's name, or null.</param>
-public sealed record CardRow(string Name, string Value, KeywordText? Keyword = null);
+/// <param name="IsRule">True for the row of a rule's keyword, false for a stat row.</param>
+public sealed record CardRow(string Name, string Value, KeywordText? Keyword = null, bool IsRule = false);
 
 /// <summary>The keywords item cards use: their ids, the placeholders each one's texts can use and the rows they explain.</summary>
 public static class CardKeywords

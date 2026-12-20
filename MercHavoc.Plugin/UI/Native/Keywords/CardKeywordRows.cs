@@ -39,7 +39,7 @@ internal static class CardKeywordRows
         }
 
         if (Unreachable(list) is { } card)
-            KeywordStack.Show(card, (item.Properties ?? []).Select(p => p == null ? null : CardKeywordLines.NameOf(p.PropertyTypeData))
+            KeywordStack.Show(card, (item.Properties ?? []).Select(p => p == null || !CardKeywordLines.IsRule(p.PropertyTypeData) ? null : CardKeywordLines.NameOf(p.PropertyTypeData))
                 .Where(keyword => keyword != null).Select(keyword => keyword!).Distinct().ToList());
     }
 

@@ -325,8 +325,8 @@ public class ItemVariantTests
             ] }
             """);
 
-        book.All.Single().CardRows(keywords).Select(row => (row.Name, row.Value, row.Keyword?.Tooltip)).Should().Equal(
-            ("Unique", "", "One per vehicle."), ("Recharge", "+35%", "Refills faster."), ("Thick", "Strength +20%, weight +10%", null));
+        book.All.Single().CardRows(keywords).Select(row => (row.Name, row.Value, row.Keyword?.Tooltip, row.IsRule)).Should().Equal(
+            ("Unique", "", "One per vehicle.", true), ("Recharge", "+35%", "Refills faster.", false), ("Thick", "Strength +20%, weight +10%", null, false));
     }
 
     [Test]
