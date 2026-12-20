@@ -102,19 +102,22 @@ internal static class WeaponEffects
     }
 
     /// <summary>
-    ///     Gives the weapon of <paramref name="template" />, its effects applied, an autoloader if <paramref name="autoloader" />;
-    ///     returns the problem if it can't take one (<see cref="WeaponAutoloader.Problem" />).
+    ///     Gives the weapon of <paramref name="template" />, its effects applied, <paramref name="autoloader" /> if any, with an
+    ///     <see cref="AutoloaderFeed" /> for one with a rate; returns the problem if it can't take one
+    ///     (<see cref="WeaponAutoloader.Problem" />).
     /// </summary>
-    public static IEnumerable<string> Autoload(GameObject template, bool autoloader)
+    public static IEnumerable<string> Autoload(GameObject template, WeaponAutoloader? autoloader)
     {
-        if (!autoloader)
+        if (autoloader == null)
             return [];
         var weapon = template.GetComponent<PlayerWeaponHandler>();
         if (WeaponAutoloader.Problem(weapon._maxAmmo, FaultyWeapon.RoundsPerShot(template), weapon._rechargeOverTime) is { } problem)
             return [$"autoloader: {problem}"];
         weapon._rechargeOverTime = true;
-        weapon._rechargeDelay = WeaponAutoloader.Delay;
+        weapon._rechargeDelay = (float)autoloader.Delay;
         weapon._canReload = false;
+        if (autoloader.Rate is { } rate)
+            AutoloaderFeed.Add(template, rate);
         return [];
     }
 

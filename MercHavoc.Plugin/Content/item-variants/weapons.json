@@ -30,6 +30,9 @@
 // "autoloader": true is for weapons too: half a second after the weapon stops firing, rounds come back into its magazine one
 // at a time, a full magazine in its reload time; fired dry, it reloads in full. Not for a weapon whose every shot empties the
 // magazine, one that fires its magazine in salvos, or one that already recharges (the lasers and the BEAM).
+// "autoloader": { "delay": 0, "rate": 3 } sets the seconds before the first round comes back (0 to 10000, 0.5 when left
+// out) and the rounds a second (above 0, at most 10000; the reload rate when left out). Fired dry, it still reloads in its
+// reload time. A module's recharge speeds the rate as it does the reload, and so do the mount's and vehicle's reload speed.
 // "availability" (required) lists where it appears: "market", or nothing ([]) for one that only comes from wrecks.
 // Its price is either a "price" in Scrip or a "priceFactor" (at most 100), which multiplies the base item's market price.
 // An item variant with an effect that changes nothing on its base item, that leaves one of its damages unchanged or a
@@ -413,7 +416,7 @@
       "id": "hmg-hopper",
       "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
       "name": "HMG Hopper",
-      "autoloader": true,
+      "autoloader": { "delay": 0, "rate": 3 }, // A trickle below the HMG's fire rate.
       "priceFactor": 1.2,
       "availability": [ "market" ]
     },

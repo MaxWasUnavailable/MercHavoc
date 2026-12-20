@@ -40,9 +40,14 @@ internal static class ItemVariantReport
         var places = itemVariant.Availability.Count == 0 ? "wrecks only" : string.Join(", ", itemVariant.Availability).ToLowerInvariant();
         var effects = $"effects [{string.Join(", ", itemVariant.Effects.OrderBy(effect => effect.Kind).Select(effect => effect.Summary))}]";
         var traits = inPlay != null ? UnitBayReport.Describe(inPlay.Traits) : $"traits [{string.Join("; ", itemVariant.TraitIds)}]";
-        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {effects} | {traits}{(itemVariant.Autoloader ? " | autoloader" : "")}{Describe(itemVariant.Faults)}" +
+        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {effects} | {traits}{Describe(itemVariant.Autoloader)}{Describe(itemVariant.Faults)}" +
                (inPlay == null ? " | left out" : "");
     }
+
+    // " | autoloader after 0 s, 3/s".
+    private static string Describe(WeaponAutoloader? autoloader) => autoloader == null ? ""
+        : string.Format(CultureInfo.InvariantCulture, " | autoloader after {0:0.##} s{1}", autoloader.Delay,
+            autoloader.Rate is { } rate ? string.Format(CultureInfo.InvariantCulture, ", {0:0.##}/s", rate) : "");
 
     private static string Describe(WeaponFaults faults) =>
         (faults.Jam is { } jam ? string.Format(CultureInfo.InvariantCulture, " | jam {0:0.##}% {1:0.##} s", jam.ChancePercent, jam.ClearSeconds) : "") +

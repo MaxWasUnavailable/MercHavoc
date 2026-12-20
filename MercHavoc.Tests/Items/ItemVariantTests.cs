@@ -127,10 +127,35 @@ public class ItemVariantTests
     [Test]
     public void Parse_ReadsAnAutoloader_WithOrWithoutTraits()
     {
-        var book = Parse(Entry(traits: "", more: """, "autoloader": true"""), Entry("gun-sound", name: "Gun Sound"));
+        var book = Parse(
+            Entry(traits: "", more: """, "autoloader": true"""),
+            Entry("gun-feed", name: "Gun Feed", traits: "", more: """, "autoloader": { "delay": 0, "rate": 3 }"""),
+            Entry("gun-slow", name: "Gun Slow", more: """, "autoloader": { "rate": 2.5 }"""),
+            Entry("gun-sound", name: "Gun Sound"));
 
         book.Errors.Should().BeEmpty();
-        book.All.Select(variant => variant.Autoloader).Should().Equal(true, false);
+        book.All.Select(variant => variant.Autoloader).Should().Equal(WeaponAutoloader.Plain, new WeaponAutoloader(0, 3), new WeaponAutoloader(0.5, 2.5), null);
+    }
+
+    [TestCase("""{ "delay": -0.1 }""", "the autoloader's delay must be at least 0 and at most 10000")]
+    [TestCase("""{ "rate": 0 }""", "the autoloader's rate must be above 0 and at most 10000")]
+    [TestCase("""{ "delay": 0, "rate": 1e5 }""", "the autoloader's rate must be above 0 and at most 10000")]
+    [TestCase("3", "the autoloader must be true or have a delay and a rate")]
+    public void Parse_RefusesAnInvalidAutoloader(string autoloader, string problem)
+    {
+        var book = Parse(Entry(more: $", \"autoloader\": {autoloader}"));
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().Equal($"weapons.json, item variant 'gun-long': {problem}");
+    }
+
+    [Test]
+    public void Parse_RefusesAnAutoloadersUnknownField()
+    {
+        var book = Parse(Entry(more: """, "autoloader": { "rate": 3, "speed": 2 }"""));
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().ContainSingle().Which.Should().StartWith("weapons.json, item variant 'gun-long': invalid autoloader: Could not find member 'speed'");
     }
 
     [Test]
@@ -275,12 +300,12 @@ public class ItemVariantTests
                 , "effects": [
                   { "kind": "recoil", "percent": 50 }, { "kind": "reloadTime", "percent": 120 }, { "kind": "magazine", "percent": 100, "amount": -2 },
                   { "kind": "spread", "percent": 12.5 }, { "kind": "damage", "percent": -40 }, { "kind": "fireRate", "percent": 35 }
-                ], "autoloader": true, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }
+                ], "autoloader": { "delay": 0, "rate": 3 }, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }
                 """));
 
         book.All.Single().Rows.Should().Equal(
             ("Damage", "-40%"), ("Fire rate", "+35%"), ("Magazine", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
-            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Autoloader", "after 0.5 s"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
+            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Autoloader", "after 0 s"), ("Recharge rate", "3/s"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
     }
 
     [Test]

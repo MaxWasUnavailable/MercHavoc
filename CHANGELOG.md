@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter, faster, less health), on the market and on Militia, raider and Coalition units.
 - Power modules Capacitor Bank (faster recharge for lasers and autoloaders) and Flicker Ward (a small shield that returns 1 s after a hit), one per vehicle, on the market and on UEE units; cards of unique modules say "One per vehicle" or "One per mount".
 - Debug command `merc-mission damage`; `dump-state` shows the player's unit's health, armour and shield, regeneration, mass and speed.
-- Autoloader weapons that refill between bursts: the HMG Hopper, Hooligan Carousel and Burst Cannon Auto-Feed, on the market and on the Coalition's Uhlan-BL A-3 "Jerrycan" (from difficulty 3) and Fury A-5 "Second Wind" (from 5).
+- Autoloader weapons that refill between bursts: the HMG Hopper, which trickles 3 rounds a second back from the moment it stops firing, the Hooligan Carousel and the Burst Cannon Auto-Feed, on the market, the last two also on the Coalition's Fury A-5 "Second Wind" (from difficulty 5).
 
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).

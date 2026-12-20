@@ -14,4 +14,24 @@ public class WeaponAutoloaderTests
     [TestCase(8, 1, true, "it already recharges")]
     public void Problem_RefusesAWeaponItCantApplyTo(int rounds, int roundsPerShot, bool recharges, string problem) =>
         WeaponAutoloader.Problem(rounds, roundsPerShot, recharges).Should().Be(problem);
+
+    [Test]
+    public void Rows_ShowTheDelay_AndTheRateWhereItHasOne()
+    {
+        WeaponAutoloader.Plain.Rows.Should().Equal(("Autoloader", "after 0.5 s"));
+        new WeaponAutoloader(0, 3).Rows.Should().Equal(("Autoloader", "after 0 s"), ("Recharge rate", "3/s"));
+    }
+
+    [Test]
+    public void TopUpTime_SpacesTheMagazineAtTheRate() => WeaponAutoloader.TopUpTime(75, 3, 1.5, 1.5).Should().Be(25);
+
+    [Test]
+    public void TopUpTime_ScalesAsTheSpawnedReloadTimeDoes()
+    {
+        // A module's recharge divides the reload time the weapon spawns with, and so speeds its top-up alike; its delay of 0 stays 0.
+        var spawned = new ModuleAbilities(1, 1.35, 0.5).Recharging(new WeaponRecharge(true, 1.5, 0));
+
+        spawned.Delay.Should().Be(0);
+        (75 / WeaponAutoloader.TopUpTime(75, 3, spawned.ReloadTime, 1.5)).Should().BeApproximately(3 * 1.35, 0.01);
+    }
 }

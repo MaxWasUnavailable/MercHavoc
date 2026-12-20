@@ -23,8 +23,8 @@
       "nickname": "Jerrycan",
       "availability": [ "market" ],
       "weapons": [
-        { "mount": 0, "item": "item:hmg-hopper" }, // HMG Hopper
-        { "mount": 1, "item": "item:hmg-hopper" }, // HMG Hopper
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
         { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
         { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
       ],

@@ -72,7 +72,7 @@ public class ModuleAbilitiesTests
     public void Recharging_ScalesWhatAnAutoloaderWeaponSpawnsWith()
     {
         // An autoloader's own reload time effect is on its template, so the module's recharge scales the reload time it spawns with.
-        var spawned = new WeaponRecharge(true, 1.5 * 1.35, WeaponAutoloader.Delay);
+        var spawned = new WeaponRecharge(true, 1.5 * 1.35, WeaponAutoloader.GameDelay);
 
         ModuleAbilities.Of([CapacitorBank]).Recharging(spawned).Should().Be(new WeaponRecharge(true, 1.5, 0.25));
     }

@@ -45,8 +45,8 @@ public sealed record ItemVariant(
     /// <summary>What a module's item variant sets in place of its base module's values; <see cref="ModuleSettings.None" /> for a weapon's.</summary>
     public ModuleSettings Module { get; init; } = ModuleSettings.None;
 
-    /// <summary>True for a weapon's item variant with an autoloader (<see cref="WeaponAutoloader" />).</summary>
-    public bool Autoloader { get; init; }
+    /// <summary>A weapon's item variant's autoloader, or null for one without.</summary>
+    public WeaponAutoloader? Autoloader { get; init; }
 
     /// <summary>Its own effects, then those of its traits; those of one kind combine (<see cref="TraitRules" />).</summary>
     public IReadOnlyList<TraitEffect> AllEffects => Effects.Concat(Traits.SelectMany(trait => trait.Effects)).ToList();
@@ -57,7 +57,7 @@ public sealed record ItemVariant(
     /// </summary>
     public IReadOnlyList<(string Name, string Value)> Rows =>
         ItemEffectText.Rows(Effects).Concat(Traits.Select(trait => (trait.Name, trait.Summary)))
-            .Concat(Autoloader ? [WeaponAutoloader.Row] : []).Concat(Faults.Rows).Concat(Module.Rows).ToList();
+            .Concat(Autoloader?.Rows ?? []).Concat(Faults.Rows).Concat(Module.Rows).ToList();
 
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);
@@ -94,7 +94,7 @@ public sealed record ItemVariant(
             .Select(kind => $"{where}: a {target.Name()} variant doesn't take the effect kind '{kind.Name()}'"));
         if (target == TraitTarget.Module && Faults != WeaponFaults.None)
             errors.Add($"{where}: a module variant doesn't take jam or heat");
-        if (target == TraitTarget.Module && Autoloader)
+        if (target == TraitTarget.Module && Autoloader != null)
             errors.Add($"{where}: a module variant doesn't take an autoloader");
         if (target == TraitTarget.Weapon && !Module.IsNone)
             errors.Add($"{where}: a weapon variant doesn't take modifiers, weight or uniqueness");

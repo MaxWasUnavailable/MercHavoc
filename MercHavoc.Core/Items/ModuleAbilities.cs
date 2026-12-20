@@ -22,7 +22,8 @@ public sealed record WeaponRecharge(bool Recharges, double ReloadTime, double De
 /// <param name="ShieldDelay">What the shield's regeneration delay is multiplied by.</param>
 /// <param name="Recharge">
 ///     What a recharging weapon's recharge rate is multiplied by: its reload time is divided by it, as the game uses one reload
-///     time for both, so its reload when fired dry is as much shorter.
+///     time for both, so its reload when fired dry is as much shorter. An autoloader's own rate is multiplied alike
+///     (<see cref="WeaponAutoloader.TopUpTime" />).
 /// </param>
 /// <param name="RechargeDelay">What a recharging weapon's recharge delay is multiplied by.</param>
 public sealed record ModuleAbilities(double ShieldDelay, double Recharge, double RechargeDelay)

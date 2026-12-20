@@ -1,18 +1,37 @@
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace MercHavoc.Core.Items;
 
 /// <summary>
-///     An autoloader: the weapon takes rounds back into its magazine one at a time, at its reload rate, once it has stopped
-///     firing for <see cref="Delay" />. Fired dry, it reloads in full as any weapon does.
+///     An autoloader: the weapon takes rounds back into its magazine one at a time once it has stopped firing for
+///     <paramref name="Delay" /> seconds, at <paramref name="Rate" /> rounds a second, or at its reload rate (its magazine over
+///     its reload time) without one. Fired dry, it reloads in full in its reload time, as any weapon does.
 /// </summary>
-public static class WeaponAutoloader
+/// <param name="Delay">The seconds after the weapon stops firing before the first round comes back.</param>
+/// <param name="Rate">The rounds a second it takes back, or null for its reload rate.</param>
+public sealed record WeaponAutoloader(double Delay, double? Rate = null)
 {
-    /// <summary>The seconds after the weapon stops firing before the first round comes back: the game's recharge delay.</summary>
-    public const float Delay = 0.5f;
+    /// <summary>The game's recharge delay, in seconds.</summary>
+    public const double GameDelay = 0.5;
 
-    /// <summary>The stat row for the player: "Autoloader", "after 0.5 s".</summary>
-    public static (string Name, string Value) Row { get; } = ("Autoloader", $"after {Delay.ToString("0.##", CultureInfo.InvariantCulture)} s");
+    /// <summary>An autoloader with the game's recharge delay and the weapon's reload rate.</summary>
+    public static readonly WeaponAutoloader Plain = new(GameDelay);
+
+    /// <summary>The stat rows for the player: "Autoloader" with its delay ("after 0.5 s"), then "Recharge rate" ("3/s") where it has one.</summary>
+    public IReadOnlyList<(string Name, string Value)> Rows =>
+        Rate is { } rate
+            ? [("Autoloader", $"after {Number(Delay)} s"), ("Recharge rate", $"{Number(rate)}/s")]
+            : [("Autoloader", $"after {Number(Delay)} s")];
+
+    /// <summary>
+    ///     The reload time that spaces a top-up of a magazine of <paramref name="rounds" /> at <paramref name="rate" /> rounds a
+    ///     second, for a weapon that spawned with <paramref name="reloadTime" /> from a template with
+    ///     <paramref name="templateReloadTime" />: what scales the reload time as the weapon spawns (module abilities) scales the
+    ///     top-up alike, and the vehicle's reload speed divides it again as it fires, as it does the reload time.
+    /// </summary>
+    public static double TopUpTime(int rounds, double rate, double reloadTime, double templateReloadTime) =>
+        rounds / rate * (reloadTime / templateReloadTime);
 
     /// <summary>
     ///     Why an autoloader can't go on a weapon with a magazine of <paramref name="rounds" /> that takes
@@ -28,4 +47,6 @@ public static class WeaponAutoloader
             return "a shot empties its magazine";
         return roundsPerShot > 1 ? $"it takes a round per projectile of a salvo of {roundsPerShot}" : null;
     }
+
+    private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }
