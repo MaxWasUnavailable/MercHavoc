@@ -199,10 +199,9 @@ public class ItemVariantTests
     {
         var content = Catalog.With(Check(
             Entry("plate-one", Plate, "Plate One", "\"thick\"", more: """, "uniqueness": "perVehicle" """),
-            Entry("plate-each", Plate, "Plate Each", "\"thick\"", more: """, "uniqueness": "perMount" """),
-            Entry("frame-each", Frame, "Frame Each", "\"thick\"", more: """, "uniqueness": "perMount" """)).All);
+            Entry("plate-each", Plate, "Plate Each", "\"thick\"", more: """, "uniqueness": "perMount" """)).All);
         var twice = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-one"), new ModuleFit(0, 1, "item:plate-each"), new ModuleFit(1, 0, "item:plate-one")], []);
-        var eachOnce = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-each"), new ModuleFit(0, 1, "item:plate-one"), new ModuleFit(1, 0, "item:frame-each")], []);
+        var eachOnce = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-each"), new ModuleFit(0, 1, "item:plate-one"), new ModuleFit(1, 0, "item:plate-each")], []);
         var sameMount = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-each"), new ModuleFit(0, 1, "item:plate-each")], []);
         var mounts = MechMounts with { Modules = [MechMounts.Modules[0], new ModuleMountSpec(1, ["Armor", "Structure"])] };
 
