@@ -13,7 +13,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     An item tile copied from the Engineering tab's list: the item's type colour and icon in the header strip, its
 ///     weapon size, and its preview, with a caption in a strip under the preview, an optional badge at the right of the
 ///     type colour strip and a selected state (a tint over the preview). The parts are found through the references of
-///     the original's <see cref="UiResearchNoteHandler" /> before it is stripped. The whole card is one button.
+///     the original's <see cref="UiResearchNoteHandler" /> before it is stripped. The whole card is one button, whose
+///     hover and press tint darkens the card behind the preview.
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(UiResearchNoteHandler), nameof(UiResearchNoteHandler._typeIconHandler))]
@@ -277,6 +278,12 @@ internal sealed class NativeTile
             card.SetParent(button.transform, true);
         foreach (var text in (card != null ? card : copy.transform).GetComponentsInChildren<TMP_Text>(true))
             text.gameObject.SetActive(false);
+
+        // The button's colour tint shows on an opaque image of the card while it is hovered or pressed; it goes behind the
+        // preview, which stays visible over it.
+        if (preview != null && button.targetGraphic is { } tinted && tinted.transform.parent == preview.transform.parent &&
+            tinted.transform.GetSiblingIndex() > preview.transform.GetSiblingIndex())
+            tinted.transform.SetSiblingIndex(preview.transform.GetSiblingIndex());
 
         // The preview keeps the card above the caption's strip.
         if (preview != null)

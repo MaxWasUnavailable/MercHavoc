@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first New Game click opens its window at once.
 - The market switches views, selects and filters without a pause, and reopens quickly.
 - The market opens without a pause the first time too.
+- Hovering or pressing a unit or item card no longer hides its picture.
 
 ## [0.6.2] - 2026-11-25
 
