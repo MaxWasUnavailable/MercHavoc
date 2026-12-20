@@ -101,7 +101,8 @@ internal static class GameContent
     {
         VehicleItemData vehicle => new ContentItem(vehicle.UnlockGuid, ContentKind.Vehicle, Mounts: Mounts(vehicle), Modded: !IsVanilla(vehicle)),
         EquipmentItemData equipment => new ContentItem(item.UnlockGuid, ContentKind.Equipment, TypeName(item.ItemType), equipment.Size.ToString()),
-        ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost),
+        ModuleItemData module => new ContentItem(item.UnlockGuid, ContentKind.Module, TypeName(item.ItemType), SlotCost: module.SlotCost,
+            Uniqueness: ModuleEffects.Uniqueness(module.Uniqueness)),
         _ => null
     };
 

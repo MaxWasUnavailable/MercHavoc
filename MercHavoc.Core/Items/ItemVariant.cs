@@ -42,6 +42,9 @@ public sealed record ItemVariant(
     /// <summary>How a weapon's item variant jams and overheats; <see cref="WeaponFaults.None" /> for one that doesn't, and for a module's.</summary>
     public WeaponFaults Faults { get; init; } = WeaponFaults.None;
 
+    /// <summary>What a module's item variant sets in place of its base module's values; <see cref="ModuleSettings.None" /> for a weapon's.</summary>
+    public ModuleSettings Module { get; init; } = ModuleSettings.None;
+
     /// <summary>Its own effects, then those of its traits; those of one kind combine (<see cref="TraitRules" />).</summary>
     public IReadOnlyList<TraitEffect> AllEffects => Effects.Concat(Traits.SelectMany(trait => trait.Effects)).ToList();
 
@@ -53,12 +56,14 @@ public sealed record ItemVariant(
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);
 
     /// <summary>The item variant as a game item: what <paramref name="baseItem" /> is, under its own <see cref="Key" />.</summary>
-    public ContentItem AsContent(ContentItem baseItem) => baseItem with { Guid = Key, Base = baseItem.Guid };
+    public ContentItem AsContent(ContentItem baseItem) =>
+        baseItem with { Guid = Key, Base = baseItem.Guid, Uniqueness = Module.Uniqueness ?? baseItem.Uniqueness };
 
     /// <summary>
     ///     Checks the item variant against <paramref name="content" />: its base must be a weapon or module that isn't a
     ///     support item (<paramref name="isSupport" />, by identifier), each of its effects one for what the base is, each of its
-    ///     traits one in <paramref name="traits" /> for it, and the base of one with <see cref="Faults" /> a weapon. Returns the
+    ///     traits one in <paramref name="traits" /> for it, the base of one with <see cref="Faults" /> a weapon and that of one
+    ///     with <see cref="Module" /> settings a module. Returns the
     ///     item variant with its <see cref="Traits" /> and its base's identifier spelt as the game spells it, or null with
     ///     the problems found.
     /// </summary>
@@ -82,6 +87,8 @@ public sealed record ItemVariant(
             .Select(kind => $"{where}: a {target.Name()} variant doesn't take the effect kind '{kind.Name()}'"));
         if (target == TraitTarget.Module && Faults != WeaponFaults.None)
             errors.Add($"{where}: a module variant doesn't take jam or heat");
+        if (target == TraitTarget.Weapon && !Module.IsNone)
+            errors.Add($"{where}: a weapon variant doesn't take modifiers, weight or uniqueness");
         return errors.Count == 0 ? this with { Item = item.Guid, Traits = resolved.Select(trait => trait!).ToList() } : null;
     }
 }

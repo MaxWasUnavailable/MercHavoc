@@ -2,6 +2,9 @@
 // "effects" have a "kind" and a "percent" that changes the module:
 // - "strength": the amount of every modifier the module has.
 // - "weight": its weight.
+// A module item variant may also set what the module does in place of its base's values: its "modifiers", each a game
+// modifier "type" and its "amount" (replacing all of the base's), its "weight" and its "uniqueness" ("perVehicle" or
+// "perMount"). One that sets its modifiers has a fixed "price".
 {
   "schemaVersion": 1,
   "itemVariants": [

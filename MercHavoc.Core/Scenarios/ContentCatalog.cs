@@ -28,6 +28,7 @@ public enum ContentKind
 /// <param name="Mounts">For a vehicle, what it can fit; null means nothing.</param>
 /// <param name="Modded">True for an item of a JSON vehicle mod; content may name it only with <c>requires</c> (<see cref="ModRequirement" />).</param>
 /// <param name="Base">For an item variant (<see cref="ItemVariant" />), the identifier of its base item; null otherwise.</param>
+/// <param name="Uniqueness">For a module, whether it may be fitted more than once.</param>
 public sealed record ContentItem(
     string Guid,
     ContentKind Kind,
@@ -36,7 +37,8 @@ public sealed record ContentItem(
     int SlotCost = 1,
     ChassisMounts? Mounts = null,
     bool Modded = false,
-    string? Base = null);
+    string? Base = null,
+    ModuleUniqueness Uniqueness = ModuleUniqueness.None);
 
 /// <summary>The game items that content files can reference, looked up by identifier.</summary>
 public sealed class ContentCatalog
@@ -110,7 +112,7 @@ public sealed class ContentCatalog
 
     /// <summary>
     ///     The catalog with <paramref name="itemVariants" />, checked against it, added under their keys, each as what its
-    ///     base item is, so it fits where that fits.
+    ///     base item is, so it fits where that fits, with a module's own uniqueness.
     /// </summary>
     public ContentCatalog With(IEnumerable<ItemVariant> itemVariants) =>
         new(_items.Values.Concat(itemVariants.Select(itemVariant => itemVariant.AsContent(_items[itemVariant.Item]))), _mountModifierTypes);

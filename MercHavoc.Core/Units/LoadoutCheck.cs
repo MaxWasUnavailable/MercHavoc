@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Scenarios;
 
 namespace MercHavoc.Core.Units;
@@ -8,7 +9,7 @@ namespace MercHavoc.Core.Units;
 /// <summary>
 ///     Checks a loadout against the mounts it is fitted to, the way the game's vehicle builder places items: a weapon
 ///     must be of a size and type its mount takes (a removed mount takes none), and a module of a type its mount takes,
-///     within the mount's slots and clear of the other modules there.
+///     within the mount's slots and clear of the other modules there, and fitted no more often than its uniqueness allows.
 /// </summary>
 public static class LoadoutCheck
 {
@@ -26,7 +27,23 @@ public static class LoadoutCheck
 
         foreach (var mount in loadout.Modules.GroupBy(module => module.Mount))
             CheckModules(mount.Key, mount.ToList(), mounts, content, where, errors);
+        CheckUniqueness(loadout.Modules, content, where, errors);
         return errors;
+    }
+
+    // The game's builder removes the other instances of a unique module as it places one, so content must not fit them.
+    private static void CheckUniqueness(IReadOnlyList<ModuleFit> modules, ContentCatalog content, string where, List<string> errors)
+    {
+        foreach (var fits in modules.GroupBy(module => module.Item, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!content.TryGet(fits.Key, out var item) || item.Kind != ContentKind.Module)
+                continue;
+            if (item.Uniqueness == ModuleUniqueness.PerVehicle && fits.Count() > 1)
+                errors.Add($"{where}: '{fits.Key}' is fitted {fits.Count()} times; it is one per vehicle");
+            else if (item.Uniqueness == ModuleUniqueness.PerMount)
+                errors.AddRange(fits.GroupBy(fit => fit.Mount).Where(mount => mount.Count() > 1)
+                    .Select(mount => $"{where}: '{fits.Key}' is fitted {mount.Count()} times at module mount {mount.Key}; it is one per module mount"));
+        }
     }
 
     private static ContentItem? Item(string guid, ContentKind kind, string role, ContentCatalog content, string where, List<string> errors)

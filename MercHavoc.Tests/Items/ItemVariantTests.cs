@@ -5,6 +5,7 @@ using MercHavoc.Core.Derived;
 using MercHavoc.Core.Items;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Traits;
+using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Variants;
@@ -102,7 +103,7 @@ public class ItemVariantTests
             "weapons.json, item variant 'Bad Id': trait 'a' is listed more than once",
             "weapons.json, item variant 'Bad Id': availability 'scenarios' isn't a place; expected market",
             "weapons.json, item variant 'gun-longer': 'Item:gun-long' is an item variant; the base must be a stock item",
-            "weapons.json, item variant 'gun-plain': it has no effects, traits, jam or heat",
+            "weapons.json, item variant 'gun-plain': it has no effects, traits, modifiers, weight, uniqueness, jam or heat",
             "weapons.json, item variant 'gun-nowhere': the availability is missing; list market or nothing");
     }
 
@@ -139,6 +140,77 @@ public class ItemVariantTests
             new TraitEffect(TraitEffectKind.FireRate, 35),
             new TraitEffect(TraitEffectKind.Strength, -30),
             new TraitEffect(TraitEffectKind.Weight, -60));
+    }
+
+    [Test]
+    public void Parse_ReadsAModulesOwnModifiersWeightAndUniqueness()
+    {
+        var book = Parse(
+            Entry("plate-mender", Plate, "Plate Mender", "", ", \"price\": 18000", more: """
+                , "modifiers": [ { "type": "armorRegenerationRate", "amount": 2 }, { "type": "ReloadSpeed", "amount": 0.1 } ], "weight": -1.5, "uniqueness": "perVehicle"
+                """),
+            Entry("plate-bare", Plate, "Plate Bare", "", ", \"price\": 900", more: """, "modifiers": [], "uniqueness": "PERMOUNT" """),
+            Entry("plate-heavy", Plate, "Plate Heavy", "", more: """, "weight": 0"""));
+
+        book.Errors.Should().BeEmpty();
+        book.All.Select(variant => variant.Module).Should().BeEquivalentTo([
+            new ModuleSettings([new ModuleModifierSetting("ArmorRegenerationRate", 2), new ModuleModifierSetting("ReloadSpeed", 0.1)], -1.5,
+                ModuleUniqueness.PerVehicle),
+            new ModuleSettings([], null, ModuleUniqueness.PerMount),
+            new ModuleSettings(null, 0, null)
+        ], options => options.WithStrictOrdering());
+        book.All[0].Module.Modifiers!.Select(modifier => modifier.IsVehicleModifier).Should().Equal(false, true);
+        Parse(Entry()).All.Single().Module.Should().Be(ModuleSettings.None);
+    }
+
+    [Test]
+    public void Parse_LeavesOutMalformedModuleSettings()
+    {
+        var book = Parse(
+            Entry("plate-a", Plate, "Plate A", "", ", \"price\": 900", more: """
+                , "modifiers": [ { "type": "EngineForce", "amount": 5 }, { "amount": 1 }, { "type": "ShieldAmount", "amount": 0 }, null ]
+                """),
+            Entry("plate-b", Plate, "Plate B", more: """, "modifiers": [ { "type": "ShieldAmount", "amount": 15 } ], "weight": 1e5, "uniqueness": "perGroup" """));
+
+        book.All.Should().BeEmpty();
+        book.Errors.Should().Equal(
+            "weapons.json, item variant 'plate-a', modifier 1: 'EngineForce' isn't a modifier type a module variant sets; expected " +
+            "HealthAmount, HealthPercentage, ArmorAmount, ArmorPercentage, ShieldAmount, ShieldPercentage, WeightPercentage, " +
+            "HealthRegenerationRate, ArmorRegenerationRate, ShieldRegenerationRate, ReloadSpeed, RadarRange",
+            "weapons.json, item variant 'plate-a', modifier 2: the type is missing",
+            "weapons.json, item variant 'plate-a', modifier 3: the amount must be other than 0 and at most 10000 either way",
+            "weapons.json, item variant 'plate-a', modifier 4: the type is missing",
+            "weapons.json, item variant 'plate-b': the weight must be at most 10000 either way",
+            "weapons.json, item variant 'plate-b': uniqueness 'perGroup' isn't a rule; expected none, perVehicle or perMount",
+            "weapons.json, item variant 'plate-b': an item variant that sets its modifiers needs a fixed price, not a priceFactor");
+    }
+
+    [Test]
+    public void Checked_LeavesOutAWeaponVariantWithModuleSettings()
+    {
+        var book = Parse(Entry(more: """, "weight": 2"""));
+
+        book.Errors.Should().BeEmpty();
+        book.Checked(Catalog, Traits, _ => false).Errors.Should().Equal("Item variant 'gun-long': a weapon variant doesn't take modifiers, weight or uniqueness");
+    }
+
+    [Test]
+    public void LoadoutCheck_HoldsAModuleVariantToItsUniqueness()
+    {
+        var content = Catalog.With(Check(
+            Entry("plate-one", Plate, "Plate One", "\"thick\"", more: """, "uniqueness": "perVehicle" """),
+            Entry("plate-each", Plate, "Plate Each", "\"thick\"", more: """, "uniqueness": "perMount" """),
+            Entry("frame-each", Frame, "Frame Each", "\"thick\"", more: """, "uniqueness": "perMount" """)).All);
+        var twice = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-one"), new ModuleFit(0, 1, "item:plate-each"), new ModuleFit(1, 0, "item:plate-one")], []);
+        var eachOnce = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-each"), new ModuleFit(0, 1, "item:plate-one"), new ModuleFit(1, 0, "item:frame-each")], []);
+        var sameMount = new UnitLoadout([], [new ModuleFit(0, 0, "item:plate-each"), new ModuleFit(0, 1, "item:plate-each")], []);
+        var mounts = MechMounts with { Modules = [MechMounts.Modules[0], new ModuleMountSpec(1, ["Armor", "Structure"])] };
+
+        content.TryGet("item:plate-one", out var plate).Should().BeTrue();
+        plate.Uniqueness.Should().Be(ModuleUniqueness.PerVehicle);
+        LoadoutCheck.Problems(twice, mounts, content, "Unit").Should().Equal("Unit: 'item:plate-one' is fitted 2 times; it is one per vehicle");
+        LoadoutCheck.Problems(eachOnce, mounts, content, "Unit").Should().BeEmpty();
+        LoadoutCheck.Problems(sameMount, mounts, content, "Unit").Should().Equal("Unit: 'item:plate-each' is fitted 2 times at module mount 0; it is one per module mount");
     }
 
     [Test]

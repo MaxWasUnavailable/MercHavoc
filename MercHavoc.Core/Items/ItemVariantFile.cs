@@ -13,9 +13,11 @@ namespace MercHavoc.Core.Items;
 ///     <c>id</c>, the base <c>item</c>, a <c>name</c>, its <c>effects</c>
 ///     (<see cref="TraitEffectList" />), its <c>traits</c> (trait ids), its <c>jam</c> (<c>chancePercent</c> per round and
 ///     <c>clearSeconds</c>) and <c>heat</c> (<c>perShot</c> and <c>coolPerSecond</c>, with the limit at
-///     <see cref="WeaponHeat.Limit" />), at least one of the four, its <c>availability</c> (<c>market</c> or
-///     nothing) and either a <c>price</c> or a <c>priceFactor</c>. Comments are allowed and unknown fields are errors, so a
-///     misspelt field doesn't silently fall back to a default.
+///     <see cref="WeaponHeat.Limit" />), a module's <c>modifiers</c> (each a game <c>type</c> and its <c>amount</c>),
+///     <c>weight</c> and <c>uniqueness</c> (<see cref="ModuleSettings" />), at least one of these, its <c>availability</c>
+///     (<c>market</c> or nothing) and either a <c>price</c> or a <c>priceFactor</c>, a <c>price</c> for one with
+///     <c>modifiers</c>. Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back
+///     to a default.
 /// </summary>
 public sealed class ItemVariantFile
 {
@@ -26,6 +28,11 @@ public sealed class ItemVariantFile
     private const double MinHeat = 0.01;
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
+
+    private static readonly Dictionary<string, ModuleUniqueness> Rules =
+        Enum.GetValues(typeof(ModuleUniqueness)).Cast<ModuleUniqueness>().ToDictionary(rule => rule.ToString(), rule => rule, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly IReadOnlyList<string> ModifierTypes = ModuleSettings.ModuleModifierTypes.Concat(TraitEffect.VehicleModifiers).ToList();
 
     private static readonly Dictionary<string, ItemVariantAvailability> Places =
         Enum.GetValues(typeof(ItemVariantAvailability)).Cast<ItemVariantAvailability>().ToDictionary(p => p.ToString(), p => p, StringComparer.OrdinalIgnoreCase);
@@ -88,11 +95,13 @@ public sealed class ItemVariantFile
             errors.Add($"{where}: '{dto.Item}' is an item variant; the base must be a stock item");
         if (string.IsNullOrWhiteSpace(dto.Name))
             errors.Add($"{where}: the name is missing");
-        if (dto.Effects is not { Count: > 0 } && dto.Traits is not { Count: > 0 } && dto.Jam == null && dto.Heat == null)
-            errors.Add($"{where}: it has no effects, traits, jam or heat");
+        if (dto.Effects is not { Count: > 0 } && dto.Traits is not { Count: > 0 } && dto.Jam == null && dto.Heat == null &&
+            dto.Modifiers == null && dto.Weight == null && dto.Uniqueness == null)
+            errors.Add($"{where}: it has no effects, traits, modifiers, weight, uniqueness, jam or heat");
         var effects = TraitEffectList.Read(dto.Effects, [TraitTarget.Weapon, TraitTarget.Module], "an item variant", where, errors);
         errors.AddRange(TraitBook.ListProblems(dto.Traits ?? [], where));
         var faults = new WeaponFaults(ToJam(dto.Jam, where, errors), ToHeat(dto.Heat, where, errors));
+        var module = ToModule(dto, where, errors);
 
         if (dto.Availability == null)
             errors.Add($"{where}: the availability is missing; list market or nothing");
@@ -105,9 +114,37 @@ public sealed class ItemVariantFile
 
         if (dto.Price == null == (dto.PriceFactor == null) || dto.Price <= 0 || dto.PriceFactor is { } factor && !ContentNumber.IsFactor(factor))
             errors.Add($"{where}: it needs either a price above 0 or a priceFactor above 0, at most {ContentNumber.MaxFactor:0}");
+        else if (dto.Modifiers != null && dto.PriceFactor != null)
+            errors.Add($"{where}: an item variant that sets its modifiers needs a fixed price, not a priceFactor");
 
         return new ItemVariant(dto.Id ?? "", dto.Item ?? "", dto.Name?.Trim() ?? "", (dto.Traits ?? []).Select(trait => trait ?? "").ToList(),
-            availability.Distinct().ToList(), dto.Price, dto.PriceFactor) { Effects = effects, Faults = faults };
+            availability.Distinct().ToList(), dto.Price, dto.PriceFactor) { Effects = effects, Faults = faults, Module = module };
+    }
+
+    private static ModuleSettings ToModule(ItemVariantDto dto, string where, List<string> errors)
+    {
+        var modifiers = dto.Modifiers?.Select((modifier, i) => ToModifier(modifier ?? new ModifierDto(), $"{where}, modifier {i + 1}", errors)).ToList();
+        if (dto.Weight is { } weight && weight is not (>= -ContentNumber.MaxAmount and <= ContentNumber.MaxAmount))
+            errors.Add($"{where}: the weight must be at most {ContentNumber.MaxAmount:0} either way");
+        ModuleUniqueness? uniqueness = null;
+        if (dto.Uniqueness != null)
+            if (Rules.TryGetValue(dto.Uniqueness, out var rule))
+                uniqueness = rule;
+            else
+                errors.Add($"{where}: uniqueness '{dto.Uniqueness}' isn't a rule; expected none, perVehicle or perMount");
+        return new ModuleSettings(modifiers, dto.Weight, uniqueness);
+    }
+
+    private static ModuleModifierSetting ToModifier(ModifierDto dto, string where, List<string> errors)
+    {
+        var type = ModifierTypes.FirstOrDefault(known => string.Equals(known, dto.Type, StringComparison.OrdinalIgnoreCase));
+        if (dto.Type == null)
+            errors.Add($"{where}: the type is missing");
+        else if (type == null)
+            errors.Add($"{where}: '{dto.Type}' isn't a modifier type a module variant sets; expected {string.Join(", ", ModifierTypes)}");
+        else if (!ContentNumber.IsAmount(dto.Amount ?? 0))
+            errors.Add($"{where}: the amount must be other than 0 and at most {ContentNumber.MaxAmount:0} either way");
+        return new ModuleModifierSetting(type ?? "", dto.Amount ?? 0);
     }
 
     private static WeaponJam? ToJam(JamDto? dto, string where, List<string> errors)
@@ -152,6 +189,15 @@ public sealed class ItemVariantFile
         public List<string?>? Availability { get; set; }
         public int? Price { get; set; }
         public double? PriceFactor { get; set; }
+        public List<ModifierDto?>? Modifiers { get; set; }
+        public double? Weight { get; set; }
+        public string? Uniqueness { get; set; }
+    }
+
+    private sealed class ModifierDto
+    {
+        public string? Type { get; set; }
+        public double? Amount { get; set; }
     }
 
     private sealed class JamDto
