@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.UI.Native.Keywords;
 /// <summary>
 ///     A keyword's tooltip in the look of the game's own (<see cref="TypeIconHandler" />'s, copied from the stat card
 ///     template): its title in the accent colour and its text in one text, then its number rows, each a name and a value. One
-///     floating tooltip follows the hovered keyword (<see cref="ShowOver" />); <see cref="KeywordStack" /> shows several
+///     floating tooltip follows the hovered row name (<see cref="Show" />); <see cref="KeywordStack" /> shows several
 ///     at once.
 /// </summary>
 [Feature(CardKeywordRows.FeatureName)]
@@ -52,11 +52,8 @@ internal sealed class KeywordTooltip : MonoBehaviour
         return tooltip;
     }
 
-    /// <summary>
-    ///     Shows the floating tooltip with <paramref name="keyword" /> above <paramref name="target" />, or below it where there
-    ///     is no room above; with <paramref name="below" />, the other way round.
-    /// </summary>
-    public static void ShowOver(RectTransform target, KeywordText keyword, bool below = false)
+    /// <summary>Shows the floating tooltip with <paramref name="keyword" /> below <paramref name="target" />, or above it where there is no room below.</summary>
+    public static void Show(RectTransform target, KeywordText keyword)
     {
         var canvas = target.GetComponentInParent<Canvas>();
         if (canvas == null)
@@ -82,7 +79,7 @@ internal sealed class KeywordTooltip : MonoBehaviour
 
         tooltip.gameObject.SetActive(true);
         tooltip.Fill(keyword);
-        tooltip.Place(target, (RectTransform)root.transform, below);
+        tooltip.Place(target, (RectTransform)root.transform);
         _floatingTarget = target;
     }
 
@@ -99,7 +96,7 @@ internal sealed class KeywordTooltip : MonoBehaviour
     public void Fill(KeywordText keyword)
     {
         var accent = ColorUtility.ToHtmlStringRGB(NativeWidgets.SelectedColor);
-        _text.text = $"<color=#{accent}>{keyword.Title}</color>\n{keyword.Tooltip}";
+        _text.text = $"<color=#{accent}>{keyword.Name}</color>\n{keyword.Tooltip}";
         _text.textWrappingMode = TextWrappingModes.Normal;
         var unwrapped = _text.GetPreferredValues(_text.text, float.PositiveInfinity, float.PositiveInfinity).x;
         NativeWidgets.Layout(_text).preferredWidth = Mathf.Min(unwrapped, MaxTextWidth);
@@ -140,8 +137,8 @@ internal sealed class KeywordTooltip : MonoBehaviour
         LayoutRebuilder.ForceRebuildLayoutImmediate(Rect);
     }
 
-    // Above the target's left edge (below it with preferBelow), inside the root canvas: on the other side where this one would leave it.
-    private void Place(RectTransform target, RectTransform root, bool preferBelow)
+    // Below the target's left edge, inside the root canvas: above it where below would leave it.
+    private void Place(RectTransform target, RectTransform root)
     {
         var corners = new Vector3[4];
         target.GetWorldCorners(corners);
@@ -150,7 +147,7 @@ internal sealed class KeywordTooltip : MonoBehaviour
         var bounds = root.rect;
         var fitsAbove = topLeft.y + Gap + size.y <= bounds.yMax;
         var fitsBelow = bottomLeft.y - Gap - size.y >= bounds.yMin;
-        var above = preferBelow ? !fitsBelow && fitsAbove : fitsAbove;
+        var above = !fitsBelow && fitsAbove;
         Rect.pivot = above ? Vector2.zero : Vector2.up;
         var x = Mathf.Clamp(topLeft.x, bounds.xMin, Mathf.Max(bounds.xMin, bounds.xMax - size.x));
         Rect.localPosition = new Vector3(x, above ? topLeft.y + Gap : bottomLeft.y - Gap, 0f);

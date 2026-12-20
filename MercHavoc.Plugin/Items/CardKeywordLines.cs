@@ -11,17 +11,14 @@ namespace MercHavoc.Plugin.Items;
 
 /// <summary>
 ///     The card keywords of the item variants' copies: the keyword file (<see cref="FileName" /> next to the plugin, read
-///     once at startup) and the stat rows that carry keywords. A copy's keywords make one row, first among its own, of a
-///     property type of the copy's own; a stat row whose name has a keyword is of a property type of that keyword's. The
-///     card UI looks the texts up by the row's type (<see cref="LineOf" />, <see cref="NameOf" />). Without the UI, the
-///     keyword row shows the keywords' names.
+///     once at startup) and the stat rows whose names have a keyword. Such a row is of a property type of its keyword's
+///     texts, which the card UI looks up by the row's type (<see cref="NameOf" />) for the tooltip of the row's name.
 /// </summary>
 internal static class CardKeywordLines
 {
     /// <summary>The keyword file's name.</summary>
     public const string FileName = "keywords.json";
 
-    private static readonly Dictionary<ItemPropertyTypeData, IReadOnlyList<KeywordText>> Lines = new();
     private static readonly Dictionary<ItemPropertyTypeData, KeywordText> Names = new();
     private static readonly Dictionary<string, ItemPropertyTypeData> NameTypes = new();
 
@@ -44,39 +41,27 @@ internal static class CardKeywordLines
             logger.Error($"{FileName}: {error}");
     }
 
-    /// <summary>The texts of the keywords of the row of <paramref name="type" />, or null for a row without.</summary>
-    public static IReadOnlyList<KeywordText>? LineOf(ItemPropertyTypeData? type) => type != null && Lines.TryGetValue(type, out var line) ? line : null;
-
     /// <summary>The keyword of the name of the row of <paramref name="type" />, or null for a row without.</summary>
     public static KeywordText? NameOf(ItemPropertyTypeData? type) => type != null && Names.TryGetValue(type, out var name) ? name : null;
 
     /// <summary>
-    ///     The stat rows of <paramref name="itemVariant" />'s copy: its keywords' row, if it has any keyword the file
-    ///     defines, then its <see cref="ItemVariant.Rows" />, of <paramref name="statRow" /> or a keyword's type.
+    ///     The stat rows of <paramref name="itemVariant" />'s copy (<see cref="ItemVariant.CardRows" />), of
+    ///     <paramref name="statRow" /> or, for a row whose name has a keyword, of that keyword's type.
     /// </summary>
-    public static IEnumerable<ItemData.EquipmentProperty> Properties(ItemVariant itemVariant, ItemPropertyTypeData statRow)
-    {
-        var keywords = itemVariant.Keywords.Select(Book.Resolve).Where(text => text != null).Select(text => text!).ToList();
-        if (keywords.Count > 0)
+    public static IEnumerable<ItemData.EquipmentProperty> Properties(ItemVariant itemVariant, ItemPropertyTypeData statRow) =>
+        itemVariant.CardRows(Book).Select(row => new ItemData.EquipmentProperty
         {
-            var line = NewType($"MercHavoc keywords {itemVariant.Id}");
-            Lines[line] = keywords;
-            yield return new ItemData.EquipmentProperty { PropertyTypeData = line, Name = string.Join("  ", keywords.Select(k => k.Name)), Value = "" };
-        }
+            PropertyTypeData = row.Keyword == null ? statRow : NameType(row.Keyword), Name = row.Name, Value = row.Value
+        });
 
-        foreach (var row in itemVariant.Rows)
-            yield return new ItemData.EquipmentProperty { PropertyTypeData = NameType(row.Keyword) ?? statRow, Name = row.Name, Value = row.Value };
-    }
-
-    // The property type of rows whose name has the keyword of id; null for no keyword or one the file doesn't define.
-    private static ItemPropertyTypeData? NameType(string? id)
+    // The property type of rows whose name has the keyword of these texts, one per texts shown.
+    private static ItemPropertyTypeData NameType(KeywordText text)
     {
-        if (id == null || Book.Resolve(new CardKeyword(id)) is not { } text)
-            return null;
-        if (NameTypes.TryGetValue(id, out var type))
+        var key = string.Join("\n", new[] { text.Name, text.Tooltip }.Concat(text.Rows.Select(row => $"{row.Name}\t{row.Value}")));
+        if (NameTypes.TryGetValue(key, out var type))
             return type;
-        type = NewType($"MercHavoc keyword {id}");
-        NameTypes[id] = type;
+        type = NewType($"MercHavoc keyword {text.Name}");
+        NameTypes[key] = type;
         Names[type] = text;
         return type;
     }

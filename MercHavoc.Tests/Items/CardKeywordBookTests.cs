@@ -9,7 +9,7 @@ namespace MercHavoc.Tests.Items;
 public class CardKeywordBookTests
 {
     private const string Jams = """
-        { "id": "jams", "name": "Jams {chance}", "title": "Jams", "tooltip": "Each shot may jam it.", "rows": [ { "name": "Clears", "value": "{clear}" } ] }
+        { "id": "jams", "name": "Jams", "value": "{chance}", "tooltip": "Each shot may jam it.", "rows": [ { "name": "Clears", "value": "{clear}" } ] }
         """;
 
     // The keywords the rules name that a test doesn't write itself, each with a name and a tooltip only.
@@ -24,18 +24,18 @@ public class CardKeywordBookTests
         new(id, values.ToDictionary(v => v.Name, v => v.Value));
 
     [Test]
-    public void Resolve_FillsTheNameTooltipAndRows_AndTakesTheTitleOrTheName()
+    public void Resolve_FillsTheNameValueTooltipAndRows_AndLeavesTheValueEmptyWithoutOne()
     {
         var book = CardKeywordBook.Parse(File(Jams));
 
         book.Errors.Should().BeEmpty();
         book.Resolve(Keyword("jams", ("chance", "2%"), ("clear", "1.5 s"))).Should().BeEquivalentTo(
-            new KeywordText("Jams 2%", "Jams", "Each shot may jam it.", [("Clears", "1.5 s")]));
-        book.Resolve(new CardKeyword("recharge"))!.Title.Should().Be("recharge");
+            new KeywordText("Jams", "2%", "Each shot may jam it.", [("Clears", "1.5 s")]));
+        book.Resolve(new CardKeyword("recharge"))!.Value.Should().BeEmpty();
     }
 
     [Test]
-    public void Resolve_LeavesOutARowWithoutAValue_AndAKeywordWhoseNameHasNone()
+    public void Resolve_LeavesOutARowWithoutAValue_AndAKeywordWhoseValueHasNone()
     {
         var book = CardKeywordBook.Parse(File(Jams));
 
@@ -60,7 +60,7 @@ public class CardKeywordBookTests
     {
         var book = CardKeywordBook.Parse("""
             { "schemaVersion": 1, "keywords": [
-              { "id": "jams", "name": "Jams {odds}", "tooltip": "Jams {" },
+              { "id": "jams", "name": "Jams", "value": "{odds}", "tooltip": "Jams {" },
               { "id": "jamming", "name": "Jamming", "tooltip": "x" },
               { "id": "autoloader", "name": "Autoloader", "tooltip": "", "rows": [ { "name": "Delay" } ] },
               { "id": "recharge", "name": "Recharge", "tooltip": "Faster." },
@@ -69,7 +69,7 @@ public class CardKeywordBookTests
             """);
 
         book.Errors.Should().Equal(
-            "keyword 'jams', name: unknown placeholder {odds}",
+            "keyword 'jams', value: unknown placeholder {odds}",
             "keyword 'jams', tooltip: a brace isn't matched; braces only enclose placeholders",
             "keyword 'jamming': unknown id; expected unique-per-vehicle, unique-per-mount, autoloader, jams, overheats, recharge, recharge-delay, shield-delay",
             "keyword 'autoloader': the tooltip is missing",
@@ -99,6 +99,8 @@ public class CardKeywordBookTests
             .ToList();
         given.Select(k => k.Id).Should().BeEquivalentTo(CardKeywords.Placeholders.Keys);
         given.Select(book.Resolve).Should().NotContainNulls();
+        given.Select(book.Resolve).Select(text => (text!.Name, text.Value)).Should().Equal(("Autoloader", "0 s"), ("Jams", "2%"), ("Overheats", "50 shots"),
+            ("Unique", ""), ("Unique", ""), ("Recharge", ""), ("Recharge delay", ""), ("Shield delay", ""));
         book.Resolve(given[2])!.Rows.Should().Equal(("Limit", "50 shots"), ("Cools", "4 s"));
     }
 }

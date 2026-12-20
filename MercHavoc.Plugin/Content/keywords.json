@@ -1,19 +1,20 @@
-// Card keywords: rules an item card names in a word or two, with a tooltip over the word. "name" is what the card
-// shows, "title" the tooltip's heading (the name if left out), "tooltip" its text and "rows" its numbers, each a "name"
-// and a "value". {placeholders} take the item's values with their units; an id's placeholders are noted beside it. A
-// row whose placeholder has no value isn't shown. The last three are the tooltips of number rows' names.
+// Card keywords: rules an item card shows as a stat row, with a tooltip over the row's name. "name" is the row's name
+// and the tooltip's heading, "value" the row's value (none if left out), "tooltip" the tooltip's text and "rows" its
+// numbers, each a "name" and a "value". {placeholders} take the item's values with their units; an id's placeholders
+// are noted beside it. A row whose placeholder has no value isn't shown. The last three are the tooltips of the names
+// of number rows, which have values of their own.
 {
   "schemaVersion": 1,
   "keywords": [
     { "id": "unique-per-vehicle", "name": "Unique", "tooltip": "One per vehicle. Fitting a second removes the first." },
     { "id": "unique-per-mount", "name": "Unique", "tooltip": "One per module mount." },
-    { "id": "autoloader", "name": "Autoloader", // {delay}
+    { "id": "autoloader", "name": "Autoloader", "value": "{delay}", // {delay}
       "tooltip": "Reloads actively while not firing.",
       "rows": [ { "name": "Delay", "value": "{delay}" } ] },
-    { "id": "jams", "name": "Jams {chance}", "title": "Jams", // {chance} {clear}
+    { "id": "jams", "name": "Jams", "value": "{chance}", // {chance} {clear}
       "tooltip": "Firing has a chance to jam the weapon.",
       "rows": [ { "name": "Clears", "value": "{clear}" } ] },
-    { "id": "overheats", "name": "Overheats {shots}", "title": "Overheats", // {shots} {cool}
+    { "id": "overheats", "name": "Overheats", "value": "{shots} shots", // {shots} {cool}
       "tooltip": "Heats up while firing and cools when it stops. At the limit it locks until cold.",
       "rows": [ { "name": "Limit", "value": "{shots} shots" }, { "name": "Cools", "value": "{cool}" } ] },
     { "id": "recharge", "name": "Recharge", "tooltip": "Lasers and autoloaders refill faster, and reload faster when empty." },

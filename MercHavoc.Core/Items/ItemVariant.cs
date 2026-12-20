@@ -58,6 +58,15 @@ public sealed record ItemVariant(
     public IReadOnlyList<StatRow> Rows =>
         ItemEffectText.Rows(Effects).Concat(Traits.Select(trait => new StatRow(trait.Name, trait.Summary))).Concat(Autoloader?.Rows ?? []).ToList();
 
+    /// <summary>
+    ///     The rows of its card, the names' tooltips from <paramref name="book" />: a row per keyword of its rules that the
+    ///     book defines, its name and value the keyword's, then its <see cref="Rows" />.
+    /// </summary>
+    public IReadOnlyList<CardRow> CardRows(CardKeywordBook book) =>
+        Keywords.Select(book.Resolve).Where(text => text != null).Select(text => new CardRow(text!.Name, text.Value, text))
+            .Concat(Rows.Select(row => new CardRow(row.Name, row.Value, row.Keyword == null ? null : book.Resolve(new CardKeyword(row.Keyword)))))
+            .ToList();
+
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);
 

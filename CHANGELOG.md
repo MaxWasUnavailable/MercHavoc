@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Card keywords are stat rows like the others: an underlined name with a tooltip on hover, and the value beside it.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added

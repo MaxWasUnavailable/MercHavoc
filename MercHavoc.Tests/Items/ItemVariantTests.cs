@@ -314,6 +314,22 @@ public class ItemVariantTests
     }
 
     [Test]
+    public void CardRows_PutARowPerKeywordFirst_WithTheTooltipsOfTheirNamesAndOfTheAbilityRows()
+    {
+        var book = Check(Entry("plate-one", Plate, "Plate One", "\"thick\"",
+            more: """, "effects": [ { "kind": "recharge", "percent": 35 } ], "uniqueness": "perVehicle" """));
+        var keywords = CardKeywordBook.Parse("""
+            { "schemaVersion": 1, "keywords": [
+              { "id": "unique-per-vehicle", "name": "Unique", "tooltip": "One per vehicle." },
+              { "id": "recharge", "name": "Recharge", "tooltip": "Refills faster." }
+            ] }
+            """);
+
+        book.All.Single().CardRows(keywords).Select(row => (row.Name, row.Value, row.Keyword?.Tooltip)).Should().Equal(
+            ("Unique", "", "One per vehicle."), ("Recharge", "+35%", "Refills faster."), ("Thick", "Strength +20%, weight +10%", null));
+    }
+
+    [Test]
     public void Parse_UsesAnIdAndANameOnceAcrossTheFiles()
     {
         var book = ItemVariantBook.Parse([

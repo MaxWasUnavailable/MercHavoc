@@ -49,12 +49,12 @@ internal static class ItemVariantReport
         : string.Format(CultureInfo.InvariantCulture, " | autoloader after {0:0.##} s{1}", autoloader.Delay,
             autoloader.Rate is { } rate ? string.Format(CultureInfo.InvariantCulture, ", {0:0.##}/s", rate) : "");
 
-    // " | keywords [Autoloader (Delay 0 s); Jams 2% (Clears 1.5 s)]".
+    // " | keywords [Autoloader 0 s (Delay 0 s); Jams 2% (Clears 1.5 s); Unique]".
     private static string Keywords(ItemVariant itemVariant) =>
         itemVariant.Keywords.Count == 0 ? "" : $" | keywords [{string.Join("; ", itemVariant.Keywords.Select(Keyword))}]";
 
     private static string Keyword(CardKeyword keyword) => CardKeywordLines.Book.Resolve(keyword) is { } text
-        ? text.Rows.Count == 0 ? text.Name : $"{text.Name} ({string.Join(", ", text.Rows.Select(row => $"{row.Name} {row.Value}"))})"
+        ? (text.Value.Length == 0 ? text.Name : $"{text.Name} {text.Value}") + (text.Rows.Count == 0 ? "" : $" ({string.Join(", ", text.Rows.Select(row => $"{row.Name} {row.Value}"))})")
         : $"{keyword.Id} (no keyword text)";
 
     private static string Describe(WeaponFaults faults) =>

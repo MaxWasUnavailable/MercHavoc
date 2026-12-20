@@ -6,17 +6,17 @@ using Newtonsoft.Json;
 
 namespace MercHavoc.Core.Items;
 
-/// <summary>A keyword's texts for a card, its placeholders filled: the card's word, the tooltip's title, text and number rows.</summary>
-/// <param name="Name">What the card shows.</param>
-/// <param name="Title">The tooltip's title.</param>
+/// <summary>A keyword's texts for a card, its placeholders filled: the row's name and value, the tooltip's text and number rows.</summary>
+/// <param name="Name">The row's name, and the tooltip's title.</param>
+/// <param name="Value">The row's value; empty for a keyword without one.</param>
 /// <param name="Tooltip">The tooltip's text.</param>
 /// <param name="Rows">The tooltip's number rows, each a name and a value.</param>
-public sealed record KeywordText(string Name, string Title, string Tooltip, IReadOnlyList<(string Name, string Value)> Rows);
+public sealed record KeywordText(string Name, string Value, string Tooltip, IReadOnlyList<(string Name, string Value)> Rows);
 
 /// <summary>
 ///     The parsed keyword file: JSON with a <c>schemaVersion</c> and <c>keywords</c>, each an <c>id</c> of
-///     <see cref="CardKeywords.Placeholders" />, the <c>name</c> a card shows, an optional tooltip <c>title</c> (the name
-///     otherwise), the <c>tooltip</c> and its number <c>rows</c>, each a <c>name</c> and a <c>value</c>. The texts take the
+///     <see cref="CardKeywords.Placeholders" />, the <c>name</c> of the card's row, its optional <c>value</c>, the
+///     <c>tooltip</c> and its number <c>rows</c>, each a <c>name</c> and a <c>value</c>. The texts take the
 ///     placeholders of their id in braces (<see cref="BriefingText" />). Comments are allowed and unknown fields are errors.
 ///     A keyword with problems is left out; every id needs a keyword.
 /// </summary>
@@ -76,20 +76,20 @@ public sealed class CardKeywordBook
         return new CardKeywordBook(keywords, errors);
     }
 
-    /// <summary>The texts of <paramref name="keyword" /> filled with its values, or null if it has no entry or its name lacks a value.</summary>
+    /// <summary>The texts of <paramref name="keyword" /> filled with its values, or null if it has no entry or its name, value or tooltip lacks a value.</summary>
     public KeywordText? Resolve(CardKeyword keyword)
     {
         if (!_keywords.TryGetValue(keyword.Id, out var entry))
             return null;
         var values = keyword.Values.ToDictionary(v => v.Key, v => (string?)v.Value);
         var name = BriefingText.Fill(entry.Name!, values);
+        var value = entry.Value == null ? "" : BriefingText.Fill(entry.Value, values);
         var tooltip = BriefingText.Fill(entry.Tooltip!, values);
-        if (name == null || tooltip == null)
+        if (name == null || value == null || tooltip == null)
             return null;
-        var title = entry.Title is { } t ? BriefingText.Fill(t, values) ?? name : name;
         var rows = (entry.Rows ?? []).Select(row => (Name: BriefingText.Fill(row!.Name!, values), Value: BriefingText.Fill(row.Value!, values)))
             .Where(row => row.Name != null && row.Value != null).Select(row => (row.Name!, row.Value!)).ToList();
-        return new KeywordText(name, title, tooltip, rows);
+        return new KeywordText(name, value, tooltip, rows);
     }
 
     private static IEnumerable<string> Problems(KeywordDto keyword)
@@ -101,9 +101,9 @@ public sealed class CardKeywordBook
             yield break;
         }
 
-        foreach (var (field, text) in new[] { ("name", keyword.Name), ("title", keyword.Title), ("tooltip", keyword.Tooltip) })
+        foreach (var (field, text) in new[] { ("name", keyword.Name), ("value", keyword.Value), ("tooltip", keyword.Tooltip) })
         {
-            if (text == null && field == "title")
+            if (text == null && field == "value")
                 continue;
             if (string.IsNullOrWhiteSpace(text))
                 yield return $"{where}: the {field} is missing";
@@ -136,7 +136,7 @@ public sealed class CardKeywordBook
     {
         public string? Id { get; set; }
         public string? Name { get; set; }
-        public string? Title { get; set; }
+        public string? Value { get; set; }
         public string? Tooltip { get; set; }
         public List<RowDto?>? Rows { get; set; }
     }

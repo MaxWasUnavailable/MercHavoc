@@ -19,7 +19,7 @@ internal static class ItemPropertiesListPatch
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error($"Failed to put the card keywords on the stat rows of {itemData.ItemName}; the rows show the keywords' names", e);
+            MercHavocPlugin.Log.Error($"Failed to put the card keywords on the stat rows of {itemData.ItemName}; the rows show without tooltips", e);
         }
     }
 }
