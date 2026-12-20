@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.7.1",
+      "date": "unreleased",
+      "highlights": [
+        "Card rules like Jams, Overheats, Autoloader and Unique read as normal stat rows. Hover the name for what it does."
+      ],
+      "general": []
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-20",
       "highlights": [
