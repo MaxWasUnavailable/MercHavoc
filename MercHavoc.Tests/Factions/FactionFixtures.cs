@@ -103,7 +103,8 @@ internal static class FactionFixtures
         ["mathilde-h-r2"] = 165450, ["mathilde-e3"] = 172100, ["l1a1-b1"] = 172600, ["ht-c32-e1"] = 172600, ["wojtech-r1"] = 177450, ["falcon-e1"] = 181100,
         ["l1a1-b2"] = 195300, ["lancer-b2"] = 197750, ["buster-h1-overwatch"] = 197800, ["arachne-p2"] = 203100, ["wojtech-b3"] = 203800,
         ["arachne-l3"] = 205350, ["mathilde-t2"] = 207650, ["ht-c32-p2"] = 213400, ["falcon-s3"] = 221500, ["photon-e2"] = 223900, ["buster-h1-x"] = 235900,
-        ["fury-g1"] = 262500, ["fury-g2"] = 313250, ["goblin-e1"] = 326600, ["conqueror-hbt-s4"] = 420300, ["valkyr-e1"] = 447450, ["marauder-h1"] = 492350
+        ["fury-g1"] = 262500, ["fury-g2"] = 313250, ["goblin-e1"] = 326600, ["conqueror-hbt-s4"] = 420300, ["valkyr-e1"] = 447450, ["marauder-h1"] = 492350,
+        ["ht-e28-d4"] = 101600, ["hev-e-l4"] = 117800, ["ht-c32-d4"] = 223100, ["photon-d4"] = 215050, ["valkyr-d4"] = 536600
     };
 
     public static IReadOnlyList<(string Source, string Json)> Files(Func<string, string>? edit = null) =>

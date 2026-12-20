@@ -304,7 +304,7 @@ public class FactionFileTests
         parsed.Where(f => f.FieldsVariants).SelectMany(f => f.Units.Where(u => u.Tier == 4).Select(u => (f.Id, u.Variant, u.MinDifficulty)))
             .Should().BeEquivalentTo(new[]
             {
-                ("militia", "conqueror-hbt-s4", 8), ("uee", "valkyr-e1", 7), ("uee", "valkyr-l3", 8), ("coalition", "rex-r3", 8),
+                ("militia", "conqueror-hbt-s4", 8), ("uee", "valkyr-e1", 7), ("uee", "valkyr-l3", 8), ("uee", "valkyr-d4", 8), ("coalition", "rex-r3", 8),
                 ("raiders", "marauder-s4", 8), ("raiders", "marauder-h1", 8)
             });
         parsed.Where(f => f.FieldsVariants).SelectMany(f => f.Units).Where(u => u.Tier == 4).Should().OnlyContain(u => u.Roles.Contains("boss"));

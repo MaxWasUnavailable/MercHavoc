@@ -52,6 +52,23 @@
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 2, "slot": 0, "item": "4195953c-839b-470e-9b90-be59663a313a" } // Amplifier I
       ]
+    },
+    {
+      "id": "ht-c32-d4",
+      "designation": "HT C32 D-4",
+      "nickname": "Spindle",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "14216634-8a26-4350-849d-7aff4e234801" }, // Lx-Focus
+        { "mount": 1, "item": "3948ab38-4e70-48a7-956c-7affd207e775" }, // L-8x2
+        { "mount": 2, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
+        { "mount": 3, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" } // L-16
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "529558b6-2c4f-4ec2-871d-7acf85dc2453" } // Shield Generator
+      ]
     }
   ]
 }

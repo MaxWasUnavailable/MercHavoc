@@ -54,6 +54,21 @@
         { "mount": 4, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
         { "mount": 4, "slot": 1, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "photon-d4",
+      "designation": "Photon D-4",
+      "nickname": "Kiln",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "5285db9c-acdd-4d60-ad22-dbc58f90be67" }, // C.L.B.
+        { "mount": 1, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" } // L-16
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "6eac9a22-6c6f-46fa-bd92-e640312b1332" } // M-Shield
+      ]
     }
   ]
 }

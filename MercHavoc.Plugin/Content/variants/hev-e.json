@@ -59,6 +59,23 @@
       "mounts": {
         "modules": [ { "mount": 0, "slots": 2 } ]
       }
+    },
+    {
+      "id": "hev-e-l4",
+      "designation": "HEV-E L-4",
+      "nickname": "Lantern",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "d27b85aa-5807-4493-b6c2-c459b22836b4" }, // L-PRISM
+        { "mount": 1, "item": "4e9247a8-4999-4c45-beb0-da30fc18ed0f" }, // L-16
+        { "mount": 2, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" }, // L-8
+        { "mount": 3, "item": "9f42cef3-a570-4b30-9f74-e4a543c73036" } // L-8
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a" } // Compact Shield
+      ]
     }
   ]
 }

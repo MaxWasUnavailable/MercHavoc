@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Heavy HIVE units and HIVE bosses can drop the Breaker, Needle Swarm, Rail Lance, Bombard, Sandblaster, Compact Shield and Shield Generator.
 - The market sells the Dragonder S-4 "Weathervane", with an M-Radar and an M-Shield; no faction fields it.
 
+- The United Earth Empire fields shielded builds with the new energy weapons, also on the market: the HEV-E L-4 "Lantern" and HT E28 D-4 "Bubble" from difficulty 3, the HT C32 D-4 "Spindle" from 5, the Photon D-4 "Kiln" from 6 and the Valkyr D-4 "Halo" boss from 8.
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).
 - The Compact Shield sells for 14,000 Scrip and the Shield Generator for 24,000.

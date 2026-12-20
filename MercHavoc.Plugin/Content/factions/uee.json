@@ -17,16 +17,21 @@
     { "id": "hev-e-s3", "variant": "hev-e-s3", "tier": 2, "roles": ["line", "fire-support"], "minDifficulty": 3 },
     { "id": "ht-e28-l3", "variant": "ht-e28-l3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },
     { "id": "ht-e28-b2", "variant": "ht-e28-b2", "tier": 2, "roles": ["line", "assault"], "minDifficulty": 3 },
+    { "id": "ht-e28-d4", "variant": "ht-e28-d4", "tier": 2, "roles": ["line", "assault"], "minDifficulty": 3 },
+    { "id": "hev-e-l4", "variant": "hev-e-l4", "tier": 2, "roles": ["line", "assault"], "minDifficulty": 3 },
     { "id": "ht-c32", "variant": "ht-c32-e1", "tier": 3, "roles": ["assault", "fire-support"], "minDifficulty": 4 },
     { "id": "ht-c32-p2", "variant": "ht-c32-p2", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
     { "id": "arachne", "variant": "arachne-e1", "tier": 3, "roles": ["fire-support", "line"], "minDifficulty": 4 },
     { "id": "arachne-p2", "variant": "arachne-p2", "tier": 3, "roles": ["line", "assault"], "minDifficulty": 5 },
+    { "id": "ht-c32-d4", "variant": "ht-c32-d4", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
     { "id": "falcon", "variant": "falcon-e1", "tier": 3, "roles": ["assault"], "minDifficulty": 4 },
     { "id": "arachne-l3", "variant": "arachne-l3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
     { "id": "falcon-s3", "variant": "falcon-s3", "tier": 3, "roles": ["fire-support"], "minDifficulty": 4 },
     { "id": "photon-e2", "variant": "photon-e2", "tier": 3, "roles": ["fire-support"], "minDifficulty": 6 },
     { "id": "goblin", "variant": "goblin-e1", "tier": 3, "roles": ["assault"], "minDifficulty": 6 },
+    { "id": "photon-d4", "variant": "photon-d4", "tier": 3, "roles": ["fire-support"], "minDifficulty": 6 },
     { "id": "valkyr", "variant": "valkyr-e1", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 7, "maxPerForce": 1 },
-    { "id": "valkyr-l3", "variant": "valkyr-l3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 172, "minDifficulty": 8, "maxPerForce": 1 }
+    { "id": "valkyr-l3", "variant": "valkyr-l3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 172, "minDifficulty": 8, "maxPerForce": 1 },
+    { "id": "valkyr-d4", "variant": "valkyr-d4", "tier": 4, "roles": ["boss", "assault"], "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }
