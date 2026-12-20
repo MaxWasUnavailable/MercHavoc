@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter and faster, less health), on the market and on Militia, raider and Coalition units.
 - Power modules Capacitor Bank (faster recharge for lasers and autoloaders) and Flicker Ward (a small shield back 1 s after a hit), one per vehicle, on the market and on UEE units.
 - Item variants on the market: Heavy Emitter (double shield, triple weight), C.L.B. Scorch, Tight Prism, Needle Storm, Bombard Heavy Fill and Rust Breaker; the Sandblaster Twin-Load only from wrecks.
-- Item variant files take an `autoloader`, and module item variants can set their own modifiers, weight and uniqueness; a unique module's card has a Unique row.
+- Item variant files take an `autoloader`, and module item variants can set their own modifiers, weight and uniqueness.
+- Item cards name rules as keywords with a tooltip on hover (Unique, Autoloader, Jams, Overheats), and module ability rows explain their names the same way.
 - Unit nicknames: click a unit's name in the Unit Bay to rename it; the nickname shows wherever the unit is named.
 - The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
 - The order keys address the escort as one with Follow and Hold.

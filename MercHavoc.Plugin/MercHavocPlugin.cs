@@ -59,6 +59,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         var contentFolder = Path.GetDirectoryName(Info.Location)!;
         TraitContent.Initialize(Log, Path.Combine(contentFolder, TraitContent.FolderName));
         ItemVariantContent.Initialize(Log, Path.Combine(contentFolder, ItemVariantContent.FolderName));
+        CardKeywordLines.Initialize(Log, Path.Combine(contentFolder, CardKeywordLines.FileName));
         ItemVariants.Initialize(Log);
         SpawnedWeapons.Initialize();
         ModdedUnits.Initialize(Log, Config);

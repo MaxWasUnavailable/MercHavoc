@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.Items;
 ///     the game's own items gets a runtime copy of its base item's data under its key, named after it, with a module's own
 ///     settings, its effects and those of its traits (<see cref="WeaponEffects" />, <see cref="ModuleEffects" />), a weapon's autoloader
 ///     (<see cref="WeaponEffects.Autoload" />) and faults (<see cref="FaultyWeapon" />) and
-///     its stat rows (<see cref="ItemVariant.Rows" />); a weapon's copy has a prefab of its own
+///     its card keywords and stat rows (<see cref="CardKeywordLines" />); a weapon's copy has a prefab of its own
 ///     (<see cref="WeaponTemplates" />). The base item never changes. Copies live for the session and are
 ///     registered with <see cref="ItemCopies" />; <see cref="GameItems" /> finds them by key, while the game's own item
 ///     lists never hold them. An item variant without a copy isn't in play: content naming its key fails its check.
@@ -116,7 +116,7 @@ internal static class ItemVariants
             copy.ItemName = itemVariant.Name;
             copy.LocalizedNameString = new LocalizedString();
             copy.Properties = (copy.Properties ?? [])
-                .Concat(itemVariant.Rows.Select(row => new ItemData.EquipmentProperty { PropertyTypeData = StatRow, Name = row.Name, Value = row.Value }))
+                .Concat(CardKeywordLines.Properties(itemVariant, StatRow))
                 .ToList();
 
             var problems = Apply().ToList();
@@ -158,12 +158,8 @@ internal static class ItemVariants
     {
         get
         {
-            if (_statRow != null)
-                return _statRow;
-            _statRow = ScriptableObject.CreateInstance<ItemPropertyTypeData>();
-            _statRow.name = "MercHavoc item stat";
-            _statRow.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            _statRow.PropertyType = ItemPropertyTypeData.Type.Property;
+            if (_statRow == null)
+                _statRow = CardKeywordLines.NewType("MercHavoc item stat");
             return _statRow;
         }
     }
