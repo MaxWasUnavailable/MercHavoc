@@ -19,6 +19,28 @@
       "priceFactor": 2.2,
       "availability": [ "market" ]
     },
+    {
+      "id": "capacitor-bank",
+      "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a", // Compact Shield
+      "name": "Capacitor Bank",
+      "modifiers": [],
+      "weight": 1.5,
+      "uniqueness": "perVehicle",
+      "effects": [ { "kind": "recharge", "percent": 35 }, { "kind": "rechargeDelay", "percent": -50 } ],
+      "price": 18000,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "flicker-ward",
+      "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a", // Compact Shield
+      "name": "Flicker Ward",
+      "modifiers": [ { "type": "ShieldAmount", "amount": 15 }, { "type": "ShieldRegenerationRate", "amount": 3 } ],
+      "weight": 1,
+      "uniqueness": "perVehicle",
+      "effects": [ { "kind": "shieldDelay", "percent": -65 } ],
+      "price": 18000,
+      "availability": [ "market" ]
+    },
 
     // The raiders'.
     {

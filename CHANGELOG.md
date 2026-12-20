@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Item variants of the new items: the Heavy Emitter (a Shield Generator with twice the shield and three times the weight), C.L.B. Scorch, Tight Prism, Needle Storm, Bombard Heavy Fill and Rust Breaker on the market, and the Sandblaster Twin-Load from wrecks only.
 - Faction builds carry them, among them the Coalition's new Fury X-5 "Sirocco" from difficulty 6.
 - Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter, faster, less health), on the market and on Militia, raider and Coalition units.
+- Power modules Capacitor Bank (faster recharge for lasers and autoloaders) and Flicker Ward (a small shield that returns 1 s after a hit), one per vehicle, on the market and on UEE units; cards of unique modules say "One per vehicle" or "One per mount".
 - Debug command `merc-mission damage`; `dump-state` shows the player's unit's health, armour and shield, regeneration, mass and speed.
 - Autoloader weapons that refill between bursts: the HMG Hopper, Hooligan Carousel and Burst Cannon Auto-Feed, on the market and on the Coalition's Uhlan-BL A-3 "Jerrycan" (from difficulty 3) and Fury A-5 "Second Wind" (from 5).
 

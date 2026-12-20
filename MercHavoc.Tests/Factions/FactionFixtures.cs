@@ -104,7 +104,7 @@ internal static class FactionFixtures
         ["l1a1-b2"] = 195300, ["lancer-b2"] = 189600, ["buster-h1-overwatch"] = 197800, ["arachne-p2"] = 203100, ["wojtech-b3"] = 203800,
         ["arachne-l3"] = 205350, ["mathilde-t2"] = 207650, ["ht-c32-p2"] = 213400, ["falcon-s3"] = 221500, ["photon-e2"] = 272250, ["buster-h1-x"] = 235900,
         ["fury-g1"] = 262500, ["fury-g2"] = 313250, ["goblin-e1"] = 326600, ["conqueror-hbt-s4"] = 420300, ["valkyr-e1"] = 447450, ["marauder-h1"] = 492350,
-        ["ht-e28-d4"] = 101600, ["hev-e-l4"] = 117800, ["ht-c32-d4"] = 223100, ["photon-d4"] = 226500, ["valkyr-d4"] = 544600,
+        ["ht-e28-d4"] = 119600, ["hev-e-l4"] = 135800, ["ht-c32-d4"] = 223100, ["photon-d4"] = 226500, ["valkyr-d4"] = 544600,
         ["mathilde-h-r4"] = 166500, ["mathilde-h-b5"] = 162500, ["mathilde-t4"] = 190300,
         ["fury-x4"] = 302000, ["rex-r4"] = 379900,
         ["uhlan-bl-a3"] = 98200, ["fury-a5"] = 308550,

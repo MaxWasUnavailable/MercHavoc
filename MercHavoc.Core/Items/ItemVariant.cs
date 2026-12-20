@@ -51,10 +51,13 @@ public sealed record ItemVariant(
     /// <summary>Its own effects, then those of its traits; those of one kind combine (<see cref="TraitRules" />).</summary>
     public IReadOnlyList<TraitEffect> AllEffects => Effects.Concat(Traits.SelectMany(trait => trait.Effects)).ToList();
 
-    /// <summary>The stat rows for the player, each a name and a value: one per kind of its own effects, one per trait, the autoloader's, then the faults'.</summary>
+    /// <summary>
+    ///     The stat rows for the player, each a name and a value: one per kind of its own effects, one per trait, the
+    ///     autoloader's, the faults', then a module's uniqueness.
+    /// </summary>
     public IReadOnlyList<(string Name, string Value)> Rows =>
         ItemEffectText.Rows(Effects).Concat(Traits.Select(trait => (trait.Name, trait.Summary)))
-            .Concat(Autoloader ? [WeaponAutoloader.Row] : []).Concat(Faults.Rows).ToList();
+            .Concat(Autoloader ? [WeaponAutoloader.Row] : []).Concat(Faults.Rows).Concat(Module.Rows).ToList();
 
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);

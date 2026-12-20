@@ -222,6 +222,19 @@ public class ItemVariantTests
     }
 
     [Test]
+    public void Rows_ShowAModuleVariantsUniquenessAfterItsTraits()
+    {
+        var book = Check(
+            Entry("plate-one", Plate, "Plate One", "\"thick\"", more: """, "effects": [ { "kind": "weight", "percent": 50 } ], "uniqueness": "perVehicle" """),
+            Entry("plate-each", Plate, "Plate Each", "\"thick\"", more: """, "uniqueness": "perMount" """),
+            Entry("plate-any", Plate, "Plate Any", "\"thick\"", more: """, "uniqueness": "none" """));
+
+        book.All[0].Rows.Select(row => row.Name).Should().Equal("Weight", "Thick", "One per vehicle");
+        book.All[1].Rows.Last().Should().Be(("One per mount", ""));
+        book.All[2].Rows.Select(row => row.Name).Should().Equal("Thick");
+    }
+
+    [Test]
     public void Parse_LeavesOutAnItemVariantWithAMalformedEffect()
     {
         var book = Parse(Entry(more: """

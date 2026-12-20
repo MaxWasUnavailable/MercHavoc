@@ -72,7 +72,8 @@
       "modules": [
         { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
-        { "mount": 2, "slot": 0, "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a" } // Compact Shield
+        { "mount": 2, "slot": 0, "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a" }, // Compact Shield
+        { "mount": 2, "slot": 1, "item": "item:capacitor-bank" } // Capacitor Bank
       ]
     }
   ]
