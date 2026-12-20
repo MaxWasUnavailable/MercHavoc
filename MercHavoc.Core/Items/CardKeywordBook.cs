@@ -108,7 +108,7 @@ public sealed class CardKeywordBook
             if (string.IsNullOrWhiteSpace(text))
                 yield return $"{where}: the {field} is missing";
             else
-                foreach (var problem in BriefingText.Problems(text!, placeholders.ToList()))
+                foreach (var problem in BriefingText.Problems(text!, field == "name" ? [] : placeholders.ToList()))
                     yield return $"{where}, {field}: {problem}";
         }
 

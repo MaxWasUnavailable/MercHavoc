@@ -12,7 +12,7 @@ namespace MercHavoc.Plugin.UI.Native.Keywords;
 ///     The card keywords on the game's stat rows (<see cref="CardKeywordLines" />), wherever an item's extra properties
 ///     are listed: a row whose name has a keyword gets a dotted underline under the name, which shows the keyword's
 ///     tooltip under the pointer. A card the pointer can't reach (a hover card, the vehicle builder's item panel) shows its
-///     keywords' tooltips under it (<see cref="KeywordStack" />).
+///     rule keywords' tooltips under it (<see cref="KeywordStack" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]

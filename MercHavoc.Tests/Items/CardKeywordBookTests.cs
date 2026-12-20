@@ -56,6 +56,15 @@ public class CardKeywordBookTests
     }
 
     [Test]
+    public void Parse_RefusesATitle_AndAPlaceholderInAName()
+    {
+        CardKeywordBook.Parse("""{ "schemaVersion": 1, "keywords": [ { "id": "jams", "name": "Jams", "title": "Jams", "tooltip": "x" } ] }""")
+            .Errors.Should().ContainSingle().Which.Should().Contain("title");
+        CardKeywordBook.Parse("""{ "schemaVersion": 1, "keywords": [ { "id": "jams", "name": "Jams {chance}", "tooltip": "x" } ] }""")
+            .Errors.Should().Contain("keyword 'jams', name: unknown placeholder {chance}");
+    }
+
+    [Test]
     public void Parse_LeavesOutKeywordsWithProblems_AndNamesTheMissingOnes()
     {
         var book = CardKeywordBook.Parse("""

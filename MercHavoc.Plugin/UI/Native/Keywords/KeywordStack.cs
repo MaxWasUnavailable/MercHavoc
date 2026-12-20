@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Keywords;
 
 /// <summary>
-///     The tooltips of a card's keywords, one under another, hanging under the card, or over it where there is no room
+///     The tooltips of a card's rule keywords, one under another, hanging under the card, or over it where there is no room
 ///     below, for a card the pointer can't reach (a hover card, the vehicle builder's item panel). It is left out of the
 ///     card's layout.
 /// </summary>
