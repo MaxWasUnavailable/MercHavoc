@@ -19,11 +19,11 @@ namespace MercHavoc.Plugin.Patches;
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._reloadTime))]
 internal static class PlayerWeaponHandlerRechargePatch
 {
-    // The reload time the weapon had before the call, or -1 where it is left as it is.
+    // The reload time the weapon had before the call, or null where it is left as it is (also where an earlier prefix threw).
     [HarmonyPrefix]
-    private static void RechargeAmmoPrefix(PlayerWeaponHandler __instance, out float __state)
+    private static void RechargeAmmoPrefix(PlayerWeaponHandler __instance, out float? __state)
     {
-        __state = -1;
+        __state = null;
         if (!__instance._rechargeOverTime || __instance._isReloading || __instance._currentAmmo >= __instance._maxAmmo ||
             !__instance.TryGetComponent<AutoloaderFeed>(out var feed))
             return;
@@ -32,9 +32,9 @@ internal static class PlayerWeaponHandlerRechargePatch
     }
 
     [HarmonyFinalizer]
-    private static void RechargeAmmoFinalizer(PlayerWeaponHandler __instance, float __state)
+    private static void RechargeAmmoFinalizer(PlayerWeaponHandler __instance, float? __state)
     {
-        if (__state >= 0)
-            __instance._reloadTime = __state;
+        if (__state is { } reloadTime)
+            __instance._reloadTime = reloadTime;
     }
 }
