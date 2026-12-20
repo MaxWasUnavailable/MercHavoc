@@ -50,6 +50,7 @@
         <ModContent Include="Content\market.json"/>
         <ModContent Include="Content\debrief.json"/>
         <ModContent Include="Content\release-notes.json"/>
+    <ModContent Include="Content\keywords.json"/>
         <ModContent Include="Content\traits\*.json" Subfolder="traits\"/>
         <ModContent Include="Content\item-variants\*.json" Subfolder="item-variants\"/>
         <ModContent Include="Content\variants\*.json" Subfolder="variants\"/>

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Items;
 
@@ -16,10 +18,11 @@ public class WeaponAutoloaderTests
         WeaponAutoloader.Problem(rounds, roundsPerShot, recharges).Should().Be(problem);
 
     [Test]
-    public void Rows_ShowTheDelay_AndTheRateWhereItHasOne()
+    public void Keywords_GiveTheDelay_AndRowsTheRateWhereItHasOne()
     {
-        WeaponAutoloader.Plain.Rows.Should().Equal(("Autoloader", "after 0.5 s"));
-        new WeaponAutoloader(0, 3).Rows.Should().Equal(("Autoloader", "after 0 s"), ("Recharge rate", "3/s"));
+        WeaponAutoloader.Plain.Keywords.Single().Values.Should().Equal(new Dictionary<string, string> { ["delay"] = "0.5 s" });
+        WeaponAutoloader.Plain.Rows.Should().BeEmpty();
+        new WeaponAutoloader(0, 3).Rows.Should().Equal(new StatRow("Recharge rate", "3/s"));
     }
 
     [Test]

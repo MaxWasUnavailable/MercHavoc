@@ -51,11 +51,14 @@ public sealed record ModuleSettings(IReadOnlyList<ModuleModifierSetting>? Modifi
     /// <summary>True if it sets nothing.</summary>
     public bool IsNone => Modifiers == null && Weight == null && Uniqueness == null;
 
-    /// <summary>The stat rows for the player: "Unique", "One per vehicle" or "One per mount" for a module it makes unique, none otherwise.</summary>
-    public IReadOnlyList<(string Name, string Value)> Rows => Uniqueness switch
+    /// <summary>
+    ///     The card keywords: <see cref="CardKeywords.UniquePerVehicle" /> or <see cref="CardKeywords.UniquePerMount" /> for a
+    ///     module it makes unique, none otherwise.
+    /// </summary>
+    public IReadOnlyList<CardKeyword> Keywords => Uniqueness switch
     {
-        ModuleUniqueness.PerVehicle => [("Unique", "One per vehicle")],
-        ModuleUniqueness.PerMount => [("Unique", "One per mount")],
+        ModuleUniqueness.PerVehicle => [new CardKeyword(CardKeywords.UniquePerVehicle)],
+        ModuleUniqueness.PerMount => [new CardKeyword(CardKeywords.UniquePerMount)],
         _ => []
     };
 

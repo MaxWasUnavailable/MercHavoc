@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Derived;
@@ -247,17 +248,15 @@ public class ItemVariantTests
     }
 
     [Test]
-    public void Rows_ShowAModuleVariantsUniquenessAfterItsTraits()
+    public void Keywords_NameAModuleVariantsUniqueness_InPlaceOfARow()
     {
         var book = Check(
             Entry("plate-one", Plate, "Plate One", "\"thick\"", more: """, "effects": [ { "kind": "weight", "percent": 50 } ], "uniqueness": "perVehicle" """),
             Entry("plate-each", Plate, "Plate Each", "\"thick\"", more: """, "uniqueness": "perMount" """),
             Entry("plate-any", Plate, "Plate Any", "\"thick\"", more: """, "uniqueness": "none" """));
 
-        book.All[0].Rows.Select(row => row.Name).Should().Equal("Weight", "Thick", "Unique");
-        book.All[0].Rows.Last().Should().Be(("Unique", "One per vehicle"));
-        book.All[1].Rows.Last().Should().Be(("Unique", "One per mount"));
-        book.All[2].Rows.Select(row => row.Name).Should().Equal("Thick");
+        book.All.Select(v => v.Keywords.SingleOrDefault()?.Id).Should().Equal(CardKeywords.UniquePerVehicle, CardKeywords.UniquePerMount, null);
+        book.All[0].Rows.Select(row => row.Name).Should().Equal("Weight", "Thick");
     }
 
     [Test]
@@ -293,7 +292,7 @@ public class ItemVariantTests
     }
 
     [Test]
-    public void Rows_ShowTheEffectsInOrderThenTheTraitsTheAutoloaderTheJamAndTheHeat()
+    public void Rows_ShowTheEffectsInOrderThenTheTraitsAndTheRechargeRate_AndKeywordsTheAutoloaderTheJamAndTheHeat()
     {
         var book = Check(Entry(traits: "\"long-barrel\", \"worn\"",
             more: """
@@ -303,9 +302,15 @@ public class ItemVariantTests
                 ], "autoloader": { "delay": 0, "rate": 3 }, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }
                 """));
 
-        book.All.Single().Rows.Should().Equal(
+        var itemVariant = book.All.Single();
+        itemVariant.Rows.Select(row => (row.Name, row.Value)).Should().Equal(
             ("Damage", "-40%"), ("Fire rate", "+35%"), ("Magazine", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
-            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Autoloader", "after 0 s"), ("Recharge rate", "3/s"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
+            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Recharge rate", "3/s"));
+        itemVariant.Keywords.Should().BeEquivalentTo([
+            new CardKeyword(CardKeywords.Autoloader, new Dictionary<string, string> { ["delay"] = "0 s" }),
+            new CardKeyword(CardKeywords.Jams, new Dictionary<string, string> { ["chance"] = "2%", ["clear"] = "1.5 s" }),
+            new CardKeyword(CardKeywords.Overheats, new Dictionary<string, string> { ["shots"] = "50", ["cool"] = "4 s" })
+        ], options => options.WithStrictOrdering());
     }
 
     [Test]

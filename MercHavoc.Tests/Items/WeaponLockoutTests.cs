@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Items;
 
@@ -11,13 +13,13 @@ public class WeaponLockoutTests
     private static readonly WeaponFaults Jams = new(new WeaponJam(2, 3), null);
     private static readonly WeaponFaults Overheats = new(null, new WeaponHeat(25, 50));
 
-    [TestCase(100, "after 1 shot")]
-    [TestCase(40, "after 3 shots")]
-    [TestCase(33.3333333, "after 3 shots")]
-    [TestCase(2, "after 50 shots")]
-    [TestCase(0.16, "after 625 shots")]
-    [TestCase(0.01, "after 10000 shots")]
-    public void Heat_OverheatsAfterTheShotsItsRowShows(double perShot, string shown)
+    [TestCase(100, "1")]
+    [TestCase(40, "3")]
+    [TestCase(33.3333333, "3")]
+    [TestCase(2, "50")]
+    [TestCase(0.16, "625")]
+    [TestCase(0.01, "10000")]
+    public void Heat_OverheatsAfterTheShotsItsKeywordShows(double perShot, string shown)
     {
         var faults = new WeaponFaults(null, new WeaponHeat(perShot, 25));
         var lockout = new WeaponLockout(faults);
@@ -28,14 +30,17 @@ public class WeaponLockoutTests
         lockout.IsLocked.Should().BeFalse();
         lockout.Fire(NoJam, false);
         lockout.IsLocked.Should().BeTrue();
-        faults.Rows.Should().Equal(("Overheats", shown));
+        faults.Keywords.Single().Values["shots"].Should().Be(shown);
     }
 
     [Test]
-    public void Faults_ShowARowEach()
+    public void Faults_GiveAKeywordEach()
     {
-        new WeaponFaults(new WeaponJam(2.5, 1.5), new WeaponHeat(2, 25)).Rows.Should().Equal(("Jams", "2.5%"), ("Overheats", "after 50 shots"));
-        WeaponFaults.None.Rows.Should().BeEmpty();
+        new WeaponFaults(new WeaponJam(2.5, 1.5), new WeaponHeat(2, 25)).Keywords.Select(k => k.Values).Should().BeEquivalentTo([
+            new Dictionary<string, string> { ["chance"] = "2.5%", ["clear"] = "1.5 s" },
+            new Dictionary<string, string> { ["shots"] = "50", ["cool"] = "4 s" }
+        ], options => options.WithStrictOrdering());
+        WeaponFaults.None.Keywords.Should().BeEmpty();
     }
 
     [Test]

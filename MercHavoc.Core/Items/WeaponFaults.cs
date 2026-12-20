@@ -35,17 +35,29 @@ public sealed record WeaponFaults(WeaponJam? Jam, WeaponHeat? Heat)
     /// <summary>The faults of a weapon that neither jams nor overheats.</summary>
     public static WeaponFaults None { get; } = new(null, null);
 
-    /// <summary>The stat rows for the player, each a name and a value: "Jams", "2%" and "Overheats", "after 50 shots".</summary>
-    public IReadOnlyList<(string Name, string Value)> Rows
+    /// <summary>
+    ///     The card keywords: <see cref="CardKeywords.Jams" /> with its <c>chance</c> ("2%") and <c>clear</c> time ("1.5 s"),
+    ///     and <see cref="CardKeywords.Overheats" /> with the <c>shots</c> to the limit ("50") and the seconds it takes to
+    ///     <c>cool</c> from it ("4 s").
+    /// </summary>
+    public IReadOnlyList<CardKeyword> Keywords
     {
         get
         {
-            var rows = new List<(string, string)>();
+            var keywords = new List<CardKeyword>();
             if (Jam != null)
-                rows.Add(("Jams", $"{Jam.ChancePercent.ToString("0.#", CultureInfo.InvariantCulture)}%"));
+                keywords.Add(new CardKeyword(CardKeywords.Jams, new Dictionary<string, string>
+                {
+                    ["chance"] = $"{Jam.ChancePercent.ToString("0.#", CultureInfo.InvariantCulture)}%",
+                    ["clear"] = CardKeywords.Seconds(Jam.ClearSeconds)
+                }));
             if (Heat != null)
-                rows.Add(("Overheats", $"after {Heat.ShotsToLimit} shot{(Heat.ShotsToLimit == 1 ? "" : "s")}"));
-            return rows;
+                keywords.Add(new CardKeyword(CardKeywords.Overheats, new Dictionary<string, string>
+                {
+                    ["shots"] = Heat.ShotsToLimit.ToString(CultureInfo.InvariantCulture),
+                    ["cool"] = CardKeywords.Seconds(WeaponHeat.Limit / Heat.CoolPerSecond)
+                }));
+            return keywords;
         }
     }
 }

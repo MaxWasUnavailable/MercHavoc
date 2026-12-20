@@ -27,7 +27,8 @@ public class ModuleAbilitiesTests
 
         book.Errors.Should().BeEmpty();
         var bank = book.Checked(Catalog, NoTraits, _ => false).All.Single();
-        bank.Rows.Should().Equal(("Shield delay", "-65%"), ("Recharge", "+35%"), ("Recharge delay", "-50%"));
+        bank.Rows.Should().Equal(new StatRow("Shield delay", "-65%", CardKeywords.ShieldDelay), new StatRow("Recharge", "+35%", CardKeywords.Recharge),
+            new StatRow("Recharge delay", "-50%", CardKeywords.RechargeDelay));
     }
 
     [Test]

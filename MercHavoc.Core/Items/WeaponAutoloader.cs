@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace MercHavoc.Core.Items;
 
@@ -18,11 +17,12 @@ public sealed record WeaponAutoloader(double Delay, double? Rate = null)
     /// <summary>An autoloader with the game's recharge delay and the weapon's reload rate.</summary>
     public static readonly WeaponAutoloader Plain = new(GameDelay);
 
-    /// <summary>The stat rows for the player: "Autoloader" with its delay ("after 0.5 s"), then "Recharge rate" ("3/s") where it has one.</summary>
-    public IReadOnlyList<(string Name, string Value)> Rows =>
-        Rate is { } rate
-            ? [("Autoloader", $"after {Number(Delay)} s"), ("Recharge rate", $"{Number(rate)}/s")]
-            : [("Autoloader", $"after {Number(Delay)} s")];
+    /// <summary>The card keyword <see cref="CardKeywords.Autoloader" />, its <c>delay</c> in seconds ("0.5 s").</summary>
+    public IReadOnlyList<CardKeyword> Keywords =>
+        [new CardKeyword(CardKeywords.Autoloader, new Dictionary<string, string> { ["delay"] = CardKeywords.Seconds(Delay) })];
+
+    /// <summary>The stat rows for the player: "Recharge rate" ("3/s") where it has a rate of its own.</summary>
+    public IReadOnlyList<StatRow> Rows => Rate is { } rate ? [new StatRow("Recharge rate", $"{CardKeywords.Number(rate)}/s")] : [];
 
     /// <summary>
     ///     The reload time that spaces a top-up of a magazine of <paramref name="rounds" /> at <paramref name="rate" /> rounds a
@@ -47,6 +47,4 @@ public sealed record WeaponAutoloader(double Delay, double? Rate = null)
             return "a shot empties its magazine";
         return roundsPerShot > 1 ? $"it takes a round per projectile of a salvo of {roundsPerShot}" : null;
     }
-
-    private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }

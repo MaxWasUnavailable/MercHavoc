@@ -1,0 +1,23 @@
+// Card keywords: rules an item card names in a word or two, with a tooltip over the word. "name" is what the card
+// shows, "title" the tooltip's heading (the name if left out), "tooltip" its text and "rows" its numbers, each a "name"
+// and a "value". {placeholders} take the item's values with their units; an id's placeholders are noted beside it. A
+// row whose placeholder has no value isn't shown. The last three are the tooltips of number rows' names.
+{
+  "schemaVersion": 1,
+  "keywords": [
+    { "id": "unique-per-vehicle", "name": "Unique", "tooltip": "One per vehicle. Fitting a second removes the first." },
+    { "id": "unique-per-mount", "name": "Unique", "tooltip": "One per module mount." },
+    { "id": "autoloader", "name": "Autoloader", // {delay}
+      "tooltip": "Refills a round at a time once it stops firing. Empty, it reloads as usual.",
+      "rows": [ { "name": "Delay", "value": "{delay}" } ] },
+    { "id": "jams", "name": "Jams {chance}", "title": "Jams", // {chance} {clear}
+      "tooltip": "Each shot can jam it. Jammed, it can't fire until cleared.",
+      "rows": [ { "name": "Clears", "value": "{clear}" } ] },
+    { "id": "overheats", "name": "Overheats {shots}", "title": "Overheats", // {shots} {cool}
+      "tooltip": "Heats up while firing and cools when it stops. At the limit it locks until cold.",
+      "rows": [ { "name": "Limit", "value": "{shots} shots" }, { "name": "Cools", "value": "{cool}" } ] },
+    { "id": "recharge", "name": "Recharge", "tooltip": "Lasers and autoloaders refill faster, and reload faster when empty." },
+    { "id": "recharge-delay", "name": "Recharge delay", "tooltip": "How long lasers and autoloaders wait after firing before they refill." },
+    { "id": "shield-delay", "name": "Shield delay", "tooltip": "How long the shield waits after a hit before it regenerates." }
+  ]
+}
