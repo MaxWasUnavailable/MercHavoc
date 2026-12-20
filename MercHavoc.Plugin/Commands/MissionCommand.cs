@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Combat;
 using DataManager;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
@@ -25,6 +26,11 @@ namespace MercHavoc.Plugin.Commands;
 ///     (<see cref="ContractOnlyMissions" />).
 /// </summary>
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentArmor))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxArmor))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentShield))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxShield))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._essentialComponents))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._coreName))]
@@ -36,11 +42,11 @@ internal sealed class MissionCommand : ICommand
 
     private const string FoeUsage = "merc-mission foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
 
-    public string Usage => "list | start <index> | finish | exit | die | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
+    public string Usage => "list | start <index> | finish | exit | die | damage <amount> | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
-        "the player's unit through its own health so the game's death flow runs, destroys the nearest enemy units (one " +
+        "the player's unit through its own health so the game's death flow runs, deals it kinetic damage through its shield, armour and health, destroys the nearest enemy units (one " +
         "by default) through their essential components or health, presses the interact key for the player's unit (the interactable " +
         "it has in reach, as the HUD prompt shows), or lists the enemy spawners still bringing in enemies and " +
         "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
@@ -69,6 +75,8 @@ internal sealed class MissionCommand : ICommand
                 return "Mission exited";
             case "die":
                 return Die();
+            case "damage" when args.Count > 1 && float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var amount):
+                return Damage(amount);
             case "interact":
                 return Interact();
             case "kill":
@@ -117,6 +125,19 @@ internal sealed class MissionCommand : ICommand
         var damage = health._currentHealth;
         health.ApplyDamage(damage);
         return $"Dealt {damage:0} damage to the player's unit";
+    }
+
+    // Deals the player's unit kinetic damage as a hit does, through its shield and armour to its health.
+    private static string Damage(float amount)
+    {
+        var player = Object.FindAnyObjectByType<PlayerHealthHandler>();
+        var health = player == null ? null : player.GetComponent<HealthHandler>();
+        if (health == null || health.IsDead)
+            throw new CommandException("No player unit in the scene");
+
+        health.HandleDamage(amount, DamageType.Kinetic);
+        return $"Dealt {amount:0.#} kinetic damage to the player's unit: health {health._currentHealth:0.#}/{health._maxHealth:0.#} " +
+               $"armor {health._currentArmor:0.#}/{health._maxArmor:0.#} shield {health._currentShield:0.#}/{health._maxShield:0.#}";
     }
 
     // Interacts as the interact key does (PlayerInputController.OnInteract -> Interactor.Interact): with the interactable

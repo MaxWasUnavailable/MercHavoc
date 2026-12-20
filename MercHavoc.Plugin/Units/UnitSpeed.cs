@@ -7,6 +7,7 @@ using ManagerData;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Squads;
@@ -23,8 +24,9 @@ namespace MercHavoc.Plugin.Units;
 ///     limbs and sound), so a speed trait scales the engine force (<c>_engineForce</c>, <c>_acceleration</c>) of the
 ///     spawned player's unit, of each deployed squadmate and of each enemy variant
 ///     (<see cref="Apply(GameObject, IReadOnlyList{Trait}, string)" />). All are scaled as they spawn, before the
-///     controller's <c>Start</c> derives its <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit as spawned: its traits, pooled health,
-///     engine force, vehicle and mount modifiers and each weapon mount's reload speed.
+///     controller's <c>Start</c> derives its <c>_maxSpeed</c>. <c>dump-state</c>'s <c>traits</c> shows the player's unit: its traits, pooled health, armour and
+///     shield with their regeneration rates, engine force, mass and speed, vehicle and mount modifiers and each weapon
+///     mount's reload speed.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(P_VehicleSpawner), nameof(P_VehicleSpawner.OnPlayerSpawned))]
@@ -32,9 +34,13 @@ namespace MercHavoc.Plugin.Units;
 [RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._engineForce))]
 [RequiresMember(typeof(P_TankMoveController), nameof(P_TankMoveController._acceleration))]
 [RequiresMember(typeof(P_WheeledMoveController), nameof(P_WheeledMoveController._acceleration))]
-[RequiresMember(typeof(PlayerHealthHandler), nameof(PlayerHealthHandler._maxHealth))]
-[RequiresMember(typeof(PlayerHealthHandler), nameof(PlayerHealthHandler._maxArmor))]
-[RequiresMember(typeof(PlayerHealthHandler), nameof(PlayerHealthHandler._maxShield))]
+[RequiresMember(typeof(PlayerHealthHandler), nameof(PlayerHealthHandler._healthHandler))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentArmor))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentShield))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._regenerationHealthRate))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._regenerationArmorRate))]
+[RequiresMember(typeof(HealthHandler), nameof(HealthHandler._regenerationShieldRate))]
 internal static class UnitSpeed
 {
     /// <summary>The self-check feature of unit speed traits.</summary>
@@ -163,7 +169,7 @@ internal static class UnitSpeed
         _ => null
     };
 
-    // "#1 Creaker [reinforced-plating, quick-loaders] | health 410 armor 40 shield 0 | engine force 209 (0.95x) | ...".
+    // "#1 Creaker [reinforced-plating, quick-loaders] | health 380/410 armor 40/40 shield 0/0 | regeneration 3/0/0 | engine force 209 (0.95x) | mass 18.5 speed 4.2 | ...".
     private static string Describe()
     {
         if (_player is not { } player || player.Vehicle == null)
@@ -171,14 +177,26 @@ internal static class UnitSpeed
 
         var unit = player.Unit;
         var health = Object.FindAnyObjectByType<PlayerHealthHandler>();
+        var body = PlayerUnit.Body();
         var vehicle = player.Loadout.SelectedVehicleItem;
         var mounts = (vehicle == null ? null : vehicle.WeaponMounts) ?? [];
         return $"#{unit.Id} {unit.Name} [{string.Join(", ", unit.Changes.Traits.Select(t => t.Id))}] | " +
-               (health == null ? "no health handler" : $"health {health._maxHealth:0.#} armor {health._maxArmor:0.#} shield {health._maxShield:0.#}") + " | " +
+               Pools(health) + " | " +
                $"engine force {EngineForce(Mover(player.Vehicle))?.ToString("0.#", CultureInfo.InvariantCulture) ?? "?"} " +
                $"({TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.Speed).ToString("0.###", CultureInfo.InvariantCulture)}x) | " +
+               (body == null ? "no body" : $"mass {body.mass:0.##} speed {body.linearVelocity.magnitude:0.##}") + " | " +
                $"vehicle modifiers [{string.Join(", ", (vehicle == null ? null : vehicle.VehicleModifiers)?.Select(m => $"{m.ModifierType} {m.ModifierAmount:0.###}") ?? [])}] | " +
                $"mount modifiers [{string.Join(", ", mounts.Select((m, i) => $"{i}:{string.Join("+", (m.Modifiers ?? []).Select(x => $"{x.ModifierType} {x.ModifierAmount:0.###}"))}"))}] | " +
                $"weapon reload speed [{string.Join(", ", mounts.Select((m, i) => $"{i}:{ModifierHelperClass.GetReloadModifier(player.Loadout, m):0.###}x"))}]";
+    }
+
+    private static string Pools(PlayerHealthHandler? player)
+    {
+        if (player == null || player._healthHandler == null)
+            return "no health handler";
+        var pool = player._healthHandler;
+        return $"health {pool._currentHealth:0.#}/{pool._maxHealth:0.#} armor {pool._currentArmor:0.#}/{pool._maxArmor:0.#} " +
+               $"shield {pool._currentShield:0.#}/{pool._maxShield:0.#} | " +
+               $"regeneration {pool._regenerationHealthRate:0.##}/{pool._regenerationArmorRate:0.##}/{pool._regenerationShieldRate:0.##}";
     }
 }
