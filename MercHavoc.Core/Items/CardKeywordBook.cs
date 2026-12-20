@@ -87,8 +87,8 @@ public sealed class CardKeywordBook
         if (name == null || tooltip == null)
             return null;
         var title = entry.Title is { } t ? BriefingText.Fill(t, values) ?? name : name;
-        var rows = (entry.Rows ?? []).Select(row => (row!.Name!, Value: BriefingText.Fill(row.Value!, values)))
-            .Where(row => row.Value != null).Select(row => (row.Item1, row.Value!)).ToList();
+        var rows = (entry.Rows ?? []).Select(row => (Name: BriefingText.Fill(row!.Name!, values), Value: BriefingText.Fill(row.Value!, values)))
+            .Where(row => row.Name != null && row.Value != null).Select(row => (row.Name!, row.Value!)).ToList();
         return new KeywordText(name, title, tooltip, rows);
     }
 

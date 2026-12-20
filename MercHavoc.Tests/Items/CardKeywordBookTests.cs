@@ -44,6 +44,18 @@ public class CardKeywordBookTests
     }
 
     [Test]
+    public void Resolve_FillsPlaceholdersInRowNames()
+    {
+        var book = CardKeywordBook.Parse(File("""
+            { "id": "jams", "name": "Jams", "tooltip": "Jams.", "rows": [ { "name": "Clears in {clear}", "value": "{chance}" } ] }
+            """));
+
+        book.Errors.Should().BeEmpty();
+        book.Resolve(Keyword("jams", ("chance", "2%"), ("clear", "1.5 s")))!.Rows.Should().Equal(("Clears in 1.5 s", "2%"));
+        book.Resolve(Keyword("jams", ("chance", "2%")))!.Rows.Should().BeEmpty();
+    }
+
+    [Test]
     public void Parse_LeavesOutKeywordsWithProblems_AndNamesTheMissingOnes()
     {
         var book = CardKeywordBook.Parse("""
