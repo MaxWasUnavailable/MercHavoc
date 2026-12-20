@@ -65,6 +65,23 @@
       "mounts": {
         "weapons": [ { "mount": 2, "sizes": [ "Portable", "Light" ] }, { "mount": 3, "sizes": [ "Portable", "Light" ] } ]
       }
+    },
+    {
+      "id": "rex-r4",
+      "designation": "REX R-4",
+      "nickname": "Wasp Nest",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "5c159e6a-3865-40e7-bae5-117c7993866b" }, // Needle Swarm
+        { "mount": 1, "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09" }, // MRL10
+        { "mount": 2, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" }, // Missile Pod
+        { "mount": 3, "item": "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d" } // Missile Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 4, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
     }
   ]
 }

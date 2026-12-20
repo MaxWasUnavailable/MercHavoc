@@ -29,6 +29,8 @@
     { "id": "buster-x", "variant": "buster-h1-x", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
     { "id": "fury", "variant": "fury-g1", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
     { "id": "fury-g2", "variant": "fury-g2", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
+    { "id": "fury-x4", "variant": "fury-x4", "tier": 3, "roles": ["assault"], "minDifficulty": 6 },
+    { "id": "rex-r4", "variant": "rex-r4", "tier": 3, "roles": ["fire-support"], "minDifficulty": 7, "maxPerForce": 1 },
     { "id": "rex-r3", "variant": "rex-r3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 119, "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }
