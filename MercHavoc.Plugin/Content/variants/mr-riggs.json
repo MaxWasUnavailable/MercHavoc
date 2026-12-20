@@ -57,6 +57,24 @@
         { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
         { "mount": 3, "slot": 0, "item": "item:concrete-slabs" } // Concrete Slabs
       ]
+    },
+    {
+      "id": "mr-riggs-k4",
+      "designation": "Mr. Riggs K-4",
+      "nickname": "Jackhammer",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "1a05b41a-53ea-4ab0-b645-3a65fd567a9e" }, // AC-20-Canister
+        { "mount": 1, "item": "d3bd9041-06fb-403e-baae-3d6e5c1b4d55" }, // Wrecker
+        { "mount": 2, "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716" }, // Breacher
+        { "mount": 3, "item": "7c28fb7c-4e27-42c8-83a4-457f5dc66716" } // Breacher
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 3, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }

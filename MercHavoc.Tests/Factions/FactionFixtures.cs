@@ -106,7 +106,8 @@ internal static class FactionFixtures
         ["fury-g1"] = 262500, ["fury-g2"] = 313250, ["goblin-e1"] = 326600, ["conqueror-hbt-s4"] = 420300, ["valkyr-e1"] = 447450, ["marauder-h1"] = 492350,
         ["ht-e28-d4"] = 101600, ["hev-e-l4"] = 117800, ["ht-c32-d4"] = 223100, ["photon-d4"] = 215050, ["valkyr-d4"] = 536600,
         ["mathilde-h-r4"] = 158500, ["mathilde-h-b5"] = 162500, ["mathilde-t4"] = 190300,
-        ["fury-x4"] = 302000, ["rex-r4"] = 374200
+        ["fury-x4"] = 302000, ["rex-r4"] = 374200,
+        ["lancer-k4"] = 173600, ["mr-riggs-k4"] = 186850
     };
 
     public static IReadOnlyList<(string Source, string Json)> Files(Func<string, string>? edit = null) =>

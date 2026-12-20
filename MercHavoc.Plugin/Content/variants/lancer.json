@@ -53,6 +53,22 @@
         { "mount": 0, "slot": 1, "item": "4195953c-839b-470e-9b90-be59663a313a" }, // Amplifier I
         { "mount": 2, "slot": 0, "item": "c188693e-9ccc-414a-aa61-560bd04a4fe9" } // M-LAPS
       ]
+    },
+    {
+      "id": "lancer-k4",
+      "designation": "Lancer K-4",
+      "nickname": "Doorbuster",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53" }, // RPG
+        { "mount": 3, "item": "35837dfa-6996-44d2-bfc7-97827df2e16a" } // Breaker
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }
