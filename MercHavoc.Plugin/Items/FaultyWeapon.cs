@@ -78,7 +78,8 @@ internal sealed class FaultyWeapon : MonoBehaviour
         return problems;
     }
 
-    private static int RoundsPerShot(GameObject template) =>
+    /// <summary>The rounds a shot of the weapon of <paramref name="template" /> takes: its largest salvo where it takes a round per projectile, else 1.</summary>
+    internal static int RoundsPerShot(GameObject template) =>
         template.GetComponentsInChildren<ProjectileWeaponHandler>(true)
             .Where(WeaponRounds.TakesOnePerProjectile).Select(projectile => projectile._salvoCount).DefaultIfEmpty(1).Max();
 

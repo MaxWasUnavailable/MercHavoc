@@ -107,6 +107,7 @@ internal static class FactionFixtures
         ["ht-e28-d4"] = 101600, ["hev-e-l4"] = 117800, ["ht-c32-d4"] = 223100, ["photon-d4"] = 226500, ["valkyr-d4"] = 544600,
         ["mathilde-h-r4"] = 166500, ["mathilde-h-b5"] = 162500, ["mathilde-t4"] = 190300,
         ["fury-x4"] = 302000, ["rex-r4"] = 379900,
+        ["uhlan-bl-a3"] = 98200, ["fury-a5"] = 308550,
         ["lancer-k4"] = 173600, ["mr-riggs-k4"] = 186850
     };
 

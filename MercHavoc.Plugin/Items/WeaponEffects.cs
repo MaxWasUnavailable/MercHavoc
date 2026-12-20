@@ -5,6 +5,7 @@ using Combat;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Weapons;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Traits;
 using UnityEngine;
 
@@ -30,6 +31,8 @@ namespace MercHavoc.Plugin.Items;
 ///             sub-munitions it spawns, which become templates of its own; rounding must leave none as it is.
 ///         </item>
 ///     </list>
+///     An autoloader (<see cref="WeaponAutoloader" />) sets the weapon to recharge over time with no manual reload, which
+///     the game's card, HUD and every spawned weapon follow.
 /// </summary>
 [Feature(ItemVariants.FeatureName)]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._maxAmmo))]
@@ -53,6 +56,9 @@ namespace MercHavoc.Plugin.Items;
 [RequiresMember(typeof(EquipmentItemData), nameof(EquipmentItemData.MaxAmmo))]
 [RequiresMember(typeof(EquipmentItemData), nameof(EquipmentItemData.ReloadTime))]
 [RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._rechargeOverTime))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._rechargeDelay))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._canReload))]
 internal static class WeaponEffects
 {
     /// <summary>Applies <paramref name="effects" /> to <paramref name="copy" /> and <paramref name="template" />; returns the problems found.</summary>
@@ -93,6 +99,23 @@ internal static class WeaponEffects
         return problems.Concat(projectiles
             .Where(projectile => WeaponRounds.TakesOnePerProjectile(projectile) && weapon._maxAmmo % projectile._salvoCount != 0)
             .Select(projectile => $"a magazine of {weapon._maxAmmo} isn't a number of whole salvos of {projectile._salvoCount}"));
+    }
+
+    /// <summary>
+    ///     Gives the weapon of <paramref name="template" />, its effects applied, an autoloader if <paramref name="autoloader" />;
+    ///     returns the problem if it can't take one (<see cref="WeaponAutoloader.Problem" />).
+    /// </summary>
+    public static IEnumerable<string> Autoload(GameObject template, bool autoloader)
+    {
+        if (!autoloader)
+            return [];
+        var weapon = template.GetComponent<PlayerWeaponHandler>();
+        if (WeaponAutoloader.Problem(weapon._maxAmmo, FaultyWeapon.RoundsPerShot(template), weapon._rechargeOverTime) is { } problem)
+            return [$"autoloader: {problem}"];
+        weapon._rechargeOverTime = true;
+        weapon._rechargeDelay = WeaponAutoloader.Delay;
+        weapon._canReload = false;
+        return [];
     }
 
     // True if that changed any damage; the rest, which rounding kept as it was, is added to kept.

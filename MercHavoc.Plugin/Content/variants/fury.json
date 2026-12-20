@@ -89,6 +89,22 @@
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
         { "mount": 2, "slot": 1, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
       ]
+    },
+    {
+      "id": "fury-a5",
+      "designation": "Fury A-5",
+      "nickname": "Second Wind",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "item:burst-cannon-auto-feed" }, // Burst Cannon Auto-Feed
+        { "mount": 1, "item": "item:hooligan-carousel" } // Hooligan Carousel
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" } // Loader I
+      ]
     }
   ]
 }

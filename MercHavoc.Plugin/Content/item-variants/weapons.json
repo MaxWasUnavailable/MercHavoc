@@ -3,7 +3,7 @@
 //
 // An item variant has an "id" and a "name", each used once across all files, its base "item" (a weapon or module by the
 // game's identifier, the "guid" field in the dump-items output; no support item), and at least one of "effects", "traits",
-// "jam" and "heat". It is placed as its base item, by size and type or slot cost.
+// "jam", "heat" and "autoloader". It is placed as its base item, by size and type or slot cost.
 // "effects" lists what it changes. Each effect has a "kind" and a "percent" (above -100, at most 9900) that changes the
 // weapon's stat (modules.json lists the kinds for modules):
 // - "damage": all damage the weapon deals: its hits, explosions, sub-munitions and beam. Explosions and beam projectiles
@@ -27,6 +27,9 @@
 //   Heat falls by "coolPerSecond" a second (0.01 to 10000) while the weapon isn't firing.
 //   For N shots, fired without letting up, perShot = 100 / N; for S seconds from the limit to cold, coolPerSecond = 100 / S:
 //   50 shots and 4 seconds are "perShot": 2 and "coolPerSecond": 25.
+// "autoloader": true is for weapons too: half a second after the weapon stops firing, rounds come back into its magazine one
+// at a time, a full magazine in its reload time; fired dry, it reloads in full. Not for a weapon whose every shot empties the
+// magazine, one that fires its magazine in salvos, or one that already recharges (the lasers and the BEAM).
 // "availability" (required) lists where it appears: "market", or nothing ([]) for one that only comes from wrecks.
 // Its price is either a "price" in Scrip or a "priceFactor" (at most 100), which multiplies the base item's market price.
 // An item variant with an effect that changes nothing on its base item, that leaves one of its damages unchanged or a
@@ -402,6 +405,32 @@
       "effects": [ { "kind": "fireRate", "percent": 35 }, { "kind": "spread", "percent": 100 } ],
       "jam": { "chancePercent": 8, "clearSeconds": 1.5 },
       "priceFactor": 0.75,
+      "availability": [ "market" ]
+    },
+
+    // The Coalition's autoloaders: a second load between bursts.
+    {
+      "id": "hmg-hopper",
+      "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
+      "name": "HMG Hopper",
+      "autoloader": true,
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "hooligan-carousel",
+      "item": "d8eb560b-9dcd-4bc7-9829-c15130962149", // Hooligan 20 mm
+      "name": "Hooligan Carousel",
+      "autoloader": true,
+      "priceFactor": 1.2,
+      "availability": [ "market" ]
+    },
+    {
+      "id": "burst-cannon-auto-feed",
+      "item": "12cd60a2-f4d8-4587-ba43-d26073e7d5b6", // Burst Cannon
+      "name": "Burst Cannon Auto-Feed",
+      "autoloader": true,
+      "priceFactor": 1.2,
       "availability": [ "market" ]
     },
 

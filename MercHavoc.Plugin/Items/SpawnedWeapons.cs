@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.Items;
 
 /// <summary>
 ///     <c>dump-state</c>'s <c>weapons</c>: the weapons of the player's unit and of every AI vehicle as spawned, by weapon
-///     mount, each with its item's identifier, magazine, reload time, shots per second, spread, recoil and the damage
+///     mount, each with its item's identifier, magazine, reload time (and recharge delay of one that recharges), shots per second, spread, recoil and the damage
 ///     of the weapon and of every prefab it spawns, and for a <see cref="FaultyWeapon" /> its rounds, jams and overheatings
 ///     so far, its heat and whether it is locked. After its weapons, an AI vehicle's own
 ///     projectile templates are listed: an enemy-side vehicle's flipped and scaled ones, a squadmate's
@@ -22,6 +22,7 @@ namespace MercHavoc.Plugin.Items;
 /// </summary>
 [RequiresMember(typeof(P_WeaponSpawner), nameof(P_WeaponSpawner._weaponMountId))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._currentAmmo))]
+[RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._rechargeDelay))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.GetRoF))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.EnableDynamicSpread))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicAccuracy))]
@@ -70,7 +71,8 @@ internal static class SpawnedWeapons
         var spread = projectile == null ? "none"
             : projectile.EnableDynamicSpread ? $"{Number(projectile.DynamicAccuracy.DefaultSpread)}-{Number(projectile.DynamicAccuracy.TargetSpread)}"
             : Number(projectile.Spread);
-        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}{Damage(PrefabReferences.Reachable(weapon.gameObject))}{Faults(weapon)}";
+        var recharge = weapon.CanRecharge ? $", recharges after {Number(weapon._rechargeDelay)} s" : "";
+        return $"{weapon._currentAmmo}/{weapon.MaxAmmo} | reload {Number(weapon.GetReloadTime())} s{recharge} | {shots} | spread {spread} | recoil {string.Join("+", recoil.DefaultIfEmpty("none"))}{Damage(PrefabReferences.Reachable(weapon.gameObject))}{Faults(weapon)}";
     }
 
     // " templates [20MM | damage ProjectileHitHandler 4.2 + ExplosionHandler 1]".

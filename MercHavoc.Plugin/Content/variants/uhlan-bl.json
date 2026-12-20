@@ -18,6 +18,21 @@
       ]
     },
     {
+      "id": "uhlan-bl-a3",
+      "designation": "Uhlan-BL A-3",
+      "nickname": "Jerrycan",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "item:hmg-hopper" }, // HMG Hopper
+        { "mount": 1, "item": "item:hmg-hopper" }, // HMG Hopper
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
+    },
+    {
       "id": "uhlan-bl-b2",
       "designation": "Uhlan-BL B-2",
       "nickname": "Picket",

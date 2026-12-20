@@ -40,7 +40,7 @@ internal static class ItemVariantReport
         var places = itemVariant.Availability.Count == 0 ? "wrecks only" : string.Join(", ", itemVariant.Availability).ToLowerInvariant();
         var effects = $"effects [{string.Join(", ", itemVariant.Effects.OrderBy(effect => effect.Kind).Select(effect => effect.Summary))}]";
         var traits = inPlay != null ? UnitBayReport.Describe(inPlay.Traits) : $"traits [{string.Join("; ", itemVariant.TraitIds)}]";
-        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {effects} | {traits}{Describe(itemVariant.Faults)}" +
+        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {effects} | {traits}{(itemVariant.Autoloader ? " | autoloader" : "")}{Describe(itemVariant.Faults)}" +
                (inPlay == null ? " | left out" : "");
     }
 

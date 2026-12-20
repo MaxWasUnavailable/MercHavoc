@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Faction builds carry them, among them the Coalition's new Fury X-5 "Sirocco" from difficulty 6.
 - Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter, faster, less health), on the market and on Militia, raider and Coalition units.
 - Debug command `merc-mission damage`; `dump-state` shows the player's unit's health, armour and shield, regeneration, mass and speed.
+- Autoloader weapons that refill between bursts: the HMG Hopper, Hooligan Carousel and Burst Cannon Auto-Feed, on the market and on the Coalition's Uhlan-BL A-3 "Jerrycan" (from difficulty 3) and Fury A-5 "Second Wind" (from 5).
 
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).

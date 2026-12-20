@@ -103,7 +103,7 @@ public class ItemVariantTests
             "weapons.json, item variant 'Bad Id': trait 'a' is listed more than once",
             "weapons.json, item variant 'Bad Id': availability 'scenarios' isn't a place; expected market",
             "weapons.json, item variant 'gun-longer': 'Item:gun-long' is an item variant; the base must be a stock item",
-            "weapons.json, item variant 'gun-plain': it has no effects, traits, modifiers, weight, uniqueness, jam or heat",
+            "weapons.json, item variant 'gun-plain': it has no effects, traits, modifiers, weight, uniqueness, jam, heat or autoloader",
             "weapons.json, item variant 'gun-nowhere': the availability is missing; list market or nothing");
     }
 
@@ -122,6 +122,15 @@ public class ItemVariantTests
             new WeaponFaults(null, new WeaponHeat(2, 25)),
             new WeaponFaults(new WeaponJam(0.5, 3), new WeaponHeat(100, 0.01)),
             WeaponFaults.None);
+    }
+
+    [Test]
+    public void Parse_ReadsAnAutoloader_WithOrWithoutTraits()
+    {
+        var book = Parse(Entry(traits: "", more: """, "autoloader": true"""), Entry("gun-sound", name: "Gun Sound"));
+
+        book.Errors.Should().BeEmpty();
+        book.All.Select(variant => variant.Autoloader).Should().Equal(true, false);
     }
 
     [Test]
@@ -245,19 +254,19 @@ public class ItemVariantTests
     }
 
     [Test]
-    public void Rows_ShowTheEffectsInOrderThenTheTraitsTheJamAndTheHeat()
+    public void Rows_ShowTheEffectsInOrderThenTheTraitsTheAutoloaderTheJamAndTheHeat()
     {
         var book = Check(Entry(traits: "\"long-barrel\", \"worn\"",
             more: """
                 , "effects": [
                   { "kind": "recoil", "percent": 50 }, { "kind": "reloadTime", "percent": 120 }, { "kind": "magazine", "percent": 100, "amount": -2 },
                   { "kind": "spread", "percent": 12.5 }, { "kind": "damage", "percent": -40 }, { "kind": "fireRate", "percent": 35 }
-                ], "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }
+                ], "autoloader": true, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }, "heat": { "perShot": 2, "coolPerSecond": 25 }
                 """));
 
         book.All.Single().Rows.Should().Equal(
             ("Damage", "-40%"), ("Fire rate", "+35%"), ("Magazine", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
-            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
+            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Autoloader", "after 0.5 s"), ("Jams", "2%"), ("Overheats", "after 50 shots"));
     }
 
     [Test]
@@ -323,7 +332,8 @@ public class ItemVariantTests
             Entry("gun-gold", name: "Gun Gold", traits: "\"gold\", \"worn\""),
             Entry("gun-light", name: "Gun Light", more: """, "effects": [ { "kind": "damage", "percent": 5 }, { "kind": "weight", "percent": -5 } ]"""),
             Entry("plate-sharp", Plate, "Plate Sharp", "", more: """, "effects": [ { "kind": "damage", "percent": 5 } ]"""),
-            Entry("plate-jam", Plate, "Plate Jam", "\"thick\"", more: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""));
+            Entry("plate-jam", Plate, "Plate Jam", "\"thick\"", more: """, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }"""),
+            Entry("plate-autoloader", Plate, "Plate Autoloader", "\"thick\"", more: """, "autoloader": true"""));
 
         book.All.Should().BeEmpty();
         book.Errors.Should().Equal(
@@ -335,7 +345,8 @@ public class ItemVariantTests
             "Item variant 'gun-gold': unknown trait 'gold'",
             "Item variant 'gun-light': a weapon variant doesn't take the effect kind 'weight'",
             "Item variant 'plate-sharp': a module variant doesn't take the effect kind 'damage'",
-            "Item variant 'plate-jam': a module variant doesn't take jam or heat");
+            "Item variant 'plate-jam': a module variant doesn't take jam or heat",
+            "Item variant 'plate-autoloader': a module variant doesn't take an autoloader");
     }
 
     [Test]

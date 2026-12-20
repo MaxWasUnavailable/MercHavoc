@@ -17,6 +17,7 @@
     { "id": "badger-pm-e3", "variant": "badger-pm-e3", "tier": 2, "roles": ["line"], "minDifficulty": 3 },
     { "id": "uhlan-bl", "variant": "uhlan-bl-b1", "tier": 2, "roles": ["assault", "line"] },
     { "id": "uhlan-bl-k3", "variant": "uhlan-bl-k3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },
+    { "id": "uhlan-bl-a3", "variant": "uhlan-bl-a3", "tier": 2, "roles": ["assault", "line"], "minDifficulty": 3 },
     { "id": "lancer", "variant": "lancer-b1", "tier": 2, "roles": ["line", "assault"] },
     { "id": "cs-gunner-l3", "variant": "cs-gunner-l3", "tier": 2, "roles": ["fire-support"], "threat": 25, "minDifficulty": 3 },
     { "id": "jackrabbit", "variant": "jackrabbit-r1", "tier": 2, "roles": ["fire-support"] },
@@ -31,6 +32,7 @@
     { "id": "fury-g2", "variant": "fury-g2", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
     { "id": "fury-x4", "variant": "fury-x4", "tier": 3, "roles": ["assault"], "minDifficulty": 6 },
     { "id": "fury-x5", "variant": "fury-x5", "tier": 3, "roles": ["assault"], "threat": 108, "minDifficulty": 6 },
+    { "id": "fury-a5", "variant": "fury-a5", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
     { "id": "rex-r4", "variant": "rex-r4", "tier": 3, "roles": ["fire-support"], "minDifficulty": 7, "maxPerForce": 1 },
     { "id": "rex-r3", "variant": "rex-r3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 119, "minDifficulty": 8, "maxPerForce": 1 }
   ]

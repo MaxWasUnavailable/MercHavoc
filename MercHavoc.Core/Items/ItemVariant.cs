@@ -45,12 +45,16 @@ public sealed record ItemVariant(
     /// <summary>What a module's item variant sets in place of its base module's values; <see cref="ModuleSettings.None" /> for a weapon's.</summary>
     public ModuleSettings Module { get; init; } = ModuleSettings.None;
 
+    /// <summary>True for a weapon's item variant with an autoloader (<see cref="WeaponAutoloader" />).</summary>
+    public bool Autoloader { get; init; }
+
     /// <summary>Its own effects, then those of its traits; those of one kind combine (<see cref="TraitRules" />).</summary>
     public IReadOnlyList<TraitEffect> AllEffects => Effects.Concat(Traits.SelectMany(trait => trait.Effects)).ToList();
 
-    /// <summary>The stat rows for the player, each a name and a value: one per kind of its own effects, one per trait, then the faults'.</summary>
+    /// <summary>The stat rows for the player, each a name and a value: one per kind of its own effects, one per trait, the autoloader's, then the faults'.</summary>
     public IReadOnlyList<(string Name, string Value)> Rows =>
-        ItemEffectText.Rows(Effects).Concat(Traits.Select(trait => (trait.Name, trait.Summary))).Concat(Faults.Rows).ToList();
+        ItemEffectText.Rows(Effects).Concat(Traits.Select(trait => (trait.Name, trait.Summary)))
+            .Concat(Autoloader ? [WeaponAutoloader.Row] : []).Concat(Faults.Rows).ToList();
 
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);
@@ -62,8 +66,8 @@ public sealed record ItemVariant(
     /// <summary>
     ///     Checks the item variant against <paramref name="content" />: its base must be a weapon or module that isn't a
     ///     support item (<paramref name="isSupport" />, by identifier), each of its effects one for what the base is, each of its
-    ///     traits one in <paramref name="traits" /> for it, the base of one with <see cref="Faults" /> a weapon and that of one
-    ///     with <see cref="Module" /> settings a module. Returns the
+    ///     traits one in <paramref name="traits" /> for it, the base of one with <see cref="Faults" /> or an
+    ///     <see cref="Autoloader" /> a weapon and that of one with <see cref="Module" /> settings a module. Returns the
     ///     item variant with its <see cref="Traits" /> and its base's identifier spelt as the game spells it, or null with
     ///     the problems found.
     /// </summary>
@@ -87,6 +91,8 @@ public sealed record ItemVariant(
             .Select(kind => $"{where}: a {target.Name()} variant doesn't take the effect kind '{kind.Name()}'"));
         if (target == TraitTarget.Module && Faults != WeaponFaults.None)
             errors.Add($"{where}: a module variant doesn't take jam or heat");
+        if (target == TraitTarget.Module && Autoloader)
+            errors.Add($"{where}: a module variant doesn't take an autoloader");
         if (target == TraitTarget.Weapon && !Module.IsNone)
             errors.Add($"{where}: a weapon variant doesn't take modifiers, weight or uniqueness");
         return errors.Count == 0 ? this with { Item = item.Guid, Traits = resolved.Select(trait => trait!).ToList() } : null;
