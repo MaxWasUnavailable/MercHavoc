@@ -8,10 +8,10 @@
     { "id": "unique-per-vehicle", "name": "Unique", "tooltip": "One per vehicle. Fitting a second removes the first." },
     { "id": "unique-per-mount", "name": "Unique", "tooltip": "One per module mount." },
     { "id": "autoloader", "name": "Autoloader", // {delay}
-      "tooltip": "Refills a round at a time once it stops firing. Empty, it reloads as usual.",
+      "tooltip": "Reloads actively while not firing.",
       "rows": [ { "name": "Delay", "value": "{delay}" } ] },
     { "id": "jams", "name": "Jams {chance}", "title": "Jams", // {chance} {clear}
-      "tooltip": "Each shot can jam it. Jammed, it can't fire until cleared.",
+      "tooltip": "Firing has a chance to jam the weapon.",
       "rows": [ { "name": "Clears", "value": "{clear}" } ] },
     { "id": "overheats", "name": "Overheats {shots}", "title": "Overheats", // {shots} {cool}
       "tooltip": "Heats up while firing and cools when it stops. At the limit it locks until cold.",
