@@ -8,77 +8,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Unit nicknames: click a unit's name in the Unit Bay to rename it, Enter or a click elsewhere saves; the nickname shows wherever the unit is named.
-- Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
-- Escort objectives: unarmed units that follow the main unit to the extraction or a site, with a bonus for bringing all of them home; units the bonus still needs walk on once the contract's objectives are done.
-- Escort objectives can start stranded: the units start damaged beside a work objective and hold there until it is done.
-- Comms lines for an escorted unit lost or home.
-- Debug command `merc-escort`.
-- Walk-out contracts on Canyon Checkpoint, Lost Field, Depot and Barbican, and stranded escorts on Small Town, Ice Circle and Zwinger, with the force recipes `road-block` and `cut-off`.
-- Escorted columns: unarmed trucks drive the map's road while the main unit is with them, waiting for the last of them; Gateway column on Dune Gateway and Fork run on Cold Fork.
-- Gateway haul on Dune Gateway: one unarmed Tortoise driven out as a column, with the force recipe `gauntlet`, and the Tortoise-C1b C-0 "Packhorse" it escorts.
-- `invulnerable player` covers the player's unit alone.
-- The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
-- The order keys address the escort as one: Follow and Hold.
-- Escort destinations are marked on the tac map, the radar and, while off the screen, at the screen's edge with the distance to go, clear of the HUD's panels.
-- Escorted units are marked by faint green brackets.
-- A "Safe to exit mission" notice that stays up while Exit Mission completes the contract, naming an open last order.
-- Debug commands `profile`, which times the frames and the frame callbacks of the mod and the game, and `invulnerable`.
-- Debug command `pathing bench`, which measures how AI vehicles get stuck, and `tools/pathing-bench.ps1`, which runs it from a plan file.
-- An AI vehicle stuck for good in one place logs one warning.
-- `pathing bench fight` measures how long squadmates on Engage stand in the player's line of fire.
-- `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
-- Escort objectives can field another variant or keep the units' weapons at some difficulties (`byDifficulty`); armed escorts fire at what they see but never engage on order, and hold their fire while stranded.
-- Gateway haul escorts the Tortoise-C1b H-1 "Bandwagon", with its two turrets, from difficulty 7.
+- The UEE fields shielded energy builds: the HEV-E L-4 "Lantern" and HT E28 D-4 "Bubble" from difficulty 3, HT C32 D-4 "Spindle" from 5, Photon D-4 "Kiln" from 6 and the Valkyr D-4 "Halo" boss from 8.
+- The Planetary Militia fields the Mathilde-H R-4 "Landslide" and B-5 "Chatterbox" from difficulty 4 and the Mathilde T-4 "Anvil" from 5.
+- The Free Systems Coalition fields the Uhlan-BL A-3 "Jerrycan" from difficulty 3, Fury A-5 "Second Wind" from 5, Fury X-4 "Dust Devil" and X-5 "Sirocco" from 6 and the REX R-4 "Wasp Nest" boss from 7.
+- The Dune raiders field the Lancer K-4 "Doorbuster" from difficulty 4 and the Mr. Riggs K-4 "Jackhammer" from 5.
+- The market sells these builds, all but the Sirocco, and the Dragonder S-4 "Weathervane", a spotter with an M-Radar and an M-Shield that no faction fields.
 - Heavy HIVE units and HIVE bosses can drop the Breaker, Needle Swarm, Rail Lance, Bombard, Sandblaster, Compact Shield and Shield Generator.
-- The market sells the Dragonder S-4 "Weathervane", with an M-Radar and an M-Shield; no faction fields it.
-- The United Earth Empire fields shielded builds with the new energy weapons, also on the market: the HEV-E L-4 "Lantern" and HT E28 D-4 "Bubble" from difficulty 3, the HT C32 D-4 "Spindle" from 5, the Photon D-4 "Kiln" from 6 and the Valkyr D-4 "Halo" boss from 8.
-- The Planetary Militia fields the Mathilde-H R-4 "Landslide" (Bombard) and B-5 "Chatterbox" (Burst Cannon) from difficulty 4 and the Mathilde T-4 "Anvil" (Tyrant) from 5, also on the market.
-- The Free Systems Coalition fields the Fury X-4 "Dust Devil" (Sandblaster) from difficulty 6 and the REX R-4 "Wasp Nest" (Needle Swarm) boss from 7, also on the market.
-- The Dune raiders field the Lancer K-4 "Doorbuster" (Breaker) from difficulty 4 and the Mr. Riggs K-4 "Jackhammer" (Wrecker) from 5, also on the market.
-- Item variants of the new items: the Heavy Emitter (a Shield Generator with twice the shield and three times the weight), C.L.B. Scorch, Tight Prism, Needle Storm, Bombard Heavy Fill and Rust Breaker on the market, and the Sandblaster Twin-Load from wrecks only.
-- Faction builds carry them, among them the Coalition's new Fury X-5 "Sirocco" from difficulty 6.
-- Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter, faster, less health), on the market and on Militia, raider and Coalition units.
-- Power modules Capacitor Bank (faster recharge for lasers and autoloaders) and Flicker Ward (a small shield that returns 1 s after a hit), one per vehicle, on the market and on UEE units; cards of unique modules say "One per vehicle" or "One per mount".
-- Debug command `merc-mission damage`; `dump-state` shows the player's unit's health, armour and shield, regeneration, mass and speed.
-- Autoloader weapons that refill between bursts: the HMG Hopper, which trickles 3 rounds a second back from the moment it stops firing, the Hooligan Carousel and the Burst Cannon Auto-Feed, on the market, the last two also on the Coalition's Fury A-5 "Second Wind" (from difficulty 5).
+- Escort objectives: unarmed units that follow the main unit to the extraction or a site, with a bonus for bringing all of them home; those the bonus still needs walk on once the contract is done.
+- Stranded escorts start damaged beside a work objective and hold there until it is done.
+- Escorted columns: unarmed vehicles drive the map's road while the main unit is with them, waiting for the last of them.
+- Escort objectives can field another variant or keep the units' weapons by difficulty (`byDifficulty`); armed escorts fire at what they see but take no Engage order, and hold fire while stranded.
+- Escort contracts: walk-outs on Canyon Checkpoint, Lost Field, Depot and Barbican, stranded escorts on Small Town, Ice Circle and Zwinger, and columns on Dune Gateway and Cold Fork.
+- Gateway haul on Dune Gateway escorts the unarmed Tortoise-C1b C-0 "Packhorse", and from difficulty 7 the H-1 "Bandwagon" with its two turrets.
+- Force recipes `road-block`, `gauntlet` and `cut-off` for escort contracts, and comms lines for an escorted unit lost or home.
+- Cold outpost: hold three heaters on Frozen Wastes for 300 s, difficulty 6 to 8.
+- Autoloaders, which take rounds back while the weapon isn't firing: the Hooligan Carousel, the Burst Cannon Auto-Feed and the HMG Hopper, a trickle feed of 3 rounds a second; all on the market.
+- Power modules Plate Mender (armour regeneration), Patch Rig (health regeneration) and Torque Cell (lighter and faster, less health), on the market and on Militia, raider and Coalition units.
+- Power modules Capacitor Bank (faster recharge for lasers and autoloaders) and Flicker Ward (a small shield back 1 s after a hit), one per vehicle, on the market and on UEE units.
+- Item variants on the market: Heavy Emitter (double shield, triple weight), C.L.B. Scorch, Tight Prism, Needle Storm, Bombard Heavy Fill and Rust Breaker; the Sandblaster Twin-Load only from wrecks.
+- Item variant files take an `autoloader`, and module item variants can set their own modifiers, weight and uniqueness; a unique module's card has a Unique row.
+- Unit nicknames: click a unit's name in the Unit Bay to rename it; the nickname shows wherever the unit is named.
+- The squad strip shows escorted units as one row: a pip per unit, whether they come or wait, how many are home and lost, and the distance to go.
+- The order keys address the escort as one with Follow and Hold.
+- Escort destinations are marked on the tac map, the radar and, off screen, at the screen's edge with the distance to go; escorted units have faint green brackets.
+- A "Safe to exit mission" notice that stays up while Exit Mission would complete the contract.
+- Debug commands `merc-escort`, `merc-mission damage`, `invulnerable [player]` and `profile`; `dump-state` shows the player's unit's health, armour, shield, regeneration, mass and speed.
+- Debug command `pathing bench` and `tools/pathing-bench.ps1` measure how AI vehicles get stuck and, with `fight`, how long squadmates on Engage stand in the player's line of fire.
+- `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
+- An AI vehicle stuck for good in one place logs one warning.
 
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).
-- The Compact Shield sells for 14,000 Scrip and the Shield Generator for 24,000.
+- A unit's shield takes hits on its arms and turrets first: sections take damage only once the shield is down.
 - Fire hits build up on a weapon section and set it burning, as on the game's own units, instead of damaging it at once.
-- Generated forces field at most 6 units at the start at difficulty 1 and 7 at difficulty 2, and no tier-2 unit of a human target at difficulty 1 unless the contract asks for one.
-- A low-difficulty start held to fewer units or to tier 1 fields costlier units in their place, keeping about the threat it would have without those limits; the UEE fields its CS-Gunner E-2 from difficulty 1.
-- Assault waves go for stranded escorted units only once the player's unit has come within 175 of them and hold where they entered until then, and Follow and Hold are greyed out while they are stranded.
-- Assault waves and hunting squads, such as a kill squad, hold a post 180 or more from stranded escorted units while they wait for the main unit, so what the enemy spots doesn't draw them.
-- No enemy notices stranded escorted units until the main unit has come within 175 of them.
-- Enemy guard and patrol posts keep 100 from stranded escorted units, guards and patrols with no such post keep to defend points clear of them, and patrols walk round them.
-- Greyed-out squad order buttons are dark grey with a thin frame.
+- The Compact Shield sells for 14,000 Scrip and the Shield Generator for 24,000.
+- A start fields at most 6 units at difficulty 1 and 7 at difficulty 2, and no tier-2 unit of a human target at difficulty 1 unless the contract asks for one; costlier units make up the threat.
+- The UEE fields its CS-Gunner E-2 from difficulty 1.
+- Barbican's Tortoise escort is replaced by a walk-out, and Dune Gateway's by Gateway column and Gateway haul.
 - A contract escorting units to the extraction puts it at least 200 from the squad's drop where the map allows.
-- Barbican's Tortoise escort is replaced by a walk-out, and Dune Gateway's by a column.
-- The Next Squadmate key binding row reads Address Next.
+- No enemy notices or goes for stranded escorted units until the main unit is within 175: waves hold, hunters wait 180 or more away, and guards and patrols keep 100 off.
 - Squadmates on Engage stand on an arc round the opponent, out of the player's line of fire.
 - Hunting and assaulting enemy vehicles head for fixed spots round their target instead of new random points every 2 s.
-- The player's vehicle holds squad places only once it has stood for 2 s from its spawn on.
-- A unit's shield takes hits on its arms and turrets first: sections take damage only once the shield is down.
+- Squadmates stop short of a place by the player only once the player has stood for 2 s.
+- Greyed-out squad order buttons are dark grey with a thin frame; Follow and Hold are greyed out while escorted units are stranded.
+- The Next Squadmate key binding row reads Address Next.
 
 ### Fixed
-- The contract tab is shorter, so it no longer touches the game's "Health Critical" banner.
+- AI tanks turn their hull to fire weapons on narrow-arc mounts, such as the Mathilde-H's rocket turret.
+- AI tanks turning in place are no longer taken for stuck, so tank squadmates keep their formation slot.
+- Wheeled AI vehicles keep clear of wall corners, take a wider path after getting stuck three times on one way, and turn forward instead of reversing into a wall behind them.
+- AI vehicles drive out of a cut-off pocket of their path grid instead of waiting there.
+- Player-side AI vehicles keep clear of each other and give way to the player; vehicles meeting head-on pass on their right, and a group sent to one point stops round the first there.
+- Squadmates take fresh places by least travel when the player turns, file through openings too narrow for the arc with tank hulls apart, and keep a little apart where there is room.
 - Defences at an extraction in a map corner, such as Cold outpost's, drop all their turrets.
 - Exit Mission completes the contract after a failed bonus objective.
-- AI tanks turning in place are no longer taken for stuck, so tank squadmates keep their formation slot.
-- Wheeled AI vehicles keep their length clear of wall corners and take a wider path after getting stuck three times on one way.
-- Wheeled AI vehicles with their tail at a wall turn forward toward their way instead of reversing into the wall.
-- AI vehicles drive out of a cut-off pocket of their path grid instead of waiting there.
-- Squadmates and other player-side AI vehicles keep clear of each other and give way to the player instead of pushing; vehicles meeting head-on pass on their right, and a column sent to one point stops round whoever got there first.
-- Squadmates take fresh places by least travel when the player turns, and file one behind another through openings too narrow for the arc.
-- Tank squadmates filing through an opening keep their hulls apart.
-- Squadmates keep a little apart from each other and the player where there is room.
-- Squadmates stop short of a place by the player only once the player has stood for two seconds.
-- Mission HUD notices show below the game's "Health Critical" banner instead of over it.
+- The contract tab and the mission HUD's notices stay clear of the game's "Health Critical" banner.
 - The first New Game click opens its window at once.
 - The market switches views, selects and filters without a pause, and reopens quickly.
-- AI tanks, enemies and squadmates alike, turn their hull to fire weapons on narrow-arc mounts such as the Mathilde-H's rocket turret.
 
 ## [0.6.2] - 2026-11-25
 

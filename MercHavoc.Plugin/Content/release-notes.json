@@ -4,6 +4,27 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.7.0",
+      "date": "unreleased",
+      "highlights": [
+        "Runs on the game's 18 December update.",
+        "Escort contracts: walk unarmed units out, get stranded ones running first, or see a column of trucks down the road. Bring them all home for a bonus.",
+        "Eleven new contracts: ten escorts and Cold outpost, three heaters to hold on Frozen Wastes.",
+        "The squad strip, tac map and radar show your escort: who comes, who is home and how far is left. Follow and Hold order the escort as one.",
+        "New faction builds carry the update's weapons and modules: UEE shielded lasers, Militia rocket and cannon tanks, Coalition sandblasters and autoloaders, raider breachers. Most are on the market.",
+        "Autoloaders take rounds back while you hold fire: the Hooligan Carousel, the Burst Cannon Auto-Feed and the HMG Hopper.",
+        "Power modules that mend armour or health, lighten a vehicle, speed up recharging or add a quick small shield.",
+        "Heavy HIVE units can drop the update's new weapons and shields.",
+        "A unit's shield covers its arms and turrets, which take damage only once it is down. Fire sets weapon sections burning instead of hitting them at once.",
+        "The easiest contracts field fewer enemies, each a little tougher.",
+        "Squadmates stay out of your line of fire, give way to you and each other, and get stuck less.",
+        "Name your units: click a unit's name in the Unit Bay.",
+        "The HUD says when it is safe to exit the mission.",
+        "The market responds at once to views, picks and filters."
+      ],
+      "general": []
+    },
+    {
       "version": "0.6.2",
       "date": "2026-11-25",
       "highlights": [
