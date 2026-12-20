@@ -56,6 +56,29 @@
         { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
         { "mount": 3, "slot": 0, "item": "c3db9663-804f-48db-8e0b-49d18029f327" } // AMT-MG
       ]
+    },
+    {
+      // A spotter: a second mounted slot carries a shield beside the radar.
+      "id": "dragonder-s4",
+      "designation": "Dragonder S-4",
+      "nickname": "Weathervane",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09" }, // Scout Cannon
+        { "mount": 1, "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09" }, // Scout Cannon
+        { "mount": 2, "item": "ffda51df-1943-4a39-b813-524596363f6a" } // Dragon
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 0, "slot": 1, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" }, // Observer I
+        { "mount": 1, "slot": 0, "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9" }, // LW Structure I
+        { "mount": 2, "slot": 0, "item": "dd7bc028-8122-4097-8aeb-2c5980643047" }, // Loader I
+        { "mount": 3, "slot": 0, "item": "4f8dfe58-31fb-4beb-aa64-ee4784e03fd8" }, // M-Radar
+        { "mount": 3, "slot": 1, "item": "6eac9a22-6c6f-46fa-bd92-e640312b1332" } // M-Shield
+      ],
+      "mounts": {
+        "modules": [ { "mount": 3, "slots": 2 } ]
+      }
     }
   ]
 }

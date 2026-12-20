@@ -288,6 +288,15 @@ public class FactionFileTests
     }
 
     [Test]
+    public void ShippedFactions_LeaveTheMarketOnlyDragonderToTheMarket()
+    {
+        var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;
+
+        VariantFixtures.ShippedBook().Find("dragonder-s4")!.Availability.Should().Equal(VariantAvailability.Market);
+        parsed.SelectMany(f => f.Units).Select(u => u.Variant).Should().NotContain("dragonder-s4");
+    }
+
+    [Test]
     public void ShippedFactions_FieldTheirBossesFromTheirDifficulties()
     {
         var parsed = FactionFile.Parse(FactionFixtures.ShippedFiles(), ShippedVariants()).Factions!;

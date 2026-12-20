@@ -281,7 +281,7 @@ Planned: each item new to the build goes to one faction, by its theme (D61); no 
 | Sandblaster | Free Systems Coalition | Fury (0) |
 | Breaker | Dune raiders | Marauder or Lancer (arm 3) |
 | Wrecker | Dune raiders | Mr. Riggs (arm 1) or a Raider-LT turret |
-| M-Radar | none | a market-only Dragonder build |
+| M-Radar | none | the Dragonder S-4 "Weathervane", sold on the market only, with an M-Shield in a second mounted slot |
 
 - Shields go to the UEE alone. A shield module's price is part of its variant's, so the Compact Shield adds about 5 threat and the Shield Generator 8.
 - The Bombard goes off at 23 at least (`ProjectileWeaponHandler.DynamicRange`), beyond the raiders' fighting distance of 15 (D60), so they don't field it.

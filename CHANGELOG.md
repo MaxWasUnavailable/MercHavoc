@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Escort objectives can field another variant or keep the units' weapons at some difficulties (`byDifficulty`); armed escorts fire at what they see but never engage on order, and hold their fire while stranded.
 - Gateway haul escorts the Tortoise-C1b H-1 "Bandwagon", with its two turrets, from difficulty 7.
 - Heavy HIVE units and HIVE bosses can drop the Breaker, Needle Swarm, Rail Lance, Bombard, Sandblaster, Compact Shield and Shield Generator.
+- The market sells the Dragonder S-4 "Weathervane", with an M-Radar and an M-Shield; no faction fields it.
 
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).
