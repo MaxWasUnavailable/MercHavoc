@@ -62,6 +62,24 @@
         { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
         { "mount": 2, "slot": 2, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
       ]
+    },
+    {
+      "id": "mathilde-t4",
+      "designation": "Mathilde T-4",
+      "nickname": "Anvil",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "7dd17eaf-a33d-475e-9b1a-34f3a973e01f" }, // Tyrant
+        { "mount": 1, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 2, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" }, // Rocket Pod
+        { "mount": 3, "item": "b9094303-44af-4fbf-a6c3-c46a0513f643" } // Rocket Pod
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 1, "slot": 0, "item": "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" }, // Reinf. Structure I
+        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" } // Improvised Armor
+      ]
     }
   ]
 }

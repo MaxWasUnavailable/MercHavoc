@@ -64,6 +64,44 @@
       "mounts": {
         "modules": [ { "mount": 3, "type": "Armor" } ]
       }
+    },
+    {
+      // A heavy rocket launcher built into the main turret in place of the cannon.
+      "id": "mathilde-h-r4",
+      "designation": "Mathilde-H R-4",
+      "nickname": "Landslide",
+      "availability": [ "market" ],
+      "traits": [ "field-conversion" ],
+      "weapons": [
+        { "mount": 0, "item": "f3738337-19b2-49de-b6c2-b389fc9c6f12", "locked": true }, // Bombard
+        { "mount": 1, "item": "7b36706c-873b-4067-9ad0-d0157a5179c1" }, // MML16
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
+    },
+    {
+      "id": "mathilde-h-b5",
+      "designation": "Mathilde-H B-5",
+      "nickname": "Chatterbox",
+      "availability": [ "market" ],
+      "weapons": [
+        { "mount": 0, "item": "12cd60a2-f4d8-4587-ba43-d26073e7d5b6" }, // Burst Cannon
+        { "mount": 1, "item": "7b36706c-873b-4067-9ad0-d0157a5179c1" }, // MML16
+        { "mount": 2, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" }, // HMG
+        { "mount": 3, "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552" } // HMG
+      ],
+      "modules": [
+        { "mount": 0, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 0, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 2, "slot": 1, "item": "a826eed2-5e1d-452d-a52e-3665de482e53" }, // Improvised Armor
+        { "mount": 3, "slot": 0, "item": "cbc16917-5e9a-421f-bfbd-7277a1b34c72" } // Observer I
+      ]
     }
   ]
 }
