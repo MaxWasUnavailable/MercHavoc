@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `just profile` plays five contracts in a copy of the game and writes a profile report with a pass mark; `just release` requires a passing report of the commit.
 - Escort objectives can field another variant or keep the units' weapons at some difficulties (`byDifficulty`); armed escorts fire at what they see but never engage on order, and hold their fire while stranded.
 - Gateway haul escorts the Tortoise-C1b H-1 "Bandwagon", with its two turrets, from difficulty 7.
+- Heavy HIVE units and HIVE bosses can drop the Breaker, Needle Swarm, Rail Lance, Bombard, Sandblaster, Compact Shield and Shield Generator.
 
 ### Changed
 - Supports the MechHavoc build of 18 December (`2b4ae374d3814488a43855089391f1f5`).

@@ -90,6 +90,7 @@
       { "item": "4283f0eb-349b-4951-ade8-97aaef95b999", "weight": 2 }, // AC-20-HB
       { "item": "38726261-a2f2-4483-b868-52a3b37d95f9", "weight": 1 }, // Plasteel Plating I
       { "chassisPiece": "60e9cbee-4164-42e8-8a6e-7153ffc6162f", "weight": 1 }, // Raider-LT
+      { "item": "35837dfa-6996-44d2-bfc7-97827df2e16a", "weight": 1 }, // Breaker
       { "weight": 5 }
     ],
     "CR-LW-15 Anchor": [
@@ -114,24 +115,28 @@
       { "item": "ca3fad42-9cbd-44ac-b096-108420d7f05f", "weight": 2 }, // MML8
       { "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "weight": 1 }, // MRL10
       { "chassisPiece": "49ee721e-15fc-454b-8455-778d3f1befdf", "weight": 1 }, // Mathilde
+      { "item": "5c159e6a-3865-40e7-bae5-117c7993866b", "weight": 1 }, // Needle Swarm
       { "weight": 4 }
     ],
     "CR-EX-34 Scavenger": [
       { "item": "953ae423-6f50-4610-a0f5-745ae5c24497", "weight": 1 }, // Rail Cannon (light)
       { "item": "4f0482d6-78a0-4507-a95b-bf48c8456ad9", "weight": 2 }, // LW Structure I
       { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "item": "f26f0661-d525-4ddc-9d67-8f340498676c", "weight": 1 }, // Rail Lance
       { "weight": 4 }
     ],
     "CR-RK-34 Scavenger-RK": [
       { "item": "3b2db141-7513-41d8-9243-1958c8fd09d2", "weight": 1 }, // MRL20
       { "item": "ec744d90-3a2d-4fb9-aea0-c6e12863546a", "weight": 2 }, // Swarm-Rs
       { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "item": "f3738337-19b2-49de-b6c2-b389fc9c6f12", "weight": 1 }, // Bombard
       { "weight": 4 }
     ],
     "CR-RK-34 Scavenger": [ // The two-armed one
       { "item": "1a393062-908d-4ede-b8d7-c12ceeb01c09", "weight": 1 }, // Scout Cannon
       { "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "weight": 2 }, // MRL10
       { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
+      { "item": "a07f520a-6243-4c40-8f9e-2d49424fc703", "weight": 1 }, // Sandblaster
       { "weight": 4 }
     ],
     "DEMO Unit": [
@@ -182,6 +187,7 @@
       { "item": "4283f0eb-349b-4951-ade8-97aaef95b999", "weight": 2 }, // AC-20-HB
       { "item": "7b4e42d1-c78d-4dc0-8484-ca183a652da5", "weight": 1 }, // Dual AC-20
       { "chassisPiece": "5de31e57-fc45-4160-bd5b-38564cc34860", "weight": 1 }, // Buster H-1
+      { "item": "e2176bc1-37c9-4681-b3f6-a71fb782a27a", "weight": 1 }, // Compact Shield
       { "weight": 4 }
     ],
     "RIOT": [
@@ -212,6 +218,7 @@
       { "item": "d8eb560b-9dcd-4bc7-9829-c15130962149", "weight": 2 }, // Hooligan-20mm
       { "item": "ba0f60dc-8cf8-4e2c-95b3-7a2baf00d8ae", "weight": 1 }, // Cluster Pod
       { "chassisPiece": "97c5a423-0f39-432d-9164-1aa49fafbba4", "weight": 1 }, // Jackrabbit
+      { "item": "529558b6-2c4f-4ec2-871d-7acf85dc2453", "weight": 1 }, // Shield Generator
       { "weight": 4 }
     ]
   }

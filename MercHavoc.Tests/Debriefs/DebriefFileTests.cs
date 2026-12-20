@@ -110,8 +110,23 @@ public class DebriefFileTests
 
         rules.Loot.Tables.Should().ContainKey(core);
         rules.Loot.Tables[core].Select(entry => (entry.Drop?.Kind, entry.Weight)).Should()
-            .Equal((SalvageKind.Item, 1), (SalvageKind.Item, 2), (SalvageKind.ChassisPiece, 1), (null, 4));
+            .Equal((SalvageKind.Item, 1), (SalvageKind.Item, 2), (SalvageKind.ChassisPiece, 1), (SalvageKind.Item, 1), (null, 4));
         Enumerable.Range(0, 50).SelectMany(seed => new CoreKill(core).RollSalvage(rules, new SeededRandom(seed))).Should().NotBeEmpty();
+    }
+
+    [TestCase("35837dfa-6996-44d2-bfc7-97827df2e16a", "MX-SP-24 Bastion")] // Breaker
+    [TestCase("5c159e6a-3865-40e7-bae5-117c7993866b", "CR-RK-21 Auger-RK")] // Needle Swarm
+    [TestCase("f26f0661-d525-4ddc-9d67-8f340498676c", "CR-EX-34 Scavenger")] // Rail Lance
+    [TestCase("f3738337-19b2-49de-b6c2-b389fc9c6f12", "CR-RK-34 Scavenger-RK")] // Bombard
+    [TestCase("a07f520a-6243-4c40-8f9e-2d49424fc703", "CR-RK-34 Scavenger")] // Sandblaster
+    [TestCase("e2176bc1-37c9-4681-b3f6-a71fb782a27a", "Enforcer")] // Compact Shield
+    [TestCase("529558b6-2c4f-4ec2-871d-7acf85dc2453", "Armed Response")] // Shield Generator
+    public void ShippedFile_DropsAHighValueItemFromOneHeavyHiveUnitAtWeightOne(string item, string core)
+    {
+        var tables = Shipped().Rules!.Loot.Tables;
+
+        tables.Where(table => table.Value.Any(entry => entry.Drop?.Id == item)).Select(table => table.Key).Should().Equal(core);
+        tables[core].Where(entry => entry.Drop?.Id == item).Select(entry => entry.Weight).Should().Equal(1);
     }
 
     [Test]
