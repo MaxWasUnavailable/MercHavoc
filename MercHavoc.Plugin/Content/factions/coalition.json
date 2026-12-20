@@ -33,7 +33,7 @@
     { "id": "fury-x4", "variant": "fury-x4", "tier": 3, "roles": ["assault"], "minDifficulty": 6 },
     { "id": "fury-x5", "variant": "fury-x5", "tier": 3, "roles": ["assault"], "threat": 108, "minDifficulty": 6 },
     { "id": "fury-a5", "variant": "fury-a5", "tier": 3, "roles": ["assault"], "minDifficulty": 5 },
-    { "id": "rex-r4", "variant": "rex-r4", "tier": 3, "roles": ["fire-support"], "minDifficulty": 7, "maxPerForce": 1 },
+    { "id": "rex-r4", "variant": "rex-r4", "tier": 4, "roles": ["boss", "fire-support"], "minDifficulty": 7, "maxPerForce": 1 },
     { "id": "rex-r3", "variant": "rex-r3", "tier": 4, "roles": ["boss", "fire-support"], "threat": 119, "minDifficulty": 8, "maxPerForce": 1 }
   ]
 }

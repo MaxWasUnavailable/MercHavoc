@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The market sells the Dragonder S-4 "Weathervane", with an M-Radar and an M-Shield; no faction fields it.
 - The United Earth Empire fields shielded builds with the new energy weapons, also on the market: the HEV-E L-4 "Lantern" and HT E28 D-4 "Bubble" from difficulty 3, the HT C32 D-4 "Spindle" from 5, the Photon D-4 "Kiln" from 6 and the Valkyr D-4 "Halo" boss from 8.
 - The Planetary Militia fields the Mathilde-H R-4 "Landslide" (Bombard) and B-5 "Chatterbox" (Burst Cannon) from difficulty 4 and the Mathilde T-4 "Anvil" (Tyrant) from 5, also on the market.
-- The Free Systems Coalition fields the Fury X-4 "Dust Devil" (Sandblaster) from difficulty 6 and the REX R-4 "Wasp Nest" (Needle Swarm) from 7, also on the market.
+- The Free Systems Coalition fields the Fury X-4 "Dust Devil" (Sandblaster) from difficulty 6 and the REX R-4 "Wasp Nest" (Needle Swarm) boss from 7, also on the market.
 - The Dune raiders field the Lancer K-4 "Doorbuster" (Breaker) from difficulty 4 and the Mr. Riggs K-4 "Jackhammer" (Wrecker) from 5, also on the market.
 - Item variants of the new items: the Heavy Emitter (a Shield Generator with twice the shield and three times the weight), C.L.B. Scorch, Tight Prism, Needle Storm, Bombard Heavy Fill and Rust Breaker on the market, and the Sandblaster Twin-Load from wrecks only.
 - Faction builds carry them, among them the Coalition's new Fury X-5 "Sirocco" from difficulty 6.
