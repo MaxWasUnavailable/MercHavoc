@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Combat;
 using MercHavoc.Allies.Sides;
+using MercHavoc.Common.Driving;
 using MercHavoc.Common.Items;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Weapons;
@@ -24,8 +26,12 @@ namespace MercHavoc.Allies;
 ///             the rate the weapon fires its magazines (<see cref="MagazineCycle" />).
 ///         </item>
 ///     </list>
+///     Its traverse is that of the turrets between it and the hull: all the way round when one of them turns all the way
+///     round, else the sum of their limits either side (<see cref="TurretHandler" />), and none for a weapon fixed to the hull.
 /// </summary>
 [Feature(AiVehicles.FeatureName)]
+[RequiresMember(typeof(TurretHandler), nameof(TurretHandler._angleLimitLeft))]
+[RequiresMember(typeof(TurretHandler), nameof(TurretHandler._angleLimitRight))]
 [RequiresMember(typeof(BeamWeaponHandler), nameof(BeamWeaponHandler._fireDistance))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._bulletPrefab))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._bulletCount))]
@@ -50,11 +56,26 @@ namespace MercHavoc.Allies;
 internal sealed class MountedWeapon
 {
     private readonly Transform _muzzle;
+    private readonly List<TurretHandler> _turrets = [];
+    private readonly bool _turnsRound;
+    private readonly float _halfWidth;
 
-    /// <summary>The weapon <paramref name="handler" /> controls, with its stats as they are now.</summary>
-    public MountedWeapon(PlayerWeaponHandler handler)
+    /// <summary>
+    ///     The weapon <paramref name="handler" /> controls, with its stats as they are now, on a vehicle whose body is
+    ///     <paramref name="hull" />.
+    /// </summary>
+    public MountedWeapon(PlayerWeaponHandler handler, Transform hull)
     {
         Handler = handler;
+        for (var part = handler.transform; part != null && part != hull; part = part.parent)
+            foreach (var turret in part.GetComponents<TurretHandler>())
+            {
+                var traverse = turret._angleLimitLeft + turret._angleLimitRight;
+                _turnsRound |= traverse >= 360;
+                _turrets.Add(turret);
+                _halfWidth += traverse / 2f;
+            }
+
         var projectile = handler.GetComponent<ProjectileWeaponHandler>();
         var beam = handler.GetComponent<BeamWeaponHandler>();
         var muzzle = projectile != null ? projectile.Firepoint : beam != null ? beam.Firepoint : null;
@@ -82,6 +103,24 @@ internal sealed class MountedWeapon
     {
         var from = (Vector2)_muzzle.position;
         return (target.ClosestPoint(from) - from).magnitude <= Stats.Reach;
+    }
+
+    /// <summary>
+    ///     The weapon's traverse with <paramref name="target" /> placed in it; null for a weapon that turns all the way round.
+    /// </summary>
+    public NarrowMount? Traverse(Vector2 target)
+    {
+        if (_turnsRound)
+            return null;
+        // How far the turrets stand from the middle of their limits, which the weapon's aim is turned by.
+        var turned = 0f;
+        foreach (var turret in _turrets)
+            turned += Mathf.DeltaAngle(0f, turret.transform.localEulerAngles.z) - (turret._angleLimitLeft - turret._angleLimitRight) / 2f;
+
+        var mount = Handler.transform;
+        var middle = Vector2.SignedAngle(Vector2.right, mount.right) - turned;
+        var bearing = Vector2.SignedAngle(Vector2.right, target - (Vector2)mount.position);
+        return new NarrowMount(Mathf.DeltaAngle(middle, bearing), _halfWidth, Stats.Damage);
     }
 
     private static float Reach(ProjectileWeaponHandler weapon, GameObject? prefab)

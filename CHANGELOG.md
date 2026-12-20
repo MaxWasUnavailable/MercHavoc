@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mission HUD notices show below the game's "Health Critical" banner instead of over it.
 - The first New Game click opens its window at once.
 - The market switches views, selects and filters without a pause, and reopens quickly.
+- AI tanks, enemies and squadmates alike, turn their hull to fire weapons on narrow-arc mounts such as the Mathilde-H's rocket turret.
 
 ## [0.6.2] - 2026-11-25
 

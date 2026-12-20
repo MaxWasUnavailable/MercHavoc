@@ -284,7 +284,7 @@ Each item new to the build goes to one faction, by its theme (D61), on market bu
 | M-Radar | none | the Dragonder S-4 "Weathervane", sold on the market only, with an M-Shield in a second mounted slot |
 
 - Shields go to the UEE alone. A shield module's price is part of its variant's, so the Compact Shield adds about 5 threat and the Shield Generator 8.
-- The Bombard goes off at 23 at least (`ProjectileWeaponHandler.DynamicRange`), beyond the raiders' fighting distance of 15 (D60), so they don't field it. On the Mathilde-H it sits in the main turret: the rocket turret (mount 1, `RocketTurret`) turns only 5 degrees either way, so an AI vehicle fires it only when its hull happens to face the target.
+- The Bombard goes off at 23 at least (`ProjectileWeaponHandler.DynamicRange`), beyond the raiders' fighting distance of 15 (D60), so they don't field it. On the Mathilde-H it sits in the main turret, which turns all the way round; the rocket turret (mount 1, `RocketTurret`) turns only 5 degrees either way, so an AI tank turns its hull to fire from it ([10](10-squad-ai-and-pilots.md), narrow mounts).
 - The Wrecker reaches 6, so a unit carrying it engages at 5.1 (0.85 of its reach, D60) and fights at 6 from its target's centre *(in game, Mr. Riggs K-4 against a held Badger: the Wrecker struck about once a second, the unit not stuck)*.
 - M-Radar's radar range acts on the player alone (see "Modules: Power mounts and shields"), so no faction is to field it and no loot table to drop it.
 

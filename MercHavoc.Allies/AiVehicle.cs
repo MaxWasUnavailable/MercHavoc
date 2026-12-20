@@ -18,8 +18,9 @@ namespace MercHavoc.Allies;
 ///     <see cref="P_MoveController.MoveVector" /> in controller mode (a world-space direction for walkers, tanks and
 ///     wheeled vehicles alike), points the turrets at its own aim transform instead of the <c>"Pointer"</c>, perceives
 ///     opponents on the other side's unit layer with a line-of-sight ray, fires through
-///     <see cref="PlayerWeaponHandler.Shoot" /> when a weapon faces and reaches its target, and paths over the scene's A* graph. What
-///     it does follows its <see cref="Order" /> as its <see cref="Behaviour" /> decides.
+///     <see cref="PlayerWeaponHandler.Shoot" /> when a weapon faces and reaches its target, and paths over the scene's A* graph. A
+///     standing tank turns its hull to bring a weapon on a narrow mount to bear (<see cref="HullTurn" />). What it does follows its
+///     <see cref="Order" /> as its <see cref="Behaviour" /> decides.
 /// </summary>
 [Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.Shoot))]
@@ -72,6 +73,8 @@ public sealed class AiVehicle : MonoBehaviour
     private readonly ForwardTurn _forwardTurn = new();
     private readonly FiringLine _line = new();
     private readonly GiveWay _giveWay = new();
+    private readonly HullTurn _hullTurn = new();
+    private readonly List<NarrowMount> _narrowMounts = [];
     private readonly List<Passer> _holders = [];
 
     private Transform _aim = null!;
@@ -109,6 +112,7 @@ public sealed class AiVehicle : MonoBehaviour
     private int _turretShots;
     private Vector2? _lastLeader;
     private bool _holdsFire;
+    private bool _turningToFire;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -305,7 +309,7 @@ public sealed class AiVehicle : MonoBehaviour
         LoadLoadout();
         SizeHealth();
         // Before the side flip: a weapon's damage is counted through prefabs, which the flip's templates aren't.
-        _weapons = GetComponentsInChildren<PlayerWeaponHandler>().Select(handler => new MountedWeapon(handler)).ToArray();
+        _weapons = GetComponentsInChildren<PlayerWeaponHandler>().Select(handler => new MountedWeapon(handler, _body.transform)).ToArray();
         if (side == UnitSide.Enemy)
             FlipSide();
 
@@ -514,7 +518,7 @@ public sealed class AiVehicle : MonoBehaviour
             return;
 
         _mover.ControllerInput = true;
-        _mover.MoveVector = Steer();
+        _mover.MoveVector = TurnToFire(Steer());
     }
 
     // Strikes count toward one destination, so a change of what the vehicle acts on clears them.
@@ -644,6 +648,28 @@ public sealed class AiVehicle : MonoBehaviour
                 _mover is P_TankMoveController ? _body.rotation : null))
             BackOff(move);
         return AiSquads.Unity(step.Move);
+    }
+
+    // A tank standing with nowhere to drive, give way or back off turns in place to bring its strongest narrow mount that
+    // reaches the target to bear (Common's HullTurn); walkers aim their body turret and wheeled vehicles turn only while moving.
+    private Vector2 TurnToFire(Vector2 move)
+    {
+        if (_mover is not P_TankMoveController)
+            return move;
+
+        _narrowMounts.Clear();
+        var standing = move == Vector2.zero && _yield == Yield.None && !IsBackingOff && Behaviour.Tuning.Speed > 0f;
+        if (standing && IsEngaged && !HoldsFire)
+        {
+            var target = (Vector2)_target!.bounds.center;
+            foreach (var weapon in _weapons)
+                if (weapon.IsActive && weapon.Traverse(target) is { } mount && weapon.Reaches(_target))
+                    _narrowMounts.Add(mount);
+        }
+
+        var steer = _hullTurn.Steer(standing, _narrowMounts, Behaviour.Tuning.FireConeDegrees);
+        _turningToFire = steer != null;
+        return steer is { } angle ? (Vector2)(Quaternion.Euler(0f, 0f, angle) * Facing) : move;
     }
 
     // A player-side vehicle, whatever its order, keeps from driving into its side's vehicles and gives way to the player's
@@ -975,7 +1001,7 @@ public sealed class AiVehicle : MonoBehaviour
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Behaviour.Tuning.EngageDistance:0.#}, drives at x{Behaviour.Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, goal moves {GoalMoves} in {FollowTime:0}s following, {Squad()}{(HoldsFire ? ", holding fire" : "")}, shots {weapons}" +
+               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, goal moves {GoalMoves} in {FollowTime:0}s following, {Squad()}{(HoldsFire ? ", holding fire" : "")}{(_turningToFire ? ", turning to fire" : "")}, shots {weapons}" +
                (_mounted.Count > 0 ? $"{(_weapons.Length > 0 ? ", " : "")}{_mounted.Count} mounted turret(s): {_turretShots}" : "");
     }
 }
