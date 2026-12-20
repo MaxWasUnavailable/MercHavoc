@@ -231,9 +231,9 @@ public class ItemVariantTests
         book.All.Should().BeEmpty();
         book.Errors.Should().Equal(
             "weapons.json, item variant 'gun-long', effect 1: an item variant doesn't take the effect kind 'speed'",
-            "weapons.json, item variant 'gun-long', effect 2: unknown effect kind 'range'; expected damage, fireRate, magazine, reloadTime, spread, recoil, strength, weight",
+            "weapons.json, item variant 'gun-long', effect 2: unknown effect kind 'range'; expected damage, fireRate, magazine, reloadTime, spread, recoil, strength, weight, shieldDelay, recharge, rechargeDelay",
             "weapons.json, item variant 'gun-long', effect 3: the percent must be other than 0, above -100 and at most 9900",
-            "weapons.json, item variant 'gun-long', effect 4: the kind is missing; expected damage, fireRate, magazine, reloadTime, spread, recoil, strength, weight",
+            "weapons.json, item variant 'gun-long', effect 4: the kind is missing; expected damage, fireRate, magazine, reloadTime, spread, recoil, strength, weight, shieldDelay, recharge, rechargeDelay",
             "weapons.json, item variant 'gun-long', effect 5: a recoil effect doesn't take 'amount'");
     }
 

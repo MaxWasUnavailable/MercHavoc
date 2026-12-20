@@ -11,7 +11,8 @@ namespace MercHavoc.Plugin.Items;
 /// <summary>
 ///     Changes a module item variant's copy: first its own settings (<see cref="Set" />), the modifiers, weight and
 ///     uniqueness that replace its base's, then its effects (<see cref="Apply" />), strength to the amount of each of its
-///     modifiers, which <c>ModifierHelperClass</c> sums over the fitted modules, and weight to its weight.
+///     modifiers, which <c>ModifierHelperClass</c> sums over the fitted modules, and weight to its weight. Its abilities apply
+///     to the vehicle it is fitted to as that spawns (<see cref="Units.UnitAbilities" />).
 /// </summary>
 [Feature(ItemVariants.FeatureName)]
 [RequiresMember(typeof(ModuleItemData), nameof(ModuleItemData.ModuleModifiers))]
@@ -75,9 +76,12 @@ internal static class ModuleEffects
     /// <summary>The uniqueness of the game's <paramref name="rule" />.</summary>
     public static ModuleUniqueness Uniqueness(ModuleItemData.UniquenessRule rule) => Rules.FirstOrDefault(pair => pair.Rule == rule).Uniqueness;
 
-    /// <summary>Applies <paramref name="effects" /> to <paramref name="copy" />; returns the problems found.</summary>
+    /// <summary>
+    ///     Applies <paramref name="effects" /> to <paramref name="copy" />, but for its abilities, which apply to a vehicle as it
+    ///     spawns (<see cref="ModuleAbilities" />); returns the problems found.
+    /// </summary>
     public static IEnumerable<string> Apply(ModuleItemData copy, IReadOnlyList<TraitEffect> effects) =>
-        ItemEffects.Apply(effects, (kind, factor) => kind switch
+        ItemEffects.Apply(effects.Where(effect => !ModuleAbilities.Kinds.Contains(effect.Kind)).ToList(), (kind, factor) => kind switch
         {
             TraitEffectKind.Strength => (copy.ModuleModifiers ?? []).Count(modifier => ItemEffects.Scale(ref modifier.ModifierAmount, factor))
                 + (copy.VehicleModifiers ?? []).Count(modifier => ItemEffects.Scale(ref modifier.ModifierAmount, factor))

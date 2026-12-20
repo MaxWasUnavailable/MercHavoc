@@ -86,7 +86,7 @@ internal static class EnemyVehicles
     ///     Spawns <paramref name="variant" /> on the enemy side at <paramref name="position" />, under AI; its kill
     ///     name is the variant's name. It is built as a unit of the variant is: on
     ///     the vehicle data with the variant's mounts and traits (<see cref="UnitVehicles" />), a copy apart from the shared
-    ///     chassis, with its speed traits applied (<see cref="UnitSpeed" />). The damage it deals is multiplied by
+    ///     chassis, with its speed traits and its modules' abilities applied (<see cref="UnitSpeed" />, <see cref="UnitAbilities" />). The damage it deals is multiplied by
     ///     <paramref name="damage" /> (<see cref="AiVehicle.ScaleDamage" />, the fielding faction's
     ///     <see cref="Faction.VehicleDamage" />); when that fails it keeps its full damage, with a warning. It fights at
     ///     <paramref name="distance" /> (the fielding faction's <see cref="Faction.FightingDistanceOf" />) as far as its weapons
@@ -114,6 +114,7 @@ internal static class EnemyVehicles
                 throw;
             }
 
+            UnitAbilities.Apply(vehicle.gameObject, vehicle.Health, vehicle.Loadout, $"Enemy {variant.Name}");
             ScaleDamage(vehicle, damage);
             return vehicle;
         }

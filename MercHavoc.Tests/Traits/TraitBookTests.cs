@@ -64,7 +64,7 @@ public class TraitBookTests
         book.Errors.Should().ContainSingle().Which.Should()
             .StartWith("units.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected chassisStat, ").And.EndWith(", sectionPassThrough");
         TraitBook.Parse([("modules.json", File("""{ "id": "cloaked", "name": "Cloaked", "effects": [ { "kind": "invisibility", "percent": 100 } ] }""", "module"))])
-            .Errors.Should().Equal("modules.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected strength, weight");
+            .Errors.Should().Equal("modules.json, trait 'cloaked', effect 1: unknown effect kind 'invisibility'; expected strength, weight, shieldDelay, recharge, rechargeDelay");
     }
 
     [Test]

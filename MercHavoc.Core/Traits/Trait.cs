@@ -70,7 +70,16 @@ public enum TraitEffectKind
     Strength,
 
     /// <summary>Changes a module's weight by a percentage.</summary>
-    Weight
+    Weight,
+
+    /// <summary>Changes the time a vehicle's shield waits after a hit before it regenerates by a percentage, as the vehicle spawns.</summary>
+    ShieldDelay,
+
+    /// <summary>Changes the rate a vehicle's recharging weapons get rounds back by a percentage, as the vehicle spawns.</summary>
+    Recharge,
+
+    /// <summary>Changes the time a vehicle's recharging weapons wait after firing before they recharge by a percentage, as the vehicle spawns.</summary>
+    RechargeDelay
 }
 
 /// <summary>The trait targets' names and effect kinds.</summary>
@@ -92,7 +101,10 @@ public static class TraitTargets
         [TraitEffectKind.Spread] = [TraitTarget.Weapon],
         [TraitEffectKind.Recoil] = [TraitTarget.Weapon],
         [TraitEffectKind.Strength] = [TraitTarget.Module],
-        [TraitEffectKind.Weight] = [TraitTarget.Module]
+        [TraitEffectKind.Weight] = [TraitTarget.Module],
+        [TraitEffectKind.ShieldDelay] = [TraitTarget.Module],
+        [TraitEffectKind.Recharge] = [TraitTarget.Module],
+        [TraitEffectKind.RechargeDelay] = [TraitTarget.Module]
     };
 
     /// <summary>True if a trait of <paramref name="target" />, or an item variant of it, can have an effect of this kind.</summary>
@@ -187,6 +199,9 @@ public sealed record TraitEffect(
         TraitEffectKind.Recoil => "recoil",
         TraitEffectKind.Strength => "strength",
         TraitEffectKind.Weight => "weight",
+        TraitEffectKind.ShieldDelay => "shield delay",
+        TraitEffectKind.Recharge => "recharge",
+        TraitEffectKind.RechargeDelay => "recharge delay",
         _ => throw new InvalidOperationException($"The effect kind {Kind} has no label")
     };
 
