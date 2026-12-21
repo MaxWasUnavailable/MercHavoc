@@ -63,7 +63,8 @@ public class RearBlockTests
             Vehicle(1, Leader - North * 30f + new Vector2(0.5f, 0f), Leader - North * 20f),
             Vehicle(2, Leader - North * 31f + new Vector2(1f, 0f), Leader - North * 20f),
             Vehicle(3, Leader - North * 40f, Leader - North * 50f),
-            Vehicle(4, Leader - North * 30f + new Vector2(-11.5f, 0f), Leader - North * 20f)
+            Vehicle(4, Leader - North * 30f + new Vector2(-11.5f, 0f), Leader - North * 20f),
+            Vehicle(5, Leader - North * 30f + new Vector2(18f, 0f), Leader - North * 20f)
         };
 
         block.Lay(vehicles, Lead(moves: false), Threat, lane, Spacing, Room);
