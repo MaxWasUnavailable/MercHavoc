@@ -24,6 +24,13 @@ public class SquadRearTests
     }
 
     [Test]
+    public void Gap_KeepsTheFirstRowOutOfReachOfAMemberHoldingIt()
+    {
+        SquadRear.Gap(Spacing, 1f, 1f).Should().Be(Spacing);
+        SquadRear.Gap(Spacing, 3.65f, 1.45f).Should().BeApproximately(9.1f, 0.001f);
+    }
+
+    [Test]
     public void Place_LaysTheBlockInRowsOfTwoBehindTheLeaderAndALoneLastPlaceOnItsTrack()
     {
         Close(Offset(0, 3, false), new Vector2(-3f, -18f));

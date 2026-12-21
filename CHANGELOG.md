@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Card keywords are stat rows like the others: an underlined name with a tooltip on hover, and the value beside it.
 - Load Game is a screen in the game's own style: the outfits with their status, the chosen one's details, and retire and delete confirmed in the title screen's confirmation panel; it is disabled while there are no outfits.
 - A Continue that fails says why in the title screen's confirmation panel.
+- Escorted units walk in the squad's formation, in a block behind the squadmates, out of the line of fire, and stop behind the squad while it engages.
 
 ### Fixed
 - Escorted units walk close behind the squad in a packed file, and squadmates pass them instead of trailing behind them.

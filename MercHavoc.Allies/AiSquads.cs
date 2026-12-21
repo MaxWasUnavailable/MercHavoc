@@ -190,7 +190,7 @@ internal sealed class AiSquad
         foreach (var member in Active)
             if (KeepsPlace(member) && Slots.PlaceOf(member.Index) is var place and >= 0)
                 _kept.Add(_place(place, Slots.Files));
-        _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, RearSpacing);
+        _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, SquadRear.Gap(RearSpacing, Reach, reach));
         if (Slots.Files)
             RearSlots.Narrow(Time.time);
         RearSlots.Assign(Time.time, _rearPlaces, _rearHeading, _placeLeader, Room(RearDistance, Rear), _rearPlace);

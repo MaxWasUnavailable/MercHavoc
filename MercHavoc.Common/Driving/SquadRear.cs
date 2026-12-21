@@ -19,17 +19,27 @@ public static class SquadRear
 
     /// <summary>
     ///     How far behind the leader at <paramref name="leader" />, heading along <paramref name="heading" />, the block's first
-    ///     row is: <paramref name="spacing" /> behind the deepest of the places the members keep (<paramref name="kept" />),
+    ///     row is: <paramref name="gap" /> behind the deepest of the places the members keep (<paramref name="kept" />),
     ///     and at least <paramref name="distance" />, the follow distance.
     /// </summary>
-    public static float Depth(Vector2 leader, Vector2 heading, IEnumerable<Vector2> kept, float distance, float spacing)
+    public static float Depth(Vector2 leader, Vector2 heading, IEnumerable<Vector2> kept, float distance, float gap)
     {
         var ahead = Ahead(heading);
         var depth = distance;
         foreach (var place in kept)
-            depth = MathF.Max(depth, Vector2.Dot(leader - place, ahead) + spacing);
+            depth = MathF.Max(depth, Vector2.Dot(leader - place, ahead) + gap);
         return depth;
     }
+
+    /// <summary>
+    ///     The gap between the members' places and the block's first row, for members whose widest hull reaches
+    ///     <paramref name="memberReach" /> and a block whose widest reaches <paramref name="rearReach" />: the block's
+    ///     <paramref name="spacing" />, and at least so far that a member standing at its place doesn't hold a place of the
+    ///     first row (<see cref="GiveWay.Holds" />: their reaches and twice the give-way margin), so a vehicle of the block
+    ///     coming round a member still drives on to its place.
+    /// </summary>
+    public static float Gap(float spacing, float memberReach, float rearReach) =>
+        MathF.Max(spacing, memberReach + rearReach + 2f * GiveWay.Margin);
 
     /// <summary>
     ///     The place <paramref name="place" /> (from 0) of a block of <paramref name="count" /> behind the leader at
