@@ -288,9 +288,6 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>Where the vehicle drives to; null while it stands.</summary>
     public Vector2? Goal => _goal;
 
-    /// <summary>True when none of the obstacles the vehicle paths round stands on the line between the two points.</summary>
-    public bool Sees(Vector2 from, Vector2 to) => _navigator.InSight(from, to);
-
     /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadPlace { get; private set; }
 
