@@ -25,4 +25,16 @@ public class LabelMatchTests
     {
         LabelMatch.Find(Labels, "Repair").Should().BeEmpty();
     }
+
+    [Test]
+    public void Name_TakesATrailingNumberAsTheIndex_WhenNoLabelStartsWithAllTheWords()
+    {
+        LabelMatch.Name(Labels, ["Accept", "contract", "1"]).Should().Be(("Accept contract", 1));
+    }
+
+    [Test]
+    public void Name_KeepsATrailingNumberInTheLabel_WhenALabelStartsWithAllTheWords()
+    {
+        LabelMatch.Name(["Outfit 01", "Outfit 02"], ["Outfit", "02"]).Should().Be(("Outfit 02", 0));
+    }
 }

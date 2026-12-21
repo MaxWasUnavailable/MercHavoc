@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace MercHavoc.Common.Gui;
@@ -12,6 +13,18 @@ public static class LabelMatch
     {
         var exact = Indices(labels, label => Matches(label, query, true));
         return exact.Count > 0 ? exact : Indices(labels, label => Matches(label, query, false));
+    }
+
+    /// <summary>
+    ///     The label and the index among its matches that <paramref name="words" /> name: all the words when a label equals or
+    ///     starts with them, else the words before a trailing number, with that number as the index (0 without one).
+    /// </summary>
+    public static (string Label, int Nth) Name(IReadOnlyList<string> labels, IReadOnlyList<string> words)
+    {
+        var all = string.Join(" ", words);
+        if (words.Count < 2 || !int.TryParse(words[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var nth) || Find(labels, all).Count > 0)
+            return (all, 0);
+        return (string.Join(" ", words.Take(words.Count - 1)), nth);
     }
 
     /// <summary>True when <paramref name="label" /> equals <paramref name="query" /> or, unless <paramref name="exact" />, starts with it.</summary>

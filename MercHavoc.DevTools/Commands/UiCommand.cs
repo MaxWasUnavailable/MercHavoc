@@ -28,7 +28,7 @@ internal sealed class UiCommand : ICommand
     public string Description =>
         "Lists the active, interactable UI buttons, toggles, dropdowns, sliders and text fields in hierarchy order (index, path, label; toggles marked [on] or [off], sliders with their value, text fields with their text, the event system's selection marked [selected]), " +
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
-        "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on, a dropdown by opening its list, whose entries are toggles, a text field by focusing it. " +
+        "or starts with it if none equals it (ignoring case; a trailing number is part of <label> when a label equals or starts with all the words); a button through its onClick event, a toggle by switching it on, a dropdown by opening its list, whose entries are toggles, a text field by focusing it. " +
         "'type' types <text> into the focused text field, key by key. 'slide' moves the slider at <index> to <value>, as keys move it. " +
         "'hover' picks one the same way, or the first active object whose path ends with /<path>, and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'deselect' clears the event system's selection, as a click on empty space does. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
@@ -115,17 +115,11 @@ internal sealed class UiCommand : ICommand
         if (args.Count == 1 && int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var index))
             return index < controls.Count ? controls[index] : throw new CommandException($"Usage: {Name} {verb} <0..{controls.Count - 1}>");
 
-        var n = 0;
-        if (args.Count > 1 && int.TryParse(args[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var nth))
-        {
-            n = nth;
-            args.RemoveAt(args.Count - 1);
-        }
-
         if (args.Count == 0)
             throw new CommandException($"Usage: {Name} {verb} <index> | {verb} <label> [n]");
-        var label = string.Join(" ", args);
-        var matches = LabelMatch.Find(controls.Select(Label).ToList(), label);
+        var labels = controls.Select(Label).ToList();
+        var (label, n) = LabelMatch.Name(labels, args);
+        var matches = LabelMatch.Find(labels, label);
         if (matches.Count == 0)
             throw new CommandException($"No active, interactable control '{label}'");
         if (n >= matches.Count)
