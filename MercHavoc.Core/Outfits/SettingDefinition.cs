@@ -115,7 +115,8 @@ public sealed record SettingDefinition(
         }
     }
 
-    internal static string Format(double number) => number.ToString("0.#########", CultureInfo.InvariantCulture);
+    /// <summary>A number as a value is stored: invariant culture, without trailing zeros.</summary>
+    public static string Format(double number) => number.ToString("0.#########", CultureInfo.InvariantCulture);
 
     internal static bool IsOn(string value) => value == On;
 

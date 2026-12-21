@@ -1,0 +1,80 @@
+using System.Linq;
+using FluentAssertions;
+using MercHavoc.Core.Scenarios;
+using static MercHavoc.Tests.Scenarios.TestContent;
+
+namespace MercHavoc.Tests.Scenarios;
+
+public class ScenarioStartTests
+{
+    private const string Hover = "hover-guid";
+
+    private static readonly UnitSpec Creaker = Unit("Creaker", Mech, 0.55);
+    private static readonly UnitSpec Tagalong = Unit("Tagalong", Scout, 0.7);
+
+    private static UnitSpec Unit(string name, string chassis, double condition) => new(name, chassis, condition, [], []);
+
+    private static ChassisKind? KindOf(UnitSpec unit) => unit.Chassis switch
+    {
+        Mech => ChassisKind.Mech,
+        Scout => ChassisKind.Vehicle,
+        Hover => ChassisKind.Hover,
+        _ => null
+    };
+
+    private static ScenarioPick<UnitSpec> Pick(int count, params UnitSpec[] options) => new(count, options.Select(unit => new PickOption<UnitSpec>(unit)).ToList());
+
+    private static StartingScenario Scenario(ScenarioPick<UnitSpec>[] units, params ScenarioPick<GearStock>[] gear) => new("lot", "Lot", "", 1000, units, gear);
+
+    [Test]
+    public void Preview_ListsFixedUnitsAndARandomRowPerDrawnUnit()
+    {
+        var scenario = Scenario([Creaker, Pick(2, Unit("A", Mech, 0.6), Unit("B", Mech, 0.45), Unit("C", Mech, 0.5))]);
+
+        var start = ScenarioStart.Preview(scenario, KindOf);
+
+        start.Units.Should().HaveCount(3);
+        start.Units[0].Should().BeEquivalentTo(new { Unit = Creaker, Label = "Creaker", MinCondition = 0.55, MaxCondition = 0.55, IsRandom = false });
+        start.Units.Skip(1).Should().AllBeEquivalentTo(new { Unit = (UnitSpec?)null, Label = "Random mech", MinCondition = 0.45, MaxCondition = 0.6, IsRandom = true });
+        start.Units.Should().OnlyContain(unit => !unit.Drawn);
+    }
+
+    [TestCase(new[] { Scout, Scout }, "Random vehicle")]
+    [TestCase(new[] { Hover, Hover }, "Random hover vehicle")]
+    [TestCase(new[] { Scout, Mech }, "Random mech or vehicle")]
+    [TestCase(new[] { Hover, Scout, Mech }, "Random mech, vehicle or hover vehicle")]
+    [TestCase(new[] { Mech, "unknown-guid" }, "Random unit")]
+    public void Preview_NamesARandomUnitByTheKindsItCanBe(string[] chassis, string label)
+    {
+        var scenario = Scenario([Pick(1, chassis.Select(id => Unit(id, id, 1)).ToArray())]);
+
+        ScenarioStart.Preview(scenario, KindOf).Units.Single().Label.Should().Be(label);
+    }
+
+    [Test]
+    public void Preview_ListsFixedGearAndOneRandomRowPerGearPick()
+    {
+        var pick = new ScenarioPick<GearStock>(3, [new PickOption<GearStock>(new GearStock(Gun, 1)), new PickOption<GearStock>(new GearStock(Cannon, 2)),
+            new PickOption<GearStock>(new GearStock(Rocket, 1))]);
+        var scenario = Scenario([Creaker], new GearStock(Plate, 2), pick);
+
+        var gear = ScenarioStart.Preview(scenario, KindOf).Gear;
+
+        gear.Should().Equal(new StartGear(Plate, 2), new StartGear(null, 3));
+        gear.Select(row => row.IsRandom).Should().Equal(false, true);
+    }
+
+    [Test]
+    public void Drawn_ListsTheRolledStartWithWhatThePicksDrew()
+    {
+        var gear = new ScenarioPick<GearStock>(1, [new PickOption<GearStock>(new GearStock(Gun, 1)), new PickOption<GearStock>(new GearStock(Cannon, 2))]);
+        var scenario = Scenario([Tagalong, Pick(1, Creaker, Unit("B", Mech, 0.45))], new GearStock(Plate, 1), gear);
+        var roll = scenario.Roll(5);
+
+        var start = ScenarioStart.Drawn(roll);
+
+        start.Units.Select(unit => (unit.Unit, unit.Drawn)).Should().Equal((roll.Units[0], false), (roll.Units[1], true));
+        start.Units[1].Should().BeEquivalentTo(new { MinCondition = roll.Units[1].Condition, MaxCondition = roll.Units[1].Condition, IsRandom = false });
+        start.Gear.Select(row => (row.Item, row.Count, row.Drawn)).Should().Equal((Plate, 1, false), (roll.Gear[1].Item, roll.Gear[1].Count, true));
+    }
+}

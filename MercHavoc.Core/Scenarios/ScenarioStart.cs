@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MercHavoc.Core.Scenarios;
+
+/// <summary>How a starter unit's chassis moves, as the start of a scenario names a random unit.</summary>
+public enum ChassisKind
+{
+    /// <summary>Legs.</summary>
+    Mech,
+
+    /// <summary>Wheels or tracks.</summary>
+    Vehicle,
+
+    /// <summary>Hover.</summary>
+    Hover
+}
+
+/// <summary>
+///     A starter unit as the New Game and Outfit Founded screens list it: a known unit, or a random one a pick will draw,
+///     named by the kinds of chassis it can be (<see cref="Label" />), with the lowest and highest condition it can have.
+/// </summary>
+/// <param name="Unit">The unit; null for a random one.</param>
+/// <param name="Label">The unit's name, or "Random mech" and the like for a random one.</param>
+/// <param name="MinCondition">The lowest condition it can have.</param>
+/// <param name="MaxCondition">The highest condition it can have.</param>
+/// <param name="Drawn">True if a pick drew it.</param>
+public sealed record StartUnit(UnitSpec? Unit, string Label, double MinCondition, double MaxCondition, bool Drawn = false)
+{
+    /// <summary>True for a unit a pick will draw.</summary>
+    public bool IsRandom => Unit == null;
+}
+
+/// <summary>An item in stock as the New Game and Outfit Founded screens list it, or a pick's random items.</summary>
+/// <param name="Item">The item's identifier; null for random items (<see cref="ScenarioStart.RandomItem" />).</param>
+/// <param name="Count">How many: the stock's count, or the number of items a pick draws.</param>
+/// <param name="Drawn">True if a pick drew it.</param>
+public sealed record StartGear(string? Item, int Count, bool Drawn = false)
+{
+    /// <summary>True for the items a pick will draw.</summary>
+    public bool IsRandom => Item == null;
+}
+
+/// <summary>
+///     An outfit's start as a scenario gives it: before founding (<see cref="Preview" />), with a random row in place of
+///     each unit a pick draws and one per pick of items; after founding (<see cref="Drawn" />), what the picks drew.
+/// </summary>
+/// <param name="Units">The starter units, in the order the outfit gets them.</param>
+/// <param name="Gear">The items in stock.</param>
+public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList<StartGear> Gear)
+{
+    /// <summary>The label of a pick's random items.</summary>
+    public const string RandomItem = "Random item";
+
+    private const string RandomUnitLabel = "Random unit";
+
+    /// <summary>
+    ///     The start <paramref name="scenario" /> gives before its picks are drawn; <paramref name="kindOf" /> tells the kind
+    ///     of a unit's chassis, null if it is none of them.
+    /// </summary>
+    public static ScenarioStart Preview(StartingScenario scenario, Func<UnitSpec, ChassisKind?> kindOf) =>
+        new(scenario.Units.SelectMany(entry => entry.IsFixed ? [Known(entry.Options[0].Value, false)] : Random(entry, kindOf)).ToList(),
+            scenario.Gear.Select(entry => entry.IsFixed ? new StartGear(entry.Options[0].Value.Item, entry.Options[0].Value.Count) : new StartGear(null, entry.Count))
+                .ToList());
+
+    /// <summary>The start an outfit was founded with, drawn as <paramref name="roll" />.</summary>
+    public static ScenarioStart Drawn(ScenarioRoll roll) =>
+        new(roll.Units.Select(unit => Known(unit, roll.PickedUnits.Any(picked => ReferenceEquals(picked, unit)))).ToList(),
+            roll.Gear.Select(stock => new StartGear(stock.Item, stock.Count, roll.PickedGear.Any(picked => ReferenceEquals(picked, stock)))).ToList());
+
+    private static StartUnit Known(UnitSpec unit, bool drawn) => new(unit, unit.Name, unit.Condition, unit.Condition, drawn);
+
+    private static IEnumerable<StartUnit> Random(ScenarioPick<UnitSpec> entry, Func<UnitSpec, ChassisKind?> kindOf)
+    {
+        var units = entry.Options.Select(option => option.Value).ToList();
+        var row = new StartUnit(null, RandomLabel(units.Select(kindOf).ToList()), units.Min(unit => unit.Condition), units.Max(unit => unit.Condition));
+        return Enumerable.Repeat(row, entry.Count);
+    }
+
+    // "Random mech", "Random mech or vehicle", "Random mech, vehicle or hover vehicle"; "Random unit" if a kind is unknown.
+    private static string RandomLabel(IReadOnlyList<ChassisKind?> kinds)
+    {
+        if (kinds.Any(kind => kind == null))
+            return RandomUnitLabel;
+        var names = kinds.Select(kind => kind!.Value).Distinct().OrderBy(kind => kind).Select(Name).ToList();
+        var joined = names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} or {names[^1]}";
+        return $"Random {joined}";
+    }
+
+    private static string Name(ChassisKind kind) => kind switch
+    {
+        ChassisKind.Mech => "mech",
+        ChassisKind.Vehicle => "vehicle",
+        _ => "hover vehicle"
+    };
+}
