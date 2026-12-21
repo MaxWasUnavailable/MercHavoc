@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
 ### Added
 - Outfit settings, chosen on New Game's Settings tab, kept with the outfit and changeable on the Outfit page of the main menu's options; the first is the market's restock interval.
 
@@ -404,7 +406,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.0...v0.6.1

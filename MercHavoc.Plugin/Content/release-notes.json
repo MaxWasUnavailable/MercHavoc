@@ -5,7 +5,7 @@
   "releases": [
     {
       "version": "0.8.0",
-      "date": "unreleased",
+      "date": "2026-12-21",
       "highlights": [
         "The market keeps a small stock that restocks every few days (7 by default, set per outfit): basics always on sale, offers that improve with notoriety, chassis pieces to buy and sell, and faction stock that opens at Favoured, 10% off.",
         "Card rules like Jams, Overheats, Autoloader and Unique read as normal stat rows. Hover the name for what it does.",
