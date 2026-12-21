@@ -62,7 +62,8 @@ public class RearBlockTests
         {
             Vehicle(1, Leader - North * 30f + new Vector2(0.5f, 0f), Leader - North * 20f),
             Vehicle(2, Leader - North * 31f + new Vector2(1f, 0f), Leader - North * 20f),
-            Vehicle(3, Leader - North * 40f, Leader - North * 50f)
+            Vehicle(3, Leader - North * 40f, Leader - North * 50f),
+            Vehicle(4, Leader - North * 30f + new Vector2(-11.5f, 0f), Leader - North * 20f)
         };
 
         block.Lay(vehicles, Lead(moves: false), Threat, lane, Spacing, Room);
@@ -71,7 +72,7 @@ public class RearBlockTests
         foreach (var vehicle in vehicles)
         {
             var goal = block.GoalOf(vehicle.Id).Point ?? vehicle.Position;
-            (lane with { Width = lane.Width + Reach + Room - 0.01f }).Holds(goal).Should().BeFalse();
+            (lane with { Width = lane.Width + Reach + GiveWay.Margin + Room - 0.01f }).Holds(goal).Should().BeFalse();
             goals.Add(goal);
         }
 

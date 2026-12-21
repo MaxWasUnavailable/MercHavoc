@@ -33,8 +33,8 @@ public readonly record struct RearGoal(Vector2? Point, bool Halted, bool Aside);
 ///             <see cref="Rejoin" /> of the leader again;
 ///         </item>
 ///         <item>
-///             the block keeps out of the player's fire lane as a whole: each point in the lane (widened by the vehicle's reach)
-///             moves out beside it with room to spare, nearest the edge first, and on outward by the spacing while another
+///             the block keeps out of the player's fire lane as a whole: each point in the lane (widened by the vehicle's reach
+///             and <see cref="GiveWay.Margin" />) moves out beside it with room to spare, nearest the edge first, and on outward by the spacing while another
 ///             vehicle's point lies within the spacing of it.
 ///         </item>
 ///     </list>
@@ -151,5 +151,5 @@ public sealed class RearBlock
         return false;
     }
 
-    private static FireLane Widened(FireLane lane, RearVehicle vehicle) => lane with { Width = lane.Width + vehicle.Reach };
+    private static FireLane Widened(FireLane lane, RearVehicle vehicle) => lane with { Width = lane.Width + vehicle.Reach + GiveWay.Margin };
 }

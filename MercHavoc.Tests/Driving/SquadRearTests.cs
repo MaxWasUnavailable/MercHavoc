@@ -26,14 +26,15 @@ public class SquadRearTests
     [Test]
     public void Spacing_KeepsEscortsAClearSpacingScaledWithTheirSize()
     {
-        SquadRear.Spacing(Distance, 1.45f).Should().BeApproximately(9.6f, 0.001f);
+        SquadRear.Spacing(Distance, 1.45f).Should().Be(Distance);
         SquadRear.Spacing(Distance, 3.65f).Should().BeApproximately(13.3f, 0.001f);
     }
 
     [Test]
     public void Gap_KeepsTheFirstRowOutOfReachOfAMemberHoldingIt()
     {
-        SquadRear.Gap(Spacing, 1f, 1f).Should().Be(Spacing);
+        SquadRear.Gap(Distance, 1f, 1f).Should().BeApproximately(9.6f, 0.001f);
+        SquadRear.Gap(Distance, 3.65f, 1.45f).Should().BeApproximately(9.6f, 0.001f);
         SquadRear.Gap(Spacing, 3.65f, 1.45f).Should().BeApproximately(9.1f, 0.001f);
     }
 

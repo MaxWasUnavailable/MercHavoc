@@ -34,9 +34,10 @@ public static class SquadRear
     /// <summary>
     ///     How far apart the block's places are, for a block at the follow distance <paramref name="distance" /> whose widest
     ///     vehicle reaches <paramref name="reach" />: two reaches and three give-way margins (<see cref="GiveWay.Margin" />),
-    ///     and at least four fifths of the follow distance.
+    ///     and at least the follow distance, so that snapped to the grid and stopped short of their places neighbours stand
+    ///     about as far apart as a file following one another does.
     /// </summary>
-    public static float Spacing(float distance, float reach) => MathF.Max(distance * 0.8f, 2f * reach + 3f * GiveWay.Margin);
+    public static float Spacing(float distance, float reach) => MathF.Max(distance, 2f * reach + 3f * GiveWay.Margin);
 
     /// <summary>
     ///     How far behind the leader the first row lies so as to stand <paramref name="gap" /> beyond the engaging arc of
@@ -46,13 +47,13 @@ public static class SquadRear
 
     /// <summary>
     ///     The gap between the members' places and the block's first row, for members whose widest hull reaches
-    ///     <paramref name="memberReach" /> and a block whose widest reaches <paramref name="rearReach" />: the block's
-    ///     <paramref name="spacing" />, and at least so far that a member standing at its place doesn't hold a place of the
+    ///     <paramref name="memberReach" /> and a block whose widest reaches <paramref name="rearReach" />: four fifths of the
+    ///     block's <paramref name="spacing" />, and at least so far that a member standing at its place doesn't hold a place of the
     ///     first row (<see cref="GiveWay.Holds" />: their reaches and twice the give-way margin), so a vehicle of the block
     ///     coming round a member still drives on to its place.
     /// </summary>
     public static float Gap(float spacing, float memberReach, float rearReach) =>
-        MathF.Max(spacing, memberReach + rearReach + 2f * GiveWay.Margin);
+        MathF.Max(spacing * 0.8f, memberReach + rearReach + 2f * GiveWay.Margin);
 
     /// <summary>
     ///     The place <paramref name="place" /> (from 0) of a block of <paramref name="count" /> behind the leader at
