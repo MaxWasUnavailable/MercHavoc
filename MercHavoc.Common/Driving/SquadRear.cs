@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace MercHavoc.Common.Driving;
+
+/// <summary>
+///     Where a squad's rear block stands: vehicles that follow the leader behind the squad's members, such as units it
+///     escorts. The block's first row is <see cref="Depth" /> behind the leader, its places in rows of <see cref="RowSize" />
+///     a file spacing apart, or one behind another while the squad files (<see cref="Place" />). While the squad engages,
+///     behind is away from the threat (<see cref="Heading" />), and a vehicle of the block halts short of a place nearer the
+///     threat than it stands, out of the player's fire lane (<see cref="Engaged" />). A vehicle without its place in reach
+///     follows the one ahead of it (<see cref="Behind" />).
+/// </summary>
+public static class SquadRear
+{
+    /// <summary>The places of a row of the block.</summary>
+    public const int RowSize = 2;
+
+    /// <summary>
+    ///     How far behind the leader at <paramref name="leader" />, heading along <paramref name="heading" />, the block's first
+    ///     row is: <paramref name="spacing" /> behind the deepest of the places the members keep (<paramref name="kept" />),
+    ///     and at least <paramref name="distance" />, the follow distance.
+    /// </summary>
+    public static float Depth(Vector2 leader, Vector2 heading, IEnumerable<Vector2> kept, float distance, float spacing)
+    {
+        var ahead = Ahead(heading);
+        var depth = distance;
+        foreach (var place in kept)
+            depth = MathF.Max(depth, Vector2.Dot(leader - place, ahead) + spacing);
+        return depth;
+    }
+
+    /// <summary>
+    ///     The place <paramref name="place" /> (from 0) of a block of <paramref name="count" /> behind the leader at
+    ///     <paramref name="leader" /> heading along <paramref name="heading" /> (the map's x axis when zero): rows
+    ///     <paramref name="spacing" /> apart from <paramref name="depth" /> behind it, the places of a row that far apart
+    ///     across its track and a lone last place on it; or, when the squad <paramref name="files" />, one behind another
+    ///     from that depth.
+    /// </summary>
+    public static Vector2 Place(Vector2 leader, Vector2 heading, int place, int count, float depth, float spacing, bool files)
+    {
+        var back = -Ahead(heading);
+        if (files)
+            return leader + back * (depth + spacing * place);
+        var row = place / RowSize;
+        var inRow = Math.Min(RowSize, count - row * RowSize);
+        var across = (place % RowSize - (inRow - 1) * 0.5f) * spacing;
+        return leader + back * (depth + spacing * row) + new Vector2(-back.Y, back.X) * across;
+    }
+
+    /// <summary>
+    ///     The way behind lies against: <paramref name="heading" />, the leader's, or while the squad engages a
+    ///     <paramref name="threat" />, the way from it to the leader at <paramref name="leader" />.
+    /// </summary>
+    public static Vector2 Heading(Vector2 heading, Vector2 leader, Vector2? threat) =>
+        threat is { } at && at != leader ? leader - at : heading;
+
+    /// <summary>
+    ///     Where a vehicle of the block at <paramref name="at" /> whose place is <paramref name="place" /> goes while the squad
+    ///     engages the <paramref name="threat" />: null, to stand, while its place lies nearer the threat than it stands,
+    ///     else its place; either moved out of the player's fire <paramref name="lane" /> with <paramref name="room" /> to
+    ///     spare (<see cref="FireLane.Clear" />).
+    /// </summary>
+    public static Vector2? Engaged(Vector2 place, Vector2 at, Vector2 threat, FireLane? lane, float room)
+    {
+        var halts = Vector2.Distance(place, threat) < Vector2.Distance(at, threat);
+        var to = halts ? at : place;
+        if (lane is { } l && l.Holds(to))
+            return l.Clear(to, room);
+        return halts ? null : place;
+    }
+
+    /// <summary>
+    ///     Where a vehicle at <paramref name="at" /> following one at <paramref name="ahead" /> at <paramref name="distance" />
+    ///     goes: where it stands while within half that distance, or within it and in sight of the one ahead
+    ///     (<paramref name="inSight" /> tells whether no obstacle stands between two points); else the point that far from the
+    ///     one ahead on its side, or the one ahead itself when an obstacle stands between them.
+    /// </summary>
+    public static Vector2 Behind(Vector2 ahead, Vector2 at, float distance, Func<Vector2, Vector2, bool> inSight)
+    {
+        var away = at - ahead;
+        var length = away.Length();
+        if (length <= distance * 0.5f || length <= distance && inSight(at, ahead))
+            return at;
+        var point = ahead + away / length * distance;
+        return inSight(ahead, point) ? point : ahead;
+    }
+
+    private static Vector2 Ahead(Vector2 heading) => heading == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(heading);
+}

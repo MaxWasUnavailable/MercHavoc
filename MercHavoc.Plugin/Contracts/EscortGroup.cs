@@ -19,12 +19,13 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The units an escort objective fields (<see cref="EscortTerms" />): AI vehicles on the player's side of the variant its
 ///     terms field at the contract's difficulty, without their weapons unless the terms keep them (mounted turrets stay), and
-///     never engaging on order but firing at what they see unless stranded; spawned beside the player's unit, which follow it in file (<see cref="EscortWalk" />) until each is home at the
-///     objective's destination, where it stands down. Units stranded at a work objective are fielded beside it and hold,
+///     never engaging on order but firing at what they see unless stranded; spawned beside the player's unit, which follow
+///     it as its squad's rear block (<see cref="AiVehicle.Rear" />) until each is home at the objective's destination, where
+///     it stands down. Units stranded at a work objective are fielded beside it and hold,
 ///     taking no orders and holding their fire (<see cref="AiVehicle.HoldsFire" />), until it is done; until the player's
 ///     unit has been near them no enemy notices them (<see cref="AiVehicle.Unnoticed" />), and assault waves and hunting
-///     squads hold. Units start with their terms' hull share of full health. Each follows a goal
-///     without a body, which the group moves to whom it follows, so the units form no squad (<c>AiSquads</c>). A stuck unit is moved along its way (<see cref="EscortStall" />).
+///     squads hold. Units start with their terms' hull share of full health. A stuck unit is moved along its way
+///     (<see cref="EscortStall" />).
 ///     A column's units (<see cref="EscortTerms.Column" />) are spawned at the end of the map's escort path nearer the player's unit and
 ///     drive it to its other end, their goals moved to their route points and their speed set ten times a second as
 ///     <see cref="EscortColumn" /> says.
@@ -41,7 +42,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.OnMissionFinish))]
 internal sealed class EscortGroup : MonoBehaviour
 {
-    // A unit that is farther than this beyond its follow distance from whom it follows is to walk.
+    // A unit that is farther than this from where it drives to is to walk.
     private const float WalkSlack = 5f;
 
     // Seconds between changes to the column's driving.
@@ -299,9 +300,11 @@ internal sealed class EscortGroup : MonoBehaviour
 
     private void Spawn(Vector2 near)
     {
+        var body = PlayerUnit.Body();
         for (var number = 1; number <= _terms.Count; number++)
         {
-            var unit = SpawnUnit(number, near, EscortBehaviour.Instance);
+            var unit = SpawnUnit(number, near, EscortBehaviour.Instance, body == null ? null : body.transform);
+            unit.Vehicle.Rear = true;
             if (_stranded)
             {
                 unit.Vehicle.Command(AiOrder.Hold);
@@ -322,7 +325,10 @@ internal sealed class EscortGroup : MonoBehaviour
             {
                 var place = start + ahead.normalized * Mathf.Min(leg, ColumnSpacing.Clear * (_terms.Count - number));
                 var behaviour = new DrivingBehaviour { Speed = 0f };
-                SpawnUnit(number, place, behaviour).Drive = behaviour;
+                var goal = new GameObject($"Goal {number}").transform;
+                goal.SetParent(transform, false);
+                goal.position = place;
+                SpawnUnit(number, place, behaviour, goal).Drive = new ColumnDrive(behaviour, goal);
             }
         }
         finally
@@ -332,7 +338,7 @@ internal sealed class EscortGroup : MonoBehaviour
         }
     }
 
-    private Escortee SpawnUnit(int number, Vector2 at, IAiBehaviour behaviour)
+    private Escortee SpawnUnit(int number, Vector2 at, IAiBehaviour behaviour, Transform? leader)
     {
         if (!AiVehicles.IsAvailable)
             throw new InvalidOperationException($"Feature '{AiVehicles.FeatureName}' is disabled");
@@ -342,13 +348,10 @@ internal sealed class EscortGroup : MonoBehaviour
         var name = EscortWalk.Name(variant.ShortName, number, _terms.Count);
         var loadout = UnitLoadouts.Build(UnitVehicles.For(variant, chassis), fitted, GameItems.Load().All);
         loadout.name = $"MercHavoc escorted {name}";
-        var goal = new GameObject($"Goal {name}").transform;
-        goal.SetParent(transform, false);
-        goal.position = at;
-        var vehicle = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), UnitSide.Player, goal,
+        var vehicle = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), UnitSide.Player, leader,
             $"MercHavoc escorted {name}", behaviour);
         StartDamaged(vehicle);
-        var unit = new Escortee(name, vehicle, goal);
+        var unit = new Escortee(name, vehicle);
         _units.Add(unit);
         return unit;
     }
@@ -471,10 +474,7 @@ internal sealed class EscortGroup : MonoBehaviour
             return;
         }
 
-        var ahead = player;
-        var place = 0;
-        var follow = AiTuning.Default.FollowDistance;
-        var squadmates = AiVehicles.All.Any(vehicle => vehicle.InSquad && !vehicle.IsDestroyed && !vehicle.IsStoodDown);
+        var body = PlayerUnit.Body();
         foreach (var unit in _units)
         {
             if (unit.Home || unit.Lost)
@@ -487,18 +487,14 @@ internal sealed class EscortGroup : MonoBehaviour
                 continue;
             }
 
-            var distance = EscortWalk.FollowDistance(place++, follow, squadmates, SquadFormation.FileSpacing(follow, unit.Vehicle.Reach));
-            var follows = ahead;
-            ahead = unit.Position;
-            if (follows is not { } leader)
-                continue;
             var vehicle = unit.Vehicle;
-            var to = EscortWalk.Place(ScenePlaces.ToVector(leader), ScenePlaces.ToVector(unit.Position), distance,
-                (from, at) => vehicle.Sees(new Vector2(from.X, from.Y), new Vector2(at.X, at.Y)));
-            unit.Goal.position = new Vector2(to.X, to.Y);
-            var walking = Coming && Vector2.Distance(unit.Position, leader) > distance + WalkSlack;
-            if (unit.Stall.Update(Time.time, ScenePlaces.ToVector(unit.Position), walking, player is { } at ? Vector2.Distance(at, unit.Position) : null))
-                Rescue(unit, leader);
+            if (body != null && vehicle.Leader != body.transform)
+                vehicle.Leader = body.transform;
+            if (player is not { } at)
+                continue;
+            var walking = Coming && vehicle.Goal is { } goal && Vector2.Distance(unit.Position, goal) > WalkSlack;
+            if (unit.Stall.Update(Time.time, ScenePlaces.ToVector(unit.Position), walking, Vector2.Distance(at, unit.Position)))
+                Rescue(unit, vehicle.Goal ?? at);
         }
 
         ShowDestination(OnWay > 0);
@@ -540,8 +536,8 @@ internal sealed class EscortGroup : MonoBehaviour
             }
 
             var destination = new Vector2(drive.Destination.X, drive.Destination.Y);
-            unit.Goal.position = destination;
-            unit.Drive!.Speed = Mathf.Min(1f, column.Speed / Mathf.Max(unit.Vehicle.TopSpeed, 0.1f)) * drive.Throttle;
+            unit.Drive!.Goal.position = destination;
+            unit.Drive.Behaviour.Speed = Mathf.Min(1f, column.Speed / Mathf.Max(unit.Vehicle.TopSpeed, 0.1f)) * drive.Throttle;
             if (!drive.Rescue)
                 continue;
             Rescue(unit, destination);
@@ -572,17 +568,16 @@ internal sealed class EscortGroup : MonoBehaviour
             return true;
         }
 
-        var walking = Walking().ToList();
-        var index = walking.FindIndex(u => u == (number >= 1 && number <= _units.Count ? _units[number - 1] : null));
-        if (index < 0 || (index == 0 ? PlayerUnit.Position() : walking[index - 1].Position) is not { } leader)
+        if (number < 1 || number > _units.Count || _units[number - 1] is not { Home: false, Lost: false } unit ||
+            (unit.Vehicle.Goal ?? PlayerUnit.Position()) is not { } toward)
             return false;
-        Rescue(walking[index], leader);
+        Rescue(unit, toward);
         return true;
     }
 
-    private void Rescue(Escortee unit, Vector2 leader)
+    private void Rescue(Escortee unit, Vector2 toward)
     {
-        if (AiVehicleWays.Along(unit.Vehicle, leader, EscortStall.Step) is not { } along)
+        if (AiVehicleWays.Along(unit.Vehicle, toward, EscortStall.Step) is not { } along)
             return;
         var spot = AiVehicles.FreeSpotNear(along, GroundSpots.Walkable);
         MercHavocPlugin.Log.Info($"Objective '{_id}': {unit.Name} was stuck at ({unit.Position.x:0}, {unit.Position.y:0}); moved to ({spot.x:0}, {spot.y:0})");
@@ -643,20 +638,22 @@ internal sealed class EscortGroup : MonoBehaviour
     }
 
     /// <summary>An escorted unit.</summary>
-    internal sealed class Escortee(string name, AiVehicle vehicle, Transform goal)
+    internal sealed class Escortee(string name, AiVehicle vehicle)
     {
+        private Vector2 _last = vehicle.Position;
+
         public string Name { get; } = name;
         public AiVehicle Vehicle { get; } = vehicle;
-        public Transform Goal { get; } = goal;
 
-        /// <summary>How it drives in a column; null in a file.</summary>
-        public DrivingBehaviour? Drive { get; set; }
+        /// <summary>How it drives in a column; null in the rear block.</summary>
+        public ColumnDrive? Drive { get; set; }
 
         public EscortStall Stall { get; } = new();
         public bool Home { get; private set; }
         public bool Reported { get; set; }
         public bool Lost => !Home && (Vehicle == null || Vehicle.IsDestroyed || Vehicle.Health.IsDead);
-        public Vector2 Position => Vehicle == null ? Goal.position : Vehicle.Position;
+        /// <summary>Where it is, or was last seen once its vehicle is gone.</summary>
+        public Vector2 Position => Vehicle == null ? _last : (_last = Vehicle.Position);
 
         public void Arrive()
         {
@@ -669,12 +666,19 @@ internal sealed class EscortGroup : MonoBehaviour
             (Vehicle != null && Vehicle.HoldsFire ? ", holding fire" : "") + (Vehicle != null && Vehicle.Shots > 0 ? $", shots {Vehicle.Shots}" : "");
     }
 
-    /// <summary>Walks to its goal, its place in the file (<see cref="EscortWalk.Place" />), and never roams.</summary>
+    /// <summary>The driving of a column's unit: its behaviour, whose speed the column sets, and the goal it drives to.</summary>
+    internal sealed class ColumnDrive(DrivingBehaviour behaviour, Transform goal)
+    {
+        public DrivingBehaviour Behaviour { get; } = behaviour;
+        public Transform Goal { get; } = goal;
+    }
+
+    /// <summary>Keeps its place in the rear block at the squad's follow distance, and never roams.</summary>
     internal sealed class EscortBehaviour : IAiBehaviour
     {
         public static EscortBehaviour Instance { get; } = new();
 
-        public AiTuning Tuning { get; } = AiTuning.Default with { FollowDistance = 0f, RoamRadius = 0f };
+        public AiTuning Tuning { get; } = AiTuning.Default with { RoamRadius = 0f };
 
         public AiOrder Decide(AiOrder ordered, AiSituation situation) => ordered;
     }

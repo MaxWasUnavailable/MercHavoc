@@ -29,8 +29,25 @@ public readonly record struct FireLane(Vector2 From, Vector2 To, float Width, fl
         if (along < 0f || along > length)
             return false;
         var off = MathF.Abs(ahead.X * (point.Y - From.Y) - ahead.Y * (point.X - From.X));
-        return off < Width + along * MathF.Tan(Cone * MathF.PI / 180f);
+        return off < HalfWidth(along);
     }
+
+    /// <summary>
+    ///     <paramref name="point" /> when it lies outside the lane, else the point beside it as far along, <paramref name="room" />
+    ///     beyond its edge on the side nearer the point (the left of the line when on it).
+    /// </summary>
+    public Vector2 Clear(Vector2 point, float room)
+    {
+        if (!Holds(point))
+            return point;
+        var ahead = Vector2.Normalize(To - From);
+        var along = Vector2.Dot(point - From, ahead);
+        var left = new Vector2(-ahead.Y, ahead.X);
+        var side = Vector2.Dot(point - From, left) >= 0f ? 1f : -1f;
+        return From + ahead * along + left * side * (HalfWidth(along) + room);
+    }
+
+    private float HalfWidth(float along) => Width + along * MathF.Tan(Cone * MathF.PI / 180f);
 }
 
 /// <summary>

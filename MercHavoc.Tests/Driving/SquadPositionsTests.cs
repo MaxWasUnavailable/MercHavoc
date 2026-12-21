@@ -136,6 +136,16 @@ public class SquadPositionsTests
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
     }
 
+    [Test]
+    public void Clear_MovesAPointInTheFireLaneToItsNearerSideAndLeavesOthers()
+    {
+        var lane = new FireLane(Vector2.Zero, new Vector2(100f, 0f), 2f, 0f);
+
+        lane.Clear(new Vector2(50f, -1f), 1f).Should().Be(new Vector2(50f, -3f));
+        lane.Clear(new Vector2(50f, 1f), 1f).Should().Be(new Vector2(50f, 3f));
+        lane.Clear(new Vector2(50f, 5f), 1f).Should().Be(new Vector2(50f, 5f));
+    }
+
     private static SquadArc Arc(Vector2 anchor) => new(anchor, West, Radius, Spacing);
 
     private static List<(int Id, Vector2 Position)> Members(params (int Id, Vector2 Position)[] members) => [..members];
