@@ -278,6 +278,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>True when the vehicle is a member of a squad: of the player's side, following a vehicle.</summary>
     public bool InSquad => AiSquads.Of(this) != null;
 
+    /// <summary>True when none of the obstacles the vehicle paths round stands on the line between the two points.</summary>
+    public bool Sees(Vector2 from, Vector2 to) => _navigator.InSight(from, to);
+
     /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadPlace { get; private set; }
 

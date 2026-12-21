@@ -7,7 +7,7 @@ namespace MercHavoc.Core.Contracts;
 
 /// <summary>
 ///     How escorted units walk: in file behind the player's unit and its squad (<see cref="FollowDistance" />), each
-///     standing while within its distance of whom it follows (<see cref="Place" />), and a unit within
+///     standing while within its distance and in sight of whom it follows (<see cref="Place" />), and a unit within
 ///     <see cref="HomeRadius" /> of its destination is home. Units bound for the extraction have at least
 ///     <see cref="LeastWalk" /> to go from the drop where the map allows it.
 /// </summary>
@@ -30,13 +30,18 @@ public static class EscortWalk
 
     /// <summary>
     ///     Where a unit at <paramref name="at" /> following one at <paramref name="ahead" /> at <paramref name="distance" />
-    ///     walks to: where it stands while within that distance, else the point that far from the one ahead on its side.
+    ///     walks to: where it stands while within half that distance, or within it and in sight of the one ahead
+    ///     (<paramref name="inSight" /> tells whether no obstacle stands between two points); else the point that far from the
+    ///     one ahead on its side, or the one ahead itself when an obstacle stands between them.
     /// </summary>
-    public static Vector2 Place(Vector2 ahead, Vector2 at, float distance)
+    public static Vector2 Place(Vector2 ahead, Vector2 at, float distance, Func<Vector2, Vector2, bool> inSight)
     {
         var away = at - ahead;
         var length = away.Length();
-        return length <= distance ? at : ahead + away / length * distance;
+        if (length <= distance * 0.5f || length <= distance && inSight(at, ahead))
+            return at;
+        var point = ahead + away / length * distance;
+        return inSight(ahead, point) ? point : ahead;
     }
 
     /// <summary>True when a unit at <paramref name="at" /> is home at <paramref name="destination" />.</summary>

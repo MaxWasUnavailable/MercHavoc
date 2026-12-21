@@ -233,8 +233,16 @@ public class EscortTests
     [Test]
     public void Walk_StandsWithinItsDistanceAndElseWalksToItOnItsSide()
     {
-        EscortWalk.Place(Vector2.Zero, new Vector2(-10f, 0f), 12f).Should().Be(new Vector2(-10f, 0f));
-        EscortWalk.Place(Vector2.Zero, new Vector2(0f, -30f), 12f).Should().Be(new Vector2(0f, -12f));
+        EscortWalk.Place(Vector2.Zero, new Vector2(-10f, 0f), 12f, (_, _) => true).Should().Be(new Vector2(-10f, 0f));
+        EscortWalk.Place(Vector2.Zero, new Vector2(0f, -30f), 12f, (_, _) => true).Should().Be(new Vector2(0f, -12f));
+    }
+
+    [Test]
+    public void Walk_HeadsForWhomItFollowsWhileAWallStandsBetween()
+    {
+        EscortWalk.Place(Vector2.Zero, new Vector2(-10f, 0f), 12f, (_, _) => false).Should().Be(Vector2.Zero);
+        EscortWalk.Place(Vector2.Zero, new Vector2(-5f, 0f), 12f, (_, _) => false).Should().Be(new Vector2(-5f, 0f));
+        EscortWalk.Place(Vector2.Zero, new Vector2(0f, -30f), 12f, (from, to) => to.Y < -20f).Should().Be(Vector2.Zero);
     }
 
     [Test]

@@ -492,7 +492,9 @@ internal sealed class EscortGroup : MonoBehaviour
             ahead = unit.Position;
             if (follows is not { } leader)
                 continue;
-            var to = EscortWalk.Place(ScenePlaces.ToVector(leader), ScenePlaces.ToVector(unit.Position), distance);
+            var vehicle = unit.Vehicle;
+            var to = EscortWalk.Place(ScenePlaces.ToVector(leader), ScenePlaces.ToVector(unit.Position), distance,
+                (from, at) => vehicle.Sees(new Vector2(from.X, from.Y), new Vector2(at.X, at.Y)));
             unit.Goal.position = new Vector2(to.X, to.Y);
             var walking = Coming && Vector2.Distance(unit.Position, leader) > distance + WalkSlack;
             if (unit.Stall.Update(Time.time, ScenePlaces.ToVector(unit.Position), walking, player is { } at ? Vector2.Distance(at, unit.Position) : null))
