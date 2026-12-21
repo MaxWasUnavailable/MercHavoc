@@ -10,6 +10,7 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
@@ -22,8 +23,10 @@ namespace MercHavoc.Plugin.GameMode;
 ///     The market the outfit being played trades at. Prices follow the pricing rules in <see cref="FileName" /> (next
 ///     to the plugin, read once at startup) applied to the items in the game's item list and the research notes that
 ///     unlock them; it also trades the item variants (<see cref="ItemVariants" />) and sells the variants
-///     (<see cref="UnitVariants" />) that appear on it. The research notes are loaded from the main game menu on, so the
-///     market opens there.
+///     (<see cref="UnitVariants" />) that appear on it, as far as the outfit's stock goes: the basics in the stock rules of
+///     the same file, and the offers, drawn anew at the outfit's contract ceiling the first time the market is used after
+///     a restock (<see cref="Stocked" />). The research notes are loaded from the main game menu on, so the market opens
+///     there.
 /// </summary>
 /// <remarks>
 ///     Every trade saves the company. Actions throw <see cref="InvalidOperationException" /> with a player-facing message
@@ -45,6 +48,7 @@ internal static class OutfitMarket
 
     private static ILogger _logger = null!;
     private static PricingRules? _rules;
+    private static StockRules? _stock;
     private static Market? _market;
     private static Market? _pricing;
 
@@ -76,6 +80,7 @@ internal static class OutfitMarket
         foreach (var error in file.Errors)
             logger.Error($"{FileName}: {error}");
         _rules = file.Rules;
+        _stock = file.Stock;
         if (_rules == null)
             logger.Error($"{FileName} has problems; outfits can't trade");
     }
@@ -108,11 +113,38 @@ internal static class OutfitMarket
 
         var book = UnitVariants.Current;
         var variants = book.In(VariantAvailability.Market).ToList();
-        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants, ItemVariants.All);
+        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants, ItemVariants.All, _stock);
         _logger.Info($"Opened the market with {_market.Items.Count} items and {_market.Variants.Count} variants for sale");
         foreach (var problem in _market.Problems)
             _logger.Warn(problem);
         return _market;
+    }
+
+    /// <summary>
+    ///     The market, as <see cref="Current" />, with the active outfit's stock drawn anew if a restock has come since it
+    ///     was last drawn; the outfit is saved when it is. A stock that can't be drawn, as the outfit's contract ceiling is
+    ///     unavailable, is logged and kept as it is.
+    /// </summary>
+    public static Market? Stocked(out string unavailable)
+    {
+        var market = Current(out unavailable);
+        if (market == null || ActiveOutfit.Company is not { HasEnded: false } company)
+            return market;
+
+        try
+        {
+            if (market.Restock(company, OutfitContracts.Book().Reputation.Ceiling))
+            {
+                _logger.Info($"Outfit '{ActiveOutfit.Name}': market restock {company.Market.RestockNumber} drawn with {company.Market.Entries.Count} offers");
+                ActiveOutfit.Save();
+            }
+        }
+        catch (InvalidOperationException e)
+        {
+            _logger.Warn($"Could not draw the market's stock: {e.Message}");
+        }
+
+        return market;
     }
 
     /// <summary>
@@ -172,7 +204,7 @@ internal static class OutfitMarket
         return entry;
     }
 
-    private static Market Required() => Current(out var unavailable) ?? throw new InvalidOperationException(unavailable);
+    private static Market Required() => Stocked(out var unavailable) ?? throw new InvalidOperationException(unavailable);
 
     private static Company Running()
     {

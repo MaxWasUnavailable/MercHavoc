@@ -18,7 +18,7 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab's market: filter buttons for the items for sale by kind (chassis, weapons, modules) and for the
+///     The Hub tab's market: filter buttons for what the outfit's stock sells (<see cref="Market.Sells" />) by kind (chassis, weapons, modules) and for the
 ///     outfit's units and stock; under them a <see cref="MarketFilterRow" /> that searches the kind's entries and, for a
 ///     kind for sale, filters them by its facets (<see cref="MarketFacets" />) and what the funds cover; a tile per entry
 ///     with its price, condition or count and its <see cref="HoverCard" /> (<see cref="StatCards" />); and beside them the
@@ -83,7 +83,7 @@ internal sealed class MarketPage : IHubPage
             LoadItems();
         }
 
-        var market = OutfitMarket.Current(out var unavailable);
+        var market = OutfitMarket.Stocked(out var unavailable);
         if (market == null)
         {
             NativeWidgets.Label(NativeWidgets.Column(context.Root), unavailable, NativeWidgets.RefusalColor);
@@ -257,22 +257,25 @@ internal sealed class MarketPage : IHubPage
             tile => StatCards.OfUnit(tile, company, u, _items!), Listing(u.ToString(), u.Chassis))).ToList(),
         View.Stock => company.Stock.Items.Select(g => new Entry(g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}",
             tile => StatCards.OfItem(tile, _items!, g.Item), Listing(_items!.Name(g.Item), g.Item))).ToList(),
-        View.Chassis => ChassisEntries(market),
-        _ => market.Items.Where(i => i.Kind == KindOf(view)).Select(ForSale).ToList()
+        View.Chassis => ChassisEntries(company, market),
+        _ => market.Items.Where(i => i.Kind == KindOf(view) && market.Sells(company, i.Item)).Select(ForSale).ToList()
     };
 
-    // Each chassis for sale followed by its variants; variants of a chassis that isn't sold bare come last.
-    private List<Entry> ChassisEntries(Market market)
+    // Each chassis the stock sells followed by the variants of it the stock sells; variants of a chassis that isn't
+    // traded bare come last.
+    private List<Entry> ChassisEntries(Company company, Market market)
     {
-        var variants = market.Variants.ToLookup(offer => offer.Variant.Chassis, StringComparer.OrdinalIgnoreCase);
+        var sold = market.Variants.Where(offer => market.Sells(company, ListingKeys.OfVariant(offer.Variant.Id))).ToList();
+        var variants = sold.ToLookup(offer => offer.Variant.Chassis, StringComparer.OrdinalIgnoreCase);
         var entries = new List<Entry>();
         foreach (var chassis in market.Items.Where(i => i.Kind == ContentKind.Vehicle))
         {
-            entries.Add(ForSale(chassis));
+            if (market.Sells(company, chassis.Item))
+                entries.Add(ForSale(chassis));
             entries.AddRange(variants[chassis.Item].Select(ForSale));
         }
 
-        entries.AddRange(market.Variants.Where(offer => market.Find(offer.Variant.Chassis) is not { Kind: ContentKind.Vehicle }).Select(ForSale));
+        entries.AddRange(sold.Where(offer => market.Find(offer.Variant.Chassis) is not { Kind: ContentKind.Vehicle }).Select(ForSale));
         return entries;
     }
 

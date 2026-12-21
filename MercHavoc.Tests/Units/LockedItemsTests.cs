@@ -11,6 +11,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Economy;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Units;
@@ -57,7 +58,7 @@ public class LockedItemsTests
     {
         var variant = new Variant("mech-x", "Badger X", null, Mech, Fitted, [VariantAvailability.Market]) { Changes = Prototype };
 
-        var unit = new Market(Items, Pricing, [variant]).BuyVariant(Company.Found(Scenario), "mech-x");
+        var unit = new Market(Items, Pricing, [variant], stock: StockFixtures.Rules(basics: ["variant:mech-x"])).BuyVariant(Company.Found(Scenario), "mech-x");
 
         unit.Changes.Should().Be(Prototype);
     }

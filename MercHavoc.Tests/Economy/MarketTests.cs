@@ -44,19 +44,25 @@ public class MarketTests
     private static PriceBasis Basis(string item, string name, ContentKind kind, params ResourceAmount[][] notes) =>
         new(item, name, kind, notes);
 
-    private static Market Market(PricingRules? rules = null) => new(Items, rules ?? Rules);
+    // The chassis and the stock items are basics; other listings are bought from offers.
+    private static readonly StockRules Basics = StockFixtures.Rules(basics: [Mech, Gun, Plate]);
+
+    private static Market Market(PricingRules? rules = null) => new(Items, rules ?? Rules, stock: Basics);
+
+    private static void Offer(Company company, string key, int count = 1) =>
+        company.Market.Restock(CalendarDate.First, 7, [new StockEntry(StockEntry.Offers, key, ListingKind.Unit, count)]);
 
     private static readonly UnitLoadout GunnerLoadout = UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)], Modules = [new ModuleFit(0, 0, Plate)] };
 
     private static Variant Variant(string id, UnitLoadout loadout, int? price = null, VariantAvailability availability = VariantAvailability.Market) =>
         new(id, $"Badger {id}", null, Mech, loadout, [availability], price);
 
-    private static Market WithVariants(params Variant[] variants) => new(Items, Rules, variants);
+    private static Market WithVariants(params Variant[] variants) => new(Items, Rules, variants, stock: Basics);
 
     private static ItemVariant ItemVariant(string id, string item, double? factor = null, int? price = null, bool listed = true) =>
         new(id, item, $"Item {id}", ["trait"], listed ? [ItemVariantAvailability.Market] : [], price, factor);
 
-    private static Market WithItemVariants(params ItemVariant[] itemVariants) => new(Items, Rules, itemVariants: itemVariants);
+    private static Market WithItemVariants(params ItemVariant[] itemVariants) => new(Items, Rules, itemVariants: itemVariants, stock: Basics);
 
     [Test]
     public void Prices_DeriveFromTheResearchValueTimesTheKindFactorRoundedToTheStep()
@@ -235,6 +241,7 @@ public class MarketTests
     public void BuyVariant_PaysAndAddsAUnitOfTheVariantWithItsLoadoutFitted()
     {
         var company = Company.Found(Scenario);
+        Offer(company, "variant:g2");
 
         var unit = WithVariants(Variant("g2", GunnerLoadout, 25000)).BuyVariant(company, "g2");
 
@@ -260,6 +267,7 @@ public class MarketTests
     public void BuyVariant_IsRefusedWhenTheFundsDontCoverIt()
     {
         var company = Company.Found(Scenario);
+        Offer(company, "variant:g2");
 
         var buy = () => WithVariants(Variant("g2", GunnerLoadout)).BuyVariant(company, "g2");
 
@@ -352,6 +360,7 @@ public class MarketTests
     public void Buy_OfAListedItemVariant_PutsItsKeyInStock()
     {
         var company = Company.Found(Scenario);
+        Offer(company, "item:long", 2);
 
         var entry = WithItemVariants(ItemVariant("long", Gun, 1.17)).Buy(company, "item:long", 2);
 

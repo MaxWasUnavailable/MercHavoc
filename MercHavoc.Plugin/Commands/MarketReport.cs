@@ -57,7 +57,7 @@ internal static class MarketReport
         var lines = market.Items
             .Where(item => filter == null || item.Kind == filter)
             .Select(item => $"{item.Kind} | {item.Name} | buy {item.Price} | sell {market.SellPrice(item)} | {item.Item}" +
-                            (item.Base == null ? "" : $" | variant of {name(item.Base)}"))
+                            (item.Base == null ? "" : $" | variant of {name(item.Base)}") + InStock(market, item.Item))
             .ToList();
         if (ActiveOutfit.Company is { } company)
         {
@@ -80,10 +80,17 @@ internal static class MarketReport
             ? "No variants for sale"
             : string.Join("\n", market.Variants.Select(offer =>
                 $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {offer.Price} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}" +
+                InStock(market, ListingKeys.OfVariant(offer.Variant.Id)) +
                 (offer.Variant.Changes.Traits.Count == 0 ? "" : $" | {UnitBayReport.Describe(offer.Variant.Changes.Traits)}")));
     }
 
-    private static Market Market() => OutfitMarket.Current(out var unavailable) ?? throw new CommandException(unavailable);
+    private static Market Market() => OutfitMarket.Stocked(out var unavailable) ?? throw new CommandException(unavailable);
+
+    // " | basic" or " | 2 in stock" for what the active outfit's market sells, " | sold out" for an offer with none left.
+    private static string InStock(Market market, string key) =>
+        market.IsBasic(key) ? " | basic"
+        : ActiveOutfit.Company is { } company && market.Offer(company, key) is { } offer ? offer.Count == 0 ? " | sold out" : $" | {offer.Count} in stock"
+        : "";
 
     private static int Count(IReadOnlyList<string> args)
     {

@@ -55,8 +55,10 @@ public sealed record MarketVariant(Variant Variant, int Price);
 ///     The market: buys and sells units and items for Scrip. An item's price is its research value (the resource cost
 ///     of the most expensive research note that unlocks it, at the rules' resource values) times its kind's factor, or
 ///     the rules' override for it; an item variant has its fixed price or its base item's price times its factor. The
-///     market sells any amount; it buys at a fraction of the price, and a unit's chassis at that fraction times the unit's
-///     condition. A chassis is bought bare; a variant comes with its loadout fitted, priced at its chassis plus its items
+///     market sells its basics in any amount and its offers as far as their counts go, from the outfit's stock
+///     (<see cref="Company.Market" />, drawn by <see cref="Restock" />); it buys anything it trades, in any amount, at a
+///     fraction of the price, and a unit's chassis at that fraction times the unit's condition. Sales never add to the
+///     offers. A chassis is bought bare; a variant comes with its loadout fitted, priced at its chassis plus its items
 ///     unless it fixes its own price. A sold unit's working locked items are sold with it; its other fitted items go back
 ///     to stock, so they can be sold separately or fitted elsewhere.
 /// </summary>
@@ -65,7 +67,9 @@ public sealed class Market
 {
     private const string UnitSale = "Sold unit ";
 
+    private readonly HashSet<string> _basics;
     private readonly Dictionary<string, MarketItem> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _listed;
     private readonly PricingRules _rules;
     private readonly Dictionary<string, MarketVariant> _variants = new(StringComparer.OrdinalIgnoreCase);
 
@@ -98,22 +102,23 @@ public sealed class Market
         foreach (var itemVariant in itemVariants ?? [])
             if (Offer(itemVariant, kinds, problems) is { } item)
                 _items.Add(item.Item, item);
-        Items = Listing(_items.Values.Where(Sells));
+        Items = Listing(_items.Values.Where(Offerable));
 
         var stockBuilds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var variant in (variants ?? []).Where(v => !_variants.ContainsKey(v.Id)))
             if (Offer(variant, problems) is { } offer)
             {
                 _variants.Add(variant.Id, offer);
-                if (Sells(offer) && variant.IsPlain && !stockBuilds.ContainsKey(variant.Chassis))
+                if (Offerable(offer) && variant.IsPlain && !stockBuilds.ContainsKey(variant.Chassis))
                     stockBuilds.Add(variant.Chassis, variant.Id);
             }
-        Variants = _variants.Values.Where(Sells).OrderBy(offer => offer.Variant.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        Variants = _variants.Values.Where(Offerable).OrderBy(offer => offer.Variant.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
         Listings = MakeListings(new HashSet<string>(stockBuilds.Values, StringComparer.OrdinalIgnoreCase));
-        var listed = new HashSet<string>(Listings.Select(listing => listing.Key), StringComparer.OrdinalIgnoreCase);
-        Basics = Stock.Basics.Where(listed.Contains).ToList();
-        problems.AddRange(Stock.Basics.Where(basic => !listed.Contains(basic)).Select(basic => $"Basic '{basic}' isn't for sale"));
+        _listed = new HashSet<string>(Listings.Select(listing => listing.Key), StringComparer.OrdinalIgnoreCase);
+        Basics = Stock.Basics.Where(_listed.Contains).ToList();
+        _basics = new HashSet<string>(Basics, StringComparer.OrdinalIgnoreCase);
+        problems.AddRange(Stock.Basics.Where(basic => !_listed.Contains(basic)).Select(basic => $"Basic '{basic}' isn't for sale"));
         Problems = problems;
     }
 
@@ -141,16 +146,32 @@ public sealed class Market
     }
 
     /// <summary>
-    ///     The items the market sells, by kind and name, each followed by its item variants; item variants whose base item
-    ///     isn't for sale come last of their kind.
+    ///     The items the market can offer, by kind and name, each followed by its item variants; item variants whose base
+    ///     item can't be offered come last of their kind.
     /// </summary>
     public IReadOnlyList<MarketItem> Items { get; }
 
-    /// <summary>The variants the market sells, by name.</summary>
+    /// <summary>The variants the market can offer, by name.</summary>
     public IReadOnlyList<MarketVariant> Variants { get; }
 
     /// <summary>Why item variants aren't traded and variants aren't for sale; a variant whose fixed price is 0 isn't for sale by design and has no entry.</summary>
     public IReadOnlyList<string> Problems { get; }
+
+    /// <summary>True if <paramref name="key" /> is one of the <see cref="Basics" />.</summary>
+    public bool IsBasic(string key) => _basics.Contains(key);
+
+    /// <summary>
+    ///     The general offer of <paramref name="company" />'s stock for the listing <paramref name="key" />, with the count
+    ///     left; null if it isn't among the offers or the market no longer offers it.
+    /// </summary>
+    public StockEntry? Offer(Company company, string key) =>
+        _listed.Contains(key) && company.Market.Find(StockEntry.Offers, key) is { } entry ? entry : null;
+
+    /// <summary>
+    ///     Whether the market sells the listing <paramref name="key" /> to <paramref name="company" /> now: a basic, or a
+    ///     general offer with a count left. Every purchase asks this.
+    /// </summary>
+    public bool Sells(Company company, string key) => IsBasic(key) || Offer(company, key) is { Count: > 0 };
 
     /// <summary>
     ///     Draws the stock of <paramref name="company" /> anew if a restock has come since it was drawn: the offers of the
@@ -197,22 +218,23 @@ public sealed class Market
         ? (int)Math.Min(int.MaxValue, chassis.Price + unit.Loadout.Items.Sum(item => (long)(Find(item)?.Price ?? 0)))
         : null;
 
-    /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into stock.</summary>
+    /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into stock, taking them from its offer unless it is a basic.</summary>
     /// <exception cref="InvalidOperationException">
-    ///     The outfit has ended, the item isn't gear the market sells, the cost or the stock would be too large, or the
-    ///     funds don't cover it.
+    ///     The outfit has ended, the item isn't gear the market sells (<see cref="Sells" />) or has fewer left, the cost or
+    ///     the stock would be too large, or the funds don't cover it.
     /// </exception>
     public LedgerEntry Buy(Company company, string item, int count)
     {
         RequireCount(count);
         company.RequireRunning();
         var gear = Gear(item);
-        RequireSold(Sells(gear), gear.Name);
+        var entry = RequireInStock(company, gear.Item, Offerable(gear), gear.Name, count);
         var what = $"{count}x {gear.Name}";
         var cost = RequireWithinLimit((long)gear.Price * count, what);
         RequireWithinLimit((long)company.Stock.Count(gear.Item) + count, what);
         RequireFunds(company, cost, $"Buying {what}");
 
+        Take(company, entry, count);
         company.Stock.Add(gear.Item, count);
         return company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -cost, $"Bought {what}");
     }
@@ -238,31 +260,33 @@ public sealed class Market
     }
 
     /// <summary>Buys a unit of chassis <paramref name="chassis" />, undamaged and with nothing fitted, named after the chassis.</summary>
-    /// <exception cref="InvalidOperationException">The outfit has ended, the item isn't a chassis the market sells, or the funds don't cover it.</exception>
+    /// <exception cref="InvalidOperationException">The outfit has ended, the item isn't a chassis the market sells (<see cref="Sells" />), or the funds don't cover it.</exception>
     public UnitInstance BuyUnit(Company company, string chassis)
     {
         company.RequireRunning();
         var item = Find(chassis) ?? throw NotTraded(chassis);
         if (item.Kind != ContentKind.Vehicle)
             throw new InvalidOperationException($"{item.Name} isn't a chassis; buy it as gear.");
-        RequireSold(Sells(item), item.Name);
+        var entry = RequireInStock(company, item.Item, Offerable(item), item.Name, 1);
         RequireFunds(company, item.Price, $"A {item.Name}");
 
+        Take(company, entry, 1);
         var unit = company.AddUnit(item.Name, item.Item);
         company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -item.Price, $"Bought unit {unit}");
         return unit;
     }
 
     /// <summary>Buys a unit of the variant <paramref name="id" />, undamaged and with its loadout fitted, named after the variant.</summary>
-    /// <exception cref="InvalidOperationException">The outfit has ended, the market doesn't sell the variant, or the funds don't cover it.</exception>
+    /// <exception cref="InvalidOperationException">The outfit has ended, the market doesn't sell the variant (<see cref="Sells" />), or the funds don't cover it.</exception>
     public UnitInstance BuyVariant(Company company, string id)
     {
         company.RequireRunning();
         var offer = FindVariant(id) ?? throw new InvalidOperationException($"The market doesn't sell the variant '{id}'.");
         var variant = offer.Variant;
-        RequireSold(Sells(offer), variant.Name);
+        var entry = RequireInStock(company, ListingKeys.OfVariant(variant.Id), Offerable(offer), variant.Name, 1);
         RequireFunds(company, offer.Price, $"A {variant.Name}");
 
+        Take(company, entry, 1);
         var unit = company.AddUnit(variant.Name, variant.Chassis, variant.Loadout, variant.Id, variant.Changes);
         company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -offer.Price, $"Bought unit {unit}");
         return unit;
@@ -295,10 +319,31 @@ public sealed class Market
     internal static bool IsUnitSale(LedgerEntry entry) =>
         entry.Kind == LedgerEntryKind.Sale && entry.Description.StartsWith(UnitSale, StringComparison.Ordinal);
 
-    // What the market sells: every listing and purchase asks these. Prices, and what the market buys, don't depend on them.
-    private static bool Sells(MarketItem item) => item.Listed;
+    // What the market can offer: its listings and pools follow these. Prices, and what the market buys, don't depend on them.
+    private static bool Offerable(MarketItem item) => item.Listed;
 
-    private static bool Sells(MarketVariant offer) => offer.Variant.AppearsIn(VariantAvailability.Market);
+    private static bool Offerable(MarketVariant offer) => offer.Variant.AppearsIn(VariantAvailability.Market);
+
+    // Refuses a purchase of count of the listing key that the stock of company doesn't cover: a listing the market can't
+    // offer, one that is neither a basic nor among the offers, or an offer with fewer left. Returns the offer to take
+    // from, or null for a basic.
+    private StockEntry? RequireInStock(Company company, string key, bool offerable, string name, int count)
+    {
+        if (!offerable)
+            throw new InvalidOperationException($"The market doesn't sell {name}.");
+        if (IsBasic(key))
+            return null;
+        var entry = Offer(company, key) ?? throw new InvalidOperationException($"{name} is not in stock.");
+        if (entry.Count == 0)
+            throw new InvalidOperationException($"{name} is sold out.");
+        return entry.Count >= count ? entry : throw new InvalidOperationException($"Only {entry.Count}x {name} left in stock, not {count}.");
+    }
+
+    private static void Take(Company company, StockEntry? entry, int count)
+    {
+        if (entry != null)
+            company.Market.Take(entry, count);
+    }
 
     // The items, variants and pieces the market can offer, each at its grade and rarity.
     private IReadOnlyList<Listing> MakeListings(HashSet<string> stockBuilds)
@@ -369,12 +414,6 @@ public sealed class Market
     {
         var gear = Find(item) ?? throw NotTraded(item);
         return gear.Kind == ContentKind.Vehicle ? throw new InvalidOperationException($"{gear.Name} is a chassis; it is traded as a unit.") : gear;
-    }
-
-    private static void RequireSold(bool sold, string what)
-    {
-        if (!sold)
-            throw new InvalidOperationException($"The market doesn't sell {what}.");
     }
 
     private static InvalidOperationException NotTraded(string item) => new($"The market doesn't trade '{item}'.");

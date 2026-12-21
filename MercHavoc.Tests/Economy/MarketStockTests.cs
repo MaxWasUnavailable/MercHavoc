@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
@@ -91,5 +92,84 @@ public class MarketStockTests
         read.Market.Should().BeEquivalentTo(company.Market);
         read.Market.Find(StockEntry.Offers, entry.Key)!.Count.Should().Be(entry.Count - 1);
         undrawn.Market.RestockDay.Should().Be(0);
+    }
+
+    // The MG7 is a basic; the stock offers 2 Cannons, a sold-out Plating, a Brute and a Badger G-2.
+    private static (Market Market, Company Company) Stocked()
+    {
+        var market = StockFixtures.Market(StockFixtures.Rules(basics: [StockFixtures.Gun]));
+        var company = Founded();
+        company.Market.Restock(CalendarDate.First, 7, [
+            new StockEntry(StockEntry.Offers, StockFixtures.Cannon, ListingKind.Weapon, 2),
+            new StockEntry(StockEntry.Offers, StockFixtures.Plate, ListingKind.Module, 0),
+            new StockEntry(StockEntry.Offers, StockFixtures.Brute, ListingKind.Unit, 1),
+            new StockEntry(StockEntry.Offers, "variant:g2", ListingKind.Unit, 1),
+            new StockEntry(StockEntry.Offers, "variant:story", ListingKind.Unit, 1)
+        ]);
+        return (market, company);
+    }
+
+    [Test]
+    public void Sells_BasicsAndOffersWithACountLeft()
+    {
+        var (market, company) = Stocked();
+
+        market.Sells(company, StockFixtures.Gun).Should().BeTrue();
+        market.Sells(company, "CANNON-GUID").Should().BeTrue();
+        market.Sells(company, StockFixtures.Plate).Should().BeFalse("it is sold out");
+        market.Sells(company, StockFixtures.Mech).Should().BeFalse("it isn't in stock");
+        market.Sells(company, "variant:story").Should().BeFalse("the market doesn't offer it");
+    }
+
+    [Test]
+    public void Buy_TakesFromTheOffer_AndSellingDoesntAddToIt()
+    {
+        var (market, company) = Stocked();
+
+        market.Buy(company, StockFixtures.Cannon, 2);
+        market.Sell(company, StockFixtures.Cannon, 1);
+
+        market.Offer(company, StockFixtures.Cannon)!.Count.Should().Be(0);
+        company.Stock.Count(StockFixtures.Cannon).Should().Be(1);
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 1)).Should().Throw<InvalidOperationException>().WithMessage("Cannon is sold out.");
+    }
+
+    [Test]
+    public void Buy_OfABasic_TakesAnyAmount()
+    {
+        var (market, company) = Stocked();
+
+        market.Buy(company, StockFixtures.Gun, 10);
+
+        company.Stock.Count(StockFixtures.Gun).Should().Be(10);
+        market.Offer(company, StockFixtures.Gun).Should().BeNull();
+    }
+
+    [Test]
+    public void Purchases_TheStockDoesntCover_AreRefusedAndChangeNothing()
+    {
+        var (market, company) = Stocked();
+
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Plate, 1)).Should().Throw<InvalidOperationException>().WithMessage("Plating is sold out.");
+        FluentActions.Invoking(() => market.BuyUnit(company, StockFixtures.Mech)).Should().Throw<InvalidOperationException>().WithMessage("Badger is not in stock.");
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 3)).Should().Throw<InvalidOperationException>().WithMessage("Only 2x Cannon left in stock, not 3.");
+
+        company.Funds.Should().Be(30000);
+        company.Units.Should().HaveCount(1);
+        market.Offer(company, StockFixtures.Cannon)!.Count.Should().Be(2);
+    }
+
+    [Test]
+    public void BuyUnitAndBuyVariant_TakeTheirOffer()
+    {
+        var (market, company) = Stocked();
+        company.Ledger.Record(company.Date, LedgerEntryKind.Founding, 200000, "Grant");
+
+        market.BuyUnit(company, StockFixtures.Brute);
+        market.BuyVariant(company, "g2");
+
+        company.Units.Should().HaveCount(3);
+        market.Sells(company, StockFixtures.Brute).Should().BeFalse();
+        FluentActions.Invoking(() => market.BuyVariant(company, "g2")).Should().Throw<InvalidOperationException>().WithMessage("Badger G-2 is sold out.");
     }
 }
