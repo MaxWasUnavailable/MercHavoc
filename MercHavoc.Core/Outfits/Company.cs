@@ -48,7 +48,7 @@ public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdo
 
 /// <summary>
 ///     An outfit's company: its calendar and timeline of jobs, its funds as a ledger, its units, the items and chassis
-///     pieces it keeps in stock, the debrief of its last contract, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
+///     pieces it keeps in stock, the debrief of its last contract, its settings, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
 ///     events in date order: jobs complete on their day, and upkeep is charged on each month rollover, after the jobs
 ///     completing that day. An outfit whose funds are negative once upkeep is charged is bankrupt. Losing units never
 ///     ends an outfit; only bankruptcy or retirement do.
@@ -62,14 +62,15 @@ public sealed class Company
 
     /// <summary>
     ///     Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with, and
-    ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without).
+    ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without), and
+    ///     <paramref name="settings" /> its settings (none without).
     /// </summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
         Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief, long foundingSeed = 0,
-        MarketStock? market = null)
+        MarketStock? market = null, OutfitSettings? settings = null)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -91,6 +92,7 @@ public sealed class Company
         ChassisPieces = chassisPieces;
         Debrief = debrief;
         Market = market ?? MarketStock.Undrawn();
+        Settings = settings ?? new OutfitSettings();
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -123,6 +125,9 @@ public sealed class Company
     /// <summary>The market's stock as the outfit last saw it.</summary>
     public MarketStock Market { get; }
 
+    /// <summary>The outfit's settings, which the rules they belong to read.</summary>
+    public OutfitSettings Settings { get; }
+
     /// <summary>Every change to the outfit's funds.</summary>
     public Ledger Ledger { get; }
 
@@ -140,17 +145,18 @@ public sealed class Company
 
     /// <summary>
     ///     The company of an outfit founded today with <paramref name="scenario" />, its picks drawn with
-    ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock.
+    ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock, and the
+    ///     <paramref name="settings" /> chosen for it (none without).
     /// </summary>
     /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
-    public static Company Found(StartingScenario scenario, long seed = 0)
+    public static Company Found(StartingScenario scenario, long seed = 0, OutfitSettings? settings = null)
     {
         var roll = scenario.Roll(seed);
         var ledger = new Ledger([]);
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
         var units = roll.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
         return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(roll.Gear), ledger,
-            new Timeline([]), null, new ChassisPieceStock([]), null, seed);
+            new Timeline([]), null, new ChassisPieceStock([]), null, seed, settings: settings);
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>

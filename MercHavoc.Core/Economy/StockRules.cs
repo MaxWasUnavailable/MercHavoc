@@ -31,7 +31,7 @@ public sealed record QuantityRange(int Min, int Max);
 public sealed record FactionStockRules(int Slots, double Discount, double ExclusiveWeight);
 
 /// <summary>
-///     How the market's stock is drawn: a restock every <paramref name="RestockDays" /> days from day 1, and per restock
+///     How the market's stock is drawn: per restock (the outfit's <see cref="Market.RestockDaysSetting" />)
 ///     <paramref name="Slots" /> offers of each kind drawn from that kind's pool. A listing's draw weight is the weight of
 ///     its grade at the contract ceiling (<paramref name="GradeWeights" />) times its rarity (1 for a stock item, a bare
 ///     chassis or a chassis's stock variant, <paramref name="VariantRarity" /> for another variant,
@@ -39,7 +39,6 @@ public sealed record FactionStockRules(int Slots, double Discount, double Exclus
 ///     piece of a chassis the outfit holds plain pieces of, <paramref name="HeldPieceFactor" />. The
 ///     <paramref name="Basics" /> are always sold, in any amount, and never drawn.
 /// </summary>
-/// <param name="RestockDays">Days between restocks.</param>
 /// <param name="Slots">The offers drawn per restock, by kind.</param>
 /// <param name="GradeBands">
 ///     The highest price of grades 1 to 3, ascending, for units, weapons and modules; a higher price is grade 4. A piece
@@ -56,7 +55,6 @@ public sealed record FactionStockRules(int Slots, double Discount, double Exclus
 /// <param name="Basics">The listing keys always sold.</param>
 /// <param name="FactionStock">The rules of faction stock.</param>
 public sealed record StockRules(
-    int RestockDays,
     IReadOnlyDictionary<ListingKind, int> Slots,
     IReadOnlyDictionary<ListingKind, IReadOnlyList<int>> GradeBands,
     IReadOnlyDictionary<int, IReadOnlyList<int>> GradeWeights,
@@ -79,8 +77,8 @@ public sealed record StockRules(
     /// <summary>The highest contract ceiling with a row of grade weights.</summary>
     public const int HighestCeiling = 8;
 
-    /// <summary>Rules that draw no offers and keep no basics, restocking every 7 days.</summary>
-    public static StockRules None { get; } = new(7,
+    /// <summary>Rules that draw no offers and keep no basics.</summary>
+    public static StockRules None { get; } = new(
         new Dictionary<ListingKind, int>(),
         new Dictionary<ListingKind, IReadOnlyList<int>>(),
         new Dictionary<int, IReadOnlyList<int>> { [LowestCeiling] = [1, 0, 0, 0] },
@@ -107,10 +105,4 @@ public sealed record StockRules(
         ListingKind.Piece => PieceQuantity,
         _ => GearQuantities[Math.Max(1, Math.Min(Grades, grade)) - 1]
     };
-
-    /// <summary>The number of the last restock on or before <paramref name="day" />; restock 1 is on day 1.</summary>
-    public int RestockNumber(CalendarDate day) => (day.Day - 1) / RestockDays + 1;
-
-    /// <summary>The day of restock <paramref name="number" />.</summary>
-    public CalendarDate RestockDay(int number) => new((number - 1) * RestockDays + 1);
 }

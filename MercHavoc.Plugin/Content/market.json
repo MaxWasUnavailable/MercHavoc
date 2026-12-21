@@ -10,8 +10,8 @@
 //
 // "stock" decides what the market sells; it buys anything it trades, in any amount. The "basics" (units as
 // "variant:<id>" or a chassis's guid, gear by guid or item variant key) are always sold, in any amount. The offers are
-// redrawn every "restockDays" days from day 1: "slots" of each kind, each a different listing with a count of
-// "quantities" (gear by grade). A listing's grade, 1 to 4, comes from its price: up to the first of its kind's
+// redrawn at every restock (every "market.restockDays" days of the outfit's settings, settings.json): "slots" of each
+// kind, each a different listing with a count of "quantities" (gear by grade). A listing's grade, 1 to 4, comes from its price: up to the first of its kind's
 // "grades" prices is grade 1, and so on; a chassis piece has its chassis's grade. Its draw weight is the weight of its
 // grade at the outfit's contract ceiling ("gradeWeights") times its rarity: 1 for an item, a bare chassis or a
 // chassis's stock variant, "rarity.variant" for another variant, "rarity.itemVariant" for an item variant, or its entry
@@ -40,7 +40,6 @@
   },
   "pieceSetFactor": 0.7,
   "stock": {
-    "restockDays": 7,
     "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
     "grades": {
       "units": [ 60000, 150000, 250000 ],

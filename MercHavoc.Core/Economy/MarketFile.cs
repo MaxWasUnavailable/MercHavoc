@@ -97,8 +97,6 @@ public sealed class MarketFile
 
     private static StockRules ParseStock(StockDto dto, double sellFraction, List<string> errors)
     {
-        if (dto.RestockDays < 1)
-            errors.Add("stock.restockDays must be at least 1");
 
         var slotsDto = dto.Slots ?? new SlotsDto();
         var slots = new Dictionary<ListingKind, int>
@@ -162,7 +160,7 @@ public sealed class MarketFile
         if (faction.ExclusiveWeight < 0)
             errors.Add("stock.factionStock.exclusiveWeight can't be negative");
 
-        return new StockRules(dto.RestockDays, slots, bands, weights, gearRanges, Quantity("units", quantities.Units), Quantity("pieces", quantities.Pieces),
+        return new StockRules(slots, bands, weights, gearRanges, Quantity("units", quantities.Units), Quantity("pieces", quantities.Pieces),
             rarity.Variant, rarity.ItemVariant, dto.HeldPieceFactor,
             new Dictionary<string, double>(overrides, StringComparer.OrdinalIgnoreCase), basics,
             new FactionStockRules(faction.Slots, faction.Discount, faction.ExclusiveWeight));
@@ -211,7 +209,6 @@ public sealed class MarketFile
 
     private sealed class StockDto
     {
-        public int RestockDays { get; set; }
         public SlotsDto? Slots { get; set; }
         public GradesDto? Grades { get; set; }
         public Dictionary<string, List<int>>? GradeWeights { get; set; }

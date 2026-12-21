@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Items;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Outfits;
 
 namespace MercHavoc.Tests.Economy;
 
@@ -54,8 +56,7 @@ internal static class StockFixtures
 
     public static StockRules Rules(IReadOnlyList<string>? basics = null, int units = 5, int weapons = 7, int modules = 4, int pieces = 2,
         IReadOnlyDictionary<string, double>? weights = null) =>
-        new(7,
-            new Dictionary<ListingKind, int>
+        new(new Dictionary<ListingKind, int>
             {
                 [ListingKind.Unit] = units, [ListingKind.Weapon] = weapons, [ListingKind.Module] = modules, [ListingKind.Piece] = pieces
             },
@@ -74,4 +75,12 @@ internal static class StockFixtures
             weights ?? new Dictionary<string, double>(),
             basics ?? [],
             new FactionStockRules(4, 0.1, 2));
+
+    /// <summary>An outfit's settings with a market restock every <paramref name="restockDays" /> days.</summary>
+    public static OutfitSettings Settings(int restockDays = 7)
+    {
+        var settings = SettingFixtures.Catalog.Defaults();
+        SettingFixtures.Catalog.Set(settings, Core.Economy.Market.RestockDaysSetting, restockDays.ToString());
+        return settings;
+    }
 }

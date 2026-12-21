@@ -65,6 +65,9 @@ public sealed record MarketVariant(Variant Variant, int Price);
 /// <remarks>A refused trade throws <see cref="InvalidOperationException" /> with a player-facing message and changes nothing.</remarks>
 public sealed class Market
 {
+    /// <summary>The id of the outfit setting that holds the days between restocks.</summary>
+    public const string RestockDaysSetting = "market.restockDays";
+
     private const string UnitSale = "Sold unit ";
 
     private readonly HashSet<string> _basics;
@@ -176,18 +179,21 @@ public sealed class Market
     /// <summary>
     ///     Draws the stock of <paramref name="company" /> anew if a restock has come since it was drawn: the offers of the
     ///     restock of today (<see cref="StockDraw.Offers" />) from the <see cref="Pools" /> less the
-    ///     <paramref name="excluded" /> keys, at the contract <paramref name="ceiling" />. A new outfit's first draw is
-    ///     restock 1. Nothing is drawn for an outfit that has ended.
+    ///     <paramref name="excluded" /> keys, at the contract <paramref name="ceiling" />. Restocks come every
+    ///     <see cref="RestockDaysSetting" /> days of the outfit's settings (at least 1) from day 1; a stock drawn at another interval is
+    ///     drawn anew for the last restock at the outfit's. A new outfit's first draw is restock 1. Nothing is drawn for an
+    ///     outfit that has ended.
     /// </summary>
     /// <returns>True if the stock was drawn.</returns>
+    /// <exception cref="InvalidOperationException">The outfit has no restock interval among its settings.</exception>
     public bool Restock(Company company, int ceiling, IReadOnlyCollection<string>? excluded = null)
     {
-        var number = Stock.RestockNumber(company.Date);
-        var day = Stock.RestockDay(number);
-        if (company.HasEnded || (company.Market.RestockDay == day.Day && company.Market.RestockDays == Stock.RestockDays))
+        var restockDays = Math.Max(1, company.Settings.Whole(RestockDaysSetting));
+        var (number, day) = MarketStock.LastRestock(company.Date, restockDays);
+        if (company.HasEnded || (company.Market.RestockDay == day.Day && company.Market.RestockDays == restockDays))
             return false;
 
-        company.Market.Restock(day, Stock.RestockDays, StockDraw.Offers(Pools(excluded), Stock, ceiling, company.ChassisPieces, company.FoundingSeed, number));
+        company.Market.Restock(day, restockDays, StockDraw.Offers(Pools(excluded), Stock, ceiling, company.ChassisPieces, company.FoundingSeed, number));
         return true;
     }
 

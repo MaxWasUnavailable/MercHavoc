@@ -1,0 +1,11 @@
+// Outfit settings. Each outfit keeps its own values, chosen when it is founded and changeable later; a new outfit
+// starts at each "default". The rule a setting belongs to reads it by its "id".
+// "kind" is "number" ("min" to "max" in steps of "step", 1 if left out, shown with its "unit"), "toggle" (true or
+// false) or "choice" ("choices", each with an "id" and a "label"; the default is a choice's id).
+// market.restockDays: the days between market restocks, from day 1.
+{
+  "schemaVersion": 1,
+  "settings": [
+    { "id": "market.restockDays", "label": "Market restock", "kind": "number", "min": 1, "max": 30, "unit": "days", "default": 7 }
+  ]
+}

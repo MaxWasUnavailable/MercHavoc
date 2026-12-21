@@ -46,7 +46,7 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
-///     (absent for a stock never drawn) and how the outfit ended. Other versions aren't read.
+///     (absent for a stock never drawn), the outfit's settings and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -93,6 +93,9 @@ public sealed class CompanyDocument
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public MarketStockDocument? Market { get; set; }
 
+    /// <summary>The outfit's settings, by setting id.</summary>
+    public Dictionary<string, string> Settings { get; set; } = [];
+
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
 
@@ -112,11 +115,15 @@ public sealed class CompanyDocument
         Jobs = company.Timeline.Jobs.Select(JobDocument.From).ToList(),
         Debrief = company.Debrief == null ? null : DebriefDocument.From(company.Debrief),
         Market = company.Market.RestockDay == 0 ? null : MarketStockDocument.From(company.Market),
+        Settings = company.Settings.Values.ToDictionary(value => value.Key, value => value.Value),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
-    /// <summary>Reads a company from the JSON of a company document; null JSON means missing.</summary>
-    public static CompanyRead Read(string? json)
+    /// <summary>
+    ///     Reads a company from the JSON of a company document; null JSON means missing. The settings are completed from
+    ///     <paramref name="settings" /> (<see cref="SettingCatalog.Complete" />) if given.
+    /// </summary>
+    public static CompanyRead Read(string? json, SettingCatalog? settings = null)
     {
         if (json == null)
             return CompanyRead.Failed(CompanyReadFailure.Missing, $"There is no {FileName}");
@@ -128,7 +135,7 @@ public sealed class CompanyDocument
 
             var version = document.Value<int?>(nameof(SchemaVersion)) ?? 0;
             return version == CurrentSchemaVersion
-                ? new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(), CompanyReadFailure.None, "")
+                ? new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(settings), CompanyReadFailure.None, "")
                 : CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
         }
@@ -138,19 +145,25 @@ public sealed class CompanyDocument
         }
     }
 
-    private Company ToCompany() => new(
-        ScenarioId,
-        new CalendarDate(Day),
-        Units.Select(unit => unit.ToUnit()),
-        NextUnitId,
-        new Stock(Stock),
-        ToLedger(Ledger),
-        new Timeline(Jobs.Select(job => job.ToJob())),
-        ToEnd(End),
-        new ChassisPieceStock(ChassisPieces.Select(pieces => pieces.ToCount())),
-        Debrief?.ToDebrief(),
-        FoundingSeed,
-        Market?.ToStock());
+    private Company ToCompany(SettingCatalog? catalog)
+    {
+        var settings = new OutfitSettings(Settings);
+        catalog?.Complete(settings);
+        return new Company(
+            ScenarioId,
+            new CalendarDate(Day),
+            Units.Select(unit => unit.ToUnit()),
+            NextUnitId,
+            new Stock(Stock),
+            ToLedger(Ledger),
+            new Timeline(Jobs.Select(job => job.ToJob())),
+            ToEnd(End),
+            new ChassisPieceStock(ChassisPieces.Select(pieces => pieces.ToCount())),
+            Debrief?.ToDebrief(),
+            FoundingSeed,
+            Market?.ToStock(),
+            settings);
+    }
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
         new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));

@@ -7,6 +7,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Outfits;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Economy;
@@ -20,7 +21,7 @@ public class MarketStockTests
 
     private static readonly Market Market = StockFixtures.Market();
 
-    private static Company Founded(long seed = 7) => Company.Found(Scenario, seed);
+    private static Company Founded(long seed = 7, int restockDays = 7) => Company.Found(Scenario, seed, StockFixtures.Settings(restockDays));
 
     [Test]
     public void ANewOutfit_DrawsRestockOneOnDayOne()
@@ -76,6 +77,23 @@ public class MarketStockTests
         company.Upcoming(Upkeep).Should().ContainSingle(e => e is MarketRestock).Which.Date.Should().Be(new CalendarDate(8));
         company.WaitUntilNextEvent(Upkeep).To.Should().Be(new CalendarDate(8));
         company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(15));
+    }
+
+    [Test]
+    public void Restock_FollowsTheOutfitsInterval_AndDrawsAnewOnceItChanges()
+    {
+        var company = Founded(restockDays: 3);
+        Market.Restock(company, 2);
+        company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(4));
+        company.Advance(3, Upkeep);
+        Market.Restock(company, 2).Should().BeTrue();
+        company.Market.Should().BeEquivalentTo(new { RestockNumber = 2, RestockDay = 4 });
+
+        SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, "7");
+
+        Market.Restock(company, 2).Should().BeTrue("the stock was drawn at another interval");
+        company.Market.Should().BeEquivalentTo(new { RestockNumber = 1, RestockDay = 1, RestockDays = 7 });
+        company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(8));
     }
 
     [Test]

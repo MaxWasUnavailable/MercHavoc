@@ -48,6 +48,16 @@ public sealed class MarketStock
     /// <summary>True if a restock has come since the entries were drawn, or they never were.</summary>
     public bool Due(CalendarDate today) => RestockDay == 0 || today.Day >= RestockDay + RestockDays;
 
+    /// <summary>
+    ///     The number and day of the last restock on or before <paramref name="day" /> at a restock every
+    ///     <paramref name="restockDays" /> days; restock 1 is on day 1.
+    /// </summary>
+    public static (int Number, CalendarDate Day) LastRestock(CalendarDate day, int restockDays)
+    {
+        var number = (day.Day - 1) / restockDays + 1;
+        return (number, new CalendarDate((number - 1) * restockDays + 1));
+    }
+
     /// <summary>The first restock after <paramref name="today" />, or null if the stock has never been drawn.</summary>
     public CalendarDate? NextRestock(CalendarDate today) =>
         RestockDay == 0 ? null : new CalendarDate(((today.Day - 1) / RestockDays + 1) * RestockDays + 1);

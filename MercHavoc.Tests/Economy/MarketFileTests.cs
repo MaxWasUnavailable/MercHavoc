@@ -10,7 +10,6 @@ public class MarketFileTests
 {
     private const string Stock = """
         {
-          "restockDays": 7,
           "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
           "grades": { "units": [60000, 150000, 250000], "weapons": [4000, 8000, 20000], "modules": [12000, 25000, 40000] },
           "gradeWeights": { "2": [75, 25, 0, 0], "3": [55, 35, 10, 0], "4": [40, 40, 20, 0], "5": [25, 40, 30, 5],
@@ -61,7 +60,6 @@ public class MarketFileTests
     {
         var stock = MarketFile.Parse(File()).Stock!;
 
-        stock.RestockDays.Should().Be(7);
         stock.SlotsOf(ListingKind.Weapon).Should().Be(7);
         stock.SlotsOf(ListingKind.Piece).Should().Be(2);
         stock.Grade(ListingKind.Unit, 60000).Should().Be(1);
@@ -109,7 +107,6 @@ public class MarketFileTests
     [TestCase("[[2, 4], [1, 3], [1, 2], [1, 1]]", "[[2, 4], [3, 1], [1, 2], [1, 1]]", "quantities.gear")]
     [TestCase("\"pieces\": [1, 2]", "\"pieces\": [0, 2]", "quantities.pieces")]
     [TestCase("\"discount\": 0.1", "\"discount\": 0.6", "discount")]
-    [TestCase("\"restockDays\": 7", "\"restockDays\": 0", "restockDays")]
     [TestCase("\"variant\": 0.6", "\"variant\": -0.6", "rarity")]
     [TestCase("[ \"variant:tt-boom-b0\", \"gun-guid\" ]", "[ \"gun-guid\", \"GUN-GUID\" ]", "basics")]
     public void Parse_RejectsBadStockRules(string from, string to, string error)
@@ -140,11 +137,10 @@ public class MarketFileTests
     }
 
     [Test]
-    public void ShippedFile_DrawsEighteenOffersAWeekAndKeepsTwelveBasics()
+    public void ShippedFile_DrawsEighteenOffersARestockAndKeepsTwelveBasics()
     {
         var stock = Shipped().Stock!;
 
-        stock.RestockDays.Should().Be(7);
         new[] { ListingKind.Unit, ListingKind.Weapon, ListingKind.Module, ListingKind.Piece }.Select(stock.SlotsOf).Should().Equal(5, 7, 4, 2);
         stock.Basics.Should().HaveCount(12).And.Contain("variant:tt-boom-b0").And.Contain("variant:tuv-r0");
     }
