@@ -37,7 +37,7 @@ A new outfit sees 12 basics and 18 offers: 30 entries in place of about 320 (33 
 Units: TT-Boom B-0 "Rattletrap" (8,500), T.U.V. R-0 "Plodder" (9,500), bare Scout Car (16,000), bare Badger (24,000). Weapons: MG7, L-8 (1,500 each), HMG (2,600), Rocket Pod (3,750), RPG (4,500). Modules: Improvised Armor (3,000), Observer I (4,450), LW Structure I (4,900). A Scraping By outfit (15,000) that loses both units can buy a Rattletrap and an MG7 on day 1.
 
 #### Restock
-- Every 7 days from founding (day 1, 8, 15, …), like the HIVE strains' recovery. A contract takes 2 to 6 days (mean 3.5 over the shipped templates), so the stock changes about every second contract.
+- Every 7 days from founding (day 1, 8, 15, …) by default, like the HIVE strains' recovery; the interval is the outfit's setting `market.restockDays` (D96, 1 to 30 days). A stock drawn at another interval is drawn anew, for the last restock at the outfit's, the next time the market is used. A contract takes 2 to 6 days (mean 3.5 over the shipped templates), so the stock changes about every second contract.
 - A restock replaces every offer and every faction entry; nothing carries over. Sold-out entries stay listed, greyed, until then.
 - It is drawn the first time the market is used on or after its day, at the ceiling of then, from `SeededRandom` over `Company.FoundingSeed` and the restock's number. Reloading a save shows the same stock; only days passing change it.
 - It is a timeline event (`MarketRestock` in `Company.Upcoming`), so the Timeline lists it and Wait stops at it. Waiting for a restock costs days, and days cost upkeep.
@@ -109,7 +109,6 @@ No disassembly of units into pieces may be added without pricing it under the un
 
 ```jsonc
 "stock": {
-  "restockDays": 7,
   "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
   "grades": { "units": [60000, 150000, 250000], "weapons": [4000, 8000, 20000], "modules": [12000, 25000, 40000] },
   "gradeWeights": { "2": [75, 25, 0, 0], "3": [55, 35, 10, 0], "4": [40, 40, 20, 0], "5": [25, 40, 30, 5],
