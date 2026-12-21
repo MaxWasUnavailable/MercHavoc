@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -13,7 +14,7 @@ namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     The title screen's game menu: Continue loads the most recently played outfit, New Game opens the founding
-///     window (starting scenario and name) and Load Game the outfit list (continue, retire, delete). Founding with a
+///     window (starting scenario, settings and name) and Load Game the outfit list (continue, retire, delete). Founding with a
 ///     scenario that has picks shows the outfit's start (funds, units and stock) before the outfit starts. The windows are IMGUI drawn on a hidden
 ///     persistent GameObject; a failed Continue shows in a notice window.
 /// </summary>
@@ -30,6 +31,7 @@ internal sealed class TitleMenu : MonoBehaviour
     private IReadOnlyList<Slot> _slots = [];
     private string _newName = "";
     private string? _scenarioId;
+    private OutfitSettings _settings = new();
     private FoundedOutfit? _founded;
     private (SlotId Slot, SlotAction Action)? _pendingConfirm;
     private string? _message;
@@ -58,13 +60,13 @@ internal sealed class TitleMenu : MonoBehaviour
     }
 
     /// <summary>
-    ///     Founds an outfit as the New Game window's "Found Outfit" does: one of a scenario without picks starts at once,
-    ///     one with picks first shows its start in the "Outfit Founded" window.
+    ///     Founds an outfit with <paramref name="settings" /> as the New Game window's "Found Outfit" does: one of a scenario
+    ///     without picks starts at once, one with picks first shows its start in the "Outfit Founded" window.
     /// </summary>
-    public static FoundedOutfit FoundOutfit(string name, string? scenarioId)
+    public static FoundedOutfit FoundOutfit(string name, string? scenarioId, OutfitSettings settings)
     {
         var menu = _instance != null ? _instance : throw new InvalidOperationException("The title menu isn't running.");
-        var founded = SessionFlow.Found(name, scenarioId);
+        var founded = SessionFlow.Found(name, scenarioId, settings);
         if (!founded.Scenario.HasPicks)
         {
             SessionFlow.Continue(founded.Slot.Id);
@@ -112,6 +114,7 @@ internal sealed class TitleMenu : MonoBehaviour
         _newName = "";
         _scroll = Vector2.zero;
         _scenarioId = StartingScenarios.Offered.FirstOrDefault()?.Id;
+        _settings = OutfitSettingsContent.Catalog.Defaults();
         RefreshSlots();
         _inputBlock.Suspend();
     }
@@ -221,19 +224,43 @@ internal sealed class TitleMenu : MonoBehaviour
 
         GUILayout.EndScrollView();
 
+        DrawSettings(style);
+
         GUILayout.Space(8);
         GUILayout.Label("Outfit Name", style.Label);
         GUILayout.BeginHorizontal();
         _newName = GUILayout.TextField(_newName, OutfitName.MaxLength, style.Field, GUILayout.Height(40));
         GUI.enabled = _scenarioId != null;
         if (MenuButton.Draw("Found Outfit", style.Button, GUILayout.Width(180), GUILayout.Height(40)))
-            Run(() => FoundOutfit(_newName, _scenarioId));
+            Run(() => FoundOutfit(_newName, _scenarioId, _settings));
         GUI.enabled = true;
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8);
         if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
             Defer(Close);
+    }
+
+    // A row per outfit setting: its label and value, stepped down and up by its buttons.
+    private void DrawSettings(MenuStyle style)
+    {
+        var catalog = OutfitSettingsContent.Catalog;
+        if (catalog.Definitions.Count == 0)
+            return;
+
+        GUILayout.Space(8);
+        GUILayout.Label("Settings", style.Label);
+        foreach (var setting in catalog.Definitions)
+        {
+            var value = _settings.Text(setting.Id) ?? setting.Default;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"{setting.Label}: {setting.Describe(value)}", style.Note, GUILayout.ExpandWidth(true));
+            if (MenuButton.Draw("-", style.Button, GUILayout.Width(48), GUILayout.Height(32)))
+                Defer(() => catalog.Set(_settings, setting.Id, setting.Next(value, -1)));
+            if (MenuButton.Draw("+", style.Button, GUILayout.Width(48), GUILayout.Height(32)))
+                Defer(() => catalog.Set(_settings, setting.Id, setting.Next(value)));
+            GUILayout.EndHorizontal();
+        }
     }
 
     private void DrawFounded(MenuStyle style)

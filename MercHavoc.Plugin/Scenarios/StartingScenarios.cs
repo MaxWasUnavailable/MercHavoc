@@ -137,9 +137,12 @@ internal static class StartingScenarios
         return scenario.Resolve(content, variants);
     }
 
-    /// <summary>The documents of an outfit founded with <paramref name="scenario" />, its picks drawn with <paramref name="seed" />, by file name.</summary>
-    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, long seed) =>
-        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, seed)) };
+    /// <summary>
+    ///     The documents of an outfit founded with <paramref name="scenario" />, its picks drawn with <paramref name="seed" />
+    ///     and its <paramref name="settings" />, by file name.
+    /// </summary>
+    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, long seed, OutfitSettings settings) =>
+        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, seed, settings)) };
 
     /// <summary>A scenario's unit and gear entries as readable text, with item names where the game has the items.</summary>
     public static string DescribeContents(StartingScenario scenario)

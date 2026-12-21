@@ -65,6 +65,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ModdedUnits.Initialize(Log, Config);
         UnitVariants.Initialize(Log, Path.Combine(contentFolder, UnitVariants.FolderName));
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
+        OutfitSettingsContent.Initialize(Log, Path.Combine(contentFolder, OutfitSettingsContent.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
         OutfitDebrief.Initialize(Log, Path.Combine(contentFolder, OutfitDebrief.FileName));

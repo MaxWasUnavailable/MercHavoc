@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.GameMode;
 /// <summary>
 ///     The outfit being played and its company. The company is saved into the outfit's slot when the game saves its own
 ///     documents (entering and leaving a mission, see <see cref="CompanyAutosave" />), on returning to the title screen,
-///     and right after every action that changes it outside a mission: waiting, refits, repairs and renames here, and the actions
+///     and right after every action that changes it outside a mission: waiting, refits, repairs, renames and settings here, and the actions
 ///     of <c>OutfitMarket</c>, <c>UnitBay</c>, <c>UnitRepairs</c> and <c>OutfitDebrief</c>.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
@@ -161,6 +161,23 @@ internal static class ActiveOutfit
         }
 
         return unit;
+    }
+
+    /// <summary>
+    ///     Sets the outfit's setting <paramref name="id" /> to <paramref name="text" /> (<see cref="SettingCatalog.Set" />)
+    ///     and saves the company; returns the setting.
+    /// </summary>
+    public static SettingDefinition ChangeSetting(string id, string text)
+    {
+        var company = RunningCompany();
+        var catalog = OutfitSettingsContent.Catalog;
+        if (catalog.Set(company.Settings, id, text) is { } problem)
+            throw new InvalidOperationException(problem);
+
+        var setting = catalog.Find(id)!;
+        _logger.Info($"Set the outfit's setting '{setting.Id}' to {company.Settings.Text(setting.Id)}");
+        Save();
+        return setting;
     }
 
     /// <summary>

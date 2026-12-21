@@ -18,11 +18,12 @@ internal sealed class MercCommand : ICommand
     private const int RecentLedgerEntries = 10;
 
     public string Usage =>
-        "slots | scenarios | new [scenario=<id>] <name> | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
+        "slots | scenarios | new [scenario=<id>] [<setting>=<value>...] <name> | settings [set <setting> <value>] | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
         $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
-        "Lists, founds (with the default or the named starting scenario, as the New Game window does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
+        "Lists, founds (with the default or the named starting scenario and settings, as the New Game window does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
+        "lists the active outfit's settings (the defaults without one) or sets one, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
@@ -55,6 +56,8 @@ internal sealed class MercCommand : ICommand
                     return Scenarios();
                 case "new":
                     return New(args);
+                case "settings":
+                    return Settings(args);
                 case "continue" when args.Count == 1:
                     return $"Continuing slot {SessionFlow.ContinueLatest().Id}; loading";
                 case "continue":
@@ -114,17 +117,52 @@ internal sealed class MercCommand : ICommand
         }
     }
 
-    // new [scenario=<id>] <name>: founds as the New Game window does.
+    // new [scenario=<id>] [<setting>=<value>...] <name>: founds as the New Game window does.
     private static string New(IReadOnlyList<string> args)
     {
-        const string scenarioPrefix = "scenario=";
-        var named = args.Count > 1 && args[1].StartsWith(scenarioPrefix, StringComparison.OrdinalIgnoreCase);
-        var scenarioId = named ? args[1].Substring(scenarioPrefix.Length) : null;
-        var founded = TitleMenu.FoundOutfit(string.Join(" ", args.Skip(named ? 2 : 1)), scenarioId);
+        const string scenarioKey = "scenario";
+        var options = args.Skip(1).TakeWhile(arg => arg.Contains('=')).ToList();
+        string? scenarioId = null;
+        var catalog = OutfitSettingsContent.Catalog;
+        var settings = catalog.Defaults();
+        foreach (var option in options)
+        {
+            var key = option.Substring(0, option.IndexOf('='));
+            var value = option.Substring(key.Length + 1);
+            if (key.Equals(scenarioKey, StringComparison.OrdinalIgnoreCase))
+                scenarioId = value;
+            else if (catalog.Set(settings, key, value) is { } problem)
+                throw new CommandException($"{key}: {problem}");
+        }
+
+        var founded = TitleMenu.FoundOutfit(string.Join(" ", args.Skip(1 + options.Count)), scenarioId, settings);
         return founded.Picks.Count == 0
             ? $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); loading"
             : $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); its picks drew {string.Join(", ", founded.Picks)}; " +
               "shown in the Outfit Founded window";
+    }
+
+    // settings [set <setting> <value>]: lists the active outfit's settings, or the defaults without one, or sets one.
+    private static string Settings(IReadOnlyList<string> args)
+    {
+        if (args.Count == 4 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
+        {
+            var setting = ActiveOutfit.ChangeSetting(args[2], args[3]);
+            return $"{setting.Label}: {setting.Describe(ActiveOutfit.Company!.Settings.Text(setting.Id)!)}";
+        }
+
+        if (args.Count != 1)
+            throw new CommandException("Usage: merc settings [set <setting> <value>]");
+        var catalog = OutfitSettingsContent.Catalog;
+        var company = ActiveOutfit.Company;
+        var settings = company?.Settings ?? catalog.Defaults();
+        var lines = catalog.Definitions.Select(definition =>
+        {
+            var value = settings.Text(definition.Id) ?? definition.Default;
+            return $"{definition.Id} | {definition.Label} | {definition.Describe(value)} | default {definition.Describe(definition.Default)}";
+        }).ToList();
+        lines.Insert(0, company == null ? "Defaults (no outfit is being played):" : $"Settings of {ActiveOutfit.Name}:");
+        return catalog.Definitions.Count == 0 ? "No settings" : string.Join("\n", lines);
     }
 
     private static SlotId SlotArgument(IReadOnlyList<string> args) =>

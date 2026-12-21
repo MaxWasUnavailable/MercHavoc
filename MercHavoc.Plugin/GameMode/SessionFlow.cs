@@ -59,9 +59,10 @@ internal static class SessionFlow
 
     /// <summary>
     ///     Creates an outfit slot founded with the starting scenario <paramref name="scenarioId" /> (the default for
-    ///     null), its picks drawn from a new seed, without starting it. The draw is logged with its seed.
+    ///     null) and <paramref name="settings" /> (the defaults for null), its picks drawn from a new seed, without starting
+    ///     it. The draw is logged with its seed.
     /// </summary>
-    public static FoundedOutfit Found(string name, string? scenarioId = null)
+    public static FoundedOutfit Found(string name, string? scenarioId = null, OutfitSettings? settings = null)
     {
         RequireSessionStartable();
         RequireFeatures();
@@ -70,11 +71,14 @@ internal static class SessionFlow
 
         var scenario = StartingScenarios.Resolve(scenarioId);
         var seed = DateTime.UtcNow.Ticks;
-        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario, seed));
+        settings ??= OutfitSettingsContent.Catalog.Defaults();
+        OutfitSettingsContent.Catalog.Complete(settings);
+        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario, seed, settings));
         var founded = new FoundedOutfit(slot, scenario, scenario.Roll(seed));
 
         var drawn = scenario.HasPicks ? $"; its picks drew {string.Join(", ", founded.Picks)}" : "";
-        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}', seed {seed}{drawn}");
+        var chosen = string.Join(", ", settings.Values.Select(value => $"{value.Key}={value.Value}"));
+        _logger.Info($"Founded outfit '{slot.Metadata.Name}' in slot '{slot.Id}' with starting scenario '{scenario.Id}', seed {seed}{drawn}; settings {chosen}");
         return founded;
     }
 
