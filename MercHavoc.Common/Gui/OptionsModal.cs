@@ -75,10 +75,12 @@ public abstract class OptionsModal : MonoBehaviour
             host.AddComponent<GraphicRaycaster>();
             setup(modal);
             host.SetActive(true);
-            // Set on an active canvas; drawn and hit-tested above the menu's panels, some of which sort above their canvas.
+            // Set on an active canvas; drawn and hit-tested above the menu's panels, some of which sort above their canvas,
+            // and above the top modal.
             layer.overrideSorting = true;
             layer.sortingLayerID = canvas.sortingLayerID;
-            layer.sortingOrder = canvas.sortingOrder + SortingOrder + StackedOrder * Open.Count;
+            var top = Open.LastOrDefault();
+            layer.sortingOrder = top != null ? top.GetComponent<Canvas>().sortingOrder + StackedOrder : canvas.sortingOrder + SortingOrder;
             modal.Build();
             modal.TakeOver();
             return modal;
