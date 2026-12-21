@@ -20,7 +20,11 @@ public sealed class OptionsParts : IDisposable
     /// <summary>The height of a line of widgets.</summary>
     public const float LineHeight = 30f;
 
+    /// <summary>The height of a row of tabs.</summary>
+    public const float TabsHeight = 56f;
+
     private const float FontSize = 18f;
+    private const float TabFontSize = 22f;
     private const float DetailSize = 15f;
     private const float MaxListHeight = 12f * LineHeight;
     private const float TextMargin = 10f;
@@ -248,6 +252,80 @@ public sealed class OptionsParts : IDisposable
         return copy.GetComponent<Slider>();
     }
 
+    /// <summary>
+    ///     A slider over the whole steps 0 to <paramref name="steps" />, at <paramref name="step" />, filling its slot but for
+    ///     <paramref name="room" /> at the right, where its step shows as <paramref name="show" /> words it.
+    ///     <paramref name="onMoved" /> runs with the step once the pointer lets go of the slider, or at the end of a frame the
+    ///     keys or the gamepad moved it.
+    /// </summary>
+    public NumberSlider NumberSlider(Transform slot, float room, int steps, int step, Func<int, string> show, Action<int> onMoved)
+    {
+        var slider = Slider(slot, room + TextMargin);
+        slider.minValue = 0f;
+        slider.maxValue = steps;
+        slider.wholeNumbers = true;
+        var part = Slot(slot, 0f);
+        part.anchorMin = new Vector2(1f, 0f);
+        part.offsetMin = new Vector2(-room, 0f);
+        var value = Text(part, "");
+        value.alignment = TextAlignmentOptions.MidlineLeft;
+        value.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(value.rectTransform);
+        var number = new NumberSlider(slider, value, show) { Step = step };
+        var moves = slider.gameObject.AddComponent<SliderMoves>();
+        moves.Moved = () => onMoved(number.Step);
+        slider.onValueChanged.AddListener(moved =>
+        {
+            number.Show((int)moved);
+            moves.Mark();
+        });
+        return number;
+    }
+
+    /// <summary>
+    ///     A row of tabs, the options panel's page toggles, labelled <paramref name="labels" />, each as wide as the others:
+    ///     the one at <paramref name="selected" /> is on, and choosing another turns it on and runs
+    ///     <paramref name="onSelect" /> with its index.
+    /// </summary>
+    public IReadOnlyList<Toggle> Tabs(Transform parent, IReadOnlyList<string> labels, int selected, Action<int> onSelect)
+    {
+        var copy = Copy("tabs", parent, prune: PrepareTabs);
+        Size(copy.transform, 0f, TabsHeight);
+        var row = copy.GetComponentInChildren<HorizontalLayoutGroup>(true).transform;
+        var template = row.GetChild(0).gameObject;
+        var tabs = new List<Toggle>();
+        for (var i = 0; i < labels.Count; i++)
+        {
+            var tab = i == 0 ? template : Object.Instantiate(template, row, false);
+            tab.name = $"MercHavoc.Tab {labels[i]}";
+            tab.GetComponentInChildren<TMP_Text>(true).text = labels[i];
+            var toggle = tab.GetComponent<Toggle>();
+            toggle.SetIsOnWithoutNotify(i == selected);
+            tabs.Add(toggle);
+        }
+
+        var current = selected;
+        foreach (var (toggle, index) in tabs.Select((toggle, index) => (toggle, index)))
+            toggle.onValueChanged.AddListener(on =>
+            {
+                if (!on)
+                {
+                    // The tab on stays on: it is left only by choosing another.
+                    if (index == current)
+                        toggle.SetIsOnWithoutNotify(true);
+                    return;
+                }
+
+                if (index == current)
+                    return;
+                current = index;
+                foreach (var other in tabs.Where(other => other != toggle))
+                    other.SetIsOnWithoutNotify(false);
+                onSelect(index);
+            });
+        return tabs;
+    }
+
     /// <summary>A dropdown of <paramref name="options" /> filling its slot; picking another runs <paramref name="onSelect" />.</summary>
     public TMP_Dropdown Dropdown(Transform slot, IReadOnlyList<string> options, int selected, Action<int> onSelect)
     {
@@ -313,6 +391,7 @@ public sealed class OptionsParts : IDisposable
         var dropdown = settings == null ? null : settings._resolutionDropdown;
         var toggle = settings == null ? null : settings.GetComponentInChildren<SettingToggleItem>(true);
         var credits = Named<RectTransform>(settings, "Credits");
+        var toggles = Named<RectTransform>(settings, "ToggleButtons");
         return new Dictionary<string, GameObject?>
         {
             ["window"] = ObjectOf(Named<RectTransform>(settings, "ContentWindow")),
@@ -322,7 +401,8 @@ public sealed class OptionsParts : IDisposable
             ["check box"] = ObjectOf(toggle == null ? null : toggle.GetComponentInChildren<Toggle>(true)),
             ["slider"] = ObjectOf(settings == null ? null : settings._volumeSliderMaster),
             ["dropdown"] = ObjectOf(dropdown),
-            ["scroll list"] = ObjectOf(credits == null ? null : credits.GetComponentInChildren<ScrollRect>(true))
+            ["scroll list"] = ObjectOf(credits == null ? null : credits.GetComponentInChildren<ScrollRect>(true)),
+            ["tabs"] = ObjectOf(toggles == null ? null : toggles.parent)
         };
     }
 
@@ -424,6 +504,23 @@ public sealed class OptionsParts : IDisposable
         field.selectionColor = SelectionColor;
         // Typed letters that are also navigation keys must not move the selection off the field.
         field.navigation = new Navigation { mode = Navigation.Mode.None };
+    }
+
+    // The tab bar with its first toggle only, which takes as much of the bar's width as each other tab.
+    private static void PrepareTabs(GameObject copy)
+    {
+        var row = copy.GetComponentInChildren<HorizontalLayoutGroup>(true);
+        for (var i = row.transform.childCount - 1; i > 0; i--)
+            Object.DestroyImmediate(row.transform.GetChild(i).gameObject);
+        row.childControlWidth = row.childForceExpandWidth = true;
+        var tab = row.transform.GetChild(0);
+        tab.gameObject.SetActive(true);
+        var layout = Layout(tab);
+        layout.minWidth = layout.preferredWidth = 0f;
+        layout.flexibleWidth = 1f;
+        var text = tab.GetComponentInChildren<TMP_Text>(true);
+        Plain(text, TextAlignmentOptions.Center);
+        text.fontSize = TabFontSize;
     }
 
     // The scroll view with an empty content that stacks its widgets, and its vertical bar only.

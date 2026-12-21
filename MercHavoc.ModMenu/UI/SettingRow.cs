@@ -4,7 +4,6 @@ using MercHavoc.Common.Gui;
 using MercHavoc.ModMenu.Model;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace MercHavoc.ModMenu.UI;
@@ -176,28 +175,5 @@ internal sealed class SettingRow
         var part = OptionsParts.Slot(slot, 0f);
         part.offsetMax = new Vector2(-room, 0f);
         return part;
-    }
-
-    /// <summary>Reports a slider's moves, by keys or a gamepad as well, at the end of their frame or once the pointer lets go.</summary>
-    private sealed class SliderMoves : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
-    {
-        private bool _held;
-        private bool _due;
-
-        public Action Moved { get; set; } = null!;
-
-        public void Mark() => _due = true;
-
-        public void OnPointerDown(PointerEventData eventData) => _held = true;
-
-        public void OnPointerUp(PointerEventData eventData) => _held = false;
-
-        private void LateUpdate()
-        {
-            if (!_due || _held)
-                return;
-            _due = false;
-            Moved();
-        }
     }
 }
