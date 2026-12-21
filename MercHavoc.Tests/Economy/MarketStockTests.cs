@@ -80,6 +80,19 @@ public class MarketStockTests
     }
 
     [Test]
+    public void Restock_DrawsAnew_WhenTheIntervalChangesOnTheDayOfTheLastDraw()
+    {
+        var company = Founded(restockDays: 3);
+        Market.Restock(company, 2);
+
+        SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, "7");
+
+        Market.Restock(company, 2).Should().BeTrue();
+        company.Market.RestockDays.Should().Be(7);
+        company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(8));
+    }
+
+    [Test]
     public void Restock_FollowsTheOutfitsInterval_AndDrawsAnewOnceItChanges()
     {
         var company = Founded(restockDays: 3);
