@@ -4,46 +4,56 @@ using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Core.Outfits;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     An outfit's settings as rows of the options panel's parts, in the catalog's order: each setting's name and its
 ///     control (a slider with its value for a number, a check box for a toggle, a dropdown for a choice), and below them its
-///     default while it has another value. A change is set through the catalog (<see cref="SettingCatalog.Set" />) and
-///     reported through <c>changed</c>; a number is set once its slider is let go.
+///     default while it has another value, then Reset All at the right, pressable while a setting isn't at its default.
+///     A change is set through the catalog (<see cref="SettingCatalog.Set" />) and reported through <c>changed</c>; a
+///     number is set once its slider is let go.
 /// </summary>
 internal sealed class OutfitSettingRows
 {
     private const float WidgetWidth = 420f;
     private const float ValueWidth = 120f;
     private const float NoteSize = 15f;
+    private const float ResetWidth = 160f;
+    private const float ResetHeight = 40f;
+    private const float ResetSpacing = 8f;
 
     private readonly SettingCatalog _catalog;
     private readonly OutfitSettings _settings;
-    private readonly Action _changed;
+    private readonly Action? _changed;
     private readonly List<Action> _refreshes = [];
+    private readonly Button _reset;
 
-    public OutfitSettingRows(OptionsParts parts, Transform parent, SettingCatalog catalog, OutfitSettings settings, Action changed)
+    public OutfitSettingRows(OptionsParts parts, Transform parent, SettingCatalog catalog, OutfitSettings settings, Action? changed = null)
     {
         _catalog = catalog;
         _settings = settings;
         _changed = changed;
         foreach (var setting in catalog.Definitions)
             _refreshes.Add(Row(parts, parent, setting));
+        var actions = OptionsParts.Row(parent, ResetSpacing);
+        OptionsParts.Widen(OptionsParts.Slot(actions, 0f));
+        var slot = OptionsParts.Slot(actions, ResetWidth);
+        OptionsParts.Size(slot, ResetWidth, ResetHeight);
+        _reset = parts.Button(slot, "Reset All", Reset);
         Refresh();
     }
 
-    /// <summary>True while every setting is at its default.</summary>
-    public bool AtDefaults => _catalog.Definitions.All(setting => Value(setting) == setting.Default);
+    private bool AtDefaults => _catalog.Definitions.All(setting => Value(setting) == setting.Default);
 
-    /// <summary>Sets every setting to its default.</summary>
-    public void Reset()
+    // Sets every setting to its default.
+    private void Reset()
     {
         foreach (var setting in _catalog.Definitions)
             _catalog.Set(_settings, setting.Id, setting.Default);
         Refresh();
-        _changed();
+        _changed?.Invoke();
     }
 
     /// <summary>Shows the settings' values.</summary>
@@ -51,6 +61,7 @@ internal sealed class OutfitSettingRows
     {
         foreach (var refresh in _refreshes)
             refresh();
+        _reset.interactable = !AtDefaults;
     }
 
     private string Value(SettingDefinition setting) => _settings.Text(setting.Id)!;
@@ -97,7 +108,7 @@ internal sealed class OutfitSettingRows
     {
         _catalog.Set(_settings, setting.Id, value);
         Refresh();
-        _changed();
+        _changed?.Invoke();
     }
 
     private bool IsOn(SettingDefinition setting) => _settings.IsOn(setting.Id);

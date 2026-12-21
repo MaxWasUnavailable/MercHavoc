@@ -52,8 +52,6 @@ internal sealed class NewGameScreen : OptionsModal
     private RectTransform _page = null!;
     private TMP_InputField _name = null!;
     private Button _found = null!;
-    private OutfitSettingRows? _rows;
-    private Button? _reset;
     private bool _due;
 
     /// <summary>Opens the screen over the title screen's root canvas <paramref name="canvas" />, unless it is open.</summary>
@@ -180,11 +178,9 @@ internal sealed class NewGameScreen : OptionsModal
     private void BuildPage()
     {
         Clear(_page);
-        _rows = null;
-        _reset = null;
         if (_tab == Tab.Settings)
         {
-            BuildSettings();
+            _ = new OutfitSettingRows(Parts, _page, OutfitSettingsContent.Catalog, _settings);
             return;
         }
 
@@ -204,21 +200,6 @@ internal sealed class NewGameScreen : OptionsModal
         {
             _logger.Error($"Could not show the start of scenario '{chosen.Id}'", e);
         }
-    }
-
-    private void BuildSettings()
-    {
-        _rows = new OutfitSettingRows(Parts, _page, OutfitSettingsContent.Catalog, _settings, RefreshReset);
-        var row = OptionsParts.Row(_page, Spacing);
-        OptionsParts.Widen(OptionsParts.Slot(row, 0f));
-        _reset = Action(row, "Reset All", ActionWidth, () => _rows?.Reset());
-        RefreshReset();
-    }
-
-    private void RefreshReset()
-    {
-        if (_reset != null && _rows != null)
-            _reset.interactable = !_rows.AtDefaults;
     }
 
     private void Found()
