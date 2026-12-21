@@ -12,7 +12,8 @@ namespace MercHavoc.Plugin.UI;
 ///     The title screen's Outfit Founded screen, a modal (<see cref="OptionsModal" />) of the options panel's parts shown
 ///     after founding with a scenario that has picks: the outfit's name and scenario and its start as drawn
 ///     (<see cref="ScenarioStartView" />, what the picks drew tagged), Start, which loads the outfit, and Back, which leaves it
-///     founded in the outfit list, as Escape does. A refused Start shows its reason in a notice.
+///     founded in the outfit list, as Escape does. A refused Start shows its reason in a notice; once the outfit loads,
+///     the screen takes no more input.
 /// </summary>
 [Feature(TitleMenu.FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
@@ -83,8 +84,14 @@ internal sealed class FoundedScreen : OptionsModal
     private void StartOutfit()
     {
         var problem = MenuAction.Run(() => SessionFlow.Continue(_founded.Slot.Id), _logger);
-        if (problem == null || !SessionFlow.OnTitleScreen || this == null)
+        if (!SessionFlow.OnTitleScreen || this == null)
             return;
+        if (problem == null)
+        {
+            Freeze();
+            return;
+        }
+
         try
         {
             ConfirmDialog.Notice(RootCanvas, problem);

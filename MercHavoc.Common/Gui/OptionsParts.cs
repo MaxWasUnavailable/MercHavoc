@@ -385,6 +385,33 @@ public sealed class OptionsParts : IDisposable
         return content;
     }
 
+    /// <summary>
+    ///     Scrolls the scroll list <paramref name="item" /> is in just far enough to show all of it; the canvases are laid
+    ///     out first, so it works right after a rebuild.
+    /// </summary>
+    public static void Reveal(RectTransform item)
+    {
+        var scroll = item.GetComponentInParent<ScrollRect>();
+        if (scroll == null || scroll.content == null)
+            return;
+        Canvas.ForceUpdateCanvases();
+        var content = scroll.content;
+        var view = (scroll.viewport != null ? scroll.viewport : (RectTransform)scroll.transform).rect.height;
+        var overflow = content.rect.height - view;
+        if (overflow <= 0f)
+            return;
+
+        var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(content, item);
+        var top = content.rect.yMax - bounds.max.y;
+        var bottom = content.rect.yMax - bounds.min.y;
+        var offset = (1f - scroll.verticalNormalizedPosition) * overflow;
+        if (top < offset)
+            offset = top;
+        else if (bottom > offset + view)
+            offset = bottom - view;
+        scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(offset / overflow);
+    }
+
     private static Dictionary<string, GameObject?> Templates(Canvas canvas)
     {
         var settings = canvas.GetComponentInChildren<SettingsPanel>(true);

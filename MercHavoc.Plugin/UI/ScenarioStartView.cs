@@ -20,7 +20,7 @@ internal static class ScenarioStartView
 {
     private const float Spacing = 8f;
     private const float RowSpacing = 12f;
-    private const float LabelWidth = 240f;
+    private const float FundsWidth = 240f;
     private const float PictureSize = 64f;
     private const float TagWidth = 96f;
     private const float ValueWidth = 110f;
@@ -35,8 +35,8 @@ internal static class ScenarioStartView
     {
         var items = GameItems.Load();
         var fundsRow = OptionsParts.Row(parent, Spacing);
-        OptionsParts.Size(parts.Text(fundsRow, "Funds", color: OptionsParts.MutedColor), LabelWidth, OptionsParts.LineHeight);
-        OptionsParts.Widen(parts.Text(fundsRow, MercText.Scrip(funds)));
+        OptionsParts.Widen(parts.Text(fundsRow, "Funds", color: OptionsParts.MutedColor));
+        Value(parts, fundsRow, MercText.Scrip(funds), null, FundsWidth);
 
         parts.Section(parent, "Units");
         foreach (var unit in start.Units)
@@ -102,11 +102,12 @@ internal static class ScenarioStartView
         Fill(text.rectTransform);
     }
 
-    private static void Value(OptionsParts parts, Transform row, string value, Color? color)
+    // A value right-aligned at the row's end, so the values of all rows line up.
+    private static void Value(OptionsParts parts, Transform row, string value, Color? color, float width = ValueWidth)
     {
         var text = parts.Text(row, value, color: color);
         text.alignment = TextAlignmentOptions.MidlineRight;
-        OptionsParts.Size(text, ValueWidth, OptionsParts.LineHeight);
+        OptionsParts.Size(text, width, OptionsParts.LineHeight);
     }
 
     private static void Fill(RectTransform rect)

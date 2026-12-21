@@ -40,6 +40,7 @@ public abstract class OptionsModal : MonoBehaviour
     private bool _ownCover;
     private List<HudHider> _hudHiders = [];
     private bool _released;
+    private bool _frozen;
     private int _busyFrame = -HeldFrames;
     private int _closedFrame = -1;
 
@@ -106,6 +107,18 @@ public abstract class OptionsModal : MonoBehaviour
             Destroy(transform.GetChild(i).gameObject);
     }
 
+    /// <summary>
+    ///     Makes the modal take no more input, its controls and Escape alike, while it stays shown: for a modal whose action
+    ///     loads the scene that replaces it.
+    /// </summary>
+    protected void Freeze()
+    {
+        _frozen = true;
+        _group.interactable = false;
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+    }
+
     /// <summary>Builds what the modal shows, under its dimmed layer.</summary>
     protected abstract void Build();
 
@@ -140,7 +153,7 @@ public abstract class OptionsModal : MonoBehaviour
             return;
         }
 
-        var escaped = Open.LastOrDefault() == this && _escapeFrame != Time.frameCount && EscapePressed();
+        var escaped = !_frozen && Open.LastOrDefault() == this && _escapeFrame != Time.frameCount && EscapePressed();
         if (escaped)
         {
             _escapeFrame = Time.frameCount;

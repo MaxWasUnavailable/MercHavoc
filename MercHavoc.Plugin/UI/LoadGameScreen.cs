@@ -20,7 +20,9 @@ namespace MercHavoc.Plugin.UI;
 ///     by last played at the left, each with its status line, the one Continue would load chosen on opening; the chosen
 ///     outfit's details at the right; Continue, Retire and Delete below them, retire and delete confirmed in the title's
 ///     confirmation panel (<see cref="ConfirmDialog" />), and Back. An outfit that has ended or can't be read has only
-///     Delete. A refused action shows its reason in a notice.
+///     Delete. A refused action shows its reason in a notice. The list scrolls to show the chosen outfit and the selected
+///     entry; after a delete the outfit that took the deleted one's place is chosen. Once Continue loads an outfit the
+///     screen takes no more input.
 /// </summary>
 [Feature(TitleMenu.FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
@@ -51,6 +53,7 @@ internal sealed class LoadGameScreen : OptionsModal
     private Button _retire = null!;
     private Button _delete = null!;
     private bool _due;
+    private GameObject? _revealed;
 
     /// <summary>Opens the screen over the title screen's root canvas <paramref name="canvas" />, unless it is open.</summary>
     public static void Open(Canvas canvas, ILogger logger)
@@ -96,19 +99,36 @@ internal sealed class LoadGameScreen : OptionsModal
         BuildList();
         BuildPage();
         OptionsParts.Navigable(window);
+        Reveal(ChosenEntry());
     }
 
     protected override void Tick(bool escaped)
     {
-        if (!_due)
-            return;
-        _due = false;
-        BuildList();
-        BuildPage();
-        OptionsParts.Navigable(_list);
         var events = EventSystem.current;
-        if (events != null && events.currentSelectedGameObject == null)
-            events.SetSelectedGameObject(ChosenEntry());
+        if (_due)
+        {
+            _due = false;
+            BuildList();
+            BuildPage();
+            OptionsParts.Navigable(_list);
+            if (events != null && events.currentSelectedGameObject == null)
+                events.SetSelectedGameObject(ChosenEntry());
+            Reveal(ChosenEntry());
+        }
+
+        // An entry the keyboard or the gamepad selects is shown too.
+        var selected = events == null ? null : events.currentSelectedGameObject;
+        if (selected == _revealed)
+            return;
+        _revealed = selected;
+        if (selected != null && _entries.Any(entry => entry.Entry != null && entry.Entry.gameObject == selected))
+            Reveal(selected);
+    }
+
+    private static void Reveal(GameObject? entry)
+    {
+        if (entry != null)
+            OptionsParts.Reveal((RectTransform)entry.transform);
     }
 
     private Button Action(Transform row, string label, float width, Action onClick)
@@ -118,9 +138,10 @@ internal sealed class LoadGameScreen : OptionsModal
         return Parts.Button(slot, label, onClick);
     }
 
-    // Lists the outfits again, keeping the chosen one if it is still there.
+    // Lists the outfits again, keeping the chosen one if it is still there, else choosing the one now in its place.
     private void Load()
     {
+        var at = _slots.ToList().FindIndex(slot => slot.Id == _chosen);
         try
         {
             _slots = SessionFlow.Slots();
@@ -132,7 +153,7 @@ internal sealed class LoadGameScreen : OptionsModal
         }
 
         if (_slots.All(slot => slot.Id != _chosen))
-            _chosen = (Slot.ToContinue(_slots) ?? _slots.FirstOrDefault())?.Id;
+            _chosen = (at >= 0 && _slots.Count > 0 ? _slots[Math.Min(at, _slots.Count - 1)] : Slot.ToContinue(_slots) ?? _slots.FirstOrDefault())?.Id;
     }
 
     private Slot? Chosen => _slots.FirstOrDefault(slot => slot.Id == _chosen);
@@ -215,6 +236,12 @@ internal sealed class LoadGameScreen : OptionsModal
         var problem = MenuAction.Run(() => action(id), _logger);
         if (!SessionFlow.OnTitleScreen || this == null)
             return;
+        if (problem == null && SessionFlow.Loading)
+        {
+            Freeze();
+            return;
+        }
+
         Load();
         _due = true;
         if (problem != null)

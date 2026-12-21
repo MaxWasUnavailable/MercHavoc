@@ -43,6 +43,9 @@ internal static class SessionFlow
 
     public static bool InHub => SceneManager.GetActiveScene().name == HubScene;
 
+    /// <summary>True from a Continue load's start until the outfit's session starts or the load fails.</summary>
+    public static bool Loading => _pendingSlot != null;
+
     internal static void Initialize(ILogger logger, SlotStore store)
     {
         _logger = logger;

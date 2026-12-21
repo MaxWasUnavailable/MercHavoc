@@ -21,7 +21,8 @@ namespace MercHavoc.Plugin.UI;
 ///     scenarios at the left, each with its funds and unit count; at the right the chosen one's Details (name, blurb and
 ///     start, <see cref="ScenarioStartView" />) or the outfit's Settings (<see cref="OutfitSettingRows" />, Reset All); below
 ///     them the outfit's name, Found Outfit and Back. The name field has the focus on opening; Enter in it founds, and
-///     Escape leaves it for the scenario list. A refused founding shows its reason in a notice.
+///     Escape leaves it for the scenario list. A refused founding shows its reason in a notice. Once an outfit is founded
+///     the screen closes, or takes no more input while the outfit loads.
 /// </summary>
 [Feature(TitleMenu.FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
@@ -212,7 +213,10 @@ internal sealed class NewGameScreen : OptionsModal
             return;
         if (problem == null)
         {
-            Close();
+            if (SessionFlow.Loading)
+                Freeze();
+            else
+                Close();
             return;
         }
 

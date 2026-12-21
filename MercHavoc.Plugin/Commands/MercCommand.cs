@@ -138,7 +138,7 @@ internal sealed class MercCommand : ICommand
 
         var founded = TitleMenu.FoundOutfit(string.Join(" ", args.Skip(1 + options.Count)), scenarioId, settings);
         return founded.Picks.Count == 0
-            ? $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); loading"
+            ? $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); {(SessionFlow.Loading ? "loading" : "it did not start, see the notice")}"
             : $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); its picks drew {string.Join(", ", founded.Picks)}; " +
               "shown in the Outfit Founded screen";
     }

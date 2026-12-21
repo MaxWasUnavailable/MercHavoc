@@ -52,7 +52,8 @@ internal sealed class TitleMenu : MonoBehaviour
 
     /// <summary>
     ///     Founds an outfit with <paramref name="settings" /> as New Game's "Found Outfit" does: one of a scenario without
-    ///     picks starts at once, one with picks first shows its start in the "Outfit Founded" screen.
+    ///     picks starts at once, one with picks first shows its start in the "Outfit Founded" screen. Founding throws when it
+    ///     fails; an outfit founded that fails to start shows why in a notice over the title screen and stays in the list.
     /// </summary>
     public static FoundedOutfit FoundOutfit(string name, string? scenarioId, OutfitSettings settings)
     {
@@ -61,7 +62,8 @@ internal sealed class TitleMenu : MonoBehaviour
         menu.RefreshSlots();
         if (!founded.Scenario.HasPicks)
         {
-            SessionFlow.Continue(founded.Slot.Id);
+            if (MenuAction.Run(() => SessionFlow.Continue(founded.Slot.Id), menu._logger) is { } problem)
+                menu.Show(canvas => ConfirmDialog.Notice(canvas, problem), "why the outfit could not start");
             return founded;
         }
 
