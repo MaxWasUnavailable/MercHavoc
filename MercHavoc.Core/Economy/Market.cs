@@ -152,6 +152,24 @@ public sealed class Market
     /// <summary>Why item variants aren't traded and variants aren't for sale; a variant whose fixed price is 0 isn't for sale by design and has no entry.</summary>
     public IReadOnlyList<string> Problems { get; }
 
+    /// <summary>
+    ///     Draws the stock of <paramref name="company" /> anew if a restock has come since it was drawn: the offers of the
+    ///     restock of today (<see cref="StockDraw.Offers" />) from the <see cref="Pools" /> less the
+    ///     <paramref name="excluded" /> keys, at the contract <paramref name="ceiling" />. A new outfit's first draw is
+    ///     restock 1. Nothing is drawn for an outfit that has ended.
+    /// </summary>
+    /// <returns>True if the stock was drawn.</returns>
+    public bool Restock(Company company, int ceiling, IReadOnlyCollection<string>? excluded = null)
+    {
+        var number = Stock.RestockNumber(company.Date);
+        var day = Stock.RestockDay(number);
+        if (company.HasEnded || (company.Market.RestockDay == day.Day && company.Market.RestockDays == Stock.RestockDays))
+            return false;
+
+        company.Market.Restock(day, Stock.RestockDays, StockDraw.Offers(Pools(excluded), Stock, ceiling, company.ChassisPieces, company.FoundingSeed, number));
+        return true;
+    }
+
     /// <summary>The priced variant with id <paramref name="id" />, or null if the market doesn't price it.</summary>
     public MarketVariant? FindVariant(string id) => _variants.TryGetValue(id, out var found) ? found : null;
 

@@ -41,12 +41,12 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 }
 
 /// <summary>
-///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 15 holds the
+///     An outfit's <see cref="Company" /> as stored in <c>Company.json</c> in the slot's folder. Version 16 holds the
 ///     starting scenario and the seed its picks were drawn with, the calendar day, the units with their ids, variants, chassis changes (changed mounts, locked items and traits), loadouts,
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
-///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants) and how the
-///     outfit ended. Other versions aren't read.
+///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
+///     (absent for a stock never drawn) and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -89,6 +89,10 @@ public sealed class CompanyDocument
     /// <summary>The debrief of the last settled contract, or null before the first.</summary>
     public DebriefDocument? Debrief { get; set; }
 
+    /// <summary>The market's stock, or null if it has never been drawn; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public MarketStockDocument? Market { get; set; }
+
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
 
@@ -107,6 +111,7 @@ public sealed class CompanyDocument
             .ToList(),
         Jobs = company.Timeline.Jobs.Select(JobDocument.From).ToList(),
         Debrief = company.Debrief == null ? null : DebriefDocument.From(company.Debrief),
+        Market = company.Market.RestockDay == 0 ? null : MarketStockDocument.From(company.Market),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
@@ -144,12 +149,53 @@ public sealed class CompanyDocument
         ToEnd(End),
         new ChassisPieceStock(ChassisPieces.Select(pieces => pieces.ToCount())),
         Debrief?.ToDebrief(),
-        FoundingSeed);
+        FoundingSeed,
+        Market?.ToStock());
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
         new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));
 
     private static OutfitEnd? ToEnd(OutfitEndDocument? end) => end == null ? null : new OutfitEnd(end.Reason, new CalendarDate(end.Day));
+}
+
+/// <summary>A stored <see cref="MarketStock" />.</summary>
+public sealed class MarketStockDocument
+{
+    /// <summary>The day of the restock the entries were drawn at.</summary>
+    public int RestockDay { get; set; }
+
+    /// <summary>The days between restocks the entries were drawn with.</summary>
+    public int RestockDays { get; set; }
+
+    /// <summary>The entries, in the order they were drawn.</summary>
+    public List<StockEntryDocument> Entries { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="stock" />.</summary>
+    public static MarketStockDocument From(MarketStock stock) => new()
+    {
+        RestockDay = stock.RestockDay,
+        RestockDays = stock.RestockDays,
+        Entries = stock.Entries.Select(entry => new StockEntryDocument { List = entry.List, Key = entry.Key, Kind = entry.Kind, Count = entry.Count }).ToList()
+    };
+
+    internal MarketStock ToStock() => new(RestockDay, RestockDays, Entries.Select(entry => new StockEntry(entry.List, entry.Key, entry.Kind, entry.Count)));
+}
+
+/// <summary>A stored <see cref="StockEntry" />.</summary>
+public sealed class StockEntryDocument
+{
+    /// <summary>The list the entry is in.</summary>
+    public string List { get; set; } = "";
+
+    /// <summary>The listing's key.</summary>
+    public string Key { get; set; } = "";
+
+    /// <summary>What the listing is.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public ListingKind Kind { get; set; }
+
+    /// <summary>How many are left to buy.</summary>
+    public int Count { get; set; }
 }
 
 /// <summary>A stored <see cref="ChassisPieceCount" />.</summary>

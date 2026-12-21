@@ -43,6 +43,9 @@ public sealed record JobCompletion(ScheduledJob Job) : TimelineEvent(Job.Complet
 /// <summary>The next month's upkeep falling due.</summary>
 public sealed record UpkeepDue(UpkeepForecast Upkeep) : TimelineEvent(Upkeep.Due);
 
+/// <summary>The market's next restock (<see cref="Economy.MarketStock" />), which draws its stock anew.</summary>
+public sealed record MarketRestock(CalendarDate Date) : TimelineEvent(Date);
+
 /// <summary>
 ///     The outfit's scheduled jobs, in the order they complete; jobs completing on the same day keep the order they
 ///     were scheduled in. A unit has at most one job.

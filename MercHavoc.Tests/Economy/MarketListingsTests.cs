@@ -11,43 +11,13 @@ namespace MercHavoc.Tests.Economy;
 
 public class MarketListingsTests
 {
-    private const string Mech = "mech-guid";
-    private const string Brute = "brute-guid";
-    private const string Gun = "gun-guid";
-    private const string Cannon = "cannon-guid";
-    private const string Plate = "plate-guid";
+    private const string Mech = StockFixtures.Mech;
+    private const string Brute = StockFixtures.Brute;
+    private const string Gun = StockFixtures.Gun;
+    private const string Cannon = StockFixtures.Cannon;
+    private const string Plate = StockFixtures.Plate;
 
-    private static readonly PricingRules Rules = new(
-        new Dictionary<string, int> { ["Salvage"] = 10 },
-        new Dictionary<ContentKind, double> { [ContentKind.Vehicle] = 8, [ContentKind.Equipment] = 1.5, [ContentKind.Module] = 1.5 },
-        50, 0.5, new Dictionary<string, int> { [Brute] = 200000, [Cannon] = 9000, [Plate] = 9400 });
-
-    // The Badger costs 24,000, the MG7 1,500.
-    private static readonly PriceBasis[] Items =
-    [
-        new(Mech, "Badger", ContentKind.Vehicle, [[new ResourceAmount("Salvage", 300)]]),
-        new(Brute, "Brute", ContentKind.Vehicle, []),
-        new(Gun, "MG7", ContentKind.Equipment, [[new ResourceAmount("Salvage", 100)]]),
-        new(Cannon, "Cannon", ContentKind.Equipment, []),
-        new(Plate, "Plating", ContentKind.Module, [])
-    ];
-
-    private static readonly UnitLoadout Guns = UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] };
-
-    private static readonly Variant[] Variants =
-    [
-        new("s1", "Badger S-1", null, Mech, UnitLoadout.Empty, [VariantAvailability.Market]),
-        new("g2", "Badger G-2", null, Mech, Guns, [VariantAvailability.Market]),
-        new("story", "Badger Story", null, Mech, Guns, [VariantAvailability.Scenarios])
-    ];
-
-    private static readonly ItemVariant[] ItemVariants =
-    [
-        new("long", Gun, "Long MG7", ["trait"], [ItemVariantAvailability.Market], null, 3),
-        new("wreck", Gun, "Wrecked MG7", ["trait"], [], null, 0.5)
-    ];
-
-    private static Market Market(StockRules? stock = null) => new(Items, Rules, Variants, ItemVariants, stock ?? StockFixtures.Rules());
+    private static Market Market(StockRules? stock = null) => StockFixtures.Market(stock);
 
     private static Listing Of(Market market, string key) => market.Listings.Single(listing => listing.Key == key);
 

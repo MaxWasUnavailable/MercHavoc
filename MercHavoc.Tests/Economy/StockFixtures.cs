@@ -1,11 +1,57 @@
 using System.Collections.Generic;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Items;
+using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Units;
+using MercHavoc.Core.Variants;
 
 namespace MercHavoc.Tests.Economy;
 
-/// <summary>Stock rules for market tests: the shipped draft values, with slots, basics and weights to suit a test.</summary>
+/// <summary>
+///     Stock rules for market tests (the shipped draft values, with slots, basics and weights to suit a test) and a market
+///     of two chassis, two weapons, a module, two variants and an item variant on sale.
+/// </summary>
 internal static class StockFixtures
 {
+    public const string Mech = "mech-guid";
+    public const string Brute = "brute-guid";
+    public const string Gun = "gun-guid";
+    public const string Cannon = "cannon-guid";
+    public const string Plate = "plate-guid";
+
+    public static readonly PricingRules Pricing = new(
+        new Dictionary<string, int> { ["Salvage"] = 10 },
+        new Dictionary<ContentKind, double> { [ContentKind.Vehicle] = 8, [ContentKind.Equipment] = 1.5, [ContentKind.Module] = 1.5 },
+        50, 0.5, new Dictionary<string, int> { [Brute] = 200000, [Cannon] = 9000, [Plate] = 9400 });
+
+    // The Badger costs 24,000, the MG7 1,500.
+    public static readonly PriceBasis[] Items =
+    [
+        new(Mech, "Badger", ContentKind.Vehicle, [[new ResourceAmount("Salvage", 300)]]),
+        new(Brute, "Brute", ContentKind.Vehicle, []),
+        new(Gun, "MG7", ContentKind.Equipment, [[new ResourceAmount("Salvage", 100)]]),
+        new(Cannon, "Cannon", ContentKind.Equipment, []),
+        new(Plate, "Plating", ContentKind.Module, [])
+    ];
+
+    public static readonly UnitLoadout Guns = UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] };
+
+    public static readonly Variant[] Variants =
+    [
+        new("s1", "Badger S-1", null, Mech, UnitLoadout.Empty, [VariantAvailability.Market]),
+        new("g2", "Badger G-2", null, Mech, Guns, [VariantAvailability.Market]),
+        new("story", "Badger Story", null, Mech, Guns, [VariantAvailability.Scenarios])
+    ];
+
+    public static readonly ItemVariant[] ItemVariants =
+    [
+        new("long", Gun, "Long MG7", ["trait"], [ItemVariantAvailability.Market], null, 3),
+        new("wreck", Gun, "Wrecked MG7", ["trait"], [], null, 0.5)
+    ];
+
+    /// <summary>The market of the fixture items, variants and item variants at <paramref name="stock" />, or the draft stock rules.</summary>
+    public static Market Market(StockRules? stock = null) => new(Items, Pricing, Variants, ItemVariants, stock ?? Rules());
+
     public static StockRules Rules(IReadOnlyList<string>? basics = null, int units = 5, int weapons = 7, int modules = 4, int pieces = 2,
         IReadOnlyDictionary<string, double>? weights = null) =>
         new(7,

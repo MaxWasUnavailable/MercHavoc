@@ -60,12 +60,16 @@ public sealed class Company
     /// <summary>The most units an outfit fields in one squad, the main unit included, until base upgrades set it.</summary>
     public const int DefaultSquadLimit = 4;
 
-    /// <summary>Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with.</summary>
+    /// <summary>
+    ///     Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with, and
+    ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without).
+    /// </summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
-        Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief, long foundingSeed = 0)
+        Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief, long foundingSeed = 0,
+        MarketStock? market = null)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -86,6 +90,7 @@ public sealed class Company
         End = end;
         ChassisPieces = chassisPieces;
         Debrief = debrief;
+        Market = market ?? MarketStock.Undrawn();
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -114,6 +119,9 @@ public sealed class Company
 
     /// <summary>The debrief of the last settled contract, or null before the first.</summary>
     public Debrief? Debrief { get; internal set; }
+
+    /// <summary>The market's stock as the outfit last saw it.</summary>
+    public MarketStock Market { get; }
 
     /// <summary>Every change to the outfit's funds.</summary>
     public Ledger Ledger { get; }
@@ -442,15 +450,17 @@ public sealed class Company
     }
 
     /// <summary>
-    ///     The events ahead, in the order <see cref="Advance" /> resolves them: each job's completion and the next
-    ///     upkeep at <paramref name="upkeep" /> rates for the current roster. The upkeep is always there, so the list
-    ///     is never empty.
+    ///     The events ahead, in the order <see cref="Advance" /> resolves them: each job's completion, the next upkeep at
+    ///     <paramref name="upkeep" /> rates for the current roster and, once the market's stock has been drawn, its next
+    ///     restock. The upkeep is always there, so the list is never empty.
     /// </summary>
     public IReadOnlyList<TimelineEvent> Upcoming(UpkeepRates upkeep)
     {
         var upkeepDue = new UpkeepDue(NextUpkeep(upkeep));
+        var restock = Market.NextRestock(Date) is { } day ? new TimelineEvent[] { new MarketRestock(day) } : [];
         return Timeline.Jobs.Select(job => (TimelineEvent)new JobCompletion(job))
             .Append(upkeepDue)
+            .Concat(restock)
             .OrderBy(e => e.Date.Day)
             .ToList();
     }

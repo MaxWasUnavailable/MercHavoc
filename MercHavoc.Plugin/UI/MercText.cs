@@ -37,8 +37,8 @@ internal static class MercText
     public static string DaysLeft(CalendarDate today, CalendarDate date) => Formats.DaysLeft(today, date);
 
     /// <summary>
-    ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done", "Repair of #1 Creaker done" or
-    ///     "Upkeep due: 15,500 Scrip", with the refit's items, the repair's parts or the upkeep's breakdown if
+    ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done", "Repair of #1 Creaker done",
+    ///     "Upkeep due: 15,500 Scrip" or "Market restock", with the refit's items, the repair's parts or the upkeep's breakdown if
     ///     <paramref name="details" /> is set.
     /// </summary>
     public static string Event(Company company, TimelineEvent timelineEvent, bool details) => timelineEvent switch
@@ -47,6 +47,7 @@ internal static class MercText
         JobCompletion { Job: RepairJob repair } => $"Repair of {company.Unit(repair.UnitId)} done" + (details ? $" ({string.Join(", ", repair.Parts.Select(SectionNames.Display))})" : ""),
         JobCompletion completion => $"Job on {company.Unit(completion.Job.UnitId)} done",
         UpkeepDue due => $"Upkeep due: {Scrip(due.Upkeep.Amount)}" + (details ? $" ({due.Upkeep.Breakdown})" : ""),
+        MarketRestock => "Market restock",
         _ => timelineEvent.ToString()
     };
 
