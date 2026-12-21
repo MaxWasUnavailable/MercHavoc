@@ -76,9 +76,11 @@ public sealed class Market
     ///     carries are traded; one with a fixed price only if the price is at least what the market pays for its chassis
     ///     and items, so buying it and selling the unit never makes Scrip.
     /// </summary>
-    public Market(IEnumerable<PriceBasis> items, PricingRules rules, IEnumerable<Variant>? variants = null, IEnumerable<ItemVariant>? itemVariants = null)
+    public Market(IEnumerable<PriceBasis> items, PricingRules rules, IEnumerable<Variant>? variants = null, IEnumerable<ItemVariant>? itemVariants = null,
+        StockRules? stock = null)
     {
         _rules = rules;
+        Stock = stock ?? StockRules.None;
         var overrides = new Dictionary<string, int>(rules.Overrides.ToDictionary(o => o.Key, o => o.Value), StringComparer.OrdinalIgnoreCase);
         var values = new Dictionary<string, int>(rules.ResourceValues.ToDictionary(v => v.Key, v => v.Value), StringComparer.OrdinalIgnoreCase);
         var kinds = new Dictionary<string, ContentKind>(StringComparer.OrdinalIgnoreCase);
@@ -98,11 +100,44 @@ public sealed class Market
                 _items.Add(item.Item, item);
         Items = Listing(_items.Values.Where(Sells));
 
+        var stockBuilds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var variant in (variants ?? []).Where(v => !_variants.ContainsKey(v.Id)))
             if (Offer(variant, problems) is { } offer)
+            {
                 _variants.Add(variant.Id, offer);
+                if (Sells(offer) && variant.IsPlain && !stockBuilds.ContainsKey(variant.Chassis))
+                    stockBuilds.Add(variant.Chassis, variant.Id);
+            }
         Variants = _variants.Values.Where(Sells).OrderBy(offer => offer.Variant.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+        Listings = MakeListings(new HashSet<string>(stockBuilds.Values, StringComparer.OrdinalIgnoreCase));
+        var listed = new HashSet<string>(Listings.Select(listing => listing.Key), StringComparer.OrdinalIgnoreCase);
+        Basics = Stock.Basics.Where(listed.Contains).ToList();
+        problems.AddRange(Stock.Basics.Where(basic => !listed.Contains(basic)).Select(basic => $"Basic '{basic}' isn't for sale"));
         Problems = problems;
+    }
+
+    /// <summary>The rules its stock is drawn by.</summary>
+    public StockRules Stock { get; }
+
+    /// <summary>
+    ///     What the market can offer, graded and weighed for the stock draw: the items and bare chassis in <see cref="Items" />,
+    ///     the variants in <see cref="Variants" /> and the plain pieces of each traded chassis.
+    /// </summary>
+    public IReadOnlyList<Listing> Listings { get; }
+
+    /// <summary>The keys of the stock rules' basics that are among the <see cref="Listings" />: always sold, in any amount.</summary>
+    public IReadOnlyList<string> Basics { get; }
+
+    /// <summary>
+    ///     The general pools the offers are drawn from, by kind: the <see cref="Listings" /> less the <see cref="Basics" />
+    ///     and the <paramref name="excluded" /> keys, such as builds a faction sells only in its own stock.
+    /// </summary>
+    public IReadOnlyDictionary<ListingKind, IReadOnlyList<Listing>> Pools(IReadOnlyCollection<string>? excluded = null)
+    {
+        var left = new HashSet<string>(Basics.Concat(excluded ?? []), StringComparer.OrdinalIgnoreCase);
+        var byKind = Listings.Where(listing => !left.Contains(listing.Key)).ToLookup(listing => listing.Kind);
+        return Enum.GetValues(typeof(ListingKind)).Cast<ListingKind>().ToDictionary(kind => kind, kind => (IReadOnlyList<Listing>)byKind[kind].ToList());
     }
 
     /// <summary>
@@ -246,6 +281,28 @@ public sealed class Market
     private static bool Sells(MarketItem item) => item.Listed;
 
     private static bool Sells(MarketVariant offer) => offer.Variant.AppearsIn(VariantAvailability.Market);
+
+    // The items, variants and pieces the market can offer, each at its grade and rarity.
+    private IReadOnlyList<Listing> MakeListings(HashSet<string> stockBuilds)
+    {
+        var weights = new Dictionary<string, double>(Stock.Weights.ToDictionary(w => w.Key, w => w.Value), StringComparer.OrdinalIgnoreCase);
+        var items = Items.Select(item => Make(item.Item, KindOf(item), item.Price, item.Base == null ? 1 : Stock.ItemVariantRarity));
+        var variants = Variants.Select(offer => Make(ListingKeys.OfVariant(offer.Variant.Id), ListingKind.Unit, offer.Price,
+            stockBuilds.Contains(offer.Variant.Id) ? 1 : Stock.VariantRarity));
+        var pieces = _items.Values.Where(item => item.Kind == ContentKind.Vehicle).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(chassis => Make(ListingKeys.OfPiece(chassis.Item), ListingKind.Piece, chassis.Price, 1));
+        return items.Concat(variants).Concat(pieces).ToList();
+
+        Listing Make(string key, ListingKind kind, int price, double rarity) =>
+            new(key, kind, Stock.Grade(kind, price), weights.TryGetValue(key, out var weight) ? weight : rarity);
+    }
+
+    private static ListingKind KindOf(MarketItem item) => item.Kind switch
+    {
+        ContentKind.Vehicle => ListingKind.Unit,
+        ContentKind.Module => ListingKind.Module,
+        _ => ListingKind.Weapon
+    };
 
     private static IReadOnlyList<MarketItem> Listing(IEnumerable<MarketItem> items)
     {
