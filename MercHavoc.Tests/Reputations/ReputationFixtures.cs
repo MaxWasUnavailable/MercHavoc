@@ -23,6 +23,7 @@ internal static class ReputationFixtures
           },
           "standing": {
             "cap": 10,
+            "marketPreview": 5,
             "marketAccess": 8,
             "failureFactors": { "defence": 1.5, "duel": 0.5 },
             "bands": [

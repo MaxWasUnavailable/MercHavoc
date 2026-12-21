@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The market sells 12 basics in any amount and 18 offers redrawn every 7 days, better ones as notoriety grows, instead of everything it trades; the Timeline lists the restock and Wait stops at it.
+- The Militia, UEE and Coalition keep a market stock of their own, 10% off from Favoured; their builds of tier 3 and up are sold only there.
 - Card keywords are stat rows like the others: an underlined name with a tooltip on hover, and the value beside it.
 
 ### Fixed

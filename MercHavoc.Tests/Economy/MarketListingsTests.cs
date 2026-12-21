@@ -65,13 +65,13 @@ public class MarketListingsTests
     }
 
     [Test]
-    public void Pools_AreTheListingsOfEachKindLessTheBasicsAndTheExcludedBuilds()
+    public void Pools_AreTheListingsOfEachKindLessTheBasics()
     {
         var market = Market(StockFixtures.Rules(basics: [Gun, "variant:s1"]));
 
-        var pools = market.Pools(["variant:g2"]);
+        var pools = market.Pools();
 
-        pools[ListingKind.Unit].Select(listing => listing.Key).Should().BeEquivalentTo(Mech, Brute);
+        pools[ListingKind.Unit].Select(listing => listing.Key).Should().BeEquivalentTo(Mech, Brute, "variant:g2");
         pools[ListingKind.Weapon].Select(listing => listing.Key).Should().BeEquivalentTo(Cannon, "item:long");
         pools[ListingKind.Module].Select(listing => listing.Key).Should().Equal(Plate);
         pools[ListingKind.Piece].Should().HaveCount(2);

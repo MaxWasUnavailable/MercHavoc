@@ -154,19 +154,21 @@ public class ReputationTests
         reputation.Standings.Should().Equal(new Dictionary<string, int> { ["militia"] = 3 });
     }
 
-    [TestCase(-10, "Hunted", Hostility.KillSquad, false)]
-    [TestCase(-8, "Hunted", Hostility.KillSquad, false)]
-    [TestCase(-7, "Hostile", Hostility.Reinforcements, false)]
-    [TestCase(-5, "Hostile", Hostility.Reinforcements, false)]
-    [TestCase(-4, "Neutral", Hostility.None, false)]
-    [TestCase(7, "Neutral", Hostility.None, false)]
-    [TestCase(8, "Neutral", Hostility.None, true)]
-    public void Queries_FollowStanding(int standing, string band, Hostility hostility, bool market)
+    [TestCase(-10, "Hunted", Hostility.KillSquad, false, false)]
+    [TestCase(-8, "Hunted", Hostility.KillSquad, false, false)]
+    [TestCase(-7, "Hostile", Hostility.Reinforcements, false, false)]
+    [TestCase(-5, "Hostile", Hostility.Reinforcements, false, false)]
+    [TestCase(-4, "Neutral", Hostility.None, false, false)]
+    [TestCase(5, "Neutral", Hostility.None, true, false)]
+    [TestCase(7, "Neutral", Hostility.None, true, false)]
+    [TestCase(8, "Neutral", Hostility.None, true, true)]
+    public void Queries_FollowStanding(int standing, string band, Hostility hostility, bool shown, bool market)
     {
         var reputation = ReputationFixtures.Reputation(0, 1, ("raiders", standing), ("broker", standing));
 
         reputation.BandWith("raiders").Name.Should().Be(band);
         reputation.HostilityOf("raiders").Should().Be(hostility);
+        reputation.SeesMarketStock("raiders").Should().Be(shown);
         reputation.HasMarketAccess("raiders").Should().Be(market);
         reputation.HostilityOf("broker").Should().Be(Hostility.None, "the broker keeps no standing as an opposing force");
     }
@@ -250,6 +252,7 @@ public class ReputationTests
                 reputation.BandWith(faction.Id).Name.Should().NotBeEmpty();
                 reputation.HostilityOf(faction.Id).Should().Be(faction.Opposition == null || standing > -20 ? Hostility.None
                     : standing > -40 ? Hostility.Reinforcements : Hostility.KillSquad);
+                reputation.SeesMarketStock(faction.Id).Should().Be(standing >= 20);
                 reputation.HasMarketAccess(faction.Id).Should().Be(standing >= 40);
             }
     }

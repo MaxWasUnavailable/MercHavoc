@@ -124,6 +124,28 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheMarketBlockOfAnEmployer()
+    {
+        const string market = "\"market\": { \"exclusiveFromTier\": 3, \"offers\": [\"variant:x\", \"gun-guid\"] }, \"employment\"";
+        var factions = FactionFile.Parse(FactionFixtures.HumanFiles(json => json.Contains("\"militia\", \"name\"") ? json.Replace("\"employment\"", market) : json),
+            FactionFixtures.Variants).Factions!;
+
+        factions.Single(f => f.Id == "militia").Market.Should().BeEquivalentTo(new FactionMarket(3, ["variant:x", "gun-guid"]));
+        factions.Single(f => f.Id == "raiders").Market.Should().BeNull();
+    }
+
+    [TestCase("\"market\": { \"exclusiveFromTier\": 5 }, \"employment\"", "exclusiveFromTier")]
+    [TestCase("\"market\": { \"exclusiveFromTier\": 3, \"offers\": [\"a\", \"a\"] }, \"employment\"", "offers")]
+    public void Parse_ReportsABadMarketBlock(string block, string problem) =>
+        FactionFile.Parse(FactionFixtures.HumanFiles(json => json.Contains("\"militia\", \"name\"") ? json.Replace("\"employment\"", block) : json), FactionFixtures.Variants)
+            .Errors.Should().ContainSingle().Which.Should().Contain("'militia'").And.Contain(problem);
+
+    [Test]
+    public void Parse_ReportsAMarketBlockOfAFactionThatHiresNoOne() =>
+        FactionFile.Parse(FactionFixtures.HumanFiles(json => json.Replace("\"plural\": true,", "\"plural\": true, \"market\": { \"exclusiveFromTier\": 3 },")), FactionFixtures.Variants)
+            .Errors.Should().ContainSingle().Which.Should().Contain("'raiders'").And.Contain("employer");
+
+    [Test]
     public void Parse_ReadsTheRecipeFactors()
     {
         var factions = FactionFile.Parse(FactionFixtures.HumanFiles(json => json

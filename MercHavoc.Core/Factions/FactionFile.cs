@@ -14,7 +14,8 @@ namespace MercHavoc.Core.Factions;
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c>, a <c>variant</c> or an <c>import</c>, with a tier, roles and a threat cost, which a variant
 ///     takes from its price when left out, and for a variant optionally a <c>fightingDistance</c> of its own), named
-///     <c>squads</c> with tags, <c>drawsModdedUnits</c>, <c>vehicleDamage</c>, the factor on the damage its variant units deal
+///     <c>squads</c> with tags, an employer's <c>market</c> stock (<c>exclusiveFromTier</c>, the lowest tier of its
+///     catalogue variants sold only there, and <c>offers</c>, further market listing keys), <c>drawsModdedUnits</c>, <c>vehicleDamage</c>, the factor on the damage its variant units deal
 ///     (<see cref="Faction.DefaultVehicleDamage" /> when left out), <c>fightingDistance</c>, the distance they fight at
 ///     (<see cref="FightingDistance.Default" /> when left out), and <c>recipes</c>, a factor from 0 to <see cref="MaxRecipeFactor" />
 ///     per force recipe id on its weight against the faction. Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
@@ -129,6 +130,18 @@ public sealed class FactionFile
             else
                 problems.Add($"relations: '{pair.Value}' toward '{pair.Key}' isn't a relation; expected hostile, neutral or allied");
 
+        FactionMarket? market = null;
+        if (file.Market is { } stock)
+        {
+            market = new FactionMarket(stock.ExclusiveFromTier, stock.Offers ?? []);
+            if (employment == null)
+                problems.Add("market: only an employer has a market stock");
+            if (stock.ExclusiveFromTier is < 1 or > CatalogueUnit.MaxTier)
+                problems.Add($"market: exclusiveFromTier must be from 1 to {CatalogueUnit.MaxTier}");
+            if (market.Offers.Any(string.IsNullOrWhiteSpace) || market.Offers.Distinct(StringComparer.OrdinalIgnoreCase).Count() != market.Offers.Count)
+                problems.Add("market: offers can't be blank or repeated");
+        }
+
         var factors = file.Recipes ?? new Dictionary<string, double>();
         problems.AddRange(factors.Where(f => !(f.Value >= 0 && f.Value <= MaxRecipeFactor))
             .Select(f => FormattableString.Invariant($"recipes: the factor of '{f.Key}' must be from 0 to {MaxRecipeFactor}")));
@@ -158,7 +171,8 @@ public sealed class FactionFile
             RecipeFactors = factors,
             Plural = file.Plural,
             Short = file.Short,
-            Opposition = opposition
+            Opposition = opposition,
+            Market = market
         };
     }
 
@@ -231,6 +245,7 @@ public sealed class FactionFile
         public double? FightingDistance { get; set; }
         public EmploymentDto? Employment { get; set; }
         public OppositionDto? Opposition { get; set; }
+        public MarketDto? Market { get; set; }
         public Dictionary<string, string>? Relations { get; set; }
         public Dictionary<string, double>? Recipes { get; set; }
         public List<UnitDto>? Units { get; set; }
@@ -241,6 +256,12 @@ public sealed class FactionFile
     {
         public double PayMultiplier { get; set; } = 1;
         public int StandingGain { get; set; }
+    }
+
+    private sealed class MarketDto
+    {
+        public int ExclusiveFromTier { get; set; }
+        public List<string>? Offers { get; set; }
     }
 
     private sealed class OppositionDto

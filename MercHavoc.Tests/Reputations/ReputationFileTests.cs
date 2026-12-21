@@ -18,7 +18,7 @@ public class ReputationFileTests
         rules.Notoriety.Max.Should().Be(30);
         rules.Notoriety.Ceilings.Should().Equal(new CeilingStep(0, 2), new CeilingStep(6, 3), new CeilingStep(20, 5));
         rules.Notoriety.Stakes.Should().Equal(new NotorietyStakes(4, 3), new NotorietyStakes(3, 4), new NotorietyStakes(2, 5));
-        rules.Standing.Should().BeEquivalentTo(new { Cap = 10, MarketAccess = 8 });
+        rules.Standing.Should().BeEquivalentTo(new { Cap = 10, MarketPreview = 5, MarketAccess = 8 });
         rules.Standing.FailureFactors.Should().Equal(new Dictionary<string, double> { ["defence"] = 1.5, ["duel"] = 0.5 });
         rules.Standing.Bands[0].Should().BeEquivalentTo(new StandingBand("Hunted", -10, [0, 1], 0.5, Hostility.KillSquad));
         rules.Standing.Bands[2].Should().BeEquivalentTo(new StandingBand("Neutral", -4, [1], 1, Hostility.None));
@@ -29,6 +29,8 @@ public class ReputationFileTests
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion 2")]
     [TestCase("\"marketAccess\"", "\"marketAcces\"", "marketAcces")]
     [TestCase("\"marketAccess\": 8", "\"marketAccess\": 11", "marketAccess")]
+    [TestCase("\"marketPreview\": 5,", "", "marketPreview is missing")]
+    [TestCase("\"marketPreview\": 5", "\"marketPreview\": 9", "marketPreview")]
     [TestCase("{ \"from\": 0, \"difficulty\": 2 }", "{ \"from\": 1, \"difficulty\": 2 }", "start from 0")]
     [TestCase("\"from\": 6, \"difficulty\": 3", "\"from\": 6, \"difficulty\": 2", "ceilings must rise")]
     [TestCase("\"max\": 30", "\"max\": 10", "above notoriety.max")]

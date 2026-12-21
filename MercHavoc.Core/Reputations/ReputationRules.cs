@@ -62,6 +62,7 @@ public sealed record StandingBand(string Name, int From, IReadOnlyList<int> Offe
 /// <summary>What standing with a faction means.</summary>
 /// <param name="Cap">The highest standing; the lowest is its negative.</param>
 /// <param name="MarketAccess">The standing from which a faction's own market stock opens.</param>
+/// <param name="MarketPreview">The standing from which a faction's own market stock is shown, locked below <paramref name="MarketAccess" />.</param>
 /// <param name="FailureFactors">
 ///     The factor on a contract's standing gain that failing it costs with the employer, by mission type; a type without
 ///     one has 1.
@@ -71,7 +72,8 @@ public sealed record StandingRules(
     int Cap,
     int MarketAccess,
     IReadOnlyDictionary<string, double> FailureFactors,
-    IReadOnlyList<StandingBand> Bands)
+    IReadOnlyList<StandingBand> Bands,
+    int MarketPreview)
 {
     /// <summary>
     ///     The standing lost with the employer for failing a contract of the mission type <paramref name="type" /> whose

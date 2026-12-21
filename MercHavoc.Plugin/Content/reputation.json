@@ -27,6 +27,8 @@
   "standing": {
     // Standing goes from -cap to cap.
     "cap": 50,
+    // The standing from which a faction's own market stock is shown, locked until marketAccess opens it.
+    "marketPreview": 20,
     // The standing that opens a faction's own market stock.
     "marketAccess": 40,
     // What a failed contract costs with its employer: the standing it would have gained times the factor of its mission

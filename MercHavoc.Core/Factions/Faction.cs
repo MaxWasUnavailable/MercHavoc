@@ -72,6 +72,11 @@ public sealed record CatalogueUnit(
     public string? Import => ForceUnit.Import(Group);
 }
 
+/// <summary>The market stock of an employer: drawn from its catalogue variants on the market, the item variants they carry and its own offers.</summary>
+/// <param name="ExclusiveFromTier">The lowest tier of its catalogue variants that are sold only in its stock.</param>
+/// <param name="Offers">Further market listing keys in its stock's pool.</param>
+public sealed record FactionMarket(int ExclusiveFromTier, IReadOnlyList<string> Offers);
+
 /// <summary>A named line-up of a faction's catalogue units that recipes ask for by tag (e.g. <c>duel-2</c>).</summary>
 /// <param name="Id">Content id, unique within the faction.</param>
 /// <param name="Tags">The tags recipes ask for it by.</param>
@@ -136,6 +141,9 @@ public sealed record Faction(
 
     /// <summary>How people say its name, such as "the Militia", for comms lines; null when they say <see cref="Name" />.</summary>
     public string? Short { get; init; }
+
+    /// <summary>Its market stock, sold to an outfit in its favour; null if it has none.</summary>
+    public FactionMarket? Market { get; init; }
 
     /// <summary>Its terms as the opposing force of contracts; null if it keeps no standing as one.</summary>
     public FactionOpposition? Opposition { get; init; }

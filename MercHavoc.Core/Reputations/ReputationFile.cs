@@ -79,7 +79,7 @@ public sealed class ReputationFile
             : new ReputationFile(new ReputationRules(
                 new NotorietyRules(notoriety.Max, notoriety.Ceilings, notoriety.Stakes),
                 new StandingRules(standing.Cap, standing.MarketAccess, standing.FailureFactors,
-                    standing.Bands.Select(ToBand).ToList()),
+                    standing.Bands.Select(ToBand).ToList(), standing.MarketPreview ?? 0),
                 new EasySlotRules(easy.FromCeiling, easy.BelowCeiling, easyNotoriety, easy.MaxStandingGain), factions), []);
     }
 
@@ -105,6 +105,10 @@ public sealed class ReputationFile
     {
         if (standing.Cap < 1 || Math.Abs(standing.MarketAccess) > standing.Cap)
             errors.Add("standing.cap must be at least 1 and marketAccess within it");
+        if (standing.MarketPreview == null)
+            errors.Add("standing.marketPreview is missing");
+        else if (Math.Abs(standing.MarketPreview.Value) > standing.Cap || standing.MarketPreview > standing.MarketAccess)
+            errors.Add("standing.marketPreview must be within the cap and at most marketAccess");
         foreach (var (type, factor) in standing.FailureFactors.Select(pair => (pair.Key, pair.Value)))
         {
             if (!ContractTemplate.MissionTypes.Contains(type))
@@ -159,6 +163,7 @@ public sealed class ReputationFile
     {
         public int Cap { get; set; }
         public int MarketAccess { get; set; }
+        public int? MarketPreview { get; set; }
         public Dictionary<string, double> FailureFactors { get; set; } = [];
         public List<BandDto> Bands { get; set; } = [];
     }

@@ -32,6 +32,9 @@
 // "fightingDistance" (5 to 60, default 36) is how near its variant units come to an opponent in sight before they stop and
 // fire; a variant unit can set its own. A unit fights no further out than 0.85 of the reach at which weapons with half of
 // its damage still hit.
+// An employer can have a "market" stock (market.json "factionStock"), shown from standing marketPreview and sold at a
+// discount from marketAccess (reputation.json): its catalogue variants on the market, the item variants they carry and
+// the market listing keys in "offers". Its catalogue variants of tier "exclusiveFromTier" and up are sold only there.
 // A unit can be an "import" (its id in unit-imports.json) instead of a group: one unit of another map, imported as the
 // mission loads.
 // Industrial_Defense_Scavenger-RK's prefab is a bare unit without a UnitGroup root, as an imported unit is, which no sector

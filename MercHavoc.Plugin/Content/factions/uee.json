@@ -3,6 +3,7 @@
   "schemaVersion": 1,
   "id": "uee", "name": "United Earth Empire", "short": "the UEE", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.15, "fightingDistance": 54,
   "employment": { "payMultiplier": 1.3, "standingGain": 2 },
+  "market": { "exclusiveFromTier": 3 },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "recipes": { "drops": 4, "dug-in": 0.5 },

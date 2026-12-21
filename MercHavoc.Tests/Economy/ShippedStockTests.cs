@@ -2,6 +2,7 @@ using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Variants;
+using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Variants;
 
 namespace MercHavoc.Tests.Economy;
@@ -12,6 +13,18 @@ public class ShippedStockTests
     [TestCase("tuv-r0")]
     public void ShippedBasics_NameVariantsSoldOnTheMarket(string id) =>
         VariantFixtures.ShippedBook().Find(id)!.AppearsIn(VariantAvailability.Market).Should().BeTrue();
+
+    [Test]
+    public void ShippedFactionStocks_AreTheMilitiaUeeAndCoalitions_WithTheirHeavyMarketBuildsExclusive()
+    {
+        var book = VariantFixtures.ShippedBook();
+        var stocks = FactionFixtures.ShippedFactions().Where(faction => faction.Market != null).ToList();
+
+        stocks.Select(faction => faction.Id).Should().BeEquivalentTo("militia", "uee", "coalition");
+        stocks.ToDictionary(faction => faction.Id, faction => faction.Units.Count(unit =>
+                unit.Variant is { } id && unit.Tier >= faction.Market!.ExclusiveFromTier && book.Find(id)!.AppearsIn(VariantAvailability.Market)))
+            .Should().Equal(new System.Collections.Generic.Dictionary<string, int> { ["militia"] = 11, ["uee"] = 13, ["coalition"] = 8 });
+    }
 
     [Test]
     [Explicit("Reads the game's items from a dump-items output named by " + DumpedMarket.Variable)]

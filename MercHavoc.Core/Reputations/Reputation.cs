@@ -69,6 +69,9 @@ public sealed class Reputation
     /// </summary>
     public Hostility HostilityOf(string factionId) => Rules.Faction(factionId)?.Opposition == null ? Hostility.None : BandWith(factionId).Hostility;
 
+    /// <summary>True when the market stock that belongs to <paramref name="factionId" /> is shown to the outfit, open or locked.</summary>
+    public bool SeesMarketStock(string factionId) => StandingWith(factionId) >= Rules.Standing.MarketPreview;
+
     /// <summary>True when the market stock that belongs to <paramref name="factionId" /> is open to the outfit.</summary>
     public bool HasMarketAccess(string factionId) => StandingWith(factionId) >= Rules.Standing.MarketAccess;
 

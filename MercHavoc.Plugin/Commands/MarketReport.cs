@@ -15,7 +15,7 @@ internal static class MarketReport
 {
     public const string Usage =
         "market [list [chassis|variants|equipment|modules|pieces] | buy <item> [count] | buy variant <id> | buy piece <chassis> [count] | " +
-        "sell <item> [count] | sell unit <id> | sell piece <chassis>[/<variant>] [count]]";
+        "buy faction <faction> <key> [count] | sell <item> [count] | sell unit <id> | sell piece <chassis>[/<variant>] [count]]";
 
     /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
     public static string Run(IReadOnlyList<string> args)
@@ -27,6 +27,8 @@ internal static class MarketReport
                 return List(args.Count > 2 ? args[2].ToLowerInvariant() : null);
             case "buy" when args.Count == 4 && args[2].ToLowerInvariant() == "variant":
                 return $"Bought unit {OutfitMarket.BuyVariant(args[3])}";
+            case "buy" when args.Count is 5 or 6 && args[2].ToLowerInvariant() == "faction":
+                return BuyFromFaction(args[3], args[4], Count(args, 5));
             case "buy" when args.Count is 4 or 5 && args[2].ToLowerInvariant() == "piece":
                 return OutfitMarket.BuyPieces(args[3], Count(args, 4)).Description;
             case "sell" when args.Count is 4 or 5 && args[2].ToLowerInvariant() == "piece":
@@ -93,6 +95,18 @@ internal static class MarketReport
                 $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {offer.Price} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}" +
                 InStock(market, ListingKeys.OfVariant(offer.Variant.Id)) +
                 (offer.Variant.Changes.Traits.Count == 0 ? "" : $" | {UnitBayReport.Describe(offer.Variant.Changes.Traits)}")));
+    }
+
+    // Buys count of the listing key from the stock of factionId: a variant or a chassis is bought one unit at a time.
+    private static string BuyFromFaction(string factionId, string key, int count)
+    {
+        if (ListingKeys.Piece(key) is { } chassis)
+            return OutfitMarket.BuyPieces(chassis, count, factionId).Description;
+        if (ListingKeys.Variant(key) is { } variant)
+            return string.Join("\n", Enumerable.Range(0, count).Select(_ => $"Bought unit {OutfitMarket.BuyVariant(variant, factionId)}"));
+        if (Market().Find(key)?.Kind == ContentKind.Vehicle)
+            return string.Join("\n", Enumerable.Range(0, count).Select(_ => $"Bought unit {OutfitMarket.BuyUnit(key, factionId)}"));
+        return OutfitMarket.Buy(key, count, factionId).Description;
     }
 
     private static string Pieces(Market market)

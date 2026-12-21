@@ -114,7 +114,7 @@ internal static class OutfitMarket
         var book = UnitVariants.Current;
         var variants = book.In(VariantAvailability.Market).ToList();
         _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants, ItemVariants.All, _stock,
-            chassis => UnitAssembly.Needed(new ChassisPiece(chassis)) ?? 1);
+            chassis => UnitAssembly.Needed(new ChassisPiece(chassis)) ?? 1, ContractRules.Reputation?.Factions);
         _logger.Info($"Opened the market with {_market.Items.Count} items and {_market.Variants.Count} variants for sale");
         foreach (var problem in _market.Problems)
             _logger.Warn(problem);
@@ -166,20 +166,21 @@ internal static class OutfitMarket
     /// <summary>The market price of <paramref name="item" />, which prices restoring a locked item; 0 if it isn't traded or the market is unavailable.</summary>
     public static int ItemPrice(string item) => Current(out _)?.Find(item)?.Price ?? 0;
 
-    /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into the outfit's stock.</summary>
-    public static LedgerEntry Buy(string item, int count) => Trade(market => market.Buy(Running(), item, count));
+    /// <summary>Buys <paramref name="count" /> of the item <paramref name="item" /> into the outfit's stock, from the stock of <paramref name="factionId" /> if given.</summary>
+    public static LedgerEntry Buy(string item, int count, string? factionId = null) => Trade(market => market.Buy(Running(), item, count, Access(factionId)));
 
     /// <summary>Sells <paramref name="count" /> of the item <paramref name="item" /> from the outfit's stock.</summary>
     public static LedgerEntry Sell(string item, int count) => Trade(market => market.Sell(Running(), item, count));
 
-    /// <summary>Buys <paramref name="count" /> plain chassis pieces of <paramref name="chassis" /> into the outfit's stock.</summary>
-    public static LedgerEntry BuyPieces(string chassis, int count) => Trade(market => market.BuyPieces(Running(), chassis, count));
+    /// <summary>Buys <paramref name="count" /> plain chassis pieces of <paramref name="chassis" /> into the outfit's stock, from the stock of <paramref name="factionId" /> if given.</summary>
+    public static LedgerEntry BuyPieces(string chassis, int count, string? factionId = null) =>
+        Trade(market => market.BuyPieces(Running(), chassis, count, Access(factionId)));
 
     /// <summary>Sells <paramref name="count" /> chassis pieces of <paramref name="piece" /> from the outfit's stock.</summary>
     public static LedgerEntry SellPieces(ChassisPiece piece, int count) => Trade(market => market.SellPieces(Running(), piece, count));
 
-    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, swapped in if no unit is active.</summary>
-    public static UnitInstance BuyUnit(string chassis) => BuyUnit((market, company) => market.BuyUnit(company, chassis));
+    /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, from the stock of <paramref name="factionId" /> if given, swapped in if no unit is active.</summary>
+    public static UnitInstance BuyUnit(string chassis, string? factionId = null) => BuyUnit((market, company) => market.BuyUnit(company, chassis, Access(factionId)));
 
     private static UnitInstance BuyUnit(Func<Market, Company, UnitInstance> buy)
     {
@@ -192,8 +193,11 @@ internal static class OutfitMarket
         return unit;
     }
 
-    /// <summary>Buys a unit of the variant <paramref name="id" /> with its loadout fitted, swapped in if no unit is active.</summary>
-    public static UnitInstance BuyVariant(string id) => BuyUnit((market, company) => market.BuyVariant(company, id));
+    /// <summary>
+    ///     Buys a unit of the variant <paramref name="id" /> with its loadout fitted, from the stock of
+    ///     <paramref name="factionId" /> if given, swapped in if no unit is active.
+    /// </summary>
+    public static UnitInstance BuyVariant(string id, string? factionId = null) => BuyUnit((market, company) => market.BuyVariant(company, id, Access(factionId)));
 
     /// <summary>Sells the unit <paramref name="unitId" />; its fitted items go back to stock. Another unit is swapped in if it was the active one.</summary>
     public static LedgerEntry SellUnit(int unitId)
@@ -210,6 +214,9 @@ internal static class OutfitMarket
         ActiveOutfit.Save();
         return entry;
     }
+
+    // A purchase from the stock of factionId, gated by the outfit's reputation; null for the general stock.
+    private static FactionAccess? Access(string? factionId) => factionId == null ? null : new FactionAccess(factionId, OutfitContracts.Book().Reputation);
 
     private static Market Required() => Stocked(out var unavailable) ?? throw new InvalidOperationException(unavailable);
 
