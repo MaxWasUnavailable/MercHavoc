@@ -29,7 +29,7 @@ internal static class ActiveOutfit
     /// <summary>Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />).</summary>
     public static event Action? DaysPassed;
 
-    /// <summary>Raised after one of the outfit's settings changed (<see cref="ChangeSetting" />).</summary>
+    /// <summary>Raised after the outfit's settings changed (<see cref="ChangeSetting" />, <see cref="SettingsChanged" />).</summary>
     public static event Action? SettingChanged;
 
     /// <summary>The outfit's name, or null when no outfit is being played.</summary>
@@ -177,11 +177,20 @@ internal static class ActiveOutfit
         if (catalog.Set(company.Settings, id, text) is { } problem)
             throw new InvalidOperationException(problem);
 
-        var setting = catalog.Find(id)!;
-        _logger.Info($"Set the outfit's setting '{setting.Id}' to {company.Settings.Text(setting.Id)}");
+        SettingsChanged();
+        return catalog.Find(id)!;
+    }
+
+    /// <summary>
+    ///     Saves the company after its settings were set in place (<see cref="SettingCatalog.Set" />) and raises
+    ///     <see cref="SettingChanged" />.
+    /// </summary>
+    public static void SettingsChanged()
+    {
+        var company = RunningCompany();
+        _logger.Info($"The outfit's settings are {string.Join(", ", company.Settings.Values.Select(value => $"{value.Key}={value.Value}"))}");
         Save();
         SettingChanged?.Invoke();
-        return setting;
     }
 
     /// <summary>

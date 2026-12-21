@@ -7,6 +7,7 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI;
+using MercHavoc.Plugin.UI.Native;
 
 namespace MercHavoc.Plugin.Commands;
 
@@ -148,6 +149,7 @@ internal sealed class MercCommand : ICommand
         if (args.Count == 4 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
         {
             var setting = ActiveOutfit.ChangeSetting(args[2], args[3]);
+            MenuTabs.Refresh();
             return $"{setting.Label}: {setting.Describe(ActiveOutfit.Company!.Settings.Text(setting.Id)!)}";
         }
 

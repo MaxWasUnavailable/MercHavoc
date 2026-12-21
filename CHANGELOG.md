@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Outfit settings, chosen on New Game's Settings tab and kept with the outfit; the first is the market's restock interval.
+- Outfit settings, chosen on New Game's Settings tab, kept with the outfit and changeable on the Outfit page of the main menu's options; the first is the market's restock interval.
 
 ### Changed
 - The market sells 12 basics in any amount and 18 offers redrawn every 7 days, better ones as notoriety grows, instead of everything it trades; the Timeline lists the restock and Wait stops at it.
