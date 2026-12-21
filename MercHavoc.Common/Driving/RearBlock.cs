@@ -15,10 +15,9 @@ public readonly record struct RearLeader(Vector2 Position, Vector2 Heading, bool
 
 /// <summary>
 ///     Where a vehicle of the rear block goes: <see cref="Point" />, or nowhere while it stands (null); <see cref="Halted" />
-///     while it halts behind the engaging squad, <see cref="Aside" /> while it keeps off the track of the leader coming at it,
-///     and then <see cref="Retreat" />, on along the leader's way, for when no way leads beside the track.
+///     while it halts behind the engaging squad, <see cref="Aside" /> while it keeps off the track of the leader coming at it.
 /// </summary>
-public readonly record struct RearGoal(Vector2? Point, bool Halted, bool Aside, Vector2? Retreat = null);
+public readonly record struct RearGoal(Vector2? Point, bool Halted, bool Aside);
 
 /// <summary>
 ///     Where the vehicles of a squad's rear block go (<see cref="SquadRear" /> lays their places). Each takes its place, except:
@@ -26,8 +25,7 @@ public readonly record struct RearGoal(Vector2? Point, bool Halted, bool Aside, 
 ///         <item>
 ///             while the leader moves at it, a vehicle ahead of the leader within <see cref="Leash" />, or alongside its hull,
 ///             keeps off its track: within the clearance (the leader's room, its own reach and <see cref="GiveWay.Margin" />) it
-///             moves the room beyond it beside the track, or where no way leads there and it is ahead, a spacing on along the
-///             leader's way; within a spacing more it stands until the leader has passed;
+///             moves the room beyond it beside the track, and within a spacing more it stands, until the leader has passed;
 ///         </item>
 ///         <item>
 ///             while the squad engages, a vehicle halts where it is while its place lies nearer the threat than it stands, unless
@@ -91,8 +89,8 @@ public sealed class RearBlock
     }
 
     // For a vehicle ahead of the leader within the leash, or alongside its hull, and within the clearance and a spacing of
-    // its track: the point the room beyond the clearance beside the track and, ahead of the leader, a spacing on along its
-    // way; standing beyond the clearance. Null for any other.
+    // its track: the point the room beyond the clearance beside the track, or standing beyond the clearance. Null for any
+    // other.
     private static RearGoal? MakeWay(RearVehicle vehicle, RearLeader leader, float spacing, float room)
     {
         if (leader.Heading == Vector2.Zero)
@@ -108,8 +106,7 @@ public sealed class RearBlock
         if (MathF.Abs(across) >= clearance)
             return new RearGoal(null, false, true);
         var side = across >= 0f ? 1f : -1f;
-        return new RearGoal(leader.Position + ahead * along + left * side * (clearance + room), false, true,
-            along > 0f ? vehicle.Position + ahead * spacing : null);
+        return new RearGoal(leader.Position + ahead * along + left * side * (clearance + room), false, true);
     }
 
     private void Clear(IReadOnlyList<RearVehicle> vehicles, FireLane lane, float spacing, float room)

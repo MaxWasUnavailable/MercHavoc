@@ -838,7 +838,7 @@ public sealed class AiVehicle : MonoBehaviour
 
     // A vehicle of the rear block goes where the squad's block has it go (AiSquad.RearGoal, Common's RearBlock): its place,
     // moved out of the player's fire lane while the squad engages; halted behind the engaging squad; or off the track of the
-    // leader coming at it, or on along its way where no way leads beside it. It stops within Arrived and drives again once the point is ResumeDistance away. Neither halted nor
+    // leader coming at it. It stops within Arrived and drives again once the point is ResumeDistance away. Neither halted nor
     // aside, without its place in reach, and from two stuck strikes until the leader moves on, it follows the one ahead of it
     // (SquadRear.Behind, AiSquad.Ahead).
     private Vector2? RearPoint(Vector2 position, Vector2 leader, AiSquad squad)
@@ -870,14 +870,15 @@ public sealed class AiVehicle : MonoBehaviour
         return RearStation(position, goal.Point is { } place ? AiSquads.Unity(place) : spot);
     }
 
-    // Beside the leader's track when the way there is clear and it lies on the vehicle's grid (within Arrived of a node),
-    // else on along the leader's way (out of a narrow way ahead of it), else none.
+    // The node of the vehicle's grid nearest the point beside the leader's track, when it is in sight and nearer that point
+    // than the vehicle stands, so that in a narrow way the vehicle draws to its side as far as the walls let it; else none.
     private Vector2? MakeWayPoint(Vector2 position, RearGoal goal)
     {
-        if (goal.Point is { } a && AiSquads.Unity(a) is var aside && _navigator.InSight(position, aside) &&
-            (_navigator.Snap(aside) - aside).magnitude < Arrived)
-            return aside;
-        return goal.Retreat is { } retreat && _navigator.InSight(position, AiSquads.Unity(retreat)) ? AiSquads.Unity(retreat) : null;
+        if (goal.Point is not { } point)
+            return null;
+        var aside = AiSquads.Unity(point);
+        var node = _navigator.Snap(aside);
+        return (node - aside).magnitude < (position - aside).magnitude && _navigator.InSight(position, node) ? node : null;
     }
 
     // Drives to the point, snapped, until within Arrived of it, and again once it is ResumeDistance away; stands for none.

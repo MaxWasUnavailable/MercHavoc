@@ -83,7 +83,7 @@ public class RearBlockTests
     }
 
     [Test]
-    public void Lay_StepsOffTheTrackOfTheLeaderComingAtTheBlockOrOnAlongItAndWaitsBesideIt()
+    public void Lay_StepsOffTheTrackOfTheLeaderComingAtTheBlockAndWaitsBesideIt()
     {
         var block = new RearBlock();
         var lead = Lead(moves: true);
@@ -99,12 +99,9 @@ public class RearBlockTests
         aside.Aside.Should().BeTrue();
         aside.Point!.Value.Y.Should().BeApproximately(Leader.Y + 15f, 0.01f);
         aside.Point.Value.X.Should().BeApproximately(Leader.X + clearance + Room, 0.01f);
-        aside.Retreat.Should().Be(Leader + North * (15f + Spacing) + new Vector2(2f, 0f));
         block.GoalOf(2).Should().Be(new RearGoal(null, false, true));
         block.GoalOf(3).Aside.Should().BeFalse();
-        var alongside = block.GoalOf(4);
-        alongside.Point!.Value.X.Should().BeApproximately(Leader.X - clearance - Room, 0.01f);
-        alongside.Retreat.Should().BeNull();
+        block.GoalOf(4).Point!.Value.X.Should().BeApproximately(Leader.X - clearance - Room, 0.01f);
     }
 
     [Test]
