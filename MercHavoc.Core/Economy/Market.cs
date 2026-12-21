@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Items;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
@@ -73,6 +74,7 @@ public sealed class Market
     private const string UnitSale = "Sold unit ";
 
     private readonly HashSet<string> _basics;
+    private readonly Dictionary<string, Listing> _byKey;
     private readonly HashSet<string> _exclusive;
     private readonly Dictionary<string, MarketItem> _items = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _listed;
@@ -125,7 +127,8 @@ public sealed class Market
         Variants = _variants.Values.Where(Offerable).OrderBy(offer => offer.Variant.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
         Listings = MakeListings(new HashSet<string>(stockBuilds.Values, StringComparer.OrdinalIgnoreCase));
-        _listed = new HashSet<string>(Listings.Select(listing => listing.Key), StringComparer.OrdinalIgnoreCase);
+        _byKey = Listings.ToDictionary(listing => listing.Key, StringComparer.OrdinalIgnoreCase);
+        _listed = new HashSet<string>(_byKey.Keys, StringComparer.OrdinalIgnoreCase);
         Basics = Stock.Basics.Where(_listed.Contains).ToList();
         _basics = new HashSet<string>(Basics, StringComparer.OrdinalIgnoreCase);
         problems.AddRange(Stock.Basics.Where(basic => !_listed.Contains(basic)).Select(basic => $"Basic '{basic}' isn't for sale"));
@@ -200,6 +203,37 @@ public sealed class Market
         from == null
             ? IsBasic(key) || Offer(company, key) is { Count: > 0 }
             : from.Reputation.HasMarketAccess(from.FactionId) && FactionOffer(company, from.FactionId, key) is { Count: > 0 };
+
+    /// <summary>The <see cref="Basics" /> as shelf entries, sold in any amount.</summary>
+    public IReadOnlyList<ShelfEntry> BasicsShelf() =>
+        Basics.Select(key => Shelved(ShelfEntry.Basics, key, PriceOf(key)!.Value, null, ShelfState.ForSale)).ToList();
+
+    /// <summary>The general offers of <paramref name="company" />'s stock the market still offers, in the order they were drawn, sold out at none left.</summary>
+    public IReadOnlyList<ShelfEntry> OffersShelf(Company company) =>
+        company.Market.Entries
+            .Where(entry => entry.List == StockEntry.Offers && _listed.Contains(entry.Key))
+            .Select(entry => Shelved(entry.List, entry.Key, PriceOf(entry.Key)!.Value, entry.Count, entry.Count == 0 ? ShelfState.SoldOut : ShelfState.ForSale))
+            .ToList();
+
+    /// <summary>
+    ///     The faction stocks of <paramref name="company" /> that <paramref name="reputation" /> shows and that have entries,
+    ///     each with the entries its pool still has at the faction's price: locked without access, else sold out at none left.
+    /// </summary>
+    public IReadOnlyList<FactionShelf> FactionShelves(Company company, Reputation reputation) =>
+        FactionStocks
+            .Where(stock => reputation.SeesMarketStock(stock.Faction.Id))
+            .Select(stock => new FactionShelf(stock.Faction, company.Market.Entries
+                .Where(entry => entry.List == stock.List && FactionOffer(company, stock.List, entry.Key) != null)
+                .Select(entry => Shelved(entry.List, entry.Key, FactionPrice(entry.Key)!.Value, entry.Count,
+                    !reputation.HasMarketAccess(stock.Faction.Id) ? ShelfState.Locked
+                    : entry.Count == 0 ? ShelfState.SoldOut
+                    : ShelfState.ForSale))
+                .ToList()))
+            .Where(shelf => shelf.Entries.Count > 0)
+            .ToList();
+
+    private ShelfEntry Shelved(string list, string key, int price, int? count, ShelfState state) =>
+        new(list, key, _byKey[key].Kind, price, PriceOf(key)!.Value, count, state);
 
     /// <summary>
     ///     Draws the stock of <paramref name="company" /> anew if the restock of today is later than the one it was drawn
@@ -510,7 +544,7 @@ public sealed class Market
     private FactionStock MakeFactionStock(Faction faction, List<string> problems)
     {
         var market = faction.Market!;
-        var byKey = Listings.ToDictionary(listing => listing.Key, StringComparer.OrdinalIgnoreCase);
+        var byKey = _byKey;
         var catalogue = faction.Units.Where(unit => unit.Variant is { } id && byKey.ContainsKey(ListingKeys.OfVariant(id))).ToList();
         var carried = catalogue.SelectMany(unit => FindVariant(unit.Variant!)!.Variant.Loadout.Items).Where(item => Find(item) is { Base: not null } && byKey.ContainsKey(item));
         problems.AddRange(market.Offers.Where(key => !byKey.ContainsKey(key)).Select(key => $"Faction '{faction.Id}' offer '{key}' isn't for sale"));

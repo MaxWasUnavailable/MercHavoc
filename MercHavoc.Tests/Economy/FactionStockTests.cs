@@ -17,7 +17,7 @@ namespace MercHavoc.Tests.Economy;
 
 public class FactionStockTests
 {
-    private const string Long = "item:long";
+    internal const string Long = "item:long";
 
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 30000, [new UnitSpec("Creaker", Mech, 1, [], [])], []);
 
@@ -26,17 +26,17 @@ public class FactionStockTests
         [VariantAvailability.Market], 15000);
 
     // The militia fields the Badger S-1 and B-9 at tier 1 and the G-2 at tier 3, sold only in its stock, and offers Plating.
-    private static readonly Faction Militia = new("militia", "Planetary Militia", "", null, new FactionEmployment(1, 3), new Dictionary<string, FactionRelation>(),
+    internal static readonly Faction Militia = new("militia", "Planetary Militia", "", null, new FactionEmployment(1, 3), new Dictionary<string, FactionRelation>(),
         [Unit("s1", 1), Unit("b9", 1), Unit("g2", 3), Unit("story", 3)], [])
     {
         Market = new FactionMarket(3, [Plate, "nothing"])
     };
 
-    private static readonly Market Market = new(StockFixtures.Items, Pricing, StockFixtures.Variants.Append(Budget), StockFixtures.ItemVariants, Rules(), null, [Militia]);
+    internal static readonly Market Market = new(StockFixtures.Items, Pricing, StockFixtures.Variants.Append(Budget), StockFixtures.ItemVariants, Rules(), null, [Militia]);
 
     private static CatalogueUnit Unit(string variant, int tier) => new(variant, ForceUnit.OfVariant(variant), 1, tier, ["line"], 0);
 
-    private static Reputation Standing(int standing) => ReputationFixtures.Reputation(0, 1, ("militia", standing));
+    internal static Reputation Standing(int standing) => ReputationFixtures.Reputation(0, 1, ("militia", standing));
 
     [Test]
     public void FactionStock_PoolsItsCatalogueVariantsOnTheMarket_TheItemVariantsTheyCarry_AndItsOffers()
@@ -80,7 +80,7 @@ public class FactionStockTests
     }
 
     // The militia stock has a G-2 and 2 Long MG7s; the general offers 1 Long MG7.
-    private static Company Stocked()
+    internal static Company Stocked()
     {
         var company = Company.Found(Scenario, 7, Settings());
         company.Ledger.Record(company.Date, LedgerEntryKind.Founding, 100000, "Grant");
