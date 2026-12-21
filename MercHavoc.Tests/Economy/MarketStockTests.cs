@@ -131,7 +131,7 @@ public class MarketStockTests
 
         market.Offer(company, StockFixtures.Cannon)!.Count.Should().Be(0);
         company.Stock.Count(StockFixtures.Cannon).Should().Be(1);
-        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 1)).Should().Throw<InvalidOperationException>().WithMessage("Cannon is sold out.");
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 1)).Should().Throw<InvalidOperationException>().WithMessage("Sold out");
     }
 
     [Test]
@@ -150,9 +150,9 @@ public class MarketStockTests
     {
         var (market, company) = Stocked();
 
-        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Plate, 1)).Should().Throw<InvalidOperationException>().WithMessage("Plating is sold out.");
-        FluentActions.Invoking(() => market.BuyUnit(company, StockFixtures.Mech)).Should().Throw<InvalidOperationException>().WithMessage("Badger is not in stock.");
-        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 3)).Should().Throw<InvalidOperationException>().WithMessage("Only 2x Cannon left in stock, not 3.");
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Plate, 1)).Should().Throw<InvalidOperationException>().WithMessage("Sold out");
+        FluentActions.Invoking(() => market.BuyUnit(company, StockFixtures.Mech)).Should().Throw<InvalidOperationException>().WithMessage("Not in stock");
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 3)).Should().Throw<InvalidOperationException>().WithMessage("2 left");
 
         company.Funds.Should().Be(30000);
         company.Units.Should().HaveCount(1);
@@ -170,6 +170,6 @@ public class MarketStockTests
 
         company.Units.Should().HaveCount(3);
         market.Sells(company, StockFixtures.Brute).Should().BeFalse();
-        FluentActions.Invoking(() => market.BuyVariant(company, "g2")).Should().Throw<InvalidOperationException>().WithMessage("Badger G-2 is sold out.");
+        FluentActions.Invoking(() => market.BuyVariant(company, "g2")).Should().Throw<InvalidOperationException>().WithMessage("Sold out");
     }
 }

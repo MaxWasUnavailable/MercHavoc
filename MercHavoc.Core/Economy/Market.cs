@@ -326,17 +326,17 @@ public sealed class Market
 
     // Refuses a purchase of count of the listing key that the stock of company doesn't cover: a listing the market can't
     // offer, one that is neither a basic nor among the offers, or an offer with fewer left. Returns the offer to take
-    // from, or null for a basic.
+    // from, or null for a basic. The stock refusals are the bare labels "Not in stock", "Sold out" and "2 left".
     private StockEntry? RequireInStock(Company company, string key, bool offerable, string name, int count)
     {
         if (!offerable)
             throw new InvalidOperationException($"The market doesn't sell {name}.");
         if (IsBasic(key))
             return null;
-        var entry = Offer(company, key) ?? throw new InvalidOperationException($"{name} is not in stock.");
+        var entry = Offer(company, key) ?? throw new InvalidOperationException("Not in stock");
         if (entry.Count == 0)
-            throw new InvalidOperationException($"{name} is sold out.");
-        return entry.Count >= count ? entry : throw new InvalidOperationException($"Only {entry.Count}x {name} left in stock, not {count}.");
+            throw new InvalidOperationException("Sold out");
+        return entry.Count >= count ? entry : throw new InvalidOperationException($"{entry.Count} left");
     }
 
     private static void Take(Company company, StockEntry? entry, int count)
