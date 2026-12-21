@@ -19,6 +19,136 @@
 - Trades are instant and record `Purchase` and `Sale` ledger entries.
 - **Later:** regional markets (strategic-map regions) with different stock profiles that refresh on the calendar; limited stock; reputation discounts and stock a faction opens at standing 40 (`Reputation.HasMarketAccess`, D58, [07](07-reputation.md)); salvage pieces as trade goods.
 
+## Stock (D95, planned)
+
+The market sells a small, changing stock instead of everything it trades. Prices (plan 09, `Market`) don't change; what the market *sells* does. What it *buys* stays open: anything traded, any amount.
+
+### Lists
+
+| List | What | Quantity | Changes |
+|---|---|---|---|
+| **Basics** | A fixed content list of cheap units and gear, so an outfit can always rebuild | Unlimited | Never |
+| **Offers** | 18 entries drawn from the market's pools: 5 units, 7 weapons, 4 modules, 2 chassis pieces | 1 to 4 each | Every restock |
+| **Faction stock** | 4 entries per employer with a `market` block (Militia, UEE and Coalition), drawn from that faction's pool | 1 to 4 each | Every restock |
+
+A new outfit sees 12 basics and 18 offers: 30 entries in place of about 320 (33 chassis, 113 market variants, 103 weapons, 29 modules, 53 item variants at this commit).
+
+#### Basics (draft list)
+Units: TT-Boom B-0 "Rattletrap" (8,500), T.U.V. R-0 "Plodder" (9,500), bare Scout Car (16,000), bare Badger (24,000). Weapons: MG7, L-8 (1,500 each), HMG (2,600), Rocket Pod (3,750), RPG (4,500). Modules: Improvised Armor (3,000), Observer I (4,450), LW Structure I (4,900). A Scraping By outfit (15,000) that loses both units can buy a Rattletrap and an MG7 on day 1.
+
+#### Restock
+- Every 7 days from founding (day 1, 8, 15, …), like the HIVE strains' recovery. A contract takes 2 to 6 days (mean 3.5 over the shipped templates), so the stock changes about every second contract.
+- A restock replaces every offer and every faction entry; nothing carries over. Sold-out entries stay listed, greyed, until then.
+- It is drawn the first time the market is used on or after its day, at the ceiling of then, from `SeededRandom` over `Company.FoundingSeed` and the restock's number. Reloading a save shows the same stock; only days passing change it.
+- It is a timeline event (`MarketRestock` in `Company.Upcoming`), so the Timeline lists it and Wait stops at it. Waiting for a restock costs days, and days cost upkeep.
+
+#### Draw
+Each offer slot draws one entry, without repeats, from its kind's pool: every listing `Market.Sells` today (`MarketItem.Listed`, variants' `availability: market`), less faction-exclusive builds (below), less the basics. Bare chassis and variants share the unit pool.
+
+**Weight** = grade weight × rarity × held-piece factor.
+
+- **Grade** (1 to 4) comes from the price, with bands per kind in content. It is never shown. Starting bands (roughly even shares of today's listings):
+
+  | Kind | Grade 1 | 2 | 3 | 4 | Listings by grade |
+  |---|---|---|---|---|---|
+  | Units (chassis, variants) | ≤ 60,000 | ≤ 150,000 | ≤ 250,000 | above | general variants 27 / 27 / 12 / 15, chassis 9 / 16 / 2 / 6 |
+  | Weapons | ≤ 4,000 | ≤ 8,000 | ≤ 20,000 | above | 26 / 31 / 29 / 27, item variants 15 / 7 / 10 / 10 |
+  | Modules | ≤ 12,000 | ≤ 25,000 | ≤ 40,000 | above | 7 / 8 / 7 / 7, item variants 5 / 5 / 0 / 1 |
+  | Pieces | by their chassis's band | | | | |
+
+- **Grade weights** follow the contract ceiling (notoriety, D58), so one ladder drives both the board and the market:
+
+  | Ceiling | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|
+  | Grade 1 / 2 / 3 / 4 | 75 / 25 / 0 / 0 | 55 / 35 / 10 / 0 | 40 / 40 / 20 / 0 | 25 / 40 / 30 / 5 | 15 / 35 / 40 / 10 | 10 / 30 / 40 / 20 | 10 / 25 / 40 / 25 |
+
+- **Rarity**: a stock item, a bare chassis or a chassis's stock variant 1; another variant 0.6; an item variant 0.5. `weights` in the file overrides an entry by id.
+- **Held pieces**: a chassis the outfit holds plain pieces of has 3 times the weight in the piece slots.
+- **Quantity** by grade: weapons and modules 2–4 / 1–3 / 1–2 / 1; units 1; pieces 1–2.
+
+### Gating
+
+- **Notoriety** decides the grades drawn. A grade the ceiling doesn't reach is never drawn and never shown: nothing is "locked by notoriety".
+- **Faction stock** belongs to an employer with a `market` block in its faction file. Its pool is the faction's catalogue variants sold on the market, the item variants they carry, and any ids the block lists. Catalogue variants of tier `exclusiveFromTier` (3) or higher are sold only there: 32 builds at this commit (Militia 11, UEE 13, Coalition 8). Exclusive entries weigh 2; grades don't apply to faction stock.
+  - Standing below Trusted (20): the faction's stock isn't shown.
+  - Trusted: its section of the Factions view and its entries show, locked, with what opens them.
+  - Favoured (`marketAccess`, 40, `Reputation.HasMarketAccess`): it can be bought, at 10% off.
+  - Gating reads standing when shown and bought, not at the draw, so reaching Favoured opens the current stock at once.
+- Item variants are never exclusive, so no general unit carries a gated item (the D71 leak can't occur).
+- The Dune raiders hire no one and have no `market` block: their builds stay in the general pool. HIVE factions have none.
+
+### Chassis pieces
+
+- **Sold** in the 2 piece slots: plain pieces of chassis whose bare chassis is traded. A piece costs `pieceSetFactor` (0.7) of the chassis price divided by the chassis's pieces per set (`salvage.piecesPerChassis`, or its own count), so a full set costs 70% of the bare chassis and assembles a stripped wreck (D9, `Company.Assemble`) that still needs repair and fitting.
+- **Bought** from stock, plain or variant, at `sellFraction` of the plain piece price. Variant pieces are priced as plain ones.
+- **Variant pieces are never sold.** They come from enemy wrecks only, so salvage stays the way to an exclusive build without the faction's favour.
+- Pieces live in `Company.ChassisPieces`; buying adds to it, selling takes from it; assembly stays in the Unit Bay.
+
+### Selling and loops
+
+The market buys anything it trades, unlimited, at `sellFraction` (0.5) of its price; units as today (chassis by condition, locked items with it, fitted items back to stock). Loops closed by file checks:
+
+| Loop | Rule |
+|---|---|
+| Buy at a discount, sell back | Faction discount ≤ 1 − `sellFraction`, and a discounted price never goes below what the market pays (fixed-price budget variants included). |
+| Buy a piece set, assemble, sell or repair and sell | `pieceSetFactor` ≥ `sellFraction`: a full set costs more than the market pays for the assembled unit at full condition. |
+| Buy pieces, sell pieces | Pieces sell at `sellFraction` of their price. |
+| Reroll stock by reloading | The draw is seeded by founding seed and restock number. |
+| Reroll stock by waiting | Allowed; costs days and upkeep. |
+| Sell then rebuy to refill an offer | Sales never add to offers. |
+
+No disassembly of units into pieces may be added without pricing it under the unit's sale price.
+
+### Saved
+
+`Company.json` gains `market`: the day of the last restock and each entry (list, key, kind, count left). Prices, grades and discounts are computed, not saved. An entry whose key is no longer traded is dropped when read. No migration (save compatibility is decided before go-live).
+
+### Content
+
+`market.json` (schema 2) keeps pricing and adds the stock:
+
+```jsonc
+"stock": {
+  "restockDays": 7,
+  "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
+  "grades": { "units": [60000, 150000, 250000], "weapons": [4000, 8000, 20000], "modules": [12000, 25000, 40000] },
+  "gradeWeights": { "2": [75, 25, 0, 0], "3": [55, 35, 10, 0], "4": [40, 40, 20, 0], "5": [25, 40, 30, 5],
+                    "6": [15, 35, 40, 10], "7": [10, 30, 40, 20], "8": [10, 25, 40, 25] },
+  "quantities": { "gear": [[2, 4], [1, 3], [1, 2], [1, 1]], "units": [1, 1], "pieces": [1, 2] },
+  "rarity": { "variant": 0.6, "itemVariant": 0.5 },
+  "heldPieceFactor": 3,
+  "weights": { },
+  "basics": [ "variant:tt-boom-b0", "variant:tuv-r0", "<scout car guid>", "<badger guid>", "<mg7 guid>", ... ],
+  "factionStock": { "slots": 4, "discount": 0.1, "exclusiveWeight": 2 }
+},
+"pieceSetFactor": 0.7
+```
+
+A faction file opts in with `"market": { "exclusiveFromTier": 3, "offers": [ ... ] }`; `offers` lists extra ids. Militia, UEE and Coalition have the block; employers without a catalogue have none. `reputation.json` gains `marketPreview` (20) next to `marketAccess`.
+
+### Starting scenarios
+
+Founding draws restock 1 at ceiling 2, so a new outfit has grade 1–2 offers and the basics. Scenarios need no new field.
+
+### UI (Market page)
+
+- **Views**: Offers, Basics, Factions (from Trusted with any employer that has a stock; a section per faction, under its name, with its entries grouped by kind), Your Units, Your Stock. Offers are grouped under kind headers (Units, Weapons, Modules, Pieces) with their counts.
+- **Filter row**: search and the filters as now, then "Restock Day 29" and the count.
+- **Tiles**: price badge as now (discounted on Favoured faction stock); a count chip "×3" (none on basics); sold out greyed with "Sold out"; locked greyed with "Locked".
+- **Details**: rows Price, In Offer, In Stock (Owned for units), Funds, the button. Faction stock adds Requires ("Favoured") and Standing ("Trusted, +27") while locked, with a disabled "Locked" button; Price shows "(-10%)". A piece shows Full Set ("2 / 3") for its chassis.
+- **Your Stock** lists pieces next to gear, sale price as the badge, with "Sell for …".
+- The Timeline lists "Market restock".
+
+### Room left
+
+- **Regional markets**: the stock is one market's; a second market is another entry of the same shape (its own pools, slots, weights and save entry) keyed by region.
+- **World events** (D18): a modifier on pool weights by kind, faction or grade, from an event, fits the weight product.
+- **Mobile base** (D27): slot counts and the restock interval are data a base upgrade can raise or shorten.
+
+### Game and code it rests on
+
+`Market.Sells` (the one place that decides what is for sale), `Market.SellPrice`, `Company.Advance` / `WaitUntilNextEvent` / `Upcoming`, `Company.FoundingSeed`, `SeededRandom`, `Company.ChassisPieces` / `ChassisPieceStock` / `Company.Assemble`, `Reputation.HasMarketAccess` and `StandingRules.MarketAccess`, faction catalogue `units` (`variant`, `tier`), `MarketPage` views and `NativeWidgets.Tile` badges. No game member beyond those the market already uses.
+
 ## Implementation
 - Core: `Economy/Market` (prices and trades; refusals throw `InvalidOperationException` with a player-facing message and change nothing), `Economy/MarketFile` (parses `market.json`).
 - Plugin: `GameMode/OutfitMarket` (self-check feature "Market"; loads the rules, builds the market from `ItemsData.Items`, the loaded `ResearchNoteData` once they are loaded, the item variants in play and the market's variants, runs trades for the active outfit), `UI/Native/Hub/MarketPage` (the Hub tab's Market, [11](11-ui.md): items for sale by kind, each weapon or module followed by its item variants and each chassis by its variants with their price and loadout, the outfit's units and stock with their sale prices).
