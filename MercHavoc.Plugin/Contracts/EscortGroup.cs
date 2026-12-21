@@ -100,7 +100,7 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>Whether the units follow, wait on the player's order or are stranded.</summary>
     public EscortMove Move => _stranded ? EscortMove.Stranded : Coming ? EscortMove.Coming : EscortMove.Waiting;
 
-    /// <summary>The units, in the order of their file.</summary>
+    /// <summary>The units, in the order of their numbers.</summary>
     public IReadOnlyList<Escortee> Units => _units;
 
     /// <summary>Where the units are bound.</summary>

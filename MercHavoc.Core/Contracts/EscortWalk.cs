@@ -120,7 +120,7 @@ public sealed class EscortStall
 
     /// <summary>
     ///     Takes the unit's position <paramref name="at" /> at <paramref name="now" />, whether it is to walk now
-    ///     (<paramref name="walking" />: it follows and is farther than its follow distance from whom it follows) and the distance
+    ///     (<paramref name="walking" />: it follows and is farther than a few units from where it drives to) and the distance
     ///     of the player's unit (null when there is none); true when it is to be moved now, after which it is watched afresh.
     /// </summary>
     public bool Update(double now, Vector2 at, bool walking, float? playerDistance)

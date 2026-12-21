@@ -8,7 +8,7 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     What an escort objective escorts: <paramref name="Count" /> units of the variant <paramref name="Variant" />, without
 ///     their weapons, or of the one <see cref="ByDifficulty" /> names for the contract's difficulty (<see cref="Fielded" />), on
-///     the player's side, which follow the player's unit in file and are home within <see cref="EscortWalk.HomeRadius" /> of
+///     the player's side, which follow the player's unit behind its squad and are home within <see cref="EscortWalk.HomeRadius" /> of
 ///     <see cref="Destination" />, or drive the map's route as a <see cref="Column" /> to its end. The objective completes once <see cref="Needed" /> of them are home and fails once too few
 ///     are left to get there.
 /// </summary>
@@ -38,7 +38,7 @@ public sealed record EscortTerms(string Variant, int Count, ForcePlacement? To =
 
     /// <summary>
     ///     True when the units drive the map's route as a column (<see cref="EscortColumn" />) instead of following the player's
-    ///     unit in file; they are home at the route's end.
+    ///     unit; they are home at the route's end.
     /// </summary>
     public bool Column { get; init; }
 
