@@ -101,7 +101,7 @@ No disassembly of units into pieces may be added without pricing it under the un
 
 ### Saved
 
-`Company.json` gains `market`: the day of the last restock and each entry (list, key, kind, count left). Prices, grades and discounts are computed, not saved. An entry whose key is no longer traded is dropped when read. No migration (save compatibility is decided before go-live).
+`Company.json` gains `market`: the day of the last restock and each entry (list, key, kind, count left). Prices, grades and discounts are computed, not saved. An entry whose key is no longer offered stays in the save but is neither listed nor sold (`Market.Offer`), and the next restock replaces it. No migration (save compatibility is decided before go-live).
 
 ### Content
 
