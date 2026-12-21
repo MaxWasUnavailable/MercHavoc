@@ -11,14 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Outfit settings, chosen on New Game's Settings tab, kept with the outfit and changeable on the Outfit page of the main menu's options; the first is the market's restock interval.
 
 ### Changed
-- The market sells 12 basics in any amount and 18 offers redrawn every 7 days, better ones as notoriety grows, instead of everything it trades; the Timeline lists the restock and Wait stops at it.
-- The Militia, UEE and Coalition keep a market stock of their own, 10% off from Favoured; their builds of tier 3 and up are sold only there.
+- The market sells 12 basics in any amount and 18 offers redrawn every 7 days by default, better ones as notoriety grows, instead of everything it trades; the Timeline lists the restock and Wait stops at it.
+- The Militia, UEE and Coalition keep a market stock of their own, with their builds of tier 3 and up and six pieces of their gear, 10% off from Favoured.
 - The Market page shows Offers, Basics, Factions, Your Units and Your Stock, entries grouped by kind with counts left, sold-out and locked entries stamped, and the next restock day.
 - The market sells plain chassis pieces in its offers and buys any piece from Your Stock.
-- The Militia, UEE and Coalition stocks also carry six pieces of gear each that their builds use.
 - Card keywords are stat rows like the others: an underlined name with a tooltip on hover, and the value beside it.
-- Load Game is a screen in the game's own style: the outfits with their status, the chosen one's details, and retire and delete confirmed in the title screen's confirmation panel; it is disabled while there are no outfits.
-- A Continue that fails says why in the title screen's confirmation panel.
+- Load Game is a screen in the game's own style: the outfits with their status, the chosen one's details, and retire and delete confirmed in the title screen's confirmation panel, and a Continue that fails says why there; it is disabled while there are no outfits.
 - Escorted units walk in the squad's formation, spaced out behind the squadmates, out of the line of fire and the player's way, and wait behind the squad while it fights.
 - New Game and Outfit Founded are screens in the game's own style: each start's units with their pictures tinted by condition, random units shown as "Random mech" and the like, and the settings on a tab of their own.
 - The release notes and the ended outfit's window are screens in the game's own style.
