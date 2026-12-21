@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class MarketReport
 {
     public const string Usage =
-        "market [list [chassis|variants|equipment|modules|pieces] | buy <item> [count] | buy variant <id> | buy piece <chassis> [count] | " +
+        "market [list [chassis|variants|equipment|modules|pieces] | stock | restock | buy <item> [count] | buy variant <id> | buy piece <chassis> [count] | " +
         "buy faction <faction> <key> [count] | sell <item> [count] | sell unit <id> | sell piece <chassis>[/<variant>] [count]]";
 
     /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
@@ -25,6 +25,11 @@ internal static class MarketReport
         {
             case "list":
                 return List(args.Count > 2 ? args[2].ToLowerInvariant() : null);
+            case "stock" when args.Count == 2:
+                return Stock(Market());
+            case "restock" when args.Count == 2:
+                OutfitMarket.RestockNext();
+                return Stock(Market());
             case "buy" when args.Count == 4 && args[2].ToLowerInvariant() == "variant":
                 return $"Bought unit {OutfitMarket.BuyVariant(args[3])}";
             case "buy" when args.Count is 5 or 6 && args[2].ToLowerInvariant() == "faction":
@@ -108,6 +113,32 @@ internal static class MarketReport
             return string.Join("\n", Enumerable.Range(0, count).Select(_ => $"Bought unit {OutfitMarket.BuyUnit(key, factionId)}"));
         return OutfitMarket.Buy(key, count, factionId).Description;
     }
+
+    // The active outfit's stock: its restock and, per list, each entry with its price and count left.
+    private static string Stock(Market market)
+    {
+        var company = ActiveOutfit.Company ?? throw new CommandException("No outfit is being played.");
+        var stock = company.Market;
+        if (stock.NextRestock(company.Date) is not { } next)
+            return "The stock has not been drawn";
+        var name = GameContent.Names();
+        var lines = new List<string> { $"Restock {stock.RestockNumber} on day {stock.RestockDay}; next restock day {next.Day}" };
+        foreach (var list in stock.Entries.GroupBy(entry => entry.List))
+        {
+            var general = list.Key == StockEntry.Offers;
+            lines.Add($"{list.Key}:");
+            lines.AddRange(list.Select(entry =>
+                $"  {entry.Kind} | {Describe(market, entry.Key, name)} | {(general ? market.PriceOf(entry.Key) : market.FactionPrice(entry.Key))?.ToString() ?? "not offered"} | " +
+                $"{(entry.Count == 0 ? "sold out" : $"{entry.Count} left")} | {entry.Key}"));
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    private static string Describe(Market market, string key, System.Func<string, string> name) =>
+        ListingKeys.Piece(key) is { } chassis ? $"{name(chassis)} piece"
+        : ListingKeys.Variant(key) is { } variant ? market.FindVariant(variant)?.Variant.Name ?? variant
+        : name(key);
 
     private static string Pieces(Market market)
     {

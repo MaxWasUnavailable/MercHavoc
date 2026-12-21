@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ManagerData;
+using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
@@ -15,6 +16,7 @@ using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -24,9 +26,9 @@ namespace MercHavoc.Plugin.GameMode;
 ///     to the plugin, read once at startup) applied to the items in the game's item list and the research notes that
 ///     unlock them; it also trades the item variants (<see cref="ItemVariants" />) and sells the variants
 ///     (<see cref="UnitVariants" />) that appear on it, as far as the outfit's stock goes: the basics in the stock rules of
-///     the same file, and the offers, drawn anew at the outfit's contract ceiling the first time the market is used after
-///     a restock (<see cref="Stocked" />). The research notes are loaded from the main game menu on, so the market opens
-///     there.
+///     the same file, and the offers, drawn anew at the outfit's contract ceiling when the main game menu loads, when days
+///     pass and when the market is used, once a restock has come (<see cref="Stocked" />). The research notes are loaded
+///     from the main game menu on, so the market opens there.
 /// </summary>
 /// <remarks>
 ///     Every trade saves the company. Actions throw <see cref="InvalidOperationException" /> with a player-facing message
@@ -60,6 +62,7 @@ internal static class OutfitMarket
             _market = null;
             _pricing = null;
         };
+        DebugState.Register("market-restock", DescribeRestock);
         if (!Features.IsEnabled(typeof(OutfitMarket)))
         {
             logger.Warn($"Feature '{FeatureName}' is disabled; outfits can't trade");
@@ -82,7 +85,30 @@ internal static class OutfitMarket
         _rules = file.Rules;
         _stock = file.Stock;
         if (_rules == null)
+        {
             logger.Error($"{FileName} has problems; outfits can't trade");
+            return;
+        }
+
+        SceneManager.sceneLoaded += (scene, mode) =>
+        {
+            if (scene.name == SessionFlow.HubScene)
+                RestockQuietly();
+        };
+        ActiveOutfit.DaysPassed += RestockQuietly;
+    }
+
+    // Draws the active outfit's stock if a restock has come, from the game's events; a failure is only logged.
+    private static void RestockQuietly()
+    {
+        try
+        {
+            Stocked(out _);
+        }
+        catch (Exception e)
+        {
+            _logger.Warn($"Could not draw the market's stock: {e.Message}");
+        }
     }
 
     /// <summary>
@@ -135,10 +161,7 @@ internal static class OutfitMarket
         try
         {
             if (market.Restock(company, OutfitContracts.Book().Reputation.Ceiling))
-            {
-                _logger.Info($"Outfit '{ActiveOutfit.Name}': market restock {company.Market.RestockNumber} drawn with {company.Market.Entries.Count} offers");
-                ActiveOutfit.Save();
-            }
+                Saved(company);
         }
         catch (InvalidOperationException e)
         {
@@ -147,6 +170,28 @@ internal static class OutfitMarket
 
         return market;
     }
+
+    /// <summary>Draws the next restock of the active outfit's stock now, for testing, and saves the outfit.</summary>
+    public static void RestockNext()
+    {
+        var market = Required();
+        var company = Running();
+        market.RestockNext(company, OutfitContracts.Book().Reputation.Ceiling);
+        Saved(company);
+    }
+
+    private static void Saved(Company company)
+    {
+        _logger.Info($"Outfit '{ActiveOutfit.Name}': market stock of restock {company.Market.RestockNumber} (day {company.Market.RestockDay}, every " +
+                     $"{company.Market.RestockDays} days), {company.Market.Entries.Count} entries");
+        ActiveOutfit.Save();
+    }
+
+    // The active outfit's market stock for dump-state: the restock it was drawn at and the next one.
+    private static string DescribeRestock() =>
+        ActiveOutfit.Company is not { } company ? "none"
+        : company.Market.NextRestock(company.Date) is { } next ? $"restock {company.Market.RestockNumber} (day {company.Market.RestockDay}), next day {next.Day}"
+        : "undrawn";
 
     /// <summary>
     ///     A market of every installed item, modded chassis included, without variants and item variants: the prices that

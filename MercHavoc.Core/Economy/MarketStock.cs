@@ -45,9 +45,6 @@ public sealed class MarketStock
     /// <summary>The entries, in the order they were drawn.</summary>
     public IReadOnlyList<StockEntry> Entries => _entries;
 
-    /// <summary>True if a restock has come since the entries were drawn, or they never were.</summary>
-    public bool Due(CalendarDate today) => RestockDay == 0 || today.Day >= RestockDay + RestockDays;
-
     /// <summary>
     ///     The number and day of the last restock on or before <paramref name="day" /> at a restock every
     ///     <paramref name="restockDays" /> days; restock 1 is on day 1.
@@ -58,9 +55,12 @@ public sealed class MarketStock
         return (number, new CalendarDate((number - 1) * restockDays + 1));
     }
 
-    /// <summary>The first restock after <paramref name="today" />, or null if the stock has never been drawn.</summary>
+    /// <summary>
+    ///     The first restock after <paramref name="today" /> and after the one the entries were drawn at, or null if the
+    ///     stock has never been drawn.
+    /// </summary>
     public CalendarDate? NextRestock(CalendarDate today) =>
-        RestockDay == 0 ? null : new CalendarDate(((today.Day - 1) / RestockDays + 1) * RestockDays + 1);
+        RestockDay == 0 ? null : new CalendarDate(((Math.Max(today.Day, RestockDay) - 1) / RestockDays + 1) * RestockDays + 1);
 
     /// <summary>The entry of the listing <paramref name="key" /> in the list <paramref name="list" />, or null.</summary>
     public StockEntry? Find(string list, string key) =>
@@ -75,6 +75,9 @@ public sealed class MarketStock
         RestockDay = day.Day;
         RestockDays = restockDays;
     }
+
+    /// <summary>Keeps the entries, restocking every <paramref name="restockDays" /> days from now on.</summary>
+    internal void Reschedule(int restockDays) => RestockDays = restockDays;
 
     /// <summary>Takes <paramref name="count" /> from the count left of <paramref name="entry" />.</summary>
     internal void Take(StockEntry entry, int count)
