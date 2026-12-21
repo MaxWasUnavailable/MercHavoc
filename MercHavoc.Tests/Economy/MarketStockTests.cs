@@ -160,6 +160,19 @@ public class MarketStockTests
     }
 
     [Test]
+    public void Purchases_TheFundsDontCover_LeaveTheOfferAsItWas()
+    {
+        var (market, company) = Stocked();
+        company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -25000, "Spent");
+
+        FluentActions.Invoking(() => market.Buy(company, StockFixtures.Cannon, 1)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => market.BuyUnit(company, StockFixtures.Brute)).Should().Throw<InvalidOperationException>();
+
+        market.Offer(company, StockFixtures.Cannon)!.Count.Should().Be(2);
+        market.Offer(company, StockFixtures.Brute)!.Count.Should().Be(1);
+    }
+
+    [Test]
     public void BuyUnitAndBuyVariant_TakeTheirOffer()
     {
         var (market, company) = Stocked();
