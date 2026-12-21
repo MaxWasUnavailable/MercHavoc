@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Escorted units walk in the squad's formation, in a block behind the squadmates, out of the line of fire, and stop behind the squad while it engages.
 
 ### Fixed
-- Escorted units walk close behind the squad in a packed file, and squadmates pass them instead of trailing behind them.
+- Escorted units walk close behind the squad, and squadmates pass them instead of trailing behind them.
 
 ## [0.7.0] - 2026-12-20
 
