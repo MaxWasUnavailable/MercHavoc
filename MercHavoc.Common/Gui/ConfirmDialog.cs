@@ -46,7 +46,9 @@ public sealed class ConfirmDialog : OptionsModal
 
     private static ConfirmDialog Open(Canvas canvas, string text, string? confirmLabel, Action? onConfirm, string cancelLabel)
     {
-        var template = Template(canvas) ?? throw new InvalidOperationException("The canvas has no confirmation panel.");
+        var template = Template(canvas);
+        if (template == null)
+            throw new InvalidOperationException("The canvas has no confirmation panel.");
         return Show<ConfirmDialog>(canvas, "MercHavoc.Confirm", Dim, dialog =>
         {
             dialog._template = template;
@@ -124,7 +126,9 @@ public sealed class ConfirmDialog : OptionsModal
         text.text = label;
     }
 
-    private static T Part<T>(Component panel, string name) where T : Component =>
-        panel.GetComponentsInChildren<T>(true).FirstOrDefault(part => part.name == name)
-        ?? throw new InvalidOperationException($"The confirmation panel has no {name}.");
+    private static T Part<T>(Component panel, string name) where T : Component
+    {
+        var part = panel.GetComponentsInChildren<T>(true).FirstOrDefault(candidate => candidate.name == name);
+        return part != null ? part : throw new InvalidOperationException($"The confirmation panel has no {name}.");
+    }
 }
