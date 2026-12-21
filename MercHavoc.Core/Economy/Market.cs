@@ -28,12 +28,14 @@ public sealed record PriceBasis(string Item, string Name, ContentKind Kind, IRea
 /// <param name="RoundTo">Prices are rounded to a multiple of this, and are at least this.</param>
 /// <param name="SellFraction">The fraction of its price the market pays for an item.</param>
 /// <param name="Overrides">Prices by item identifier that replace the derived ones; 0 takes an item off the market.</param>
+/// <param name="PieceSetFactor">The share of its chassis's price a full set of plain chassis pieces costs.</param>
 public sealed record PricingRules(
     IReadOnlyDictionary<string, int> ResourceValues,
     IReadOnlyDictionary<ContentKind, double> KindFactors,
     int RoundTo,
     double SellFraction,
-    IReadOnlyDictionary<string, int> Overrides);
+    IReadOnlyDictionary<string, int> Overrides,
+    double PieceSetFactor = 1);
 
 /// <summary>An item the market trades.</summary>
 /// <param name="Item">The game's identifier for the item.</param>

@@ -6,9 +6,20 @@
 // The market pays "sellFraction" of an item's price; for a unit, that share of its chassis's price times the unit's
 // condition, and the unit's fitted items go back to stock, to be sold separately or fitted elsewhere.
 // "prices" fixes the price of an item, keyed by the game's identifier (the "guid" field in the dump-items output);
-// 0 takes an item off the market.
+// 0 takes an item off the market. A full set of plain chassis pieces costs "pieceSetFactor" of its chassis's price.
+//
+// "stock" decides what the market sells; it buys anything it trades, in any amount. The "basics" (units as
+// "variant:<id>" or a chassis's guid, gear by guid or item variant key) are always sold, in any amount. The offers are
+// redrawn every "restockDays" days from day 1: "slots" of each kind, each a different listing with a count of
+// "quantities" (gear by grade). A listing's grade, 1 to 4, comes from its price: up to the first of its kind's
+// "grades" prices is grade 1, and so on; a chassis piece has its chassis's grade. Its draw weight is the weight of its
+// grade at the outfit's contract ceiling ("gradeWeights") times its rarity: 1 for an item, a bare chassis or a
+// chassis's stock variant, "rarity.variant" for another variant, "rarity.itemVariant" for an item variant, or its entry
+// in "weights" (by the same keys as "basics"). A piece of a chassis the outfit holds plain pieces of weighs
+// "heldPieceFactor" times as much. "factionStock" sets the entries each faction in favour sells, their discount and the
+// weight of the builds sold only there.
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "resourceValues": {
     "Salvage": 10,
     "Plasteel": 50,
@@ -26,5 +37,43 @@
     "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24": 16000, // Scout Car
     "e2176bc1-37c9-4681-b3f6-a71fb782a27a": 14000, // Compact Shield
     "529558b6-2c4f-4ec2-871d-7acf85dc2453": 24000 // Shield Generator
+  },
+  "pieceSetFactor": 0.7,
+  "stock": {
+    "restockDays": 7,
+    "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
+    "grades": {
+      "units": [ 60000, 150000, 250000 ],
+      "weapons": [ 4000, 8000, 20000 ],
+      "modules": [ 12000, 25000, 40000 ]
+    },
+    "gradeWeights": {
+      "2": [ 75, 25, 0, 0 ],
+      "3": [ 55, 35, 10, 0 ],
+      "4": [ 40, 40, 20, 0 ],
+      "5": [ 25, 40, 30, 5 ],
+      "6": [ 15, 35, 40, 10 ],
+      "7": [ 10, 30, 40, 20 ],
+      "8": [ 10, 25, 40, 25 ]
+    },
+    "quantities": { "gear": [ [ 2, 4 ], [ 1, 3 ], [ 1, 2 ], [ 1, 1 ] ], "units": [ 1, 1 ], "pieces": [ 1, 2 ] },
+    "rarity": { "variant": 0.6, "itemVariant": 0.5 },
+    "heldPieceFactor": 3,
+    "weights": {},
+    "basics": [
+      "variant:tt-boom-b0", // TT-Boom B-0 "Rattletrap"
+      "variant:tuv-r0", // T.U.V. R-0 "Plodder"
+      "1d7fa90c-8c16-48f5-a1dc-03b65ea8be24", // Scout Car
+      "e1eff2a9-093f-4713-b939-5b78e2527cb5", // Badger
+      "b6583316-5def-4a66-820a-3666f0d4ed30", // MG7
+      "9f42cef3-a570-4b30-9f74-e4a543c73036", // L-8
+      "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", // HMG
+      "b9094303-44af-4fbf-a6c3-c46a0513f643", // Rocket Pod
+      "57c644fd-7a65-46bc-b7ce-c8dd85af4f53", // RPG
+      "a826eed2-5e1d-452d-a52e-3665de482e53", // Improvised Armor
+      "cbc16917-5e9a-421f-bfbd-7277a1b34c72", // Observer I
+      "4f0482d6-78a0-4507-a95b-bf48c8456ad9" // LW Structure I
+    ],
+    "factionStock": { "slots": 4, "discount": 0.1, "exclusiveWeight": 2 }
   }
 }
