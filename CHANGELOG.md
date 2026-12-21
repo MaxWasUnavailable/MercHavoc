@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The market sells 12 basics in any amount and 18 offers redrawn every 7 days, better ones as notoriety grows, instead of everything it trades; the Timeline lists the restock and Wait stops at it.
 - The Militia, UEE and Coalition keep a market stock of their own, 10% off from Favoured; their builds of tier 3 and up are sold only there.
+- The Market page shows Offers, Basics, Factions, Your Units and Your Stock, entries grouped by kind with counts left, sold-out and locked entries stamped, and the next restock day.
+- The market sells plain chassis pieces in its offers and buys any piece from Your Stock.
+- The Militia, UEE and Coalition stocks also carry six pieces of gear each that their builds use.
 - Card keywords are stat rows like the others: an underlined name with a tooltip on hover, and the value beside it.
 
 ### Fixed

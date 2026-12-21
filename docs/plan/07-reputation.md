@@ -117,7 +117,7 @@ A contract posted against a faction with standing -20 or lower gets extra reinfo
 - **Duels** (the `duel` type and `startUnits` recipes) never get either (D50), nor does a contract without a force.
 
 ### Market access
-At 20 or higher (`marketPreview`) a faction's market stock is shown, locked; at 40 or higher (`marketAccess`) it opens to the outfit. Reputation answers two queries, `Reputation.SeesMarketStock(factionId)` and `Reputation.HasMarketAccess(factionId)`. The market's gating is [09](09-market.md)'s: stock that belongs to a faction is listed when the query holds, at the one place in Core that decides what is listed. Nothing in this plan builds stock.
+At 20 or higher (`marketPreview`) a faction's market stock is shown, locked; at 40 or higher (`marketAccess`) it opens to the outfit. Reputation answers two queries, `Reputation.SeesMarketStock(factionId)` and `Reputation.HasMarketAccess(factionId)`. The market's gating is [09](09-market.md)'s: Militia, UEE and Coalition each keep a stock of their own (`Market.FactionShelves`), shown in the Market page's Factions view from Trusted, locked with the band that opens it and the outfit's standing, and sold at Favoured at 10% off; their tier 3 and higher builds are sold only there. Gating reads standing when the page is shown and a purchase is made, never at the draw.
 
 ## Simulated
 *(The draw above on the shipped templates; a flat 85 % success at every difficulty; contracts picked at random unless said; half a bonus objective's pay per completed contract, upkeep and repairs left out; 1200 outfits for the table, the ceilings, the new outfit's pay and the share at -20, 300 or 600 for the rest, 5000 boards for a share of a board. Not playtest data.)*
