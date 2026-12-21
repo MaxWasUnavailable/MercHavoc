@@ -53,13 +53,13 @@ public class ScenarioStartTests
     [Test]
     public void Preview_ListsFixedGearAndOneRandomRowPerGearPick()
     {
-        var pick = new ScenarioPick<GearStock>(3, [new PickOption<GearStock>(new GearStock(Gun, 1)), new PickOption<GearStock>(new GearStock(Cannon, 2)),
+        var pick = new ScenarioPick<GearStock>(2, [new PickOption<GearStock>(new GearStock(Gun, 1)), new PickOption<GearStock>(new GearStock(Cannon, 2)),
             new PickOption<GearStock>(new GearStock(Rocket, 1))]);
         var scenario = Scenario([Creaker], new GearStock(Plate, 2), pick);
 
         var gear = ScenarioStart.Preview(scenario, KindOf).Gear;
 
-        gear.Should().Equal(new StartGear(Plate, 2), new StartGear(null, 3));
+        gear.Should().Equal(new StartGear(Plate, 2), new StartGear(null, 2));
         gear.Select(row => row.IsRandom).Should().Equal(false, true);
     }
 
