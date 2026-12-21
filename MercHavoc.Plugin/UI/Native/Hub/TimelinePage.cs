@@ -102,6 +102,8 @@ internal sealed class TimelinePage : IHubPage
         var happened = new List<string>();
         happened.AddRange(advance.Completed.Select(job => MercText.Event(company, new JobCompletion(job), false)));
         happened.AddRange(advance.Charges.Select(charge => $"{charge.Description} ({MercText.Signed(charge.Amount)})"));
+        if (company.Market.NextRestock(advance.From) is { } restock && restock.Day <= advance.To.Day)
+            happened.Add(MercText.Event(company, new MarketRestock(restock), false));
         return $"{MercText.Date(advance.To)}: {string.Join("; ", happened)}";
     }
 }
