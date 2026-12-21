@@ -74,4 +74,13 @@ public class ShelfTests
 
         Market.FactionShelves(company, reputation)[0].Entries[0].State.Should().Be(ShelfState.SoldOut);
     }
+
+    [Test]
+    public void FactionShelves_LeaveOutEntriesNoLongerInTheFactionsPool_AndStocksWithoutEntries()
+    {
+        var company = Stocked();
+        company.Market.Restock(CalendarDate.First, 7, [new StockEntry("militia", "gone", ListingKind.Weapon, 2)]);
+
+        Market.FactionShelves(company, Standing(8)).Should().BeEmpty();
+    }
 }
