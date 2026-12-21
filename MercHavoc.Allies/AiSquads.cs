@@ -29,12 +29,15 @@ internal sealed class AiSquad
     private readonly List<(int Id, Numerics.Vector2 Position)> _places = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _rearPlaces = [];
     private readonly List<Numerics.Vector2> _kept = [];
+    private readonly List<RearVehicle> _rearVehicles = [];
+    private readonly RearBlock _block = new();
     private readonly Func<int, bool, Numerics.Vector2> _place;
     private readonly Func<int, bool, Numerics.Vector2> _rearPlace;
     private Numerics.Vector2 _placeLeader;
     private float _placeDistance;
     private Numerics.Vector2 _rearHeading;
     private float _rearDepth;
+    private float _arcRadius;
     private readonly Func<Numerics.Vector2, bool> _firingSpot;
     private AiVehicle? _probe;
     private Collider2D? _threat;
@@ -85,7 +88,7 @@ internal sealed class AiSquad
     /// <summary>The rear block's mean follow distance.</summary>
     public float RearDistance { get; private set; }
 
-    /// <summary>How far apart the rear block's places are: its file spacing (<see cref="SquadFormation.FileSpacing" />).</summary>
+    /// <summary>How far apart the rear block's places are (Common's <see cref="SquadRear.Spacing" />).</summary>
     public float RearSpacing { get; private set; }
 
     /// <summary>The opponent the engaging members stand round; null while none engages.</summary>
@@ -96,6 +99,9 @@ internal sealed class AiSquad
 
     /// <summary>The place <paramref name="place" /> of the rear block, in its file when <paramref name="files" />.</summary>
     public Vector2 RearPlace(int place, bool files) => AiSquads.Unity(_rearPlace(place, files));
+
+    /// <summary>Where the vehicle <paramref name="index" /> of the rear block goes (Common's <see cref="RearBlock" />).</summary>
+    public RearGoal RearGoal(int index) => _block.GoalOf(index);
 
     /// <summary>
     ///     Whom the vehicle of the rear block at <paramref name="place" /> follows while its place is out of reach, and how
@@ -171,8 +177,8 @@ internal sealed class AiSquad
             LayRear();
     }
 
-    // Lays the rear block out behind the places of the members that keep them, away from the threat while members
-    // engage, and files it while the squad files.
+    // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the
+    // engaging arc while members engage, and files it while the squad files; then lays where each vehicle of the block goes.
     private void LayRear()
     {
         var distance = 0f;
@@ -184,16 +190,27 @@ internal sealed class AiSquad
         }
 
         RearDistance = distance / Rear.Count;
-        RearSpacing = SquadFormation.FileSpacing(RearDistance, reach);
-        _rearHeading = SquadRear.Heading(Lead.Heading, _placeLeader, Threat is { } threat ? AiSquads.Numeric(threat) : null);
+        RearSpacing = SquadRear.Spacing(RearDistance, reach);
+        Numerics.Vector2? threat = Threat is { } at ? AiSquads.Numeric(at) : null;
+        _rearHeading = SquadRear.Heading(Lead.Heading, _placeLeader, threat);
         _kept.Clear();
         foreach (var member in Active)
             if (KeepsPlace(member) && Slots.PlaceOf(member.Index) is var place and >= 0)
                 _kept.Add(_place(place, Slots.Files));
-        _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, SquadRear.Gap(RearSpacing, Reach, reach));
+        var gap = SquadRear.Gap(RearSpacing, Reach, reach);
+        _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, gap);
+        if (threat is { } from)
+            _rearDepth = Mathf.Max(_rearDepth, SquadRear.BeyondArc(Numerics.Vector2.Distance(_placeLeader, from), _arcRadius, gap));
         if (Active.Count > 0 && Slots.Files)
             RearSlots.Narrow(Time.time);
         RearSlots.Assign(Time.time, _rearPlaces, _rearHeading, _placeLeader, Room(RearDistance, Rear), _rearPlace);
+
+        _rearVehicles.Clear();
+        foreach (var vehicle in Rear)
+            _rearVehicles.Add(new RearVehicle(vehicle.Index, AiSquads.Numeric(vehicle.Position),
+                _rearPlace(Mathf.Max(0, RearSlots.PlaceOf(vehicle.Index)), RearSlots.Files), vehicle.Reach));
+        var lead = new RearLeader(_placeLeader, Lead.Heading, !Lead.IsStill(Time.time), LeaderRoom(reach));
+        _block.Lay(_rearVehicles, lead, threat, Lane, RearSpacing, AiVehicle.ResumeDistance);
     }
 
     // A member that follows keeps its place: on Follow, or on Engage with no opponent to close in on.
@@ -232,6 +249,7 @@ internal sealed class AiSquad
 
         var threat = (Vector2)_threat.bounds.center;
         var radius = Mathf.Clamp((leader - threat).magnitude, followDistance, engageDistance / _engaging.Count);
+        _arcRadius = radius;
         var spacing = Mathf.Max(followDistance, 2f * reach + GiveWay.Margin);
         Lane = FireLane(leader, threat, reach);
         Positions.Lay(new SquadArc(AiSquads.Numeric(threat), AiSquads.Numeric(leader - threat), radius, spacing), _engaging,
@@ -257,11 +275,14 @@ internal sealed class AiSquad
         foreach (var vehicle in vehicles)
             reach += vehicle.Reach;
         reach /= vehicles.Count;
-        var leader = _leader.GetComponent<Rigidbody2D>() == PlayerUnit.Body() && PlayerHull.Passer() is { } player
+        return Mathf.Min(reach + LeaderRoom(reach), distance * 0.75f);
+    }
+
+    // The room kept from the leader's hull: the player's reach and margin, or a hull as wide as the vehicles' reach.
+    private float LeaderRoom(float reach) =>
+        _leader.GetComponent<Rigidbody2D>() == PlayerUnit.Body() && PlayerHull.Passer() is { } player
             ? player.Reach + player.Margin
             : reach + GiveWay.Margin;
-        return Mathf.Min(reach + leader, distance * 0.75f);
-    }
 
     // Away from the members, so their slots start on their side of the leader.
     private static Vector2 InitialHeading(Vector2 leader, List<AiVehicle> members) =>

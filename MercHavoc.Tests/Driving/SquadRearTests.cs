@@ -24,6 +24,13 @@ public class SquadRearTests
     }
 
     [Test]
+    public void Spacing_KeepsEscortsAClearSpacingScaledWithTheirSize()
+    {
+        SquadRear.Spacing(Distance, 1.45f).Should().BeApproximately(9.6f, 0.001f);
+        SquadRear.Spacing(Distance, 3.65f).Should().BeApproximately(13.3f, 0.001f);
+    }
+
+    [Test]
     public void Gap_KeepsTheFirstRowOutOfReachOfAMemberHoldingIt()
     {
         SquadRear.Gap(Spacing, 1f, 1f).Should().Be(Spacing);
@@ -54,27 +61,10 @@ public class SquadRearTests
     }
 
     [Test]
-    public void Engaged_HaltsShortOfAPlaceNearerTheThreatAndElseTakesIt()
+    public void BeyondArc_KeepsTheFirstRowAGapOutsideTheEngagingArc()
     {
-        var threat = Leader + North * 40f;
-        var at = Leader - North * 30f;
-
-        SquadRear.Engaged(Leader - North * 18f, at, threat, null, 2f).Should().BeNull();
-        SquadRear.Engaged(Leader - North * 40f, at, threat, null, 2f).Should().Be(Leader - North * 40f);
-    }
-
-    [Test]
-    public void Engaged_KeepsOutOfTheFireLane()
-    {
-        var threat = Leader + North * 40f;
-        var lane = new FireLane(Leader, Leader - North * 60f, 4f, 10f);
-        var at = Leader - North * 30f;
-
-        var to = SquadRear.Engaged(Leader - North * 18f, at, threat, lane, 2f);
-
-        to.Should().NotBeNull();
-        lane.Holds(to!.Value).Should().BeFalse();
-        to.Value.Y.Should().BeApproximately(at.Y, 0.001f);
+        SquadRear.BeyondArc(30f, 30f, 9.6f).Should().BeApproximately(9.6f, 0.001f);
+        SquadRear.BeyondArc(5f, 12f, 9.6f).Should().BeApproximately(16.6f, 0.001f);
     }
 
     [Test]

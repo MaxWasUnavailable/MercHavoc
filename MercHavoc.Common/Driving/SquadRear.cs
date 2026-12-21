@@ -7,10 +7,10 @@ namespace MercHavoc.Common.Driving;
 /// <summary>
 ///     Where a squad's rear block stands: vehicles that follow the leader behind the squad's members, such as units it
 ///     escorts. The block's first row is <see cref="Depth" /> behind the leader, its places in rows of <see cref="RowSize" />
-///     a file spacing apart, or one behind another while the squad files (<see cref="Place" />). While the squad engages,
-///     behind is away from the threat (<see cref="Heading" />), and a vehicle of the block halts short of a place nearer the
-///     threat than it stands, out of the player's fire lane (<see cref="Engaged" />). A vehicle without its place in reach
-///     follows the one ahead of it (<see cref="Behind" />).
+///     <see cref="Spacing" /> apart, or one behind another while the squad files (<see cref="Place" />). While the squad
+///     engages, behind is away from the threat (<see cref="Heading" />) and the first row lies beyond the engaging arc
+///     (<see cref="BeyondArc" />). Where each vehicle goes is <see cref="RearBlock" />'s. A vehicle without its place in
+///     reach follows the one ahead of it (<see cref="Behind" />).
 /// </summary>
 public static class SquadRear
 {
@@ -30,6 +30,19 @@ public static class SquadRear
             depth = MathF.Max(depth, Vector2.Dot(leader - place, ahead) + gap);
         return depth;
     }
+
+    /// <summary>
+    ///     How far apart the block's places are, for a block at the follow distance <paramref name="distance" /> whose widest
+    ///     vehicle reaches <paramref name="reach" />: two reaches and three give-way margins (<see cref="GiveWay.Margin" />),
+    ///     and at least four fifths of the follow distance.
+    /// </summary>
+    public static float Spacing(float distance, float reach) => MathF.Max(distance * 0.8f, 2f * reach + 3f * GiveWay.Margin);
+
+    /// <summary>
+    ///     How far behind the leader the first row lies so as to stand <paramref name="gap" /> beyond the engaging arc of
+    ///     <paramref name="radius" /> round a threat <paramref name="fromThreat" /> from the leader, behind being away from it.
+    /// </summary>
+    public static float BeyondArc(float fromThreat, float radius, float gap) => radius + gap - fromThreat;
 
     /// <summary>
     ///     The gap between the members' places and the block's first row, for members whose widest hull reaches
@@ -65,21 +78,6 @@ public static class SquadRear
     /// </summary>
     public static Vector2 Heading(Vector2 heading, Vector2 leader, Vector2? threat) =>
         threat is { } at && at != leader ? leader - at : heading;
-
-    /// <summary>
-    ///     Where a vehicle of the block at <paramref name="at" /> whose place is <paramref name="place" /> goes while the squad
-    ///     engages the <paramref name="threat" />: null, to stand, while its place lies nearer the threat than it stands,
-    ///     else its place; either moved out of the player's fire <paramref name="lane" /> with <paramref name="room" /> to
-    ///     spare (<see cref="FireLane.Clear" />).
-    /// </summary>
-    public static Vector2? Engaged(Vector2 place, Vector2 at, Vector2 threat, FireLane? lane, float room)
-    {
-        var halts = Vector2.Distance(place, threat) < Vector2.Distance(at, threat);
-        var to = halts ? at : place;
-        if (lane is { } l && l.Holds(to))
-            return l.Clear(to, room);
-        return halts ? null : place;
-    }
 
     /// <summary>
     ///     Where a vehicle at <paramref name="at" /> following one at <paramref name="ahead" /> at <paramref name="distance" />

@@ -41,7 +41,10 @@ public sealed class AiVehicle : MonoBehaviour
 {
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
-    private const float ResumeDistance = 5f;
+
+    /// <summary>How far a vehicle that stopped at its place lets it get before it drives again.</summary>
+    internal const float ResumeDistance = 5f;
+
     private const float SquadSpacing = 6f;
     private const float SpotInterval = 0.25f;
     private const float SpreadSpacing = 0.75f;
@@ -114,6 +117,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _holdsFire;
     private bool _turningToFire;
     private bool _halted;
+    private bool _aside;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -832,44 +836,49 @@ public sealed class AiVehicle : MonoBehaviour
         return true;
     }
 
-    // A vehicle of the rear block keeps its place there (AiSquad.RearPlace), while the squad engages short of a place nearer
-    // the threat and out of the player's fire lane (Common's SquadRear.Engaged); it stops within Arrived and drives again
-    // once the place is ResumeDistance away. Without its place in reach, and from two stuck strikes until the leader moves
-    // on, it follows the one ahead of it (SquadRear.Behind, AiSquad.Ahead).
+    // A vehicle of the rear block goes where the squad's block has it go (AiSquad.RearGoal, Common's RearBlock): its place,
+    // moved out of the player's fire lane while the squad engages; halted behind the engaging squad; or off the track of the
+    // leader coming at it. It stops within Arrived and drives again once the point is ResumeDistance away. Neither halted nor
+    // aside, without its place in reach, and from two stuck strikes until the leader moves on, it follows the one ahead of it
+    // (SquadRear.Behind, AiSquad.Ahead).
     private Vector2? RearPoint(Vector2 position, Vector2 leader, AiSquad squad)
     {
         _slot = squad.RearSlots.PlaceOf(Index);
         _slots = squad.Rear.Count;
-        _halted = false;
         _roam.Return();
+        var goal = squad.RearGoal(Index);
+        _halted = goal.Halted;
+        _aside = goal.Aside;
         if (_stuck.Strikes >= StrikesBeforeLeader)
             _struckOutAt = squad.Lead.Moves;
-        if (_slot < 0 || _struckOutAt == squad.Lead.Moves || RearSpot(leader, squad) is not { } spot)
+        var spot = _slot < 0 ? null : RearSpot(leader, squad);
+        if (goal.Halted || goal.Aside)
+            return RearStation(position, goal.Point is { } point ? AiSquads.Unity(point) : null);
+        if (spot == null || _struckOutAt == squad.Lead.Moves)
         {
             _spot = -1;
-            SquadPlace = SquadStation = null;
-            _settled = false;
             var (ahead, distance) = squad.Ahead(_slot);
             var at = AiSquads.Numeric(position);
             var to = SquadRear.Behind(AiSquads.Numeric(ahead), at, distance,
                 (from, point) => _navigator.InSight(AiSquads.Unity(from), AiSquads.Unity(point)));
+            RearStation(position, null);
             return to == at ? null : _navigator.Snap(AiSquads.Unity(to));
         }
 
-        if (squad.Threat is { } threat)
-        {
-            if (SquadRear.Engaged(AiSquads.Numeric(spot), AiSquads.Numeric(position), AiSquads.Numeric(threat), squad.Lane, Reach) is not { } engaged)
-            {
-                _halted = true;
-                SquadPlace = SquadStation = null;
-                _settled = false;
-                return null;
-            }
+        return RearStation(position, goal.Point is { } place ? AiSquads.Unity(place) : spot);
+    }
 
-            spot = AiSquads.Unity(engaged);
+    // Drives to the point, snapped, until within Arrived of it, and again once it is ResumeDistance away; stands for none.
+    private Vector2? RearStation(Vector2 position, Vector2? point)
+    {
+        if (point is not { } to)
+        {
+            SquadPlace = SquadStation = null;
+            _settled = false;
+            return null;
         }
 
-        var place = _navigator.Snap(spot);
+        var place = _navigator.Snap(to);
         SquadPlace = SquadStation = place;
         var off = (place - position).magnitude;
         _settled = off < Arrived || _settled && off <= ResumeDistance;
@@ -942,12 +951,14 @@ public sealed class AiVehicle : MonoBehaviour
         _navigator.Fits(leader, place) && (_navigator.Nearest(place) - leader).magnitude >= distance * 0.5f;
 
     // A roam point in sight of the vehicle's spot, three quarters of the follow distance from the leader, the squad spacing
-    // from the other members and where they are heading, and reached by a straight way passing the leader at half the
-    // follow distance or more.
+    // from the other members and where they are heading, clear of the hulls standing at the rear block's places (their
+    // reaches and twice the give-way margin), and reached by a straight way passing the leader at half the follow distance
+    // or more.
     private bool Roamable(Vector2 point, Vector2 spot, Vector2 leader, List<AiVehicle> members, float distance) =>
         (point - leader).magnitude >= distance * 0.75f &&
         Passing(leader, Position, point) >= distance * 0.5f &&
-        members.All(m => m == this || (m.Position - point).magnitude >= SquadSpacing && (m._goal is not { } goal || (goal - point).magnitude >= SquadSpacing)) &&
+        members.All(m => m == this || (m.Position - point).magnitude >= SquadSpacing && (m._goal is not { } goal || (goal - point).magnitude >= SquadSpacing) &&
+            (!m.Rear || m.SquadStation is not { } station || (station - point).magnitude >= Reach + m.Reach + 2f * GiveWay.Margin)) &&
         _navigator.InSight(spot, point);
 
     // How close the straight way from one point to another passes a point.
@@ -1067,7 +1078,7 @@ public sealed class AiVehicle : MonoBehaviour
         var goal = _goal is { } g ? $"{g.x:0.#},{g.y:0.#}" : "none";
         if (Rear)
             return $"rear place {_slot + 1}/{_slots} ({(_spot < 0 ? "ahead" : _spot == 0 ? "block" : "file")}), goal {goal}" +
-                   $"{(_halted ? " (halted)" : _settled ? " (settled)" : "")}";
+                   $"{(_halted ? " (halted)" : _aside ? " (aside)" : "")}{(_settled ? " (settled)" : "")}";
         var spot = _spot < 0 ? "leader" : _spot == 0 ? "arc" : "file";
         return $"squad slot {_slot + 1}/{_slots} ({spot}), roam {_roam.Offset.X:0.#},{_roam.Offset.Y:0.#}, goal {goal}{(_settled ? " (settled)" : "")}";
     }

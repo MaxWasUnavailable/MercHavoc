@@ -21,12 +21,13 @@ internal sealed class AllyCommand : SideCommand
 
     public override string Usage =>
         $"{SharedUsage} | toggle <index> | listeners | input-test [frames] | teleport <index> (<dx> <dy> [exact] | trigger) | " +
-        "player-warp (<dx> <dy> | enemy [distance])";
+        "player-warp (<dx> <dy> | enemy [distance]) | aim (<x> <y> | off)";
 
     public override string Description =>
         "Spawns a player-side AI vehicle with a copy of the player's loadout (on another chassis if named), lists, orders, damages, " +
         "disables or enables player-side AI vehicles, shows their player-event subscriptions, raises the player's input to check it " +
-        "moves only the player, moves a vehicle (to a free spot, exactly, or into a mission trigger) or the player, and removes the player-side AI vehicles.";
+        "moves only the player, moves a vehicle (to a free spot, exactly, or into a mission trigger) or the player, pins the player's aim at a " +
+        "point for the squads' fire lane (or releases it), and removes the player-side AI vehicles.";
 
     protected override Vector2 DefaultOffset => Vector2.zero;
 
@@ -57,6 +58,17 @@ internal sealed class AllyCommand : SideCommand
                 return Teleport(args);
             case "player-warp":
                 return WarpPlayer(args);
+            case "aim":
+                if (args.Count == 2 && args[1] == "off")
+                {
+                    PlayerAim.Pin(null);
+                    return "Aim released";
+                }
+
+                if (args.Count < 3)
+                    throw new CommandException($"Usage: {Name} aim (<x> <y> | off)");
+                PlayerAim.Pin(new Vector2(Float(args[1]), Float(args[2])));
+                return $"Aim pinned at {args[1]},{args[2]}";
             default:
                 return null;
         }
