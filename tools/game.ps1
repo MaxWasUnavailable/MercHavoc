@@ -1,7 +1,7 @@
 # Runs in-game tests in copies of the game, one owner per copy: deploys the plugins into it, runs it and stops it.
 # The copies are the folders of .game/ in the main checkout (tools/game-copies.ps1 makes them). The locks live in the
 # repository's common git directory. Copies and locks are shared by all worktrees. With -Install, or without copies, the
-# game install itself is used. A copy runs on a hidden Windows desktop, out of the way of the one in use, unless -Visible.
+# game install itself is used. Copies run with DevTools' [Steam] Offline on. A copy runs on a hidden Windows desktop, out of the way of the one in use, unless -Visible.
 #
 #   pwsh tools/game.ps1 start -Owner T-003 [-TimeoutMinutes 30]   # wait for a free copy, deploy, launch, wait for BepInEx
 #   pwsh tools/game.ps1 stop  -Owner T-003                         # stop the owner's game, release its copy
@@ -46,6 +46,24 @@ $installSlot = New-Slot 'install' (Get-InstallDir)
 $copies = @(Get-Copies)
 $allSlots = $copies + @($installSlot)
 $slots = if ($Install -or $copies.Count -eq 0) { @($installSlot) } else { $copies }
+
+# Sets a key in a section of a BepInEx config file, adding the section or the key when missing.
+function Set-ConfigValue([string]$Path, [string]$Section, [string]$Key, [string]$Value) {
+    $lines = [System.Collections.Generic.List[string]]::new()
+    if (Test-Path $Path) { Get-Content $Path | ForEach-Object { $lines.Add($_) } }
+    $header = $lines.IndexOf("[$Section]")
+    if ($header -lt 0) {
+        if ($lines.Count -gt 0) { $lines.Add('') }
+        $lines.Add("[$Section]")
+        $header = $lines.Count - 1
+    }
+    $end = $header + 1
+    while ($end -lt $lines.Count -and $lines[$end] -notmatch '^\[') { $end++ }
+    $entry = $null
+    for ($i = $header + 1; $i -lt $end; $i++) { if ($lines[$i] -match "^$([regex]::Escape($Key)) = ") { $entry = $i; break } }
+    if ($null -ne $entry) { $lines[$entry] = "$Key = $Value" } else { $lines.Insert($header + 1, "$Key = $Value") }
+    Set-Content $Path $lines
+}
 
 # Runs a check of the locks together with the change it decides on; the mutex keeps every other process out meanwhile.
 function Invoke-Exclusive([scriptblock]$Action) {
@@ -207,6 +225,8 @@ switch ($Command) {
             else {
                 # Without the app id Steam starts the install in the copy's place.
                 Set-Content (Join-Path $slot.Dir 'steam_appid.txt') '3237920' -NoNewline
+                # Offline keeps the copy from attaching to the running Steam client.
+                Set-ConfigValue (Join-Path $slot.Dir 'BepInEx\config\MaxWasUnavailable.MercHavoc.DevTools.cfg') 'Steam' 'Offline' 'true'
                 $arguments = "-logFile `"$(Join-Path $slot.Dir 'Player.log')`""
                 if ($Visible) { Start-Process $exe $arguments -WorkingDirectory $slot.Dir }
                 else { Start-Hidden $exe $arguments $slot.Dir }

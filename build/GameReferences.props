@@ -31,5 +31,6 @@
     <Reference Include="PackageTools" HintPath="$(MECHHAVOC_MANAGED)\PackageTools.dll" Private="False"/>
     <Reference Include="Drawing" HintPath="$(MECHHAVOC_MANAGED)\Drawing.dll" Private="False"/>
     <Reference Include="Newtonsoft.Json" HintPath="$(MECHHAVOC_MANAGED)\Newtonsoft.Json.dll" Private="False"/>
+    <Reference Include="com.rlabrecque.steamworks.net" HintPath="$(MECHHAVOC_MANAGED)\com.rlabrecque.steamworks.net.dll" Private="False"/>
   </ItemGroup>
 </Project>

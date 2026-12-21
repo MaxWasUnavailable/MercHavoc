@@ -33,6 +33,8 @@ public sealed class DevToolsPlugin : BaseUnityPlugin
         var suppressStats = Config.Bind("Steam", "SuppressStats", true,
             Advanced("Skip the game's Steam stat increments so development sessions don't alter the player's stats.")).Value;
         SteamStatIteratorPatch.Configure(suppressStats, logger);
+        SteamInitPatch.Configure(Config.Bind("Steam", "Offline", false,
+            Advanced("Keep the game from connecting to Steam, so the session doesn't show as playing and doesn't hold up Steam's updates. Steam features such as workshop vehicle mods are unavailable.")).Value, logger);
         UnityEngine.Application.runInBackground = Config.Bind("Session", "RunInBackground", true,
             Advanced("Keep the game running while its window is unfocused, so scene loads and the command channel don't stall.")).Value;
         if (Config.Bind("Session", "Muted", false, Advanced("Play no sound.")).Value)
