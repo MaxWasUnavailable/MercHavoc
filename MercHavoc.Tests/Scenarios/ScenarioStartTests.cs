@@ -41,10 +41,9 @@ public class ScenarioStartTests
 
     [TestCase(new[] { Scout, Scout }, "Random vehicle")]
     [TestCase(new[] { Hover, Hover }, "Random hover vehicle")]
-    [TestCase(new[] { Scout, Mech }, "Random mech or vehicle")]
-    [TestCase(new[] { Hover, Scout, Mech }, "Random mech, vehicle or hover vehicle")]
+    [TestCase(new[] { Scout, Mech }, "Random unit")]
     [TestCase(new[] { Mech, "unknown-guid" }, "Random unit")]
-    public void Preview_NamesARandomUnitByTheKindsItCanBe(string[] chassis, string label)
+    public void Preview_NamesARandomUnitByItsKind(string[] chassis, string label)
     {
         var scenario = Scenario([Pick(1, chassis.Select(id => Unit(id, id, 1)).ToArray())]);
 

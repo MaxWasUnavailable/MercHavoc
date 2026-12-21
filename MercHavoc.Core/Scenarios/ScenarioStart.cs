@@ -19,10 +19,10 @@ public enum ChassisKind
 
 /// <summary>
 ///     A starter unit as the New Game and Outfit Founded screens list it: a known unit, or a random one a pick will draw,
-///     named by the kinds of chassis it can be (<see cref="Label" />), with the lowest and highest condition it can have.
+///     named by the kind of chassis it is (<see cref="Label" />), with the lowest and highest condition it can have.
 /// </summary>
 /// <param name="Unit">The unit; null for a random one.</param>
-/// <param name="Label">The unit's name, or "Random mech" and the like for a random one.</param>
+/// <param name="Label">The unit's name, or "Random mech" and the like for a random one ("Random unit" if it can be of several kinds).</param>
 /// <param name="MinCondition">The lowest condition it can have.</param>
 /// <param name="MaxCondition">The highest condition it can have.</param>
 /// <param name="Drawn">True if a pick drew it.</param>
@@ -78,15 +78,9 @@ public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList
         return Enumerable.Repeat(row, entry.Count);
     }
 
-    // "Random mech", "Random mech or vehicle", "Random mech, vehicle or hover vehicle"; "Random unit" if a kind is unknown.
-    private static string RandomLabel(IReadOnlyList<ChassisKind?> kinds)
-    {
-        if (kinds.Any(kind => kind == null))
-            return RandomUnitLabel;
-        var names = kinds.Select(kind => kind!.Value).Distinct().OrderBy(kind => kind).Select(Name).ToList();
-        var joined = names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} or {names[^1]}";
-        return $"Random {joined}";
-    }
+    // "Random mech", "Random vehicle" or "Random hover vehicle"; "Random unit" if the kinds differ or one is unknown.
+    private static string RandomLabel(IReadOnlyList<ChassisKind?> kinds) =>
+        kinds.Distinct().ToList() is [{ } kind] ? $"Random {Name(kind)}" : RandomUnitLabel;
 
     private static string Name(ChassisKind kind) => kind switch
     {
