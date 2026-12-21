@@ -9,7 +9,8 @@
       "highlights": [
         "The market keeps a small stock that restocks every few days (7 by default, set per outfit): basics always on sale, offers that improve with notoriety, chassis pieces to buy and sell, and faction stock that opens at Favoured, 10% off.",
         "Card rules like Jams, Overheats, Autoloader and Unique read as normal stat rows. Hover the name for what it does.",
-        "Escorted units and squadmates follow closer, and squadmates no longer get stuck behind the escort."
+        "Escorted units and squadmates follow closer, and squadmates no longer get stuck behind the escort.",
+        "Escorted units hang back while your squad fights, and catch up if you push on."
       ],
       "general": []
     },

@@ -83,7 +83,7 @@ public class RearBlockTests
     }
 
     [Test]
-    public void Lay_StepsOffTheTrackOfTheLeaderComingAtTheBlockAndWaitsBesideIt()
+    public void Lay_StepsOffTheTrackOfTheLeaderComingAtTheBlockOrOnAlongItAndWaitsBesideIt()
     {
         var block = new RearBlock();
         var lead = Lead(moves: true);
@@ -91,15 +91,20 @@ public class RearBlockTests
 
         block.Lay([Vehicle(1, Leader + North * 15f + new Vector2(2f, 0f), Leader - North * 20f),
                 Vehicle(2, Leader + North * 25f + new Vector2(-clearance - 1f, 0f), Leader - North * 20f),
-                Vehicle(3, Leader - North * 5f + new Vector2(2f, 0f), Leader - North * 20f)],
+                Vehicle(3, Leader - North * 5f + new Vector2(2f, 0f), Leader - North * 20f),
+                Vehicle(4, Leader - North * 1f + new Vector2(-2f, 0f), Leader - North * 20f)],
             lead, null, null, Spacing, Room);
 
         var aside = block.GoalOf(1);
         aside.Aside.Should().BeTrue();
         aside.Point!.Value.Y.Should().BeApproximately(Leader.Y + 15f, 0.01f);
-        aside.Point.Value.X.Should().BeGreaterThanOrEqualTo(Leader.X + clearance);
+        aside.Point.Value.X.Should().BeApproximately(Leader.X + clearance + Room, 0.01f);
+        aside.Retreat.Should().Be(Leader + North * (15f + Spacing) + new Vector2(2f, 0f));
         block.GoalOf(2).Should().Be(new RearGoal(null, false, true));
         block.GoalOf(3).Aside.Should().BeFalse();
+        var alongside = block.GoalOf(4);
+        alongside.Point!.Value.X.Should().BeApproximately(Leader.X - clearance - Room, 0.01f);
+        alongside.Retreat.Should().BeNull();
     }
 
     [Test]
