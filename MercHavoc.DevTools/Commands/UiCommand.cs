@@ -26,7 +26,7 @@ internal sealed class UiCommand : ICommand
                            "tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
-        "Lists the active, interactable UI buttons, toggles, dropdowns and text fields in hierarchy order (index, path, label; toggles marked [on] or [off], text fields with their text), " +
+        "Lists the active, interactable UI buttons, toggles, dropdowns and text fields in hierarchy order (index, path, label; toggles marked [on] or [off], text fields with their text, the event system's selection marked [selected]), " +
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
         "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on, a dropdown by opening its list, whose entries are toggles, a text field by focusing it. " +
         "'type' types <text> into the focused text field, key by key. " +
@@ -303,7 +303,10 @@ internal sealed class UiCommand : ICommand
     }
 
     private static string Describe(Selectable control) =>
-        $"{Path(control.transform)} | {Label(control)}{State(control)}";
+        $"{Path(control.transform)} | {Label(control)}{State(control)}{Selected(control)}";
+
+    private static string Selected(Selectable control) =>
+        EventSystem.current != null && EventSystem.current.currentSelectedGameObject == control.gameObject ? " [selected]" : "";
 
     private static string State(Selectable control) => control switch
     {
