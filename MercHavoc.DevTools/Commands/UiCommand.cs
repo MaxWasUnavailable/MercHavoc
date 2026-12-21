@@ -22,14 +22,14 @@ internal sealed class UiCommand : ICommand
 
     private static readonly List<GameObject> Hovered = [];
 
-    public string Usage => "list [text] | click <index> | click <label> [n] | type <text> | hover <index> | hover <label> [n] | hover /<path> | leave | deselect | escape | back | graphics [text] | fonts | " +
+    public string Usage => "list [text] | click <index> | click <label> [n] | type <text> | slide <index> <value> | hover <index> | hover <label> [n] | hover /<path> | leave | deselect | escape | back | graphics [text] | fonts | " +
                            "tree <path> [depth] | scroll [<index> <position>]";
 
     public string Description =>
-        "Lists the active, interactable UI buttons, toggles, dropdowns and text fields in hierarchy order (index, path, label; toggles marked [on] or [off], text fields with their text, the event system's selection marked [selected]), " +
+        "Lists the active, interactable UI buttons, toggles, dropdowns, sliders and text fields in hierarchy order (index, path, label; toggles marked [on] or [off], sliders with their value, text fields with their text, the event system's selection marked [selected]), " +
         "optionally those whose line contains <text>, or clicks one: by its index, or the nth (default 0) whose label equals <label>, " +
         "or starts with it if none equals it (ignoring case); a button through its onClick event, a toggle by switching it on, a dropdown by opening its list, whose entries are toggles, a text field by focusing it. " +
-        "'type' types <text> into the focused text field, key by key. " +
+        "'type' types <text> into the focused text field, key by key. 'slide' moves the slider at <index> to <value>, as keys move it. " +
         "'hover' picks one the same way, or the first active object whose path ends with /<path>, and sends it and its parents pointer enter, as the pointer moving onto it would; 'leave' sends them pointer exit. 'deselect' clears the event system's selection, as a click on empty space does. 'escape' and 'back' call what the Escape and Back inputs call on the scene's panel navigation (closes the first open panel, else 'escape' toggles the escape menu). 'graphics' lists the active texts and images instead (path, screen rect, " +
         "text with its font and size, or sprite; [localized] when a localisation component sets it), optionally those " +
         "whose line contains <text>; 'fonts' lists the loaded TextMeshPro fonts (atlas population mode, source font) and Unity fonts; " +
@@ -84,6 +84,12 @@ internal sealed class UiCommand : ICommand
                 return $"Clicked {Describe(target)}";
             case "type":
                 return Type(string.Join(" ", args.Skip(1)));
+            case "slide":
+                if (args.Count != 3 || !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+                    Target(controls, "slide", [args[1]]) is not Slider slider)
+                    throw new CommandException($"Usage: {Name} slide <index of a slider> <value>");
+                slider.value = value;
+                return $"Moved {Describe(slider)}";
             case "hover":
                 var hovered = args.Count > 1 && args[1].StartsWith('/')
                     ? UiObject(string.Join(" ", args.Skip(1)))
@@ -261,7 +267,7 @@ internal sealed class UiCommand : ICommand
 
     private static List<Selectable> Controls() =>
         Object.FindObjectsByType<Selectable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-            .Where(control => control is Button or Toggle or TMP_Dropdown or TMP_InputField && control.isActiveAndEnabled && control.IsInteractable())
+            .Where(control => control is Button or Toggle or TMP_Dropdown or Slider or TMP_InputField && control.isActiveAndEnabled && control.IsInteractable())
             .OrderBy(control => HierarchyKey(control.transform), StringComparer.Ordinal)
             .ToList();
 
@@ -311,6 +317,7 @@ internal sealed class UiCommand : ICommand
     private static string State(Selectable control) => control switch
     {
         Toggle toggle => toggle.isOn ? " [on]" : " [off]",
+        Slider slider => $" [{slider.value.ToString(CultureInfo.InvariantCulture)}]",
         TMP_InputField field => $" [{field.text}]{(field.isFocused ? " [focused]" : "")}",
         _ => ""
     };
