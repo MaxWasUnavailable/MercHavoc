@@ -352,7 +352,7 @@ internal sealed class MarketPage : IHubPage
         if (ListingKeys.Piece(key) is { } chassis)
         {
             var piece = new ChassisPiece(chassis);
-            var name = PieceName(piece);
+            var name = OutfitDebrief.Builds().NameOf(piece);
             return (chassis, name, tile => StatCards.OfPiece(tile, _items!, OutfitDebrief.Builds(), piece, name));
         }
 
@@ -360,8 +360,6 @@ internal sealed class MarketPage : IHubPage
             return (offer.Variant.Chassis, offer.Variant.Name, tile => StatCards.OfVariant(tile, offer.Variant, _items!));
         return (key, market.Find(key)?.Name ?? _items!.Name(key), tile => StatCards.OfItem(tile, _items!, key));
     }
-
-    private static string PieceName(ChassisPiece piece) => $"{OutfitDebrief.Builds().NameOf(piece)} Piece";
 
     private Entry OwnedUnit(PageContext context, Market market, UnitInstance unit) =>
         new(unit.Id.ToString(CultureInfo.InvariantCulture), unit.Chassis, unit.ToString(), ListingKind.Unit, $"{unit.ConditionPercent}%", null, null,
@@ -385,7 +383,7 @@ internal sealed class MarketPage : IHubPage
         foreach (var held in company.ChassisPieces.Items)
         {
             var piece = held.Piece;
-            var name = PieceName(piece);
+            var name = OutfitDebrief.Builds().NameOf(piece);
             var price = market.PieceSellPrice(piece.Chassis);
             yield return new Entry(PieceId + UnitAssembly.Key(piece), piece.Chassis, name, ListingKind.Piece, price is { } p ? Formats.Amount(p) : null, held.Count, null,
                 tile => StatCards.OfPiece(tile, _items!, OutfitDebrief.Builds(), piece, name), Listing(name, piece.Chassis, ListingKind.Piece, 0),
