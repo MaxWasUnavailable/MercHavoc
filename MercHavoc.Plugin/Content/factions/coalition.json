@@ -3,7 +3,17 @@
   "schemaVersion": 1,
   "id": "coalition", "name": "Free Systems Coalition", "short": "the Coalition", "kind": "insurgent", "drawsModdedUnits": true, "vehicleDamage": 0.14, "fightingDistance": 48,
   "employment": { "payMultiplier": 1.2, "standingGain": 3 },
-  "market": { "exclusiveFromTier": 3 },
+  "market": {
+    "exclusiveFromTier": 3,
+    "offers": [
+      "62153ed4-20f9-426e-8ae9-7ade1cb52315", // Seek-R
+      "ca3fad42-9cbd-44ac-b096-108420d7f05f", // MML8
+      "ec744d90-3a2d-4fb9-aea0-c6e12863546a", // Swarm-Rs
+      "169af54d-b858-480a-8e8c-63caad60396c", // QL-Launcher
+      "2bac2dcd-4290-4332-9f4c-2b3a4ce8fa3d", // Missile Pod
+      "dd7bc028-8122-4097-8aeb-2c5980643047" // Loader I
+    ]
+  },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "militia": "hostile", "uee": "hostile", "raiders": "hostile" },
   "recipes": { "counterattack": 3, "dug-in": 0.5 },

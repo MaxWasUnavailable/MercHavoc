@@ -3,7 +3,17 @@
   "schemaVersion": 1,
   "id": "uee", "name": "United Earth Empire", "short": "the UEE", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.15, "fightingDistance": 54,
   "employment": { "payMultiplier": 1.3, "standingGain": 2 },
-  "market": { "exclusiveFromTier": 3 },
+  "market": {
+    "exclusiveFromTier": 3,
+    "offers": [
+      "4e9247a8-4999-4c45-beb0-da30fc18ed0f", // L-16
+      "63530f65-eeaf-4a75-9e59-e16e0cb9390e", // BEAM
+      "c754663e-0efd-441d-9f07-46d2d1b877f6", // PL-S-Repeater
+      "6055a9f5-0efc-4319-b290-e437cc18ce86", // Coilgun
+      "35c21470-24fc-4960-a1c2-9237b2296873", // Amplifier II
+      "529558b6-2c4f-4ec2-871d-7acf85dc2453" // Shield Generator
+    ]
+  },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "recipes": { "drops": 4, "dug-in": 0.5 },

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Items;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Variants;
@@ -25,13 +26,16 @@ internal static class DumpedMarket
     /// <summary>The dump-items path from <see cref="Variable" />, or null when it isn't set.</summary>
     public static string? PathFromEnvironment() => Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } path ? path : null;
 
-    /// <summary>The market of the dump at <paramref name="path" />, selling the market variants of <paramref name="variants" />.</summary>
-    public static Market Open(string path, VariantBook variants)
+    /// <summary>
+    ///     The market of the dump at <paramref name="path" />, selling the market variants of <paramref name="variants" />,
+    ///     with the stocks of the <paramref name="factions" /> that have one.
+    /// </summary>
+    public static Market Open(string path, VariantBook variants, IEnumerable<Faction>? factions = null)
     {
         var file = MarketFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "market.json")));
         var items = ((JArray)JObject.Parse(File.ReadAllText(path))["items"]!).Cast<JObject>().ToList();
         return new Market(Bases(items, variants.OptedIn(VariantAvailability.Market)), file.Rules!, variants.In(VariantAvailability.Market),
-            ItemVariantBook.Parse(ItemVariantFixtures.ShippedFiles("item-variants")).All, file.Stock);
+            ItemVariantBook.Parse(ItemVariantFixtures.ShippedFiles("item-variants")).All, file.Stock, null, factions);
     }
 
     private static IEnumerable<PriceBasis> Bases(IReadOnlyList<JObject> items, IReadOnlyCollection<string> optedIn)

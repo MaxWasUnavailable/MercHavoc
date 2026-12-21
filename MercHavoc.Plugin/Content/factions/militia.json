@@ -3,7 +3,17 @@
   "schemaVersion": 1,
   "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": 0.14, "fightingDistance": 36,
   "employment": { "payMultiplier": 1.0, "standingGain": 3 },
-  "market": { "exclusiveFromTier": 3 },
+  "market": {
+    "exclusiveFromTier": 3,
+    "offers": [
+      "a6091421-8d5d-49d8-a4c4-8828a4eb2e42", // Twin HMG
+      "7b4e42d1-c78d-4dc0-8484-ca183a652da5", // Dual AC-20
+      "ec51f5ee-51ee-4744-9107-ee97dede6c09", // MRL10
+      "7b36706c-873b-4067-9ad0-d0157a5179c1", // MML16
+      "44cd5bff-922b-4ac7-87df-c5ebc16d73b0", // Combat Cannon
+      "32311b04-9ee4-405f-b7fc-0e4a6d0ac4f1" // Reinf. Structure I
+    ]
+  },
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "recipes": { "dug-in": 3, "hunters": 0.5 },
