@@ -129,7 +129,8 @@ public class MarketStockTests
         Market.Restock(company, 2);
 
         company.Upcoming(Upkeep).Should().ContainSingle(e => e is MarketRestock).Which.Date.Should().Be(new CalendarDate(8));
-        company.WaitUntilNextEvent(Upkeep).To.Should().Be(new CalendarDate(8));
+        company.WaitUntilNextEvent(Upkeep).Should().BeEquivalentTo(new { To = new CalendarDate(8), Restock = new CalendarDate(8) });
+        company.Advance(1, Upkeep).Restock.Should().BeNull("no restock comes on day 9");
         company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(15));
     }
 

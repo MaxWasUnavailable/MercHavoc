@@ -28,12 +28,14 @@ public sealed record OutfitEnd(OutfitEndReason Reason, CalendarDate Date);
 /// <param name="Completed">The jobs completed on the way, in completion order.</param>
 /// <param name="Charges">The upkeep charged on the way, oldest first.</param>
 /// <param name="WentBankrupt">True if the outfit couldn't pay its upkeep and ended on <paramref name="To" />.</param>
+/// <param name="Restock">The first market restock on the way, or null if none came or the stock has never been drawn.</param>
 public sealed record CalendarAdvance(
     CalendarDate From,
     CalendarDate To,
     IReadOnlyList<ScheduledJob> Completed,
     IReadOnlyList<LedgerEntry> Charges,
-    bool WentBankrupt);
+    bool WentBankrupt,
+    CalendarDate? Restock = null);
 
 /// <summary>The next month's upkeep as it stands today.</summary>
 /// <param name="Due">The day it is charged: the first day of the next month.</param>
@@ -416,13 +418,16 @@ public sealed class Company
             if (Funds < 0)
             {
                 End = new OutfitEnd(OutfitEndReason.Bankrupt, Date);
-                return new CalendarAdvance(from, Date, completed, charges, true);
+                return new CalendarAdvance(from, Date, completed, charges, true, RestockSince(from));
             }
         }
 
         Date = target;
-        return new CalendarAdvance(from, Date, completed, charges, false);
+        return new CalendarAdvance(from, Date, completed, charges, false, RestockSince(from));
     }
+
+    // The first market restock after from, up to today; null if none came or the stock has never been drawn.
+    private CalendarDate? RestockSince(CalendarDate from) => Market.NextRestock(from) is { } restock && restock.Day <= Date.Day ? restock : null;
 
     /// <summary>Lets days pass until the next event on the timeline (<see cref="Upcoming" />) and resolves every event of that day.</summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
