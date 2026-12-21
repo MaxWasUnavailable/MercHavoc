@@ -43,6 +43,8 @@ internal sealed class NativeTile
     private const float WorkSize = 14f;
     private const float FrameWidth = 4f;
     private const float DimmedAlpha = 0.45f;
+    private const float StampSize = 16f;
+    private const float StampBorder = 1.5f;
     private static readonly Color WorkBacking = new(0f, 0f, 0f, 0.6f);
     private static readonly Color EmptyStrip = new(0.3f, 0.3f, 0.3f);
 
@@ -104,12 +106,8 @@ internal sealed class NativeTile
     /// <summary>A frame in <see cref="NativeWidgets.SelectedColor" /> around the card: a plain image behind it, larger than it.</summary>
     public NativeTile Frame()
     {
-        // The card is the tile's child that holds its button; the tile's own rect is larger.
         var root = GameObject.transform;
-        var card = Button.transform;
-        while (card.parent != root && card.parent != null)
-            card = card.parent;
-        var cardRect = (RectTransform)card;
+        var cardRect = Card();
         var frame = (RectTransform)new GameObject("MercHavoc.ShownFrame", typeof(RectTransform), typeof(Image)).transform;
         frame.SetParent(root, false);
         frame.SetAsFirstSibling();
@@ -136,6 +134,60 @@ internal sealed class NativeTile
             group = _face.gameObject.AddComponent<CanvasGroup>();
         group.alpha = DimmedAlpha;
         return this;
+    }
+
+    /// <summary>
+    ///     Fades the card and shows <paramref name="text" /> across its middle in <see cref="NativeWidgets.RefusalColor" />,
+    ///     for an entry that can be looked at but not chosen, such as one sold out; the card still takes presses.
+    /// </summary>
+    public NativeTile Stamp(string text)
+    {
+        var card = Card();
+        var group = card.gameObject.GetComponent<CanvasGroup>();
+        if (group == null)
+            group = card.gameObject.AddComponent<CanvasGroup>();
+        group.alpha = DimmedAlpha;
+
+        // Over the card, outside its faded group, so the stamp keeps its full colour.
+        var cover = (RectTransform)new GameObject("MercHavoc.Stamp", typeof(RectTransform)).transform;
+        cover.SetParent(GameObject.transform, false);
+        cover.anchorMin = card.anchorMin;
+        cover.anchorMax = card.anchorMax;
+        cover.pivot = card.pivot;
+        cover.offsetMin = card.offsetMin;
+        cover.offsetMax = card.offsetMax;
+        var box = (RectTransform)new GameObject("MercHavoc.StampBox", typeof(RectTransform)).transform;
+        box.SetParent(cover, false);
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+        box.anchoredPosition = new Vector2(0f, CaptionHeight / 2f);
+        var backing = box.gameObject.AddComponent<Image>();
+        backing.color = WorkBacking;
+        backing.raycastTarget = false;
+        var outline = box.gameObject.AddComponent<Outline>();
+        outline.effectColor = NativeWidgets.RefusalColor;
+        outline.effectDistance = new Vector2(StampBorder, StampBorder);
+        var layout = box.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(10, 10, 2, 2);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        var fitter = box.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var label = NativeWidgets.Text(_templates, box, text, StampSize, TextAlignmentOptions.Center);
+        label.color = NativeWidgets.RefusalColor;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Overflow;
+        return this;
+    }
+
+    // The card: the tile's child that holds its button; the tile's own rect is larger.
+    private RectTransform Card()
+    {
+        var root = GameObject.transform;
+        var card = Button.transform;
+        while (card.parent != root && card.parent != null)
+            card = card.parent;
+        return (RectTransform)card;
     }
 
     private NativeTile Note(Sprite? icon, string text)

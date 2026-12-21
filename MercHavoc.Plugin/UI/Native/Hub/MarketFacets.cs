@@ -4,7 +4,6 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Derived;
 using MercHavoc.Core.Economy;
-using MercHavoc.Core.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -12,7 +11,7 @@ using UnityEngine.Localization;
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     What the market filters each kind of item for sale by (<see cref="MarketFilter" />): a chassis by its movement kind
+///     What the market filters each kind of item by, after its kind (<see cref="MarketFilter" />): a chassis by its movement kind
 ///     (<see cref="Movement" />, as the roster's filter) and its tier from pooled health and armor
 ///     (<see cref="DerivedRules.Tier" />), a weapon by its item type and size, a module by its item type and slot cost.
 ///     Types and sizes are named as the game's stat card names them: a type by its <see cref="ItemTypeData" />, a size
@@ -31,12 +30,27 @@ internal sealed class MarketFacets
         ? templates.ItemInformation.GetComponent<ItemInformationPanel>().WeaponProperties
         : null;
 
-    /// <summary>The names of the facets of <paramref name="kind" />, by facet, as their "All" entries show them.</summary>
-    public static IReadOnlyList<string> Names(ContentKind kind) => kind switch
+    /// <summary>The number of facets of each kind of item.</summary>
+    public const int KindFacets = 2;
+
+    /// <summary>The name of <paramref name="kind" /> as its section and the kinds' filter show it.</summary>
+    public static string Label(ListingKind kind) => kind switch
     {
-        ContentKind.Vehicle => ["Types", "Tiers"],
-        ContentKind.Equipment => ["Types", "Sizes"],
-        _ => ["Types", "Slots"]
+        ListingKind.Unit => "Units",
+        ListingKind.Weapon => "Weapons",
+        ListingKind.Module => "Modules",
+        _ => "Pieces"
+    };
+
+    /// <summary>
+    ///     The names of the facets of the kind labelled <paramref name="kind" /> (<see cref="Label" />), by facet, as their
+    ///     "All" entries show them; a chassis piece has its chassis's.
+    /// </summary>
+    public static IReadOnlyList<string> NamesOf(string kind) => kind switch
+    {
+        "Weapons" => ["Types", "Sizes"],
+        "Modules" => ["Types", "Slots"],
+        _ => ["Types", "Tiers"]
     };
 
     /// <summary>The values of <paramref name="item" /> for the facets of its kind; null for one it has none for, or an unloaded item.</summary>

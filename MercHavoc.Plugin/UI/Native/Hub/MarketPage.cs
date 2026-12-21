@@ -6,11 +6,16 @@ using System.Runtime.ExceptionServices;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Units;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.UnitBay;
+using MercHavoc.Plugin.Units;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,28 +23,32 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab's market: filter buttons for what the outfit's stock sells (<see cref="Market.Sells" />) by kind (chassis, weapons, modules) and for the
-///     outfit's units and stock; under them a <see cref="MarketFilterRow" /> that searches the kind's entries and, for a
-///     kind for sale, filters them by its facets (<see cref="MarketFacets" />) and what the funds cover; a tile per entry
-///     with its price, condition or count and its <see cref="HoverCard" /> (<see cref="StatCards" />); and beside them the
-///     selected entry with its prices, its buy or sell button and the game's stats of the item. Each chassis is followed by its variants, and each weapon and module by its item variants,
-///     in the order <see cref="Market.Items" /> lists them; a variant shows its traits and loadout, and a unit its traits. Buying a chassis adds a bare unit and buying a variant a unit with the
-///     variant's loadout fitted; selling a unit returns its fitted items to stock. A unit in work can't be sold, and a buy
-///     the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes. The view and
-///     each kind's filter are kept while the outfit is played; a selected entry the filter hides is let go. Switching views,
-///     selecting and filtering change the page in place; a view's tiles beyond what the page shows are made on the frames
-///     after it (&lt;see cref="FrameSlices" /&gt;). The item lookup, the market and the copies the first build makes are made as
-///     the main game menu loads.
+///     The Hub tab's market. Views: the outfit's offers (<see cref="Market.OffersShelf" />), the basics, the factions'
+///     stocks its standing shows (<see cref="Market.FactionShelves" />, a view only while there is one: a section per
+///     faction under its name), its units and its stock (gear and chassis pieces). Entries come in sections by kind, each
+///     under a header with its count. Under the view buttons a <see cref="MarketFilterRow" /> searches the view's entries,
+///     filters them by kind and the kind's facets (<see cref="MarketFacets" />) and, for sale, by what the funds cover,
+///     with the day of the next restock beside the offers and faction stocks. A tile per entry with its price (a sale
+///     price in the outfit's stock, a condition for a unit), the count left of an offer, its <see cref="HoverCard" />
+///     (<see cref="StatCards" />), and a stamp on one sold out or locked; beside them the selected entry with its prices,
+///     counts and standing, its buy or sell button and the game's stats of its item. A variant shows its traits and
+///     loadout, a unit its traits, a chassis piece how far the outfit's pieces go to a full set. A unit in work can't be
+///     sold, and a buy the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes.
+///     The view and each view's filter are kept while the outfit is played; a selected entry the filter hides is let go.
+///     Switching views, selecting and filtering change the page in place; a view's tiles beyond what the page shows are
+///     made on the frames after it (<see cref="FrameSlices" />). The item lookup, the market and the copies the first
+///     build makes are made as the main game menu loads.
 /// </summary>
 [Feature(OutfitMarket.FeatureName)]
 internal sealed class MarketPage : IHubPage
 {
     private const float PaneSpacing = 24f;
-    private const string VariantPrefix = "variant:";
+    private const float SectionSpacing = 6f;
     private const int FirstRows = 3;
+    private const string PieceId = "piece|";
 
     private static readonly (View View, string Label)[] Views =
-        [(View.Chassis, "Chassis"), (View.Equipment, "Weapons"), (View.Modules, "Modules"), (View.Units, "Your Units"), (View.Stock, "Your Stock")];
+        [(View.Offers, "Offers"), (View.Basics, "Basics"), (View.Factions, "Factions"), (View.Units, "Your Units"), (View.Stock, "Your Stock")];
 
     private readonly Dictionary<View, MarketFilter> _filters = new();
 
@@ -53,9 +62,9 @@ internal sealed class MarketPage : IHubPage
 
     private enum View
     {
-        Chassis,
-        Equipment,
-        Modules,
+        Offers,
+        Basics,
+        Factions,
         Units,
         Stock
     }
@@ -72,7 +81,7 @@ internal sealed class MarketPage : IHubPage
         {
             // Another outfit is played: its market starts unfiltered.
             _outfit = context.Company;
-            _view = View.Chassis;
+            _view = View.Offers;
             _filters.Clear();
         }
 
@@ -93,12 +102,18 @@ internal sealed class MarketPage : IHubPage
         if (_lastTradeDate != context.Company.Date)
             _lastTrade = null;
 
+        var reputation = OutfitContracts.Book().Reputation;
+        var shelves = market.FactionShelves(context.Company, reputation);
+        if (_view == View.Factions && shelves.Count == 0)
+            _view = View.Offers;
+        var restock = context.Company.Market.NextRestock(context.Company.Date) is { } next ? $"Restock Day {next.Day}" : null;
+
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 2f, true);
         var buttons = NativeWidgets.Row(left, expandWidth: false);
         var viewButtons = new Dictionary<View, Button>();
         Action<View>? showView = null;
-        foreach (var (view, label) in Views)
+        foreach (var (view, label) in Views.Where(view => view.View != View.Factions || shelves.Count > 0))
         {
             var button = NativeWidgets.FilterButton(buttons, label, () => showView?.Invoke(view), view == _view);
             NativeWidgets.Layout(button).preferredWidth = SubTabBar.ButtonWidth;
@@ -115,9 +130,10 @@ internal sealed class MarketPage : IHubPage
         // The first rows of tiles are made with the page; the rest follow a few at a time on later frames.
         var firstTiles = columns * FirstRows;
         var panels = new Dictionary<View, ViewPanel>();
-        var shown = PanelOf(_view);
+        ViewPanel shown = null!;
+        shown = PanelOf(_view);
         shown.Show(true);
-        BuildDetails(details, context, market);
+        BuildDetails(details, shown);
         showView = Show;
 
         // Switches the view in place; a view's panel is made the first time it is shown and kept until the page is rebuilt.
@@ -140,16 +156,34 @@ internal sealed class MarketPage : IHubPage
         {
             if (panels.TryGetValue(view, out var panel))
                 return panel;
-            var entries = Entries(view, context.Company, market);
-            panel = new ViewPanel(entries, FilterOf(view));
-            var listings = entries.Select(entry => entry.Listing).ToList();
-            panel.Bar = new MarketFilterRow(bars, panel.Filter, listings, FacetsOf(view), view is not (View.Units or View.Stock));
-            panel.Empty = NativeWidgets.Label(list, view == View.Stock && entries.Count == 0 ? "Nothing in stock." : "Nothing here.", NativeWidgets.MutedColor);
-            panel.Grid = NativeWidgets.TileGrid(list, columns);
+            var groups = Groups(view, context, market, shelves, reputation);
+            panel = new ViewPanel(groups, FilterOf(view));
+            var listings = panel.Entries.Select(entry => entry.Listing).ToList();
+            panel.Bar = new MarketFilterRow(bars, panel.Filter, listings, MarketFacets.NamesOf, view is not (View.Units or View.Stock),
+                view is View.Offers or View.Factions ? restock : null);
+            panel.Body = NativeWidgets.Column(list);
+            panel.Empty = NativeWidgets.Label(panel.Body, view == View.Stock && panel.Entries.Count == 0 ? "Nothing in stock." : "Nothing here.",
+                NativeWidgets.MutedColor);
+            foreach (var group in panel.Groups)
+            {
+                if (group.Title != null)
+                {
+                    NativeWidgets.Header(panel.Body, group.Title);
+                    group.Header = panel.Body.GetChild(panel.Body.childCount - 1).gameObject;
+                }
+                foreach (var section in group.Sections)
+                {
+                    section.Column = NativeWidgets.Column(panel.Body, SectionSpacing);
+                    if (section.Title != null)
+                        section.Count = SectionHeader(section.Column, section.Title);
+                    section.Grid = NativeWidgets.TileGrid(section.Column, columns);
+                }
+            }
+
             panel.Refilter(context.Company.Funds);
             DropHiddenSelection(panel);
-            var slices = FrameSlices.On(panel.Grid.gameObject, MercHavocPlugin.Log);
-            for (var i = 0; i < entries.Count; i++)
+            var slices = FrameSlices.On(panel.Body.gameObject, MercHavocPlugin.Log);
+            for (var i = 0; i < panel.Entries.Count; i++)
             {
                 var index = i;
                 if (i < firstTiles)
@@ -189,9 +223,13 @@ internal sealed class MarketPage : IHubPage
         void MakeTile(ViewPanel panel, int index)
         {
             var entry = panel.Entries[index];
-            var tile = NativeWidgets.Tile(panel.Grid, _items!.Find(entry.Item), entry.Caption, () => Select(panel, entry.Id))
+            var tile = NativeWidgets.Tile(panel.SectionOf(index).Grid, _items!.Find(entry.Item), entry.Caption, () => Select(panel, entry.Id))
                 .Badge(entry.Badge)
                 .Selected(entry.Id == _selected);
+            if (entry.Count is { } count)
+                tile.Note($"×{count}");
+            if (entry.Stamp is { } stamp)
+                tile.Stamp(stamp);
             entry.Card(tile);
             tile.GameObject.SetActive(panel.IsShown(entry));
             panel.Tiles[index] = tile;
@@ -218,7 +256,19 @@ internal sealed class MarketPage : IHubPage
         {
             for (var i = details.childCount - 1; i >= 0; i--)
                 UnityEngine.Object.DestroyImmediate(details.GetChild(i).gameObject);
-            BuildDetails(details, context, market);
+            BuildDetails(details, shown);
+        }
+
+        // The selected tile's entry, or the funds when none is selected or it is gone.
+        void BuildDetails(Transform column, ViewPanel panel)
+        {
+            if (panel.Entries.FirstOrDefault(entry => entry.Id == _selected) is { } selected)
+                selected.Details(column);
+            else
+            {
+                NativeWidgets.Header(column, "Market");
+                NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(context.Company.Funds));
+            }
         }
     }
 
@@ -239,122 +289,186 @@ internal sealed class MarketPage : IHubPage
         _items = items;
     }
 
-    // The view's filter, made on first use.
+    // The view's filter, made on first use: units are only searched, everything else also by kind and its facets.
     private MarketFilter FilterOf(View view)
     {
         if (!_filters.TryGetValue(view, out var filter))
-            _filters[view] = filter = new MarketFilter(FacetsOf(view).Count);
+            _filters[view] = filter = new MarketFilter(view == View.Units ? 0 : MarketFacets.KindFacets + 1);
         return filter;
     }
 
-    // The outfit's units and stock are only searched.
-    private static IReadOnlyList<string> FacetsOf(View view) => view is View.Units or View.Stock ? [] : MarketFacets.Names(KindOf(view));
-
-    // The view's tiles.
-    private List<Entry> Entries(View view, Company company, Market market) => view switch
+    // A section header: the title, its count at the right and a rule under them; returns the count's text.
+    private static TMP_Text SectionHeader(Transform parent, string title)
     {
-        View.Units => company.Units.Select(u => new Entry(u.Id.ToString(CultureInfo.InvariantCulture), u.Chassis, u.ToString(), $"{u.ConditionPercent}%",
-            tile => StatCards.OfUnit(tile, company, u, _items!), Listing(u.ToString(), u.Chassis))).ToList(),
-        View.Stock => company.Stock.Items.Select(g => new Entry(g.Item, g.Item, _items!.Name(g.Item), $"x{g.Count}",
-            tile => StatCards.OfItem(tile, _items!, g.Item), Listing(_items!.Name(g.Item), g.Item))).ToList(),
-        View.Chassis => ChassisEntries(company, market),
-        _ => market.Items.Where(i => i.Kind == KindOf(view) && market.Sells(company, i.Item)).Select(ForSale).ToList()
-    };
-
-    // Each chassis the stock sells followed by the variants of it the stock sells; variants of a chassis that isn't
-    // traded bare come last.
-    private List<Entry> ChassisEntries(Company company, Market market)
-    {
-        var sold = market.Variants.Where(offer => market.Sells(company, ListingKeys.OfVariant(offer.Variant.Id))).ToList();
-        var variants = sold.ToLookup(offer => offer.Variant.Chassis, StringComparer.OrdinalIgnoreCase);
-        var entries = new List<Entry>();
-        foreach (var chassis in market.Items.Where(i => i.Kind == ContentKind.Vehicle))
-        {
-            if (market.Sells(company, chassis.Item))
-                entries.Add(ForSale(chassis));
-            entries.AddRange(variants[chassis.Item].Select(ForSale));
-        }
-
-        entries.AddRange(sold.Where(offer => market.Find(offer.Variant.Chassis) is not { Kind: ContentKind.Vehicle }).Select(ForSale));
-        return entries;
+        var line = NativeWidgets.Row(parent);
+        NativeWidgets.Label(line, title);
+        var count = NativeWidgets.Label(line, "", NativeWidgets.MutedColor);
+        count.alignment = TextAlignmentOptions.TopRight;
+        var rule = new GameObject("MercHavoc.Rule", typeof(RectTransform), typeof(Image));
+        rule.transform.SetParent(parent, false);
+        var image = rule.GetComponent<Image>();
+        image.color = NativeWidgets.MutedColor;
+        image.raycastTarget = false;
+        var layout = NativeWidgets.Layout(image);
+        layout.minHeight = layout.preferredHeight = 1f;
+        return count;
     }
 
-    private Entry ForSale(MarketItem item) =>
-        new(item.Item, item.Item, item.Name, Formats.Amount(item.Price), tile => StatCards.OfItem(tile, _items!, item.Item),
-            Listing(item.Name, item.Item, item.Price));
-
-    // A variant has the facets of its chassis.
-    private Entry ForSale(MarketVariant offer) =>
-        new(VariantPrefix + offer.Variant.Id, offer.Variant.Chassis, offer.Variant.Name, Formats.Amount(offer.Price),
-            tile => StatCards.OfVariant(tile, offer.Variant, _items!), Listing(offer.Variant.Name, offer.Variant.Chassis, offer.Price));
-
-    // What the filter tests of an entry, with the facets of its item.
-    private FilterListing Listing(string name, string item, int price = 0) => new(name, _facets!.Of(_items!.Find(item)), price);
-
-    // The selected tile's entry, or the funds when none is selected or it is gone.
-    private void BuildDetails(Transform column, PageContext context, Market market)
+    // The view's entries, in groups of sections by kind.
+    private List<Group> Groups(View view, PageContext context, Market market, IReadOnlyList<FactionShelf> shelves, Reputation reputation)
     {
         var company = context.Company;
-        switch (_view)
+        return view switch
         {
-            case View.Units when int.TryParse(_selected, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) &&
-                                 company.Units.FirstOrDefault(u => u.Id == id) is { } unit:
-                BuildUnit(column, context, market, unit);
-                break;
-            case View.Stock when _selected != null && company.Stock.Count(_selected) > 0:
-                BuildStock(column, context, market, _selected);
-                break;
-            case View.Chassis when _selected != null && _selected.StartsWith(VariantPrefix, StringComparison.Ordinal) &&
-                                   market.FindVariant(_selected.Substring(VariantPrefix.Length)) is { } offer:
-                BuildVariant(column, context, offer);
-                break;
-            case View.Chassis or View.Equipment or View.Modules when _selected != null && market.Find(_selected) is { } item:
-                BuildForSale(column, context, item);
-                break;
-            default:
-                NativeWidgets.Header(column, "Market");
-                NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
-                break;
+            View.Offers => [ByKind(null, market.OffersShelf(company).Select(entry => ForSale(context, market, entry, reputation)))],
+            View.Basics => [ByKind(null, market.BasicsShelf().Select(entry => ForSale(context, market, entry, reputation)))],
+            View.Factions => shelves.Select(shelf => ByKind(shelf.Faction.Name, shelf.Entries.Select(entry => ForSale(context, market, entry, reputation)))).ToList(),
+            View.Units => [new Group(null, [new Section(null, company.Units.Select(unit => OwnedUnit(context, market, unit)).ToList())])],
+            _ => [ByKind(null, StockEntries(context, market))]
+        };
+    }
+
+    private static Group ByKind(string? title, IEnumerable<Entry> entries) =>
+        new(title, entries.GroupBy(entry => entry.Kind).OrderBy(kinds => kinds.Key)
+            .Select(kinds => new Section(MarketFacets.Label(kinds.Key), kinds.OrderBy(entry => entry.Caption, StringComparer.OrdinalIgnoreCase).ToList())).ToList());
+
+    // An entry of a shelf: its price, the count left and a stamp when it can't be bought.
+    private Entry ForSale(PageContext context, Market market, ShelfEntry shelf, Reputation reputation)
+    {
+        var (item, name, card) = Shown(market, shelf.Key);
+        var stamp = shelf.State switch
+        {
+            ShelfState.SoldOut => "Sold out",
+            ShelfState.Locked => "Locked",
+            _ => null
+        };
+        return new Entry($"{shelf.List}|{shelf.Key}", item, name, shelf.Kind, Formats.Amount(shelf.Price), stamp == null ? shelf.Count : null, stamp, card,
+            Listing(name, item, shelf.Kind, shelf.Price), column => BuildForSale(column, context, market, shelf, reputation, item, name));
+    }
+
+    // The item a listing shows, its name and what attaches its hover card.
+    private (string Item, string Name, Action<NativeTile> Card) Shown(Market market, string key)
+    {
+        if (ListingKeys.Piece(key) is { } chassis)
+        {
+            var piece = new ChassisPiece(chassis);
+            var name = PieceName(piece);
+            return (chassis, name, tile => StatCards.OfPiece(tile, _items!, OutfitDebrief.Builds(), piece, name));
+        }
+
+        if (ListingKeys.Variant(key) is { } id && market.FindVariant(id) is { } offer)
+            return (offer.Variant.Chassis, offer.Variant.Name, tile => StatCards.OfVariant(tile, offer.Variant, _items!));
+        return (key, market.Find(key)?.Name ?? _items!.Name(key), tile => StatCards.OfItem(tile, _items!, key));
+    }
+
+    private static string PieceName(ChassisPiece piece) => $"{OutfitDebrief.Builds().NameOf(piece)} Piece";
+
+    private Entry OwnedUnit(PageContext context, Market market, UnitInstance unit) =>
+        new(unit.Id.ToString(CultureInfo.InvariantCulture), unit.Chassis, unit.ToString(), ListingKind.Unit, $"{unit.ConditionPercent}%", null, null,
+            tile => StatCards.OfUnit(tile, context.Company, unit, _items!), new FilterListing(unit.ToString(), [], 0),
+            column => BuildUnit(column, context, market, unit));
+
+    // The outfit's gear and chassis pieces, each with its sale price.
+    private IEnumerable<Entry> StockEntries(PageContext context, Market market)
+    {
+        var company = context.Company;
+        foreach (var gear in company.Stock.Items)
+        {
+            var traded = market.Find(gear.Item) is { Kind: not ContentKind.Vehicle } found ? found : null;
+            var kind = (traded?.Kind ?? (_items!.Find(gear.Item) is { } data ? GameContent.KindOf(data) : null)) == ContentKind.Module ? ListingKind.Module : ListingKind.Weapon;
+            var name = _items!.Name(gear.Item);
+            yield return new Entry(gear.Item, gear.Item, name, kind, traded == null ? null : Formats.Amount(market.SellPrice(traded)), gear.Count, null,
+                tile => StatCards.OfItem(tile, _items!, gear.Item), Listing(name, gear.Item, kind, 0),
+                column => BuildStock(column, context, market, gear.Item));
+        }
+
+        foreach (var held in company.ChassisPieces.Items)
+        {
+            var piece = held.Piece;
+            var name = PieceName(piece);
+            var price = market.PieceSellPrice(piece.Chassis);
+            yield return new Entry(PieceId + UnitAssembly.Key(piece), piece.Chassis, name, ListingKind.Piece, price is { } p ? Formats.Amount(p) : null, held.Count, null,
+                tile => StatCards.OfPiece(tile, _items!, OutfitDebrief.Builds(), piece, name), Listing(name, piece.Chassis, ListingKind.Piece, 0),
+                column => BuildStockPiece(column, context, piece, name, price));
         }
     }
 
-    private void BuildForSale(Transform column, PageContext context, MarketItem item)
+    // What the filter tests of an entry: the facets of its item and its kind.
+    private FilterListing Listing(string name, string item, ListingKind kind, int price)
+    {
+        var values = _facets!.Of(_items!.Find(item)).ToList();
+        while (values.Count < MarketFacets.KindFacets)
+            values.Add(null);
+        values.Add(new FacetValue(MarketFacets.Label(kind), (int)kind));
+        return new FilterListing(name, values, price);
+    }
+
+    private void BuildForSale(Transform column, PageContext context, Market market, ShelfEntry shelf, Reputation reputation, string item, string name)
     {
         var company = context.Company;
-        var unit = item.Kind == ContentKind.Vehicle;
-        NativeWidgets.Header(column, item.Name);
-        NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(item.Price));
-        NativeWidgets.PropertyRow(column, unit ? "Owned" : "In Stock",
-            (unit ? company.Units.Count(u => string.Equals(u.Chassis, item.Item, StringComparison.OrdinalIgnoreCase)) : company.Stock.Count(item.Item)).ToString());
+        var variant = ListingKeys.Variant(shelf.Key) is { } id ? market.FindVariant(id)?.Variant : null;
+        var piece = ListingKeys.Piece(shelf.Key) is { } chassis ? new ChassisPiece(chassis) : null;
+        NativeWidgets.Header(column, name);
+        if (variant != null)
+            NativeWidgets.PropertyRow(column, "Chassis", _items!.Name(variant.Chassis));
+        NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(shelf.Price) + (shelf.DiscountPercent > 0 ? $" (-{shelf.DiscountPercent}%)" : ""));
+        if (shelf.Count is { } left)
+            NativeWidgets.PropertyRow(column, "In Offer", left.ToString(CultureInfo.InvariantCulture));
+        if (shelf is { State: ShelfState.Locked, FactionId: { } factionId })
+        {
+            var rules = reputation.Rules.Standing;
+            NativeWidgets.PropertyRow(column, "Requires", rules.BandAt(rules.MarketAccess).Name, NativeWidgets.SelectedColor);
+            var standing = FactionStanding.With(reputation, factionId);
+            var text = $"{standing.Band}, {MercText.Signed(standing.Standing)}";
+            if (HubRows.ToneColor(standing.Tone) is { } tone)
+                NativeWidgets.PropertyRow(column, "Standing", text, tone);
+            else
+                NativeWidgets.PropertyRow(column, "Standing", text);
+        }
+
+        if (piece != null)
+        {
+            var held = company.ChassisPieces.Count(piece);
+            NativeWidgets.PropertyRow(column, "In Stock", held.ToString(CultureInfo.InvariantCulture));
+            if (UnitAssembly.Needed(piece) is { } needed)
+                NativeWidgets.PropertyRow(column, "Full Set", $"{held} / {needed}");
+        }
+        else if (shelf.Kind == ListingKind.Unit)
+            NativeWidgets.PropertyRow(column, "Owned", company.Units.Count(unit => variant != null
+                ? string.Equals(unit.Variant, variant.Id, StringComparison.OrdinalIgnoreCase)
+                : string.Equals(unit.Chassis, item, StringComparison.OrdinalIgnoreCase)).ToString(CultureInfo.InvariantCulture));
+        else
+            NativeWidgets.PropertyRow(column, "In Stock", company.Stock.Count(item).ToString(CultureInfo.InvariantCulture));
+
         NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
-        var affordable = company.Funds >= item.Price;
-        Action buy = unit
-            ? () => Trade(context, () => $"Bought unit {OutfitMarket.BuyUnit(item.Item)}")
-            : () => Trade(context, () => OutfitMarket.Buy(item.Item, 1).Description);
-        NativeWidgets.Button(column, $"Buy for {MercText.Scrip(item.Price)}", buy, affordable);
-        if (unit)
+        if (shelf.State == ShelfState.ForSale)
+            NativeWidgets.Button(column, $"Buy for {MercText.Scrip(shelf.Price)}", () => Trade(context, () => Buy(shelf, item)), company.Funds >= shelf.Price);
+        else
+            NativeWidgets.Button(column, shelf.State == ShelfState.Locked ? "Locked" : "Sold out", () => { }, false);
+
+        if (variant != null)
+        {
+            UnitDetail.Traits(column, variant.Changes.Traits);
+            UnitDetail.Loadout(column, variant.Loadout, variant.Chassis, variant.Changes, _items!);
+        }
+        else if (shelf.Kind == ListingKind.Unit)
             NativeWidgets.Label(column, "No loadout", NativeWidgets.MutedColor);
-        Properties(column, item.Item);
+
+        Properties(column, item);
     }
 
-    private void BuildVariant(Transform column, PageContext context, MarketVariant offer)
+    // Buys one of the shelf entry, from its faction's stock if it is in one; returns what the trade did.
+    private static string Buy(ShelfEntry shelf, string item)
     {
-        var company = context.Company;
-        var variant = offer.Variant;
-        NativeWidgets.Header(column, variant.Name);
-        NativeWidgets.PropertyRow(column, "Chassis", _items!.Name(variant.Chassis));
-        NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(offer.Price));
-        NativeWidgets.PropertyRow(column, "Owned", company.Units.Count(u => string.Equals(u.Variant, variant.Id, StringComparison.OrdinalIgnoreCase)).ToString());
-        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
-        var affordable = company.Funds >= offer.Price;
-        NativeWidgets.Button(column, $"Buy for {MercText.Scrip(offer.Price)}", () => Trade(context, () => $"Bought unit {OutfitMarket.BuyVariant(variant.Id)}"),
-            affordable);
-        UnitDetail.Traits(column, variant.Changes.Traits);
-        UnitDetail.Loadout(column, variant.Loadout, variant.Chassis, variant.Changes, _items!);
-        Properties(column, variant.Chassis);
+        var faction = shelf.FactionId;
+        if (ListingKeys.Piece(shelf.Key) is { } chassis)
+            return OutfitMarket.BuyPieces(chassis, 1, faction).Description;
+        if (ListingKeys.Variant(shelf.Key) is { } id)
+            return $"Bought unit {OutfitMarket.BuyVariant(id, faction)}";
+        return shelf.Kind == ListingKind.Unit ? $"Bought unit {OutfitMarket.BuyUnit(item, faction)}" : OutfitMarket.Buy(item, 1, faction).Description;
     }
 
-    private void BuildUnit(Transform column, PageContext context, Market market, Core.Units.UnitInstance unit)
+    private void BuildUnit(Transform column, PageContext context, Market market, UnitInstance unit)
     {
         var company = context.Company;
         var price = market.SellPrice(unit);
@@ -376,17 +490,34 @@ internal sealed class MarketPage : IHubPage
     {
         var traded = market.Find(item);
         NativeWidgets.Header(column, _items!.Name(item));
-        NativeWidgets.PropertyRow(column, "In Stock", context.Company.Stock.Count(item).ToString());
         if (traded == null || traded.Kind == ContentKind.Vehicle)
             NativeWidgets.PropertyRow(column, "Sells For", "Not traded");
         else
+            NativeWidgets.PropertyRow(column, "Sells For", MercText.Scrip(market.SellPrice(traded)));
+        NativeWidgets.PropertyRow(column, "In Stock", context.Company.Stock.Count(item).ToString(CultureInfo.InvariantCulture));
+        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(context.Company.Funds));
+        if (traded is { Kind: not ContentKind.Vehicle })
         {
             var price = market.SellPrice(traded);
-            NativeWidgets.PropertyRow(column, "Sells For", MercText.Scrip(price));
             NativeWidgets.Button(column, $"Sell for {MercText.Scrip(price)}", () => Trade(context, () => OutfitMarket.Sell(item, 1).Description));
         }
 
         Properties(column, item);
+    }
+
+    private void BuildStockPiece(Transform column, PageContext context, ChassisPiece piece, string name, int? price)
+    {
+        var company = context.Company;
+        var held = company.ChassisPieces.Count(piece);
+        NativeWidgets.Header(column, name);
+        NativeWidgets.PropertyRow(column, "Sells For", price is { } p ? MercText.Scrip(p) : "Not traded");
+        NativeWidgets.PropertyRow(column, "In Stock", held.ToString(CultureInfo.InvariantCulture));
+        if (UnitAssembly.Needed(piece) is { } needed)
+            NativeWidgets.PropertyRow(column, "Full Set", $"{held} / {needed}");
+        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
+        if (price is { } sellPrice)
+            NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellPieces(piece, 1).Description));
+        Properties(column, piece.Chassis);
     }
 
     private void Properties(Transform column, string item)
@@ -405,31 +536,40 @@ internal sealed class MarketPage : IHubPage
             _lastTradeDate = context.Company.Date;
         });
 
-    private static ContentKind KindOf(View view) => view switch
+    // A view's part of the page: its filter row, and in its body its line for an empty list and its groups of sections,
+    // with the entries and the tiles made so far.
+    private sealed class ViewPanel
     {
-        View.Chassis => ContentKind.Vehicle,
-        View.Equipment => ContentKind.Equipment,
-        _ => ContentKind.Module
-    };
-
-    // A view's part of the page: its filter row, its line for an empty list and its tile grid, with the entries and the
-    // tiles made so far.
-    private sealed class ViewPanel(List<Entry> entries, MarketFilter filter)
-    {
-        private readonly List<FilterListing> _listings = entries.Select(entry => entry.Listing).ToList();
+        private readonly List<FilterListing> _listings;
+        private readonly Section[] _sectionOf;
         private HashSet<Entry> _shown = [];
 
-        public List<Entry> Entries { get; } = entries;
+        public ViewPanel(List<Group> groups, MarketFilter filter)
+        {
+            Groups = groups;
+            Filter = filter;
+            var sections = groups.SelectMany(group => group.Sections).ToList();
+            Entries = sections.SelectMany(section => section.Entries).ToList();
+            _sectionOf = sections.SelectMany(section => section.Entries.Select(_ => section)).ToArray();
+            _listings = Entries.Select(entry => entry.Listing).ToList();
+            Tiles = new NativeTile?[Entries.Count];
+        }
 
-        public MarketFilter Filter { get; } = filter;
+        public List<Group> Groups { get; }
 
-        public NativeTile?[] Tiles { get; } = new NativeTile?[entries.Count];
+        public List<Entry> Entries { get; }
+
+        public MarketFilter Filter { get; }
+
+        public NativeTile?[] Tiles { get; }
 
         public MarketFilterRow Bar { get; set; } = null!;
 
+        public RectTransform Body { get; set; } = null!;
+
         public TMP_Text Empty { get; set; } = null!;
 
-        public RectTransform Grid { get; set; } = null!;
+        public Section SectionOf(int index) => _sectionOf[index];
 
         public bool IsShown(Entry entry) => _shown.Contains(entry);
 
@@ -440,21 +580,36 @@ internal sealed class MarketPage : IHubPage
         public void Show(bool shown)
         {
             Bar.Root.SetActive(shown);
-            Grid.gameObject.SetActive(shown);
-            Empty.gameObject.SetActive(shown && _shown.Count == 0);
+            Body.gameObject.SetActive(shown);
         }
 
-        // Shows the tiles the filter leaves. The grid is as tall as all of them, made or not, so the list keeps its
-        // height while the rest are made.
+        // Shows the tiles the filter leaves, and the sections and groups that have any. A grid is as tall as its shown
+        // tiles, made or not, so the list keeps its height while the rest are made.
         public void ShowTiles()
         {
             for (var i = 0; i < Tiles.Length; i++)
                 if (Tiles[i] is { } tile)
                     tile.GameObject.SetActive(_shown.Contains(Entries[i]));
-            Empty.gameObject.SetActive(Grid.gameObject.activeSelf && _shown.Count == 0);
-            var grid = Grid.GetComponent<GridLayoutGroup>();
-            var rows = (_shown.Count + grid.constraintCount - 1) / grid.constraintCount;
-            NativeWidgets.Layout(Grid).minHeight = rows == 0 ? 0f : rows * (grid.cellSize.y + grid.spacing.y) - grid.spacing.y + grid.padding.vertical;
+            foreach (var group in Groups)
+            {
+                var groupShown = false;
+                foreach (var section in group.Sections)
+                {
+                    var count = section.Entries.Count(_shown.Contains);
+                    section.Column.gameObject.SetActive(count > 0);
+                    groupShown |= count > 0;
+                    if (section.Count != null)
+                        section.Count.text = count.ToString(CultureInfo.InvariantCulture);
+                    var grid = section.Grid.GetComponent<GridLayoutGroup>();
+                    var rows = (count + grid.constraintCount - 1) / grid.constraintCount;
+                    NativeWidgets.Layout(section.Grid).minHeight = rows == 0 ? 0f : rows * (grid.cellSize.y + grid.spacing.y) - grid.spacing.y + grid.padding.vertical;
+                }
+
+                if (group.Header != null)
+                    group.Header.SetActive(groupShown);
+            }
+
+            Empty.gameObject.SetActive(_shown.Count == 0);
             Bar.Count(_shown.Count, Entries.Count, Filter.IsActive(_listings));
         }
 
@@ -466,15 +621,47 @@ internal sealed class MarketPage : IHubPage
         }
     }
 
-    // A tile of the list: the id the selection holds, the item shown, its caption and badge, what attaches its hover
-    // card, and what the filter tests.
-    private sealed class Entry(string id, string item, string caption, string badge, Action<NativeTile> card, FilterListing listing)
+    // A faction's sections under its name, or a view's sections without one.
+    private sealed class Group(string? title, List<Section> sections)
+    {
+        public string? Title { get; } = title;
+        public List<Section> Sections { get; } = sections;
+        public GameObject? Header { get; set; }
+    }
+
+    // The entries of one kind under a header with their count, or a view's entries without one.
+    private sealed class Section(string? title, List<Entry> entries)
+    {
+        public string? Title { get; } = title;
+        public List<Entry> Entries { get; } = entries;
+        public RectTransform Column { get; set; } = null!;
+        public TMP_Text? Count { get; set; }
+        public RectTransform Grid { get; set; } = null!;
+    }
+
+    // A tile of the list: the id the selection holds, the item shown, its caption, kind, badge, count left and stamp,
+    // what attaches its hover card, what the filter tests and what shows it selected.
+    private sealed class Entry(
+        string id,
+        string item,
+        string caption,
+        ListingKind kind,
+        string? badge,
+        int? count,
+        string? stamp,
+        Action<NativeTile> card,
+        FilterListing listing,
+        Action<Transform> details)
     {
         public string Id { get; } = id;
         public string Item { get; } = item;
         public string Caption { get; } = caption;
-        public string Badge { get; } = badge;
+        public ListingKind Kind { get; } = kind;
+        public string? Badge { get; } = badge;
+        public int? Count { get; } = count;
+        public string? Stamp { get; } = stamp;
         public Action<NativeTile> Card { get; } = card;
         public FilterListing Listing { get; } = listing;
+        public Action<Transform> Details { get; } = details;
     }
 }
