@@ -4,7 +4,7 @@ namespace MercHavoc.Allies;
 
 /// <summary>
 ///     Where the player aims: the `Pointer`-tagged object that the game's weapons and turrets take for the mouse, or a point
-///     pinned in its place by the pathing bench.
+///     pinned in its place by the pathing bench or `ally aim`.
 /// </summary>
 internal static class PlayerAim
 {
