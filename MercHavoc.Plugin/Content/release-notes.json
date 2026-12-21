@@ -7,7 +7,8 @@
       "version": "0.7.1",
       "date": "unreleased",
       "highlights": [
-        "Card rules like Jams, Overheats, Autoloader and Unique read as normal stat rows. Hover the name for what it does."
+        "Card rules like Jams, Overheats, Autoloader and Unique read as normal stat rows. Hover the name for what it does.",
+        "Escorted units and squadmates follow closer, and squadmates no longer get stuck behind the escort."
       ],
       "general": []
     },
