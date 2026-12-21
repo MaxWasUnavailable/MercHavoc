@@ -96,9 +96,11 @@ internal static class OutfitMarket
                 RestockQuietly();
         };
         ActiveOutfit.DaysPassed += RestockQuietly;
+        ActiveOutfit.SettingChanged += RestockQuietly;
     }
 
-    // Draws the active outfit's stock if a restock has come, from the game's events; a failure is only logged.
+    // Draws the active outfit's stock if a restock has come, or moves its next restock to a changed interval, from the
+    // game's and the outfit's events; a failure is only logged.
     private static void RestockQuietly()
     {
         try

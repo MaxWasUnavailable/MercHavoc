@@ -29,6 +29,9 @@ internal static class ActiveOutfit
     /// <summary>Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />).</summary>
     public static event Action? DaysPassed;
 
+    /// <summary>Raised after one of the outfit's settings changed (<see cref="ChangeSetting" />).</summary>
+    public static event Action? SettingChanged;
+
     /// <summary>The outfit's name, or null when no outfit is being played.</summary>
     public static string? Name => _slot?.Metadata.Name;
 
@@ -177,6 +180,7 @@ internal static class ActiveOutfit
         var setting = catalog.Find(id)!;
         _logger.Info($"Set the outfit's setting '{setting.Id}' to {company.Settings.Text(setting.Id)}");
         Save();
+        SettingChanged?.Invoke();
         return setting;
     }
 

@@ -40,7 +40,7 @@ Units: TT-Boom B-0 "Rattletrap" (8,500), T.U.V. R-0 "Plodder" (9,500), bare Scou
 - Every 7 days from founding (day 1, 8, 15, …) by default, like the HIVE strains' recovery; the interval is the outfit's setting `market.restockDays` (D96, 1 to 30 days). A contract takes 2 to 6 days (mean 3.5 over the shipped templates), so the stock changes about every second contract.
 - A restock replaces every offer and every faction entry; nothing carries over. Sold-out entries stay listed, greyed, until then.
 - It is drawn on or after its day when the main game menu loads, when days pass or when the market is used, whichever comes first, at the ceiling of then, from `SeededRandom` over `Company.FoundingSeed` and the restock's number. Reloading a save shows the same stock; only days passing change it.
-- The interval is read in one place (`Market.Restock`). When it changes, the stock is drawn anew only if the restock of today under the new interval is later than the one it was drawn at; otherwise it keeps its entries and takes the new interval for its next restock, so changing it never rerolls the stock. An ended outfit's stock is never drawn.
+- The interval is read in one place (`Market.Restock`). When it changes, the stock keeps its entries and its next restock moves to the first at the new interval after today (or after a restock drawn ahead with `merc market restock`), so changing it never rerolls the stock; the plugin applies a change as it is made. An ended outfit's stock is never drawn.
 - It is a timeline event (`MarketRestock` in `Company.Upcoming`), so the Timeline lists it and Wait stops at it. Waiting for a restock costs days, and days cost upkeep.
 
 #### Draw

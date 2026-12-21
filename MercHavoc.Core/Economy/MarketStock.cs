@@ -76,8 +76,16 @@ public sealed class MarketStock
         RestockDays = restockDays;
     }
 
-    /// <summary>Keeps the entries, restocking every <paramref name="restockDays" /> days from now on.</summary>
-    internal void Reschedule(int restockDays) => RestockDays = restockDays;
+    /// <summary>
+    ///     Keeps the entries as those of the restock on <paramref name="restock" />, the last one at a restock every
+    ///     <paramref name="restockDays" /> days, or of the one they were drawn at if that is later; the next restock is the
+    ///     first at the new interval after both.
+    /// </summary>
+    internal void Reschedule(CalendarDate restock, int restockDays)
+    {
+        RestockDay = Math.Max(RestockDay, restock.Day);
+        RestockDays = restockDays;
+    }
 
     /// <summary>Takes <paramref name="count" /> from the count left of <paramref name="entry" />.</summary>
     internal void Take(StockEntry entry, int count)

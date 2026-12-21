@@ -68,17 +68,24 @@ public class MarketStockTests
     }
 
     [Test]
-    public void Restock_UnderAShorterInterval_DrawsWhenItsRestockIsLaterThanTheStocks()
+    public void Restock_UnderAShorterInterval_KeepsTheEntries_AndDrawsAtItsNextRestock()
     {
         var company = Founded();
         company.Advance(9, Upkeep);
         Market.Restock(company, 2);
+        var drawn = company.Market.Entries.ToList();
         SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, "3");
 
-        Market.Restock(company, 2).Should().BeTrue();
+        Market.Restock(company, 2).Should().BeTrue("the stock takes the new interval");
 
-        company.Market.Should().BeEquivalentTo(new { RestockDay = 10, RestockDays = 3, RestockNumber = 4 });
-        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 4));
+        company.Market.Entries.Should().Equal(drawn, "day 10, the restock of today at the new interval, came before the change");
+        company.Market.NextRestock(company.Date).Should().Be(new CalendarDate(13));
+        Market.Restock(company, 2).Should().BeFalse();
+
+        company.Advance(3, Upkeep);
+        Market.Restock(company, 2).Should().BeTrue();
+        company.Market.Should().BeEquivalentTo(new { RestockDay = 13, RestockDays = 3, RestockNumber = 5 });
+        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 5));
     }
 
     [Test]

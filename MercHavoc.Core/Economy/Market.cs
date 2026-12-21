@@ -205,8 +205,8 @@ public sealed class Market
     ///     Draws the stock of <paramref name="company" /> anew if the restock of today is later than the one it was drawn
     ///     at (<see cref="Draw" />); a new outfit's first draw is restock 1. Restocks come every
     ///     <see cref="RestockDaysSetting" /> days of the outfit's settings (at least 1) from day 1. A stock drawn under
-    ///     another interval whose restock hasn't passed keeps its entries and takes the outfit's interval. Nothing changes
-    ///     for an outfit that has ended.
+    ///     another interval keeps its entries and takes the outfit's interval, its next restock being the first at that
+    ///     interval after today (<see cref="MarketStock.Reschedule" />). Nothing changes for an outfit that has ended.
     /// </summary>
     /// <returns>True if the stock was drawn or took the outfit's interval.</returns>
     /// <exception cref="InvalidOperationException">The outfit has no restock interval among its settings.</exception>
@@ -216,12 +216,13 @@ public sealed class Market
             return false;
         var restockDays = RestockDays(company);
         var (number, day) = MarketStock.LastRestock(company.Date, restockDays);
-        if (day.Day > company.Market.RestockDay)
-            return Draw(company, ceiling, number, restockDays);
-        if (company.Market.RestockDays == restockDays)
-            return false;
-        company.Market.Reschedule(restockDays);
-        return true;
+        if (company.Market.RestockDay > 0 && company.Market.RestockDays != restockDays)
+        {
+            company.Market.Reschedule(day, restockDays);
+            return true;
+        }
+
+        return day.Day > company.Market.RestockDay && Draw(company, ceiling, number, restockDays);
     }
 
     /// <summary>
