@@ -73,6 +73,7 @@ public sealed class Market
     private readonly HashSet<string> _basics;
     private readonly Dictionary<string, MarketItem> _items = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _listed;
+    private readonly Func<string, int> _piecesPerSet;
     private readonly PricingRules _rules;
     private readonly Dictionary<string, MarketVariant> _variants = new(StringComparer.OrdinalIgnoreCase);
 
@@ -81,12 +82,14 @@ public sealed class Market
     ///     <paramref name="variants" />; the first basis for an identifier wins. An item variant priced by factor is traded
     ///     only if its base item is. A variant without a fixed price is priced only if its chassis and every item it
     ///     carries are traded; one with a fixed price only if the price is at least what the market pays for its chassis
-    ///     and items, so buying it and selling the unit never makes Scrip.
+    ///     and items, so buying it and selling the unit never makes Scrip. <paramref name="piecesPerSet" /> gives the
+    ///     chassis pieces that assemble a unit of a chassis, which share its set's price; one without it.
     /// </summary>
     public Market(IEnumerable<PriceBasis> items, PricingRules rules, IEnumerable<Variant>? variants = null, IEnumerable<ItemVariant>? itemVariants = null,
-        StockRules? stock = null)
+        StockRules? stock = null, Func<string, int>? piecesPerSet = null)
     {
         _rules = rules;
+        _piecesPerSet = piecesPerSet ?? (_ => 1);
         Stock = stock ?? StockRules.None;
         var overrides = new Dictionary<string, int>(rules.Overrides.ToDictionary(o => o.Key, o => o.Value), StringComparer.OrdinalIgnoreCase);
         var values = new Dictionary<string, int>(rules.ResourceValues.ToDictionary(v => v.Key, v => v.Value), StringComparer.OrdinalIgnoreCase);
@@ -217,6 +220,20 @@ public sealed class Market
         : null;
 
     /// <summary>
+    ///     The price of a plain chassis piece of <paramref name="chassis" />: the piece set factor of the chassis's price,
+    ///     shared by the pieces of a set; null if the market doesn't trade the chassis.
+    /// </summary>
+    public int? PiecePrice(string chassis) => Find(chassis) is { Kind: ContentKind.Vehicle } traded
+        ? Round(traded.Price * _rules.PieceSetFactor / Math.Max(1, _piecesPerSet(traded.Item)))
+        : null;
+
+    /// <summary>
+    ///     Scrip the market pays for a chassis piece of <paramref name="chassis" />, plain or of a variant: the sell fraction
+    ///     of the plain piece's price; null if the market doesn't trade the chassis.
+    /// </summary>
+    public int? PieceSellPrice(string chassis) => PiecePrice(chassis) is { } price ? Math.Min(price, Round(price * _rules.SellFraction)) : null;
+
+    /// <summary>
     ///     What <paramref name="unit" /> is worth at market prices: its chassis plus each fitted item the market trades;
     ///     null if it doesn't trade the chassis.
     /// </summary>
@@ -263,6 +280,48 @@ public sealed class Market
 
         company.Stock.Add(gear.Item, -count);
         return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, payout, $"Sold {what}");
+    }
+
+    /// <summary>Buys <paramref name="count" /> plain chassis pieces of <paramref name="chassis" /> from their offer.</summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The outfit has ended, the market doesn't trade the chassis, its pieces aren't on offer (<see cref="Sells" />) or
+    ///     have fewer left, the cost is too large, or the funds don't cover it.
+    /// </exception>
+    public LedgerEntry BuyPieces(Company company, string chassis, int count)
+    {
+        RequireCount(count);
+        company.RequireRunning();
+        var item = Find(chassis) ?? throw NotTraded(chassis);
+        var price = PiecePrice(chassis) ?? throw new InvalidOperationException($"{item.Name} has no chassis pieces.");
+        var entry = RequireInStock(company, ListingKeys.OfPiece(item.Item), true, item.Name, count);
+        var what = $"{count}x {item.Name} piece";
+        var cost = RequireWithinLimit((long)price * count, what);
+        RequireFunds(company, cost, $"Buying {what}");
+
+        Take(company, entry, count);
+        company.ChassisPieces.Add(new ChassisPiece(item.Item), count);
+        return company.Ledger.Record(company.Date, LedgerEntryKind.Purchase, -cost, $"Bought {what}");
+    }
+
+    /// <summary>Sells <paramref name="count" /> chassis pieces of <paramref name="piece" /> from stock at <see cref="PieceSellPrice" />.</summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The outfit has ended, the market doesn't trade the chassis, the stock holds fewer, or the funds would be too large.
+    /// </exception>
+    public LedgerEntry SellPieces(Company company, ChassisPiece piece, int count)
+    {
+        RequireCount(count);
+        company.RequireRunning();
+        var payout = PieceSellPrice(piece.Chassis) ?? throw NotTraded(piece.Chassis);
+        var name = (piece.Variant is { } variant ? FindVariant(variant)?.Variant.Name : null) ?? Find(piece.Chassis)!.Name;
+        var held = company.ChassisPieces.Count(piece);
+        if (held < count)
+            throw new InvalidOperationException($"The outfit has {held}x {name} piece in stock, not {count}.");
+        var what = $"{count}x {name} piece";
+        var total = RequireWithinLimit((long)payout * count, what);
+        RequireWithinLimit((long)company.Funds + total, what);
+
+        company.ChassisPieces.Add(piece, -count);
+        return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, total, $"Sold {what}");
     }
 
     /// <summary>Buys a unit of chassis <paramref name="chassis" />, undamaged and with nothing fitted, named after the chassis.</summary>

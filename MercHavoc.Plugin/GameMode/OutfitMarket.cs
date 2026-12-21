@@ -113,7 +113,8 @@ internal static class OutfitMarket
 
         var book = UnitVariants.Current;
         var variants = book.In(VariantAvailability.Market).ToList();
-        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants, ItemVariants.All, _stock);
+        _market = new Market(Bases(notes, book.OptedIn(VariantAvailability.Market)), _rules, variants, ItemVariants.All, _stock,
+            chassis => UnitAssembly.Needed(new ChassisPiece(chassis)) ?? 1);
         _logger.Info($"Opened the market with {_market.Items.Count} items and {_market.Variants.Count} variants for sale");
         foreach (var problem in _market.Problems)
             _logger.Warn(problem);
@@ -170,6 +171,12 @@ internal static class OutfitMarket
 
     /// <summary>Sells <paramref name="count" /> of the item <paramref name="item" /> from the outfit's stock.</summary>
     public static LedgerEntry Sell(string item, int count) => Trade(market => market.Sell(Running(), item, count));
+
+    /// <summary>Buys <paramref name="count" /> plain chassis pieces of <paramref name="chassis" /> into the outfit's stock.</summary>
+    public static LedgerEntry BuyPieces(string chassis, int count) => Trade(market => market.BuyPieces(Running(), chassis, count));
+
+    /// <summary>Sells <paramref name="count" /> chassis pieces of <paramref name="piece" /> from the outfit's stock.</summary>
+    public static LedgerEntry SellPieces(ChassisPiece piece, int count) => Trade(market => market.SellPieces(Running(), piece, count));
 
     /// <summary>Buys a bare unit of chassis <paramref name="chassis" />, swapped in if no unit is active.</summary>
     public static UnitInstance BuyUnit(string chassis) => BuyUnit((market, company) => market.BuyUnit(company, chassis));

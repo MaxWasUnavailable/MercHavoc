@@ -24,7 +24,7 @@ internal static class StockFixtures
     public static readonly PricingRules Pricing = new(
         new Dictionary<string, int> { ["Salvage"] = 10 },
         new Dictionary<ContentKind, double> { [ContentKind.Vehicle] = 8, [ContentKind.Equipment] = 1.5, [ContentKind.Module] = 1.5 },
-        50, 0.5, new Dictionary<string, int> { [Brute] = 200000, [Cannon] = 9000, [Plate] = 9400 });
+        50, 0.5, new Dictionary<string, int> { [Brute] = 200000, [Cannon] = 9000, [Plate] = 9400 }, 0.7);
 
     // The Badger costs 24,000, the MG7 1,500.
     public static readonly PriceBasis[] Items =

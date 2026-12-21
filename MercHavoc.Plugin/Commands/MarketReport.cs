@@ -6,6 +6,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Commands;
 
@@ -13,7 +14,8 @@ namespace MercHavoc.Plugin.Commands;
 internal static class MarketReport
 {
     public const string Usage =
-        "market [list [chassis|variants|equipment|modules] | buy <item> [count] | buy variant <id> | sell <item> [count] | sell unit <id>]";
+        "market [list [chassis|variants|equipment|modules|pieces] | buy <item> [count] | buy variant <id> | buy piece <chassis> [count] | " +
+        "sell <item> [count] | sell unit <id> | sell piece <chassis>[/<variant>] [count]]";
 
     /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
     public static string Run(IReadOnlyList<string> args)
@@ -25,6 +27,10 @@ internal static class MarketReport
                 return List(args.Count > 2 ? args[2].ToLowerInvariant() : null);
             case "buy" when args.Count == 4 && args[2].ToLowerInvariant() == "variant":
                 return $"Bought unit {OutfitMarket.BuyVariant(args[3])}";
+            case "buy" when args.Count is 4 or 5 && args[2].ToLowerInvariant() == "piece":
+                return OutfitMarket.BuyPieces(args[3], Count(args, 4)).Description;
+            case "sell" when args.Count is 4 or 5 && args[2].ToLowerInvariant() == "piece":
+                return OutfitMarket.SellPieces(UnitAssembly.Parse(args[3]), Count(args, 4)).Description;
             case "buy" when args.Count is 3 or 4:
                 var item = Market().Find(args[2]);
                 var count = Count(args);
@@ -45,6 +51,8 @@ internal static class MarketReport
         var market = Market();
         if (kind == "variants")
             return Variants(market);
+        if (kind == "pieces")
+            return Pieces(market);
         var filter = kind switch
         {
             null => (ContentKind?)null,
@@ -68,6 +76,9 @@ internal static class MarketReport
             lines.Add("Stock:");
             lines.AddRange(company.Stock.Items.Select(item =>
                 $"  {item.Count}x {name(item.Item)} | sell {(market.Find(item.Item) is { } traded ? market.SellPrice(traded).ToString() : "not traded")} each"));
+            lines.Add("Pieces:");
+            lines.AddRange(company.ChassisPieces.Items.Select(pieces =>
+                $"  {pieces.Count}x {UnitAssembly.Key(pieces.Piece)} | sell {market.PieceSellPrice(pieces.Piece.Chassis)?.ToString() ?? "not traded"} each"));
         }
 
         return string.Join("\n", lines);
@@ -84,6 +95,14 @@ internal static class MarketReport
                 (offer.Variant.Changes.Traits.Count == 0 ? "" : $" | {UnitBayReport.Describe(offer.Variant.Changes.Traits)}")));
     }
 
+    private static string Pieces(Market market)
+    {
+        var name = GameContent.Names();
+        return string.Join("\n", market.Items.Where(item => item.Kind == ContentKind.Vehicle).Select(chassis =>
+            $"{name(chassis.Item)} piece | buy {market.PiecePrice(chassis.Item)} | sell {market.PieceSellPrice(chassis.Item)} | {chassis.Item}" +
+            InStock(market, ListingKeys.OfPiece(chassis.Item))));
+    }
+
     private static Market Market() => OutfitMarket.Stocked(out var unavailable) ?? throw new CommandException(unavailable);
 
     // " | basic" or " | 2 in stock" for what the active outfit's market sells, " | sold out" for an offer with none left.
@@ -92,11 +111,11 @@ internal static class MarketReport
         : ActiveOutfit.Company is { } company && market.Offer(company, key) is { } offer ? offer.Count == 0 ? " | sold out" : $" | {offer.Count} in stock"
         : "";
 
-    private static int Count(IReadOnlyList<string> args)
+    private static int Count(IReadOnlyList<string> args, int index = 3)
     {
-        if (args.Count < 4)
+        if (args.Count <= index)
             return 1;
-        return int.TryParse(args[3], out var count) && count >= 1 ? count : throw new CommandException("The count must be a whole number of at least 1");
+        return int.TryParse(args[index], out var count) && count >= 1 ? count : throw new CommandException("The count must be a whole number of at least 1");
     }
 
     private static CommandException UsageError() => new($"Usage: merc {Usage}");
