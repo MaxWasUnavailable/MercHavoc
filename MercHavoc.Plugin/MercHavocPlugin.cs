@@ -108,12 +108,12 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SessionFlow.Initialize(Log, slots);
         TitleMenu.Create(Log);
         Notices.Initialize();
-        MenuOverlay.Create(Log);
         TabPages.RegisterAll(typeof(MercHavocPlugin).Assembly, Log);
         // After VanillaProgression, which hides the vanilla content of the tabs this fills.
         MenuTabs.Initialize(Log);
         HoverCard.Initialize(Log);
         AfterActionScreen.Initialize(Log);
+        EndedOutfitScreen.Initialize(Log);
         SquadSelection.Initialize(Log);
         SquadSelectionScreen.Initialize(Log);
         UI.Native.UnitBay.RefitScreen.Initialize(Log);
@@ -124,7 +124,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SquadKeyRows.Initialize(Log, Harmony);
         OutfitSettingsPage.Initialize(Log);
         SquadPanel.Create(Log, Config);
-        MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesWindow.FileName));
+        MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesScreen.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);
         DialogueHandlerPatch.Initialize(Harmony);
 

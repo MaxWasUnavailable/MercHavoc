@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Continue that fails says why in the title screen's confirmation panel.
 - Escorted units walk in the squad's formation, spaced out behind the squadmates, out of the line of fire and the player's way, and wait behind the squad while it fights.
 - New Game and Outfit Founded are screens in the game's own style: each start's units with their pictures tinted by condition, random units shown as "Random mech" and the like, and the settings on a tab of their own.
+- The release notes and the ended outfit's window are screens in the game's own style.
 
 ### Fixed
 - Escorted units walk close behind the squad, and squadmates pass them instead of trailing behind them.

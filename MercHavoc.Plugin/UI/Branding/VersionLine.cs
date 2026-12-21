@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.UI.Branding;
 /// <summary>
 ///     The mod's version on a line of its own under the game's version text (<see cref="VersionTextHandler" />), as a
 ///     copy of that text so it has the same font, size, colour and alignment. Given a click action, the line is a UGUI
-///     button over its letters that tints on hover; otherwise it is a plain label.
+///     button over its letters that tints on hover and passes the action its root canvas; otherwise it is a plain label.
 /// </summary>
 internal static class VersionLine
 {
@@ -25,7 +25,7 @@ internal static class VersionLine
     ///     Adds the line under each of the game's version texts in <paramref name="scene" />, active or not; false if
     ///     there is none. A text whose handler is disabled stays empty and gets no line. <paramref name="onClick" />, if given, runs when the line is clicked.
     /// </summary>
-    public static bool TryAdd(Scene scene, Action? onClick)
+    public static bool TryAdd(Scene scene, Action<Canvas>? onClick)
     {
         var sources = scene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<VersionTextHandler>(true))
@@ -38,7 +38,7 @@ internal static class VersionLine
         return sources.Count > 0;
     }
 
-    private static void AddUnder(TMP_Text source, Action? onClick)
+    private static void AddUnder(TMP_Text source, Action<Canvas>? onClick)
     {
         // Cloned under an inactive holder so the copy's version handler is removed before it runs.
         var holder = new GameObject("MercHavoc.CloneHolder");
@@ -61,7 +61,7 @@ internal static class VersionLine
         Object.Destroy(holder);
     }
 
-    private static void MakeButton(GameObject copy, TMP_Text text, Action onClick)
+    private static void MakeButton(GameObject copy, TMP_Text text, Action<Canvas> onClick)
     {
         var button = copy.AddComponent<Button>();
         button.targetGraphic = text;
@@ -72,7 +72,7 @@ internal static class VersionLine
             selectedColor = Color.white,
             pressedColor = new Color(0.8f, 0.64f, 0.36f)
         };
-        button.onClick.AddListener(() => onClick());
+        button.onClick.AddListener(() => onClick(copy.GetComponentInParent<Canvas>(true).rootCanvas));
         copy.AddComponent<TextHitArea>();
     }
 
