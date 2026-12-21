@@ -14,7 +14,7 @@ namespace MercHavoc.Core.Scenarios;
 /// </summary>
 /// <param name="Id">Stable identifier, recorded in the slot of an outfit founded with it.</param>
 /// <param name="Name">Display name.</param>
-/// <param name="Blurb">One or two sentences for the New Game window.</param>
+/// <param name="Blurb">One or two sentences for the New Game screen.</param>
 /// <param name="StartingFunds">Scrip the outfit starts with.</param>
 /// <param name="Units">Starter unit entries; the first unit drawn is the one the outfit fields first.</param>
 /// <param name="Gear">Entries of the items in stock beyond what the units carry.</param>

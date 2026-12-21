@@ -36,7 +36,7 @@ internal static class StartingScenarios
     public static IReadOnlyList<StartingScenario> All => _scenarios;
 
     /// <summary>
-    ///     The scenarios the New Game window offers: all of <see cref="All" /> but those with a fixed unit that needs a mod that
+    ///     The scenarios New Game offers: all of <see cref="All" /> but those with a fixed unit that needs a mod that
     ///     isn't installed or a pick left with too few options without it, each logged once as info, as is each pick option left
     ///     out. Empty until the game's items are loaded; rebuilt when the installed mods change.
     /// </summary>
@@ -159,15 +159,28 @@ internal static class StartingScenarios
         return roll.PickedUnits.Select(unit => Describe(unit, name)).Concat(roll.PickedGear.Select(stock => Describe(stock, name))).ToList();
     }
 
-    /// <summary>A starter unit as a line of its name, build and condition, the build left out when the unit is named after it.</summary>
-    public static string StartLine(UnitSpec unit)
+    /// <summary>
+    ///     The start <paramref name="scenario" /> gives before its picks are drawn, each random unit named by the kinds of
+    ///     chassis it can be; its units built as the variants they name, the options missing for a mod left out.
+    /// </summary>
+    /// <exception cref="ArgumentException">A unit names a variant that isn't there.</exception>
+    public static ScenarioStart Preview(StartingScenario scenario)
     {
-        var build = Build(unit, GameContent.Names());
-        return unit.Name == "" || unit.Name == build ? $"{build}, {unit.Condition:0%}" : $"{unit.Name}, {build}, {unit.Condition:0%}";
+        var items = GameItems.Load();
+        return ScenarioStart.Preview(scenario.Resolve(GameContent.Catalog(), UnitVariants.Current), unit => KindOf(items.Find(unit.Chassis)));
     }
 
-    /// <summary>An item in stock as a line of its count and name.</summary>
-    public static string StartLine(GearStock stock) => Describe(stock, GameContent.Names());
+    /// <summary>What <paramref name="unit" /> is built as: its variant's name, else its chassis's.</summary>
+    public static string BuildName(UnitSpec unit) => Build(unit, GameContent.Names());
+
+    // By the chassis's item type, as the vehicle builder names it.
+    private static ChassisKind? KindOf(ItemData? chassis) => (chassis == null || chassis.ItemType == null ? null : chassis.ItemType.TypeName) switch
+    {
+        "Mech" => ChassisKind.Mech,
+        "Wheeled" or "Tracked" => ChassisKind.Vehicle,
+        "Hover" => ChassisKind.Hover,
+        _ => null
+    };
 
     private static string Describe<T>(ScenarioPick<T> entry, Func<T, string> describe) =>
         entry.IsFixed

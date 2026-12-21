@@ -22,7 +22,7 @@ internal sealed class MercCommand : ICommand
         $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
-        "Lists, founds (with the default or the named starting scenario and settings, as the New Game window does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
+        "Lists, founds (with the default or the named starting scenario and settings, as New Game does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "lists the active outfit's settings (the defaults without one) or sets one, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
@@ -117,7 +117,7 @@ internal sealed class MercCommand : ICommand
         }
     }
 
-    // new [scenario=<id>] [<setting>=<value>...] <name>: founds as the New Game window does.
+    // new [scenario=<id>] [<setting>=<value>...] <name>: founds as New Game does.
     private static string New(IReadOnlyList<string> args)
     {
         const string scenarioKey = "scenario";
@@ -139,7 +139,7 @@ internal sealed class MercCommand : ICommand
         return founded.Picks.Count == 0
             ? $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); loading"
             : $"Founded outfit '{founded.Slot.Metadata.Name}' (slot {founded.Slot.Id}); its picks drew {string.Join(", ", founded.Picks)}; " +
-              "shown in the Outfit Founded window";
+              "shown in the Outfit Founded screen";
     }
 
     // settings [set <setting> <value>]: lists the active outfit's settings, or the defaults without one, or sets one.
