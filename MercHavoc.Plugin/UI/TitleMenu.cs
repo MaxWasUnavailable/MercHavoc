@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
@@ -14,9 +15,10 @@ namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     The title screen's game menu: Continue loads the most recently played outfit, New Game opens the founding
-///     window (starting scenario, settings and name) and Load Game the outfit list (continue, retire, delete). Founding with a
-///     scenario that has picks shows the outfit's start (funds, units and stock) before the outfit starts. The windows are IMGUI drawn on a hidden
-///     persistent GameObject; a failed Continue shows in a notice window.
+///     window (starting scenario, settings and name) and Load Game the outfit list (<see cref="LoadGameScreen" />), which is
+///     disabled while there are no outfits. Founding with a scenario that has picks shows the outfit's start (funds, units
+///     and stock) before the outfit starts. The founding windows are IMGUI drawn on a hidden persistent GameObject; a failed
+///     Continue shows in the title's confirmation panel (<see cref="ConfirmDialog" />).
 /// </summary>
 [Feature(FeatureName)]
 internal sealed class TitleMenu : MonoBehaviour
@@ -26,14 +28,15 @@ internal sealed class TitleMenu : MonoBehaviour
 
     private readonly UguiInputBlock _inputBlock = new();
     private ILogger _logger = null!;
+    private Canvas? _canvas;
     private Button? _continueButton;
+    private Button? _loadGameButton;
     private Window _window;
     private IReadOnlyList<Slot> _slots = [];
     private string _newName = "";
     private string? _scenarioId;
     private OutfitSettings _settings = new();
     private FoundedOutfit? _founded;
-    private (SlotId Slot, SlotAction Action)? _pendingConfirm;
     private string? _message;
     private Action? _pending;
     private Vector2 _scroll;
@@ -54,7 +57,8 @@ internal sealed class TitleMenu : MonoBehaviour
     public static void Install(OpeningScreenButtonPanel panel)
     {
         var menu = _instance != null ? _instance : throw new InvalidOperationException("The title menu isn't running.");
-        menu._continueButton = TitleButtons.TakeOver(panel, menu.ContinueLatest, () => menu.Open(Window.NewGame), () => menu.Open(Window.LoadGame));
+        menu._canvas = panel.GetComponentInParent<Canvas>(true).rootCanvas;
+        (menu._continueButton, menu._loadGameButton) = TitleButtons.TakeOver(panel, menu.ContinueLatest, () => menu.Open(Window.NewGame), menu.OpenLoadGame);
         menu.RefreshSlots();
         menu.WarmUp();
     }
@@ -101,16 +105,34 @@ internal sealed class TitleMenu : MonoBehaviour
 
     private void ContinueLatest()
     {
-        _message = MenuAction.Run(() => SessionFlow.ContinueLatest(), _logger);
-        if (_message != null)
-            Open(Window.Notice, _message);
+        if (MenuAction.Run(() => SessionFlow.ContinueLatest(), _logger) is not { } problem)
+            return;
+        try
+        {
+            ConfirmDialog.Notice(_canvas != null ? _canvas : throw new InvalidOperationException("The title screen has no canvas."), problem);
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not show why Continue failed", e);
+        }
     }
 
-    private void Open(Window window, string? message = null)
+    private void OpenLoadGame()
+    {
+        try
+        {
+            LoadGameScreen.Open(_canvas != null ? _canvas : throw new InvalidOperationException("The title screen has no canvas."), _logger);
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not open Load Game", e);
+        }
+    }
+
+    private void Open(Window window)
     {
         _window = window;
-        _message = message;
-        _pendingConfirm = null;
+        _message = null;
         _newName = "";
         _scroll = Vector2.zero;
         _scenarioId = StartingScenarios.Offered.FirstOrDefault()?.Id;
@@ -122,12 +144,11 @@ internal sealed class TitleMenu : MonoBehaviour
     private void Close()
     {
         _window = Window.None;
-        _pendingConfirm = null;
         _message = null;
         _inputBlock.Resume();
     }
 
-    // Lists the outfits for the Load Game window and enables Continue only when there is an outfit to continue.
+    // Enables Continue only when there is an outfit to continue, and Load Game when there is an outfit.
     private void RefreshSlots()
     {
         try
@@ -143,6 +164,8 @@ internal sealed class TitleMenu : MonoBehaviour
 
         if (_continueButton != null)
             _continueButton.interactable = Slot.ToContinue(_slots) != null;
+        if (_loadGameButton != null)
+            _loadGameButton.interactable = _slots.Count > 0;
     }
 
     private void OnGUI()
@@ -167,20 +190,14 @@ internal sealed class TitleMenu : MonoBehaviour
             return;
 
         var (style, screenWidth) = MenuStyle.Begin();
-        GUILayout.BeginArea(MenuStyle.Centered(screenWidth, 720, _window == Window.Notice ? 240 : 640), style.Panel);
+        GUILayout.BeginArea(MenuStyle.Centered(screenWidth, 720, 640), style.Panel);
         switch (_window)
         {
             case Window.NewGame:
                 DrawNewGame(style);
                 break;
-            case Window.LoadGame:
-                DrawLoadGame(style);
-                break;
-            case Window.Founded:
-                DrawFounded(style);
-                break;
             default:
-                DrawNotice(style);
+                DrawFounded(style);
                 break;
         }
 
@@ -297,68 +314,6 @@ internal sealed class TitleMenu : MonoBehaviour
             GUILayout.Label(line, style.Note);
     }
 
-    private void DrawLoadGame(MenuStyle style)
-    {
-        GUILayout.Label("Load Game", style.Title);
-        if (_message != null)
-            GUILayout.Label(_message, style.Error);
-
-        GUILayout.Space(8);
-        GUILayout.Label(_slots.Count == 0 ? "No outfits yet." : "Outfits", style.Label);
-        _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
-        foreach (var slot in _slots)
-            DrawSlot(style, slot);
-        GUILayout.EndScrollView();
-
-        if (MenuButton.Draw("Back", style.Button, GUILayout.Height(40)))
-            Defer(Close);
-    }
-
-    private void DrawNotice(MenuStyle style)
-    {
-        GUILayout.Label("Continue", style.Title);
-        GUILayout.Label(_message ?? "", style.Error);
-        GUILayout.FlexibleSpace();
-        if (MenuButton.Draw("Close", style.Button, GUILayout.Height(40)))
-            Defer(Close);
-    }
-
-    private void DrawSlot(MenuStyle style, Slot slot)
-    {
-        GUILayout.BeginHorizontal(GUI.skin.box);
-        GUILayout.Label($"{slot.Metadata.Name}\n{slot.Status}\nLast played {slot.Metadata.LastPlayedUtc.ToLocalTime():yyyy-MM-dd HH:mm}", style.Label);
-        if (_pendingConfirm is { } pending && pending.Slot == slot.Id)
-        {
-            var retire = pending.Action == SlotAction.Retire;
-            if (MenuButton.Draw(retire ? "Confirm Retire" : "Confirm Delete", style.Button, GUILayout.Width(180), GUILayout.Height(48)))
-                Run(() =>
-                {
-                    if (retire)
-                        SessionFlow.Retire(slot.Id);
-                    else
-                        SessionFlow.Delete(slot.Id);
-                    _pendingConfirm = null;
-                });
-            if (MenuButton.Draw("Keep", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
-                Defer(() => _pendingConfirm = null);
-        }
-        else
-        {
-            if (slot.CanContinue)
-            {
-                if (MenuButton.Draw("Continue", style.Button, GUILayout.Width(140), GUILayout.Height(48)))
-                    Run(() => SessionFlow.Continue(slot.Id));
-                if (MenuButton.Draw("Retire", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
-                    Defer(() => _pendingConfirm = (slot.Id, SlotAction.Retire));
-            }
-
-            if (MenuButton.Draw("Delete", style.Button, GUILayout.Width(100), GUILayout.Height(48)))
-                Defer(() => _pendingConfirm = (slot.Id, SlotAction.Delete));
-        }
-
-        GUILayout.EndHorizontal();
-    }
-
     // Actions run after the frame's GUI is drawn, so they can't change the layout between its layout and draw passes.
     private void Defer(Action action) => _pending = action;
 
@@ -375,14 +330,6 @@ internal sealed class TitleMenu : MonoBehaviour
     {
         None,
         NewGame,
-        LoadGame,
-        Founded,
-        Notice
-    }
-
-    private enum SlotAction
-    {
-        Delete,
-        Retire
+        Founded
     }
 }

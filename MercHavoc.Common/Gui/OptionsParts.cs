@@ -204,6 +204,17 @@ public sealed class OptionsParts : IDisposable
         return button;
     }
 
+    /// <summary>
+    ///     Lets the keyboard and the gamepad's stick move between the buttons, toggles, sliders and dropdowns under
+    ///     <paramref name="root" /> by their places on the screen; the copied parts take no navigation of their own. Text
+    ///     fields keep none, so typed letters stay in them.
+    /// </summary>
+    public static void Navigable(Transform root)
+    {
+        foreach (var control in root.GetComponentsInChildren<Selectable>(true).Where(control => control is not TMP_InputField))
+            control.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+    }
+
     /// <summary>Fills <paramref name="button" /> as the primary action of its row; its hover and press tints stay.</summary>
     public static Button Primary(Button button)
     {

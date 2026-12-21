@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The market sells plain chassis pieces in its offers and buys any piece from Your Stock.
 - The Militia, UEE and Coalition stocks also carry six pieces of gear each that their builds use.
 - Card keywords are stat rows like the others: an underlined name with a tooltip on hover, and the value beside it.
+- Load Game is a screen in the game's own style: the outfits with their status, the chosen one's details, and retire and delete confirmed in the title screen's confirmation panel; it is disabled while there are no outfits.
+- A Continue that fails says why in the title screen's confirmation panel.
 
 ### Fixed
 - Escorted units walk close behind the squad in a packed file, and squadmates pass them instead of trailing behind them.

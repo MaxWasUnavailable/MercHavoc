@@ -24,10 +24,10 @@ internal static class TitleButtons
 
     /// <summary>
     ///     Gives <paramref name="panel" />'s Continue and New Game buttons the actions passed, adds Load Game and returns
-    ///     the Continue button. The confirmation panel's button, which starts the game's own new game, is left without
-    ///     an action.
+    ///     the Continue and Load Game buttons. The confirmation panel's button, which starts the game's own new game, is left
+    ///     without an action.
     /// </summary>
-    public static Button TakeOver(OpeningScreenButtonPanel panel, Action onContinue, Action onNewGame, Action onLoadGame)
+    public static (Button Continue, Button LoadGame) TakeOver(OpeningScreenButtonPanel panel, Action onContinue, Action onNewGame, Action onLoadGame)
     {
         var continueButton = Required(panel._continueButton, "Continue");
         var newGameButton = Required(panel._newGameButton, "New Game");
@@ -38,7 +38,7 @@ internal static class TitleButtons
 
         var loadGameButton = AddCopy(newGameButton, LoadGameLabel, onLoadGame);
         LinkNavigation([continueButton, newGameButton, loadGameButton, panel._optionsButton, panel._exitButton]);
-        return continueButton;
+        return (continueButton, loadGameButton);
     }
 
     private static Button Required(Button button, string name) =>
