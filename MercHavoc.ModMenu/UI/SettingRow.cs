@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MercHavoc.Common.Gui;
 using MercHavoc.ModMenu.Model;
 using TMPro;
 using UnityEngine;
@@ -20,7 +21,7 @@ internal sealed class SettingRow
     private const float NoteSize = 15f;
     private const string CapturePrompt = "Press a key";
 
-    private readonly MenuParts _parts;
+    private readonly OptionsParts _parts;
     private readonly Setting _setting;
     private readonly Action _changed;
     private readonly Action<SettingRow> _capture;
@@ -29,7 +30,7 @@ internal sealed class SettingRow
     private readonly TMP_Text _problem;
     private readonly bool _canChange;
 
-    public SettingRow(MenuParts parts, Transform parent, Setting setting, bool inGame, Action changed, Action<SettingRow> capture)
+    public SettingRow(OptionsParts parts, Transform parent, Setting setting, bool inGame, Action changed, Action<SettingRow> capture)
     {
         _parts = parts;
         _setting = setting;
@@ -37,21 +38,21 @@ internal sealed class SettingRow
         _capture = capture;
         _canChange = setting.CanChange(inGame);
 
-        var column = MenuParts.Column(parent, 2f);
-        var row = MenuParts.Row(column, 12f);
-        MenuParts.Widen(parts.Text(row, setting.Name));
+        var column = OptionsParts.Column(parent, 2f);
+        var row = OptionsParts.Row(column, 12f);
+        OptionsParts.Widen(parts.Text(row, setting.Name));
         var controls = new List<Selectable>();
-        _refresh = Widget(MenuParts.Slot(row, WidgetWidth), controls);
+        _refresh = Widget(OptionsParts.Slot(row, WidgetWidth), controls);
         foreach (var control in controls)
             control.interactable = _canChange;
-        _reset = parts.Button(MenuParts.Slot(row, ButtonWidth), "Reset", () => Apply(setting.Reset));
+        _reset = parts.Button(OptionsParts.Slot(row, ButtonWidth), "Reset", () => Apply(setting.Reset));
 
         var notes = new List<string>();
         if (setting.Description.Length > 0)
             notes.Add(setting.Description);
         notes.Add($"Default: {setting.DefaultLabel}" + (_canChange || setting.Tags.IsReadOnly ? "" : " - title screen only"));
-        parts.Text(column, string.Join("\n", notes), NoteSize, MenuParts.MutedColor);
-        _problem = parts.Text(column, "", NoteSize, MenuParts.ProblemColor);
+        parts.Text(column, string.Join("\n", notes), NoteSize, OptionsParts.MutedColor);
+        _problem = parts.Text(column, "", NoteSize, OptionsParts.ProblemColor);
         _problem.gameObject.SetActive(false);
         Refresh();
     }
@@ -164,7 +165,7 @@ internal sealed class SettingRow
 
     private static RectTransform Right(RectTransform slot, float width)
     {
-        var part = MenuParts.Slot(slot, 0f);
+        var part = OptionsParts.Slot(slot, 0f);
         part.anchorMin = new Vector2(1f, 0f);
         part.offsetMin = new Vector2(-width, 0f);
         return part;
@@ -172,7 +173,7 @@ internal sealed class SettingRow
 
     private static RectTransform Left(RectTransform slot, float room)
     {
-        var part = MenuParts.Slot(slot, 0f);
+        var part = OptionsParts.Slot(slot, 0f);
         part.offsetMax = new Vector2(-room, 0f);
         return part;
     }

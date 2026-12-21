@@ -69,7 +69,7 @@ internal sealed class ModsButtons : MonoBehaviour
             if (options == null || options.transform.parent.Find(ButtonName) != null)
                 return;
             var canvas = options.GetComponentInParent<Canvas>(true).rootCanvas;
-            if (MenuParts.Missing(canvas) is { } missing)
+            if (OptionsParts.Missing(canvas) is { } missing)
             {
                 _logger.Warn($"No Mods button in the {menu} of {options.gameObject.scene.name}: its {missing} wasn't found");
                 return;

@@ -11,26 +11,24 @@ using MercHavoc.ModMenu.Model;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
 namespace MercHavoc.ModMenu.UI;
 
 /// <summary>
-///     The mods screen, a modal window over the title screen or the escape menu: the installed mods at the left, the chosen
-///     one's switch and settings at the right. The canvas's other controls take no input meanwhile, the game stays paused
-///     as the escape menu left it, and the mission's HUD is covered (<see cref="HudCover" />). Escape and the gamepad's Back
-///     leave a key capture, else a text field or an open list, else the screen; the screen is in the block list of every
-///     <see cref="PanelNavigation" />, for some frames longer than it shows, so no press reaches the escape menu too.
+///     The mods screen, a modal window (<see cref="OptionsModal" />) over the title screen or the escape menu: the installed
+///     mods at the left, the chosen one's switch and settings at the right. Escape and the gamepad's Back leave a key capture
+///     first.
 /// </summary>
 [Feature(ModsButtons.FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
-internal sealed class ModsScreen : MonoBehaviour
+[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._resolutionDropdown))]
+[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._volumeSliderMaster))]
+[RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._toggleInteractable))]
+internal sealed class ModsScreen : OptionsModal
 {
-    private const int SortingOrder = 100;
     private const int Padding = 16;
-    private const int HeldFrames = 3;
     private const int SearchableCount = 10;
     private const float Spacing = 8f;
     private const float ListWidth = 400f;
@@ -40,25 +38,16 @@ internal sealed class ModsScreen : MonoBehaviour
     private const float NoteSize = 15f;
     private static readonly Vector2 WindowMin = new(0.1f, 0.08f);
     private static readonly Vector2 WindowMax = new(0.9f, 0.92f);
-    private static readonly Color DimColor = new(0f, 0f, 0f, 0.75f);
-    private static readonly Color FailedEntryColor = new(0.6f, 0.05f, 0.05f);
 
-    private static ModsScreen? _open;
     private static string? _chosen;
     private static bool _advanced;
 
-    private readonly List<PanelNavigation> _navigation = [];
     private readonly List<SettingRow> _rows = [];
     private ILogger _logger = null!;
-    private MenuParts _parts = null!;
-    private RectTransform _window = null!;
     private RectTransform _list = null!;
     private RectTransform _page = null!;
     private TMP_Text _status = null!;
     private Button _resetAll = null!;
-    private CanvasGroup? _cover;
-    private bool _ownCover;
-    private List<HudHider> _hudHiders = [];
     private IReadOnlyList<Mod> _mods = [];
     private ModSettings _settings = null!;
     private KeyCapture? _capture;
@@ -68,95 +57,64 @@ internal sealed class ModsScreen : MonoBehaviour
     private bool _confirmReset;
     private bool _listDue;
     private bool _pageDue;
-    private bool _closeDue;
-    private bool _released;
-    private int _busyFrame = -HeldFrames;
-    private int _closedFrame = -1;
     private int _captureFrame;
 
     /// <summary>Opens the screen over the root canvas <paramref name="canvas" />, unless it is open.</summary>
     public static void Open(Canvas canvas, bool inGame, ILogger logger)
     {
-        if (_open != null)
+        if (Showing<ModsScreen>())
             return;
-        var parts = new MenuParts(canvas);
-        var host = new GameObject("MercHavoc.Mods", typeof(RectTransform));
-        host.SetActive(false);
-        var screen = host.AddComponent<ModsScreen>();
-        screen._parts = parts;
-        try
+        Show<ModsScreen>(canvas, "MercHavoc.Mods", ScreenDim, screen =>
         {
-            var dim = (RectTransform)host.transform;
-            dim.SetParent(canvas.transform, false);
-            Span(dim, Vector2.zero, Vector2.one);
-            var image = host.AddComponent<Image>();
-            image.color = DimColor;
-            host.AddComponent<CanvasGroup>().ignoreParentGroups = true;
-            var layer = host.AddComponent<Canvas>();
-            host.AddComponent<GraphicRaycaster>();
             screen._logger = logger;
             screen._inGame = inGame;
             screen._mods = Mod.List(InstalledPlugins.All());
-            host.SetActive(true);
-            // Set on an active canvas; drawn and hit-tested above the menu's panels, some of which sort above their canvas.
-            layer.overrideSorting = true;
-            layer.sortingLayerID = canvas.sortingLayerID;
-            layer.sortingOrder = canvas.sortingOrder + SortingOrder;
-            screen.Build();
-            screen.TakeOver(canvas);
-            _open = screen;
-        }
-        catch
-        {
-            screen.Release();
-            Destroy(host);
-            throw;
-        }
+        });
     }
 
-    private void Build()
+    protected override void Build()
     {
-        _window = (RectTransform)new GameObject("MercHavoc.ModsWindow", typeof(RectTransform)).transform;
-        _window.SetParent(transform, false);
-        Span(_window, WindowMin, WindowMax);
-        var column = MenuParts.Column(_parts.Window(_window), Spacing);
+        var window = (RectTransform)new GameObject("MercHavoc.ModsWindow", typeof(RectTransform)).transform;
+        window.SetParent(transform, false);
+        OptionsParts.Span(window, WindowMin, WindowMax);
+        var column = OptionsParts.Column(Parts.Window(window), Spacing);
         column.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(Padding, Padding, Padding + 4, Padding);
 
-        _parts.Text(column, "Mods", TitleSize);
-        var panes = MenuParts.Row(column, Padding);
-        MenuParts.Layout(panes).flexibleHeight = 1f;
-        var left = MenuParts.Column(panes, Spacing);
-        var list = MenuParts.Layout(left);
+        Parts.Text(column, "Mods", TitleSize);
+        var panes = OptionsParts.Row(column, Padding);
+        OptionsParts.Layout(panes).flexibleHeight = 1f;
+        var left = OptionsParts.Column(panes, Spacing);
+        var list = OptionsParts.Layout(left);
         list.minWidth = list.preferredWidth = ListWidth;
         list.flexibleWidth = 0f;
         list.flexibleHeight = 1f;
         if (_mods.Count > SearchableCount)
-            _parts.Field(MenuParts.Slot(left, 0f), "", "Search", _ => { }).onValueChanged.AddListener(text =>
+            Parts.Field(OptionsParts.Slot(left, 0f), "", "Search", _ => { }).onValueChanged.AddListener(text =>
             {
                 _search = text;
                 BuildList();
             });
-        _list = _parts.ScrollList(left, 4f);
-        _page = MenuParts.Column(panes, Spacing);
-        MenuParts.Widen(_page);
-        MenuParts.Layout(_page).flexibleHeight = 1f;
+        _list = Parts.ScrollList(left, 4f);
+        _page = OptionsParts.Column(panes, Spacing);
+        OptionsParts.Widen(_page);
+        OptionsParts.Layout(_page).flexibleHeight = 1f;
 
-        var actions = MenuParts.Row(column, Spacing);
-        var check = MenuParts.Slot(actions, 24f);
-        MenuParts.Size(check, 24f, ActionHeight);
-        _parts.Check(check, _advanced, on =>
+        var actions = OptionsParts.Row(column, Spacing);
+        var check = OptionsParts.Slot(actions, 24f);
+        OptionsParts.Size(check, 24f, ActionHeight);
+        Parts.Check(check, _advanced, on =>
         {
             _advanced = on;
             _pageDue = true;
         });
-        var advanced = _parts.Text(actions, "Advanced");
-        MenuParts.Size(advanced, 120f, ActionHeight);
+        var advanced = Parts.Text(actions, "Advanced");
+        OptionsParts.Size(advanced, 120f, ActionHeight);
         advanced.alignment = TextAlignmentOptions.Left;
-        _status = _parts.Text(actions, "", NoteSize, MenuParts.ProblemColor);
+        _status = Parts.Text(actions, "", NoteSize, OptionsParts.ProblemColor);
         _status.alignment = TextAlignmentOptions.Left;
-        MenuParts.Widen(_status);
+        OptionsParts.Widen(_status);
         _resetAll = Action(actions, "Reset All", ResetAll);
-        Action(actions, "Close", () => _closeDue = true);
+        Action(actions, "Close", Close);
 
         if (_mods.All(mod => Key(mod) != _chosen))
             _chosen = _mods.Select(Key).FirstOrDefault();
@@ -166,9 +124,9 @@ internal sealed class ModsScreen : MonoBehaviour
 
     private Button Action(Transform row, string label, Action onClick)
     {
-        var slot = MenuParts.Slot(row, ActionWidth);
-        MenuParts.Size(slot, ActionWidth, ActionHeight);
-        return _parts.Button(slot, label, onClick);
+        var slot = OptionsParts.Slot(row, ActionWidth);
+        OptionsParts.Size(slot, ActionWidth, ActionHeight);
+        return Parts.Button(slot, label, onClick);
     }
 
     private void BuildList()
@@ -176,14 +134,14 @@ internal sealed class ModsScreen : MonoBehaviour
         Clear(_list);
         foreach (var mod in _mods.Where(mod => mod.Matches(_search)))
         {
-            var entry = _parts.Entry(_list, mod.Failed ? $"{mod.Name} (failed)" : mod.Name, () =>
+            var entry = Parts.Entry(_list, mod.Failed ? $"{mod.Name} (failed)" : mod.Name, () =>
             {
                 _chosen = Key(mod);
                 _listDue = true;
                 _pageDue = true;
             }, Key(mod) == _chosen);
             if (mod.Failed)
-                entry.GetComponentInChildren<TMP_Text>(true).color = FailedEntryColor;
+                entry.GetComponentInChildren<TMP_Text>(true).color = OptionsParts.EntryProblemColor;
         }
     }
 
@@ -199,10 +157,10 @@ internal sealed class ModsScreen : MonoBehaviour
         if (_mods.FirstOrDefault(mod => Key(mod) == _chosen) is not { } chosen)
             return;
 
-        _parts.Text(_page, chosen.Name, TitleSize);
-        _parts.Text(_page, string.Join("  ", new[] { chosen.Version, PlainText.Line(chosen.Guid, 80) }.Where(text => text.Length > 0)), NoteSize, MenuParts.MutedColor);
+        Parts.Text(_page, chosen.Name, TitleSize);
+        Parts.Text(_page, string.Join("  ", new[] { chosen.Version, PlainText.Line(chosen.Guid, 80) }.Where(text => text.Length > 0)), NoteSize, OptionsParts.MutedColor);
         if (chosen.Problem.Length > 0)
-            _parts.Text(_page, chosen.Problem, NoteSize, MenuParts.ProblemColor);
+            Parts.Text(_page, chosen.Problem, NoteSize, OptionsParts.ProblemColor);
         if (ModMenuPlugin.Switches?.Find(chosen.Guid) is { } @switch)
             BuildSwitch(@switch);
 
@@ -211,15 +169,15 @@ internal sealed class ModsScreen : MonoBehaviour
         if (sections.Count == 0)
         {
             if (!chosen.Failed)
-                _parts.Text(_page, _settings.Sections(true).Count == 0 ? "No settings" : "Advanced settings only", color: MenuParts.MutedColor);
+                Parts.Text(_page, _settings.Sections(true).Count == 0 ? "No settings" : "Advanced settings only", color: OptionsParts.MutedColor);
             return;
         }
 
         _resetAll.gameObject.SetActive(true);
-        var content = _parts.ScrollList(_page, 14f);
+        var content = Parts.ScrollList(_page, 14f);
         foreach (var (name, settings) in sections)
         {
-            _parts.Section(content, name);
+            Parts.Section(content, name);
             foreach (var setting in settings)
                 BuildRow(content, setting);
         }
@@ -231,7 +189,7 @@ internal sealed class ModsScreen : MonoBehaviour
         var count = content.childCount;
         try
         {
-            _rows.Add(new SettingRow(_parts, content, setting, _inGame, RefreshRows, BeginCapture));
+            _rows.Add(new SettingRow(Parts, content, setting, _inGame, RefreshRows, BeginCapture));
         }
         catch (Exception e)
         {
@@ -243,17 +201,17 @@ internal sealed class ModsScreen : MonoBehaviour
 
     private void BuildSwitch(ModSwitch @switch)
     {
-        var row = MenuParts.Row(_page, 12f);
+        var row = OptionsParts.Row(_page, 12f);
         TMP_Text state = null!;
         Toggle check = null!;
-        check = _parts.Check(MenuParts.Slot(row, 24f), @switch.IsOn, on =>
+        check = Parts.Check(OptionsParts.Slot(row, 24f), @switch.IsOn, on =>
         {
             _status.text = @switch.Set(on) ?? "";
             Show();
         });
         check.interactable = @switch.CanChange(_inGame);
-        state = _parts.Text(row, "");
-        MenuParts.Size(state, 400f, MenuParts.LineHeight);
+        state = Parts.Text(row, "");
+        OptionsParts.Size(state, 400f, OptionsParts.LineHeight);
         state.alignment = TextAlignmentOptions.Left;
         Show();
         return;
@@ -290,25 +248,20 @@ internal sealed class ModsScreen : MonoBehaviour
         RefreshRows();
     }
 
-    private void Update()
+    protected override bool Busy => _capture != null;
+
+    protected override bool TakeEscape()
     {
-        if (_closedFrame >= 0)
-        {
-            if (Time.frameCount > _closedFrame + HeldFrames)
-                Destroy(gameObject);
-            return;
-        }
+        if (_capture == null)
+            return false;
+        EndCapture(null);
+        return true;
+    }
 
-        if (EscapePressed())
-            Escape();
-        else if (_capture != null)
+    protected override void Tick(bool escaped)
+    {
+        if (!escaped && _capture != null)
             Capture();
-        if (_closeDue)
-        {
-            Close();
-            return;
-        }
-
         if (_listDue)
         {
             _listDue = false;
@@ -321,34 +274,6 @@ internal sealed class ModsScreen : MonoBehaviour
             BuildPage();
         }
     }
-
-    private void LateUpdate()
-    {
-        if (_closedFrame < 0 && (_capture != null || FocusedField() != null || OpenList() != null))
-            _busyFrame = Time.frameCount;
-    }
-
-    private static bool EscapePressed() =>
-        Keyboard.current?.escapeKey.wasPressedThisFrame == true || Gamepad.current?.buttonEast.wasPressedThisFrame == true;
-
-    private void Escape()
-    {
-        if (_capture != null)
-            EndCapture(null);
-        else if (FocusedField() is { } field && field != null)
-            MenuParts.Cancel(field);
-        else if (OpenList() is { } list && list != null)
-            list.Hide();
-        else if (Time.frameCount > _busyFrame + HeldFrames)
-            _closeDue = true;
-        // A field or a list took the press itself; a field left selected would take the focus back on the next one.
-        else if (EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(null);
-    }
-
-    private TMP_InputField? FocusedField() => GetComponentsInChildren<TMP_InputField>().FirstOrDefault(field => field.isFocused);
-
-    private TMP_Dropdown? OpenList() => GetComponentsInChildren<TMP_Dropdown>().FirstOrDefault(dropdown => dropdown.IsExpanded);
 
     private void BeginCapture(SettingRow row)
     {
@@ -388,67 +313,6 @@ internal sealed class ModsScreen : MonoBehaviour
         row?.Captured(key);
     }
 
-    // Takes the input of the menu under the screen and covers the mission's HUD, whose Home key would hide the canvas.
-    private void TakeOver(Canvas canvas)
-    {
-        foreach (var navigation in FindObjectsByType<PanelNavigation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            navigation._blockList.Add(gameObject);
-            _navigation.Add(navigation);
-        }
-
-        _cover = canvas.GetComponent<CanvasGroup>();
-        _ownCover = _cover == null;
-        if (_ownCover)
-            _cover = canvas.gameObject.AddComponent<CanvasGroup>();
-        _cover!.interactable = false;
-        _hudHiders = FindObjectsByType<HudHider>(FindObjectsSortMode.None).Where(hider => hider.enabled).ToList();
-        foreach (var hider in _hudHiders)
-            hider.enabled = false;
-        HudCover.Active = true;
-        if (EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(null);
-    }
-
-    // Shows the menu again; the object stays in the block lists for some frames.
-    private void Close()
-    {
-        Release();
-        _closedFrame = Time.frameCount;
-        GetComponent<Canvas>().enabled = false;
-        GetComponent<GraphicRaycaster>().enabled = false;
-        Destroy(_window.gameObject);
-    }
-
-    private void Release()
-    {
-        if (_released)
-            return;
-        _released = true;
-        if (_open == this)
-            _open = null;
-        HudCover.Active = false;
-        foreach (var hider in _hudHiders.Where(hider => hider != null))
-            hider.enabled = true;
-        _hudHiders = [];
-        if (_cover != null)
-        {
-            _cover.interactable = true;
-            if (_ownCover)
-                Destroy(_cover);
-        }
-
-        _cover = null;
-        _parts.Dispose();
-    }
-
-    private void OnDestroy()
-    {
-        Release();
-        foreach (var navigation in _navigation.Where(navigation => navigation != null))
-            navigation._blockList.Remove(gameObject);
-    }
-
     // A mod that was left out has no GUID.
     private static string Key(Mod mod) => mod.Guid ?? $"{mod.Name} {mod.Version}";
 
@@ -458,13 +322,5 @@ internal sealed class ModsScreen : MonoBehaviour
     {
         for (var i = parent.childCount - 1; i >= 0; i--)
             DestroyImmediate(parent.GetChild(i).gameObject);
-    }
-
-    private static void Span(RectTransform rect, Vector2 min, Vector2 max)
-    {
-        rect.anchorMin = min;
-        rect.anchorMax = max;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 }

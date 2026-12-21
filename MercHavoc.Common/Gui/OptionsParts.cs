@@ -1,30 +1,27 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MercHavoc.Common.Gui;
-using MercHavoc.Common.Requirements;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-namespace MercHavoc.ModMenu.UI;
+namespace MercHavoc.Common.Gui;
 
 /// <summary>
-///     The mods screen's widgets, copies of the parts of the game's options panel (<see cref="SettingsPanel" />), which the
-///     title screen, the main game menu and every mission have. All texts are shown as they are, without rich text tags.
+///     Widgets copied from the parts of the game's options panel (<see cref="SettingsPanel" />), which the title screen, the
+///     main game menu and every mission have. All texts are shown as they are, without rich text tags. A plugin that uses
+///     the kit declares the game members it reads on its own feature: <c>SettingsPanel._resolutionDropdown</c>,
+///     <c>SettingsPanel._volumeSliderMaster</c> and <c>ButtonDataSetter._toggleInteractable</c>.
 /// </summary>
-[Feature(ModsButtons.FeatureName)]
-[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._resolutionDropdown))]
-[RequiresMember(typeof(SettingsPanel), nameof(SettingsPanel._volumeSliderMaster))]
-[RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._toggleInteractable))]
-internal sealed class MenuParts : IDisposable
+public sealed class OptionsParts : IDisposable
 {
     /// <summary>The height of a line of widgets.</summary>
     public const float LineHeight = 30f;
 
     private const float FontSize = 18f;
+    private const float DetailSize = 15f;
     private const float MaxListHeight = 12f * LineHeight;
     private const float TextMargin = 10f;
     private const float ScrollbarGap = 6f;
@@ -35,13 +32,19 @@ internal sealed class MenuParts : IDisposable
     /// <summary>The colour of a problem.</summary>
     public static readonly Color ProblemColor = new(1f, 0.45f, 0.4f);
 
-    private static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
+    /// <summary>The colour of a problem on a light button.</summary>
+    public static readonly Color EntryProblemColor = new(0.6f, 0.05f, 0.05f);
+
+    /// <summary>The fill of what is selected and of a primary button.</summary>
+    public static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
+
+    private static readonly Color EntryDetailColor = new(0.3f, 0.3f, 0.3f);
     private static readonly Color SelectionColor = new(0f, 0f, 0f, 0.3f);
 
     private readonly IReadOnlyDictionary<string, GameObject> _templates;
     private readonly Dictionary<string, GameObject> _prepared = new();
 
-    public MenuParts(Canvas canvas)
+    public OptionsParts(Canvas canvas)
     {
         var templates = Templates(canvas);
         if (templates.FirstOrDefault(template => template.Value == null).Key is { } missing)
@@ -177,6 +180,34 @@ internal sealed class MenuParts : IDisposable
             button.targetGraphic.color = SelectedColor;
         }
 
+        return button;
+    }
+
+    /// <summary>
+    ///     A list button of two lines, <paramref name="label" /> over a smaller <paramref name="detail" /> in its
+    ///     <paramref name="tone" /> (a muted dark grey by default), filled while it is <paramref name="selected" />.
+    /// </summary>
+    public Button Entry(Transform parent, string label, string detail, Action onClick, bool selected, Color? tone = null)
+    {
+        var button = Entry(parent, label, onClick, selected);
+        Size(button, 0f, 2f * LineHeight);
+        var name = button.GetComponentInChildren<TMP_Text>(true);
+        var line = Object.Instantiate(name.gameObject, name.transform.parent, false).GetComponent<TMP_Text>();
+        line.name = "MercHavoc.Detail";
+        line.text = detail;
+        line.fontSize = DetailSize;
+        line.color = tone ?? EntryDetailColor;
+        Half(name.rectTransform, true);
+        Half(line.rectTransform, false);
+        name.alignment = TextAlignmentOptions.BottomLeft;
+        line.alignment = TextAlignmentOptions.TopLeft;
+        return button;
+    }
+
+    /// <summary>Fills <paramref name="button" /> as the primary action of its row; its hover and press tints stay.</summary>
+    public static Button Primary(Button button)
+    {
+        button.targetGraphic.color = SelectedColor;
         return button;
     }
 
@@ -433,6 +464,24 @@ internal sealed class MenuParts : IDisposable
         rect.SetParent(parent, false);
         Stretch(rect);
         return rect;
+    }
+
+    // The upper or lower half of a stretched rect, the halves meeting a little below its middle.
+    private static void Half(RectTransform rect, bool upper)
+    {
+        Stretch(rect);
+        const float split = 0.55f;
+        rect.anchorMin = new Vector2(0f, upper ? split : 0f);
+        rect.anchorMax = new Vector2(1f, upper ? 1f : split);
+    }
+
+    /// <summary>Spans <paramref name="rect" /> from <paramref name="min" /> to <paramref name="max" /> of its parent.</summary>
+    public static void Span(RectTransform rect, Vector2 min, Vector2 max)
+    {
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
     private static void Stretch(RectTransform rect)
