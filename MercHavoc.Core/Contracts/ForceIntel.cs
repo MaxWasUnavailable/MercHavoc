@@ -15,9 +15,10 @@ public static class ForceIntel
     /// <summary>The highest level.</summary>
     public const int MaxLevel = 3;
 
-    private const string Strength = "Strength";
+    private const string Enemies = "Enemies";
     private const string Heaviest = "Heaviest";
     private const string Reinforcements = "Reinforcements";
+    private const string TheirHeaviest = "Their Heaviest";
     private const string Unknown = "Unknown";
 
     // The highest count of each range; the last range is open.
@@ -42,22 +43,22 @@ public static class ForceIntel
         if (level <= 0)
             return [];
         if (contract.Force is not { Ambient: false } force)
-            return [new SheetRow(Strength, Unknown)];
+            return [new SheetRow(Enemies, Unknown)];
 
         var duel = contract.Type == ContractTemplate.DuelType;
         var rows = new List<SheetRow>();
         if (!duel)
-            rows.Add(new SheetRow(Strength, Known(force.Start, catalogue)
+            rows.Add(new SheetRow(Enemies, Known(force.Start, catalogue)
                 ? Range(force.Start.Sum(s => Size(s, catalogue)), level == 1 ? RoughStrengths : Strengths)
                 : Unknown));
         if (level >= 2)
-            rows.AddRange(HeaviestOf(force.Start, catalogue));
+            rows.AddRange(HeaviestOf(Heaviest, force.Start, catalogue));
         if (level < 3 || duel)
             return rows;
 
         var waves = Waves(force);
         rows.Add(new SheetRow(Reinforcements, Total(waves, catalogue)));
-        rows.AddRange(HeaviestOf(waves.Select(w => w.Spawn).ToList(), catalogue));
+        rows.AddRange(HeaviestOf(TheirHeaviest, waves.Select(w => w.Spawn).ToList(), catalogue));
         return rows;
     }
 
@@ -83,10 +84,10 @@ public static class ForceIntel
     }
 
     // None without units.
-    private static IEnumerable<SheetRow> HeaviestOf(IReadOnlyList<ForceSpawn> spawns, IReadOnlyList<CatalogueUnit> catalogue)
+    private static IEnumerable<SheetRow> HeaviestOf(string name, IReadOnlyList<ForceSpawn> spawns, IReadOnlyList<CatalogueUnit> catalogue)
     {
         if (spawns.Count > 0 && Known(spawns, catalogue))
-            yield return new SheetRow(Heaviest, Weights[spawns.SelectMany(s => s.Groups).Max(group => Unit(group, catalogue)!.UnitTier) - 1]);
+            yield return new SheetRow(name, Weights[spawns.SelectMany(s => s.Groups).Max(group => Unit(group, catalogue)!.UnitTier) - 1]);
     }
 
     private static string Range(long count, IReadOnlyList<int> highest)

@@ -14,7 +14,7 @@ public class ContractSheetTests
     public void Of_GroupsWhatCompletingAndFailingChange()
     {
         var sheet = ContractSheet.Of(AgainstRaiders(), [new ObjectiveLine("Destroy Radar", true), new ObjectiveLine("Destroy SAM", false)],
-            Reputation(10, ("militia", 2), ("raiders", -8)), [new SheetRow("Strength", "Up to 6")]);
+            Reputation(10, ("militia", 2), ("raiders", -8)), [new SheetRow("Enemies", "Up to 6")]);
 
         sheet.Select(s => (s.Kind, s.Title)).Should().Equal(
             (SheetSectionKind.Contract, "Gateway raid"), (SheetSectionKind.Employer, "Employer"), (SheetSectionKind.Target, "Target"),
@@ -27,7 +27,7 @@ public class ContractSheetTests
             new SheetRow("Days", "3"));
         Rows(sheet, SheetSectionKind.Employer).Should().Equal(new SheetRow("", "Planetary Militia"), new SheetRow("", "Neutral"));
         Rows(sheet, SheetSectionKind.Target).Should().Equal(new SheetRow("", "Scrap raiders"), new SheetRow("", "Hunted", StatusTone.Alert),
-            new SheetRow("Strength", "Up to 6"));
+            new SheetRow("Enemies", "Up to 6"));
         Rows(sheet, SheetSectionKind.Objectives).Should().Equal(
             new SheetRow("Objective", "Destroy Radar"), new SheetRow("Bonus", "Destroy SAM"), new SheetRow("Time Limit", "10 min"),
             new SheetRow("Squad", "Up to 1 squadmate"));
