@@ -33,7 +33,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 {
   "schemaVersion": 1,
   "sections": [
-    { "id": "catapults", "label": "Catapults", "start": "two", "levels": [
+    { "id": "catapults", "label": "Catapults", "start": "two", "repairPrice": 4000, "repairDays": 3, "levels": [
       { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
       { "id": "three", "label": "Three catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
       { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] } ] },
@@ -46,6 +46,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 - **Sections** are those of the drawing: `catapults`, `engineering`, `artillery`, `sensors`, `comms`. Another id is an error. The unit hold is part of the picture and holds no upgrade.
 - A section has either `levels`, installed one after the other, or `modules`, of which one is fitted. An entry has an `id` (kept in saves), a `label`, `price`, `installDays`, `upkeep` (all 0 when left out), `effects`, and `picture`, the drawing's state it shows (its `id` when left out), so an entry without art of its own can use another's.
 - `start` is what a new outfit has, and one saved without a base; left out, the section is empty.
+- `repairPrice` and `repairDays` (0 when left out) are what a section's repair takes in an outfit that starts with it damaged.
 - Only the fitted entry's effects and upkeep count: a level states its whole effect, not what it adds to the one below.
 - **Effect kinds** are a fixed catalog; content combines them but can't add one:
 
@@ -65,17 +66,20 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 ## Core model
 `MercHavoc.Core/Bases/`: `BaseFile` and `BaseCatalog` (the content), `OutfitBase` (the outfit's base), `BaseInstallation` (work on a section).
 
-- **`Company.Base`** holds the fitted entry per section and the installations in work; it answers what the effects add up to. `Company.SquadLimit` reads it, so the squad selection (`SquadSlots.CountFor`, `Check`) stays as it is. `Refit` and `Repair` compare `Timeline.Jobs.Count` with `Base.Berths`.
-- **Installing** (`Company.Install(section, entry)`) charges the price as a ledger entry of a new kind `Base` and puts the section in work until its day. Refused for a level that isn't the next, an entry already fitted, a section in work, or too little Scrip. Sections are worked on independently, one entry each at a time. What was fitted keeps working and costing its upkeep until the new entry replaces it on its day. An entry without `installDays` is fitted at once.
+- **`Company.Base`** holds the fitted entry per section, the damaged sections and the installations in work; it answers what the effects add up to. `Company.SquadLimit` reads it, so the squad selection (`SquadSlots.CountFor`, `Check`) stays as it is. `Refit` and `Repair` compare `Timeline.Jobs.Count` with `Base.Berths`.
+- **Installing** (`Company.Install(section, entry)`) charges the price as a ledger entry of a new kind `Base` and puts the section in work until its day. Refused for a level that isn't the next, an entry already fitted, a section in work or damaged, or too little Scrip. Sections are worked on independently, one entry each at a time. What was fitted keeps working and costing its upkeep until the new entry replaces it on its day. An entry without `installDays` is fitted at once.
 - **Modules** aren't kept: one that is replaced or taken out is gone, and having it again costs its price. Otherwise taking one out just before the upkeep falls due and fitting it again after would save its upkeep every month.
-- **Taking down** (`Company.TakeDown(section)`): a section goes down a level, or its module comes out, at once and without a refund, so the player can lower the upkeep. What is taken has to be bought again. The section's `start` module, if it has one, takes the place of the one taken out. Refused at or below `start`, for an empty section and while the section is in work (`TakeDownRefusal`). `OutfitBase.TakeDownOf(section)` tells beforehand what would be taken and left, the change in upkeep and the squad limit after it. Berths and catapults in use don't stop it: jobs in work run on, and the lower squad limit holds from the next deployment.
+- **Taking down** (`Company.TakeDown(section)`): a section goes down a level, or its module comes out, at once and without a refund, so the player can lower the upkeep. What is taken has to be bought again. The section's `start` module, if it has one, takes the place of the one taken out. Refused at or below `start`, for an empty or damaged section and while the section is in work (`TakeDownRefusal`). `OutfitBase.TakeDownOf(section)` tells beforehand what would be taken and left, the change in upkeep and the squad limit after it. Berths and catapults in use don't stop it: jobs in work run on, and the lower squad limit holds from the next deployment.
+- **Damaged sections:** a scenario can start its outfits with damaged sections (`damaged` in `scenarios.json`: section ids, or a pick of them drawn last with the founding seed, [01](01-merc-mode-company-saves.md)). Nothing damages the base later.
+  - A damaged section keeps its start and what that gives, so two catapults and one berth are there from the first day. Until it is repaired it takes no installation and isn't taken down (`InstallRefusal.SectionDamaged`, `TakeDownRefusal.SectionDamaged`), and `Fit` throws.
+  - **Repairing** (`Company.RepairSection(section)`) is an installation without an entry (`BaseInstallation.EntryId` null): it charges `repairPrice` as a ledger entry of the kind `Base` ("Repair: Sensors"), puts the section in work for `repairDays` without a berth, and adds no upkeep. On its day the `InstallationDone`, its `Entry` null, takes the damage away. Refused for a section that isn't damaged, one in work, or too little Scrip (`SectionRepairRefusal`).
 - **Not a `ScheduledJob`:** a scheduled job is work on a unit (`UnitId`), and every reader of `Timeline.Jobs` takes it for one, the berth count included. Installations are a list of their own in `OutfitBase`, so they never take a berth.
 - **Time:** `Company.Advance` resolves the earliest of the next job, the next installation and the upkeep; on one day jobs, then installations, then upkeep. The `TimelineEvent` `InstallationDone` is in `Upcoming` and `CalendarAdvance.Resolved`, so the Timeline lists it and Wait stops at it. Its other readers: `MercText.Event` and `EventName`, `TimelinePage.ColorOf`, `OutfitStatus.Of`, and the day logs of `ActiveOutfit` and `OutfitContracts`.
 - **Upkeep** is what `UpkeepRates` charges plus the fitted entries' (`"base 8,000 + upgrades 4,500 + 3 units 7,500"`, without the upgrades while they cost nothing). `NextUpkeep` and `BankruptingUpkeep` count an installation that completes on or before the due day at its new upkeep; otherwise the forecast, which is exact today, would miss the first charge after an installation.
-- **Save:** `Company.json` gains `Base` (fitted and in work, by id). The schema version stays: a document without `Base` is read with each section's `start`. Ids the content no longer has are kept and do nothing; a section whose fitted id is unknown counts as at its `start`, and an installation of an unknown id never completes, isn't on the Timeline and doesn't keep its section from other work.
+- **Save:** `Company.json` gains `Base` (fitted, damaged and in work, by id). The schema version stays: a document without `Base` is read with each section's `start`. Ids the content no longer has are kept and do nothing; a section whose fitted id is unknown counts as at its `start`, and an installation of an unknown id never completes, isn't on the Timeline and doesn't keep its section from other work.
 - **Broken content:** with a `base.json` that can't be read an outfit has one unit in a squad and one berth, installs nothing, and its saved `Base` is written back unchanged. An installation whose day passed meanwhile is fitted when the outfit is next read with its content.
-- **In the plugin:** `BaseUpgrades.Install` and `TakeDown` go through `ActiveOutfit`, which saves, and throw a refusal as a line for the player.
-- **Debug:** `merc base` lists the sections with their entries, prices, days and upkeep; `merc base install <section> <entry>` installs and `down <section>` takes down as the player does, `complete [<section>]` ends the installations in work at once, and `fit <section> <entry>` fits any entry at once and for free. `dump-state` shows the base in `outfit-company`.
+- **In the plugin:** `BaseUpgrades.Install`, `Repair` and `TakeDown` go through `ActiveOutfit`, which saves, and throw a refusal as a line for the player.
+- **Debug:** `merc base` lists the sections with their entries, prices, days and upkeep; `merc base install <section> <entry>` installs, `repair <section>` repairs and `down <section>` takes down as the player does, `complete [<section>]` ends the installations and repairs in work at once, and `fit <section> <entry>` fits any entry at once and for free. `dump-state` shows the base in `outfit-company`.
 
 ## Squad size on the board
 `ContractGenerator` takes the outfit's squad limit when a board is posted, for two rules:
@@ -145,13 +149,14 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
 `BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the section whose installation is done next ("Catapults in 3 days", `HubStatus.Base`), else none; the entry's name would not fit the side list.
 
 - **Left**, three quarters: the drawing over the list of sections. **Right**: the selected section's name and its entries; below them the upkeep of all upgrades. Parts: `HubRows.Pane`, `NativeWidgets.Header`, `PropertyRow` and `Button`, `PageContext.Run` for installing (it changes the company) and `Change` for selecting a section. The first section is selected on entering the page.
-- **List** (`BaseSectionList`): a row per section of the catalog with its name, a mark per level (one for a section of modules) lit up to what is fitted, and at the right the entry in work with the time to it ("Three catapults in 6 days"), else the one fitted, or "Empty".
+- **List** (`BaseSectionList`): a row per section of the catalog with its name, a mark per level (one for a section of modules) lit up to what is fitted, also while it is damaged, and at the right the entry in work with the time to it ("Three catapults in 6 days", "Repaired in 2 days"), else "Damaged" in the refusal colour, the one fitted, or "Empty".
 - **Entries:** each has a row per effect, its price, days and upkeep, and Install. Where a module is fitted, the others' button names what is lost: "Replace Howitzer". The entry fitted and the one in work show their effects and upkeep, and "Fitted" or the days left ("6 days left") in place of the button; under "Fitted" is the button to take it out (below); a level below the fitted one shows its effects only. A button is off when `Company.InstallRefusalOf` gives a refusal, and a price the funds don't cover is in the refusal colour. An entry's look comes from the catalog alone, so a new section or entry needs no code here.
+- **A damaged section** has a block "Damaged" where its next entry would be, under the one fitted: the repair's price and days with the button Repair, or "Repair: 2 days left" while it is in work. Its entries show what they would give and cost, without buttons, so Repair is the only one. That way the tallest section, engineering, fits without a scroll bar.
 - **Taking down** (`BaseTakeDown`): the fitted entry's block ends in a secondary button, "Take Down" for a level and "Remove" for a module; there is none at the section's start, and it is off while the section is in work. Pressing it asks first, in place: "Take down three catapults?" or "Remove Howitzer?" where "Fitted" was, the upkeep saved, "Refund: None" and "Posted Duel: 3 against 2" where a duel on the board is larger than the squad would be, with a white button that takes it out, and the secondary one as Cancel. The upkeep is always there, so the white button never is where the first press was. Selecting another section drops the question.
 - **Section pickers:** `BasePage` gives `BaseSectionList.Build` and `BaseDrawingPicker.Build` the selected section and what to run with a pressed one's id, and gets a `SelectionMarks` from each that moves its mark. A section selected in either is marked in both.
 - **Drawing:** a four-legged walker from the side, the mod's own work, in `Content/base/`. Every picture is white lines on a transparent canvas of 512 by 270 pixels, so all of them go on the same rectangle.
   - **Pictures:** `<section>-<entry>.png`, the entry being the `picture` of the section's fitted entry: catapults `two` to `four`, engineering `one` to `four`, artillery `mlrs`, `mortars` and `howitzer` (each with the mount), sensors `one` to `three`, comms `one` and `two`. `empty` is a section with nothing fitted (artillery, sensors, comms) and `damaged` a wrecked one (all five), so neither is an entry's `id`. A section in work shows what is fitted until its day, and one that `base.json` leaves out shows `empty`, if it has that, and takes no clicks. `legs`, `hull` and `hold` have one picture each; `patches` is optional, plates over the hull and legs of a worn base.
-  - **Picking a picture** (`BaseDrawing.Pictures` in Core): `damaged` for a damaged section, else the fitted entry's. One that is missing or can't be read, or whose mask can't, gives way to the entry's `picture`, its `id`, then `empty`, then nothing, with one warning in the log. `BaseArt.Of` passes no damaged sections and no worn base, so `damaged` and `patches` never show.
+  - **Picking a picture** (`BaseDrawing.Pictures` in Core): `damaged` for a damaged section, else the fitted entry's. One that is missing or can't be read, or whose mask can't, gives way to the entry's `picture`, its `id`, then `empty`, then nothing, with one warning in the log. The base shows as worn, with the `patches`, while any of its sections is damaged; the last repair takes them off.
   - **Masks:** `<picture>-mask.png` is the area a picture covers: the click area, the fill of the selected section, and what it hides of the layers behind it.
   - **`layers.json`** has the canvas size and the layers from back to front.
   - **Hiding:** the page's ground is the translucent black of the game's panel, so no fill colour matches it. Going from the front layer to the back one, a picture and its mask lose the pixels that the masks in front of them cover, before the textures are made (`BaseDrawing.Compose`), and is cut to what is left. The click areas then don't overlap either.
@@ -213,6 +218,32 @@ In the second row an outfit at ceiling 2 that never fails does 2.9 contracts a m
 - **With other damage:** at the first row after every completed contract 6% are bankrupt by the end of month 2 and 68 to 74% can pay the second berth; at the second row 20 to 22% and 6%.
 - **What moves it:** `hullCost` (9,000). At 12,000 23 to 24% are bankrupt by the end of month 2 and 15 to 18% can pay the second berth.
 
+### Repairing the damaged sections
+| Section | Price | Days | Reason |
+|---|---|---|---|
+| Catapults | 4,000 | 3 | the third catapult costs 30,000, the dearest first upgrade |
+| Engineering | 2,000 | 2 | it stands before the second berth, the upgrade felt first, and raises its 18,000 by a ninth |
+| Artillery | 3,000 | 3 | the MLRS after it costs 25,000 |
+| Sensors | 1,500 | 2 | the cheapest section to start with, at 12,000 |
+| Comms | 2,000 | 2 | the small dish costs 18,000, as the second berth does |
+
+Each is about an eighth of the section's first upgrade and less than one contract at difficulty 1 pays (5,100). Scraping By's three come to 6,500, Sight Unseen's two to 5,000 on average (3,500 to 7,000). The upkeep of day 31 takes nearly all of the starting funds, so a repair is paid from what contracts bring in.
+
+*(The simulation of the first two months, squad of 2 and one berth.)*
+
+| Scenario | Repairs bought | Scrip for them in month 1 / 1 and 2 | Funds on day 31, before and after the upkeep | Bankrupt in month 1 / by the end of month 2 | Can pay the second berth in month 1 / 2 |
+|---|---|---|---|---|---|
+| Scraping By | none | 0 / 0 | 27,900 / 14,900 | 9 / 15% | 6 / 31% |
+| | with Scrip to spare | 3,600 / 4,700 | 24,700 / 11,700 | 10 / 17% | 1 / 20% |
+| | all on day 1 | 6,500 / 6,500 | 23,700 / 10,800 | 11 / 20% | 1 / 21% |
+| Sight Unseen | none | 0 / 0 | 25,000 / 12,900 | 9 / 15% | 2 / 26% |
+| | with Scrip to spare | 2,200 / 3,400 | 23,100 / 11,000 | 9 / 17% | 1 / 19% |
+| | all on day 1 | 5,000 / 5,000 | 22,200 / 10,100 | 12 / 20% | 1 / 21% |
+
+- **"With Scrip to spare"** buys the cheapest repair left once both units are fit and the next upkeep and 1,500 remain after it. The second berth's price counts the repair of a damaged engineering section.
+- **Leaving them costs nothing:** an outfit that repairs none plays on as one without damage. Repairing everything on day 1 is the worst choice and costs 5 outfits in 100.
+- **At a fifth of the first upgrade** (11,000 for Scraping By's three) repairing on day 1 bankrupts 29% of its outfits by the end of month 2.
+
 ### Prices
 | Section | Entry | Price | Days | Upkeep | Reason |
 |---|---|---|---|---|---|
@@ -250,8 +281,9 @@ Each is a change of its own.
 | 8 | **Artillery:** the support slot, one call, duels, the HUD row and the strip, the section with its three modules | 1 | M |
 | 9 | **Start with a squad of 2 and one berth:** the `start` values | 3, 4 | S |
 | 10 | **Taking a section down** | 2, 4 | S |
+| 11 | **Damaged sections at the start:** `damaged` in `scenarios.json`, the repair, the page's Damaged block and pictures | 4, 5 | M |
 
 Smallest useful version: 1, 2, 3, 4, 9 and 10. After 1, the steps 2, 3, 6, 7 and 8 run side by side: they share only `base.json` and the list of effect kinds. 6, 7 and 8 are tried in game with `merc base`, so they are finished after 2. 4 follows 2, and 5, 9 and 10 follow 4.
 
 ## Verification
-Core: the shipped file parses; effects of several sections; a save without a base and one with an unknown id; installing (order, refusals, a section in work, no berth taken); a job, an installation and an upkeep on one day; the upkeep forecast across an installation; the generator at limits 2 to 4; intel ranges at their edges, for hostility, a twist's reinforcement, an endless and an ambient force; a restock due before the interval changes. In game: `merc base` to install and complete, the page and its click areas at 1920x1080, a strike in a contract (called once, not after, none in a duel, squadmates hit), the HUD row beside the squad strip, and the contract window at each sensor level.
+Core: the shipped file parses; effects of several sections; a save without a base and one with an unknown id; installing (order, refusals, a section in work, no berth taken); a job, an installation and an upkeep on one day; the upkeep forecast across an installation; a damaged section's refusals and repair, and its save; the generator at limits 2 to 4; intel ranges at their edges, for hostility, a twist's reinforcement, an endless and an ambient force; a restock due before the interval changes. In game: `merc base` to install and complete, the page and its click areas at 1920x1080, a strike in a contract (called once, not after, none in a duel, squadmates hit), the HUD row beside the squad strip, and the contract window at each sensor level.

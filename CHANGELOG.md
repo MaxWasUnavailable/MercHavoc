@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A comms dish adds offers to the market and shortens the days between its restocks.
 - Artillery gives you one strike per contract, called with the Ability 1 key, but not in duels.
 - Levels and modules of the base can be taken down again at once, without a refund, to lower the upkeep.
+- New outfits start with damaged sections on their base, which are repaired for Scrip and days before they can be upgraded.
+- New Game shows the damaged sections a scenario starts with.
 
 ### Changed
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
