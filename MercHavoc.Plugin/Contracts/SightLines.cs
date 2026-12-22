@@ -14,6 +14,7 @@ internal static class SightLines
 {
     private static readonly ContactFilter2D Walls = new() { useTriggers = false, useLayerMask = true, layerMask = 1 };
     private static readonly RaycastHit2D[] Hit = new RaycastHit2D[1];
+    private static readonly List<RaycastHit2D> Hits = [];
 
     /// <summary>True when no wall stands on the line between the two points.</summary>
     public static bool Open(Vector2 from, Vector2 to) => Physics2D.Linecast(from, to, Walls, Hit) == 0;
@@ -30,6 +31,13 @@ internal static class SightLines
             if (Open(start, end))
                 return true;
         return false;
+    }
+
+    /// <summary>True when no wall stands on the line to <paramref name="spot" /> but those the spot itself stands in.</summary>
+    public static bool Reaches(Vector2 from, Vector2 spot)
+    {
+        Physics2D.Linecast(from, spot, Walls, Hits);
+        return Hits.All(hit => hit.collider.OverlapPoint(spot));
     }
 
     /// <summary>Where the player's unit and the squadmates still in the fight stand.</summary>

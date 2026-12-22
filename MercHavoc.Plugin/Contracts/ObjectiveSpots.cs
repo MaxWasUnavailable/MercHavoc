@@ -25,17 +25,18 @@ internal static class ObjectiveSpots
     /// </summary>
     public static IReadOnlyList<ObjectiveSpot> All(bool open = true)
     {
-        var ids = ContractRun.Contract?.Objectives.Where(o => o.Spec?.Protect == null).Select(o => o.Id).ToHashSet() ?? [];
+        var required = ContractRun.Contract?.Objectives.Where(o => o.Spec?.Protect == null).ToDictionary(o => o.Id, o => o.Required) ?? [];
         return ContractRun.Objectives()
-            .Where(o => ids.Contains(o.MissionObjectiveData.name))
+            .Where(o => required.ContainsKey(o.MissionObjectiveData.name))
             .Where(o => !open || o.State is MissionObjective.ObjectiveState.inactive or MissionObjective.ObjectiveState.active)
-            .SelectMany(o => Spots(o, open))
+            .SelectMany(o => Spots(o, required[o.MissionObjectiveData.name], open))
             .ToList();
     }
 
     /// <summary>
     ///     The running contract's objective spots with the distance to the force's nearest unit and the units within
-    ///     <see cref="ObjectiveContest.Radius" />, and how many spots and objectives are contested.
+    ///     <see cref="ObjectiveContest.Radius" />, and how many spots and objectives are contested, and required spots
+    ///     guarded: with a unit within the radius that has a line to them.
     /// </summary>
     public static string Report()
     {
@@ -43,11 +44,13 @@ internal static class ObjectiveSpots
         if (spots.Count == 0)
             return "No objective of the running contract has a place";
         var units = ForceDirector.Units().Select(u => ScenePlaces.ToVector(u.Position)).ToList();
-        var lines = spots.Select(s => $"{s.Objective} ({s.State}) at ({s.Position.x:0}, {s.Position.y:0}): {Describe(Contest(s, units))}").ToList();
+        var lines = spots.Select(s => $"{s.Objective} ({s.State}{(s.Required ? ", required" : "")}) at ({s.Position.x:0}, {s.Position.y:0}): {Describe(s, units)}").ToList();
         var open = spots.Where(s => s.State is MissionObjective.ObjectiveState.inactive or MissionObjective.ObjectiveState.active).ToList();
         var objectives = open.GroupBy(s => s.Objective).ToList();
+        var required = open.Where(s => s.Required).ToList();
         lines.Insert(0, $"{units.Count} force unit(s) alive; open spots contested {open.Count(s => Contest(s, units).Contested)}/{open.Count}, " +
-                        $"open objectives {objectives.Count(g => g.Any(s => Contest(s, units).Contested))}/{objectives.Count} (within {ObjectiveContest.Radius:0})");
+                        $"open objectives {objectives.Count(g => g.Any(s => Contest(s, units).Contested))}/{objectives.Count} (within {ObjectiveContest.Radius:0}), " +
+                        $"required spots guarded {required.Count(s => InSight(s, units) > 0)}/{required.Count}");
         return string.Join("\n", lines);
     }
 
@@ -58,16 +61,25 @@ internal static class ObjectiveSpots
         if (spots.Count == 0)
             return "no place";
         var units = ForceDirector.Units().Select(u => ScenePlaces.ToVector(u.Position)).ToList();
-        return string.Join("; ", spots.Select(s => Describe(Contest(s, units))));
+        return string.Join("; ", spots.Select(s => Describe(s, units)));
     }
 
     private static ObjectiveContest Contest(ObjectiveSpot spot, IEnumerable<System.Numerics.Vector2> units) =>
         ObjectiveContest.Of(ScenePlaces.ToVector(spot.Position), units);
 
-    private static string Describe(ObjectiveContest contest) =>
-        contest.Nearest is { } nearest ? $"nearest force unit {nearest:0}, {contest.Within} within {ObjectiveContest.Radius:0}" : "no force unit";
+    // How many of the units are within the contest radius of the spot with a line to it.
+    private static int InSight(ObjectiveSpot spot, IEnumerable<System.Numerics.Vector2> units) =>
+        units.Select(u => new Vector2(u.X, u.Y)).Count(u => Vector2.Distance(u, spot.Position) <= ObjectiveContest.Radius && SightLines.Reaches(u, spot.Position));
 
-    private static IEnumerable<ObjectiveSpot> Spots(MissionObjective objective, bool open)
+    private static string Describe(ObjectiveSpot spot, IReadOnlyCollection<System.Numerics.Vector2> units)
+    {
+        var contest = Contest(spot, units);
+        return contest.Nearest is { } nearest
+            ? $"nearest force unit {nearest:0}, {contest.Within} within {ObjectiveContest.Radius:0}, {InSight(spot, units)} of them in sight of it"
+            : "no force unit";
+    }
+
+    private static IEnumerable<ObjectiveSpot> Spots(MissionObjective objective, bool required, bool open)
     {
         var id = objective.MissionObjectiveData.name;
         var targets = (objective._selectedObjectiveTargets is { Count: > 0 } selected ? selected : (IEnumerable<ObjectiveTarget>)(objective.Targets ?? []))
@@ -78,15 +90,16 @@ internal static class ObjectiveSpots
             {
                 case PlacedTarget placed:
                     foreach (var spot in placed.IsPlaced ? placed.Spots : [])
-                        yield return new ObjectiveSpot(id, objective.State, spot);
+                        yield return new ObjectiveSpot(id, objective.State, spot, required);
                     break;
                 case ContractTarget or EliminationTarget:
                     break;
                 case EscortTarget when ContractRun.EscortSite is { } site && ContractRun.Contract!.Objectives.Any(o => o.Id == id && o.ToSite):
-                    yield return new ObjectiveSpot(id, objective.State, site);
+                    yield return new ObjectiveSpot(id, objective.State, site, required);
                     break;
                 default:
-                    yield return new ObjectiveSpot(id, objective.State, target.Target != null ? target.Target.transform.position : target.transform.position);
+                    yield return new ObjectiveSpot(id, objective.State, target.Target != null ? target.Target.transform.position : target.transform.position,
+                        required && target is not EscortTarget);
                     break;
             }
         }
@@ -94,7 +107,7 @@ internal static class ObjectiveSpots
 }
 
 /// <summary>A spot of a contract objective in the scene.</summary>
-internal sealed class ObjectiveSpot(string objective, MissionObjective.ObjectiveState state, Vector2 position)
+internal sealed class ObjectiveSpot(string objective, MissionObjective.ObjectiveState state, Vector2 position, bool required)
 {
     /// <summary>The objective's id.</summary>
     public string Objective { get; } = objective;
@@ -104,4 +117,7 @@ internal sealed class ObjectiveSpot(string objective, MissionObjective.Objective
 
     /// <summary>Where the spot is.</summary>
     public Vector2 Position { get; } = position;
+
+    /// <summary>True for a spot of a required objective, but where an escorted unit on its way is: it doesn't stay there.</summary>
+    public bool Required { get; } = required;
 }

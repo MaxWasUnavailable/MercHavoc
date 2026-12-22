@@ -29,16 +29,34 @@ public class ObjectivePostsTests
     }
 
     [Test]
-    public void Candidates_LieInTheBandAroundTheObjective_InnerRingFirst()
+    public void Candidates_LieInTheBandAroundTheObjective_InnerRingFirst_ThenOnTheCloserRings()
     {
         var candidates = GuardPosts.Candidates(Objective, 0f, []);
 
-        candidates.Should().HaveCount(36);
-        candidates.Should().OnlyContain(c => Vector2.Distance(c, Objective) >= 29.99f && Vector2.Distance(c, Objective) <= 60.01f);
+        candidates.Chunk(12).Select(ring => ring.Select(c => System.Math.Round(Vector2.Distance(c, Objective), 2)).Distinct())
+            .Should().BeEquivalentTo(new[] { new[] { 30.0 }, [45.0], [60.0], [20.0], [15.0] }, o => o.WithStrictOrdering());
         candidates[0].X.Should().BeApproximately(530, 0.01f);
         candidates[0].Y.Should().BeApproximately(0, 0.01f);
-        candidates.Take(12).Should().OnlyContain(c => System.Math.Abs(Vector2.Distance(c, Objective) - 30) < 0.01f);
-        candidates.Skip(24).Should().OnlyContain(c => System.Math.Abs(Vector2.Distance(c, Objective) - 60) < 0.01f);
+    }
+
+    [Test]
+    public void Post_IsTheFirstClearCandidateWithTheMostLinesToTheSpots()
+    {
+        Vector2[] spots = [new(0, 0), new(40, 0)];
+        Vector2 blind = new(0, 30), one = new(0, 45), blocked = new(20, 30), both = new(20, 45), later = new(20, 60);
+        int Lines(Vector2 from, Vector2 spot) => from.X == 20 ? 3 : from == one && spot == spots[0] ? 5 : 0;
+
+        GuardPosts.Post([blind, one, blocked, both, later], spots, Lines, c => c != blocked).Should().Be(both);
+        GuardPosts.Post([blind, one], spots, Lines, _ => true).Should().Be(one);
+    }
+
+    [Test]
+    public void Post_WithoutALineToASpot_IsTheFirstClearCandidate()
+    {
+        Vector2[] candidates = [new(0, 30), new(0, 45)];
+
+        GuardPosts.Post(candidates, [Vector2.Zero], (_, _) => 0, c => c.Y > 30).Should().Be(new Vector2(0, 45));
+        GuardPosts.Post(candidates, [Vector2.Zero], (_, _) => 1, _ => false).Should().BeNull();
     }
 
     [Test]
@@ -60,7 +78,7 @@ public class ObjectivePostsTests
     {
         var candidates = GuardPosts.Candidates(Objective, 0f, [], Stranded);
 
-        candidates.Should().HaveCount(36);
+        candidates.Should().HaveCount(36, "there are no closer rings round stranded units");
         candidates.Should().OnlyContain(c => Vector2.Distance(c, Objective) >= GuardPosts.StrandedRing - 0.01f);
         candidates.Should().OnlyContain(c => Stranded.All(s => Vector2.Distance(c, s) >= GuardPosts.StrandedClearance));
     }
@@ -218,24 +236,56 @@ public class ObjectivePostsTests
         GuardPosts.CanEnter(new Vector2(10, 0), null).Should().BeTrue();
     }
 
+    private static GuardSpot Bonus(string objective, float x) => new(objective, new Vector2(x, 0), false);
+
+    private static GuardSpot Required(string objective, float x) => new(objective, new Vector2(x, 0), true);
+
     [Test]
     public void Anchors_GatherTheSpotsNearTheFirstOfEach()
     {
-        var anchors = GuardPosts.Anchors([("sam", new Vector2(0, 0)), ("cargo", new Vector2(40, 0)), ("sam", new Vector2(300, 0)), ("sam", new Vector2(100, 0))]);
+        var anchors = GuardPosts.Anchors([Bonus("sam", 0), Bonus("cargo", 40), Bonus("sam", 300), Bonus("sam", 100)]);
 
         anchors.Select(a => a.Position).Should().Equal(new Vector2(20, 0), new Vector2(300, 0), new Vector2(100, 0));
         anchors.Select(a => a.Objectives).Should().BeEquivalentTo(new[] { new[] { "sam", "cargo" }, ["sam"], ["sam"] }, o => o.WithStrictOrdering());
+        anchors.Should().OnlyContain(a => !a.Required);
+    }
+
+    [Test]
+    public void Anchors_StartAtTheRequiredSpots_AndLieAtTheirCentre()
+    {
+        var anchors = GuardPosts.Anchors([Bonus("sam", 0), Required("core", 50), Bonus("sam", 300)]);
+
+        anchors.Select(a => (a.Position.X, a.Required)).Should().Equal((50, true), (300, false));
+        anchors[0].Objectives.Should().Equal("core", "sam");
+        anchors[0].Watched.Should().Equal(new Vector2(50, 0));
     }
 
     [Test]
     public void Least_SpreadsTheGuardsOverTheObjectivesFirst()
     {
-        IReadOnlyList<GuardAnchor> anchors = [new(new Vector2(0, 0), ["sam"]), new(new Vector2(300, 0), ["sam"]), new(new Vector2(600, 0), ["radar"])];
+        var anchors = GuardPosts.Anchors([Bonus("sam", 0), Bonus("sam", 300), Bonus("radar", 600)]);
 
         GuardPosts.Least(anchors, [0, 0, 0]).Should().Be(0);
         GuardPosts.Least(anchors, [1, 0, 0]).Should().Be(2, "the radar has no guard yet");
         GuardPosts.Least(anchors, [1, 0, 1]).Should().Be(1);
         GuardPosts.Least(anchors, [1, 1, 1]).Should().Be(2, "the radar's one guard is fewer than the two at the SAM sites");
+    }
+
+    [Test]
+    public void Least_TakesEveryRequiredPlaceBeforeABonusOne()
+    {
+        var anchors = GuardPosts.Anchors([Bonus("sam", 0), Required("doors", 300), Required("doors", 600), Required("core", 900)]);
+
+        var load = new int[anchors.Count];
+        var taken = new List<string>();
+        for (var guard = 0; guard < 4; guard++)
+        {
+            var pick = GuardPosts.Least(anchors, load);
+            load[pick]++;
+            taken.Add($"{anchors[pick].Objectives[0]} {anchors[pick].Position.X}");
+        }
+
+        taken.Should().Equal("doors 300", "core 900", "doors 600", "sam 0");
     }
 
     [Test]

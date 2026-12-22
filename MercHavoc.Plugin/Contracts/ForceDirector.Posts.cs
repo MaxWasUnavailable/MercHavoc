@@ -19,9 +19,10 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     <para>
 ///         The objectives' open spots are gathered into anchors (<see cref="GuardPosts.Anchors" />). A copy placed at the
-///         objectives (<see cref="ForcePlacementKind.Objectives" />) takes the anchor the fewest copies hold
-///         (<see cref="GuardPosts.Least" />) and a post on the first clear spot of the band around it
-///         (<see cref="GuardPosts.Candidates" />, <see cref="GroundSpots" />): it enters on its post when that is out of the
+///         objectives (<see cref="ForcePlacementKind.Objectives" />) takes a required anchor no copy holds, else the one the
+///         fewest copies hold (<see cref="GuardPosts.Least" />), and a post on a clear spot of the band around it in
+///         sight of it (<see cref="GuardPosts.Candidates" />, <see cref="GuardPosts.Post" />, <see cref="GroundSpots" />,
+///         <see cref="SightLines.Reaches" />): it enters on its post when that is out of the
 ///         player's reach (<see cref="GuardPosts.CanEnter" />), else at the spawn point nearest the post, or by pod near
 ///         the post, clear of standing protect sites as the post is. Copies still coming down in pods count toward their
 ///         anchors. Without an anchor with a clear post it enters over the sectors. A holding copy placed at the site
@@ -83,7 +84,7 @@ internal sealed partial class ForceDirector
             if (spawn.At.Kind == ForcePlacementKind.Objectives)
                 anchors = Anchors().ToList();
             else if (spawn is { Order: ForceOrder.Hold, At.Kind: ForcePlacementKind.Site } && ContractRun.Site is { } site)
-                anchors = [new GuardAnchor(ToVector(site), ["site"])];
+                anchors = [new GuardAnchor([new GuardSpot("site", ToVector(site), true)])];
             else
                 return null;
             var guarded = PostGuarded();
@@ -93,7 +94,7 @@ internal sealed partial class ForceDirector
                 var load = anchors.Select(a => _posts.Values.Select(p => p.Anchor).Concat(_landing.Values.Select(l => l.Anchor))
                     .Count(at => at is { } place && Vector2.Distance(place, ToUnity(a.Position)) < GuardPosts.Inner)).ToList();
                 var pick = GuardPosts.Least(anchors, load);
-                if (PostAt(anchors[pick].Position, guarded, stranded) is { } post)
+                if (PostAt(anchors[pick], guarded, stranded) is { } post)
                     return new PostPlan(ToUnity(anchors[pick].Position), post);
                 anchors.RemoveAt(pick);
             }
@@ -103,13 +104,24 @@ internal sealed partial class ForceDirector
         }
 
         private static IReadOnlyList<GuardAnchor> Anchors() =>
-            GuardPosts.Anchors(ObjectiveSpots.All().Select(s => (s.Objective, ToVector(s.Position))).ToList());
+            GuardPosts.Anchors(ObjectiveSpots.All().Select(s => new GuardSpot(s.Objective, ToVector(s.Position), s.Required)).ToList());
 
-        // The first clear spot of the band round an anchor, from turn (random when null); null when none is clear.
-        private static Vector2? PostAt(Numerics.Vector2 anchor, IReadOnlyCollection<Numerics.Vector2> guarded,
-            IReadOnlyCollection<Numerics.Vector2> stranded, float? turn = null) =>
-            GuardPosts.Candidates(anchor, turn ?? Random.value, guarded, stranded).Select(ToUnity).Cast<Vector2?>()
-                .FirstOrDefault(spot => GroundSpots.Clear(spot!.Value, PostClearance));
+        // The post round an anchor, from a random turn, with a line to what it watches where a clear spot has one; null when
+        // no spot is clear. Round stranded units, which guards keep away from, any clear spot does.
+        private static Vector2? PostAt(GuardAnchor anchor, IReadOnlyCollection<Numerics.Vector2> guarded, IReadOnlyCollection<Numerics.Vector2> stranded) =>
+            PostAt(anchor.Position, GuardPosts.IsStranded(anchor.Position, stranded) ? [] : anchor.Watched, guarded, stranded, Random.value);
+
+        private static Vector2? PostAt(Numerics.Vector2 centre, IReadOnlyCollection<Numerics.Vector2> watched, IReadOnlyCollection<Numerics.Vector2> guarded,
+            IReadOnlyCollection<Numerics.Vector2> stranded, float turn)
+        {
+            var post = GuardPosts.Post(GuardPosts.Candidates(centre, turn, guarded, stranded), watched,
+                (from, spot) => PostLines(ToUnity(from), ToUnity(spot)), spot => GroundSpots.Clear(ToUnity(spot), PostClearance));
+            return post is { } at ? ToUnity(at) : null;
+        }
+
+        // How many lines a post's units have to a spot: from the post and the ground about it they stand on, up to five.
+        private static int PostLines(Vector2 post, Vector2 spot) =>
+            new[] { Vector2.zero, Vector2.up, Vector2.down, Vector2.left, Vector2.right }.Count(side => SightLines.Reaches(post + side * VehicleSpacing, spot));
 
         // The places posts keep the site distance from: standing protect sites and escorted units on their way that aren't
         // stranded. Stranded ones keep the stranded clearance instead (Stranded).
@@ -135,7 +147,7 @@ internal sealed partial class ForceDirector
             if (order != ForceOrder.Patrol && plan == null && Anchors().OrderBy(a => Vector2.Distance(ToUnity(a.Position), entered)).FirstOrDefault() is { } nearest)
             {
                 anchor = ToUnity(nearest.Position);
-                post = PostAt(nearest.Position, guarded, stranded);
+                post = PostAt(nearest, guarded, stranded);
             }
             else if (order == ForceOrder.Patrol && PatrolPosts(plan, guarded, stranded) is { Count: > 0 } posts)
             {
@@ -179,8 +191,8 @@ internal sealed partial class ForceDirector
             IEnumerable<Vector2?> posts = anchors.Count switch
             {
                 0 => defendPoints,
-                1 => Enumerable.Range(0, LoopPosts).Select(i => PostAt(anchors[0].Position, guarded, stranded, (float)i / LoopPosts)),
-                _ => anchors.Select(a => plan is { } own && Vector2.Distance(own.Anchor, ToUnity(a.Position)) < GuardPosts.Inner ? own.Post : PostAt(a.Position, guarded, stranded))
+                1 => Enumerable.Range(0, LoopPosts).Select(i => PostAt(anchors[0].Position, [], guarded, stranded, (float)i / LoopPosts)),
+                _ => anchors.Select(a => plan is { } own && Vector2.Distance(own.Anchor, ToUnity(a.Position)) < GuardPosts.Inner ? own.Post : PostAt(a, guarded, stranded))
             };
             var distinct = Distinct(posts);
             return distinct.Count == 0 && anchors.Count > 0 && stranded.Count > 0 ? Distinct(defendPoints) : distinct;

@@ -27,9 +27,9 @@ public readonly record struct ObjectiveContest(float? Nearest, int Within)
 /// <summary>
 ///     Where a force's guarding and patrolling squads stand around the contract's objectives
 ///     (<see cref="ForceOrder.Guard" />, <see cref="ForceOrder.Patrol" />): spots in a band around an objective, near it
-///     but not on top of it, kept <see cref="SpawnSites.MinSiteDistance" /> from the guarded places (standing protect sites)
-///     and <see cref="StrandedClearance" /> from stranded escort units. Around stranded units the band lies farther out, from
-///     <see cref="StrandedRing" />.
+///     but not on top of it and in sight of it, kept <see cref="SpawnSites.MinSiteDistance" /> from the guarded places
+///     (standing protect sites) and <see cref="StrandedClearance" /> from stranded escort units. Around stranded units the
+///     band lies farther out, from <see cref="StrandedRing" />. Places of required objectives come before those of bonus ones.
 /// </summary>
 public static class GuardPosts
 {
@@ -44,6 +44,9 @@ public static class GuardPosts
 
     /// <summary>The number of spots on a ring.</summary>
     public const int Directions = 12;
+
+    // The rings within the band, for places no spot of the band has a line to.
+    private static readonly float[] Closer = [20f, 15f];
 
     // The distance between two rings of the band.
     private const float RingStep = (Outer - Inner) / (Rings - 1);
@@ -67,19 +70,35 @@ public static class GuardPosts
     ///     The spots in the band around <paramref name="objective" />, the inner ring first, each ring starting
     ///     <paramref name="turn" /> (0 to 1) of the circle round from the right, without those within
     ///     <see cref="SpawnSites.MinSiteDistance" /> of a <paramref name="guarded" /> place or within
-    ///     <see cref="StrandedClearance" /> of a <paramref name="stranded" /> escort unit. With a stranded unit within
-    ///     <see cref="Outer" /> of the objective, the band starts at <see cref="StrandedRing" />, as wide as ever.
+    ///     <see cref="StrandedClearance" /> of a <paramref name="stranded" /> escort unit; then those of two rings closer to the
+    ///     objective. With a stranded unit at the objective (<see cref="IsStranded" />), the band starts at
+    ///     <see cref="StrandedRing" />, as wide as ever, and there are no closer rings.
     /// </summary>
     public static IReadOnlyList<Vector2> Candidates(Vector2 objective, float turn, IReadOnlyCollection<Vector2> guarded,
         IReadOnlyCollection<Vector2>? stranded = null)
     {
         stranded ??= [];
-        var inner = stranded.Any(s => Vector2.Distance(s, objective) <= Outer) ? StrandedRing : Inner;
-        return Band(objective, inner, turn)
+        var spots = IsStranded(objective, stranded)
+            ? Band(objective, StrandedRing, turn)
+            : Band(objective, Inner, turn).Concat(Closer.SelectMany(radius => Ring(objective, radius, turn)));
+        return spots
             .Where(spot => guarded.All(g => Vector2.Distance(spot, g) >= SpawnSites.MinSiteDistance))
             .Where(spot => stranded.All(s => Vector2.Distance(spot, s) >= StrandedClearance))
             .ToList();
     }
+
+    /// <summary>True when a <paramref name="stranded" /> escort unit is within <see cref="Outer" /> of <paramref name="objective" />.</summary>
+    public static bool IsStranded(Vector2 objective, IReadOnlyCollection<Vector2> stranded) =>
+        stranded.Any(s => Vector2.Distance(s, objective) <= Outer);
+
+    /// <summary>
+    ///     The post among <paramref name="candidates" />: the first <paramref name="clear" /> one of those with the most
+    ///     <paramref name="lines" /> of sight, from about a candidate to a spot, to the <paramref name="watched" /> spots; the
+    ///     first clear one when none has any; null when none is clear.
+    /// </summary>
+    public static Vector2? Post(IEnumerable<Vector2> candidates, IReadOnlyCollection<Vector2> watched, Func<Vector2, Vector2, int> lines,
+        Func<Vector2, bool> clear) =>
+        candidates.OrderByDescending(c => watched.Sum(spot => lines(c, spot))).Where(clear).Cast<Vector2?>().FirstOrDefault();
 
     /// <summary>
     ///     The <paramref name="points" /> a post can stand on away from the band: those at least
@@ -119,34 +138,36 @@ public static class GuardPosts
     // The spots of a band Outer - Inner wide round centre from inner out, the inner ring first, each ring starting turn (a
     // share of the circle) round from the right.
     private static IEnumerable<Vector2> Band(Vector2 centre, float inner, double turn) =>
-        Enumerable.Range(0, Rings).SelectMany(ring => Enumerable.Range(0, Directions).Select(direction =>
-            SiteDrop.OnRing(centre, inner + ring * RingStep, turn + (double)direction / Directions)));
+        Enumerable.Range(0, Rings).SelectMany(ring => Ring(centre, inner + ring * RingStep, turn));
+
+    // The spots of a ring round centre, starting turn (a share of the circle) round from the right.
+    private static IEnumerable<Vector2> Ring(Vector2 centre, float radius, double turn) =>
+        Enumerable.Range(0, Directions).Select(direction => SiteDrop.OnRing(centre, radius, turn + (double)direction / Directions));
 
     /// <summary>
-    ///     The places guards spread over from the <paramref name="spots" /> of the contract's objectives (an objective's
-    ///     id and a spot of it, in order): each spot joins the first anchor whose first spot lies within
-    ///     <see cref="Outer" /> of it, else starts one; an anchor lies at the centre of its spots.
+    ///     The places guards spread over from the <paramref name="spots" /> of the contract's objectives, those of required
+    ///     objectives first and otherwise in order: each spot joins the first anchor whose first spot lies within
+    ///     <see cref="Outer" /> of it, else starts one.
     /// </summary>
-    public static IReadOnlyList<GuardAnchor> Anchors(IReadOnlyList<(string Objective, Vector2 Spot)> spots)
+    public static IReadOnlyList<GuardAnchor> Anchors(IReadOnlyList<GuardSpot> spots)
     {
-        var groups = new List<List<(string Objective, Vector2 Spot)>>();
-        foreach (var spot in spots)
+        var groups = new List<List<GuardSpot>>();
+        foreach (var spot in spots.OrderByDescending(s => s.Required))
         {
-            var group = groups.FirstOrDefault(g => Vector2.Distance(g[0].Spot, spot.Spot) <= Outer);
+            var group = groups.FirstOrDefault(g => Vector2.Distance(g[0].Position, spot.Position) <= Outer);
             if (group == null)
                 groups.Add([spot]);
             else
                 group.Add(spot);
         }
 
-        return groups.Select(g => new GuardAnchor(g.Aggregate(Vector2.Zero, (sum, s) => sum + s.Spot) / g.Count,
-            g.Select(s => s.Objective).Distinct().ToList())).ToList();
+        return groups.Select(g => new GuardAnchor(g)).ToList();
     }
 
     /// <summary>
-    ///     The index of the anchor the next guard takes, given the guards each holds (<paramref name="load" />): one with an
-    ///     objective the fewest guards hold (summed over its anchors), then the one of those with the fewest guards, then
-    ///     the first.
+    ///     The index of the anchor the next guard takes, given the guards each holds (<paramref name="load" />): a required
+    ///     one without a guard before the others; among those, one with an objective the fewest guards hold (summed over its
+    ///     anchors), then the one with the fewest guards, then the first.
     /// </summary>
     public static int Least(IReadOnlyList<GuardAnchor> anchors, IReadOnlyList<int> load)
     {
@@ -154,21 +175,35 @@ public static class GuardPosts
             .GroupBy(o => o.Objective)
             .ToDictionary(g => g.Key, g => g.Sum(o => o.Load));
         return Enumerable.Range(0, anchors.Count)
-            .OrderBy(i => anchors[i].Objectives.Min(o => guarded[o]))
+            .OrderByDescending(i => anchors[i].Required && load[i] == 0)
+            .ThenBy(i => anchors[i].Objectives.Min(o => guarded[o]))
             .ThenBy(i => load[i])
             .ThenBy(i => i)
             .First();
     }
 }
 
-/// <summary>A place guards hold: the centre of nearby spots of the contract's objectives, and those objectives.</summary>
-public sealed class GuardAnchor(Vector2 position, IReadOnlyList<string> objectives)
+/// <summary>A spot of an objective guards hold.</summary>
+/// <param name="Objective">The objective's id.</param>
+/// <param name="Position">Where it is.</param>
+/// <param name="Required">True for a spot the contract can't be completed without.</param>
+public readonly record struct GuardSpot(string Objective, Vector2 Position, bool Required);
+
+/// <summary>A place guards hold: nearby <paramref name="spots" /> (at least one) of the contract's objectives.</summary>
+public sealed class GuardAnchor(IReadOnlyList<GuardSpot> spots)
 {
-    /// <summary>Where it is.</summary>
-    public Vector2 Position { get; } = position;
+    /// <summary>True when a spot in it is required.</summary>
+    public bool Required { get; } = spots.Any(s => s.Required);
+
+    /// <summary>The spots its guards watch: the required ones, or all of them without one.</summary>
+    public IReadOnlyList<Vector2> Watched { get; } =
+        spots.Where(s => s.Required || !spots.Any(other => other.Required)).Select(s => s.Position).ToList();
+
+    /// <summary>Where it is: the centre of the watched spots.</summary>
+    public Vector2 Position => Watched.Aggregate(Vector2.Zero, (sum, s) => sum + s) / Watched.Count;
 
     /// <summary>The ids of the objectives with spots in it.</summary>
-    public IReadOnlyList<string> Objectives { get; } = objectives;
+    public IReadOnlyList<string> Objectives { get; } = spots.Select(s => s.Objective).Distinct().ToList();
 }
 
 /// <summary>

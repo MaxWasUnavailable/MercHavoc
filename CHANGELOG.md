@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.
 - In duels both sides start out of sight of each other, and the opposing squad waits a few seconds before it comes for you. The corner it starts in is marked on the radar and map.
+- Enemy guards stand at a contract's required objectives before its bonus ones, where they can see them.
 
 ### Fixed
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
