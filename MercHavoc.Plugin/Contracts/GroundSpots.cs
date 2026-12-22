@@ -52,17 +52,32 @@ internal static class GroundSpots
         return true;
     }
 
-    /// <summary>The length of the way on foot from one spot to the other on the scene's A* graph; null when there is none.</summary>
+    /// <summary>
+    ///     The length of the way on foot from one spot to the other, the longest over the scene's A* grids, one per unit size;
+    ///     null when one of them has none.
+    /// </summary>
     public static float? Way(Vector2 from, Vector2 to)
     {
         if (AstarPath.active == null)
             return Vector2.Distance(from, to);
         if (!Joined(from, to))
             return null;
-        var path = ABPath.Construct(from, to);
-        AstarPath.StartPath(path);
-        path.BlockUntilCalculated();
-        return path.CompleteState == PathCompleteState.Complete ? path.GetTotalLength() : null;
+        var longest = 0f;
+        var graphs = AstarPath.active.data.graphs;
+        for (var i = 0; i < graphs.Length; i++)
+        {
+            if (graphs[i] == null)
+                continue;
+            var path = ABPath.Construct(from, to);
+            path.traversalConstraint.graphMask = GraphMask.FromGraphIndex((uint)i);
+            AstarPath.StartPath(path);
+            path.BlockUntilCalculated();
+            if (path.CompleteState != PathCompleteState.Complete)
+                return null;
+            longest = Mathf.Max(longest, path.GetTotalLength());
+        }
+
+        return longest;
     }
 
     /// <summary>Where something placed at <paramref name="place" /> stands: on walkable ground of the map near it (<see cref="MapBounds" />).</summary>

@@ -250,7 +250,7 @@
     {
       "id": "convoy", "label": "Convoy", "missionTypes": [],
       "start": [
-        { "pattern": ["column", "column-mixed", "column-split"], "share": 0.74, "maxCopies": 1, "order": "convoy", "speed": 0.25, "target": false },
+        { "pattern": ["column", "column-mixed", "column-split"], "share": 0.74, "maxCopies": 1, "order": "convoy", "speed": 0.16, "target": false },
         { "pattern": "escort", "share": 0.26, "maxCopies": 3, "order": "escort", "tag": "escort" }
       ],
       "reinforcements": [
@@ -292,12 +292,13 @@
         { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 70 }, "at": "waveArea", "order": "assault" },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 100 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." },
-        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 130 }, "at": "aroundSites", "order": "shell",
+        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 110 }, "at": "aroundSites", "order": "shell",
           "notice": "More guns setting up." },
-        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 165 }, "at": "waveArea", "order": "assault" },
-        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 215 }, "at": "aroundSites", "order": "shell",
+        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 115 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 180 }, "at": "aroundSites", "order": "shell",
           "notice": "More guns setting up." },
-        { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 235 }, "at": "waveArea", "order": "assault" }
+        { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 185 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 225 }, "at": "waveArea", "order": "assault" }
       ]
     },
     {
