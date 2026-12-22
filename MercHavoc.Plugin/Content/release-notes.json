@@ -4,6 +4,18 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.9.1",
+      "date": "unreleased",
+      "highlights": [
+        "Duels start with both sides out of sight, and the other squad waits a few seconds before it comes for you.",
+        "Defences get going sooner, and heavy units arrive while you still have to hold.",
+        "Enemy guards stand at the main objectives, and picking up cargo brings the enemy down on you at once.",
+        "Rearguard and Gate stand have a place to hold. Ridge survey and Door to door make you stop for each scan or knock.",
+        "The menus no longer flash a scroll bar on every click, and long briefings no longer hide the employer and target."
+      ],
+      "general": []
+    },
+    {
       "version": "0.9.0",
       "date": "2026-12-22",
       "highlights": [
