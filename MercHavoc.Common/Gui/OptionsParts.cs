@@ -179,12 +179,17 @@ public sealed class OptionsParts : IDisposable
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.margin = new Vector4(TextMargin, 0f, TextMargin, 0f);
         if (selected)
-        {
-            button.transition = Selectable.Transition.None;
-            button.targetGraphic.color = SelectedColor;
-        }
-
+            MarkEntry(button, true);
         return button;
+    }
+
+    /// <summary>Fills <paramref name="entry" />, a button of a list, as the selected one, or returns it to its own fill.</summary>
+    public void MarkEntry(Button entry, bool selected)
+    {
+        entry.transition = selected ? Selectable.Transition.None : Selectable.Transition.ColorTint;
+        entry.targetGraphic.color = selected ? SelectedColor : _prepared["button"].GetComponent<Button>().targetGraphic.color;
+        if (selected)
+            entry.targetGraphic.CrossFadeColor(Color.white, 0f, true, true);
     }
 
     /// <summary>

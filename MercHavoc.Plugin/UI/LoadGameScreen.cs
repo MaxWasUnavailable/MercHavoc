@@ -21,7 +21,8 @@ namespace MercHavoc.Plugin.UI;
 ///     outfit's details at the right; Continue, Retire and Delete below them, retire and delete confirmed in the title's
 ///     confirmation panel (<see cref="ConfirmDialog" />), and Back. An outfit that has ended or can't be read has only
 ///     Delete. A refused action shows its reason in a notice. The list scrolls to show the chosen outfit and the selected
-///     entry; after a delete the outfit that took the deleted one's place is chosen. Once Continue loads an outfit the
+///     entry. Choosing another changes only the two entries and the details; after an action the screen lists the outfits
+///     anew, and after a delete the outfit that took the deleted one's place is chosen. Once Continue loads an outfit the
 ///     screen takes no more input.
 /// </summary>
 [Feature(TitleMenu.FeatureName)]
@@ -171,12 +172,27 @@ internal sealed class LoadGameScreen : OptionsModal
         foreach (var slot in _slots)
         {
             var tone = IsProblem(slot) ? OptionsParts.EntryProblemColor : (Color?)null;
-            var entry = Parts.Entry(_list, slot.Metadata.Name, slot.Status, () =>
-            {
-                _chosen = slot.Id;
-                _due = true;
-            }, slot.Id == _chosen, tone);
+            var entry = Parts.Entry(_list, slot.Metadata.Name, slot.Status, () => Choose(slot.Id), slot.Id == _chosen, tone);
             _entries.Add((slot.Id, entry));
+        }
+    }
+
+    private void Choose(SlotId id)
+    {
+        if (id == _chosen)
+            return;
+        try
+        {
+            _chosen = id;
+            foreach (var (slot, entry) in _entries)
+                Parts.MarkEntry(entry, slot == id);
+            BuildPage();
+            Reveal(ChosenEntry());
+        }
+        catch (Exception e)
+        {
+            _logger.Error("Could not show the outfit chosen", e);
+            _due = true;
         }
     }
 

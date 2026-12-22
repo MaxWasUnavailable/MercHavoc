@@ -53,7 +53,7 @@ internal sealed class NewGameScreen : OptionsModal
     private RectTransform _page = null!;
     private TMP_InputField _name = null!;
     private Button _found = null!;
-    private bool _due;
+    private bool _pageDue;
 
     /// <summary>Opens the screen over the title screen's root canvas <paramref name="canvas" />, unless it is open.</summary>
     public static void Open(Canvas canvas, ILogger logger)
@@ -96,7 +96,7 @@ internal sealed class NewGameScreen : OptionsModal
         Parts.Tabs(right, ["Details", "Settings"], (int)_tab, index =>
         {
             _tab = (Tab)index;
-            _due = true;
+            _pageDue = true;
         });
         _page = Parts.ScrollList(right, Spacing);
 
@@ -124,18 +124,23 @@ internal sealed class NewGameScreen : OptionsModal
         var events = EventSystem.current;
         if (escaped && events != null && events.currentSelectedGameObject == null)
             events.SetSelectedGameObject(ChosenEntry());
-        if (!_due)
+        if (!_pageDue)
             return;
-        _due = false;
-        var selected = EventSystem.current == null ? null : EventSystem.current.currentSelectedGameObject;
-        var listed = selected != null && selected.transform.IsChildOf(_list);
-        BuildList();
+        _pageDue = false;
         BuildPage();
-        RefreshFound();
-        OptionsParts.Navigable(_list);
         OptionsParts.Navigable(_page);
-        if (listed && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(ChosenEntry());
+    }
+
+    // Marks the scenario's entry; the settings don't depend on it.
+    private void Choose(string id)
+    {
+        if (id == _chosen)
+            return;
+        _chosen = id;
+        foreach (var (scenario, entry) in _entries)
+            Parts.MarkEntry(entry, scenario == id);
+        RefreshFound();
+        _pageDue |= _tab == Tab.Details;
     }
 
     private Button Action(Transform row, string label, float width, Action onClick)
@@ -157,15 +162,9 @@ internal sealed class NewGameScreen : OptionsModal
 
     private void BuildList()
     {
-        Clear(_list);
-        _entries.Clear();
         foreach (var scenario in _scenarios)
         {
-            var entry = Parts.Entry(_list, scenario.Name, Summary(scenario), () =>
-            {
-                _chosen = scenario.Id;
-                _due = true;
-            }, scenario.Id == _chosen);
+            var entry = Parts.Entry(_list, scenario.Name, Summary(scenario), () => Choose(scenario.Id), scenario.Id == _chosen);
             _entries.Add((scenario.Id, entry));
         }
     }
