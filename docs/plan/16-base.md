@@ -194,7 +194,23 @@ Two units back from a contract wait one after the other. Waiting costs nothing b
 | 45%, and a destroyed section | 16 | 8 |
 | The founding condition of Scraping By | 7 | 5 |
 
-In the second row an outfit at ceiling 2 does 2.9 contracts a month with one berth against 4.7 with four. The repair days stay as they are, so the second berth is the upgrade that is felt first.
+In the second row an outfit at ceiling 2 that never fails does 2.9 contracts a month with one berth against 4.7 with four. The repair days stay as they are, so the second berth is the upgrade that is felt first.
+
+### The first two months
+*(3,000 seeds per row, on the shipped content and Core's own rules for boards, reputation, repairs, salvage and upkeep; means.)*
+
+| Scenario | Start | Contracts in month 1 | Days waited | Funds on day 31, before and after the upkeep | Bankrupt in month 1 / by the end of month 2 | Can pay the second berth in month 1 / 2 |
+|---|---|---|---|---|---|---|
+| Scraping By | squad of 2, 1 berth | 2.9 | 22 | 24,400 / 11,400 | 12 / 23% | 2 / 18% |
+| | 4 and 4 | 3.6 | 19 | 27,100 / 14,100 | 13 / 23% | 13 / 38% |
+| Sight Unseen | squad of 2, 1 berth | 2.9 | 21 | 22,100 / 10,100 | 12 / 24% | 1 / 15% |
+| | 4 and 4 | 3.7 | 19 | 24,600 / 12,500 | 15 / 26% | 10 / 35% |
+
+- **Assumptions:** the outfit deploys its two starting units and buys nothing. It takes the board's contract with the best expected pay at any difficulty offered, and completes 85% of those at a strength of difficulty 2.5, which rises by 0.1 a contract (95% one below, 68% one above, [07](07-reputation.md)). After a completed contract each unit has one of the first three rows of the table above: 15% of the hull (50% of the time), 30% and a section at half (35%) or 45% and a destroyed section (15%); after a failed one always the third. It repairs everything before it deploys again, the costlier unit first, as `economy.json` prices it, but keeps the next upkeep back in the last 8 days of a month. It completes half the bonus objectives, destroys the start's units and two more, by the loot tables of light HIVE units, and sells its picks. "Can pay" is 18,000 with the next upkeep left over and both units repaired; the outfit doesn't buy it.
+- **One berth makes the start slower, not deadlier.** It costs 0.7 contracts in the first month, and fewer contracts also mean fewer repairs. With two berths from the start 27 to 29% are bankrupt by the end of month 2.
+- **About one outfit in four is bankrupt within two months**, with either start: failed contracts pay nothing and cost 14,100 in repairs for both units. If every contract is completed it is about 1%. Repairs take three quarters of what contracts and salvage bring in.
+- **With other damage:** at the first row after every completed contract 9 to 10% are bankrupt by the end of month 2 and 57 to 63% can pay the second berth; at the second row 27 to 28% and 3 to 5%.
+- **What moves it:** a `hullCost` of 9,000 instead of 12,000 lowers the share bankrupt to 15% and lets 28 to 31% pay the second berth within two months. 5,000 more starting funds give 18 to 19% and 22 to 27%.
 
 ### Prices
 | Section | Entry | Price | Days | Upkeep | Reason |
