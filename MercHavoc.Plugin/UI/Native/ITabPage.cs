@@ -6,8 +6,10 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     The mod's content of a main game menu tab that has a mod root (<see cref="MenuTab.Hub" />,
 ///     <see cref="MenuTab.Bay" />). A class implementing it with a parameterless constructor anywhere in the plugin
 ///     assembly is registered at startup (<see cref="TabPages" />), one per tab; one marked with a <c>[Feature]</c> the
-///     self-check disabled is left out. The page is built from scratch each time the tab is shown, after each of its
-///     actions (<see cref="PageContext.Run" />) and on <see cref="PageContext.Rebuild" /> or <see cref="MenuTabs.Refresh" />.
+///     self-check disabled is left out. The page is built from scratch each time the tab is shown, after each action that
+///     changes the company (<see cref="PageContext.Run" />) and on <see cref="PageContext.Rebuild" /> or
+///     <see cref="MenuTabs.Refresh" />; one that only selects, filters or sorts changes it in place
+///     (<see cref="PageContext.Change(System.Action)" />).
 ///     A page is one instance for the whole session, across outfits, so it drops what it held for a visit when
 ///     <see cref="PageContext.Entered" /> is true.
 /// </summary>

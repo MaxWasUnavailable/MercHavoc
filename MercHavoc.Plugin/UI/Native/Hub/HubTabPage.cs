@@ -9,8 +9,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The Hub tab: a <see cref="SideList" /> of its pages with their status lines and beside it the selected
-///     <see cref="IHubPage" /> under its title. A page selected while the tab is shown fades in; a rebuild of the page shown
-///     doesn't. Each arrival at the main game menu shows the first page. A page that fails to build is logged and replaced
+///     <see cref="IHubPage" /> under its title. Selecting a page changes only the list's mark and what is beside it, which
+///     fades in; a rebuild of the page shown doesn't. Each arrival at the main game menu shows the first page. A page that fails to build is logged and replaced
 ///     by a notice under its title.
 /// </summary>
 internal sealed class HubTabPage : ITabPage
@@ -53,14 +53,23 @@ internal sealed class HubTabPage : ITabPage
             return;
         }
 
-        var page = _pages[_selected];
         var row = NativeWidgets.Row(context.Root, Spacing, false);
-        SideList.Build(row, _pages.Select(p => (p.Title, StatusOf(p, context.Company))).ToList(), _selected, index => context.Run(() =>
+        RectTransform column = null!;
+        SelectionMarks<int> marks = null!;
+        marks = SideList.Build(row, _pages.Select(p => (p.Title, StatusOf(p, context.Company))).ToList(), _selected, index => context.Change(() =>
         {
             Select(index);
-            context.ScrollToTop();
+            if (marks.Select(index))
+                NativeWidgets.Refill(column, pane => BuildPage(context.For(context.Root, false), pane));
         }));
-        var column = HubRows.Pane(row, 1f, true);
+        column = HubRows.Pane(row, 1f, true);
+        BuildPage(context, column);
+    }
+
+    // The selected page under its title.
+    private void BuildPage(PageContext context, RectTransform column)
+    {
+        var page = _pages[_selected];
         NativeWidgets.Title(column, page.Title);
         var area = (RectTransform)new GameObject("MercHavoc.HubPage", typeof(RectTransform)).transform;
         area.SetParent(column, false);
@@ -75,13 +84,12 @@ internal sealed class HubTabPage : ITabPage
         _switched = false;
         try
         {
-            page.Build(new PageContext(area, context.Company, entered, context.Run, context.Rebuild, context.ScrollToTop));
+            page.Build(context.For(area, entered));
         }
         catch (Exception e)
         {
             _logger.Error($"Hub page '{page.Title}' failed to build", e);
-            for (var i = area.childCount - 1; i >= 0; i--)
-                UnityEngine.Object.DestroyImmediate(area.GetChild(i).gameObject);
+            NativeWidgets.Clear(area);
             NativeWidgets.Label(NativeWidgets.Column(area), PageFailed, NativeWidgets.RefusalColor);
         }
     }

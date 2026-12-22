@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.UI.Native.Hub;
 using TMPro;
@@ -23,28 +24,24 @@ internal static class SideList
     /// <summary>
     ///     Adds the list and a rule at its right to the row <paramref name="parent" />: an entry per page of
     ///     <paramref name="pages" />, the one at <paramref name="selected" /> marked; pressing one runs
-    ///     <paramref name="select" /> with its index.
+    ///     <paramref name="select" /> with its index. Returns what moves the mark.
     /// </summary>
-    public static RectTransform Build(Transform parent, IReadOnlyList<(string Name, StatusLine? Status)> pages, int selected, Action<int> select)
+    public static SelectionMarks<int> Build(Transform parent, IReadOnlyList<(string Name, StatusLine? Status)> pages, int selected, Action<int> select)
     {
         var list = NativeWidgets.Column(parent, 4f);
         list.name = "MercHavoc.SideList";
         var layout = NativeWidgets.Layout(list);
         layout.minWidth = layout.preferredWidth = Width;
         layout.flexibleWidth = 0f;
-        for (var i = 0; i < pages.Count; i++)
-        {
-            var index = i;
-            Entry(list, pages[i].Name, pages[i].Status, i == selected, () => select(index));
-        }
+        var entries = pages.Select((page, index) => Entry(list, page.Name, page.Status, index == selected, () => select(index))).ToList();
 
         var ruleLayout = NativeWidgets.Layout(NativeWidgets.Fill(parent, "MercHavoc.Rule", NativeWidgets.RuleColor));
         ruleLayout.minWidth = ruleLayout.preferredWidth = RuleWidth;
         ruleLayout.flexibleHeight = 1f;
-        return list;
+        return new SelectionMarks<int>(selected, (index, marked) => NativeWidgets.MarkEntry(entries[index], marked));
     }
 
-    private static void Entry(Transform list, string name, StatusLine? status, bool selected, Action onClick)
+    private static Button Entry(Transform list, string name, StatusLine? status, bool selected, Action onClick)
     {
         var entry = NativeWidgets.BareButton(list, name, onClick, (button, text) =>
         {
@@ -56,12 +53,11 @@ internal static class SideList
             group.childForceExpandHeight = false;
             var layout = NativeWidgets.Layout(button);
             layout.minHeight = layout.preferredHeight = EntryHeight;
-            (selected ? ButtonStyle.SelectedEntry : ButtonStyle.Entry).Apply(button);
+            NativeWidgets.MarkEntry(button, selected);
         });
         if (status != null)
             Line(NativeWidgets.Label(entry.transform, status.Text), StatusSize, HubRows.ToneColor(status.Tone) ?? NativeWidgets.MutedColor);
-        if (selected)
-            NativeWidgets.Accent(entry.transform);
+        return entry;
     }
 
     private static void Line(TMP_Text text, float size, Color color)

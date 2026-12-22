@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.ExceptionServices;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
@@ -112,10 +111,6 @@ internal sealed class MarketPage : IHubPage
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 2f, true);
         var tabs = NativeWidgets.Row(left, expandWidth: false);
-        var viewTabs = new Dictionary<View, Button>();
-        Action<View>? showView = null;
-        foreach (var (view, label) in Views.Where(view => view.View != View.Factions || shelves.Count > 0))
-            viewTabs[view] = TextTab.Create(tabs, label, () => showView?.Invoke(view), view == _view);
 
         var bars = NativeWidgets.Column(left);
         NativeWidgets.Layout(bars).flexibleHeight = 0f;
@@ -127,26 +122,27 @@ internal sealed class MarketPage : IHubPage
         // The first rows of tiles are made with the page; the rest follow a few at a time on later frames.
         var firstTiles = columns * FirstRows;
         var panels = new Dictionary<View, ViewPanel>();
+        var viewTabs = new Dictionary<View, Button>();
+        var viewMarks = new SelectionMarks<View>(_view, (view, marked) => TextTab.Mark(viewTabs[view], marked));
         ViewPanel shown = null!;
         shown = PanelOf(_view);
         shown.Show(true);
-        BuildDetails(details, shown);
-        showView = Show;
+        BuildDetails(details);
+        foreach (var (view, label) in Views.Where(view => view.View != View.Factions || shelves.Count > 0))
+            viewTabs[view] = TextTab.Create(tabs, label, () => context.Change(() => Show(view)), view == _view);
 
         // Switches the view in place; a view's panel is made the first time it is shown and kept until the page is rebuilt.
         void Show(View view)
         {
-            if (view == _view)
+            if (!viewMarks.Select(view))
                 return;
             shown.Show(false);
-            TextTab.Mark(viewTabs[_view], false);
             _view = view;
             _selected = null;
             shown = PanelOf(view);
-            TextTab.Mark(viewTabs[view], true);
             shown.Show(true);
             list.anchoredPosition = Vector2.zero;
-            RebuildDetails();
+            NativeWidgets.Refill(details, BuildDetails);
         }
 
         ViewPanel PanelOf(View view)
@@ -190,28 +186,20 @@ internal sealed class MarketPage : IHubPage
 
             panel.ShowTiles();
             // Filters the tiles in place, so the filter's controls keep their focus.
-            panel.Bar.Changed += () =>
+            panel.Bar.Changed += () => context.Change(() =>
             {
-                try
+                var selected = _selected;
+                panel.Refilter(context.Company.Funds);
+                DropHiddenSelection(panel);
+                if (_selected != selected)
                 {
-                    var selected = _selected;
-                    panel.Refilter(context.Company.Funds);
-                    DropHiddenSelection(panel);
-                    if (_selected != selected)
-                    {
-                        panel.Select(selected, false);
-                        RebuildDetails();
-                    }
+                    panel.Select(selected, false);
+                    NativeWidgets.Refill(details, BuildDetails);
+                }
 
-                    panel.ShowTiles();
-                    list.anchoredPosition = Vector2.zero;
-                }
-                catch (Exception e)
-                {
-                    // Shown as a failed action, which rebuilds the page.
-                    context.Run(() => ExceptionDispatchInfo.Capture(e).Throw());
-                }
-            };
+                panel.ShowTiles();
+                list.anchoredPosition = Vector2.zero;
+            });
             panels[view] = panel;
             return panel;
         }
@@ -219,7 +207,7 @@ internal sealed class MarketPage : IHubPage
         void MakeTile(ViewPanel panel, int index)
         {
             var entry = panel.Entries[index];
-            var tile = NativeWidgets.Tile(panel.SectionOf(index).Grid, _items!.Find(entry.Item), entry.Caption, () => Select(panel, entry.Id))
+            var tile = NativeWidgets.Tile(panel.SectionOf(index).Grid, _items!.Find(entry.Item), entry.Caption, () => context.Change(() => Select(panel, entry.Id)))
                 .Badge(entry.Badge)
                 .Selected(entry.Id == _selected);
             if (entry.Count is { } count)
@@ -239,7 +227,7 @@ internal sealed class MarketPage : IHubPage
             panel.Select(_selected, false);
             _selected = id;
             panel.Select(id, true);
-            RebuildDetails();
+            NativeWidgets.Refill(details, BuildDetails);
         }
 
         void DropHiddenSelection(ViewPanel panel)
@@ -248,17 +236,10 @@ internal sealed class MarketPage : IHubPage
                 _selected = null;
         }
 
-        void RebuildDetails()
-        {
-            for (var i = details.childCount - 1; i >= 0; i--)
-                UnityEngine.Object.DestroyImmediate(details.GetChild(i).gameObject);
-            BuildDetails(details, shown);
-        }
-
         // The selected tile's entry, or the funds when none is selected or it is gone.
-        void BuildDetails(Transform column, ViewPanel panel)
+        void BuildDetails(Transform column)
         {
-            if (panel.Entries.FirstOrDefault(entry => entry.Id == _selected) is { } selected)
+            if (shown.Entries.FirstOrDefault(entry => entry.Id == _selected) is { } selected)
                 selected.Details(column);
             else
             {

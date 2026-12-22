@@ -17,8 +17,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     (<see cref="MenuTabs.Blocked" />, its own <see cref="CanvasGroup" /> ignores the parent groups) and it is in the
 ///     block list of every <see cref="PanelNavigation" />, so Escape and Back neither close a panel under it nor open the
 ///     escape menu; a screen that handles them itself subscribes to the game's input events. Like a tab root it builds
-///     its page at the end of a frame after an action (<see cref="Run" />, refusals on its own line) and keeps its scroll
-///     lists where they were. A page that throws is logged and replaced by its fallback. A subclass declares
+///     its page at the end of a frame after an action (<see cref="Run" />, refusals on its own line), keeps its scroll
+///     lists where they were and the control under the pointer lit (<see cref="HoverState" />). A page that throws is logged and replaced by its fallback. A subclass declares
 ///     <c>PanelNavigation._blockList</c> as a requirement of its feature.
 /// </summary>
 internal abstract class ModalScreen : MonoBehaviour
@@ -36,10 +36,8 @@ internal abstract class ModalScreen : MonoBehaviour
     private RectTransform _frame = null!;
     private RectTransform _pageRoot = null!;
     private TMP_Text _notice = null!;
-    private string? _refusal;
-    private bool _dirty = true;
+    private PageActions _actions = null!;
     private bool _built;
-    private bool _scrollToTop;
 
     /// <summary>True while a modal screen is open.</summary>
     public static bool AnyOpen => _openScreens > 0;
@@ -89,6 +87,7 @@ internal abstract class ModalScreen : MonoBehaviour
 
             var screen = host.AddComponent<T>();
             screen.Logger = logger;
+            screen._actions = new PageActions(logger, screen.ShowRefusal);
             screen._frame = frame;
             screen._notice = notice;
             screen._pageRoot = page;
@@ -129,21 +128,16 @@ internal abstract class ModalScreen : MonoBehaviour
     }
 
     /// <summary>Runs a page action, then rebuilds the page; a refusal shows on the refusal line until the next action.</summary>
-    protected void Run(Action action)
-    {
-        _refusal = MenuAction.Run(action, Logger);
-        _dirty = true;
-    }
+    protected void Run(Action action) => _actions.Run(action);
 
-    /// <summary>Shows <paramref name="refusal" /> on the refusal line until the next action, and rebuilds the page.</summary>
-    protected void Refuse(string refusal)
-    {
-        _refusal = refusal;
-        _dirty = true;
-    }
+    /// <summary>
+    ///     Runs a page action and shows what it changed in place with <paramref name="show" />, as
+    ///     <see cref="PageContext.Change(Action, Action)" /> does.
+    /// </summary>
+    protected void Change(Action action, Action show) => _actions.Change(action, show);
 
     /// <summary>Rebuilds the page at the end of the frame.</summary>
-    protected void Rebuild() => _dirty = true;
+    protected void Rebuild() => _actions.Rebuild();
 
     /// <summary>Closes the screen, unblocks the tabs and rebuilds the tab shown.</summary>
     protected void Close()
@@ -171,9 +165,8 @@ internal abstract class ModalScreen : MonoBehaviour
 
     protected virtual void LateUpdate()
     {
-        if (!_dirty)
+        if (!_actions.Due)
             return;
-        _dirty = false;
         try
         {
             BuildPage();
@@ -189,29 +182,34 @@ internal abstract class ModalScreen : MonoBehaviour
     private void BuildPage()
     {
         var entered = !_built;
-        if (!entered && !_scrollToTop)
+        if (!entered && !_actions.ToTop)
             _scroll.Save(_pageRoot);
         else
             _scroll.Clear();
         _built = true;
-        _scrollToTop = false;
-        Clear();
-        _notice.text = _refusal ?? "";
+        _actions.Built();
+        var hovered = HoverState.IsOver(_pageRoot);
+        NativeWidgets.Clear(_pageRoot);
+        ShowRefusal();
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(_frame);
         try
         {
-            Build(new PageContext(_pageRoot, ActiveOutfit.Company!, entered, Run, Rebuild, () => _scrollToTop = true));
+            Build(new PageContext(_pageRoot, ActiveOutfit.Company!, entered, _actions));
         }
         catch (Exception e)
         {
             Logger.Error($"{name} failed to build", e);
-            Clear();
+            NativeWidgets.Clear(_pageRoot);
             BuildFallback(_pageRoot);
         }
 
         _scroll.Restore(_pageRoot);
+        if (hovered)
+            HoverState.Restore(_pageRoot);
     }
+
+    private void ShowRefusal() => _notice.text = _actions.Refusal ?? "";
 
     private void Cover(Canvas canvas)
     {
@@ -230,12 +228,6 @@ internal abstract class ModalScreen : MonoBehaviour
         if (_ownCover)
             Destroy(_cover);
         _cover = null;
-    }
-
-    private void Clear()
-    {
-        for (var i = _pageRoot.childCount - 1; i >= 0; i--)
-            DestroyImmediate(_pageRoot.GetChild(i).gameObject);
     }
 
     private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)

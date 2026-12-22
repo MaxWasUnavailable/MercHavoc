@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.UI.Native;
 /// <summary>
 ///     The mod root of a tab: the Engineering tab's window backdrop over the tab's panel, a line for refusals and notices
 ///     (<see cref="Notices" />) and the page area its <see cref="ITabPage" /> builds into. Shown and hidden with the panel
-///     by the tab's toggle; it rebuilds the page at the end of a frame in which it was shown, asked to or days passed on the outfit's calendar, laid out first so
+///     by the tab's toggle; it runs the page's actions (<see cref="PageActions" />) and rebuilds the page at the end of a frame in which it was shown, asked to or days passed on the outfit's calendar, laid out first so
 ///     the page can read its rect, and scrolls the page's scroll lists back to where they were unless the tab was just
 ///     shown or the page asked for the top; a rebuild waits while the left pointer button is held and keeps the control under the pointer lit (<see cref="HoverState" />). While the vehicle builder covers it, the page and its refusal line are hidden
 ///     and take no input, so only the window backdrop shows behind the builder.
@@ -31,10 +31,8 @@ internal sealed class TabRoot : MonoBehaviour
     private RectTransform _page = null!;
     private TMP_Text _notice = null!;
     private CanvasGroup _content = null!;
-    private string? _refusal;
-    private bool _dirty;
+    private PageActions _actions = null!;
     private bool _entered;
-    private bool _scrollToTop;
     private Action<PageContext>? _sample;
 
     /// <summary>The tab this root fills.</summary>
@@ -59,6 +57,7 @@ internal sealed class TabRoot : MonoBehaviour
         var root = backdrop.gameObject.AddComponent<TabRoot>();
         root.Tab = tab;
         root._logger = logger;
+        root._actions = new PageActions(logger, root.OnActed);
         root._frame = frame;
         root._notice = notice;
         root._page = page;
@@ -67,27 +66,30 @@ internal sealed class TabRoot : MonoBehaviour
     }
 
     /// <summary>Rebuilds the page at the end of the frame.</summary>
-    public void Rebuild() => _dirty = true;
+    public void Rebuild() => _actions.Rebuild();
 
     /// <summary>Starts the page's scroll lists at the top on the next build.</summary>
-    public void ScrollToTop() => _scrollToTop = true;
+    public void ScrollToTop() => _actions.ScrollToTop();
 
     /// <summary>Shows the widget kit's sample page instead of the tab's page until the tab is shown again.</summary>
     public void ShowSample(Action<PageContext> sample)
     {
         _sample = sample;
-        _refusal = null;
-        _scrollToTop = true;
-        _dirty = true;
+        _actions.Refusal = null;
+        ScrollToTop();
+        Rebuild();
     }
 
     private void OnEnable()
     {
         _entered = true;
-        _refusal = null;
         _sample = null;
-        _dirty = true;
         ActiveOutfit.DaysPassed += Rebuild;
+        // A root enabled as it is made has no actions yet, and they start with a rebuild due.
+        if (_actions == null)
+            return;
+        _actions.Refusal = null;
+        Rebuild();
     }
 
     private void OnDisable() => ActiveOutfit.DaysPassed -= Rebuild;
@@ -103,10 +105,9 @@ internal sealed class TabRoot : MonoBehaviour
 
         // Not while a pointer press is down: a rebuild between its press and release replaces the pressed widget, and the
         // release then clicks nothing.
-        if (!_dirty || Mouse.current is { leftButton.isPressed: true })
+        if (!_actions.Due || Mouse.current is { leftButton.isPressed: true })
             return;
 
-        _dirty = false;
         try
         {
             Build();
@@ -119,25 +120,24 @@ internal sealed class TabRoot : MonoBehaviour
 
     private void Build()
     {
-        if (!_entered && !_scrollToTop)
+        if (!_entered && !_actions.ToTop)
             _scroll.Save(_page);
         else
             _scroll.Clear();
-        _scrollToTop = false;
+        _actions.Built();
 
         var hovered = HoverState.IsOver(_page);
-        Clear();
+        NativeWidgets.Clear(_page);
         if (Notices.Take() is { } notice)
-            _refusal = notice;
-        _notice.text = _refusal ?? "";
-        _notice.gameObject.SetActive(_refusal != null);
+            _actions.Refusal = notice;
+        ShowRefusal();
 
         var company = ActiveOutfit.Company;
         if (company == null)
             return;
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(_frame);
-        var context = new PageContext(_page, company, _entered, Run, Rebuild, ScrollToTop);
+        var context = new PageContext(_page, company, _entered, _actions);
         _entered = false;
         var page = TabPages.Of(Tab);
         try
@@ -152,7 +152,7 @@ internal sealed class TabRoot : MonoBehaviour
         catch (Exception e)
         {
             _logger.Error($"Tab page {(page == null ? "sample" : page.GetType().FullName)} failed to build", e);
-            Clear();
+            NativeWidgets.Clear(_page);
             NativeWidgets.Label(NativeWidgets.Column(_page), PageFailed, NativeWidgets.RefusalColor);
         }
 
@@ -161,19 +161,23 @@ internal sealed class TabRoot : MonoBehaviour
             HoverState.Restore(_page);
     }
 
-    private void Clear()
+    // An action's refusal replaces a notice the action gave.
+    private void OnActed()
     {
-        for (var i = _page.childCount - 1; i >= 0; i--)
-            DestroyImmediate(_page.GetChild(i).gameObject);
+        if (_actions.Refusal != null)
+            Notices.Take();
+        ShowRefusal();
     }
 
-    // Runs a page's action; its refusal replaces a notice the action gave.
-    private void Run(Action action)
+    // Lays out the page's area again when the line over it comes or goes.
+    private void ShowRefusal()
     {
-        _refusal = MenuAction.Run(action, _logger);
-        if (_refusal != null)
-            Notices.Take();
-        _dirty = true;
+        var shown = _actions.Refusal != null;
+        _notice.text = _actions.Refusal ?? "";
+        if (_notice.gameObject.activeSelf == shown)
+            return;
+        _notice.gameObject.SetActive(shown);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_frame);
     }
 
     private void BuildPlaceholder(PageContext context)

@@ -187,15 +187,12 @@ internal sealed class TimelinePage : IHubPage
 
         foreach (var timelineEvent in upcoming)
         {
-            var selected = timelineEvent.Equals(_choice.Selected);
-            var entry = NativeWidgets.BareButton(list, MercText.Event(company, timelineEvent), () => select(timelineEvent), (button, text) =>
+            NativeWidgets.BareButton(list, MercText.Event(company, timelineEvent), () => select(timelineEvent), (button, text) =>
             {
                 button.gameObject.AddComponent<HorizontalLayoutGroup>();
                 FillRow(button.transform, text, timelineEvent, MercText.DaysLeft(company.Date, timelineEvent.Date), height);
-                (selected ? ButtonStyle.SelectedEntry : ButtonStyle.Entry).Apply(button);
+                NativeWidgets.MarkEntry(button, timelineEvent.Equals(_choice.Selected));
             });
-            if (selected)
-                NativeWidgets.Accent(entry.transform);
         }
 
         return rows;

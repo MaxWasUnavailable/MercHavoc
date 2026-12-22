@@ -36,6 +36,7 @@ internal static class NativeWidgets
 {
     private const float DefaultSpacing = 6f;
     private const float TitleSize = 30f;
+    private const string AccentName = "MercHavoc.Accent";
     private const float AccentWidth = 5f;
 
     // The space between a scroll list's content and its vertical scroll bar.
@@ -172,6 +173,18 @@ internal static class NativeWidgets
         if (selected)
             Mark(button, true);
         return button;
+    }
+
+    /// <summary>
+    ///     Adds a <see cref="FilterButton" /> per value of the enum <typeparamref name="T" /> to <paramref name="parent" />,
+    ///     the <paramref name="selected" /> one marked; pressing one runs <paramref name="onClick" /> with its value. Returns
+    ///     what moves the mark.
+    /// </summary>
+    public static SelectionMarks<T> FilterButtons<T>(Transform parent, T selected, Action<T> onClick) where T : struct, Enum
+    {
+        var buttons = ((T[])Enum.GetValues(typeof(T))).ToDictionary(value => value,
+            value => FilterButton(parent, value.ToString(), () => onClick(value), EqualityComparer<T>.Default.Equals(value, selected)));
+        return new SelectionMarks<T>(selected, (value, marked) => Mark(buttons[value], marked));
     }
 
     /// <summary>
@@ -361,6 +374,30 @@ internal static class NativeWidgets
         return tile;
     }
 
+    /// <summary>Destroys what <paramref name="parent" /> holds at once; not for what holds the control being pressed.</summary>
+    public static void Clear(Transform parent)
+    {
+        for (var i = parent.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(parent.GetChild(i).gameObject);
+    }
+
+    /// <summary>
+    ///     Replaces what <paramref name="parent" /> holds, a part of a page, with what <paramref name="build" /> adds to it.
+    ///     The old widgets are gone from the page at once and destroyed at the end of the frame, so one of them can be the
+    ///     control being pressed.
+    /// </summary>
+    public static void Refill(RectTransform parent, Action<RectTransform> build)
+    {
+        for (var i = parent.childCount - 1; i >= 0; i--)
+        {
+            var old = parent.GetChild(i).gameObject;
+            old.SetActive(false);
+            Object.Destroy(old);
+        }
+
+        build(parent);
+    }
+
     /// <summary>The layout element of <paramref name="widget" />, added if it has none, to set its size in a container.</summary>
     public static LayoutElement Layout(Component widget) => Layout(widget.gameObject);
 
@@ -487,14 +524,26 @@ internal static class NativeWidgets
         return rect;
     }
 
-    /// <summary>The bar in <see cref="SelectedColor" /> on the left edge of a selected list entry, outside the entry's layout.</summary>
-    internal static void Accent(Transform entry)
+    /// <summary>
+    ///     Shows <paramref name="entry" />, a <see cref="BareButton" /> of a list, as the selected one or not: a lighter
+    ///     background and a bar in <see cref="SelectedColor" /> on its left edge, outside its layout.
+    /// </summary>
+    internal static void MarkEntry(Button entry, bool selected)
     {
-        var accent = Fill(entry, "MercHavoc.Accent", SelectedColor);
-        Layout(accent).ignoreLayout = true;
-        accent.anchorMax = new Vector2(0f, 1f);
-        accent.sizeDelta = new Vector2(AccentWidth, 0f);
-        accent.pivot = new Vector2(0f, 0.5f);
+        (selected ? ButtonStyle.SelectedEntry : ButtonStyle.Entry).Apply(entry);
+        var accent = (RectTransform?)entry.transform.Find(AccentName);
+        if (accent == null)
+        {
+            if (!selected)
+                return;
+            accent = Fill(entry.transform, AccentName, SelectedColor);
+            Layout(accent).ignoreLayout = true;
+            accent.anchorMax = new Vector2(0f, 1f);
+            accent.sizeDelta = new Vector2(AccentWidth, 0f);
+            accent.pivot = new Vector2(0f, 0.5f);
+        }
+
+        accent.gameObject.SetActive(selected);
     }
 
     // A part of a bar between two of its fractions, widened by width.
