@@ -113,6 +113,23 @@ public class WaitChoiceTests
     }
 
     [Test]
+    public void Refresh_DropsAQuestionTheFundsNowCover_AndKeepsTheSelection()
+    {
+        var company = Outfit(0);
+        company.Advance(29, Upkeep);
+        var choice = Selecting(company, 1);
+        choice.Request(company, WaitKind.OneDay, Upkeep).Should().BeNull();
+        choice.Refresh(company, Upkeep);
+        choice.Asked.Should().Be(WaitKind.OneDay);
+
+        company.Ledger.Record(company.Date, LedgerEntryKind.Contract, 2000, "Pay");
+        choice.Refresh(company, Upkeep);
+
+        choice.Asked.Should().BeNull();
+        choice.Selected.Should().NotBeNull();
+    }
+
+    [Test]
     public void Resolved_ListsWhatAWaitWentThrough_InTheOrderItHappened()
     {
         var company = Outfit(2000);
