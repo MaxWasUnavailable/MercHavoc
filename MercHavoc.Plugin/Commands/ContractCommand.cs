@@ -223,7 +223,7 @@ internal static class ContractCommand
         var failures = string.Join(", ", c.FailureConditions());
         return $"{c.Name} | {c.Type ?? "no type"} | {c.EmployerName} vs {c.TargetName} | {c.Region}: {c.Map}{(c.Turned ? " turned" : "")} ({c.Mission}) | difficulty {c.Difficulty} | " +
                $"objectives: {objectives} | time limit {limit} | fails on: {failures} | {c.Days} days | " +
-               $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus | salvage {c.SalvageSharePercent}% | {DescribeStakes(c.Stakes)} | " +
+               $"pay {c.Pay} Scrip + {c.BonusPerObjective} per bonus{(c.Rest == null ? "" : $" + {c.PayPerPiece} per extra piece")} | salvage {c.SalvageSharePercent}% | {DescribeStakes(c.Stakes)} | " +
                $"enemies {enemies}, spawn x{c.Enemies.SpawnModifier:0.##}, points x{c.Enemies.PointLimitModifier:0.##} | " +
                (c.Points.Count == 0 ? "" : $"points {string.Join(", ", c.Points.Select(p => p.Name))} | ") +
                $"force {DescribeForce(c.Force)} | squadmates {c.MaxSquadmates?.ToString() ?? "any"} | twist {(c.Twist == null ? "none" : $"{c.Twist.Id} ({c.Twist.Label ?? "event"})")} | " +

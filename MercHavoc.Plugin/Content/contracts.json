@@ -2,11 +2,12 @@
 // contracts/_format.md. Placeholder values, to be tuned in playtesting.
 // Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier x the recipe's payMultiplier, plus
 // pay.bonusPerObjective x the employer's multiplier per completed bonus objective, both x the pay factor of the standing
-// with the employer (reputation.json), which also decides the difficulties it offers. Enemy spawn and point limit modifiers
+// with the employer (reputation.json), which also decides the difficulties it offers. A contract with a count and need on an
+// objective pays shareFactor of its pay for the need, and restFactor of it spread over the pieces beyond. Enemy spawn and point limit modifiers
 // grow per difficulty level above 1.
 {
   "schemaVersion": 3,
   "boardSize": 5,
-  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 40 } },
+  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "shareFactor": 0.8, "restFactor": 0.25, "salvageSharePercent": { "min": 10, "max": 40 } },
   "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 }
 }

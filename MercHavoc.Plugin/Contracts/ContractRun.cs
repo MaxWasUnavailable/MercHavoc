@@ -200,11 +200,11 @@ internal sealed class ContractRun : MonoBehaviour
 
         run.CountBonusObjectives();
         var squad = SquadDeployment.Conclude() ?? run.Squad;
-        run.Concluded = new ConcludedRun(run.Contract, run.Tracker.Report(run.BonusCompleted), Outcome(run, squad),
+        run.Concluded = new ConcludedRun(run.Contract, run.Tracker.Report(run.BonusCompleted, run.RestPieces), Outcome(run, squad),
             run.Objectives().GroupBy(o => o.MissionObjectiveData.name).ToDictionary(g => g.Key, g => g.First().State),
             run.Tracker.ExitReason);
         _logger.Info($"Contract '{run.Contract.Name}' concluded: {run.Concluded.Report.Ending}, {run.Concluded.Report.BonusObjectivesCompleted} bonus " +
-                     $"objective(s), {run.Kills.Count} kill(s){(run.MainUnitDestroyed ? ", main unit destroyed" : "")}");
+                     $"objective(s), {run.Concluded.Report.RestPieces} piece(s) beyond the share, {run.Kills.Count} kill(s){(run.MainUnitDestroyed ? ", main unit destroyed" : "")}");
         return run.Concluded;
     }
 
@@ -296,7 +296,7 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>
     ///     Completes the targets of the running contract's objectives being played (of a staged contract, the stage's) through
-    ///     the game's objective flow: the required ones, and with <paramref name="bonus" /> the bonus ones too. For testing;
+    ///     the game's objective flow: the required ones, of one with a share only the share, and with <paramref name="bonus" /> all of them. For testing;
     ///     returns the number of objectives.
     /// </summary>
     public static int CompleteObjectives(bool bonus)
@@ -307,8 +307,11 @@ internal sealed class ContractRun : MonoBehaviour
         var ids = run.Contract.Objectives.Where(o => o.Required || bonus).Select(o => o.Id).ToHashSet();
         var objectives = run.Objectives()
             .Where(o => ids.Contains(o.MissionObjectiveData.name) && (!run.Contract.IsStaged || o.State == MissionObjective.ObjectiveState.active)).ToList();
-        foreach (var target in objectives.SelectMany(o => o.Targets ?? []).Where(t => t != null && !t.TargetCompleted))
+        var shares = objectives.ToDictionary(o => o, o => ShareTarget.Of(o.MissionObjectiveData.name));
+        foreach (var target in objectives.Where(o => shares[o] == null).SelectMany(o => o.Targets ?? []).Where(t => t != null && t is not RestTarget && !t.TargetCompleted))
             target.OnTargetComplete();
+        foreach (var share in shares.Values.Where(s => s != null))
+            share!.Complete(bonus);
         return objectives.Count;
     }
 
@@ -433,6 +436,7 @@ internal sealed class ContractRun : MonoBehaviour
         {
             BuiltMap.RequireWhole();
             run.Site.Prepare(run.Objectives());
+            ShareTarget.Prepare(run.Contract, run.Objectives(), _logger);
             if (run.Override.Added.Count == 0)
                 return;
             var handler = run.Handler();
@@ -468,7 +472,7 @@ internal sealed class ContractRun : MonoBehaviour
         _logger.Info($"Restored mission '{run.Mission.name}' after contract '{run.Contract.Name}': {why}");
         try
         {
-            OutfitContracts.Settle(run.Concluded?.Report ?? run.Tracker.Report(run.BonusCompleted), run.Concluded?.Outcome ?? Outcome(run, run.Squad));
+            OutfitContracts.Settle(run.Concluded?.Report ?? run.Tracker.Report(run.BonusCompleted, run.RestPieces), run.Concluded?.Outcome ?? Outcome(run, run.Squad));
         }
         catch (Exception e)
         {
@@ -541,8 +545,10 @@ internal sealed class ContractRun : MonoBehaviour
         public float? Deadline { get; set; }
         public ConcludedRun? Concluded { get; set; }
 
-        // The contract's bonus objectives completed so far, kept for when the scene is gone before the run ends.
+        // The contract's bonus objectives completed and the pieces done beyond a share so far, kept for when the scene is gone
+        // before the run ends.
         public int BonusCompleted { get; private set; }
+        public int RestPieces { get; private set; }
 
         public MissionHandler? Handler()
         {
@@ -563,7 +569,9 @@ internal sealed class ContractRun : MonoBehaviour
             if (Handler() == null)
                 return;
             BonusCompleted = Objectives().Count(o => o.State == MissionObjective.ObjectiveState.completed &&
-                                                     Contract.Objectives.Any(c => !c.Required && c.Id == o.MissionObjectiveData.name));
+                                                     Contract.Bonuses.Any(c => c.Id == o.MissionObjectiveData.name));
+            if (Contract.Rest?.Spec!.Rest is { } rest && ShareTarget.Of(rest.Of) is { } share)
+                RestPieces = rest.Done(share.Tally());
         }
     }
 }

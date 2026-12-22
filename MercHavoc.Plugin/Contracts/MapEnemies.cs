@@ -215,7 +215,7 @@ internal static class MapEnemies
         var ids = ContractRun.Contract?.Objectives.Select(o => o.Id).ToHashSet() ?? [];
         var objectives = ContractRun.Objectives().Where(o => ids.Contains(o.MissionObjectiveData.name)).ToList();
         var targets = objectives.SelectMany(TargetObjects).Where(o => o != null).Distinct().Select(o => Path(o.transform)).ToList();
-        var unselected = objectives.SelectMany(o => Targets(o).Where(t => !(o._selectedObjectiveTargets ?? []).Contains(t)))
+        var unselected = objectives.SelectMany(o => Targets(o).Where(t => !ShareTarget.Counted(o).Contains(t)))
             .SelectMany(t => new[] { t.gameObject, t.Target })
             .Where(o => o != null)
             .Select(o => o.GetInstanceID())

@@ -7,7 +7,8 @@
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia"],
       "objectives": [
         { "id": "OS03-OBJ03-Ships", "label": "Destroy Ship", "required": false },
-        { "id": "OS03-OBJ01-CollectResources", "label": "Collect Materials", "required": true },
+        { "id": "OS03-OBJ01-CollectResources", "label": "Collect Materials", "required": true, "count": 5, "need": 3 },
+        { "id": "rest", "kind": "rest", "label": "Collect the rest", "required": false, "of": "OS03-OBJ01-CollectResources" },
         { "id": "OS03-OBJ02-Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "OS03-OBJ04-Radar", "label": "Destroy Radar", "required": false }
       ],
@@ -66,7 +67,8 @@
       "id": "cold-haul", "name": "Cold haul", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
-        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true },
+        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
+        { "id": "rest", "kind": "rest", "label": "Collect the rest", "required": false, "of": "Obj_Collection_CollectMaterials" },
         { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "an objective names a compass direction",
@@ -244,11 +246,12 @@
       "id": "ice-works", "name": "Ice works", "mission": "FW_Collection", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery", "recipe": "counterattack",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true }
+        { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
+        { "id": "rest", "kind": "rest", "label": "Collect the rest", "required": false, "of": "Obj_Collection_CollectMaterials" }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [
-        "The ice works at {map} were abandoned with the crates still packed and addressed. Collect them for {employer.short} before {target.short} {target:does|do}.",
+        "The ice works at {map} were abandoned with the crates still packed and addressed. Get out what you can for {employer.short} before {target.short} {target:gets|get} there.",
         "{target.short} {target:is|are} stripping the ice works at {map}, starting with the copper pipes. They haven't got to the crates yet, and {employer.short} {employer:wants|want} those."
       ]
     },

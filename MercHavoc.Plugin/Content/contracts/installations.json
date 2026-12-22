@@ -116,14 +116,15 @@
       "id": "field-sabotage", "name": "Field sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
-        { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true },
+        { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true, "count": 15, "need": 9 },
+        { "id": "rest", "kind": "rest", "label": "Destroy the rest of the cargo", "required": false, "of": "Obj_FieldSabotage_Cargo" },
         { "id": "Obj_FieldSabotage_SAM", "label": "Destroy SAM", "required": false },
         { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_FieldSabotage_Airplane", "label": "Destroy Ship", "required": true }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "{target} flies its supplies in through {map} and leaves them standing on the strip. Destroy whatever is on the ground there.",
+        "{target} flies its supplies in through {map} and leaves them standing on the strip. Hit what's on the ground there.",
         "Planes land at {map} for {target} every night, and {employer.short} {employer:wants|want} that stopped. Hit the airstrip while it's full."
       ]
     },

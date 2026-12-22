@@ -35,7 +35,8 @@
       "id": "compound-strike", "name": "Compound strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
-        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
+        { "id": "rest", "kind": "rest", "label": "Destroy the rest of the ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
         { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
@@ -43,8 +44,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "{target} has a week of shells stacked at {map}, and {employer.short} {employer:expects|expect} to be on the receiving end of them. Destroy the ordnance before any of it is loaded.",
-        "The shells that landed on {employer.short}{employer:'s|'} camp last night came out of {map}. Go in and blow up the rest of the stock."
+        "{target} has a week of shells stacked at {map}, and {employer.short} {employer:expects|expect} to be on the receiving end of them. Destroy most of the ordnance before it can be loaded.",
+        "The shells that landed on {employer.short}{employer:'s|'} camp last night came out of {map}. Go in and blow up the stock."
       ]
     },
     {
@@ -66,7 +67,8 @@
       "id": "compound-siege", "name": "Compound siege", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "coalition", "hive-broker"], "targets": ["hive-industrial", "raiders", "coalition", "militia", "uee"],
       "objectives": [
-        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true },
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
+        { "id": "rest", "kind": "rest", "label": "Destroy the rest of the ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
         { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],

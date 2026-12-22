@@ -82,7 +82,7 @@ internal static class ObjectiveSpots
     private static IEnumerable<ObjectiveSpot> Spots(MissionObjective objective, bool required, bool open)
     {
         var id = objective.MissionObjectiveData.name;
-        var targets = (objective._selectedObjectiveTargets is { Count: > 0 } selected ? selected : (IEnumerable<ObjectiveTarget>)(objective.Targets ?? []))
+        var targets = (ShareTarget.Counted(objective) is { Count: > 0 } counted ? counted : objective.Targets ?? [])
             .Where(t => t != null && !(open && t.TargetCompleted));
         foreach (var target in targets)
         {
