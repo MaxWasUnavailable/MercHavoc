@@ -48,7 +48,7 @@ public class BaseInstallationTests
     public void Install_OfAnEntryThatTakesNoDays_FitsItAtOnce()
     {
         var company = Outfit();
-        company.Base.Fit("catapults", "three");
+        company.Fit("catapults", "three");
 
         var outcome = company.Install("catapults", "four");
 
@@ -94,7 +94,7 @@ public class BaseInstallationTests
     public void Install_OfALevelBelow_IsRefused()
     {
         var company = Outfit();
-        company.Base.Fit("catapults", "four");
+        company.Fit("catapults", "four");
 
         company.Install("catapults", "three").Refusal.Should().Be(InstallRefusal.NotTheNextLevel);
     }
@@ -194,7 +194,7 @@ public class BaseInstallationTests
         var company = Outfit();
         company.Install("catapults", "three");
 
-        company.Base.Fit("catapults", "four");
+        company.Fit("catapults", "four");
 
         company.SquadLimit.Should().Be(4);
         company.Base.InstallationIn("catapults").Should().BeNull();

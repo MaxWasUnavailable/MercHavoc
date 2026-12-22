@@ -88,6 +88,12 @@ public sealed record StockRules(
     /// <summary>The offers drawn per restock of <paramref name="kind" />.</summary>
     public int SlotsOf(ListingKind kind) => Slots.TryGetValue(kind, out var slots) ? slots : 0;
 
+    /// <summary>These rules with <paramref name="added" /> offers more per restock, by kind.</summary>
+    public StockRules WithMore(IReadOnlyDictionary<ListingKind, int> added) => this with
+    {
+        Slots = Slots.Keys.Union(added.Keys).ToDictionary(kind => kind, kind => SlotsOf(kind) + (added.TryGetValue(kind, out var more) ? more : 0))
+    };
+
     /// <summary>The grade, 1 to 4, of a listing of <paramref name="kind" /> at <paramref name="price" />; a piece's price is its chassis's.</summary>
     public int Grade(ListingKind kind, int price) =>
         GradeBands.TryGetValue(kind == ListingKind.Piece ? ListingKind.Unit : kind, out var bands) ? 1 + bands.Count(band => price > band) : 1;

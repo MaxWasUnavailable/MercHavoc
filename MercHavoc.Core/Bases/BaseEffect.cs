@@ -14,7 +14,9 @@ public abstract record BaseEffect
     internal static readonly IReadOnlyDictionary<string, Type> Kinds = new Dictionary<string, Type>
     {
         ["squad"] = typeof(SquadEffect),
-        ["berths"] = typeof(BerthsEffect)
+        ["berths"] = typeof(BerthsEffect),
+        ["marketOffers"] = typeof(MarketOffersEffect),
+        ["marketRestock"] = typeof(MarketRestockEffect)
     };
 
     /// <summary>A line for the player.</summary>

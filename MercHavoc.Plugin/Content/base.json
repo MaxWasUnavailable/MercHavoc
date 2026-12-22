@@ -5,9 +5,12 @@
 // An entry has an "id" (kept in saves), a "label", its "price" in Scrip, the "installDays" it takes, the "upkeep" it adds
 // each month while fitted (all 0 if left out), its "effects", and the "picture" of the drawing that shows it (its id if
 // left out). Only the fitted entry of a section counts, so a level states all it does, not what it adds to the one below.
-// Kinds of effects; of several, the highest counts:
+// Kinds of effects; of several "squad" or "berths" the highest counts, others add up:
 // - "squad": the outfit fields up to "units" units in one squad, 1 to 4, the player's included.
 // - "berths": up to "units" units can be in work (refits and repairs) at once.
+// - "marketOffers": each restock of the market offers "units", "weapons", "modules" and "pieces" (chassis pieces) more, each
+//   0 if left out, than "slots" in market.json.
+// - "marketRestock": the outfit's days between restocks are "percent" shorter, 1 to 99, rounded and at least 1 day.
 // The upkeep of a start is part of "base" of "monthlyUpkeep" in economy.json, so its entry has none of its own.
 {
   "schemaVersion": 1,
@@ -22,6 +25,12 @@
       { "id": "two", "label": "Two berths", "price": 18000, "installDays": 4, "upkeep": 1500, "effects": [ { "kind": "berths", "units": 2 } ] },
       { "id": "three", "label": "Three berths", "price": 40000, "installDays": 6, "upkeep": 3500, "effects": [ { "kind": "berths", "units": 3 } ] },
       { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "effects": [ { "kind": "berths", "units": 4 } ] }
+    ] },
+    { "id": "comms", "label": "Comms", "levels": [
+      { "id": "one", "label": "Small dish", "price": 18000, "installDays": 3, "upkeep": 1500, "effects": [
+        { "kind": "marketOffers", "units": 1, "weapons": 1, "modules": 1, "pieces": 1 }, { "kind": "marketRestock", "percent": 20 } ] },
+      { "id": "two", "label": "Large dish", "price": 40000, "installDays": 5, "upkeep": 3500, "effects": [
+        { "kind": "marketOffers", "units": 2, "weapons": 3, "modules": 2, "pieces": 2 }, { "kind": "marketRestock", "percent": 40 } ] }
     ] }
   ]
 }

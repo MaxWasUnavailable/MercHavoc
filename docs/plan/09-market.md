@@ -40,7 +40,7 @@ Units: TT-Boom B-0 "Rattletrap" (8,500), T.U.V. R-0 "Plodder" (9,500), bare Scou
 - Every 7 days from founding (day 1, 8, 15, …) by default, like the HIVE strains' recovery; the interval is the outfit's setting `market.restockDays` (D96, 1 to 30 days). A contract takes 2 to 6 days (mean 3.5 over the shipped templates), so the stock changes about every second contract.
 - A restock replaces every offer and every faction entry; nothing carries over. Sold-out entries stay listed, greyed, until then.
 - It is drawn on or after its day when the main game menu loads, when days pass or when the market is used, whichever comes first, at the ceiling of then, from `SeededRandom` over `Company.FoundingSeed` and the restock's number. Reloading a save shows the same stock; only days passing change it.
-- The interval is read in one place (`Market.Restock`). When it changes, the stock keeps its entries and its next restock moves to the first at the new interval after today (or after a restock drawn ahead with `merc market restock`), so changing it never rerolls the stock; the plugin applies a change as it is made. An ended outfit's stock is never drawn.
+- The interval is `Company.RestockInterval`: the setting, shortened by the base ([16](16-base.md)). When it changes, the stock keeps its entries and its next restock moves to the first at the new interval after today (or after a restock drawn ahead with `merc market restock`), but never back when the interval gets shorter; so changing it never rerolls the stock; the plugin applies a change as it is made. An ended outfit's stock is never drawn.
 - It is a timeline event (`MarketRestock` in `Company.Upcoming`), so the Timeline lists it and Wait stops at it. Waiting for a restock costs days, and days cost upkeep.
 
 #### Draw
@@ -102,7 +102,7 @@ No disassembly of units into pieces may be added without pricing it under the un
 
 ### Saved
 
-`Company.json` gains `market`: the day of the last restock and each entry (list, key, kind, count left). Prices, grades and discounts are computed, not saved. An entry whose key is no longer offered stays in the save but is neither listed nor sold (`Market.Offer`), and the next restock replaces it. No migration (save compatibility is decided before go-live).
+`Company.json` gains `market`: the day of the last restock, the interval, each entry (list, key, kind, count left) and a restock that came but isn't drawn yet. Prices, grades and discounts are computed, not saved. An entry whose key is no longer offered stays in the save but is neither listed nor sold (`Market.Offer`), and the next restock replaces it. No migration (save compatibility is decided before go-live).
 
 ### Content
 
@@ -143,7 +143,7 @@ Founding draws restock 1 at ceiling 2, so a new outfit has grade 1–2 offers an
 
 - **Regional markets**: the stock is one market's; a second market is another entry of the same shape (its own pools, slots, weights and save entry) keyed by region.
 - **World events** (D18): a modifier on pool weights by kind, faction or grade, from an event, fits the weight product.
-- **Mobile base** (D27): slot counts and the restock interval are data a base upgrade can raise or shorten.
+- **Mobile base** (D27): its comms add offers to each restock and shorten the interval ([16](16-base.md)).
 
 ### Game and code it rests on
 

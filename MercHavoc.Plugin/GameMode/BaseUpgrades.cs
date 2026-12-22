@@ -34,7 +34,7 @@ internal static class BaseUpgrades
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         try
         {
-            company.Base.Fit(sectionId, entryId);
+            company.Fit(sectionId, entryId);
         }
         catch (ArgumentException e)
         {

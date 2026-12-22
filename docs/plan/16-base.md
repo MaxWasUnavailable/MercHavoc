@@ -112,9 +112,11 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
 - It is worked out when the contract is shown, so a new level reads the board already posted.
 
 ## Comms
-- `marketOffers` adds to `stock.slots` of `market.json` (5 units, 7 weapons, 4 modules, 2 pieces) and `marketRestock` shortens the outfit's `market.restockDays` (D96), rounded, at least 1 day. Both are read where a restock is drawn (`Market.Restock`). Faction stock, prices, grades and quantities don't change.
+- `marketOffers` adds to `stock.slots` of `market.json` (5 units, 7 weapons, 4 modules, 2 pieces) and `marketRestock` shortens the outfit's `market.restockDays` (D96), rounded, at least 1 day (`Company.RestockInterval`). The offers go to the draw of a restock (`Market.Restock`), the interval to the outfit's `MarketStock`. Faction stock, prices, grades and quantities don't change.
 - New slots show from the next restock on, so installing never rerolls the stock.
-- `Market.Restock` only reschedules when the interval has changed. A restock that came due on the way to the installation's day would be skipped, so one due at the old interval is drawn first.
+- **Restocks on the way:** the stock is drawn once the days have passed, so a wait or a contract can hold restocks from before and after an installation. `Company.Advance` therefore settles them on the installation's day: restocks up to the day before come at the old interval with the old offers, one on the day itself still comes, with the new offers, as the last thing that day, and the new interval holds from the next day on. The last restock that came is kept in `MarketStock.Due`, saved with the outfit, until it is drawn. One long wait so ends with the same stock as waiting day by day.
+- **Never later:** restocks are counted from day 1, so the first one at a shorter interval can be later than the next one at the old (from 7 to 6 days on day 7: day 13 instead of 8). The sooner one then still comes, and the new interval follows it.
+- The Timeline and the Hub's side list show the next restock at the old interval until the installation's day.
 
 ## Base page
 `BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the next installation ("Third catapult in 3 days"), else none.

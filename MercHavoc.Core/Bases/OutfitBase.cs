@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 
 namespace MercHavoc.Core.Bases;
@@ -52,6 +53,14 @@ public sealed class OutfitBase
     /// <summary>The most units in work at once; at least 1.</summary>
     public int Berths => Highest<BerthsEffect>(effect => effect.Units);
 
+    /// <summary>The general offers added to each of the market's restocks, by kind.</summary>
+    public IReadOnlyDictionary<ListingKind, int> AddedOffers =>
+        Enum.GetValues(typeof(ListingKind)).Cast<ListingKind>().ToDictionary(kind => kind, kind => Effects<MarketOffersEffect>().Sum(effect => effect.Of(kind)));
+
+    /// <summary>The days between the market's restocks for an outfit whose own interval is <paramref name="days" />, rounded; at least 1.</summary>
+    public int RestockDays(int days) =>
+        Math.Max(1, (int)Math.Round(days * (100 - Effects<MarketRestockEffect>().Sum(effect => effect.Percent)) / 100m, MidpointRounding.AwayFromZero));
+
     /// <summary>The completion of each installation in work, in the order they complete.</summary>
     internal IReadOnlyList<InstallationDone> Upcoming =>
         Installations.Select(Done).OfType<InstallationDone>().ToList();
@@ -82,7 +91,7 @@ public sealed class OutfitBase
     ///     there, and ends the section's work. A module is the outfit's from then on.
     /// </summary>
     /// <exception cref="ArgumentException">There is no such section or entry.</exception>
-    public void Fit(string sectionId, string entryId)
+    internal void Fit(string sectionId, string entryId)
     {
         var (section, entry) = Find(sectionId, entryId);
         Own(section, entry);

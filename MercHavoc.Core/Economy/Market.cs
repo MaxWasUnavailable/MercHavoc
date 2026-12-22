@@ -236,11 +236,11 @@ public sealed class Market
         new(list, key, _byKey[key].Kind, price, PriceOf(key)!.Value, count, state);
 
     /// <summary>
-    ///     Draws the stock of <paramref name="company" /> anew if the restock of today is later than the one it was drawn
-    ///     at (<see cref="Draw" />); a new outfit's first draw is restock 1. Restocks come every
-    ///     <see cref="RestockDaysSetting" /> days of the outfit's settings (at least 1) from day 1. A stock drawn under
-    ///     another interval keeps its entries and takes the outfit's interval, its next restock being the first at that
-    ///     interval after today (<see cref="MarketStock.Reschedule" />). Nothing changes for an outfit that has ended.
+    ///     Draws the stock of <paramref name="company" /> anew (<see cref="Draw" />) if a restock has come since it was last
+    ///     drawn: the last one up to today, with the offers the base added on its day. A new outfit's first draw is
+    ///     restock 1. Restocks come every <see cref="Company.RestockInterval" /> days from day 1. A stock at another interval
+    ///     keeps its entries and takes that one from today on (<see cref="MarketStock.Reschedule" />). Nothing changes for an
+    ///     outfit that has ended.
     /// </summary>
     /// <returns>True if the stock was drawn or took the outfit's interval.</returns>
     /// <exception cref="InvalidOperationException">The outfit has no restock interval among its settings.</exception>
@@ -248,15 +248,21 @@ public sealed class Market
     {
         if (company.HasEnded)
             return false;
-        var restockDays = RestockDays(company);
-        var (number, day) = MarketStock.LastRestock(company.Date, restockDays);
-        if (company.Market.RestockDay > 0 && company.Market.RestockDays != restockDays)
+        var stock = company.Market;
+        if (stock.RestockDay == 0)
         {
-            company.Market.Reschedule(day, restockDays);
+            var (number, day) = MarketStock.LastRestock(company.Date, company.RestockInterval());
+            Draw(company, ceiling, new DueRestock(number, company.Base.AddedOffers), day, company.RestockInterval());
             return true;
         }
 
-        return day.Day > company.Market.RestockDay && Draw(company, ceiling, number, restockDays);
+        var before = stock.RestockDays;
+        stock.ComeTo(company.Date, company.RestockInterval(), company.Base.AddedOffers);
+        stock.Reschedule(company.Date, company.RestockInterval());
+        if (stock.Due is not { } due)
+            return stock.RestockDays != before;
+        Draw(company, ceiling, due, new CalendarDate(stock.RestockDay), stock.RestockDays);
+        return true;
     }
 
     /// <summary>
@@ -267,25 +273,23 @@ public sealed class Market
     public void RestockNext(Company company, int ceiling)
     {
         company.RequireRunning();
-        var restockDays = RestockDays(company);
+        var restockDays = company.RestockInterval();
         var today = MarketStock.LastRestock(company.Date, restockDays).Number;
         var drawn = company.Market.RestockDay == 0 ? 0 : MarketStock.LastRestock(new CalendarDate(company.Market.RestockDay), restockDays).Number;
-        Draw(company, ceiling, Math.Max(today, drawn) + 1, restockDays);
+        var number = Math.Max(today, drawn) + 1;
+        Draw(company, ceiling, new DueRestock(number, company.Base.AddedOffers), new CalendarDate((number - 1) * restockDays + 1), restockDays);
     }
 
-    private static int RestockDays(Company company) => Math.Max(1, company.Settings.Whole(RestockDaysSetting));
-
-    // Draws restock number of company's stock, restocking every restockDays: the general offers (StockDraw.Offers) from
-    // the Pools at the contract ceiling, and the entries of each faction's stock from its pool, where its exclusive builds
-    // weigh more and grades don't apply.
-    private bool Draw(Company company, int ceiling, int number, int restockDays)
+    // Draws the restock on day of company's stock, which restocks every restockDays: the general offers
+    // (StockDraw.Offers), with those the base added, from the Pools at the contract ceiling, and the entries of each
+    // faction's stock from its pool, where its exclusive builds weigh more and grades don't apply.
+    private void Draw(Company company, int ceiling, DueRestock restock, CalendarDate day, int restockDays)
     {
-        var offers = StockDraw.Offers(Pools(), Stock, ceiling, company.ChassisPieces, company.FoundingSeed, number);
+        var offers = StockDraw.Offers(Pools(), Stock.WithMore(restock.AddedOffers), ceiling, company.ChassisPieces, company.FoundingSeed, restock.Number);
         var factions = FactionStocks.SelectMany(stock => StockDraw.Draw(stock.Pool, Stock.FactionStock.Slots,
             listing => stock.Exclusive.Contains(listing.Key) ? Stock.FactionStock.ExclusiveWeight : 1, listing => Stock.Quantity(listing.Kind, listing.Grade),
-            StockDraw.Random(company.FoundingSeed, number, stock.List), stock.List));
-        company.Market.Restock(new CalendarDate((number - 1) * restockDays + 1), restockDays, offers.Concat(factions));
-        return true;
+            StockDraw.Random(company.FoundingSeed, restock.Number, stock.List), stock.List));
+        company.Market.Restock(day, restockDays, offers.Concat(factions));
     }
 
     /// <summary>The priced variant with id <paramref name="id" />, or null if the market doesn't price it.</summary>

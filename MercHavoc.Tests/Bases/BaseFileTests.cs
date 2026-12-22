@@ -58,6 +58,10 @@ public class BaseFileTests
     [TestCase("\"kind\": \"berths\", \"units\": 2", "\"kind\": \"berths\"", "section 'engineering', entry 'two', effect 1: units must be at least 1")]
     [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"squad\", \"units\": 2.5", "section 'catapults', entry 'three', effect 1: ")]
     [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"squad\", \"unit\": 3", "section 'catapults', entry 'three', effect 1: Could not find member 'unit'")]
+    [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketOffers\"", "section 'catapults', entry 'three', effect 1: needs at least one of units, weapons, modules, pieces")]
+    [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketOffers\", \"units\": 1, \"weapons\": -1", "section 'catapults', entry 'three', effect 1: weapons can't be negative")]
+    [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketRestock\"", "section 'catapults', entry 'three', effect 1: percent must be from 1 to 99")]
+    [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketRestock\", \"percent\": 100", "section 'catapults', entry 'three', effect 1: percent must be from 1 to 99")]
     [TestCase("\"start\": \"two\", ", "", "the start gives no squad")]
     [TestCase("\"start\": \"one\", ", "", "the start gives no berth")]
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion 2")]
@@ -82,5 +86,7 @@ public class BaseFileTests
         new SquadEffect(3).Describe().Should().Be("Squad of 3");
         new BerthsEffect(1).Describe().Should().Be("1 berth");
         new BerthsEffect(2).Describe().Should().Be("2 berths");
+        new MarketOffersEffect(2, 1, 0, 0).Describe().Should().Be("Market offers: +2 units, +1 weapon");
+        new MarketRestockEffect(20).Describe().Should().Be("Restock 20% sooner");
     }
 }

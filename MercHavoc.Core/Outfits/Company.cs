@@ -132,6 +132,10 @@ public sealed class Company
     /// <summary>The most units the outfit fields in one squad, the main unit included.</summary>
     public int SquadLimit => Base.SquadLimit;
 
+    /// <summary>The days between the market's restocks: the outfit's setting, which the base shortens; at least 1.</summary>
+    /// <exception cref="InvalidOperationException">The outfit has no restock interval among its settings.</exception>
+    public int RestockInterval() => Base.RestockDays(Settings.Whole(Economy.Market.RestockDaysSetting));
+
     /// <summary>The items in stock; items fitted to units are not counted here.</summary>
     public Stock Stock { get; }
 
@@ -429,13 +433,39 @@ public sealed class Company
 
         if (cost > 0)
             Ledger.Record(Date, LedgerEntryKind.Base, -cost, $"Upgrade: {entry.Label}");
-        return new InstallOutcome(section, entry, InstallRefusal.None, cost, Base.Install(section, entry, Date));
+        BaseInstallation? work = null;
+        ChangeBase(Date, () => work = Base.Install(section, entry, Date));
+        return new InstallOutcome(section, entry, InstallRefusal.None, cost, work);
+    }
+
+    /// <summary>
+    ///     Fits the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base at once and for
+    ///     free, whatever is fitted there, and ends the section's work. For testing.
+    /// </summary>
+    /// <exception cref="ArgumentException">The base has no such section or entry.</exception>
+    public void Fit(string sectionId, string entryId) => ChangeBase(Date, () => Base.Fit(sectionId, entryId));
+
+    // Makes a change to the base today. The restocks up to the day settled keep the offers and the interval of before it,
+    // later ones up to today its offers, and those after today its interval.
+    private void ChangeBase(CalendarDate settled, Action change)
+    {
+        if (Market.RestockDay == 0)
+        {
+            change();
+            return;
+        }
+
+        Market.ComeTo(settled, RestockInterval(), Base.AddedOffers);
+        change();
+        Market.ComeTo(Date, Market.RestockDays, Base.AddedOffers);
+        Market.Reschedule(Date, RestockInterval());
     }
 
     /// <summary>
     ///     Lets <paramref name="days" /> days pass, resolving the timeline's events in date order: jobs and then the base's
     ///     installations complete on their day, and <paramref name="upkeep" /> is charged on each month rollover after
-    ///     them. If the outfit can't pay, it goes bankrupt on that day and the calendar stops there.
+    ///     them. The market's restocks come last on their day. If the outfit can't pay, it goes bankrupt on that day and
+    ///     the calendar stops there.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     public CalendarAdvance Advance(int days, UpkeepRates upkeep)
@@ -449,6 +479,7 @@ public sealed class Company
         var completed = new List<ScheduledJob>();
         var installed = new List<InstallationDone>();
         var charges = new List<LedgerEntry>();
+        CalendarDate? restock = null;
         while (true)
         {
             var due = NextUpkeep(upkeep);
@@ -459,7 +490,12 @@ public sealed class Company
             var monthEnded = Date.Month;
             Date = next;
             completed.AddRange(Timeline.CompleteDue(Date));
-            installed.AddRange(Base.CompleteDue(Date));
+            if (Base.Upcoming.FirstOrDefault()?.Date == Date)
+            {
+                restock ??= RestockSince(from);
+                ChangeBase(Date.AddDays(-1), () => installed.AddRange(Base.CompleteDue(Date)));
+            }
+
             if (Date != due.Due)
                 continue;
 
@@ -467,12 +503,12 @@ public sealed class Company
             if (Funds < 0)
             {
                 End = new OutfitEnd(OutfitEndReason.Bankrupt, Date);
-                return new CalendarAdvance(from, Date, completed, installed, charges, true, RestockSince(from));
+                return new CalendarAdvance(from, Date, completed, installed, charges, true, restock ?? RestockSince(from));
             }
         }
 
         Date = target;
-        return new CalendarAdvance(from, Date, completed, installed, charges, false, RestockSince(from));
+        return new CalendarAdvance(from, Date, completed, installed, charges, false, restock ?? RestockSince(from));
     }
 
     // The first market restock after from, up to today; null if none came or the stock has never been drawn.
