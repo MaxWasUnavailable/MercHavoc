@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Outfits;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
@@ -27,6 +28,7 @@ internal sealed class TimelineTrack
     private const float NameGap = 8f;
     private const float NameSize = 20f;
     private const float NumberSize = 18f;
+    private const string UnderlineName = "MercHavoc.Underline";
     private const float UnderlineHeight = 3f;
 
     // Names stand right of their square up to this column, and left of it from there on, where they would leave the track.
@@ -44,7 +46,9 @@ internal sealed class TimelineTrack
     private readonly float _columnWidth;
     private readonly List<(CanvasGroup Group, CalendarDate Date)> _passing = [];
     private readonly List<(RectTransform Widget, float From, float To)> _events = [];
+    private readonly List<(Button Widget, TimelineEvent Event)> _pressable = [];
     private readonly IReadOnlyList<int> _lanes;
+    private readonly RectTransform _selectedDay;
     private RectTransform _today = null!;
     private RectTransform _elapsed = null!;
     private TMP_Text _cap = null!;
@@ -62,8 +66,8 @@ internal sealed class TimelineTrack
         var root = NativeWidgets.Fill(area, "MercHavoc.MonthTrack", BackColor);
         Group = root.gameObject.AddComponent<CanvasGroup>();
         BuildDays(root, columns);
-        if (entries.FirstOrDefault(entry => entry.Selected) is { } selected && _month.ColumnOf(selected.Event.Date) is { } column)
-            Upright(NativeWidgets.Fill(root, "MercHavoc.SelectedDay", SelectedDayColor), column * _columnWidth, _columnWidth, AxisHeight);
+        _selectedDay = NativeWidgets.Fill(root, "MercHavoc.SelectedDay", SelectedDayColor);
+        _selectedDay.gameObject.SetActive(false);
         BuildToday(root);
         foreach (var entry in entries)
             BuildEvent(root, entry, select);
@@ -85,6 +89,22 @@ internal sealed class TimelineTrack
         var lane = Mathf.Min((height - AxisHeight - ElapsedHeight) / LaneCount, MaxLaneHeight);
         for (var i = 0; i < _events.Count; i++)
             Place(_events[i].Widget, _events[i].From, AxisHeight + ElapsedHeight + _lanes[i] * lane + 1f, _events[i].To - _events[i].From, lane - 2f);
+    }
+
+    /// <summary>Marks <paramref name="selected" /> and its day as the selected ones, or nothing for null.</summary>
+    public void Select(TimelineEvent? selected)
+    {
+        foreach (var (widget, timelineEvent) in _pressable)
+        {
+            var marked = timelineEvent.Equals(selected);
+            (marked ? ButtonStyle.SelectedEntry : ButtonStyle.Entry).Apply(widget);
+            widget.transform.Find(UnderlineName).gameObject.SetActive(marked);
+        }
+
+        var column = selected == null ? null : _month.ColumnOf(selected.Date);
+        _selectedDay.gameObject.SetActive(column != null);
+        if (column is { } shown)
+            Upright(_selectedDay, shown * _columnWidth, _columnWidth, AxisHeight);
     }
 
     /// <summary>
@@ -165,21 +185,21 @@ internal sealed class TimelineTrack
         square.anchorMin = square.anchorMax = square.pivot = new Vector2(namedRight ? 0f : 1f, 0.5f);
         square.sizeDelta = new Vector2(SquareSize, SquareSize);
         square.anchoredPosition = new Vector2(namedRight ? NameGap : -NameGap, 0f);
-        if (entry.Selected)
-            Underline(widget);
         if (entry.Passed)
             _passing.Add((widget.gameObject.AddComponent<CanvasGroup>(), entry.Event.Date));
         _events.Add((widget, from, from + width));
     }
 
-    private static (RectTransform Widget, TMP_Text Text) Pressable(Transform root, string name, Entry entry, Action<TimelineEvent> select)
+    private (RectTransform Widget, TMP_Text Text) Pressable(Transform root, string name, Entry entry, Action<TimelineEvent> select)
     {
         TMP_Text label = null!;
         var button = NativeWidgets.BareButton(root, name, () => select(entry.Event), (b, text) =>
         {
             label = text;
-            (entry.Selected ? ButtonStyle.SelectedEntry : ButtonStyle.Entry).Apply(b);
+            ButtonStyle.Entry.Apply(b);
         });
+        Underline(button.transform);
+        _pressable.Add((button, entry.Event));
         return ((RectTransform)button.transform, label);
     }
 
@@ -191,10 +211,11 @@ internal sealed class TimelineTrack
 
     private static void Underline(Transform widget)
     {
-        var line = NativeWidgets.Fill(widget, "MercHavoc.Underline", NativeWidgets.SelectedColor);
+        var line = NativeWidgets.Fill(widget, UnderlineName, NativeWidgets.SelectedColor);
         line.anchorMax = new Vector2(1f, 0f);
         line.pivot = new Vector2(0.5f, 0f);
         line.sizeDelta = new Vector2(0f, UnderlineHeight);
+        line.gameObject.SetActive(false);
     }
 
     // From the left and bottom edges of its parent.
@@ -222,22 +243,20 @@ internal sealed class TimelineTrack
         rect.offsetMax = new Vector2(-right, 0f);
     }
 
-    /// <summary>An event on the track: its name and its kind's colour, and whether it has passed or is selected.</summary>
+    /// <summary>An event on the track: its name and its kind's colour, and whether it has passed.</summary>
     internal sealed class Entry
     {
-        public Entry(TimelineEvent timelineEvent, string name, Color color, bool passed = false, bool selected = false)
+        public Entry(TimelineEvent timelineEvent, string name, Color color, bool passed = false)
         {
             Event = timelineEvent;
             Name = name;
             Color = color;
             Passed = passed;
-            Selected = selected;
         }
 
         public TimelineEvent Event { get; }
         public string Name { get; }
         public Color Color { get; }
         public bool Passed { get; }
-        public bool Selected { get; }
     }
 }

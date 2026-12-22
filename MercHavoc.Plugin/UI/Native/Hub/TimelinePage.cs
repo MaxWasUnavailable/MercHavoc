@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's timeline: today's date, the month as a <see cref="TimelineTrack" />, the buttons that let time pass,
 ///     the events with what the last wait resolved first, and the funds against the next upkeep. Pressing an event on the
-///     track or in the list only selects it, and a button of its own waits until its day (<see cref="WaitChoice" />). A wait
+///     track or in the list only selects it, which changes the marks and the buttons in place, and a button of its own waits until its day (<see cref="WaitChoice" />). A wait
 ///     that reaches an upkeep the funds don't cover asks first: its button turns to "Cancel", the others are off, and
 ///     "Wait and Go Bankrupt" stands after them all. After a wait the track's marker slides to the new day.
 /// </summary>
@@ -80,78 +80,95 @@ internal sealed class TimelinePage : IHubPage
         _choice.Refresh(company, upkeep);
         var passed = _lastWait?.Resolved() ?? [];
         var upcoming = company.Upcoming(upkeep);
-        var select = Selecting(context);
+        // Set once the parts it changes are made.
+        Action<TimelineEvent> select = null!;
 
         var trackArea = NativeWidgets.Fill(column, "MercHavoc.TrackArea", Color.clear);
         var trackLayout = NativeWidgets.Layout(trackArea);
         var width = context.Root.rect.width;
         var track = new TimelineTrack(trackArea, width, company.Date,
-            passed.Select(e => Entry(e, true)).Concat(upcoming.Select(e => Entry(e, false, e.Equals(_choice.Selected)))).ToList(), select);
+            passed.Select(e => Entry(e, true)).Concat(upcoming.Select(e => Entry(e, false))).ToList(), pressed => select(pressed));
         trackLayout.minHeight = trackLayout.preferredHeight = track.MinHeight;
-        BuildWaits(column, context, upkeep);
+        var showWaits = BuildWaits(column, context, upkeep);
         NativeWidgets.SubHeader(column, "Events");
         var list = NativeWidgets.ScrollList(column, RowSpacing);
         BuildFunds(column, company, company.NextUpkeep(upkeep));
 
-        // The track and then the rows grow into the height the page has left.
         NativeWidgets.LayOut(context.Root);
         var scroll = list.GetComponentInParent<ScrollRect>();
-        var rows = passed.Count + upcoming.Count;
-        var height = track.MinHeight + ((RectTransform)scroll.transform).rect.height;
-        var trackHeight = Mathf.Max(track.MinHeight, Mathf.Min(MaxTrackHeight, height - rows * (MinRowHeight + RowSpacing)));
-        var rowHeight = Mathf.Clamp((height - trackHeight) / rows - RowSpacing, MinRowHeight, MaxRowHeight);
-        trackLayout.minHeight = trackLayout.preferredHeight = trackHeight;
-        track.Arrange(trackHeight);
-        var passedRows = BuildRows(list, company, passed, upcoming, rowHeight, select);
-        // The scroll view shows its bar until its first update.
-        if (rows * (rowHeight + RowSpacing) <= height - trackHeight && scroll.verticalScrollbar != null)
-            scroll.verticalScrollbar.gameObject.SetActive(false);
+        var passedRows = BuildPassed(list, company, passed);
+        var rows = BuildAhead(list, company, upcoming, pressed => select(pressed));
+        var fittedHeight = 0f;
+        Fit();
+        ShowSelected();
+        select = pressed => context.Change(() =>
+        {
+            _choice.Select(pressed);
+            showWaits();
+            ShowSelected();
+            // A refusal line that went away leaves its height to the page.
+            if (Mathf.Approximately(fittedHeight, context.Root.rect.height))
+                return;
+            NativeWidgets.LayOut(context.Root);
+            Fit();
+        });
 
         if (slideFrom is { } from && _lastWait != null)
-            Slide(column, trackArea, track, width, trackHeight, company.Date, from.Date, from.Events, passedRows);
+            Slide(column, trackArea, track, width, trackLayout.preferredHeight, company.Date, from.Date, from.Events, passedRows);
+
+        void ShowSelected()
+        {
+            track.Select(_choice.Selected);
+            foreach (var (row, timelineEvent) in rows)
+                NativeWidgets.MarkEntry(row, timelineEvent.Equals(_choice.Selected));
+        }
+
+        // The track and then the rows grow into the height the page has left.
+        void Fit()
+        {
+            fittedHeight = context.Root.rect.height;
+            var count = passedRows.Count + rows.Count;
+            var height = trackLayout.preferredHeight + ((RectTransform)scroll.transform).rect.height;
+            var trackHeight = Mathf.Max(track.MinHeight, Mathf.Min(MaxTrackHeight, height - count * (MinRowHeight + RowSpacing)));
+            var rowHeight = Mathf.Clamp((height - trackHeight) / count - RowSpacing, MinRowHeight, MaxRowHeight);
+            trackLayout.minHeight = trackLayout.preferredHeight = trackHeight;
+            track.Arrange(trackHeight);
+            foreach (Transform row in list)
+            {
+                var layout = NativeWidgets.Layout(row);
+                layout.minHeight = layout.preferredHeight = rowHeight;
+            }
+
+            // The scroll view shows its bar until its first update.
+            if (count * (rowHeight + RowSpacing) <= height - trackHeight && scroll.verticalScrollbar != null)
+                scroll.verticalScrollbar.gameObject.SetActive(false);
+        }
     }
 
-    private Action<TimelineEvent> Selecting(PageContext context) => timelineEvent =>
-    {
-        _choice.Select(timelineEvent);
-        context.Rebuild();
-    };
-
-    private void BuildWaits(Transform column, PageContext context, UpkeepRates upkeep)
+    // The buttons that let time pass and, with an event selected, its name and the button that waits for it. Returns what
+    // shows the choice as it is.
+    private Action BuildWaits(Transform column, PageContext context, UpkeepRates upkeep)
     {
         var company = context.Company;
+        // Set once every part is made.
+        Action<WaitKind> press = null!;
         var row = NativeWidgets.Row(column, 16f, false);
         row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-        WaitButton(WaitKind.NextEvent);
-        WaitButton(WaitKind.OneDay);
-        if (_choice.Selected is { } selected)
-        {
-            var rule = NativeWidgets.Layout(NativeWidgets.Fill(row, "MercHavoc.Rule", NativeWidgets.RuleColor));
-            rule.minWidth = rule.preferredWidth = 2f;
-            rule.minHeight = rule.preferredHeight = 28f;
-            Swatch(row, ColorOf(selected));
-            Line(NativeWidgets.Label(row, MercText.EventName(selected)), TextSize);
-            WaitButton(WaitKind.SelectedEvent);
-        }
-
+        var next = WaitButton(WaitKind.NextEvent);
+        var day = WaitButton(WaitKind.OneDay);
+        var rule = NativeWidgets.Layout(NativeWidgets.Fill(row, "MercHavoc.Rule", NativeWidgets.RuleColor));
+        rule.minWidth = rule.preferredWidth = 2f;
+        rule.minHeight = rule.preferredHeight = 28f;
+        var swatch = Swatch(row, Color.clear);
+        var name = NativeWidgets.Label(row, "");
+        Line(name, TextSize);
+        var until = WaitButton(WaitKind.SelectedEvent);
         // After every wait button, so pressing one twice never confirms.
-        if (_choice.Asked != null)
-            NativeWidgets.Layout(NativeWidgets.Button(row, "Wait and Go Bankrupt", () => context.Run(() => Wait(company, _choice.Confirm(company, upkeep), upkeep))))
-                .preferredWidth = ConfirmButtonWidth;
-
-        void WaitButton(WaitKind kind)
+        var confirm = NativeWidgets.Button(row, "Wait and Go Bankrupt", () => context.Run(() => Wait(company, _choice.Confirm(company, upkeep), upkeep)));
+        NativeWidgets.Layout(confirm).preferredWidth = ConfirmButtonWidth;
+        press = kind =>
         {
-            var asked = _choice.Asked == kind;
-            var label = asked ? "Cancel"
-                : kind == WaitKind.OneDay ? "Wait 1 Day"
-                : $"Wait Until {MercText.Day(_choice.Until(company, kind, upkeep))}";
-            var enabled = asked || (_choice.Asked == null && !company.HasEnded);
-            NativeWidgets.Layout(NativeWidgets.Button(row, label, () => Press(kind, asked), enabled)).preferredWidth = WaitButtonWidth;
-        }
-
-        void Press(WaitKind kind, bool asked)
-        {
-            if (asked)
+            if (_choice.Asked == kind)
                 _choice.Cancel();
             else if (_choice.Request(company, kind, upkeep) is { } days)
             {
@@ -159,7 +176,42 @@ internal sealed class TimelinePage : IHubPage
                 return;
             }
 
-            context.Rebuild();
+            context.Change(Show);
+        };
+        Show();
+        return Show;
+
+        Button WaitButton(WaitKind kind)
+        {
+            var button = NativeWidgets.Button(row, "", () => press(kind));
+            NativeWidgets.Layout(button).preferredWidth = WaitButtonWidth;
+            return button;
+        }
+
+        void Show()
+        {
+            var selected = _choice.Selected;
+            foreach (var part in new Component[] { rule, swatch, name, until })
+                part.gameObject.SetActive(selected != null);
+            ShowWait(next, WaitKind.NextEvent);
+            ShowWait(day, WaitKind.OneDay);
+            if (selected != null)
+            {
+                swatch.color = ColorOf(selected);
+                name.text = MercText.EventName(selected);
+                ShowWait(until, WaitKind.SelectedEvent);
+            }
+
+            confirm.gameObject.SetActive(_choice.Asked != null);
+        }
+
+        void ShowWait(Button button, WaitKind kind)
+        {
+            var asked = _choice.Asked == kind;
+            NativeWidgets.SetLabel(button, asked ? "Cancel"
+                : kind == WaitKind.OneDay ? "Wait 1 Day"
+                : $"Wait Until {MercText.Day(_choice.Until(company, kind, upkeep))}");
+            button.interactable = asked || (_choice.Asked == null && !company.HasEnded);
         }
     }
 
@@ -170,36 +222,34 @@ internal sealed class TimelinePage : IHubPage
         _slideFrom = before;
     }
 
-    // The rows of the events that have passed, then those ahead; returns the former with their dates.
-    private IReadOnlyList<(CanvasGroup Row, CalendarDate Date)> BuildRows(Transform list, Company company,
-        IReadOnlyList<TimelineEvent> passed, IReadOnlyList<TimelineEvent> upcoming, float height, Action<TimelineEvent> select)
+    // The rows of the events that have passed, with their dates.
+    private static IReadOnlyList<(CanvasGroup Row, CalendarDate Date)> BuildPassed(Transform list, Company company, IReadOnlyList<TimelineEvent> passed)
     {
         var rows = new List<(CanvasGroup, CalendarDate)>();
         foreach (var timelineEvent in passed)
         {
             var row = NativeWidgets.Row(list, 0f, false);
-            FillRow(row, NativeWidgets.Label(row, MercText.Event(company, timelineEvent)), timelineEvent,
-                MercText.DaysAgo(company.Date, timelineEvent.Date), height);
+            FillRow(row, NativeWidgets.Label(row, MercText.Event(company, timelineEvent)), timelineEvent, MercText.DaysAgo(company.Date, timelineEvent.Date));
             var group = row.gameObject.AddComponent<CanvasGroup>();
             group.alpha = TimelineTrack.AlphaAt(timelineEvent.Date, company.Date.Day);
             rows.Add((group, timelineEvent.Date));
         }
 
-        foreach (var timelineEvent in upcoming)
-        {
-            NativeWidgets.BareButton(list, MercText.Event(company, timelineEvent), () => select(timelineEvent), (button, text) =>
-            {
-                button.gameObject.AddComponent<HorizontalLayoutGroup>();
-                FillRow(button.transform, text, timelineEvent, MercText.DaysLeft(company.Date, timelineEvent.Date), height);
-                NativeWidgets.MarkEntry(button, timelineEvent.Equals(_choice.Selected));
-            });
-        }
-
         return rows;
     }
 
+    // The rows of the events ahead, which can be pressed.
+    private static IReadOnlyList<(Button Row, TimelineEvent Event)> BuildAhead(Transform list, Company company, IReadOnlyList<TimelineEvent> upcoming,
+        Action<TimelineEvent> select) =>
+        upcoming.Select(timelineEvent => (NativeWidgets.BareButton(list, MercText.Event(company, timelineEvent), () => select(timelineEvent), (button, text) =>
+        {
+            button.gameObject.AddComponent<HorizontalLayoutGroup>();
+            FillRow(button.transform, text, timelineEvent, MercText.DaysLeft(company.Date, timelineEvent.Date));
+            NativeWidgets.MarkEntry(button, false);
+        }), timelineEvent)).ToList();
+
     // The kind's colour, the day, the days to or since it, and what happens in the rest of the row.
-    private static void FillRow(Transform row, TMP_Text text, TimelineEvent timelineEvent, string days, float height)
+    private static void FillRow(Transform row, TMP_Text text, TimelineEvent timelineEvent, string days)
     {
         var group = row.GetComponent<HorizontalLayoutGroup>();
         group.padding = new RectOffset(16, 16, 0, 0);
@@ -207,8 +257,6 @@ internal sealed class TimelinePage : IHubPage
         group.childAlignment = TextAnchor.MiddleLeft;
         group.childControlWidth = group.childControlHeight = true;
         group.childForceExpandWidth = group.childForceExpandHeight = false;
-        var layout = NativeWidgets.Layout(row);
-        layout.minHeight = layout.preferredHeight = height;
 
         Swatch(row, ColorOf(timelineEvent));
         Cell(MercText.Day(timelineEvent.Date), DayWidth, Color.white);
@@ -229,10 +277,12 @@ internal sealed class TimelinePage : IHubPage
         }
     }
 
-    private static void Swatch(Transform row, Color color)
+    private static Image Swatch(Transform row, Color color)
     {
-        var layout = NativeWidgets.Layout(NativeWidgets.Fill(row, "MercHavoc.Kind", color));
+        var swatch = NativeWidgets.Fill(row, "MercHavoc.Kind", color).GetComponent<Image>();
+        var layout = NativeWidgets.Layout(swatch);
         layout.minWidth = layout.preferredWidth = layout.minHeight = layout.preferredHeight = SwatchSize;
+        return swatch;
     }
 
     private static void Line(TMP_Text text, float size)
@@ -307,6 +357,6 @@ internal sealed class TimelinePage : IHubPage
         _ => JobColor
     };
 
-    private static TimelineTrack.Entry Entry(TimelineEvent timelineEvent, bool passed, bool selected = false) =>
-        new(timelineEvent, MercText.EventName(timelineEvent), ColorOf(timelineEvent), passed, selected);
+    private static TimelineTrack.Entry Entry(TimelineEvent timelineEvent, bool passed) =>
+        new(timelineEvent, MercText.EventName(timelineEvent), ColorOf(timelineEvent), passed);
 }

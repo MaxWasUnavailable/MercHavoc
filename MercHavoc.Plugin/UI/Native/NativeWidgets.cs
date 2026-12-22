@@ -162,6 +162,13 @@ internal static class NativeWidgets
             button.interactable = interactable;
         });
 
+    /// <summary>Changes the label of <paramref name="button" />.</summary>
+    public static void SetLabel(Button button, string label)
+    {
+        button.name = $"MercHavoc.Button {label}";
+        button.GetComponentInChildren<TMP_Text>(true).text = label;
+    }
+
     /// <summary>
     ///     The item list's filter button, for filters; a <paramref name="selected" /> one is filled with
     ///     <see cref="SelectedColor" />, without hover or press tints, so it differs from a disabled button. Pressing it
@@ -366,15 +373,18 @@ internal static class NativeWidgets
     public static NativeTile UnitTile(Transform parent, Company company, UnitInstance unit, GameItems items, Action onClick)
     {
         var chassis = items.Find(unit.Chassis);
-        var tile = Tile(parent, chassis, UnitLabel(unit), onClick)
-            .Badge($"{unit.ConditionPercent}%", SectionHud.ColorOf(DamageShades.Of(unit.Condition)));
+        var tile = ConditionBadge(Tile(parent, chassis, UnitLabel(unit), onClick), unit);
         SectionPicture.OnTile(tile, chassis, UnitDamage.Of(unit));
         if (MenuTabs.BayIcon is { } workIcon && company.StateOf(unit).DaysLeft(company.Date) is { } days)
             tile.Work(workIcon, MercText.Days(days));
         return tile;
     }
 
-    /// <summary>Destroys what <paramref name="parent" /> holds at once; not for what holds the control being pressed.</summary>
+    /// <summary>Shows the condition of <paramref name="unit" /> as the badge of <paramref name="tile" />, as a <see cref="UnitTile" /> does.</summary>
+    public static NativeTile ConditionBadge(NativeTile tile, UnitInstance unit) =>
+        tile.Badge($"{unit.ConditionPercent}%", SectionHud.ColorOf(DamageShades.Of(unit.Condition)));
+
+    /// <summary>Destroys what <paramref name="parent" /> holds at once; for what holds the control being pressed, see <see cref="Discard" />.</summary>
     public static void Clear(Transform parent)
     {
         for (var i = parent.childCount - 1; i >= 0; i--)
@@ -382,11 +392,20 @@ internal static class NativeWidgets
     }
 
     /// <summary>
-    ///     Replaces what <paramref name="parent" /> holds, a part of a page, with what <paramref name="build" /> adds to it.
-    ///     The old widgets are gone from the page at once and destroyed at the end of the frame, so one of them can be the
-    ///     control being pressed.
+    ///     Replaces what <paramref name="parent" /> holds (<see cref="Clear" />), a part of a page, with what
+    ///     <paramref name="build" /> adds to it.
     /// </summary>
     public static void Refill(RectTransform parent, Action<RectTransform> build)
+    {
+        Clear(parent);
+        build(parent);
+    }
+
+    /// <summary>
+    ///     Takes what <paramref name="parent" /> holds off the page at once and destroys it at the end of the frame, so it can
+    ///     hold the control being pressed.
+    /// </summary>
+    public static void Discard(Transform parent)
     {
         for (var i = parent.childCount - 1; i >= 0; i--)
         {
@@ -394,8 +413,6 @@ internal static class NativeWidgets
             old.SetActive(false);
             Object.Destroy(old);
         }
-
-        build(parent);
     }
 
     /// <summary>The layout element of <paramref name="widget" />, added if it has none, to set its size in a container.</summary>
