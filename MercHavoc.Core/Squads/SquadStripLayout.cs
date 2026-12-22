@@ -26,7 +26,7 @@ public sealed record StripCard(StripBox Card, StripBox Picture, StripBox Text);
 /// </summary>
 public sealed class SquadStripLayout
 {
-    /// <summary>The space between the strip and the screen's edges, or what is docked below it.</summary>
+    /// <summary>The space between the strip and the screen's edges.</summary>
     public const double Margin = 16;
 
     /// <summary>The strip's width.</summary>
@@ -96,11 +96,11 @@ public sealed class SquadStripLayout
     public StripBox Bounds { get; }
 
     /// <summary>
-    ///     The strip above <paramref name="bottom" />, the height of the screen or of what is docked below it, with the player's card for a title and
+    ///     The strip on a screen <paramref name="screenHeight" /> high, with the player's card for a title and
     ///     <paramref name="playerLines" /> readout lines (none for null), <paramref name="squadmates" /> squadmates and
     ///     <paramref name="escorted" /> escorted units.
     /// </summary>
-    public static SquadStripLayout Of(double bottom, int? playerLines, int squadmates, int escorted = 0)
+    public static SquadStripLayout Of(double screenHeight, int? playerLines, int squadmates, int escorted = 0)
     {
         var playerHeight = playerLines is { } lines ? Math.Max(PlayerPicture, (lines + 1) * LineHeight) : 0;
         var squadHeight = Math.Max(SquadPicture, SquadLines * LineHeight);
@@ -117,7 +117,7 @@ public sealed class SquadStripLayout
         var total = parts.Sum() + Gap * Math.Max(0, parts.Count - 1);
 
         const double x = Margin;
-        var y = bottom - Margin - total;
+        var y = screenHeight - Margin - total;
         var top = y;
 
         StripCard? player = null;

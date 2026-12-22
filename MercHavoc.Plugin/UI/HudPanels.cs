@@ -13,12 +13,11 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The panels of the game's mission HUD on the screen: the health and objectives at the top left, the support list at the
-///     bottom left, the combat log and the radar at the top right, the comms box while it shows and the weapon rows at the
-///     bottom right, each the box
-///     around the graphics it shows, in pixels of the reference screen (<see cref="MenuStyle.ReferenceHeight" />) from its
-///     top left. The graphics are looked up once a second, as rows come and go. Panels found are kept; the others are looked
-///     up as <see cref="PanelLookups" /> says.
+///     The panels of the game's mission HUD on the screen: the health and objectives at the top left, the combat log and the
+///     radar at the top right, the comms box while it shows and, at the bottom right, the weapon rows with the key hints and
+///     the support rows on top of them (<see cref="SupportRows" />), each the box around the graphics it shows, in pixels of
+///     the reference screen (<see cref="MenuStyle.ReferenceHeight" />) from its top left. The graphics are looked up once a
+///     second, as rows come and go. Panels found are kept; the others are looked up as <see cref="PanelLookups" /> says.
 /// </summary>
 internal sealed class HudPanels
 {
@@ -32,7 +31,6 @@ internal sealed class HudPanels
     [
         new(() => Parent(Object.FindAnyObjectByType<HudHealthBarHandler>()), true),
         new(() => Parent(Object.FindAnyObjectByType<TacRadarHandler>()), true),
-        new(() => Own(Object.FindAnyObjectByType<HudSupportListHandler>(FindObjectsInactive.Include)), false),
         new(() => Own(Object.FindAnyObjectByType<HudWeaponGroupsManager>(FindObjectsInactive.Include)), false),
         new(() => Own(Object.FindAnyObjectByType<HudWeaponDisplayHandler>(FindObjectsInactive.Include)), false),
         new(() => Own(Object.FindAnyObjectByType<DialogueBoxHandler>(FindObjectsInactive.Include)), false)
@@ -74,23 +72,21 @@ internal sealed class HudPanels
 
     private static Transform? Own(Component? handler) => handler == null ? null : handler.transform;
 
-    /// <summary>A panel: its root, found by <paramref name="find" /> among shown objects only when <paramref name="shownOnly" />, and the graphics under it.</summary>
-    internal sealed class Panel(Func<Transform?> find, bool shownOnly)
+    // A panel: its root, found by find among shown objects only when shownOnly, and the graphics under it.
+    private sealed class Panel(Func<Transform?> find, bool shownOnly)
     {
         private readonly List<Graphic> _graphics = [];
         private Transform? _root;
 
-        /// <summary>Whether it is found only while it is shown.</summary>
         public bool ShownOnly { get; } = shownOnly;
 
-        /// <summary>Looks up the root unless it is found.</summary>
+        // Looks up the root unless it is found.
         public void Find()
         {
             if (_root == null)
                 _root = find();
         }
 
-        /// <summary>Looks up the graphics.</summary>
         public void Refresh()
         {
             _graphics.Clear();
@@ -98,7 +94,7 @@ internal sealed class HudPanels
                 _root.GetComponentsInChildren(true, _graphics);
         }
 
-        /// <summary>The box around the graphics shown, on a screen <paramref name="scale" /> times the reference screen, or null while none is.</summary>
+        // The box around the graphics shown, or null while none is.
         public ScreenBox? Box(float scale)
         {
             ScreenBox? box = null;

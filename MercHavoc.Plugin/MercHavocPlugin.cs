@@ -103,6 +103,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         CorelessKills.Initialize(Log);
         MissionComms.Initialize(Log);
         HudNotices.Initialize();
+        SupportRows.Initialize(Log);
         WeaponStrips.Initialize(Log);
         EnemySpawns.Initialize(Log);
         MapEnemies.Initialize(Log);

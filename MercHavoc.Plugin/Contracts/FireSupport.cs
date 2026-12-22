@@ -43,9 +43,6 @@ internal static class FireSupport
 
     private static ILogger _logger = null!;
 
-    /// <summary>True while the running contract has strikes, called or not.</summary>
-    public static bool InSlots { get; private set; }
-
     internal static void Initialize(ILogger logger)
     {
         _logger = logger;
@@ -72,7 +69,6 @@ internal static class FireSupport
             try
             {
                 loadout.SelectedSupportItems[slot] = StrikeItems.Of(missions[slot]);
-                InSlots = true;
             }
             catch (Exception e)
             {
@@ -85,7 +81,6 @@ internal static class FireSupport
     /// <summary>Empties the support slots.</summary>
     public static void StandDown()
     {
-        InSlots = false;
         if (Features.IsEnabled(typeof(FireSupport)) && Loadout() is { } loadout)
             Array.Clear(loadout.SelectedSupportItems, 0, loadout.SelectedSupportItems.Length);
     }

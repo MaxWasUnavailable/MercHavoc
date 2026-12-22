@@ -25,8 +25,8 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The squad strip of the mission HUD, docked to the bottom left without a panel, above the game's support rows
-///     (<see cref="SquadStripLayout" />, <see cref="SupportRows" />): the player's unit with its live chassis picture and the readout of its hull
+///     The squad strip of the mission HUD, docked to the bottom left without a panel
+///     (<see cref="SquadStripLayout" />): the player's unit with its live chassis picture and the readout of its hull
 ///     and sections (<see cref="SectionHud" />, hosted here in place of the Damage plugin's own corner panel), then,
 ///     while squadmates are deployed, the game isn't paused and the mission hasn't ended for the player (the
 ///     squadmates stand down then), the "Squad" header with the "All" toggle, a card per squadmate with its
@@ -73,8 +73,7 @@ internal sealed class SquadPanel : MonoBehaviour
     private readonly List<EscortPip> _escort = [];
     private readonly List<DamageFlash> _flashes = [];
     private readonly DestinationEdge _edge = new();
-    private readonly SupportRows _supportRows = new();
-    private (double Bottom, int? PlayerLines, int Squadmates, int Escorted, SquadStripLayout Layout)? _strip;
+    private (int? PlayerLines, int Squadmates, int Escorted, SquadStripLayout Layout)? _strip;
     private float _escortRead = float.MinValue;
     private (EscortMove Move, int Home, int Count, int Lost, int? Meters, string Text) _escortLine = (EscortMove.Coming, -1, -1, -1, null, "");
     private Addressee _addressed;
@@ -138,7 +137,6 @@ internal sealed class SquadPanel : MonoBehaviour
         try
         {
             ReadEscort(false);
-            _supportRows.Read();
             if (!Active)
                 return;
 
@@ -480,12 +478,11 @@ internal sealed class SquadPanel : MonoBehaviour
         return name;
     }
 
-    // The strip's layout above the support rows, laid out again only when they, the player's lines, the squad or the escort change.
+    // The strip's layout, laid out again only when the player's lines, the squad or the escort change.
     private SquadStripLayout Strip(int? playerLines, int squadmates, int escorted)
     {
-        var bottom = _supportRows.Top;
-        if (_strip is not { } strip || strip.Bottom != bottom || strip.PlayerLines != playerLines || strip.Squadmates != squadmates || strip.Escorted != escorted)
-            _strip = strip = (bottom, playerLines, squadmates, escorted, SquadStripLayout.Of(bottom, playerLines, squadmates, escorted));
+        if (_strip is not { } strip || strip.PlayerLines != playerLines || strip.Squadmates != squadmates || strip.Escorted != escorted)
+            _strip = strip = (playerLines, squadmates, escorted, SquadStripLayout.Of(MenuStyle.ReferenceHeight, playerLines, squadmates, escorted));
         return strip.Layout;
     }
 
