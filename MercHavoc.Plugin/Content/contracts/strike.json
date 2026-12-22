@@ -6,10 +6,7 @@
       "id": "mill-cleanup", "name": "Mill cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
-        { "id": "OBJ01-Elimination", "label": "Elimination", "required": true },
-        { "id": "OBJ02-Elimination", "label": "Elimination", "required": false },
-        { "id": "OBJ03-Elimination", "label": "Elimination", "required": false },
-        { "id": "OBJ04-Elimination", "label": "Elimination", "required": false }
+        { "id": "OBJ01-Elimination", "label": "Elimination", "required": true }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4000,
       "briefing": [
@@ -55,15 +52,14 @@
       "native": "hive-haven", "employers": ["militia", "hive-broker"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Haven_Artillery", "label": "Destroy Artillery", "required": true },
-        { "id": "Obj_Haven_Elimination", "label": "Elimination", "required": true },
-        { "id": "Obj_Haven_Elimination 1", "label": "Elimination", "required": false }
+        { "id": "Obj_Haven_Elimination", "label": "Elimination", "required": true }
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
         "{target} has moved into the {map} in numbers, and every truck that uses the pass gets shot at. {employer.short} {employer:wants|want} the place cleared out.",
         "Three patrols went up to the {map} this month and only one came back. {employer.short} {employer:wants|want} you to deal with the {target} garrison that stopped the other two.",
-        { "when": { "objective": "Destroy Artillery" }, "text": "{target} dragged its artillery up to the {map} over three nights, and now it can hit the road through the pass. {employer.short} {employer:wants|want} the guns destroyed." },
-        { "when": { "objective": "Destroy Artillery" }, "text": "You can hear the guns at the {map} from the bottom of the pass, and {target} fires them at every patrol on the road. Destroy them before the next patrol goes up." }
+        "{target} dragged its artillery up to the {map} over three nights, and now it can hit the road through the pass. {employer.short} {employer:wants|want} the guns destroyed.",
+        "You can hear the guns at the {map} from the bottom of the pass, and {target} fires them at every patrol on the road. Destroy them before the next patrol goes up."
       ]
     },
     {
@@ -95,11 +91,11 @@
         { "when": { "targetKind": "raiders" }, "text": "{target} moved into {map} a month ago and have been eating everyone's food since. {employer.short} {employer:wants|want} them gone." },
         { "when": { "targetKind": "raiders" }, "text": "The raiders took the only well in {map} and sell the water back to the people who dug it. Clear them out of the streets." }
       ]
-      "site": { "x": 300, "y": 235 },
     },
     {
       "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["raiders", "coalition"],
+      "site": { "x": 300, "y": 235 },
       "objectives": [
         { "id": "hold", "kind": "reach", "label": "Hold the yard", "required": true, "place": "site", "radius": 45, "seconds": 150 }
       ],
@@ -158,11 +154,11 @@
         "{employer.short} {employer:has|have} a column crossing the ice beyond {map}, slow and badly strung out. Hold out on the rim and keep {target.short} busy until the last of it is across.",
         "{target.short} {target:has|have} drop pods waiting for anyone who crosses near {map}. Go in and hold out while they use them up on you, and {employer.short} can start the real crossing afterwards."
       ]
-      "site": { "x": 205, "y": 225 },
     },
     {
       "id": "gate-stand", "name": "Gate stand", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid gates", "type": "strike", "recipe": "waves",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
+      "site": { "x": 205, "y": 225 },
       "objectives": [
         { "id": "hold", "kind": "reach", "label": "Hold the main gate", "required": true, "place": "site", "radius": 40, "seconds": 200 }
       ],

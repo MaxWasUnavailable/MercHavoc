@@ -337,6 +337,12 @@ public class ContractFileTests
         ContractFixtures.Shipped().Content!.Templates.Where(t => t.Difficulty.Max >= 5).Should().NotBeEmpty().And.OnlyContain(t => t.Difficulty.Max == 8);
 
     [Test]
+    public void Shipped_OffersNoBonusEliminationBesideARequiredOne() =>
+        ContractFixtures.Shipped().Content!.Templates
+            .Where(t => t.Objectives.Any(o => o.Required && o.Label == "Elimination"))
+            .Should().NotBeEmpty().And.OnlyContain(t => t.Objectives.All(o => o.Required || o.Label != "Elimination"));
+
+    [Test]
     public void Shipped_KeepsTheMapAsMadeWhereATemplateNamesACompassDirection() =>
         ContractFixtures.Shipped().Content!.Templates
             .Where(t => t.Objectives.SelectMany(o => new[] { o.Label, o.Spec?.DeliverLabel })

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Defences start sooner: the enemies on the map attack at once, the first wave comes after 40 seconds, and the heavy unit from difficulty 4 after 90. Relief stores and Checkpoint watch have one or two more turrets.
 - Rearguard and Gate stand count the time only in the outpost's yard and at the main gate, and are 150 and 200 seconds long.
 - Ridge survey's scans take 8 seconds on the spot, and Door to door has a prompt to knock at each house.
+- Mill cleanup and Zwinger artillery no longer pay a bonus for a second Elimination that was done together with the main one.
 
 ### Fixed
 - The Market no longer leaves a listing highlighted after a switch to another view and back.

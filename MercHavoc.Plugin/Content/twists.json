@@ -43,7 +43,7 @@
       "reinforcement": { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 1, "when": { "forceDestroyedPercent": 40 }, "at": "nearPlayer", "entry": "pod",
         "order": "hunt", "notice": "Pods overhead." } },
     { "id": "last-order", "weight": 2,
-      "when": { "type": ["strike", "installations", "recovery", "assassination", "defence"] }, "except": ["signal-jam", "zwinger-artillery"],
+      "when": { "type": ["strike", "installations", "recovery", "assassination", "defence"] }, "except": ["signal-jam"],
       "lastOrder": { "id": "last-order", "kind": "recover", "label": "Pick up the map case", "deliverLabel": "Take the map case out", "place": "sectors",
         "notice": "{employer} {employer:wants|want} the map case too." } }
   ]
