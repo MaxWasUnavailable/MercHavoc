@@ -1,0 +1,78 @@
+using MercHavoc.Common.Requirements;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MercHavoc.Plugin.UI.Native;
+
+/// <summary>
+///     How a button's target graphic is tinted at rest, under the pointer, with the keyboard's focus and while pressed. The
+///     tint eases from one to the next as the game's own buttons do (<see cref="Selectable" />, on unscaled time), so a
+///     button that isn't changing costs nothing. The sounds stay those of the game part the button was copied from.
+/// </summary>
+[Feature(MenuTabs.FeatureName)]
+[RequiresMember(typeof(ButtonDataSetter), nameof(ButtonDataSetter._buttonData))]
+internal sealed class ButtonStyle
+{
+    private const float FadeSeconds = 0.1f;
+
+    /// <summary>A solid button, for actions: dimmed at rest, lit under the pointer.</summary>
+    public static readonly ButtonStyle Action = new("Action", Grey(0.8f), Color.white, Grey(0.6f));
+
+    /// <summary>The text of a view tab that isn't selected.</summary>
+    public static readonly ButtonStyle Tab = new("Tab", Grey(0.6f), Color.white, Grey(0.8f));
+
+    /// <summary>The text of the selected view tab.</summary>
+    public static readonly ButtonStyle SelectedTab = new("SelectedTab", Color.white, Color.white, Color.white);
+
+    /// <summary>The background of a side list entry that isn't selected.</summary>
+    public static readonly ButtonStyle Entry = new("Entry", White(0f), White(0.1f), White(0.2f));
+
+    /// <summary>The background of the selected side list entry.</summary>
+    public static readonly ButtonStyle SelectedEntry = new("SelectedEntry", White(0.15f), White(0.2f), White(0.2f));
+
+    private readonly string _name;
+    private readonly Color _rest;
+    private readonly Color _lit;
+    private readonly Color _pressed;
+    private ButtonData? _data;
+
+    private ButtonStyle(string name, Color rest, Color lit, Color pressed)
+    {
+        _name = name;
+        _rest = rest;
+        _lit = lit;
+        _pressed = pressed;
+    }
+
+    /// <summary>Gives <paramref name="button" /> this style: at once while it is inactive, else easing into it.</summary>
+    public void Apply(Button button)
+    {
+        var colors = button.colors;
+        colors.normalColor = _rest;
+        colors.highlightedColor = colors.selectedColor = _lit;
+        colors.pressedColor = _pressed;
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = FadeSeconds;
+        // The setter gives its button the colours of its data as it starts.
+        var setter = button.GetComponent<ButtonDataSetter>();
+        if (setter != null && setter._buttonData != null)
+            setter._buttonData = Data(setter._buttonData, colors);
+        button.colors = colors;
+    }
+
+    // The part's button data with the style's colours; made once, as every part a style is used on has the same sounds.
+    private ButtonData Data(ButtonData original, ColorBlock colors)
+    {
+        if (_data != null)
+            return _data;
+        _data = Object.Instantiate(original);
+        _data.name = $"MercHavoc.{_name}";
+        _data.hideFlags = HideFlags.HideAndDontSave;
+        _data.ColorBlock = colors;
+        return _data;
+    }
+
+    private static Color Grey(float value) => new(value, value, value);
+
+    private static Color White(float alpha) => new(1f, 1f, 1f, alpha);
+}

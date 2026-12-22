@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notoriety is called Reputation in the menus, the debrief and the feedback report. The Overview's section of it and the factions is headed Standing.
 - Contract briefings are rewritten: one to three sentences that say who wants what and why, with at least two versions per contract.
 - Radio lines say what is happening in the mission in place of jokes about pay and paperwork.
+- The Hub lists its pages down the left side, each with a status line: the next event, the funds or the shortfall, and the market's restock.
+- The Market's views are underlined text tabs, apart from its filters.
+- Action buttons light up under the pointer, and a page selected in the Hub fades in.
 
 ### Fixed
 - The contract details show Per Bonus only on contracts with bonus objectives.

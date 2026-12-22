@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
@@ -26,6 +27,8 @@ internal sealed class OverviewPage : IHubPage
     public string Title => "Overview";
 
     public int Order => 20;
+
+    public StatusLine? Status(Company company) => HubStatus.Overview(company, EconomyRates.Upkeep);
 
     public void Build(PageContext context)
     {

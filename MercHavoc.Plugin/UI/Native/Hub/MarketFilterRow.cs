@@ -14,12 +14,10 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     listings have values to choose from; "Affordable" for listings for sale; a note, such as the next restock; and the
 ///     number of listings shown. The controls change the <see cref="MarketFilter" /> in place, so they keep their focus;
 ///     one that narrows the list is marked as a selected filter button is. Choosing another kind clears the other facets.
-///     The row is as wide as <see cref="Columns" /> of <see cref="SubTabBar.ButtonWidth" />, under the tabs above it; the
-///     search field and the dropdowns narrow to fit it.
+///     The row is as wide as its container; the search field takes the width left, and it and the dropdowns narrow to fit.
 /// </summary>
 internal sealed class MarketFilterRow
 {
-    private const int Columns = 5;
     private const float Spacing = 6f;
     private const float AffordableWidth = 140f;
     private const float DropdownWidth = 200f;
@@ -38,10 +36,8 @@ internal sealed class MarketFilterRow
         bool forSale, string? note)
     {
         _filter = filter;
-        var outer = NativeWidgets.Row(parent, expandWidth: false);
-        Root = outer.gameObject;
-        var row = NativeWidgets.Row(outer, Spacing, false);
-        Width(row, Columns * SubTabBar.ButtonWidth + (Columns - 1) * Spacing);
+        var row = NativeWidgets.Row(parent, Spacing, false);
+        Root = row.gameObject;
 
         TMP_InputField search = null!;
         search = NativeFields.SearchField(row, "Search", filter.Search, text =>
@@ -157,6 +153,7 @@ internal sealed class MarketFilterRow
             Changed?.Invoke();
         }, filter.AffordableOnly);
         Width(button, AffordableWidth);
+        NativeWidgets.Layout(button).minWidth = AffordableWidth;
     }
 
     private static void Width(Component widget, float width)

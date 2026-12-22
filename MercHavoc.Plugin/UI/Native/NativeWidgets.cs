@@ -33,6 +33,7 @@ namespace MercHavoc.Plugin.UI.Native;
 internal static class NativeWidgets
 {
     private const float DefaultSpacing = 6f;
+    private const float TitleSize = 30f;
 
     // The space between a scroll list's content and its vertical scroll bar.
     private const float ScrollbarGap = 6f;
@@ -51,6 +52,9 @@ internal static class NativeWidgets
 
     /// <summary>The colour of secondary text.</summary>
     public static readonly Color MutedColor = new(0.7f, 0.7f, 0.7f);
+
+    /// <summary>The colour of a thin rule between parts of a screen.</summary>
+    public static readonly Color RuleColor = new(0.7f, 0.7f, 0.7f, 0.45f);
 
     /// <summary>The fill of a selected filter button, the orange the game marks an unlockable item with.</summary>
     public static readonly Color SelectedColor = new(0.96f, 0.64f, 0.13f);
@@ -142,22 +146,40 @@ internal static class NativeWidgets
         return rect;
     }
 
-    /// <summary>The card's white button, as wide as its container, running <paramref name="onClick" /> with the game's click sound.</summary>
+    /// <summary>
+    ///     The card's white button, for actions, as wide as its container, running <paramref name="onClick" /> with the
+    ///     game's click sound; it lights up under the pointer (<see cref="ButtonStyle.Action" />).
+    /// </summary>
     public static Button Button(Transform parent, string label, Action onClick, bool interactable = true) =>
-        MakeButton(Templates.Button, parent, label, onClick, interactable);
+        MakeButton(Templates.Button, parent, label, onClick, (button, _) =>
+        {
+            ButtonStyle.Action.Apply(button);
+            button.interactable = interactable;
+        });
 
     /// <summary>
-    ///     The item list's filter button, for filters and sub-tabs; a <paramref name="selected" /> one is filled with
+    ///     The item list's filter button, for filters; a <paramref name="selected" /> one is filled with
     ///     <see cref="SelectedColor" />, without hover or press tints, so it differs from a disabled button. Pressing it
     ///     runs <paramref name="onClick" /> as for any other.
     /// </summary>
     public static Button FilterButton(Transform parent, string label, Action onClick, bool selected = false)
     {
-        var button = MakeButton(Templates.FilterButton, parent, label, onClick, true);
+        var button = MakeButton(Templates.FilterButton, parent, label, onClick);
         if (selected)
             Mark(button, true);
         return button;
     }
+
+    /// <summary>
+    ///     A copy of the filter button for a control with a look of its own, which <paramref name="style" /> gives the button
+    ///     and its text before they are shown. A layout group on it lays out the text and leaves the fill, its target graphic.
+    /// </summary>
+    internal static Button BareButton(Transform parent, string label, Action onClick, Action<Button, TMP_Text> style) =>
+        MakeButton(Templates.FilterButton, parent, label, onClick, (button, text) =>
+        {
+            Layout(button.targetGraphic).ignoreLayout = true;
+            style(button, text);
+        });
 
     /// <summary>Fills <paramref name="control" /> with <see cref="SelectedColor" />, without hover or press tints, or returns it to its own fill.</summary>
     public static void Mark(Selectable control, bool selected)
@@ -178,6 +200,14 @@ internal static class NativeWidgets
         if (color is { } c)
             label.color = c;
         return label;
+    }
+
+    /// <summary>A page's title, in the size of the menu tabs' titles.</summary>
+    public static TMP_Text Title(Transform parent, string title)
+    {
+        var text = Label(parent, title);
+        text.fontSize = TitleSize;
+        return text;
     }
 
     /// <summary>A window header: a white bar with a dark title.</summary>
@@ -393,16 +423,23 @@ internal static class NativeWidgets
         return label;
     }
 
-    private static Button MakeButton(GameObject template, Transform parent, string label, Action onClick, bool interactable)
+    // A copy of a button; what style gives it shows from its first frame, as it runs before the copy is active.
+    private static Button MakeButton(GameObject template, Transform parent, string label, Action onClick, Action<Button, TMP_Text>? style = null)
     {
-        var copy = NativeClone.InstantiateCached(template, parent, $"MercHavoc.Button {label}");
+        var (prepared, _) = NativeClone.Prepare<object?>(template, "button", stripped =>
+        {
+            NativeClone.Strip(stripped);
+            return null;
+        });
+        var copy = NativeClone.Stage(prepared, $"MercHavoc.Button {label}");
         FixHeight(copy, template);
         var text = copy.GetComponentInChildren<TMP_Text>(true);
         text.gameObject.SetActive(true);
         text.text = label;
         var button = copy.GetComponent<Button>();
-        button.interactable = interactable;
         button.onClick.AddListener(() => onClick());
+        style?.Invoke(button, text);
+        NativeClone.Place(copy, parent);
         return button;
     }
 
@@ -435,16 +472,23 @@ internal static class NativeWidgets
         group.childAlignment = TextAnchor.UpperLeft;
     }
 
+    /// <summary>A plain rectangle of <paramref name="color" /> over <paramref name="parent" />, which lets the pointer through.</summary>
+    internal static RectTransform Fill(Transform parent, string name, Color color)
+    {
+        var rect = NewRect(parent, name);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return rect;
+    }
+
     // A part of a bar between two of its fractions, widened by width.
     private static void BarPart(RectTransform bar, string name, float from, float to, float width, float height, Color color)
     {
-        var part = NewRect(bar, name);
+        var part = Fill(bar, name, color);
         part.anchorMin = new Vector2(from, 0.5f);
         part.anchorMax = new Vector2(to, 0.5f);
         part.sizeDelta = new Vector2(width, height);
-        var image = part.gameObject.AddComponent<Image>();
-        image.color = color;
-        image.raycastTarget = false;
     }
 
     // A new, stretched rect: filling a plain parent, or laid out by a parent's layout group.

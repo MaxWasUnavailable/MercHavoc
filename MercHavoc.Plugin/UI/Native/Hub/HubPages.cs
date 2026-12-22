@@ -13,7 +13,7 @@ internal static class HubPages
 {
     /// <summary>
     ///     Instantiates every concrete <see cref="IHubPage" /> in <paramref name="assembly" /> whose feature is enabled, in
-    ///     sub-tab order (by <see cref="IHubPage.Order" />, then title); one that fails or repeats a title is logged and
+    ///     side list order (by <see cref="IHubPage.Order" />, then title); one that fails or repeats a title is logged and
     ///     left out.
     /// </summary>
     public static IReadOnlyList<IHubPage> Find(Assembly assembly, ILogger logger)

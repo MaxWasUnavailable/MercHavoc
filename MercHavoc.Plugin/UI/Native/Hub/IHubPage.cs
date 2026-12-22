@@ -1,3 +1,5 @@
+using MercHavoc.Core.Outfits;
+
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
@@ -9,12 +11,15 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// </summary>
 internal interface IHubPage
 {
-    /// <summary>The page's title in the sub-tab bar, unique among the pages; <c>merc tab hub &lt;title&gt;</c> selects it.</summary>
+    /// <summary>The page's title in the side list and over the page, unique among the pages; <c>merc tab hub &lt;title&gt;</c> selects it.</summary>
     string Title { get; }
 
-    /// <summary>Where the page sits in the sub-tab bar, lowest first; the lowest is shown on arriving at the menu.</summary>
+    /// <summary>Where the page sits in the side list, lowest first; the lowest is shown on arriving at the menu.</summary>
     int Order { get; }
 
-    /// <summary>Builds the page into <see cref="PageContext.Root" />, which is empty and has no layout group.</summary>
+    /// <summary>The line under the page's title in the side list, read on every build of the tab; null for none.</summary>
+    StatusLine? Status(Company company);
+
+    /// <summary>Builds the page's content, under its title, into <see cref="PageContext.Root" />, which is empty and has no layout group.</summary>
     void Build(PageContext context);
 }

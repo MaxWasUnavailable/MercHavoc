@@ -26,7 +26,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     The Hub tab's market. Views: the outfit's offers (<see cref="Market.OffersShelf" />), the basics, the factions'
 ///     stocks its standing shows (<see cref="Market.FactionShelves" />, a view only while there is one: a section per
 ///     faction under its name), its units and its stock (gear and chassis pieces). Entries come in sections by kind, each
-///     under a header with its count. Under the view buttons a <see cref="MarketFilterRow" /> searches the view's entries,
+///     under a header with its count. Under the view tabs (<see cref="TextTab" />) a <see cref="MarketFilterRow" /> searches the view's entries,
 ///     filters them by kind and the kind's facets (<see cref="MarketFacets" />) and, for sale, by what the funds cover,
 ///     with the day of the next restock beside the offers and faction stocks. A tile per entry with its price (a sale
 ///     price in the outfit's stock, a condition for a unit), the count left of an offer, its <see cref="HoverCard" />
@@ -75,6 +75,8 @@ internal sealed class MarketPage : IHubPage
 
     public int Order => 30;
 
+    public StatusLine? Status(Company company) => HubStatus.Market(company);
+
     public void Build(PageContext context)
     {
         if (!ReferenceEquals(_outfit, context.Company))
@@ -110,15 +112,11 @@ internal sealed class MarketPage : IHubPage
 
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 2f, true);
-        var buttons = NativeWidgets.Row(left, expandWidth: false);
-        var viewButtons = new Dictionary<View, Button>();
+        var tabs = NativeWidgets.Row(left, expandWidth: false);
+        var viewTabs = new Dictionary<View, Button>();
         Action<View>? showView = null;
         foreach (var (view, label) in Views.Where(view => view.View != View.Factions || shelves.Count > 0))
-        {
-            var button = NativeWidgets.FilterButton(buttons, label, () => showView?.Invoke(view), view == _view);
-            NativeWidgets.Layout(button).preferredWidth = SubTabBar.ButtonWidth;
-            viewButtons[view] = button;
-        }
+            viewTabs[view] = TextTab.Create(tabs, label, () => showView?.Invoke(view), view == _view);
 
         var bars = NativeWidgets.Column(left);
         NativeWidgets.Layout(bars).flexibleHeight = 0f;
@@ -142,11 +140,11 @@ internal sealed class MarketPage : IHubPage
             if (view == _view)
                 return;
             shown.Show(false);
-            NativeWidgets.Mark(viewButtons[_view], false);
+            TextTab.Mark(viewTabs[_view], false);
             _view = view;
             _selected = null;
             shown = PanelOf(view);
-            NativeWidgets.Mark(viewButtons[view], true);
+            TextTab.Mark(viewTabs[view], true);
             shown.Show(true);
             list.anchoredPosition = Vector2.zero;
             RebuildDetails();
@@ -266,7 +264,7 @@ internal sealed class MarketPage : IHubPage
                 selected.Details(column);
             else
             {
-                NativeWidgets.Header(column, "Market");
+                NativeWidgets.Header(column, "Nothing Selected");
                 NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(context.Company.Funds));
             }
         }

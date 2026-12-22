@@ -1,17 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Outfits;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab: a <see cref="SubTabBar" /> over the selected <see cref="IHubPage" />. Each arrival at the main game
-///     menu shows the first page. A page that fails to build is logged and replaced by a notice under the bar.
+///     The Hub tab: a <see cref="SideList" /> of its pages with their status lines and beside it the selected
+///     <see cref="IHubPage" /> under its title. A page selected while the tab is shown fades in; a rebuild of the page shown
+///     doesn't. Each arrival at the main game menu shows the first page. A page that fails to build is logged and replaced
+///     by a notice under its title.
 /// </summary>
 internal sealed class HubTabPage : ITabPage
 {
+    private const float Spacing = 16f;
     private const string PageFailed = "This page failed to build; see the log.";
 
     private readonly IReadOnlyList<IHubPage> _pages;
@@ -43,18 +47,21 @@ internal sealed class HubTabPage : ITabPage
 
     public void Build(PageContext context)
     {
-        var column = NativeWidgets.Column(context.Root);
         if (_pages.Count == 0)
         {
-            NativeWidgets.Label(column, "No hub pages are available; see the log.", NativeWidgets.RefusalColor);
+            NativeWidgets.Label(NativeWidgets.Column(context.Root), "No hub pages are available; see the log.", NativeWidgets.RefusalColor);
             return;
         }
 
-        SubTabBar.Build(column, SubPages, _selected, index => context.Run(() =>
+        var page = _pages[_selected];
+        var row = NativeWidgets.Row(context.Root, Spacing, false);
+        SideList.Build(row, _pages.Select(p => (p.Title, StatusOf(p, context.Company))).ToList(), _selected, index => context.Run(() =>
         {
             Select(index);
             context.ScrollToTop();
         }));
+        var column = HubRows.Pane(row, 1f, true);
+        NativeWidgets.Title(column, page.Title);
         var area = (RectTransform)new GameObject("MercHavoc.HubPage", typeof(RectTransform)).transform;
         area.SetParent(column, false);
         var layout = NativeWidgets.Layout(area);
@@ -62,8 +69,9 @@ internal sealed class HubTabPage : ITabPage
         // Laid out now, so a page can size its content from its root's rect.
         NativeWidgets.LayOut(context.Root);
 
-        var page = _pages[_selected];
         var entered = context.Entered || _switched;
+        if (_switched && !context.Entered)
+            UiAnimation.FadeIn(column);
         _switched = false;
         try
         {
@@ -75,6 +83,19 @@ internal sealed class HubTabPage : ITabPage
             for (var i = area.childCount - 1; i >= 0; i--)
                 UnityEngine.Object.DestroyImmediate(area.GetChild(i).gameObject);
             NativeWidgets.Label(NativeWidgets.Column(area), PageFailed, NativeWidgets.RefusalColor);
+        }
+    }
+
+    private StatusLine? StatusOf(IHubPage page, Company company)
+    {
+        try
+        {
+            return page.Status(company);
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"The status of hub page '{page.Title}' failed", e);
+            return null;
         }
     }
 

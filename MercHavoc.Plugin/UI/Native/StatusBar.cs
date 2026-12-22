@@ -34,7 +34,6 @@ internal sealed class StatusBar : MonoBehaviour
     private const float LineOverhang = 8f;
     private const float RefreshSeconds = 0.25f;
     private const float HoverWidth = 460f;
-    private static readonly Color RuleColor = new(0.7f, 0.7f, 0.7f, 0.45f);
 
     private static StatusBar? _shown;
     private static string _status = "not installed";
@@ -220,7 +219,7 @@ internal sealed class StatusBar : MonoBehaviour
 
             var rule = new GameObject("MercHavoc.Rule", typeof(RectTransform)).AddComponent<Image>();
             rule.transform.SetParent(row, false);
-            rule.color = RuleColor;
+            rule.color = NativeWidgets.RuleColor;
             rule.raycastTarget = false;
             NativeWidgets.Layout(rule).minWidth = NativeWidgets.Layout(rule).preferredWidth = RuleWidth;
 

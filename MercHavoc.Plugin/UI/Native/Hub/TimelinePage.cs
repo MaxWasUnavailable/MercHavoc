@@ -27,6 +27,8 @@ internal sealed class TimelinePage : IHubPage
 
     public int Order => 10;
 
+    public StatusLine? Status(Company company) => HubStatus.Timeline(company, EconomyRates.Upkeep);
+
     public void Build(PageContext context)
     {
         if (context.Entered)
