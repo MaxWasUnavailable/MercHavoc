@@ -16,16 +16,16 @@ public sealed record MissionReport(ContractEnding Ending, int BonusObjectivesCom
 /// <summary>Why the escape menu's Exit abandoned a contract.</summary>
 public enum ExitReason
 {
-    /// <summary>An objective of the contract, required or bonus, was not completed; hidden ones and the pieces beyond a share don't count.</summary>
+    /// <summary>A required objective of the contract was not completed.</summary>
     ObjectivesNotDone,
 
-    /// <summary>Every objective was completed, but the contract has no force of its own, so only the extraction completes it.</summary>
+    /// <summary>The required objectives were completed, but the contract has no force of its own, so only the extraction completes it.</summary>
     ExtractionRequired,
 
-    /// <summary>Every objective was completed, but the mission's enemies were not finite (<see cref="EnemyForce.Finite" />).</summary>
+    /// <summary>The required objectives were completed, but the mission's enemies were not finite (<see cref="EnemyForce.Finite" />).</summary>
     EnemiesStillArriving,
 
-    /// <summary>Every objective was completed and the enemies were finite, but some were alive.</summary>
+    /// <summary>The required objectives were completed and the enemies were finite, but some were alive.</summary>
     EnemiesRemain
 }
 
@@ -45,11 +45,11 @@ public sealed class MissionTracker
     public void Record(ContractEnding ending) => Ending ??= ending;
 
     /// <summary>
-    ///     Records leaving the mission through the escape menu's Exit: the contract is completed only when every one of
-    ///     its objectives but for hidden ones (<see cref="ContractObjective.Hidden" />) and the pieces beyond a share (<see cref="Contract.Rest" />) is settled in <paramref name="objectives" /> (<see cref="ObjectiveOutcomes.Settled" />) and the area is safe
-    ///     (<see cref="EnemyForce.AreaSafe" />); otherwise it is abandoned. A failure recorded before stays. An abandonment
-    ///     keeps its <see cref="ExitReason" />: objectives left, then no force of its own, then enemies arriving, then
-    ///     enemies alive.
+    ///     Records leaving the mission through the escape menu's Exit: the contract is completed only when every required
+    ///     objective is completed in <paramref name="objectives" /> and the area is safe (<see cref="EnemyForce.AreaSafe" />);
+    ///     otherwise it is abandoned. Open bonus objectives are given up. A failure recorded before stays. An abandonment
+    ///     keeps its <see cref="ExitReason" />: a required objective left, then no force of its own, then enemies arriving,
+    ///     then enemies alive.
     /// </summary>
     public void RecordExit(Contract contract, ObjectiveOutcomes objectives, MissionEnemies enemies)
     {
@@ -69,7 +69,7 @@ public sealed class MissionTracker
     // Why the escape menu's Exit would abandon the contract, in the order RecordExit keeps; null when it would complete it.
     private static ExitReason? Abandons(Contract contract, ObjectiveOutcomes objectives, Func<MissionEnemies> read)
     {
-        if (!contract.Objectives.Where(o => !o.Hidden && o.Spec?.Rest == null).All(objectives.Settled))
+        if (!contract.Objectives.Where(o => o.Required).All(o => objectives.Completed.Contains(o.Id)))
             return Contracts.ExitReason.ObjectivesNotDone;
         if (contract.Force == null)
             return Contracts.ExitReason.ExtractionRequired;

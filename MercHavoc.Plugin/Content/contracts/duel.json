@@ -38,7 +38,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3,
       "briefing": [
-        "{employer.short} {employer:wants|want} a full squad on the field at the {map}, four of yours against four from {target.short}. The gates stay shut until one side is down.",
+        "{employer.short} {employer:wants|want} a squad on the field at the {map}, against four from {target.short}. The gates stay shut until one side is down.",
         "Seats for the four-a-side at the {map} sold out in an hour, mostly to people who have lost someone to {target.short}. You're fighting for {employer.short}.",
         "{employer.short} lost four good pilots this year, all of them to {target.short}, and asked for a match at the {map}, four against four. You're standing in for them."
       ]

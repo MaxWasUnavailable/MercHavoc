@@ -17,7 +17,6 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
 {
     private const float CheckSeconds = 1f;
 
-    private readonly SafeExitNotice _notice = new();
     private bool _applies = SafeExitNotice.Applies(contract);
     private float _nextCheck;
     private string? _shown;
@@ -37,7 +36,9 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
         try
         {
             var outcomes = ContractRun.Outcomes(objectives().GroupBy(o => o.MissionObjectiveData.name));
-            Apply(_notice.Update(tracker.ExitCompletes(contract, outcomes, EnemySpawns.Current)), outcomes);
+            Show(tracker.ExitCompletes(contract, outcomes, EnemySpawns.Current)
+                ? SafeExitNotice.Text(MissionTemplates.HudObjectives(contract), [..outcomes.Completed, ..outcomes.Failed])
+                : null);
         }
         catch (Exception e)
         {
@@ -49,20 +50,18 @@ internal sealed class SafeExit(Contract contract, ILogger logger)
         }
     }
 
-    private void Apply(SafeExitChange change, ObjectiveOutcomes outcomes)
+    // Swaps the notice for text, null for none, unless it already reads that.
+    private void Show(string? text)
     {
-        switch (change)
-        {
-            case SafeExitChange.Show:
-                _shown = SafeExitNotice.Text(MissionTemplates.HudObjectives(contract), [..outcomes.Completed, ..outcomes.Failed]);
-                HudNotices.Hold(_shown);
-                logger.Info($"Contract '{contract.Name}': the mission can be left safely ({_shown})");
-                break;
-            case SafeExitChange.Withdraw:
-                HudNotices.Withdraw(_shown!);
-                _shown = null;
-                logger.Info($"Contract '{contract.Name}': the mission can no longer be left safely");
-                break;
-        }
+        if (text == _shown)
+            return;
+        if (_shown != null)
+            HudNotices.Withdraw(_shown);
+        if (text != null)
+            HudNotices.Hold(text);
+        _shown = text;
+        logger.Info(text == null
+            ? $"Contract '{contract.Name}': the mission can no longer be left safely"
+            : $"Contract '{contract.Name}': the mission can be left safely ({text})");
     }
 }

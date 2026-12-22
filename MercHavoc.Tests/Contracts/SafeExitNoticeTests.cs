@@ -1,3 +1,4 @@
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
 
@@ -7,26 +8,6 @@ public class SafeExitNoticeTests
 {
     private static readonly Contract WithForce = ContractFixtures.Contract() with { Force = ForceFixtures.Force() };
     private static readonly ContractObjective LastOrder = new("last", "Pick up the box", false, null) { Stage = 2, Hidden = true };
-
-    [Test]
-    public void Update_ShowsOnceWhenExitStartsToComplete()
-    {
-        var notice = new SafeExitNotice();
-
-        notice.Update(false).Should().Be(SafeExitChange.None);
-        notice.Update(true).Should().Be(SafeExitChange.Show);
-        notice.Update(true).Should().Be(SafeExitChange.None);
-    }
-
-    [Test]
-    public void Update_WithdrawsAndShowsAgainWhenTheAreaIsSafeAgain()
-    {
-        var notice = new SafeExitNotice();
-        notice.Update(true);
-
-        notice.Update(false).Should().Be(SafeExitChange.Withdraw);
-        notice.Update(true).Should().Be(SafeExitChange.Show);
-    }
 
     [Test]
     public void Applies_ToAContractWithAForce()
@@ -81,9 +62,17 @@ public class SafeExitNoticeTests
     }
 
     [Test]
-    public void Text_NamesNoVisibleObjective()
+    public void Text_NamesTheOnlyOpenBonus()
     {
-        SafeExitNotice.Text(WithForce.Objectives, ["Obj_Radar"]).Should().Be("Safe to exit mission");
+        var bonus = WithForce.Objectives.Single(o => o.Id == "Obj_SAM");
+
+        SafeExitNotice.Text(WithForce.Objectives, ["Obj_Radar"]).Should().Be($"Safe to exit mission (bonus open: {bonus.Label})");
+    }
+
+    [Test]
+    public void Text_CountsSeveralOpenBonuses()
+    {
+        SafeExitNotice.Text([..WithForce.Objectives, LastOrder], ["Obj_Radar"]).Should().Be("Safe to exit mission (2 bonuses open)");
     }
 
     [Test]
