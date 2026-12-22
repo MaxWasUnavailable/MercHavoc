@@ -49,10 +49,17 @@ internal static class BaseTakeDown
 
         void Show()
         {
-            state.text = asked ? $"{(levels ? "Take down" : "Remove")} {takeDown.Taken!.Label}?" : "Fitted";
+            state.text = asked ? Question() : "Fitted";
             state.color = asked ? NativeWidgets.SelectedColor : HubRows.IncomeColor;
             question.gameObject.SetActive(asked);
             NativeWidgets.SetLabel(ask, asked ? "Cancel" : verb);
+        }
+
+        // A level's name reads as part of the question, a module's as its own name.
+        string Question()
+        {
+            var name = takeDown.Taken!.Label;
+            return levels ? $"Take down {char.ToLowerInvariant(name[0])}{name.Substring(1)}?" : $"Remove {name}?";
         }
     }
 
