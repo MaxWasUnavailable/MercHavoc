@@ -21,7 +21,8 @@ namespace MercHavoc.Plugin.UI.Native.AfterAction;
 ///     per part and a repair button, or its job once repaired. On the right the contract's reward and the salvage pool
 ///     as tiles to pick up to the share, each with its <see cref="HoverCard" /> (<see cref="StatCards" />), with each kind of chassis piece's count against a full set once the picks are claimed.
 ///     Chassis pieces of a variant are named by its designation (<see cref="ChassisBuilds.NameOf" />).
-///     Under both, the button that claims the picks and closes the debrief.
+///     Under both, the button that claims the picks and closes the debrief. A pick changes its tile, the counts and that
+///     button in place.
 /// </summary>
 internal sealed class AfterActionPage
 {
@@ -57,13 +58,14 @@ internal sealed class AfterActionPage
 
         var confirm = NativeWidgets.Row(column, 0f, false);
         confirm.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperRight;
-        var label = _picks.Picked.Count == 0 ? "Continue" : $"Claim {_picks.Picked.Count} and Continue";
-        NativeWidgets.Layout(NativeWidgets.Button(confirm, label, () => context.Run(() => OutfitDebrief.Close(_picks.Picked.ToList()))))
-            .preferredWidth = ActionWidth;
+        var claim = NativeWidgets.Button(confirm, ClaimLabel, () => context.Run(() => OutfitDebrief.Close(_picks.Picked.ToList())));
+        NativeWidgets.Layout(claim).preferredWidth = ActionWidth;
 
         Fill(repairs, "Repairs", () => BuildRepairs(repairs, context));
-        Fill(salvage, "Salvage", () => BuildSalvage(salvage, context));
+        Fill(salvage, "Salvage", () => BuildSalvage(salvage, context, claim));
     }
+
+    private string ClaimLabel => _picks.Picked.Count == 0 ? "Continue" : $"Claim {_picks.Picked.Count} and Continue";
 
     private void Fill(Transform pane, string title, Action build)
     {
@@ -74,8 +76,7 @@ internal sealed class AfterActionPage
         catch (Exception e)
         {
             _logger.Error($"The after-action report's {title} pane failed to build", e);
-            for (var i = pane.childCount - 1; i >= 0; i--)
-                UnityEngine.Object.DestroyImmediate(pane.GetChild(i).gameObject);
+            NativeWidgets.Clear(pane);
             NativeWidgets.SubHeader(pane, title);
             NativeWidgets.Label(pane, "This part failed to build; see the log.", NativeWidgets.RefusalColor);
         }
@@ -128,7 +129,7 @@ internal sealed class AfterActionPage
         }
     }
 
-    private void BuildSalvage(Transform pane, PageContext context)
+    private void BuildSalvage(Transform pane, PageContext context, Button claim)
     {
         var debrief = _picks.Debrief;
         var builds = OutfitDebrief.Builds();
@@ -149,10 +150,9 @@ internal sealed class AfterActionPage
             return;
         }
 
-        NativeWidgets.Label(pane, $"Picked {_picks.Picked.Count}/{debrief.Picks}");
-        if (OutfitDebrief.Rules?.Salvage is { } rules)
-            foreach (var chassis in _picks.Assembly(context.Company, rules))
-                NativeWidgets.Label(pane, $"{builds.NameOf(chassis.Piece)} {chassis.Total}/{chassis.Needed}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
+        var picked = NativeWidgets.Label(pane, "");
+        var assembly = NativeWidgets.Column(pane);
+        ShowCounts();
 
         var grid = NativeWidgets.TileGrid(NativeWidgets.ScrollList(pane), HubRows.TileColumns(context.Root, 0.5f, PaneSpacing));
         for (var i = 0; i < pool; i++)
@@ -161,13 +161,30 @@ internal sealed class AfterActionPage
             var salvage = debrief.SalvagePool[i];
             var piece = salvage.Kind == SalvageKind.ChassisPiece;
             var name = piece ? builds.NameOf(salvage.Piece) : _items.Name(salvage.Id);
-            var tile = NativeWidgets.Tile(grid, _items.Find(salvage.Id), name, () => context.Run(() => _picks.Toggle(index)))
+            NativeTile tile = null!;
+            tile = NativeWidgets.Tile(grid, _items.Find(salvage.Id), name, () => context.Change(() => _picks.Toggle(index), () =>
+                {
+                    tile.Selected(_picks.Contains(index));
+                    ShowCounts();
+                    NativeWidgets.SetLabel(claim, ClaimLabel);
+                }))
                 .Badge(piece ? "Piece" : null)
                 .Selected(_picks.Contains(index));
             if (piece)
                 StatCards.OfPiece(tile, _items, builds, salvage.Piece, name);
             else
                 StatCards.OfItem(tile, _items, salvage.Id);
+        }
+
+        // The picks made and each kind of chassis piece's count with them.
+        void ShowCounts()
+        {
+            picked.text = $"Picked {_picks.Picked.Count}/{debrief.Picks}";
+            NativeWidgets.Clear(assembly);
+            var kinds = OutfitDebrief.Rules?.Salvage is { } rules ? _picks.Assembly(context.Company, rules).ToList() : [];
+            foreach (var chassis in kinds)
+                NativeWidgets.Label(assembly, $"{builds.NameOf(chassis.Piece)} {chassis.Total}/{chassis.Needed}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
+            assembly.gameObject.SetActive(kinds.Count > 0);
         }
     }
 }
