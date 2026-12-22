@@ -1,0 +1,200 @@
+# 16 — Base
+
+**Size:** M–L · **Phase:** P2
+
+## Goal
+The outfit lives on a walker or land crawler large enough to carry its units, stock and workshops (D24, D27). Its sections hold upgrades that cost Scrip, take days to install and raise the monthly upkeep (D101). The Hub's Base page shows it as a drawing whose sections are clicked. Upkeep is the only limit on having everything.
+
+Not in the first version: moving on the map, crew, defending the base, storage limits, a power limit.
+
+## Game facts
+- **Support items** (`EquipmentItemData` of the types Artillery, Turret and Drone, size Portable) point at a prefab with a `PlayerSupportHandler` and a `Support.PlayerStrikeHandler`. Every mission scene has four `P_SupportSpawner` objects (`SupportMount1` to `4`, `_supportMountId` 0 to 3) outside the vehicle. On `P_VehicleSpawner.OnPlayerLoadoutSpawned` each instantiates `PlayerLoadoutData.SelectedSupportItems[id].ItemPrefab` if there is one, so the chassis doesn't matter. *(asset files: 31 mission scenes)*
+- **Calling one:** `PlayerInputController.OnAbility(id)` → `PlayerSupportHandler.CheckSupport` → `PlayerStrikeHandler.CallStrike`, which aims at the object tagged `Pointer`, raises the static `PlayerSupportHandler.OnSupportUsed(id, activeDuration, rearmTime)` and instantiates `_strikeAmount` of `_strikePrefabs` within `_radius` over `_delay` + `_randomExtraDelay`. It can be called again after `_rearmDuration`. There is no range limit and no limit per mission.
+- **Keys:** Ability 1 to 4 are `1` to `4`, on a gamepad the d-pad. The squad order keys are `Z`, `X`, `C` and `V` ([10](10-squad-ai-and-pilots.md)), so they don't clash.
+- **HUD:** `HudSupportListHandler.Start` shows a `HudSupportRowHandler` for each filled support slot, at the bottom left. A row goes from "Active" to "Rearming" to "Ready" by the times of `OnSupportUsed`.
+- **Artillery items** *(asset files; damage is the mean a unit takes from one call, at the aim point / half way out / at the edge, with a clear line of sight)*:
+
+  | Item | Prefab | Shells | Circle | Lasts | Shell | Damage |
+  |---|---|---|---|---|---|---|
+  | Rocket Barrage | `PrecisionMortar` | 4 | 8 | 2 s | 100, blast 7 | 365 / 324 / 178 |
+  | Mortar Strike | `MortarStrike` | 8 | 16 | 3 s | 100, blast 7 | 447 / 276 / 55 |
+  | Mortar Barrage | `MortarBarrage` | 32 | 32 | 16 s | 100, blast 7 | 868 / 218 / 53 |
+  | Howitzer | `Howitzer` | 4 | 16 | 3 s | 200, blast 13 | 657 / 527 / 177 |
+  | Motivator | `HowitzerBarrage` | 32 | 48 | 16 s | 200, blast 13 | 1799 / 460 / 116 |
+  | Kinetic Strike | `Artillery_KineticStrike` | 1 | 1 | 2 s | 1200, blast 2 | 1200 on what it hits |
+  | EMP Strike | `Artillery_EMPStrike` | 1 | 1 | 2 s | 500 EMP, blast 14 | 500 |
+  | Plasma Barrage | `Artillery_PlasmaBarrage` | 16 | 24 | 8 s | 200 plasma, blast 5 | 1009 / 249 / 62 |
+
+  The Rocket Barrage shares the Precision Mortar's prefab: what falls are four mortar shells.
+- **Friendly fire:** the shells' `ExplosionHandler._damageLayerMask` is layers 0, 6, 9 and 15. Layer 6 is the player's side, so a strike hits the main unit, squadmates and escorted units as it hits enemies.
+
+## Content: `base.json`
+```jsonc
+{
+  "schemaVersion": 1,
+  "sections": [
+    { "id": "catapults", "label": "Catapults", "start": "two", "withoutBase": "four", "levels": [
+      { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
+      { "id": "three", "label": "Three catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
+      { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] } ] },
+    { "id": "artillery", "label": "Artillery", "modules": [
+      { "id": "mortars", "label": "Mortars", "price": 40000, "installDays": 5, "upkeep": 3000,
+        "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e" } ] } ] } // Mortar Barrage
+  ]
+}
+```
+- **Sections** are those of the drawing: `catapults`, `engineering`, `artillery`, `sensors`, `comms`. Another id is an error. The unit hold is part of the picture and holds no upgrade.
+- A section has either `levels`, installed one after the other, or `modules`, of which one is fitted. An entry has an `id` (kept in saves), a `label`, `price`, `installDays`, `upkeep` (all 0 when left out), `effects`, and `picture`, the drawing's state it shows (its `id` when left out), so an entry without art of its own can use another's.
+- `start` is what a new outfit has and `withoutBase` what one saved without a base has; left out, the section is empty.
+- Only the fitted entry's effects and upkeep count: a level states its whole effect, not what it adds to the one below.
+- **Effect kinds** are a fixed catalog; content combines them but can't add one:
+
+  | Kind | Fields | Read by | Of several |
+  |---|---|---|---|
+  | `squad` | `units` | `Company.SquadLimit` | the highest |
+  | `berths` | `units` | `Company.Refit`, `Company.Repair` | the highest |
+  | `fireMission` | `item` (a support item) | the contract's mission | one support slot each, at most 4 |
+  | `intel` | `level` (1 to 3) | the contract window | the highest |
+  | `marketOffers` | `units`, `weapons`, `modules`, `pieces` | the market's restock | added up |
+  | `marketRestock` | `percent` | the market's restock | added up |
+
+- The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` and `withoutBase` must each give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "Restock 20% sooner"); no prose is authored.
+- `economy.json` loses `engineeringBay.parallelJobs` (`schemaVersion` 2): the berths come from the base alone.
+
+## Core model
+`MercHavoc.Core/Bases/`: `BaseFile` and `BaseCatalog` (the content), `OutfitBase` (the outfit's base), `BaseInstallation` (work on a section).
+
+- **`Company.Base`** holds the fitted entry per section, the modules bought, and the installations in work; it answers what the effects add up to. `Company.SquadLimit` reads it, so the squad selection (`SquadSlots.CountFor`, `Check`) stays as it is. `Refit` and `Repair` compare `Timeline.Jobs.Count` with `Base.Berths` in place of their `EngineeringBay` argument.
+- **Installing** (`Company.Install(section, entry)`) charges the price as a ledger entry of a new kind `Base` and puts the section in work until its day. Refused for a level that isn't the next, an entry already fitted, a section in work, or too little Scrip. Sections are worked on independently, one entry each at a time. What was fitted keeps working and costing its upkeep until the new entry replaces it on its day.
+- **Modules** stay the outfit's once bought: fitting one again takes its days and no Scrip.
+- **Not a `ScheduledJob`:** a scheduled job is work on a unit (`UnitId`), and every reader of `Timeline.Jobs` takes it for one, the berth count included. Installations are a list of their own in `OutfitBase`, so they never take a berth.
+- **Time:** `Company.Advance` resolves the earliest of the next job, the next installation and the upkeep; on one day jobs, then installations, then upkeep. A new `TimelineEvent`, `InstallationDone`, is in `Upcoming` and `CalendarAdvance.Resolved`, so the Timeline lists it and Wait stops at it. Its other readers: `MercText.Event` and `EventName`, `TimelinePage.ColorOf`, `OutfitStatus.Of`, and the day logs of `ActiveOutfit` and `OutfitContracts`.
+- **Upkeep** is what `UpkeepRates` charges plus the fitted entries' (`"base 8,000 + upgrades 4,500 + 3 units 7,500"`). `NextUpkeep` and `BankruptingUpkeep` count an installation that completes on or before the due day at its new upkeep; otherwise the forecast, which is exact today, would miss the first charge after an installation.
+- **Save:** `Company.json` gains `Base` (fitted, bought and in work, by id). The schema version stays: a document without `Base` is read with each section's `withoutBase`. Ids the content no longer has are kept and do nothing; a section whose fitted id is unknown counts as at its `start`.
+- **Broken content:** with a `base.json` that can't be read an outfit has one unit in a squad and one berth, installs nothing, and its saved `Base` is written back unchanged.
+
+## Squad size on the board
+Contracts are generated without regard to the squad. Two rules break once the limit can be below 4, so `ContractGenerator` takes the outfit's squad limit:
+- **Duels** are fought against a squad as large as the player's own (D50): one larger than the limit isn't posted.
+- **The `small-squad` and `no-squad` twists** pay for a smaller squad: each is drawn only where its `maxSquadmates` is below the limit minus 1 too. At a limit of 2, `small-squad` would pay 15% more for nothing on 4 to 7% of contracts from ceiling 3 up.
+
+A board already posted stays.
+
+## Artillery
+- While a contract's mission loads (`ContractRun.Launch`, before `LoadMissionScene`), the fitted `fireMission` item goes into `SelectedSupportItems[0]` of the runtime `PlayerLoadoutData`; the game spawns it, shows its HUD row and calls it on Ability 1. It isn't written to `PlayerLoadoutManager._loadoutSelections`, so it is never saved, and the slot is emptied when the run ends. Units keep having no support items (D46): the slot belongs to the mission, not to a unit's loadout. No patch is needed.
+- **One per contract:** on `PlayerSupportHandler.OnSupportUsed` the handler component is disabled, which takes it off `OnAbility`; the strike's own coroutines run on. Once the strike is over its HUD row is hidden and its pending `Invoke`s cancelled, as it would go on to "Rearming" and "Ready".
+- **None in duels:** nothing else enters a duel (D50).
+- **Friendly fire stays** as the game has it. The strike's own circle shows where it lands.
+- The support lines the strikes play are already silenced (`DialogueHandlerPatch`).
+- The game's support row and the squad strip are both docked to the bottom left; the strip has to leave the row room.
+
+## Sensors
+The board shows a contract's difficulty and nothing of its force ([14](14-opposing-forces.md)). `ForceIntel` (Core) reads the force stored with the contract, and the contract window's Target section gets a row per line:
+
+| Level | Row | From |
+|---|---|---|
+| 1 | Strength: "Up to 6", "7 to 12", "13 or more" | units of `ContractForce.Start` |
+| 2 | Strength: "Up to 4", "5 to 6", "7 to 9", "10 to 13", "14 or more"; Heaviest: "Light", "Medium", "Heavy", "Elite" | the same; the highest tier in the start |
+| 3 | as 2; Reinforcements: "None", "Up to 4", 9, 15, 30 and so on in steps of 30, or "Endless", and the heaviest among them | units of `ContractForce.Reinforcements` times their firings |
+
+- **Never exact:** the ranges are fixed, not drawn round the number, so they give away no more than they say. The enemy's units are never named.
+- **Always true:** the force is resolved when the contract is posted, and hostility and a twist's reinforcement are stored in its `Reinforcements`, so a later change of standing or content doesn't move it. Reinforcements read "up to" because a trigger may never fire.
+- A plain "reinforcements: yes" would say nothing: 91 to 95% of contracts have some.
+- **"Unknown"** stands for strength where the map's own spawning is in play (`Force` null or `Ambient`, 3 to 15% of contracts by difficulty), and a row is left out when a group isn't in the target's catalogue, which has the units and tiers per group. A duel shows only Heaviest, as its size is known.
+- It is worked out when the contract is shown, so a new level reads the board already posted.
+
+## Comms
+- `marketOffers` adds to `stock.slots` of `market.json` (5 units, 7 weapons, 4 modules, 2 pieces) and `marketRestock` shortens the outfit's `market.restockDays` (D96), rounded, at least 1 day. Both are read where a restock is drawn (`Market.Restock`). Faction stock, prices, grades and quantities don't change.
+- New slots show from the next restock on, so installing never rerolls the stock.
+- `Market.Restock` only reschedules when the interval has changed. A restock that came due on the way to the installation's day would be skipped, so one due at the old interval is drawn first.
+
+## Base page
+`BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the next installation ("Third catapult in 3 days"), else none.
+
+- **Left**, about two thirds: the drawing. **Right**: the selected section's name and its entries, each with its effects, price, days and upkeep, and Install, Fit, "Fitted" or the days left; below them the base's upkeep in all. Parts: `HubRows.Pane`, `NativeWidgets.Header`, `PropertyRow` and `Button`, `PageContext.Run` for installing (it changes the company) and `Change` for selecting a section.
+- **Drawing:** one PNG per section and state, cropped to its shape, and a file with their positions, the mod's own work, deployed as content. Each section is a `Button` whose `Image` is the click area: `alphaHitTestMinimumThreshold` makes only drawn pixels count, which needs a readable texture (`ImageConversion.LoadImage`), point filtering and whole-number scaling. The tint is `Image.color`: the amber `SelectedColor` for the selected section (`SelectionMarks`), muted while empty; the pointer's highlight is the button's colour transition, as on the kit's other controls.
+- `HoverState` finds the control under the pointer by its rectangle; overlapping sections need it to ask `Image.IsRaycastLocationValid` as well.
+- Each section has its name as a text beside it, a child of its button, which also gives `ui click Catapults` a label.
+- The page works without the drawing, with the sections as text tabs in its place.
+
+## Balance
+### What the generator assumes
+No squad size: a force is bought from `budget` (70 + 20 per difficulty above 1), whatever the squad. The forces are tried with squads worth 74 to 238 threat, or 222,000 to 714,000 Scrip of units at 3,000 a point; squads of about 40 lost two staged contracts at difficulty 3 ([05](05-contracts.md)).
+
+*(Shipped content without hand-written forces, 2000 boards per ceiling; duels and contracts on the map's own spawning left out of units and threat.)*
+
+| Difficulty | Pay | Days | Start units (10th to 90th percentile) | Start threat | Reinforcements, all firings |
+|---|---|---|---|---|---|
+| 1 | 5,100 | 2.1 | 4.3 (3 to 6) | 43 | 4.0 units, threat 34 |
+| 2 | 8,400 | 2.9 | 5.0 (3 to 7) | 54 | 5.6, 53 |
+| 3 | 10,500 | 3.3 | 6.1 (3 to 9) | 68 | 5.8, 65 |
+| 4 | 12,800 | 3.6 | 6.5 (3 to 11) | 83 | 8.1, 126 |
+| 5 | 14,800 | 3.8 | 6.9 (3 to 12) | 95 | 8.6, 149 |
+| 6 | 16,700 | 3.8 | 7.2 (3 to 12) | 106 | 9.6, 174 |
+
+The average contract pays 6,700 in 2.4 days at ceiling 2, 8,600 at 3, 9,800 at 4, 11,800 at 5 and 13,600 in 3.5 days at 6.
+
+### Starting with a squad of 2
+Both scenarios start with two units, so the limit costs nothing at founding. It binds with the third unit, which 8,500 Scrip buys on day 1 today. Ceiling 3 comes after two completed contracts at the ceiling and 4 after four, so the third catapult has to be within reach there: a start at difficulty 3 has half as much threat again as one at difficulty 1.
+
+### Starting with one berth
+Two units back from a contract wait one after the other. Waiting costs nothing but upkeep, about 430 Scrip a day for a starting outfit.
+
+| Both units back with | One berth | Four berths | One berth, faster repairs | Two berths, faster repairs |
+|---|---|---|---|---|
+| 15% of the hull lost | 4 days | 2 | 2 | 1 |
+| 30%, and a damaged section | 8 | 4 | 6 | 3 |
+| 45%, and a destroyed section | 16 | 8 | 10 | 5 |
+| The founding condition of Scraping By | 7 | 5 | 5 | 3 |
+
+In the second row an outfit at ceiling 2 does 2.9 contracts a month with one berth against 4.7 with four. "Faster repairs" is `hullDays` 6 in place of 10 and `destroyedSectionDays` 2 in place of 3: it brings one berth to 3.6 contracts and makes the second berth worth two more. Without it the first weeks are mostly waiting.
+
+### Prices
+| Section | Entry | Price | Days | Upkeep | Reason |
+|---|---|---|---|---|---|
+| Catapults | 2 | – | – | – | start |
+| | 3 | 30,000 | 6 | 3,000 | 3.5 contracts at ceiling 3, about a tier-1 unit to put on it |
+| | 4 | 75,000 | 10 | 7,000 | 6 contracts at ceiling 5; about a tier-2 unit |
+| Engineering | 1 berth | – | – | – | start |
+| | 2 | 18,000 | 4 | 1,500 | the first upgrade: 2.7 contracts at ceiling 2, worth about two contracts a month |
+| | 3 | 40,000 | 6 | 3,500 | worth it with three units in the field |
+| | 4 | 75,000 | 8 | 6,000 | as the fourth catapult, which it goes with |
+| Artillery | Rockets (Rocket Barrage) | 25,000 | 4 | 2,000 | four shells close together: one light unit |
+| | Mortars (Mortar Barrage) | 40,000 | 5 | 3,000 | a wide, slow barrage |
+| | Howitzer (Motivator) | 75,000 | 7 | 6,000 | twice the damage over twice the area |
+| Sensors | 1 | 12,000 | 3 | 1,000 | says little at difficulties 1 and 2 |
+| | 2 | 30,000 | 5 | 2,500 | |
+| | 3 | 55,000 | 7 | 4,500 | reinforcements outweigh the start from difficulty 4 |
+| Comms | 1: one more unit, weapon, module and piece, restock −20% (7 → 6 days) | 18,000 | 3 | 1,500 | a listing more of each kind |
+| | 2: 2 units, 3 weapons, 2 modules, 2 pieces, −40% (7 → 4) | 40,000 | 5 | 3,500 | |
+
+- **Everything** costs 468,000 with one artillery module and 27,000 a month. With six units (15,000) and the outfit's own 8,000 that is 50,000 a month. Four contracts a month pay 39,000 at ceiling 4 and 54,000 at 6, before repairs and salvage: out of reach at 4, and with nothing to spare at 6.
+- **An outfit saved without a base** has the catapults and berths at their highest level, so its upkeep rises by 13,000 a month from the next rollover.
+- All values are placeholders to be tuned in playtesting.
+
+## Steps
+Each is a change of its own. Until step 9, `start` equals `withoutBase` (four and four), so nothing changes for a player before the page exists.
+
+| # | Step | Needs | Size |
+|---|---|---|---|
+| 1 | **Base content and model:** `base.json` with catapults and engineering, `BaseFile`, `BaseCatalog`, `OutfitBase`, the save field, squad limit and berths read from it, `economy.json` 2 | – | M |
+| 2 | **Installing:** `Company.Install`, `InstallationDone` on the Timeline, upkeep and its forecast, ledger kind, a `merc base` command | 1 | M |
+| 3 | **Board follows the squad limit:** duels and the two squad twists | 1 | S |
+| 4 | **Base page** with the sections as text tabs | 2 | M |
+| 5 | **The drawing on the page:** layers, click areas, tints, `HoverState` | 4, the finished drawing | M |
+| 6 | **Comms:** the two market effects, the section, the skipped restock | 1 | S |
+| 7 | **Sensors:** `ForceIntel`, the rows of the contract window, the section | 1 | M |
+| 8 | **Artillery:** the support slot, one call, duels, the HUD row and the strip, the section | 1 | M |
+| 9 | **Start with a squad of 2 and one berth:** the `start` values and the repair days | 3, 4 | S |
+| 10 | **Taking a section down** (open question 2) | 2, 4 | S |
+
+Smallest useful version: 1, 2, 3, 4 and 9. After 1, the steps 2, 3, 6, 7 and 8 run side by side: they share only `base.json` and the list of effect kinds. 6, 7 and 8 are tried in game with `merc base`, so they are finished after 2. 4 follows 2, and 5 and 9 follow 4.
+
+## Open questions
+1. **Repair days** with one berth: `hullDays` 10 → 6 and `destroyedSectionDays` 3 → 2? Proposed: yes.
+2. **Taking a section down:** upkeep is the only limit and an unpaid one ends the outfit, but no upkeep of the base can be got rid of. Proposed: a section can be taken down a level, or its module taken out, at once and without a refund.
+3. **An outfit saved without a base** pays the upkeep of its four catapults and four berths (13,000 a month). Proposed: yes, together with 2, so the player can lower it.
+4. **Rockets:** the game's Rocket Barrage drops mortar shells. Proposed: keep it as the precise module under the rocket launcher's picture; the alternative is the Kinetic Strike, with a long gun in the drawing.
+
+## Verification
+Core: the shipped file parses; effects of several sections; a save without a base and one with an unknown id; installing (order, refusals, a section in work, no berth taken); a job, an installation and an upkeep on one day; the upkeep forecast across an installation; the generator at limits 2 to 4; intel ranges at their edges, for hostility, a twist's reinforcement, an endless and an ambient force; a restock due before the interval changes. In game: `merc base` to install and complete, the page and its click areas at 1920x1080, a strike in a contract (called once, not after, none in a duel, squadmates hit), the HUD row beside the squad strip, and the contract window at each sensor level.
