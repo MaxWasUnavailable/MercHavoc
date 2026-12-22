@@ -136,6 +136,7 @@ internal sealed class MarketPage : IHubPage
         {
             if (!viewMarks.Select(view))
                 return;
+            shown.Select(_selected, false);
             shown.Show(false);
             _view = view;
             _selected = null;
