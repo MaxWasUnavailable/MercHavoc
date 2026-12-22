@@ -25,6 +25,9 @@ public static class HiddenStart
     /// <summary>The number of spots on a ring.</summary>
     public const int Directions = 8;
 
+    /// <summary>The most points of the ground a squad is lined up round, as each may ask for many spots to be checked.</summary>
+    public const int GroundTries = 20;
+
     /// <summary>
     ///     The spots of <paramref name="units" /> units at least <paramref name="spacing" /> apart, or null when no place
     ///     has enough of them. The site is picked with <paramref name="random" /> (a number from 0 below its argument).
@@ -34,14 +37,15 @@ public static class HiddenStart
     /// <param name="squad">Where the player's unit and the squadmates stand.</param>
     /// <param name="units">How many units start.</param>
     /// <param name="spacing">The least distance between two of them.</param>
-    /// <param name="clear">True for a spot a unit can stand on and leave.</param>
+    /// <param name="clear">True for a spot a unit can stand on and leave; asked only for spots out of sight, as it is slow.</param>
     /// <param name="sees">True when nothing blocks the line between two spots.</param>
     /// <param name="random">The draw of the site.</param>
     public static HiddenSpots? Pick(IReadOnlyList<Vector2> sites, IReadOnlyList<Vector2> ground, IReadOnlyList<Vector2> squad, int units,
         float spacing, Func<Vector2, bool> clear, Func<Vector2, Vector2, bool> sees, Func<int, int> random)
     {
         float Away(Vector2 spot) => squad.Count == 0 ? float.MaxValue : squad.Min(s => Vector2.Distance(s, spot));
-        bool Hidden(Vector2 spot) => clear(spot) && !squad.Any(s => sees(spot, s));
+        bool Unseen(Vector2 spot) => !squad.Any(s => sees(spot, s));
+        bool Hidden(Vector2 spot) => Unseen(spot) && clear(spot);
 
         var away = sites.Where(s => Away(s) >= SpawnSites.MinPlayerDistance).ToList();
         while (away.Count > 0)
@@ -53,6 +57,8 @@ public static class HiddenStart
         }
 
         return ground.OrderBy(g => Math.Abs(Away(g) - SpawnSites.MinPlayerDistance))
+            .Where(Unseen)
+            .Take(GroundTries)
             .Select(g => LineUp(g, units, spacing, Hidden))
             .Where(spots => spots != null)
             .Select(spots => (HiddenSpots?)new HiddenSpots(spots!, null))
