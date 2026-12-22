@@ -4,18 +4,20 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The Hub tab's page of the outfit's base: its sections (<see cref="BaseSectionList" />) and beside them the selected
-///     one's entries, each with its effects, price, days and upkeep and its Install or Fit button, "Fitted" or the days
+///     The Hub tab's page of the outfit's base: its drawing (<see cref="BaseDrawingPicker" />) over the list of its sections
+///     (<see cref="BaseSectionList" />), in both of which a section is selected, and beside them the selected one's entries, each with its effects, price, days and upkeep and its Install or Fit button, "Fitted" or the days
 ///     left, over the upkeep of all upgrades. A level below the fitted one shows its effects only. Selecting a section
 ///     changes the page in place; an entry that can't be installed has its button off.
 /// </summary>
 internal sealed class BasePage : IHubPage
 {
     private const float PaneSpacing = 24f;
+    private const float DrawingSpacing = 16f;
     private const float EntrySpacing = 16f;
     private const float StateHeight = 34f;
 
@@ -42,14 +44,21 @@ internal sealed class BasePage : IHubPage
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 3f, true);
         var details = HubRows.Pane(row, 1f, true);
-        SelectionMarks<string> marks = null!;
-        marks = BaseSectionList.Build(left, context.Company, _selected!, id => context.Change(() =>
+        left.GetComponent<VerticalLayoutGroup>().spacing = DrawingSpacing;
+        var below = DrawingSpacing + BaseSectionList.Height(sections.Count);
+        SelectionMarks<string>? drawing = null;
+        SelectionMarks<string> list = null!;
+        drawing = BaseDrawingPicker.Build(left, context.Root, below, context.Company.Base, _selected!, Select);
+        list = BaseSectionList.Build(left, context.Company, _selected!, Select);
+        BuildDetails(details);
+
+        void Select(string id) => context.Change(() =>
         {
             _selected = id;
-            if (marks.Select(id))
+            drawing?.Select(id);
+            if (list.Select(id))
                 NativeWidgets.Refill(details, BuildDetails);
-        }));
-        BuildDetails(details);
+        });
 
         void BuildDetails(RectTransform column) => BuildSection(column, context, sections.Single(section => section.Id == _selected));
     }

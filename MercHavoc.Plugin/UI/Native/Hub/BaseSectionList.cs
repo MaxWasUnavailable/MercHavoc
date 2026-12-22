@@ -15,6 +15,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 internal static class BaseSectionList
 {
     private const float EntryHeight = 40f;
+    private const float EntrySpacing = 4f;
     private const float NameWidth = 260f;
     private const float TextSize = 20f;
     private const float MarkWidth = 28f;
@@ -23,13 +24,16 @@ internal static class BaseSectionList
 
     private static readonly Color UnlitColor = new(1f, 1f, 1f, 0.18f);
 
+    /// <summary>The height of a list of <paramref name="count" /> sections.</summary>
+    public static float Height(int count) => count * (EntryHeight + EntrySpacing) - EntrySpacing;
+
     /// <summary>
     ///     Adds the list to <paramref name="parent" />, the section <paramref name="selected" /> marked; pressing one runs
     ///     <paramref name="select" /> with its id. Returns what moves the mark.
     /// </summary>
     public static SelectionMarks<string> Build(Transform parent, Company company, string selected, Action<string> select)
     {
-        var list = NativeWidgets.Column(parent, 4f);
+        var list = NativeWidgets.Column(parent, EntrySpacing);
         var marks = company.Base.Sections.ToDictionary(section => section.Id, section => Entry(list, company, section, () => select(section.Id)));
         marks[selected](true);
         return new SelectionMarks<string>(selected, (id, marked) => marks[id](marked));

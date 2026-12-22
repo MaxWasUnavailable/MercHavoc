@@ -45,17 +45,15 @@ internal static class HoverState
             control.targetGraphic.CrossFadeColor(control.colors.highlightedColor * control.colors.colorMultiplier, 0f, true, true);
     }
 
-    // Whether the position is on the control and on every viewport that clips it.
+    // Whether the position is on the control and on one of its graphics that take the pointer, in that one's shape and in
+    // every viewport that clips it.
     private static bool IsUnder(Selectable control, Vector2 position)
     {
         var canvas = control.GetComponentInParent<Canvas>();
         if (canvas == null)
             return false;
         var camera = canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.rootCanvas.worldCamera;
-        return Contains((RectTransform)control.transform)
-               && control.GetComponentsInParent<Mask>().All(mask => Contains(mask.rectTransform))
-               && control.GetComponentsInParent<RectMask2D>().All(mask => Contains(mask.rectTransform));
-
-        bool Contains(RectTransform rect) => RectTransformUtility.RectangleContainsScreenPoint(rect, position, camera);
+        return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)control.transform, position, camera)
+               && control.GetComponentsInChildren<Graphic>().Any(graphic => graphic.raycastTarget && graphic.Raycast(position, camera));
     }
 }

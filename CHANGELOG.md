@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
+- The Base page shows the base as a drawing with what is fitted; its sections can be clicked.
 
 ### Changed
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.

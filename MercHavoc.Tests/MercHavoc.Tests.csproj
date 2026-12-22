@@ -34,6 +34,7 @@
         <None Include="..\MercHavoc.Plugin\Content\unit-imports.json" Link="Content\unit-imports.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\economy.json" Link="Content\economy.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\base.json" Link="Content\base.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\base\*" LinkBase="Content\base" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\market.json" Link="Content\market.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\settings.json" Link="Content\settings.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\debrief.json" Link="Content\debrief.json" CopyToOutputDirectory="PreserveNewest"/>

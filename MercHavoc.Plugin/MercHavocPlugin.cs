@@ -26,6 +26,7 @@ using MercHavoc.Plugin.UI.Native.AfterAction;
 using MercHavoc.Plugin.UI.Native.Contracts;
 using MercHavoc.Plugin.UI.Native.Deployment;
 using MercHavoc.Plugin.UI.Native.Feedback;
+using MercHavoc.Plugin.UI.Native.Hub;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 using MercHavoc.Plugin.Units;
 using Application = UnityEngine.Application;
@@ -68,6 +69,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         OutfitSettingsContent.Initialize(Log, Path.Combine(contentFolder, OutfitSettingsContent.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
         BaseContent.Initialize(Log, Path.Combine(contentFolder, BaseContent.FileName));
+        BaseArt.Initialize(Log, Path.Combine(contentFolder, BaseArt.FolderName));
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
         OutfitDebrief.Initialize(Log, Path.Combine(contentFolder, OutfitDebrief.FileName));
         var slots = new SlotStore(OutfitSessionState.SlotsRoot(Application.persistentDataPath), Log);
