@@ -103,13 +103,25 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
 |---|---|---|
 | 1 | Strength: "Up to 6", "7 to 12", "13 or more" | units of `ContractForce.Start` |
 | 2 | Strength: "Up to 4", "5 to 6", "7 to 9", "10 to 13", "14 or more"; Heaviest: "Light", "Medium", "Heavy", "Elite" | the same; the highest tier in the start |
-| 3 | as 2; Reinforcements: "None", "Up to 4", 9, 15, 30 and so on in steps of 30, or "Endless", and the heaviest among them | units of `ContractForce.Reinforcements` times their firings |
+| 3 | as 2; Reinforcements: "None", "Up to 4", 9, 15, 30 and so on in steps of 30, or "Endless"; Heaviest: the heaviest among them | units of `ContractForce.Reinforcements` times their firings, and the start's respawns |
 
 - **Never exact:** the ranges are fixed, not drawn round the number, so they give away no more than they say. The enemy's units are never named.
 - **Always true:** the force is resolved when the contract is posted, and hostility and a twist's reinforcement are stored in its `Reinforcements`, so a later change of standing or content doesn't move it. Reinforcements read "up to" because a trigger may never fire.
-- A plain "reinforcements: yes" would say nothing: 91 to 95% of contracts have some.
-- **"Unknown"** stands for strength where the map's own spawning is in play (`Force` null or `Ambient`, 3 to 15% of contracts by difficulty), and a row is left out when a group isn't in the target's catalogue, which has the units and tiers per group. A duel shows only Heaviest, as its size is known.
-- It is worked out when the contract is shown, so a new level reads the board already posted.
+- A plain "reinforcements: yes" would say nothing: 93 to 97% of contracts that aren't duels have some.
+- **"Unknown"** stands for strength where the map's own spawning is in play (`Force` null or `Ambient`, 1 to 8% of contracts by difficulty), and no other row is shown then. It also stands for a count with a unit group that isn't in the catalogue of the force's faction, which has the units and tiers per group; its Heaviest is left out. In the shipped content that is the reinforcements of `industrial-convoy` and `industrial-foreman`, 6 to 9% of contracts from difficulty 2.
+- **A duel** shows only Heaviest, as its size is known and nothing joins it.
+- It is worked out when the contract is shown (`OutfitContracts.Intel`), so a new level reads the board already posted.
+- **How the ranges spread** *(73,500 contracts at every ceiling and standing band, squad limit 4; without duels and the map's own spawning)*:
+
+  | Difficulty | Level 1: up to 6 / 7 to 12 / 13 or more | Level 2: up to 4 / 5 to 6 / 7 to 9 / 10 to 13 / 14 or more | Reinforcements: up to 4 / 9 / 15 / 30 / more |
+  |---|---|---|---|
+  | 1 | 100 / 0 / 0% | 56 / 44 / 0 / 0 / 0% | 44 / 38 / 11 / 1 / 0% |
+  | 2 | 82 / 18 / 0 | 38 / 44 / 18 / 0 / 0 | 31 / 37 / 15 / 5 / 0 |
+  | 4 | 62 / 34 / 4 | 27 / 35 / 25 / 10 / 3 | 27 / 33 / 13 / 12 / 3 |
+  | 6 | 52 / 40 / 8 | 22 / 30 / 28 / 15 / 6 | 18 / 32 / 17 / 13 / 6 |
+  | 8 | 49 / 41 / 10 | 22 / 27 / 27 / 16 / 8 | 21 / 37 / 12 / 9 / 8 |
+
+  The rest of the reinforcements are none (3 to 7%), endless (1 to 3%) or unknown.
 
 ## Comms
 - `marketOffers` adds to `stock.slots` of `market.json` (5 units, 7 weapons, 4 modules, 2 pieces) and `marketRestock` shortens the outfit's `market.restockDays` (D96), rounded, at least 1 day (`Company.RestockInterval`). The offers go to the draw of a restock (`Market.Restock`), the interval to the outfit's `MarketStock`. Faction stock, prices, grades and quantities don't change.
