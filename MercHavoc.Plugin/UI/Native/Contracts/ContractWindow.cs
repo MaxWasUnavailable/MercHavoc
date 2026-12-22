@@ -85,15 +85,15 @@ internal sealed class ContractWindow : MonoBehaviour
     }
 
     /// <summary>
-    ///     Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it and the
-    ///     rows its sensors tell of the force, <paramref name="intel" />.
+    ///     Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it, for a
+    ///     squad of up to <paramref name="squadLimit" /> units, and the rows its sensors tell of the force, <paramref name="intel" />.
     /// </summary>
-    public void Show(Contract contract, Reputation reputation, IReadOnlyList<SheetRow> intel)
+    public void Show(Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel)
     {
         if (_shownId == contract.Id)
             return;
         Clear();
-        ContractDetails.Build(_contract, contract, reputation, intel, _grid);
+        ContractDetails.Build(_contract, contract, reputation, squadLimit, intel, _grid);
         _shownId = contract.Id;
     }
 

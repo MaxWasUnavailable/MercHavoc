@@ -52,9 +52,14 @@ internal static class MissionDebrief
         }
 
         NativeWidgets.SubHeader(list, "Pay");
-        Line(list, "Pay", MercText.Scrip(record.Pay), HubRows.AmountColor(record.Pay));
-        if (met.Any(o => !o.Required))
-            Line(list, "Bonus", MercText.Scrip(record.Bonus), HubRows.AmountColor(record.Bonus));
+        var bonuses = met.Any(o => !o.Required);
+        if (bonuses)
+        {
+            Amount("Pay", record.Pay - record.Bonus);
+            Amount("Bonus", record.Bonus);
+        }
+
+        Amount(bonuses ? "Total" : "Pay", record.Pay);
         Line(list, record.EmployerName, MercText.Signed(record.StandingChange), HubRows.AmountColor(record.StandingChange));
         Line(list, "Reputation", MercText.Signed(record.NotorietyChange), HubRows.AmountColor(record.NotorietyChange));
         if (record.Opposition is { } opposition)
@@ -67,6 +72,8 @@ internal static class MissionDebrief
 
         MissionObjective.ObjectiveState State(ContractObjective objective) =>
             run.Objectives.TryGetValue(objective.Id, out var found) ? found : MissionObjective.ObjectiveState.inactive;
+
+        void Amount(string name, int scrip) => Line(list, name, MercText.Scrip(scrip), HubRows.AmountColor(scrip));
     }
 
     private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)

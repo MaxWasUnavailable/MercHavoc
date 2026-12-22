@@ -5,6 +5,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native.Deployment;
 using MercHavoc.Plugin.UI.Native.Hub;
 using TMPro;
@@ -228,7 +229,7 @@ internal static class ContractPopup
         try
         {
             Mark(row);
-            _window.Show(row.Contract, OutfitContracts.Book().Reputation, OutfitContracts.Intel(row.Contract));
+            _window.Show(row.Contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(row.Contract));
             ContractBoardMap.Point(MissionTemplates.Find(row.Contract.Mission));
         }
         catch (Exception e)

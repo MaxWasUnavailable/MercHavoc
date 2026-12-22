@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
@@ -50,17 +51,17 @@ public static class ContractSheet
 {
     /// <summary>
     ///     The sections of <paramref name="contract" />, whose objectives read as <paramref name="objectives" />, for an
-    ///     outfit with <paramref name="reputation" /> that knows <paramref name="intel" /> of its force
-    ///     (<see cref="ForceIntel" />).
+    ///     outfit with <paramref name="reputation" /> that fields up to <paramref name="squadLimit" /> units and knows
+    ///     <paramref name="intel" /> of its force (<see cref="ForceIntel" />).
     /// </summary>
     public static IReadOnlyList<SheetSection> Of(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation,
-        IReadOnlyList<SheetRow> intel) =>
+        int squadLimit, IReadOnlyList<SheetRow> intel) =>
         new[]
         {
             new SheetSection(SheetSectionKind.Contract, contract.Name, Job(contract).ToList()),
             new SheetSection(SheetSectionKind.Employer, "Employer", Party(contract.EmployerName, FactionStanding.With(reputation, contract.EmployerId)).ToList()),
             new SheetSection(SheetSectionKind.Target, "Target", Party(contract.TargetName, FactionStanding.Opposing(reputation, contract.TargetId)).Concat(intel).ToList()),
-            new SheetSection(SheetSectionKind.Objectives, "Objectives", Objectives(contract, objectives).ToList()),
+            new SheetSection(SheetSectionKind.Objectives, "Objectives", Objectives(contract, objectives, squadLimit).ToList()),
             new SheetSection(SheetSectionKind.Completed, "If Completed", Completed(contract, objectives, reputation).ToList()),
             new SheetSection(SheetSectionKind.Failed, "If Failed", Failed(contract, reputation).ToList())
         }.Where(section => section.Rows.Count > 0).ToList();
@@ -82,15 +83,19 @@ public static class ContractSheet
             yield return new SheetRow("", standing.Band, standing.Tone);
     }
 
-    private static IEnumerable<SheetRow> Objectives(Contract contract, IReadOnlyList<ObjectiveLine> objectives)
+    private static IEnumerable<SheetRow> Objectives(Contract contract, IReadOnlyList<ObjectiveLine> objectives, int squadLimit)
     {
         var staged = objectives.Any(o => o.Stage > 1);
         foreach (var objective in objectives)
             yield return new SheetRow(staged ? $"Stage {objective.Stage}{(objective.Required ? "" : " Bonus")}" : objective.Required ? "Objective" : "Bonus", objective.Text);
         if (contract.TimeLimitSeconds is { } seconds)
             yield return new SheetRow("Time Limit", $"{seconds / 60} min");
-        if (contract.MaxSquadmates is { } squadmates)
-            yield return new SheetRow("Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}");
+        if (contract.MaxSquadmates is { } cap)
+        {
+            var squadmates = Math.Min(cap, squadLimit - 1);
+            yield return new SheetRow("Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}",
+                contract.DuelSize > squadLimit ? StatusTone.Alert : StatusTone.Normal);
+        }
     }
 
     private static IEnumerable<SheetRow> Completed(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation)

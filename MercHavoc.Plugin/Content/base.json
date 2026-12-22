@@ -37,9 +37,9 @@
         "effects": [ { "kind": "fireMission", "item": "5a8e53eb-d654-4cef-abb9-85894d510d9c", "shells": 48, "circle": 32, "seconds": 5,
           "damage": 65, "blast": 6, "rocket": "3b2db141-7513-41d8-9243-1958c8fd09d2" } ] }, // Rocket Barrage with the rockets of the MRL20
       { "id": "mortars", "label": "Mortars", "price": 40000, "installDays": 5, "upkeep": 3000,
-        "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e", "shells": 32, "seconds": 16 } ] }, // Mortar Barrage
+        "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e", "shells": 32, "seconds": 16, "damage": 100 } ] }, // Mortar Barrage
       { "id": "howitzer", "label": "Howitzer", "price": 75000, "installDays": 7, "upkeep": 6000,
-        "effects": [ { "kind": "fireMission", "item": "f89ae7c6-f498-43d7-83f5-8318d97b803e", "shells": 32, "seconds": 16 } ] } // Motivator
+        "effects": [ { "kind": "fireMission", "item": "f89ae7c6-f498-43d7-83f5-8318d97b803e", "shells": 32, "seconds": 16, "damage": 200 } ] } // Motivator
     ] },
     { "id": "sensors", "label": "Sensors", "repairPrice": 1500, "repairDays": 2, "levels": [
       { "id": "one", "label": "Basic sensors", "price": 12000, "installDays": 3, "upkeep": 1000, "effects": [ { "kind": "intel", "level": 1 } ] },

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace MercHavoc.Core.Bases;
 
@@ -21,7 +20,7 @@ public sealed record FireMissionEffect(string Item, int? Shells = null, double? 
 
     /// <inheritdoc />
     public override string Describe() =>
-        "1 strike per contract" + (Shells is { } shells ? $": {shells} {(Rocket == null ? "shells" : "rockets")}{(Seconds is { } seconds ? $" in {seconds.ToString("0.#", CultureInfo.InvariantCulture)} s" : "")}" : "");
+        "1 strike per contract" + (Shells is { } shells ? $": {shells} {(Rocket == null ? "shells" : "rockets")}{(Damage is { } damage ? $", {damage} damage each" : "")}" : "");
 
     /// <inheritdoc />
     internal override IEnumerable<string> Problems()

@@ -88,11 +88,12 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 
 At a limit of 4 neither rule leaves anything out of the shipped content.
 
-A board already posted stays when the limit changes, and the squad selection offers slots by the limit of the day: after a section is taken down, a duel posted before can have more opponents than the squad has slots. The question before a catapult is taken down gives the largest such duel (`ContractBook.LargestDuelOver`).
+A board already posted stays when the limit changes, and the squad selection offers slots by the limit of the day: after a section is taken down, a duel posted before can have more opponents than the squad has slots. The question before a catapult is taken down gives the largest such duel (`ContractBook.LargestDuelOver`), and the contract window the squadmates the outfit can bring, in the refusal colour.
 
 ## Artillery
 - **`FireMissions.For`** (Core) gives a contract the strikes of the fitted entries, each under its entry's label. A duel gets none, as nothing else enters one (D50).
 - **The support slot:** while a contract's mission is launched (`ContractRun.Launch`, before `LoadMissionScene`), `FireSupport` puts each strike's item into `SelectedSupportItems` of the runtime `PlayerLoadoutData`, the first in slot 0. The game spawns it, shows its HUD row and calls it on Ability 1. `PlayerLoadoutManager` saves its own `_loadoutSelections` and never reads the runtime slots back, so a strike is never saved. The slots are emptied as the run ends, whatever the ending, and start empty after a crash. Units keep having no support items (D46): the slot belongs to the mission, not to a unit's loadout. No patch is needed.
+- **The effect's line** gives the shells and the damage of each ("1 strike per contract: 32 shells, 100 damage each"), so `base.json` names the damage also where it is the item's own.
 - **The item** is a copy (`StrikeItems`, `ItemCopies`) under the entry's label, so the HUD row names what the player fitted. Its strike, shells and explosions are templates of its own (`WeaponTemplates`) with the effect's numbers.
 - **One per contract:** on `PlayerSupportHandler.OnSupportUsed` the handler component is disabled, which takes it off `OnAbility`; the strike's own coroutines run on. The ability keys are held while the main unit is in its drop pod (`PlayerInputControllerDropPatch`). Its HUD row (`SpentSupportRow`) counts the strike down and hides once the last shell has landed, with the `Invoke`s to "Rearming" and "Ready" cancelled.
 - **Friendly fire stays** as the game has it. The strike's own circle shows where it lands. The main unit's, squadmates' and escorted units' damage goes through their sections.

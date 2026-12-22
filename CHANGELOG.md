@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pages and windows no longer flash a scroll bar and shift for a moment when a tab, a view or an item is clicked.
 - Shortening the market's restock interval in the outfit's settings no longer delays the next restock.
 - Lengthening the market's restock interval in the outfit's settings no longer brings back an earlier stock.
+- The end of a contract lists the pay, the bonus and the total, in place of a pay that already had the bonus in it.
 - Cargo to recover no longer lies next to its delivery point, and picking it up no longer fails the contract.
 
 ## [0.9.0] - 2026-12-22

@@ -38,8 +38,16 @@ public class FireMissionTests
     public void Describe_NamesTheShellsWhereContentDoes()
     {
         new FireMissionEffect("a").Describe().Should().Be("1 strike per contract");
-        new FireMissionEffect("a", 32, Seconds: 16).Describe().Should().Be("1 strike per contract: 32 shells in 16 s");
-        new FireMissionEffect("a", 40, Seconds: 4, Rocket: "c").Describe().Should().Be("1 strike per contract: 40 rockets in 4 s");
+        new FireMissionEffect("a", 32, Damage: 100).Describe().Should().Be("1 strike per contract: 32 shells, 100 damage each");
+        new FireMissionEffect("a", 40, Rocket: "c").Describe().Should().Be("1 strike per contract: 40 rockets");
+    }
+
+    [Test]
+    public void ShippedArtillery_IsToldApartByItsText()
+    {
+        var file = BaseFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "base.json")));
+
+        file.Catalog!.Section("artillery")!.Entries.Select(module => module.Effects.Single().Describe()).Should().OnlyHaveUniqueItems();
     }
 
     [Test]
