@@ -8,6 +8,7 @@
 #   pwsh tools/game.ps1 path  -Owner T-003                         # the folder of the owner's copy
 #   pwsh tools/game.ps1 status
 #   pwsh tools/game.ps1 send  -Owner T-003 -Line "dump-state"      # run a debug channel command and print its result (-ResponseSeconds 15)
+#   pwsh tools/game.ps1 send  -Owner T-003 -Line "merc tab hub; wait 2; screenshot hub"   # several in turn, 'wait' in seconds; an ERROR ends it
 param(
     [Parameter(Mandatory)][ValidateSet('start', 'stop', 'path', 'status', 'send')][string]$Command,
     [string]$Owner,
@@ -46,6 +47,26 @@ $installSlot = New-Slot 'install' (Get-InstallDir)
 $copies = @(Get-Copies)
 $allSlots = $copies + @($installSlot)
 $slots = if ($Install -or $copies.Count -eq 0) { @($installSlot) } else { $copies }
+
+# Runs a debug channel command in the slot's game and returns its response lines.
+function Send-Command($Slot, [string]$Text) {
+    $channel = Join-Path $Slot.Dir 'BepInEx\config\MercHavoc'
+    $responses = Join-Path $channel 'responses.txt'
+    $before = if (Test-Path $responses) { @(Get-Content $responses).Count } else { 0 }
+    Add-Content (Join-Path $channel 'commands.txt') $Text
+    $deadline = (Get-Date).AddSeconds($ResponseSeconds)
+    $header = "^\[[^\]]+\] > $([regex]::Escape($Text.Trim()))$"
+    while ($true) {
+        $new = @(if (Test-Path $responses) { Get-Content $responses | Select-Object -Skip $before })
+        # The response to an earlier command that timed out can come before this one's.
+        $start = 0
+        while ($start -lt $new.Count -and $new[$start] -notmatch $header) { $start++ }
+        $entry = $new | Select-Object -Skip $start
+        if ($entry | Where-Object { $_ -match '^(OK|ERROR): ' }) { return $entry }
+        if ((Get-Date) -gt $deadline) { throw "No response to '$Text' within $ResponseSeconds seconds; is the command channel enabled?" }
+        Start-Sleep -Milliseconds 250
+    }
+}
 
 # Sets a key in a section of a BepInEx config file, adding the section or the key when missing.
 function Set-ConfigValue([string]$Path, [string]$Section, [string]$Key, [string]$Value) {
@@ -252,21 +273,12 @@ switch ($Command) {
         if (-not $slot -or -not (Get-Game $slot)) { throw "No game is running for '$Owner'." }
         # The channel files are UTF-8; the console's code page would garble non-ASCII text (the objective lists' multiplication sign) for the caller.
         [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-        $channel = Join-Path $slot.Dir 'BepInEx\config\MercHavoc'
-        $responses = Join-Path $channel 'responses.txt'
-        $before = if (Test-Path $responses) { (Get-Content $responses).Count } else { 0 }
-        Add-Content (Join-Path $channel 'commands.txt') $Line
-        $deadline = (Get-Date).AddSeconds($ResponseSeconds)
-        $header = "^\[[^\]]+\] > $([regex]::Escape($Line.Trim()))$"
-        while ($true) {
-            $new = @(if (Test-Path $responses) { Get-Content $responses | Select-Object -Skip $before })
-            # The response to an earlier command that timed out can come before this one's.
-            $start = 0
-            while ($start -lt $new.Count -and $new[$start] -notmatch $header) { $start++ }
-            $entry = $new | Select-Object -Skip $start
-            if ($entry | Where-Object { $_ -match '^(OK|ERROR): ' }) { $entry; break }
-            if ((Get-Date) -gt $deadline) { throw "No response to '$Line' within $ResponseSeconds seconds; is the command channel enabled?" }
-            Start-Sleep -Milliseconds 250
+        $steps = @($Line -split ';\s+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        foreach ($step in $steps) {
+            if ($step -match '^wait (\d+)$') { Start-Sleep -Seconds ([int]$Matches[1]); continue }
+            $entry = Send-Command $slot $step
+            $entry
+            if ($steps.Count -gt 1 -and ($entry | Where-Object { $_ -match '^ERROR: ' })) { throw "Stopped at '$step'." }
         }
     }
     'stop' {

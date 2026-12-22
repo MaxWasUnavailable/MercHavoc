@@ -28,7 +28,7 @@ game-start owner="maintainer":
 game-stop owner="maintainer":
     pwsh tools/game.ps1 stop -Owner {{owner}}
 
-# Run a debug channel command in the owner's game and print its result
+# Run debug channel commands in the owner's game and print their results: one, or several as "merc tab hub; wait 2; screenshot hub"
 cmd line owner="maintainer":
     pwsh tools/game.ps1 send -Owner {{owner}} -Line "{{line}}"
 
