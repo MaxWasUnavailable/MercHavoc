@@ -111,15 +111,28 @@ public class ForceScheduleTests
     }
 
     [Test]
-    public void PickedUp_FiresOncePerCargoAndWaitsOnlyForOneLeftLying()
+    public void ObjectiveTaken_FiresAsTheCargoIsPickedUp_NotAgainAtTheDelivery()
     {
         var cargo = new ObjectiveStatus("cargo", true, ObjectiveProgress.Active) { PickedUp = false };
-        var schedule = Schedule(When(ForceTriggerKind.PickedUp, objective: ForceTrigger.Any), times: null);
+        var schedule = Schedule(When(ForceTriggerKind.ObjectiveTaken, objective: "cargo"), times: null);
 
         schedule.Tick(At(1, Radar, cargo)).Fired.Should().BeEmpty();
         schedule.Armed.Should().BeTrue();
         schedule.Tick(At(2, Radar, cargo with { PickedUp = true })).Fired.Should().ContainSingle();
+        schedule.Armed.Should().BeFalse("nothing is left to take");
         schedule.Tick(At(3, Radar, cargo with { PickedUp = true, Progress = ObjectiveProgress.Completed })).Fired.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ObjectiveTaken_Required_FiresOnceForTheFirstOfSeveral_WhateverTheirKind()
+    {
+        var cargo = new ObjectiveStatus("cargo", true, ObjectiveProgress.Active) { PickedUp = false };
+        var bonusCargo = new ObjectiveStatus("extra", false, ObjectiveProgress.Active) { PickedUp = true };
+        var schedule = Schedule(When(ForceTriggerKind.ObjectiveTaken, objective: ForceTrigger.Required));
+
+        schedule.Tick(At(1, Radar, cargo, bonusCargo)).Fired.Should().BeEmpty("the bonus cargo isn't required");
+        schedule.Tick(At(2, Radar with { Progress = ObjectiveProgress.Completed }, cargo, bonusCargo)).Fired.Should().ContainSingle();
+        schedule.Tick(At(3, Radar with { Progress = ObjectiveProgress.Completed }, cargo with { PickedUp = true }, bonusCargo)).Fired.Should().BeEmpty();
         schedule.Armed.Should().BeFalse();
     }
 

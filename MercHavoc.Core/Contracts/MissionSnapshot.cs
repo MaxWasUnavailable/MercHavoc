@@ -27,6 +27,9 @@ public sealed record ObjectiveStatus(string Id, bool Required, ObjectiveProgress
     /// <summary>Whether the cargo of a recover objective was picked up; null for other objectives.</summary>
     public bool? PickedUp { get; init; }
 
+    /// <summary>True once its cargo was picked up or, for one without cargo, it is completed.</summary>
+    public bool Taken => PickedUp == true || Progress == ObjectiveProgress.Completed;
+
     /// <summary>True once it is completed or failed.</summary>
     public bool Resolved => Progress is ObjectiveProgress.Completed or ObjectiveProgress.Failed;
 }

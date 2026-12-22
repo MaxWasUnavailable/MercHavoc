@@ -205,7 +205,7 @@ public sealed class ForceFile
             return ForcePlacement.Sectors;
         if (ForcePlacement.Parse(at) is { } placement)
             return placement;
-        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, sector:<name>, objectives or site");
+        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, ahead, sector:<name>, objectives or site");
         return ForcePlacement.Sectors;
     }
 
@@ -318,8 +318,8 @@ public sealed class ForceFile
                 triggers.Add((new ForceTrigger(ForceTriggerKind.SquadmateLost), lost));
             if (when.Contact is { } contact)
                 triggers.Add((new ForceTrigger(ForceTriggerKind.Contact), contact));
-            if (when.PickedUp is { } pickedUp)
-                triggers.Add((new ForceTrigger(ForceTriggerKind.PickedUp, Objective: pickedUp), pickedUp != ""));
+            if (when.ObjectiveTaken is { } taken)
+                triggers.Add((new ForceTrigger(ForceTriggerKind.ObjectiveTaken, Objective: taken), taken != ""));
         }
 
         if (triggers.Count != 1)
@@ -348,9 +348,6 @@ public sealed class ForceFile
                 yield return $"force '{id}' fields faction '{force.Faction}', which isn't one of its targets";
             foreach (var objective in force.ObjectiveIds().Where(o => template.Objectives.All(t => t.Id != o)))
                 yield return $"force '{id}' names objective '{objective}', which it doesn't have";
-            foreach (var objective in force.Reinforcements.Where(r => r.When is { Kind: ForceTriggerKind.PickedUp }).Select(r => r.When.ObjectiveId)
-                         .Where(o => template.Objectives.Any(t => t.Id == o && t.Spec is not { Kind: ObjectiveKind.Recover })).Distinct())
-                yield return $"force '{id}' waits for the cargo of objective '{objective}', which isn't a recover objective";
             var placements = force.Start.Select(s => s.At).Concat(force.Reinforcements.Select(r => r.Spawn.At)).ToList();
             foreach (var objective in placements.Select(ForceDefinition.ObjectiveOf).Where(o => o != null && template.HasNoPlace(o)).Distinct())
                 yield return $"force '{id}' spawns near objective '{objective}', a {template.KindName(objective!)} objective, which has no place";
@@ -450,9 +447,8 @@ public sealed class ForceFile
 
     // The objectives of the template that can fire an objective trigger, or null for the other kinds.
     private static List<ObjectiveOption>? Causes(ForceTrigger when, ContractTemplate template) =>
-        when.Kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp
+        when.Kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.ObjectiveTaken
             ? template.Objectives
-                .Where(o => when.Kind != ForceTriggerKind.PickedUp || o.Spec?.Kind == ObjectiveKind.Recover)
                 .Where(o => when.ObjectiveId == null ? when.Objective == ForceTrigger.Any || o.Required : o.Id == when.ObjectiveId)
                 .ToList()
             : null;
@@ -586,6 +582,6 @@ public sealed class ForceFile
         public int? UnitHealthBelowPercent { get; set; }
         public bool? SquadmateLost { get; set; }
         public bool? Contact { get; set; }
-        public string? PickedUp { get; set; }
+        public string? ObjectiveTaken { get; set; }
     }
 }

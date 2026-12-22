@@ -176,9 +176,9 @@ public class StagedContractTests
     [TestCase("\"objectiveCompleted\": \"Obj_Radar\"", true)]
     [TestCase("\"objectiveCompleted\": \"relay\"", false)]
     [TestCase("\"contact\": true", true)]
-    [TestCase("\"pickedUp\": \"cargo\"", false)]
-    [TestCase("\"pickedUp\": \"any\"", false)]
-    [TestCase("\"pickedUp\": \"required\"", true)]
+    [TestCase("\"objectiveTaken\": \"Obj_Radar\"", true)]
+    [TestCase("\"objectiveTaken\": \"cargo\"", false)]
+    [TestCase("\"objectiveTaken\": \"required\"", false)]
     public void ForceFile_RejectsOnlyTriggersOfLaterStagesUnderAClearedDefence(string when, bool accepted)
     {
         var contracts = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"templates\": [", """
@@ -230,16 +230,6 @@ public class StagedContractTests
             errors.Should().ContainSingle().Which.Should().Contain("'mark'").And.Contain("only after");
         else
             errors.Should().BeEmpty();
-    }
-
-    [Test]
-    public void ForceFile_ReportsAPickUpOfAnotherKindOfObjective()
-    {
-        var contracts = ContractFixtures.Parse(ContractFixtures.WithObjectiveKinds.Replace("\"days\": 2, \"basePay\": 2500",
-            "\"days\": 2, \"basePay\": 2500, \"forces\": [\"held\"]")).Content!;
-
-        Held("\"pickedUp\": \"relay\"", "industrial", contracts).Errors.Where(e => e.Contains("hold-the-town"))
-            .Should().ContainSingle().Which.Should().Contain("'relay'").And.Contain("recover");
     }
 
     private static ForceFile Held(string when, string faction, ContractContent contracts, string tag = "") => ForceFile.Parse($$"""

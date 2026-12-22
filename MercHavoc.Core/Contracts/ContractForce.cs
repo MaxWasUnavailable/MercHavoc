@@ -26,6 +26,12 @@ public enum ForcePlacementKind
     /// <summary>Near the player's unit, at the game's minimum spawn distance.</summary>
     NearPlayer,
 
+    /// <summary>
+    ///     Between the player's unit and the delivery point of the cargo it carries (<see cref="WayOut" />); without cargo as
+    ///     <see cref="Sectors" />, or as <see cref="NearPlayer" /> by drop pod.
+    /// </summary>
+    Ahead,
+
     /// <summary>The spawn sector named <see cref="ForcePlacement.Target" />.</summary>
     Sector,
 
@@ -47,10 +53,14 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
     /// <summary>The mission's spawn sectors, the default.</summary>
     public static readonly ForcePlacement Sectors = new(ForcePlacementKind.Sectors);
 
+    /// <summary>True when an objective can be placed there: at a place of the map, not one that follows from the mission's play.</summary>
+    [JsonIgnore]
+    public bool TakesObjectives => Kind is not (ForcePlacementKind.NearPlayer or ForcePlacementKind.Ahead or ForcePlacementKind.Objectives);
+
     /// <summary>
     ///     The placement written as <paramref name="at" /> in the force content (<c>sectors</c>, <c>waveArea</c>,
-    ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>sector:&lt;name&gt;</c>,
-    ///     <c>objectives</c>, <c>site</c>), or null if it is none of them.
+    ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>ahead</c>,
+    ///     <c>sector:&lt;name&gt;</c>, <c>objectives</c>, <c>site</c>), or null if it is none of them.
     /// </summary>
     public static ForcePlacement? Parse(string at)
     {
@@ -63,6 +73,7 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
             "nearObjective" => ForcePlacementKind.NearObjective,
             "nearExtraction" => ForcePlacementKind.NearExtraction,
             "nearPlayer" => ForcePlacementKind.NearPlayer,
+            "ahead" => ForcePlacementKind.Ahead,
             "sector" => ForcePlacementKind.Sector,
             "objectives" => ForcePlacementKind.Objectives,
             "site" => ForcePlacementKind.Site,

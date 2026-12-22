@@ -617,12 +617,12 @@ public sealed class ContractFile
         return spec == null ? null : spec with { Within = o.Within };
     }
 
-    // A place of objective o, given as field; an unknown place, nearPlayer, objectives, or nearObjective naming no other objective of
+    // A place of objective o, given as field; an unknown place, one no objective takes, or nearObjective naming no other objective of
     // the template is a problem, and reads as the spawn sectors.
     private static ForcePlacement Place(ObjectiveDto o, string field, string? at, IReadOnlyList<string> ids, List<string> problems)
     {
         var place = at == null ? null : ForcePlacement.Parse(at);
-        if (place == null || place.Kind is ForcePlacementKind.NearPlayer or ForcePlacementKind.Objectives)
+        if (place is not { TakesObjectives: true })
             problems.Add($"{o.Kind} needs a {field}: sectors, sector:<name>, waveArea, nearObjective:<id>, nearExtraction or site, not '{at}'");
         else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
             problems.Add($"{field} '{at}' names no other objective of the template");

@@ -397,21 +397,22 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private void LogHeld(string what, int size) =>
             _logger.Info($"Force '{Force.Id}': {what} ({size} unit(s)) is held, living {Living()}/{Cap.Max}");
 
-        // Spawns one copy's groups at one site, on its post at the objectives, on hidden spots in a duel, or drops them in a
-        // pod near a site or post; returns the number of groups spawned or coming down.
+        // Spawns one copy's groups at one site, on its post at the objectives, on open ground ahead of the player's unit, on
+        // hidden spots in a duel, or drops them in a pod near a site or post; returns the number of groups spawned or coming down.
         public int SpawnCopy(ForceCopy copy)
         {
             if (StartsHidden && EnterHidden(copy) is { } hidden)
                 return hidden;
             var column = InColumn(copy.Spawn.Order);
             var plan = column ? null : PlanPost(copy.Spawn);
-            var site = column ? RouteStart() : Site(copy.Spawn.At, copy.Spawn.Order, plan?.Post);
+            var ahead = copy.Spawn is { At.Kind: ForcePlacementKind.Ahead, Entry: ForceEntry.Ground } ? EntryAhead() : null;
+            var site = column ? RouteStart() : Site(SiteOf(copy.Spawn), copy.Spawn.Order, plan?.Post ?? ahead);
             if (site != null && copy.Spawn.Entry == ForceEntry.Pod && DropCopy(copy, site, plan) is { } dropping)
                 return dropping;
             var player = PlayerUnit.Position() is { } unit ? ScenePlaces.ToVector(unit) : (Numerics.Vector2?)null;
-            if (site != null && plan != null && GuardPosts.CanEnter(ScenePlaces.ToVector(plan.Post), player))
-                return Enter(copy, site, (prefab, _) => Object.Instantiate(prefab, plan.Post + Random.insideUnitCircle * EntrySpread,
-                    Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))), plan.Post, plan);
+            if (site != null && (plan != null && GuardPosts.CanEnter(ScenePlaces.ToVector(plan.Post), player) ? plan.Post : ahead) is { } spot)
+                return Enter(copy, site, (prefab, _) => Object.Instantiate(prefab, spot + Random.insideUnitCircle * EntrySpread,
+                    Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))), spot, plan);
             return Enter(copy, site, site == null ? null : (prefab, _) => site.Point.Spawn(prefab, ignoreEnabled: true),
                 site == null ? Vector2.zero : site.Point.transform.position, plan);
         }
@@ -591,9 +592,35 @@ internal sealed partial class ForceDirector : MonoBehaviour
             }
         }
 
+        // The placement whose sites a spawn uses: its own, but near the player's unit for a pod ahead of it.
+        private static ForcePlacement SiteOf(ForceSpawn spawn) =>
+            spawn is { At.Kind: ForcePlacementKind.Ahead, Entry: ForceEntry.Pod } ? new ForcePlacement(ForcePlacementKind.NearPlayer) : spawn.At;
+
+        // The clear ground a squad enters on that meets the player's unit on its way to where its cargo is delivered
+        // (WayOut), joined to it and clear of the standing protect sites; null, with a warning, when the map has none, and
+        // null while the unit carries nothing.
+        private Vector2? EntryAhead()
+        {
+            if (PlayerUnit.Position() is not { } player || RecoverTarget.Delivery() is not { } delivery || MapBounds.Current is not { } map)
+                return null;
+            var guarded = Guarded();
+            var ground = map.Grid(GroundStep, GroundMargin).Where(g => guarded.All(s => Numerics.Vector2.Distance(g, s) >= SpawnSites.MinSiteDistance));
+            var entry = WayOut.Entry(ground, ToVector(player), ScenePlaces.ToVector(delivery), Units().Select(u => ScenePlaces.ToVector(u.Position)).ToList(),
+                spot => GroundSpots.Clear(ToUnity(spot), PostClearance) && GroundSpots.Joined(ToUnity(spot), player));
+            if (entry is not { } at)
+            {
+                Warn($"Force '{Force.Id}': no clear ground ahead of the player's unit; spawning over the sectors");
+                return null;
+            }
+
+            _logger.Info($"Force '{Force.Id}': entry ahead at ({at.X:0}, {at.Y:0}), {Vector2.Distance(ToUnity(at), delivery):0} from the delivery point, " +
+                         $"which is {Vector2.Distance(player, delivery):0} from the player's unit");
+            return ToUnity(at);
+        }
+
         // Where a copy spawns: the sites of the placement, with the nearest one to its anchor (for a copy placed at the
-        // objectives, its post) or spread over sectors, kept clear of the standing protect sites, a holding copy's sector
-        // defend points included.
+        // objectives, its post; for one ahead of the player's unit, its entry) or spread over sectors, kept clear of the
+        // standing protect sites, a holding copy's sector defend points included.
         private Site? Site(ForcePlacement at, ForceOrder order = ForceOrder.Defend, Vector2? post = null)
         {
             var (sectorSites, waveSites) = Sites();
@@ -634,6 +661,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return Nearest(all, Anchor(at), "the player's unit");
                 case ForcePlacementKind.Objectives when post is { } near:
                     return Nearest(all, near, "the objectives");
+                case ForcePlacementKind.Ahead when post is { } entry:
+                    return Nearest(sectorSites, entry, "the way out");
                 case ForcePlacementKind.Site:
                     return Nearest(all, Anchor(at), "the site");
                 default:
@@ -644,8 +673,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // True for the orders whose groups hold a place, which sectors keep as they keep their defending groups.
         private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol or ForceOrder.Hold;
 
-        // The place a placement is near: its objective, the extraction, the player's unit or the site; null for the others, or
-        // when the place isn't found.
+        // The place a placement is near: its objective, the extraction, the player's unit, the ground ahead of it (it itself
+        // without cargo) or the site; null for the others, or when the place isn't found.
         private static Vector3? Anchor(ForcePlacement at)
         {
             switch (at.Kind)
@@ -656,6 +685,10 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     var handler = ContractRun.Handler();
                     return handler == null || handler._exitObject == null ? null : handler._exitObject.transform.position;
                 case ForcePlacementKind.NearPlayer:
+                    return PlayerUnit.Position();
+                case ForcePlacementKind.Ahead when PlayerUnit.Position() is { } player && RecoverTarget.Delivery() is { } delivery:
+                    return ToUnity(WayOut.Ahead(ToVector(player), ScenePlaces.ToVector(delivery), PodLanding.Reach));
+                case ForcePlacementKind.Ahead:
                     return PlayerUnit.Position();
                 case ForcePlacementKind.Site:
                     return ContractRun.Site;

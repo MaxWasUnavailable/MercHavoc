@@ -51,10 +51,10 @@ public enum ForceTriggerKind
     Contact,
 
     /// <summary>
-    ///     The cargo of a recover objective is picked up; <see cref="ForceTrigger.Objective" /> as for
-    ///     <see cref="ObjectiveCompleted" />.
+    ///     What an objective is about is taken (<see cref="ObjectiveStatus.Taken" />): the cargo of a recover objective is
+    ///     picked up, any other objective completes; <see cref="ForceTrigger.Objective" /> as for <see cref="ObjectiveCompleted" />.
     /// </summary>
-    PickedUp
+    ObjectiveTaken
 }
 
 /// <summary>
@@ -91,7 +91,7 @@ public sealed record ForceTrigger(ForceTriggerKind Kind, double Value = 0, strin
     public bool Repeats => Kind switch
     {
         ForceTriggerKind.AfterSeconds or ForceTriggerKind.ObjectiveGroup or ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.Contact => false,
-        ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp => ObjectiveId == null,
+        ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.ObjectiveTaken => ObjectiveId == null,
         _ => true
     };
 }

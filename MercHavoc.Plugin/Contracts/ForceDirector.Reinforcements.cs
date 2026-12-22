@@ -305,7 +305,7 @@ internal sealed partial class ForceDirector
             when.Kind switch
             {
                 ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost or ForceTriggerKind.Contact => when.Kind.ToString(),
-                ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp => $"{when.Kind} {when.Objective}",
+                ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.ObjectiveTaken => $"{when.Kind} {when.Objective}",
                 _ => $"{when.Kind} {when.Value:0.#}"
             };
     }

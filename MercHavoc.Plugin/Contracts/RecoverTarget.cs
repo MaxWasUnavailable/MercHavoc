@@ -24,6 +24,12 @@ internal sealed class RecoverTarget : PlacedTarget
     /// <summary>True once the player's unit has picked up the cargo.</summary>
     public bool Carried { get; private set; }
 
+    /// <summary>Where the cargo the player's unit carries is delivered; null while it carries none.</summary>
+    public static Vector2? Delivery() =>
+        ContractRun.Objectives().SelectMany(o => o.Targets ?? []).OfType<RecoverTarget>()
+            .Where(t => t.Carried && !t.TargetCompleted && !t.TargetFailed)
+            .Select(t => (Vector2?)t.Objects.transform.position).FirstOrDefault();
+
     /// <inheritdoc />
     public override void Setup(Contract contract, ContractObjective objective, ObjectiveTypeData type, GameObject objects)
     {

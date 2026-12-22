@@ -30,8 +30,8 @@ public sealed record ScheduleTick(
 ///     </para>
 ///     <para>
 ///         Events fire once per occurrence: an objective completing or failing (by id once; <see cref="ForceTrigger.Required" />
-///         and <see cref="ForceTrigger.Any" /> for each matching objective, several in one tick included), a cargo picked up
-///         (likewise), a squadmate lost, the first contact,
+///         and <see cref="ForceTrigger.Any" /> for each matching objective, several in one tick included), an objective taken
+///         (likewise, at the pick-up of its cargo and not again at the delivery), a squadmate lost, the first contact,
 ///         an interval of <see cref="ForceTriggerKind.EverySeconds" /> (counted from the first tick), and the one-off moments (a time reached, an objective
 ///         group started, the extraction opened). Conditions (<see cref="ForceTriggerKind.NearExtraction" />,
 ///         <see cref="ForceTriggerKind.EnemiesAtMost" />, <see cref="ForceTriggerKind.ForceDestroyedPercent" />,
@@ -84,7 +84,7 @@ public sealed class ForceSchedule
     /// <summary>
     ///     The reinforcements that can still fire as of the last tick: not fired their <see cref="ForceReinforcement.Times" />,
     ///     and with a trigger that can still happen. An objective trigger waits while a matching objective is unresolved,
-    ///     <see cref="ForceTriggerKind.PickedUp" /> also only while its cargo isn't picked up, and
+    ///     <see cref="ForceTriggerKind.ObjectiveTaken" /> also only while its cargo isn't picked up, and
     ///     <see cref="ForceTriggerKind.Contact" /> while a unit of the force is alive.
     ///     <see cref="ForceTriggerKind.SquadmateLost" /> and <see cref="ForceTriggerKind.UnitHealthBelowPercent" /> wait only while
     ///     enemies are left to cause them, the first also only while a squadmate is left. <see cref="ForceTriggerKind.EnemiesAtMost" />
@@ -191,8 +191,8 @@ public sealed class ForceSchedule
                     return Reached(last, now, o => o.Progress == ObjectiveProgress.Completed);
                 case ForceTriggerKind.ObjectiveFailed:
                     return Reached(last, now, o => o.Progress == ObjectiveProgress.Failed);
-                case ForceTriggerKind.PickedUp:
-                    return Reached(last, now, o => o.PickedUp == true);
+                case ForceTriggerKind.ObjectiveTaken:
+                    return Reached(last, now, o => o.Taken);
                 case ForceTriggerKind.Contact:
                     return now.Contact || now.ForceDestroyed > 0 ? 1 : 0;
                 case ForceTriggerKind.ObjectiveGroup:
@@ -218,7 +218,7 @@ public sealed class ForceSchedule
             return When.Kind switch
             {
                 ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed => last.Objectives.Any(o => Matches(o) && !o.Resolved),
-                ForceTriggerKind.PickedUp => last.Objectives.Any(o => Matches(o) && o.PickedUp == false && !o.Resolved),
+                ForceTriggerKind.ObjectiveTaken => last.Objectives.Any(o => Matches(o) && !o.Taken && !o.Resolved),
                 ForceTriggerKind.Contact => last.ForceLiving > 0,
                 ForceTriggerKind.SquadmateLost => last.SquadmatesAlive > 0 && last.Enemies > 0,
                 ForceTriggerKind.UnitHealthBelowPercent => last.Enemies > 0,

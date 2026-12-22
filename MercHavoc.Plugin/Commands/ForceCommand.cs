@@ -206,7 +206,7 @@ internal sealed class ForceCommand : ICommand
         if (!Enum.TryParse<ForceTriggerKind>(parts[0], true, out var kind))
             throw new CommandException($"Unknown trigger '{parts[0]}'; one of {string.Join(", ", Enum.GetNames(typeof(ForceTriggerKind)))}");
         var value = parts.Length > 1 ? parts[1] : "";
-        if (kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.PickedUp)
+        if (kind is ForceTriggerKind.ObjectiveCompleted or ForceTriggerKind.ObjectiveFailed or ForceTriggerKind.ObjectiveTaken)
             return value == "" ? throw new CommandException($"{kind} needs an objective id, required or any") : new ForceTrigger(kind, Objective: value);
         if (kind is ForceTriggerKind.ExtractionAvailable or ForceTriggerKind.SquadmateLost or ForceTriggerKind.Contact)
             return new ForceTrigger(kind);

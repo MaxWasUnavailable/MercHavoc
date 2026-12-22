@@ -7,7 +7,8 @@
 // ("forces", contracts/*.json); a contract fields one of those of its target's faction, ahead of a generated force
 // (force-recipes.json).
 // Spawn fields: "squad", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
-// (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, sector:<name>, site: near the template's
+// (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, ahead: between the player's unit and where it
+// delivers the cargo it carries, without cargo as sectors, or by pod as nearPlayer, sector:<name>, site: near the template's
 // site, objectives: each copy at a post near the objective the fewest copies hold; default sectors), "order" (defend, reinforce, hunt, guard: hold a post
 // near an objective, hold: guard a post, with at site one there, without being called away, patrol: walk a route
 // through posts near the objectives, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
@@ -19,13 +20,14 @@
 // all of its units are destroyed), "target" (its units count for the contract's elimination objectives; default true
 // for a start spawn without "respawn", false otherwise; a spawn with "respawn" can't be a target), "tag" (a name the
 // contract's destroy objectives count its units by; a spawn with "respawn" can't have one) and "entry" (ground: at a
-// spawn point out of the player's sight; pod: in a support drop pod, seen coming down near the objective, the extraction or
-// the player's unit for those placements, else at the spawn point; the groups come out as the pod opens; default ground).
+// spawn point out of the player's sight; pod: in a support drop pod, seen coming down near the objective, the extraction,
+// the player's unit or ahead of it for those placements, else at the spawn point; the groups come out as the pod opens; default ground).
 // Reinforcements add "when" (one of afterSeconds, everySeconds, objectiveCompleted (an objective id, "required" or
 // "any"), objectiveFailed, objectiveGroup (the contract's stages, else its objective groups, from 1, in the mission's order),
 // extractionAvailable, nearExtraction (a distance), enemiesAtMost (every active enemy unit on the map),
 // forceDestroyedPercent, unitHealthBelowPercent, squadmateLost, contact (the first unit of the force in combat),
-// pickedUp (a recover objective's id, "required" or "any")), "times" (default 1, or "forever"), "delaySeconds" and
+// objectiveTaken (an objective id, "required" or "any": as the cargo of a recover objective is picked up, as any other
+// objective completes)), "times" (default 1, or "forever"), "delaySeconds" and
 // "notice" (shown to the player, with placeholders, see contracts/_format.md).
 // A force is finite unless it is "ambient" (the map's own spawning keeps running) or anything in it repeats "forever".
 {

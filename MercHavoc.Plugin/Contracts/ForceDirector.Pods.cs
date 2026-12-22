@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <remarks>
 ///     A copy that enters by pod has one of the game's support pod strikes (<see cref="PodStrike" />) come down for it as
 ///     the squad's drop does (<see cref="PodDrop" />), scaled to its largest unit. Near an objective, the extraction or the
-///     player's unit, or the copy's post at the objectives (the posts part), the pod lands on the first spot of <see cref="PodLanding" /> that is walkable and clear
+///     player's unit, ahead of it, or the copy's post at the objectives (the posts part), the pod lands on the first spot of <see cref="PodLanding" /> that is walkable and clear
 ///     (<see cref="PodStrike.CanLand" />) and away from the pods still landing, in the player's view; for the other placements, or without such a spot, it
 ///     lands on the placement's spawn point. Once the pod has opened, the copy's groups are spawned on its spot and handed
 ///     to the spawn point's sector as any other copy's. Until then the copy is landing: it isn't destroyed, and

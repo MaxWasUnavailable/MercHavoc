@@ -50,8 +50,8 @@ public enum ObjectiveKind
 /// <param name="Seconds">Survive: how long to hold out. Reach: how long to stay, 0 for not at all. Work: how long each spot takes.</param>
 /// <param name="Place">
 ///     Where the place is, in the force placement grammar: a defend point of the spawn sectors (<c>sectors</c>) or of
-///     one sector (<c>sector:&lt;name&gt;</c>), a wave area, an objective's position, the contract's site or the extraction. Never
-///     <see cref="ForcePlacementKind.NearPlayer" />.
+///     one sector (<c>sector:&lt;name&gt;</c>), a wave area, an objective's position, the contract's site or the extraction
+///     (<see cref="ForcePlacement.TakesObjectives" />).
 /// </param>
 /// <param name="Radius">Reach: how close the player's unit has to come. Recover: how close to the delivery point.</param>
 /// <param name="Tag">
