@@ -61,6 +61,8 @@ public class ObjectiveShareTests
         var check = RestCheck();
         check.Should().BeEquivalentTo(new { Label = "Destroy the rest", Progress = 0, Quota = 3 });
 
+        check.Update(Pieces(8, 3));
+        check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 0 });
         check.Update(Pieces(8, 5));
         check.Should().BeEquivalentTo(new { State = ObjectiveCheckState.Active, Progress = 0 });
         check.Update(Pieces(8, 7));
@@ -112,6 +114,15 @@ public class ObjectiveShareTests
     }
 
     [Test]
+    public void Generate_PutsATwistsPayFactorOnThePayPerPiece()
+    {
+        var content = Parse(Cargo, Rest).Content!;
+        var generator = new ContractGenerator(content, [content.Template("stores")!], twists: TwistFixtures.Only("solo"));
+
+        generator.Generate(0, 2).Should().NotBeEmpty().And.OnlyContain(c => c.Pay == 4800 && c.PayPerPiece == 500);
+    }
+
+    [Test]
     public void Settle_PaysEachPieceBeyondTheShare()
     {
         var contract = Stores();
@@ -139,6 +150,7 @@ public class ObjectiveShareTests
             new SheetRow("Objective", "Destroy Cargo (5\u00A0of\u00A08)"), new SheetRow("Bonus", "Destroy the rest (3)"));
         sheet.Single(s => s.Kind == SheetSectionKind.Completed).Rows.Take(2).Should().Equal(
             new SheetRow("Pay", "3,200 Scrip"), new SheetRow("Per Extra Piece", "+350 Scrip"));
+        sheet.SelectMany(s => s.Rows).Should().NotContain(r => r.Name == "Per Bonus");
     }
 
     [Test]
