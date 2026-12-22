@@ -8,6 +8,7 @@ using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.UI.Native.Hub;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
@@ -16,7 +17,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview, turned for a
 ///     turned map), its title becomes the contract's name, its description the contract's briefing and its list
 ///     (<see cref="MissionInformationListHandler" />) the contract's terms, in the list's own rows, its window raised
-///     level with the map preview to make room. The map's crosshair (<see cref="SelectedLocationLineRenderers" />)
+///     level with the map preview to make room and scaled down when it is still too long. The map's crosshair (<see cref="SelectedLocationLineRenderers" />)
 ///     moves to the mission's map.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
@@ -84,7 +85,7 @@ internal static class ContractDetails
         if (panel._listHandler != null)
         {
             Fill(panel._listHandler, contract, reputation);
-            RaiseWindow(panel, panel._listHandler.transform);
+            PlaceWindow(panel, panel._listHandler.transform);
         }
 
         var crosshair = ContractBoardMap.Crosshair;
@@ -96,8 +97,8 @@ internal static class ContractDetails
     public static void Hide(MissionInformationPanel panel) => panel.EnablePanel(false);
 
     // The panel's list window starts level with the panel's other windows (the map preview), which leaves room below it
-    // for the contract's longer list.
-    private static void RaiseWindow(MissionInformationPanel panel, Transform list)
+    // for the contract's longer list, and shrinks when the list still doesn't fit.
+    private static void PlaceWindow(MissionInformationPanel panel, Transform list)
     {
         if (panel._content == null)
             return;
@@ -110,18 +111,49 @@ internal static class ContractDetails
         if (window == null)
             return;
 
+        Scale((RectTransform)window, 1f);
         var others = content.Cast<Transform>().Where(c => c != window && c.gameObject.activeSelf).Select(c => Top((RectTransform)c)).ToList();
-        if (others.Count == 0)
-            return;
-        var raise = others.Max() - Top((RectTransform)window);
-        if (raise > 0f)
-            window.position += Vector3.up * raise;
+        if (others.Count > 0)
+        {
+            var raise = others.Max() - Top((RectTransform)window);
+            if (raise > 0f)
+                window.position += Vector3.up * raise;
+        }
+
+        Shrink((RectTransform)window, (RectTransform)content, (RectTransform)list.parent);
+    }
+
+    // Scales the window down until its body ends as far above the panel's bottom as the window starts below its top.
+    private static void Shrink(RectTransform window, RectTransform panel, RectTransform body)
+    {
+        LayoutRebuilder.ForceRebuildLayoutImmediate(body);
+        var top = Top(window);
+        var room = top - Bottom(panel) - (Top(panel) - top);
+        var height = top - Bottom(body);
+        if (room > 0f && height > room)
+            Scale(window, room / height);
+    }
+
+    // Keeps the window's top right corner, where it meets the list of contracts, in place.
+    private static void Scale(RectTransform window, float scale)
+    {
+        window.GetWorldCorners(Corners);
+        var corner = Corners[2];
+        window.localScale = new Vector3(scale, scale, 1f);
+        window.GetWorldCorners(Corners);
+        window.position += corner - Corners[2];
     }
 
     private static float Top(RectTransform rect)
     {
         rect.GetWorldCorners(Corners);
         return Corners[1].y;
+    }
+
+    private static float Bottom(RectTransform rect)
+    {
+        rect.GetWorldCorners(Corners);
+        return Corners[0].y;
     }
 
     private static void Fill(MissionInformationListHandler list, Contract contract, Reputation reputation)
