@@ -4,13 +4,15 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "version": "0.9.1",
+      "version": "0.10.0",
       "date": "unreleased",
       "highlights": [
-        "Duels start with both sides out of sight, and the other squad waits a few seconds before it comes for you.",
-        "Defences get going sooner, and heavy units arrive while you still have to hold.",
-        "Enemy guards stand at the main objectives, and picking up cargo brings the enemy down on you at once.",
-        "Rearguard and Gate stand have a place to hold. Ridge survey and Door to door make you stop for each scan or knock.",
+        "Your outfit has a base: a walker on the Hub's new Base page. Spend Scrip and days on catapults for a bigger squad, berths, artillery, sensors and comms, and pay their upkeep.",
+        "New outfits start small, with a squad of two, one berth and damaged sections to repair first.",
+        "Fitted artillery gives you one strike per contract. Sensors tell you roughly what you're up against.",
+        "Duels start with both sides out of sight. Defences get going sooner, and guards stand at the main objectives.",
+        "Long collecting contracts need about 60% of the pieces, and each one more pays extra.",
+        "Several objectives have better places, such as a strongbox in a guarded yard and doors to knock on.",
         "The menus no longer flash a scroll bar on every click, and long briefings no longer hide the employer and target."
       ],
       "general": []
