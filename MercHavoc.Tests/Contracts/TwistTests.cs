@@ -9,6 +9,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Tests.Forces;
 using MercHavoc.Tests.Reputations;
+using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -129,6 +130,13 @@ public class TwistTests
         new SquadTwist(1).Of(ContractFixtures.Contract() with { MaxSquadmates = 3 }, Draw())!.MaxSquadmates.Should().Be(1);
     }
 
+    [TestCase(1, 2, false)]
+    [TestCase(1, 3, true)]
+    [TestCase(0, 1, false)]
+    [TestCase(0, 2, true)]
+    public void Squad_IsNoneWhereTheOutfitsLimitIsAsLow(int squadmates, int squadLimit, bool fits) =>
+        (new SquadTwist(squadmates).Of(ContractFixtures.Contract(), Draw() with { SquadLimit = squadLimit }) != null).Should().Be(fits);
+
     [Test]
     public void Reinforcement_IsNoneWhereItCouldntBeMetOrHoldsUpTheContract()
     {
@@ -178,6 +186,22 @@ public class TwistTests
         }
     }
 
+    [TestCase(2, new[] { "no-squad" })]
+    [TestCase(3, new[] { "no-squad", "small-squad" })]
+    [TestCase(4, new[] { "no-squad", "small-squad" })]
+    public void ShippedTwists_CapTheSquadOnlyBelowTheOutfitsLimit(int squadLimit, string[] squadTwists)
+    {
+        var contracts = ShippedBoards(squadLimit).SelectMany(b => b).ToList();
+
+        var capped = contracts.Where(c => c.Twist?.Id is "no-squad" or "small-squad").ToList();
+        capped.Select(c => c.Twist!.Id).Distinct().Should().BeEquivalentTo(squadTwists);
+        capped.Should().OnlyContain(c => c.MaxSquadmates + 1 < squadLimit);
+    }
+
+    [Test]
+    public void ShippedContent_PostsTheSameBoardsAtALimitOf4AsWithoutOne() =>
+        ShippedBoards(4).Select(JsonConvert.SerializeObject).Should().Equal(ShippedBoards(int.MaxValue).Select(JsonConvert.SerializeObject));
+
     [Test]
     public void ShippedTwists_AreEachDrawnByEveryTypeTheyList()
     {
@@ -210,6 +234,18 @@ public class TwistTests
             .OfType<string>().Should().NotContain(t => Regex.IsMatch(t, @"\b(north|south|east|west)", RegexOptions.IgnoreCase));
     }
 
+    // Boards of the shipped content at three levels of notoriety.
+    private static List<IReadOnlyList<Contract>> ShippedBoards(int squadLimit)
+    {
+        var (contracts, forces, recipes, twists) = Shipped();
+        var generator = new ContractGenerator(contracts, contracts.Templates, forces, recipes, twists, squadLimit);
+        var rules = ReputationFixtures.Shipped().Rules!;
+        return (from notoriety in new[] { 0, 27, 86 }
+            let reputation = new Reputation(rules, notoriety, rules.Factions.ToDictionary(f => f.Id, _ => 0), CalendarDate.First)
+            from seed in Enumerable.Range(0, 300)
+            select generator.GenerateBoard(seed, contracts.BoardSize, reputation)).ToList();
+    }
+
     // What a label asks for: its last two words, as in "Pick up the map case".
     private static string Item(string label) => string.Join(" ", label.Replace(" out", "").Split(' ').TakeLast(2));
 
@@ -226,7 +262,7 @@ public class TwistTests
 
     private static TwistDraw Draw(ForceReinforcement? fielded = null, int required = 1) => new(new SeededRandom(1),
         Content.Template("gateway-raid")! with { Objectives = Enumerable.Range(1, required).Select(n => new ObjectiveOption($"o{n}", "Destroy Radar", true)).ToList() },
-        _ => fielded);
+        _ => fielded, 4);
 
     private static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, TwistContent Twists) Shipped()
     {

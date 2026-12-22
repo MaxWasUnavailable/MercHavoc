@@ -6,7 +6,7 @@
 // A twist makes one change. Terms are shown on the board, under their "label" (no placeholders):
 // - "timeLimitMinutes": a range; only where it is shorter than the contract's limit, nothing has to be held and the template has
 //   at most two required objectives.
-// - "maxSquadmates": only where it is below the contract's own cap.
+// - "maxSquadmates": only where it is below the contract's own cap and the squadmates the outfit's squad limit leaves.
 // - "objective": a bonus objective more, written as a template's.
 // Events are met in play and have no label:
 // - "reinforcement": one more, written as a recipe's (force-recipes.json); finite, no "target" and no "tag". Contracts

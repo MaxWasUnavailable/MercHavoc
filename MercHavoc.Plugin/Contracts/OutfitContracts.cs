@@ -132,7 +132,7 @@ internal static class OutfitContracts
         if (book.Accepted == null && book.Board.Count == 0)
         {
             var content = Installed();
-            book.PostBoard(Generator(content), content.BoardSize);
+            book.PostBoard(Generator(content, ActiveOutfit.Company!.SquadLimit), content.BoardSize);
             changed = true;
             _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
             foreach (var contract in book.Board)
@@ -179,7 +179,8 @@ internal static class OutfitContracts
     /// <summary>
     ///     Replaces the board's contract at <paramref name="index" /> with one generated from the template
     ///     <paramref name="templateId" />, of any difficulty of its range, with the pay and stakes of the outfit's reputation
-    ///     and, where it fits, the twist <paramref name="twistId" /> (null for none), for testing; returns it.
+    ///     and, where it fits, the twist <paramref name="twistId" /> (null for none), whatever the outfit's squad limit, for
+    ///     testing; returns it.
     /// </summary>
     public static Contract Repost(int index, string templateId, string? twistId = null)
     {
@@ -442,7 +443,7 @@ internal static class OutfitContracts
         return id => variants.Find(id) is { } variant && EnemyVehicles.CanSpawn(variant);
     }
 
-    private static ContractGenerator Generator(ContractContent content)
+    private static ContractGenerator Generator(ContractContent content, int squadLimit)
     {
         if (!MissionTemplates.Loaded)
             throw new InvalidOperationException("The game's missions are not loaded yet; open the main game menu first.");
@@ -462,7 +463,7 @@ internal static class OutfitContracts
         ContractGenerator generator;
         try
         {
-            generator = new ContractGenerator(content, usable, InstalledForces(), ContractRules.Recipes, ContractRules.Twists);
+            generator = new ContractGenerator(content, usable, InstalledForces(), ContractRules.Recipes, ContractRules.Twists, squadLimit);
         }
         catch (ArgumentException)
         {

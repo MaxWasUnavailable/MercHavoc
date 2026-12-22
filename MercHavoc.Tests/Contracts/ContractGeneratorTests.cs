@@ -619,6 +619,22 @@ public class ContractGeneratorTests
         }
     }
 
+    [TestCase(1, new[] { 0 })]
+    [TestCase(2, new[] { 0, 1 })]
+    [TestCase(3, new[] { 0, 1, 2 })]
+    [TestCase(4, new[] { 0, 1, 2, 3 })]
+    public void ShippedContent_PostsFullBoardsWithDuelsUpToTheSquadLimit(int squadLimit, int[] squadmates)
+    {
+        var (contracts, forces, recipes, _) = Shipped();
+        var generator = new ContractGenerator(contracts, contracts.Templates, forces, recipes, squadLimit: squadLimit);
+
+        var boards = ReputationFixtures.Shipped().Rules!.Notoriety.Ceilings
+            .SelectMany(step => Enumerable.Range(0, 200).Select(seed => generator.GenerateBoard(seed, contracts.BoardSize, ShippedReputation(step.From, 0)))).ToList();
+
+        boards.Should().OnlyContain(b => b.Select(c => c.TemplateId).Distinct().Count() == contracts.BoardSize);
+        boards.SelectMany(b => b).Where(c => c.Type == "duel").Select(c => c.MaxSquadmates!.Value).Distinct().Should().BeEquivalentTo(squadmates);
+    }
+
     [Test]
     public void ShippedContent_FieldsForcesOnMostBoardsFromEachTargetsOwnCatalogue()
     {

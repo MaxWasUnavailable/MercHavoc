@@ -45,6 +45,10 @@ public sealed record WithheldTarget(string TemplateId, string FactionId);
 ///         the pay. Duels and the easy contract of a board have none.
 ///     </para>
 ///     <para>
+///         The outfit's squad limit leaves out the templates of duels with more units, and the twists that wouldn't make its
+///         squad smaller.
+///     </para>
+///     <para>
 ///         A target that keeps standing adds the spawns of its hostility (<see cref="Reputation.HostilityOf" />,
 ///         <see cref="ForceGenerator.HostilitySpawns" />) to the reinforcements of the force, from a sequence of their own,
 ///         so the force is the same without them. Duels (the mission type, or a recipe with
@@ -60,6 +64,7 @@ public sealed class ContractGenerator
     private readonly ContractContent _content;
     private readonly ForceContent? _forces;
     private readonly ForceGenerator? _generator;
+    private readonly int _squadLimit;
     private readonly Dictionary<string, IReadOnlyList<string>> _targets = new();
     private readonly IReadOnlyList<ContractTemplate> _templates;
     private readonly TwistContent? _twists;
@@ -67,19 +72,22 @@ public sealed class ContractGenerator
     /// <summary>
     ///     Generates from <paramref name="templates" />, a subset of <paramref name="content" />'s templates, with the
     ///     hand-written forces of <paramref name="forces" />, the recipes of <paramref name="recipes" /> and the twists of
-    ///     <paramref name="twists" />; without one of them, contracts have none of that kind.
+    ///     <paramref name="twists" />; without one of them, contracts have none of that kind. The outfit fields at most
+    ///     <paramref name="squadLimit" /> units in one squad; left out, there is no limit.
     /// </summary>
     /// <exception cref="ArgumentException">No template can be offered.</exception>
     public ContractGenerator(ContractContent content, IReadOnlyList<ContractTemplate> templates, ForceContent? forces = null, ForceRecipes? recipes = null,
-        TwistContent? twists = null)
+        TwistContent? twists = null, int squadLimit = int.MaxValue)
     {
         _content = content;
         _forces = forces;
         _twists = twists;
+        _squadLimit = squadLimit;
         _generator = recipes == null ? null : new ForceGenerator(recipes);
 
+        var fitting = templates.Where(t => !IsOversizedDuel(t)).ToList();
         var withheld = new List<WithheldTarget>();
-        foreach (var template in templates)
+        foreach (var template in fitting)
         {
             var targets = template.Targets.Where(t => Offerable(template, t)).ToList();
             withheld.AddRange(template.Targets.Except(targets).Select(t => new WithheldTarget(template.Id, t)));
@@ -87,7 +95,7 @@ public sealed class ContractGenerator
         }
 
         Withheld = withheld;
-        _templates = templates.Where(t => Employers(t).Count > 0).ToList();
+        _templates = fitting.Where(t => Employers(t).Count > 0).ToList();
         if (_templates.Count == 0)
             throw new ArgumentException("No template can be offered", nameof(templates));
     }
@@ -206,7 +214,7 @@ public sealed class ContractGenerator
         if (_twists == null || !random.Chance(_twists.Chance))
             return contract;
 
-        var draw = new TwistDraw(random, template, r => _generator?.Reinforcement(r, target, contract.Difficulty, random));
+        var draw = new TwistDraw(random, template, r => _generator?.Reinforcement(r, target, contract.Difficulty, random), _squadLimit);
         var facts = BriefingCondition.Facts(contract, _content);
         var open = _twists.Twists.Where(t => t.When.Matches(facts, contract.Difficulty) && !t.Except.Contains(template.Id)).ToList();
         while (open.Count > 0)
@@ -233,6 +241,11 @@ public sealed class ContractGenerator
 
     private bool IsDuel(ContractForce? force, ContractTemplate template) =>
         template.Type == ContractTemplate.DuelType || (force?.Origin is { } origin && _generator?.Recipes.Recipe(origin.Recipe)?.StartUnits != null);
+
+    // A duel's size is its squadmates and the main unit.
+    private bool IsOversizedDuel(ContractTemplate template) =>
+        template.MaxSquadmates >= _squadLimit &&
+        (template.Type == ContractTemplate.DuelType || _generator?.Recipes.For(template).Any(r => r.StartUnits != null) == true);
 
     // The template's employers hostile to one of its offered targets.
     private IReadOnlyList<Faction> Employers(ContractTemplate template) =>

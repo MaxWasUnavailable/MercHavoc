@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Forces;
+using MercHavoc.Core.Squads;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -9,7 +10,8 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="Random">The contract's sequence for its twist.</param>
 /// <param name="Template">The contract's template.</param>
 /// <param name="Field">Fields a reinforcement of the contract's target, or gives null when it can't.</param>
-public sealed record TwistDraw(SeededRandom Random, ContractTemplate Template, Func<RecipeReinforcement, ForceReinforcement?> Field);
+/// <param name="SquadLimit">The most units the outfit fields in one squad.</param>
+public sealed record TwistDraw(SeededRandom Random, ContractTemplate Template, Func<RecipeReinforcement, ForceReinforcement?> Field, int SquadLimit);
 
 /// <summary>
 ///     The one change a twist makes to a contract. A term (<see cref="IsTerm" />) is shown on the board; an event is met in
@@ -49,7 +51,7 @@ public sealed record TimeLimitTwist(IntRange Minutes) : TwistChange
     }
 }
 
-/// <summary>A cap on the squadmates that deploy, below the contract's own.</summary>
+/// <summary>A cap on the squadmates that deploy, below the contract's own and what the outfit's squad limit leaves.</summary>
 /// <param name="MaxSquadmates">The most squadmates.</param>
 public sealed record SquadTwist(int MaxSquadmates) : TwistChange
 {
@@ -58,7 +60,9 @@ public sealed record SquadTwist(int MaxSquadmates) : TwistChange
 
     /// <inheritdoc />
     public override Contract? Of(Contract contract, TwistDraw draw) =>
-        contract.MaxSquadmates <= MaxSquadmates ? null : contract with { MaxSquadmates = MaxSquadmates };
+        SquadSlots.CountFor(MaxSquadmates, draw.SquadLimit) < SquadSlots.CountFor(contract.MaxSquadmates, draw.SquadLimit)
+            ? contract with { MaxSquadmates = MaxSquadmates }
+            : null;
 }
 
 /// <summary>A bonus objective more, in the contract's first stage.</summary>

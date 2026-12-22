@@ -76,11 +76,13 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 - **Broken content:** with a `base.json` that can't be read an outfit has one unit in a squad and one berth, installs nothing, and its saved `Base` is written back unchanged.
 
 ## Squad size on the board
-Contracts are generated without regard to the squad. Two rules break once the limit can be below 4, so `ContractGenerator` takes the outfit's squad limit:
+`ContractGenerator` takes the outfit's squad limit when a board is posted, for two rules:
 - **Duels** are fought against a squad as large as the player's own (D50): one larger than the limit isn't posted.
 - **The `small-squad` and `no-squad` twists** pay for a smaller squad: each is drawn only where its `maxSquadmates` is below the limit minus 1 too. At a limit of 2, `small-squad` would pay 15% more for nothing on 4 to 7% of contracts from ceiling 3 up.
 
-A board already posted stays.
+At a limit of 4 neither rule leaves anything out of the shipped content.
+
+A board already posted stays when the limit changes, and the squad selection offers slots by the limit of the day: after a section is taken down, a duel posted before can have more opponents than the squad has slots.
 
 ## Artillery
 - While a contract's mission loads (`ContractRun.Launch`, before `LoadMissionScene`), the fitted `fireMission` item goes into `SelectedSupportItems[0]` of the runtime `PlayerLoadoutData`; the game spawns it, shows its HUD row and calls it on Ability 1. It isn't written to `PlayerLoadoutManager._loadoutSelections`, so it is never saved, and the slot is emptied when the run ends. Units keep having no support items (D46): the slot belongs to the mission, not to a unit's loadout. No patch is needed.
