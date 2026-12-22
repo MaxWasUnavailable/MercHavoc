@@ -606,7 +606,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             var guarded = Guarded();
             var ground = map.Grid(GroundStep, GroundMargin).Where(g => guarded.All(s => Numerics.Vector2.Distance(g, s) >= SpawnSites.MinSiteDistance));
             var entry = WayOut.Entry(ground, ToVector(player), ScenePlaces.ToVector(delivery), Units().Select(u => ScenePlaces.ToVector(u.Position)).ToList(),
-                spot => GroundSpots.Clear(ToUnity(spot), PostClearance) && GroundSpots.Joined(ToUnity(spot), player));
+                spot => GroundSpots.Joined(ToUnity(spot), player) && GroundSpots.Clear(ToUnity(spot), PostClearance));
             if (entry is not { } at)
             {
                 Warn($"Force '{Force.Id}': no clear ground ahead of the player's unit; spawning over the sectors");
