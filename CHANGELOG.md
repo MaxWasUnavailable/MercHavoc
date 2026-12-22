@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A long contract briefing no longer hides the employer, the target and the facts beside the contract's name; it is shown in smaller text instead.
+
 ## [0.9.0] - 2026-12-22
 
 ### Changed

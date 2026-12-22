@@ -25,6 +25,7 @@ internal static class ContractDetails
     private const float FactSize = 22f;
     private const float CaptionSize = 15f;
     private const float BriefingSize = 28f;
+    private const float SmallestBriefingSize = 18f;
     private const float PartySize = 26f;
     private const float RowSize = 22f;
     private const float RowSpacing = 10f;
@@ -58,7 +59,7 @@ internal static class ContractDetails
         about.GetComponent<VerticalLayoutGroup>().spacing = Spacing;
         var briefing = Section(about, "Description");
         NativeWidgets.Layout(briefing.parent).flexibleHeight = 1f;
-        Text(briefing, contract.Briefing ?? "", BriefingSize);
+        Briefing(briefing, contract.Briefing ?? "");
         var parties = Panes(about);
         NativeWidgets.Layout(parties).flexibleHeight = 0f;
         Rows(parties, sheet[SheetSectionKind.Employer]);
@@ -71,6 +72,18 @@ internal static class ContractDetails
         foreach (var kind in new[] { SheetSectionKind.Objectives, SheetSectionKind.Completed, SheetSectionKind.Failed })
             if (sheet.TryGetValue(kind, out var section))
                 Rows(outcomes, section);
+    }
+
+    // Fills its section and shrinks to fit it, so a long text takes no height from the sections around it.
+    private static void Briefing(Transform section, string text)
+    {
+        var label = Text(section, text, BriefingSize);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = SmallestBriefingSize;
+        label.fontSizeMax = BriefingSize;
+        var layout = NativeWidgets.Layout(label);
+        layout.preferredHeight = 0f;
+        layout.flexibleHeight = 1f;
     }
 
     // The name, and at the right each fact over its caption, set off by a rule as in the status bar.
