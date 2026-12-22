@@ -39,7 +39,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
       { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] } ] },
     { "id": "artillery", "label": "Artillery", "modules": [
       { "id": "mortars", "label": "Mortars", "price": 40000, "installDays": 5, "upkeep": 3000,
-        "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e" } ] } ] } // Mortar Barrage
+        "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e", "shells": 32, "seconds": 16 } ] } ] } // Mortar Barrage
   ]
 }
 ```
@@ -53,7 +53,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
   |---|---|---|---|
   | `squad` | `units` (1 to 4) | `Company.SquadLimit` | the highest |
   | `berths` | `units` | `Company.Refit`, `Company.Repair` | the highest |
-  | `fireMission` | `item` (a support item); `shells`, `circle`, `seconds`, `damage`, `blast` to change its strike | the contract's mission | one support slot each, at most 4 |
+  | `fireMission` | `item` (a support item); `shells`, `circle`, `seconds`, `damage`, `blast` to change its strike, `rocket` (a weapon) for shells that look like its projectile | the contract's mission (`FireMissions`) | one support slot each, at most 4 |
   | `intel` | `level` (1 to 3) | the contract window | the highest |
   | `marketOffers` | `units`, `weapons`, `modules`, `pieces` | the market's restock | added up |
   | `marketRestock` | `percent` | the market's restock | added up |
@@ -87,14 +87,24 @@ At a limit of 4 neither rule leaves anything out of the shipped content.
 A board already posted stays when the limit changes, and the squad selection offers slots by the limit of the day: after a section is taken down, a duel posted before can have more opponents than the squad has slots.
 
 ## Artillery
-- While a contract's mission loads (`ContractRun.Launch`, before `LoadMissionScene`), the fitted `fireMission` item goes into `SelectedSupportItems[0]` of the runtime `PlayerLoadoutData`; the game spawns it, shows its HUD row and calls it on Ability 1. It isn't written to `PlayerLoadoutManager._loadoutSelections`, so it is never saved, and the slot is emptied when the run ends. Units keep having no support items (D46): the slot belongs to the mission, not to a unit's loadout. No patch is needed.
-- **One per contract:** on `PlayerSupportHandler.OnSupportUsed` the handler component is disabled, which takes it off `OnAbility`; the strike's own coroutines run on. Once the strike is over its HUD row is hidden and its pending `Invoke`s cancelled, as it would go on to "Rearming" and "Ready".
-- **None in duels:** nothing else enters a duel (D50).
-- **Friendly fire stays** as the game has it. The strike's own circle shows where it lands.
-- The support lines the strikes play are already silenced (`DialogueHandlerPatch`).
-- The game's support row and the squad strip are both docked to the bottom left; the strip has to leave the row room.
+- **`FireMissions.For`** (Core) gives a contract the strikes of the fitted entries, each under its entry's label. A duel gets none, as nothing else enters one (D50).
+- **The support slot:** while a contract's mission is launched (`ContractRun.Launch`, before `LoadMissionScene`), `FireSupport` puts each strike's item into `SelectedSupportItems` of the runtime `PlayerLoadoutData`, the first in slot 0. The game spawns it, shows its HUD row and calls it on Ability 1. `PlayerLoadoutManager` saves its own `_loadoutSelections` and never reads the runtime slots back, so a strike is never saved. The slots are emptied as the run ends, whatever the ending, and start empty after a crash. Units keep having no support items (D46): the slot belongs to the mission, not to a unit's loadout. No patch is needed.
+- **The item** is a copy (`StrikeItems`, `ItemCopies`) under the entry's label, so the HUD row names what the player fitted. Its strike, shells and explosions are templates of its own (`WeaponTemplates`) with the effect's numbers.
+- **One per contract:** on `PlayerSupportHandler.OnSupportUsed` the handler component is disabled, which takes it off `OnAbility`; the strike's own coroutines run on. Its HUD row (`SpentSupportRow`) counts the strike down and hides at its end, with the `Invoke`s to "Rearming" and "Ready" cancelled.
+- **Friendly fire stays** as the game has it. The strike's own circle shows where it lands. The main unit's, squadmates' and escorted units' damage goes through their sections.
+- The support lines the strikes play are silenced (`DialogueHandlerPatch`).
+- **The squad strip** stands above the game's support rows while any is shown (`SupportRows`), and goes back to the bottom of the screen when the row hides.
+- **MLRS:** the Rocket Barrage's strike with 48 rockets over a circle of 32 in 5 s, each of damage 50 and blast 6. A shell of the game is a `StrikeHandler` that moves its `_shellObject` from 180 units off to the impact in a second. `RocketShell` gives that object the sprite and the trail (what the projectile detaches as it despawns) of the projectile the `rocket` weapon fires, the MRL20's, and points it along its flight. The impact is a mortar shell's explosion.
+- **Measured** *(6 calls each on units held in place; a heavy unit is a Conqueror with 2482 of hull, armor and shield at the aim point, its damage taken without armor, shield or an end to its health; the group is six Technicals of 345 in two rows, 10 apart. The game scatters the shells evenly by distance from the aim point, so the middle takes most)*:
 
-- **MLRS:** a module of the mod's own, since the game has no rocket strike. It fires many rockets over a wide circle in a few seconds, weaker each than a mortar shell, where the mortars fall slowly and the howitzer hits hardest. The strike is a copy of the Rocket Barrage's with the effect's own numbers (`ItemCopies`), its shells with the look of the game's rockets.
+  | Module | Heavy unit: mean (least to most) | Group: mean per unit | Destroyed of six |
+  |---|---|---|---|
+  | MLRS | 510 (350 to 640) | 160 | 0.8 |
+  | Mortars | 970 (800 to 1,340) | 220 | 2.2 |
+  | Howitzer | 1,280 (890 to 1,610) | 330 | 5 |
+
+  One of the group's six places took far less in every call (16 from the MLRS, 57 from the mortars, 235 from the howitzer), so cover probably stood in the way; without it the means are 190, 250 and 340.
+- **Debug:** `merc-mission strike [<dx> <dy>]` calls the first strike left on a spot off the player's unit. `dump-state` shows the slots and the strikes of the scene in `fire-support`.
 
 ## Sensors
 The board shows a contract's difficulty and nothing of its force ([14](14-opposing-forces.md)). `ForceIntel` (Core) reads the force stored with the contract, and the contract window's Target section gets a row per line:

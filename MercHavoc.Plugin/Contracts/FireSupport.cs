@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Combat;
 using DataManager;
 using ManagerData;
 using MercHavoc.Common.Commands;
@@ -31,6 +32,8 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._radius))]
 [RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._randomExtraDelay))]
 [RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._pointer))]
+[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._shellObject))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._bulletPrefab))]
 [RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionDamage))]
 [RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionRadius))]
 internal static class FireSupport

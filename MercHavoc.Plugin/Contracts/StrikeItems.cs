@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Combat;
 using MercHavoc.Common.Items;
 using MercHavoc.Core.Bases;
 using MercHavoc.Plugin.Items;
@@ -14,8 +15,8 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The support items of the base's strikes: a copy of each strike's item under the strike's name, with a prefab, shells and
-///     explosions of its own (<see cref="WeaponTemplates" />) that have the strike's numbers. The game's items and prefabs
-///     never change. Copies are made on first use, live for the session and are registered with <see cref="ItemCopies" />.
+///     explosions of its own (<see cref="WeaponTemplates" />) that have the strike's numbers and, where it names a weapon, the
+///     look of that weapon's projectile (<see cref="RocketShell" />). The game's items and prefabs never change. Copies are made on first use, live for the session and are registered with <see cref="ItemCopies" />.
 /// </summary>
 internal static class StrikeItems
 {
@@ -50,6 +51,10 @@ internal static class StrikeItems
             explosion._explosionRadius = (float?)effect.Blast ?? explosion._explosionRadius;
         }
 
+        if (effect.Rocket is { } weapon)
+            foreach (var shell in shells.SelectMany(shell => shell.GetComponents<StrikeHandler>()))
+                RocketShell.Dress(shell, Projectile(weapon));
+
         var copy = Object.Instantiate(item);
         copy.name = $"{item.name} (MercHavoc {mission.Name})";
         copy.hideFlags = HideFlags.DontUnloadUnusedAsset;
@@ -58,5 +63,14 @@ internal static class StrikeItems
         copy.ItemPrefab = template;
         ItemCopies.Add(copy);
         return copy;
+    }
+
+    private static GameObject Projectile(string weapon)
+    {
+        var item = GameItems.Load().Find(weapon) ?? throw new InvalidOperationException($"the weapon '{weapon}' isn't loaded");
+        var launcher = item.ItemPrefab == null ? null : item.ItemPrefab.GetComponentInChildren<ProjectileWeaponHandler>(true);
+        return launcher != null && launcher._bulletPrefab != null
+            ? launcher._bulletPrefab
+            : throw new InvalidOperationException($"{GameItems.DisplayName(item)} fires no projectile");
     }
 }

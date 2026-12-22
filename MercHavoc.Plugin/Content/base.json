@@ -32,6 +32,9 @@
       { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "effects": [ { "kind": "berths", "units": 4 } ] }
     ] },
     { "id": "artillery", "label": "Artillery", "modules": [
+      { "id": "mlrs", "label": "MLRS", "price": 25000, "installDays": 4, "upkeep": 2000,
+        "effects": [ { "kind": "fireMission", "item": "5a8e53eb-d654-4cef-abb9-85894d510d9c", "shells": 48, "circle": 32, "seconds": 5,
+          "damage": 50, "blast": 6, "rocket": "3b2db141-7513-41d8-9243-1958c8fd09d2" } ] }, // Rocket Barrage with the rockets of the MRL20
       { "id": "mortars", "label": "Mortars", "price": 40000, "installDays": 5, "upkeep": 3000,
         "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e", "shells": 32, "seconds": 16 } ] }, // Mortar Barrage
       { "id": "howitzer", "label": "Howitzer", "price": 75000, "installDays": 7, "upkeep": 6000,
