@@ -33,7 +33,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 {
   "schemaVersion": 1,
   "sections": [
-    { "id": "catapults", "label": "Catapults", "start": "two", "withoutBase": "four", "levels": [
+    { "id": "catapults", "label": "Catapults", "start": "two", "levels": [
       { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
       { "id": "three", "label": "Three catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
       { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] } ] },
@@ -45,7 +45,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 ```
 - **Sections** are those of the drawing: `catapults`, `engineering`, `artillery`, `sensors`, `comms`. Another id is an error. The unit hold is part of the picture and holds no upgrade.
 - A section has either `levels`, installed one after the other, or `modules`, of which one is fitted. An entry has an `id` (kept in saves), a `label`, `price`, `installDays`, `upkeep` (all 0 when left out), `effects`, and `picture`, the drawing's state it shows (its `id` when left out), so an entry without art of its own can use another's.
-- `start` is what a new outfit has and `withoutBase` what one saved without a base has; left out, the section is empty.
+- `start` is what a new outfit has, and one saved without a base; left out, the section is empty.
 - Only the fitted entry's effects and upkeep count: a level states its whole effect, not what it adds to the one below.
 - **Effect kinds** are a fixed catalog; content combines them but can't add one:
 
@@ -53,12 +53,12 @@ Not in the first version: moving on the map, crew, defending the base, storage l
   |---|---|---|---|
   | `squad` | `units` | `Company.SquadLimit` | the highest |
   | `berths` | `units` | `Company.Refit`, `Company.Repair` | the highest |
-  | `fireMission` | `item` (a support item) | the contract's mission | one support slot each, at most 4 |
+  | `fireMission` | `item` (a support item); `shells`, `circle`, `seconds`, `damage`, `blast` to change its strike | the contract's mission | one support slot each, at most 4 |
   | `intel` | `level` (1 to 3) | the contract window | the highest |
   | `marketOffers` | `units`, `weapons`, `modules`, `pieces` | the market's restock | added up |
   | `marketRestock` | `percent` | the market's restock | added up |
 
-- The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` and `withoutBase` must each give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "Restock 20% sooner"); no prose is authored.
+- The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` must give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "Restock 20% sooner"); no prose is authored.
 - `economy.json` loses `engineeringBay.parallelJobs` (`schemaVersion` 2): the berths come from the base alone.
 
 ## Core model
@@ -67,10 +67,11 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 - **`Company.Base`** holds the fitted entry per section, the modules bought, and the installations in work; it answers what the effects add up to. `Company.SquadLimit` reads it, so the squad selection (`SquadSlots.CountFor`, `Check`) stays as it is. `Refit` and `Repair` compare `Timeline.Jobs.Count` with `Base.Berths` in place of their `EngineeringBay` argument.
 - **Installing** (`Company.Install(section, entry)`) charges the price as a ledger entry of a new kind `Base` and puts the section in work until its day. Refused for a level that isn't the next, an entry already fitted, a section in work, or too little Scrip. Sections are worked on independently, one entry each at a time. What was fitted keeps working and costing its upkeep until the new entry replaces it on its day.
 - **Modules** stay the outfit's once bought: fitting one again takes its days and no Scrip.
+- **Taking down** (`Company.TakeDown(section)`): a section goes down a level, or its module comes out, at once and without a refund, so the player can lower the upkeep. Refused below `start` and while the section is in work. Berths and catapults in use don't stop it: jobs in work run on, and the lower squad limit holds from the next deployment.
 - **Not a `ScheduledJob`:** a scheduled job is work on a unit (`UnitId`), and every reader of `Timeline.Jobs` takes it for one, the berth count included. Installations are a list of their own in `OutfitBase`, so they never take a berth.
 - **Time:** `Company.Advance` resolves the earliest of the next job, the next installation and the upkeep; on one day jobs, then installations, then upkeep. A new `TimelineEvent`, `InstallationDone`, is in `Upcoming` and `CalendarAdvance.Resolved`, so the Timeline lists it and Wait stops at it. Its other readers: `MercText.Event` and `EventName`, `TimelinePage.ColorOf`, `OutfitStatus.Of`, and the day logs of `ActiveOutfit` and `OutfitContracts`.
 - **Upkeep** is what `UpkeepRates` charges plus the fitted entries' (`"base 8,000 + upgrades 4,500 + 3 units 7,500"`). `NextUpkeep` and `BankruptingUpkeep` count an installation that completes on or before the due day at its new upkeep; otherwise the forecast, which is exact today, would miss the first charge after an installation.
-- **Save:** `Company.json` gains `Base` (fitted, bought and in work, by id). The schema version stays: a document without `Base` is read with each section's `withoutBase`. Ids the content no longer has are kept and do nothing; a section whose fitted id is unknown counts as at its `start`.
+- **Save:** `Company.json` gains `Base` (fitted, bought and in work, by id). The schema version stays: a document without `Base` is read with each section's `start`. Ids the content no longer has are kept and do nothing; a section whose fitted id is unknown counts as at its `start`.
 - **Broken content:** with a `base.json` that can't be read an outfit has one unit in a squad and one berth, installs nothing, and its saved `Base` is written back unchanged.
 
 ## Squad size on the board
@@ -87,6 +88,8 @@ A board already posted stays.
 - **Friendly fire stays** as the game has it. The strike's own circle shows where it lands.
 - The support lines the strikes play are already silenced (`DialogueHandlerPatch`).
 - The game's support row and the squad strip are both docked to the bottom left; the strip has to leave the row room.
+
+- **MLRS:** a module of the mod's own, since the game has no rocket strike. It fires many rockets over a wide circle in a few seconds, weaker each than a mortar shell, where the mortars fall slowly and the howitzer hits hardest. The strike is a copy of the Rocket Barrage's with the effect's own numbers (`ItemCopies`), its shells with the look of the game's rockets.
 
 ## Sensors
 The board shows a contract's difficulty and nothing of its force ([14](14-opposing-forces.md)). `ForceIntel` (Core) reads the force stored with the contract, and the contract window's Target section gets a row per line:
@@ -140,14 +143,14 @@ Both scenarios start with two units, so the limit costs nothing at founding. It 
 ### Starting with one berth
 Two units back from a contract wait one after the other. Waiting costs nothing but upkeep, about 430 Scrip a day for a starting outfit.
 
-| Both units back with | One berth | Four berths | One berth, faster repairs | Two berths, faster repairs |
-|---|---|---|---|---|
-| 15% of the hull lost | 4 days | 2 | 2 | 1 |
-| 30%, and a damaged section | 8 | 4 | 6 | 3 |
-| 45%, and a destroyed section | 16 | 8 | 10 | 5 |
-| The founding condition of Scraping By | 7 | 5 | 5 | 3 |
+| Both units back with | One berth | Four berths |
+|---|---|---|
+| 15% of the hull lost | 4 days | 2 |
+| 30%, and a damaged section | 8 | 4 |
+| 45%, and a destroyed section | 16 | 8 |
+| The founding condition of Scraping By | 7 | 5 |
 
-In the second row an outfit at ceiling 2 does 2.9 contracts a month with one berth against 4.7 with four. "Faster repairs" is `hullDays` 6 in place of 10 and `destroyedSectionDays` 2 in place of 3: it brings one berth to 3.6 contracts and makes the second berth worth two more. Without it the first weeks are mostly waiting.
+In the second row an outfit at ceiling 2 does 2.9 contracts a month with one berth against 4.7 with four. The repair days stay as they are, so the second berth is the upgrade that is felt first.
 
 ### Prices
 | Section | Entry | Price | Days | Upkeep | Reason |
@@ -159,7 +162,7 @@ In the second row an outfit at ceiling 2 does 2.9 contracts a month with one ber
 | | 2 | 18,000 | 4 | 1,500 | the first upgrade: 2.7 contracts at ceiling 2, worth about two contracts a month |
 | | 3 | 40,000 | 6 | 3,500 | worth it with three units in the field |
 | | 4 | 75,000 | 8 | 6,000 | as the fourth catapult, which it goes with |
-| Artillery | Rockets (Rocket Barrage) | 25,000 | 4 | 2,000 | four shells close together: one light unit |
+| Artillery | MLRS | 25,000 | 4 | 2,000 | quick, wide and light: for groups of light units |
 | | Mortars (Mortar Barrage) | 40,000 | 5 | 3,000 | a wide, slow barrage |
 | | Howitzer (Motivator) | 75,000 | 7 | 6,000 | twice the damage over twice the area |
 | Sensors | 1 | 12,000 | 3 | 1,000 | says little at difficulties 1 and 2 |
@@ -169,11 +172,10 @@ In the second row an outfit at ceiling 2 does 2.9 contracts a month with one ber
 | | 2: 2 units, 3 weapons, 2 modules, 2 pieces, −40% (7 → 4) | 40,000 | 5 | 3,500 | |
 
 - **Everything** costs 468,000 with one artillery module and 27,000 a month. With six units (15,000) and the outfit's own 8,000 that is 50,000 a month. Four contracts a month pay 39,000 at ceiling 4 and 54,000 at 6, before repairs and salvage: out of reach at 4, and with nothing to spare at 6.
-- **An outfit saved without a base** has the catapults and berths at their highest level, so its upkeep rises by 13,000 a month from the next rollover.
 - All values are placeholders to be tuned in playtesting.
 
 ## Steps
-Each is a change of its own. Until step 9, `start` equals `withoutBase` (four and four), so nothing changes for a player before the page exists.
+Each is a change of its own. Until step 9, `start` is four catapults and four berths, so nothing changes for a player before the page exists.
 
 | # | Step | Needs | Size |
 |---|---|---|---|
@@ -184,17 +186,11 @@ Each is a change of its own. Until step 9, `start` equals `withoutBase` (four an
 | 5 | **The drawing on the page:** layers, click areas, tints, `HoverState` | 4, the finished drawing | M |
 | 6 | **Comms:** the two market effects, the section, the skipped restock | 1 | S |
 | 7 | **Sensors:** `ForceIntel`, the rows of the contract window, the section | 1 | M |
-| 8 | **Artillery:** the support slot, one call, duels, the HUD row and the strip, the section | 1 | M |
-| 9 | **Start with a squad of 2 and one berth:** the `start` values and the repair days | 3, 4 | S |
-| 10 | **Taking a section down** (open question 2) | 2, 4 | S |
+| 8 | **Artillery:** the support slot, one call, duels, the HUD row and the strip, the section with its three modules | 1 | M |
+| 9 | **Start with a squad of 2 and one berth:** the `start` values | 3, 4 | S |
+| 10 | **Taking a section down** | 2, 4 | S |
 
-Smallest useful version: 1, 2, 3, 4 and 9. After 1, the steps 2, 3, 6, 7 and 8 run side by side: they share only `base.json` and the list of effect kinds. 6, 7 and 8 are tried in game with `merc base`, so they are finished after 2. 4 follows 2, and 5 and 9 follow 4.
-
-## Open questions
-1. **Repair days** with one berth: `hullDays` 10 → 6 and `destroyedSectionDays` 3 → 2? Proposed: yes.
-2. **Taking a section down:** upkeep is the only limit and an unpaid one ends the outfit, but no upkeep of the base can be got rid of. Proposed: a section can be taken down a level, or its module taken out, at once and without a refund.
-3. **An outfit saved without a base** pays the upkeep of its four catapults and four berths (13,000 a month). Proposed: yes, together with 2, so the player can lower it.
-4. **Rockets:** the game's Rocket Barrage drops mortar shells. Proposed: keep it as the precise module under the rocket launcher's picture; the alternative is the Kinetic Strike, with a long gun in the drawing.
+Smallest useful version: 1, 2, 3, 4, 9 and 10. After 1, the steps 2, 3, 6, 7 and 8 run side by side: they share only `base.json` and the list of effect kinds. 6, 7 and 8 are tried in game with `merc base`, so they are finished after 2. 4 follows 2, and 5, 9 and 10 follow 4.
 
 ## Verification
 Core: the shipped file parses; effects of several sections; a save without a base and one with an unknown id; installing (order, refusals, a section in work, no berth taken); a job, an installation and an upkeep on one day; the upkeep forecast across an installation; the generator at limits 2 to 4; intel ranges at their edges, for hostility, a twist's reinforcement, an endless and an ambient force; a restock due before the interval changes. In game: `merc base` to install and complete, the page and its click areas at 1920x1080, a strike in a contract (called once, not after, none in a duel, squadmates hit), the HUD row beside the squad strip, and the contract window at each sensor level.
