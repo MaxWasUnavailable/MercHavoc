@@ -69,7 +69,7 @@ internal static class BaseUpgrades
     /// </summary>
     public static void Fit(string sectionId, string entryId)
     {
-        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        var company = ActiveOutfit.RunningCompany();
         if (company.Base.IsDamaged(sectionId))
             throw new InvalidOperationException(Damaged(company.Base.Sections.Single(section => section.Id == sectionId)));
         try
@@ -88,8 +88,7 @@ internal static class BaseUpgrades
     /// <summary>Completes the installation or repair in the section <paramref name="sectionId" /> at once and saves the company; a development aid.</summary>
     public static void Complete(string sectionId)
     {
-        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-        if (!company.CompleteWork(sectionId))
+        if (!ActiveOutfit.RunningCompany().CompleteWork(sectionId))
             throw new InvalidOperationException($"No work on '{sectionId}'.");
 
         MercHavocPlugin.Log.Info($"Completed the work on {sectionId} at once");

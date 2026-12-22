@@ -287,7 +287,8 @@ internal static class ActiveOutfit
         return takeDown;
     }
 
-    private static Company RunningCompany()
+    /// <summary>The active outfit's company; throws with a player-facing message without one or once the outfit has ended.</summary>
+    internal static Company RunningCompany()
     {
         var company = Company ?? throw new InvalidOperationException("No outfit is being played.");
         if (company.End != null)
