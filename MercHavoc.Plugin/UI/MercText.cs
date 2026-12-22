@@ -38,26 +38,28 @@ internal static class MercText
 
     /// <summary>
     ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done" with its items, "Repair of #1
-    ///     Creaker done" with its parts, "Upkeep due: 15,500 Scrip" with its breakdown, the ledger's line and amount of an
-    ///     upkeep charged, or "Market restock".
+    ///     Creaker done" with its parts, "Three catapults installed", "Upkeep due: 15,500 Scrip" with its breakdown, the
+    ///     ledger's line and amount of an upkeep charged, or "Market restock".
     /// </summary>
     public static string Event(Company company, TimelineEvent timelineEvent) => timelineEvent switch
     {
         JobCompletion { Job: RefitJob refit } => $"Refit of {company.Unit(refit.UnitId)} done ({UnitBay.Describe(refit.Change)})",
         JobCompletion { Job: RepairJob repair } => $"Repair of {company.Unit(repair.UnitId)} done ({string.Join(", ", repair.Parts.Select(SectionNames.Display))})",
         JobCompletion completion => $"Job on {company.Unit(completion.Job.UnitId)} done",
+        InstallationDone installation => $"{installation.Entry.Label} installed",
         UpkeepDue due => $"Upkeep due: {Scrip(due.Upkeep.Amount)} ({due.Upkeep.Breakdown})",
         UpkeepCharge { Entry: var charge } => $"{charge.Description} ({Signed(charge.Amount)})",
         MarketRestock => "Market restock",
         _ => timelineEvent.ToString()
     };
 
-    /// <summary>"Refit #1", "Repair #1", "Upkeep" or "Restock": <paramref name="timelineEvent" /> where there is little room.</summary>
+    /// <summary>"Refit #1", "Repair #1", the base's section, "Upkeep" or "Restock": <paramref name="timelineEvent" /> where there is little room.</summary>
     public static string EventName(TimelineEvent timelineEvent) => timelineEvent switch
     {
         JobCompletion { Job: RefitJob refit } => $"Refit #{refit.UnitId}",
         JobCompletion { Job: RepairJob repair } => $"Repair #{repair.UnitId}",
         JobCompletion completion => $"Job #{completion.Job.UnitId}",
+        InstallationDone installation => installation.Section.Label,
         UpkeepDue or UpkeepCharge => "Upkeep",
         MarketRestock => "Restock",
         _ => timelineEvent.ToString()

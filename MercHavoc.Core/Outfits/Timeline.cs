@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Bases;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Units;
 
@@ -36,6 +37,9 @@ public abstract record TimelineEvent(CalendarDate Date);
 
 /// <summary>A job completing.</summary>
 public sealed record JobCompletion(ScheduledJob Job) : TimelineEvent(Job.Completes);
+
+/// <summary>An installation in the base completing: <paramref name="Entry" /> is fitted in <paramref name="Section" />.</summary>
+public sealed record InstallationDone(BaseInstallation Installation, BaseSection Section, BaseEntry Entry) : TimelineEvent(Installation.Completes);
 
 /// <summary>The next month's upkeep falling due.</summary>
 public sealed record UpkeepDue(UpkeepForecast Upkeep) : TimelineEvent(Upkeep.Due);

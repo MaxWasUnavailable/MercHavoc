@@ -27,6 +27,7 @@ public sealed record OutfitEnd(OutfitEndReason Reason, CalendarDate Date);
 /// <param name="From">The date before.</param>
 /// <param name="To">The date after; earlier than asked for if the outfit went bankrupt on the way.</param>
 /// <param name="Completed">The jobs completed on the way, in completion order.</param>
+/// <param name="Installed">The installations in the base completed on the way, in completion order.</param>
 /// <param name="Charges">The upkeep charged on the way, oldest first.</param>
 /// <param name="WentBankrupt">True if the outfit couldn't pay its upkeep and ended on <paramref name="To" />.</param>
 /// <param name="Restock">The first market restock on the way, or null if none came or the stock has never been drawn.</param>
@@ -34,15 +35,17 @@ public sealed record CalendarAdvance(
     CalendarDate From,
     CalendarDate To,
     IReadOnlyList<ScheduledJob> Completed,
+    IReadOnlyList<InstallationDone> Installed,
     IReadOnlyList<LedgerEntry> Charges,
     bool WentBankrupt,
     CalendarDate? Restock = null)
 {
-    /// <summary>What happened on the way as timeline events, by day; on one day the jobs, then the upkeep, then the restock.</summary>
+    /// <summary>What happened on the way as timeline events, by day; on one day the jobs, then the installations, the upkeep and the restock.</summary>
     public IReadOnlyList<TimelineEvent> Resolved()
     {
         var restock = Restock is { } day ? new TimelineEvent[] { new MarketRestock(day) } : [];
         return Completed.Select(job => (TimelineEvent)new JobCompletion(job))
+            .Concat(Installed)
             .Concat(Charges.Select(charge => new UpkeepCharge(charge)))
             .Concat(restock)
             .OrderBy(e => e.Date.Day)
@@ -52,7 +55,7 @@ public sealed record CalendarAdvance(
 
 /// <summary>The next month's upkeep as it stands today.</summary>
 /// <param name="Due">The day it is charged: the first day of the next month.</param>
-/// <param name="Amount">Scrip to pay for the current roster.</param>
+/// <param name="Amount">Scrip to pay for the current roster and the base with what is installed by then.</param>
 /// <param name="Breakdown">A line describing the amount.</param>
 /// <param name="FundsAfter">The funds once it is paid, if nothing else changes before then.</param>
 public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdown, int FundsAfter)
@@ -63,10 +66,11 @@ public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdo
 
 /// <summary>
 ///     An outfit's company: its calendar and timeline of jobs, its funds as a ledger, its units, the items and chassis
-///     pieces it keeps in stock, the debrief of its last contract, its settings, its base, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
-///     events in date order: jobs complete on their day, and upkeep is charged on each month rollover, after the jobs
-///     completing that day. An outfit whose funds are negative once upkeep is charged is bankrupt. Losing units never
-///     ends an outfit; only bankruptcy or retirement do.
+///     pieces it keeps in stock, the debrief of its last contract, its settings, its base, and whether it has ended. Time
+///     passes through <see cref="Advance" />, which resolves the timeline's events in date order: jobs and the base's
+///     installations complete on their day, and upkeep is charged on each month rollover, after what completes that day.
+///     An outfit whose funds are negative once upkeep is charged is bankrupt. Losing units never ends an outfit; only
+///     bankruptcy or retirement do.
 /// </summary>
 public sealed class Company
 {
@@ -76,7 +80,7 @@ public sealed class Company
     ///     Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with, and
     ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without),
     ///     <paramref name="settings" /> its settings (none without), and <paramref name="outfitBase" /> its base (one
-    ///     without sections if left out).
+    ///     without sections if left out). What the base has in work for today or earlier is fitted.
     /// </summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
@@ -107,6 +111,7 @@ public sealed class Company
         Market = market ?? MarketStock.Undrawn();
         Settings = settings ?? new OutfitSettings();
         Base = outfitBase ?? new OutfitBase(BaseCatalog.Empty);
+        Base.CompleteDue(date);
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -403,9 +408,34 @@ public sealed class Company
     }
 
     /// <summary>
-    ///     Lets <paramref name="days" /> days pass, resolving the timeline's events in date order: jobs complete on
-    ///     their day, and <paramref name="upkeep" /> is charged on each month rollover after that day's jobs. If the
-    ///     outfit can't pay, it goes bankrupt on that day and the calendar stops there.
+    ///     Installs the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base. It costs
+    ///     the entry's price, or nothing for a module the outfit has bought before, and the section is in work for the
+    ///     entry's days; what is fitted stays in effect until then. Installations take no berth, and each section has its
+    ///     own. An installation is refused, changing nothing, when the entry is fitted, while the section is in work, for
+    ///     a level that isn't the next one, or when the funds don't cover it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The base has no such section or entry.</exception>
+    public InstallOutcome Install(string sectionId, string entryId)
+    {
+        RequireRunning();
+        var (section, entry) = Base.Find(sectionId, entryId);
+        var cost = Base.PriceOf(section, entry);
+        var refusal = Base.Refusal(section, entry);
+        if (refusal == InstallRefusal.None && cost > Funds)
+            refusal = InstallRefusal.InsufficientFunds;
+        if (refusal != InstallRefusal.None)
+            return new InstallOutcome(section, entry, refusal, cost, null);
+
+        if (cost > 0)
+            Ledger.Record(Date, LedgerEntryKind.Base, -cost, $"{section.Label}: {entry.Label}");
+        return new InstallOutcome(section, entry, InstallRefusal.None, cost, Base.Install(section, entry, Date));
+    }
+
+    /// <summary>
+    ///     Lets <paramref name="days" /> days pass, resolving the timeline's events in date order: jobs and then the base's
+    ///     installations complete on their day, and <paramref name="upkeep" /> is charged on each month rollover after
+    ///     them. If the outfit can't pay, it goes bankrupt on that day and the calendar stops there.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     public CalendarAdvance Advance(int days, UpkeepRates upkeep)
@@ -417,17 +447,19 @@ public sealed class Company
         var from = Date;
         var target = Date.AddDays(days);
         var completed = new List<ScheduledJob>();
+        var installed = new List<InstallationDone>();
         var charges = new List<LedgerEntry>();
         while (true)
         {
             var due = NextUpkeep(upkeep);
-            var next = Timeline.NextCompletion is { } completion && completion.Day < due.Due.Day ? completion : due.Due;
+            var next = new[] { due.Due, Timeline.NextCompletion, Base.Upcoming.FirstOrDefault()?.Date }.OfType<CalendarDate>().OrderBy(date => date.Day).First();
             if (next.Day > target.Day)
                 break;
 
             var monthEnded = Date.Month;
             Date = next;
             completed.AddRange(Timeline.CompleteDue(Date));
+            installed.AddRange(Base.CompleteDue(Date));
             if (Date != due.Due)
                 continue;
 
@@ -435,12 +467,12 @@ public sealed class Company
             if (Funds < 0)
             {
                 End = new OutfitEnd(OutfitEndReason.Bankrupt, Date);
-                return new CalendarAdvance(from, Date, completed, charges, true, RestockSince(from));
+                return new CalendarAdvance(from, Date, completed, installed, charges, true, RestockSince(from));
             }
         }
 
         Date = target;
-        return new CalendarAdvance(from, Date, completed, charges, false, RestockSince(from));
+        return new CalendarAdvance(from, Date, completed, installed, charges, false, RestockSince(from));
     }
 
     // The first market restock after from, up to today; null if none came or the stock has never been drawn.
@@ -460,44 +492,48 @@ public sealed class Company
     /// <summary>
     ///     The first upkeep at <paramref name="upkeep" /> rates that <see cref="Advance" /> would charge over
     ///     <paramref name="days" /> days and the funds wouldn't cover, so the outfit would go bankrupt on its day; null if
-    ///     the funds cover every upkeep on the way. Only upkeep changes the funds while days pass, so this is exact.
+    ///     the funds cover every upkeep on the way. Only upkeep changes the funds while days pass, and each counts what the
+    ///     base has installed by its day, so this is exact.
     /// </summary>
     public UpkeepForecast? BankruptingUpkeep(int days, UpkeepRates upkeep)
     {
         var target = Date.AddDays(days);
-        var (amount, breakdown) = upkeep.Monthly(_units);
         var funds = Funds;
         for (var due = Date.StartOfNextMonth(); due.Day <= target.Day; due = due.StartOfNextMonth())
         {
-            funds -= amount;
-            if (funds < 0)
-                return new UpkeepForecast(due, amount, breakdown, funds);
+            var forecast = UpkeepDueOn(due, upkeep, funds);
+            if (forecast.WouldBankrupt)
+                return forecast;
+            funds = forecast.FundsAfter;
         }
 
         return null;
     }
 
     /// <summary>
-    ///     The events ahead, in the order <see cref="Advance" /> resolves them: each job's completion, the next upkeep at
-    ///     <paramref name="upkeep" /> rates for the current roster and, once the market's stock has been drawn, its next
-    ///     restock. The upkeep is always there, so the list is never empty.
+    ///     The events ahead, in the order <see cref="Advance" /> resolves them: each job's and each installation's
+    ///     completion, the next upkeep at <paramref name="upkeep" /> rates (<see cref="NextUpkeep" />) and, once the
+    ///     market's stock has been drawn, its next restock. The upkeep is always there, so the list is never empty.
     /// </summary>
     public IReadOnlyList<TimelineEvent> Upcoming(UpkeepRates upkeep)
     {
         var upkeepDue = new UpkeepDue(NextUpkeep(upkeep));
         var restock = Market.NextRestock(Date) is { } day ? new TimelineEvent[] { new MarketRestock(day) } : [];
         return Timeline.Jobs.Select(job => (TimelineEvent)new JobCompletion(job))
+            .Concat(Base.Upcoming)
             .Append(upkeepDue)
             .Concat(restock)
             .OrderBy(e => e.Date.Day)
             .ToList();
     }
 
-    /// <summary>The upkeep at <paramref name="upkeep" /> rates that falls due at the next month rollover.</summary>
-    public UpkeepForecast NextUpkeep(UpkeepRates upkeep)
+    /// <summary>The upkeep at <paramref name="upkeep" /> rates that falls due at the next month rollover, counting what the base has installed by then.</summary>
+    public UpkeepForecast NextUpkeep(UpkeepRates upkeep) => UpkeepDueOn(Date.StartOfNextMonth(), upkeep, Funds);
+
+    private UpkeepForecast UpkeepDueOn(CalendarDate due, UpkeepRates upkeep, int funds)
     {
-        var (amount, breakdown) = upkeep.Monthly(_units);
-        return new UpkeepForecast(Date.StartOfNextMonth(), amount, breakdown, Funds - amount);
+        var (amount, breakdown) = upkeep.Monthly(_units, Base.UpkeepOn(due));
+        return new UpkeepForecast(due, amount, breakdown, funds - amount);
     }
 
     /// <summary>Retires the outfit today.</summary>

@@ -41,6 +41,7 @@ internal sealed class TimelinePage : IHubPage
     private const float MonthSlidePart = 0.7f;
 
     private static readonly Color JobColor = new(0.42f, 0.72f, 0.95f);
+    private static readonly Color BaseColor = new(0.95f, 0.88f, 0.5f);
     private static readonly Color UpkeepColor = new(0.75f, 0.58f, 0.95f);
 
     private readonly WaitChoice _choice = new();
@@ -351,6 +352,7 @@ internal sealed class TimelinePage : IHubPage
     {
         UpkeepDue or UpkeepCharge => UpkeepColor,
         MarketRestock => HubRows.IncomeColor,
+        InstallationDone => BaseColor,
         _ => JobColor
     };
 

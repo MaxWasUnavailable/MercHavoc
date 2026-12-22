@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
+using MercHavoc.Core.Bases;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
@@ -14,8 +15,9 @@ namespace MercHavoc.Plugin.GameMode;
 /// <summary>
 ///     The outfit being played and its company. The company is saved into the outfit's slot when the game saves its own
 ///     documents (entering and leaving a mission, see <see cref="CompanyAutosave" />), on returning to the title screen,
-///     and right after every action that changes it outside a mission: waiting, refits, repairs, renames and settings here, and the actions
-///     of <c>OutfitMarket</c>, <c>UnitBay</c>, <c>UnitRepairs</c> and <c>OutfitDebrief</c>.
+///     and right after every action that changes it outside a mission: waiting, refits, repairs, installations, renames and
+///     settings here, and the actions of <c>OutfitMarket</c>, <c>UnitBay</c>, <c>UnitRepairs</c>, <c>BaseUpgrades</c> and
+///     <c>OutfitDebrief</c>.
 /// </summary>
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class ActiveOutfit
@@ -90,8 +92,8 @@ internal static class ActiveOutfit
     }
 
     /// <summary>
-    ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way,
-    ///     and saves the company. Refused while the vehicle builder is open.
+    ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and installations and charging
+    ///     upkeep on the way, and saves the company. Refused while the vehicle builder is open.
     /// </summary>
     public static CalendarAdvance Wait(int days) => days < 1
         ? throw new InvalidOperationException("At least one day must pass.")
@@ -218,6 +220,29 @@ internal static class ActiveOutfit
         return outcome;
     }
 
+    /// <summary>
+    ///     Installs the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base, charging
+    ///     Scrip and putting the section in work, and saves the company; a refused installation changes nothing (see
+    ///     <see cref="InstallOutcome.Refusal" />).
+    /// </summary>
+    public static InstallOutcome Install(string sectionId, string entryId)
+    {
+        var company = RunningCompany();
+        InstallOutcome outcome;
+        try
+        {
+            outcome = company.Install(sectionId, entryId);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+
+        if (outcome.Succeeded)
+            Save();
+        return outcome;
+    }
+
     private static Company RunningCompany()
     {
         var company = Company ?? throw new InvalidOperationException("No outfit is being played.");
@@ -240,6 +265,8 @@ internal static class ActiveOutfit
     {
         foreach (var job in advance.Completed)
             _logger.Info($"Outfit '{Name}', {job.Completes}: job on unit {Company!.Unit(job.UnitId)} done");
+        foreach (var done in advance.Installed)
+            _logger.Info($"Outfit '{Name}', {done.Date}: {done.Section.Id} {done.Entry.Id} installed");
         foreach (var charge in advance.Charges)
             _logger.Info($"Outfit '{Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (advance.WentBankrupt)
@@ -258,6 +285,7 @@ internal static class ActiveOutfit
                $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries, " +
                $"jobs [{string.Join(", ", company.Timeline.Jobs.Select(job => $"unit #{job.UnitId} until day {job.Completes.Day}"))}], " +
                $"base [{string.Join(", ", company.Base.Fitted.Select(entry => $"{entry.Key} {entry.Value}"))}], " +
+               $"in work [{string.Join(", ", company.Base.Installations.Select(work => $"{work.SectionId} {work.EntryId} until day {work.Completes.Day}"))}], " +
                $"squad limit {company.SquadLimit}, berths {company.Base.Berths}{ended}";
     }
 }

@@ -33,6 +33,10 @@ public sealed record BaseSection(string Id, string Label, BaseSectionKind Kind, 
 {
     /// <summary>The entry <paramref name="id" />, or null.</summary>
     public BaseEntry? Entry(string id) => Entries.FirstOrDefault(entry => entry.Id == id);
+
+    /// <summary>The level after <paramref name="level" />, the first one after null, or null after the last.</summary>
+    public BaseEntry? LevelAfter(BaseEntry? level) =>
+        level == null ? Entries.FirstOrDefault() : Entries.SkipWhile(entry => entry != level).Skip(1).FirstOrDefault();
 }
 
 /// <summary>The sections of the base and what they can be fitted with (<see cref="BaseFile" />).</summary>

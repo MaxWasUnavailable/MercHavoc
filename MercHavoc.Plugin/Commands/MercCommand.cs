@@ -20,13 +20,14 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new [scenario=<id>] [<setting>=<value>...] <name> | settings [set <setting> <value>] | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default or the named starting scenario and settings, as New Game does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
         "lists the active outfit's settings (the defaults without one) or sets one, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
+        "lists the base's sections, installs an entry in one, completes the installations in work at once or fits any entry for testing, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
         "confirms or cancels the squad selection opened by accepting a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
@@ -83,6 +84,8 @@ internal sealed class MercCommand : ICommand
                     return UnitBayReport.Pieces(args);
                 case "refit":
                     return UnitBayReport.Refit();
+                case "base":
+                    return BaseCommand.Execute(args);
                 case "squad":
                     return SquadCommand.Execute(args);
                 case "deploy":
@@ -204,6 +207,7 @@ internal sealed class MercCommand : ICommand
 
         var bankrupt = advance.WentBankrupt ? "; the outfit went bankrupt" : "";
         return $"Waited from day {advance.From.Day} to day {advance.To.Day}; {advance.Completed.Count} job(s) done, " +
+               $"{advance.Installed.Count} installation(s) done, " +
                $"{advance.Charges.Count} upkeep charge(s){bankrupt}\n{Company()}";
     }
 

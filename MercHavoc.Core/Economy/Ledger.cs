@@ -26,7 +26,10 @@ public enum LedgerEntryKind
     Sale,
 
     /// <summary>Repairing a unit's sections and hull.</summary>
-    Repair
+    Repair,
+
+    /// <summary>Installing an upgrade in the outfit's base.</summary>
+    Base
 }
 
 /// <summary>A dated change to an outfit's funds.</summary>

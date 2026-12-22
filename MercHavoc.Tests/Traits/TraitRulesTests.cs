@@ -39,7 +39,7 @@ public class TraitRulesTests
 
         upkeep.ForUnit(Unit(1, costly)).Should().Be(3450);
         upkeep.ForUnit(Unit(1, costly, cheap)).Should().Be(2850);
-        upkeep.Monthly([Unit(), Unit(1, cheap)]).Amount.Should().Be(8000 + 3000 + 2400);
+        upkeep.Monthly([Unit(), Unit(1, cheap)], 0).Amount.Should().Be(8000 + 3000 + 2400);
     }
 
     [Test]

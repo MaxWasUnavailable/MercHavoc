@@ -398,6 +398,8 @@ internal static class OutfitContracts
         _logger.Info($"Outfit '{ActiveOutfit.Name}': days {days.From.Day} to {days.To.Day}");
         foreach (var job in days.Completed)
             _logger.Info($"Outfit '{ActiveOutfit.Name}', {job.Completes}: job on unit #{job.UnitId} done");
+        foreach (var done in days.Installed)
+            _logger.Info($"Outfit '{ActiveOutfit.Name}', {done.Date}: {done.Section.Id} {done.Entry.Id} installed");
         foreach (var charge in days.Charges)
             _logger.Info($"Outfit '{ActiveOutfit.Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (days.WentBankrupt)

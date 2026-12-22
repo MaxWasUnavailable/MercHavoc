@@ -74,6 +74,15 @@ public class OutfitStatusTests
     }
 
     [Test]
+    public void Of_InstallationDoneBeforeTheUpkeep_ShowsItAsTheNextJob()
+    {
+        var company = Outfit(7000);
+        company.Install("catapults", "three");
+
+        OutfitStatus.Of(company, Upkeep).NextJob.Should().Be(new StatusField("Three catapults", "Installed in 6 days"));
+    }
+
+    [Test]
     public void Of_EndedOutfit_ShowsHowItEndedWithoutUpkeep()
     {
         var company = Outfit(2000);

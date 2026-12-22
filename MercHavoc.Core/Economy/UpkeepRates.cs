@@ -8,8 +8,8 @@ using MercHavoc.Core.Units;
 namespace MercHavoc.Core.Economy;
 
 /// <summary>
-///     An outfit's monthly running costs in Scrip: a base amount for the outfit itself plus an amount per unit on the
-///     roster, which can be set per chassis and which the unit's upkeep traits scale.
+///     An outfit's monthly running costs in Scrip: a base amount for the outfit itself, what the upgrades of its base
+///     cost, and an amount per unit on the roster, which can be set per chassis and which the unit's upkeep traits scale.
 /// </summary>
 public sealed class UpkeepRates
 {
@@ -38,10 +38,15 @@ public sealed class UpkeepRates
     public int ForUnit(UnitInstance unit) =>
         (int)Math.Round(ForChassis(unit.Chassis) * TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.Upkeep), MidpointRounding.AwayFromZero);
 
-    /// <summary>The month's upkeep for a roster of <paramref name="units" />, with a line describing it ("base 8,000 + 3 units 7,500").</summary>
-    public (int Amount, string Breakdown) Monthly(IReadOnlyCollection<UnitInstance> units)
+    /// <summary>
+    ///     The month's upkeep for a roster of <paramref name="units" /> and <paramref name="upgrades" /> Scrip for those of the
+    ///     base, with a line describing it ("base 8,000 + upgrades 4,500 + 3 units 7,500", without the upgrades at 0).
+    /// </summary>
+    public (int Amount, string Breakdown) Monthly(IReadOnlyCollection<UnitInstance> units, int upgrades)
     {
         var unitCost = units.Sum(ForUnit);
-        return (Base + unitCost, $"base {Formats.Amount(Base)} + {units.Count} unit{(units.Count == 1 ? "" : "s")} {Formats.Amount(unitCost)}");
+        return (Base + upgrades + unitCost,
+            $"base {Formats.Amount(Base)}{(upgrades == 0 ? "" : $" + upgrades {Formats.Amount(upgrades)}")} + " +
+            $"{units.Count} unit{(units.Count == 1 ? "" : "s")} {Formats.Amount(unitCost)}");
     }
 }
