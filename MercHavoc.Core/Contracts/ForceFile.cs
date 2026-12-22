@@ -149,6 +149,9 @@ public sealed class ForceFile
         else if (dto.Tag != null && respawn != null)
             problems.Add($"{entry}: a spawn that respawns can't have a tag");
         CheckColumn(order, dto, entry, problems);
+        CheckAroundSites(at, order, entryKind, entry, problems);
+        if (order == ForceOrder.Shell && dto.Tag != ForceSpawn.GunTag)
+            problems.Add($"{entry}: a spawn that is to shell needs tag '{ForceSpawn.GunTag}'");
         return new SpawnDefinition(dto.Squad, count, at, order, respawn, dto.Target ?? (start && respawn == null), entryKind, dto.Tag, dto.Speed ?? 1,
             OnContact(order, dto, entry, problems), dto.Column);
     }
@@ -205,7 +208,7 @@ public sealed class ForceFile
             return ForcePlacement.Sectors;
         if (ForcePlacement.Parse(at) is { } placement)
             return placement;
-        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, ahead, sector:<name>, objectives, site, points or point:<name>");
+        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, ahead, sector:<name>, objectives, site, points, point:<name> or aroundSites");
         return ForcePlacement.Sectors;
     }
 
@@ -231,10 +234,24 @@ public sealed class ForceFile
                 return ForceOrder.Patrol;
             case "hold":
                 return ForceOrder.Hold;
+            case "shell":
+                return ForceOrder.Shell;
             default:
-                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort, assault, guard, patrol or hold");
+                problems.Add($"{entry}: unknown order '{order}'; expected defend, reinforce, hunt, convoy, escort, assault, guard, patrol, hold or shell");
                 return ForceOrder.Defend;
         }
+    }
+
+    // Round the sites come guns, over the ground, and pods; guns stand nowhere else.
+    internal static void CheckAroundSites(ForcePlacement at, ForceOrder order, ForceEntry kind, string entry, List<string> problems)
+    {
+        var around = at.Kind == ForcePlacementKind.AroundSites;
+        if (order == ForceOrder.Shell && !around)
+            problems.Add($"{entry}: a spawn that is to shell needs at aroundSites");
+        else if (order == ForceOrder.Shell && kind != ForceEntry.Ground)
+            problems.Add($"{entry}: a spawn that is to shell enters by the ground");
+        else if (around && order != ForceOrder.Shell && kind != ForceEntry.Pod)
+            problems.Add($"{entry}: at aroundSites is for entry pod and order shell");
     }
 
     // A convoy or escort spawn has no place of its own, and only one has a speed, a column and reactions to contact.

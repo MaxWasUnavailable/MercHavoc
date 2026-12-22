@@ -186,7 +186,7 @@ public sealed class TwistFile
     }
 
     private static bool IsOfAMap(ForcePlacement? place) => place is 
-        { Kind: ForcePlacementKind.Sector or ForcePlacementKind.Site or ForcePlacementKind.Points or ForcePlacementKind.Point };
+        { Kind: ForcePlacementKind.Sector or ForcePlacementKind.Site or ForcePlacementKind.Points or ForcePlacementKind.Point or ForcePlacementKind.AroundSites };
 
     private static TwistFile Failed(string error) => new(null, [error]);
 

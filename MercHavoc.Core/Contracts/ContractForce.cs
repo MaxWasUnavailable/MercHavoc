@@ -48,7 +48,13 @@ public enum ForcePlacementKind
     Points,
 
     /// <summary>At the contract's point named <see cref="ForcePlacement.Target" />.</summary>
-    Point
+    Point,
+
+    /// <summary>
+    ///     Round the standing sites of the contract's protect objectives: a drop pod just beyond their turrets
+    ///     (<see cref="SitePods" />), guns at firing distance (<see cref="GunLine" />).
+    /// </summary>
+    AroundSites
 }
 
 /// <summary>Where spawned groups enter the map.</summary>
@@ -61,13 +67,13 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
 
     /// <summary>True when an objective can be placed there: at a place of the map, not one that follows from the mission's play.</summary>
     [JsonIgnore]
-    public bool TakesObjectives => Kind is not (ForcePlacementKind.NearPlayer or ForcePlacementKind.Ahead or ForcePlacementKind.Objectives);
+    public bool TakesObjectives => Kind is not (ForcePlacementKind.NearPlayer or ForcePlacementKind.Ahead or ForcePlacementKind.Objectives or ForcePlacementKind.AroundSites);
 
     /// <summary>
     ///     The placement written as <paramref name="at" /> in the force content (<c>sectors</c>, <c>waveArea</c>,
     ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>ahead</c>,
     ///     <c>sector:&lt;name&gt;</c>, <c>objectives</c>, <c>site</c>, <c>points</c>,
-    ///     <c>point:&lt;name&gt;</c>), or null if it is none of them.
+    ///     <c>point:&lt;name&gt;</c>, <c>aroundSites</c>), or null if it is none of them.
     /// </summary>
     public static ForcePlacement? Parse(string at)
     {
@@ -86,6 +92,7 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
             "site" => ForcePlacementKind.Site,
             "points" => ForcePlacementKind.Points,
             "point" => ForcePlacementKind.Point,
+            "aroundSites" => ForcePlacementKind.AroundSites,
             _ => null
         };
         var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector or ForcePlacementKind.Point;
@@ -137,7 +144,13 @@ public enum ForceOrder
     ///     Guard a post, at the site for a copy placed there, without being called away: alerts about what is farther than
     ///     <see cref="GuardPosts.Outer" /> from the post aren't answered.
     /// </summary>
-    Hold
+    Hold,
+
+    /// <summary>
+    ///     Hold the ground they entered on as <see cref="Hold" /> does, while the units tagged <see cref="ForceSpawn.GunTag" />
+    ///     shell the contract's standing protect sites (<see cref="GunFire" />).
+    /// </summary>
+    Shell
 }
 
 /// <summary>How spawned groups enter the map.</summary>
@@ -208,6 +221,9 @@ public sealed record ForceSpawn(
     ///     the convoy units of theirs. Null for the force's unnamed one.
     /// </summary>
     public string? Column { get; init; }
+
+    /// <summary>The tag of the units that shell the sites in a spawn that is to <see cref="ForceOrder.Shell" /> them.</summary>
+    public const string GunTag = "gun";
 
     /// <summary>The tags some of its units are counted by, each once.</summary>
     [JsonIgnore]

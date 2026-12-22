@@ -313,6 +313,9 @@ public sealed class ForceRecipeFile
         ForceFile.CheckColumn(order, dto, entry, problems);
         var onContact = ForceFile.OnContact(order, dto, entry, problems);
         var entryKind = ForceFile.Entry(dto.Entry, entry, problems);
+        ForceFile.CheckAroundSites(at, order, entryKind, entry, problems);
+        if (order == ForceOrder.Shell && patterns.Where(p => names.Contains(p.Id)).Any(p => p.Slots.All(s => s.Optional || s.Tag != ForceSpawn.GunTag)))
+            problems.Add($"{entry}: every pattern of a spawn that is to shell needs a slot with tag '{ForceSpawn.GunTag}' that isn't optional");
         ForceRespawn? respawn = null;
         if (dto.Respawn != null)
         {
@@ -376,6 +379,8 @@ public sealed class ForceRecipeFile
         var reinforcement = ToExtra(dto, entry, patterns, problems);
         if (reinforcement.Spawn.At.Kind is ForcePlacementKind.Site or ForcePlacementKind.Points)
             problems.Add($"{entry}: can't spawn at the site or the points, which most contracts don't have");
+        if (reinforcement.Spawn.At.Kind == ForcePlacementKind.AroundSites)
+            problems.Add($"{entry}: can't spawn round the sites, which most contracts don't have");
         return new HostilitySpawn(names.Where(ReputationFile.HostilityNames.ContainsKey).Select(n => ReputationFile.HostilityNames[n]).ToList(), reinforcement);
     }
 

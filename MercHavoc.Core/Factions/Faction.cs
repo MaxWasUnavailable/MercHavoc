@@ -91,7 +91,7 @@ public sealed record CatalogueSquad(string Id, IReadOnlyList<string> Tags, IRead
 public static class UnitRoles
 {
     /// <summary>Every role.</summary>
-    public static readonly IReadOnlyList<string> All = ["scout", "line", "assault", "fire-support", "swarm", "transport", "technical", "boss"];
+    public static readonly IReadOnlyList<string> All = ["scout", "line", "assault", "fire-support", "gun", "swarm", "transport", "technical", "boss"];
 }
 
 /// <summary>

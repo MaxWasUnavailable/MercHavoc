@@ -113,6 +113,7 @@ public sealed record ContractTemplate(
         { Kind: ForcePlacementKind.Site } when Site == null => "the site",
         { Kind: ForcePlacementKind.Points } when Points.Count == 0 => "the points",
         { Kind: ForcePlacementKind.Point } when ContractPoint.At(Points, placement) == null => $"the point '{placement.Target}'",
+        { Kind: ForcePlacementKind.AroundSites } when Objectives.All(o => o.Spec?.Protect == null) => "sites to protect",
         _ => null
     };
 
