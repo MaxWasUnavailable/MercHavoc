@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- MercHavoc.Fixes: the game no longer crashes while drop pods land or explosions throw debris.
+- MercHavoc.Fixes, a new plugin for base-game issues, fixes a rare crash while drop pods land or explosions throw debris.
 
 ## [0.8.0] - 2026-12-21
 

@@ -4,6 +4,14 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.8.1",
+      "date": "unreleased",
+      "highlights": [
+        "Fixed a rare game crash while drop pods land or explosions throw debris."
+      ],
+      "general": []
+    },
+    {
       "version": "0.8.0",
       "date": "2026-12-21",
       "highlights": [
