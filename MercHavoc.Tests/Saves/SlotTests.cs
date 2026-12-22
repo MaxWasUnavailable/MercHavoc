@@ -56,7 +56,7 @@ public class SlotTests
         new Action(() => SlotMetadata.Read("[]")).Should().Throw<JsonException>();
     }
 
-    private static Company Founded() => Company.Found(Scenario);
+    private static Company Founded() => Company.Found(Scenario, BaseFixtures.Catalog);
 
     private static CompanyRead CompanyOf(Company company) => new(company, CompanyReadFailure.None, "");
 

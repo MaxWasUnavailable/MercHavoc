@@ -25,7 +25,7 @@ public class CompanyDocumentTests
     [Test]
     public void Read_RestoresAWrittenCompany()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Refit(1, UnitLoadout.Empty with { WeaponGroups = [new WeaponGroup(true, [0, 1])] },
             new RefitRates(40, 0));
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0.5, ["gun-guid"], [1], []), new SectionCondition("arm-right", 0.75, 1, [], [], [])]);
@@ -34,7 +34,7 @@ public class CompanyDocumentTests
         company.Advance(30, new UpkeepRates(1000, 500, new Dictionary<string, int>()));
         company.Retire();
 
-        var read = CompanyDocument.Read(Write(company));
+        var read = CompanyDocument.Read(Write(company), BaseFixtures.Catalog);
 
         read.Failure.Should().Be(CompanyReadFailure.None);
         read.Company.Should().BeEquivalentTo(company);
@@ -48,7 +48,7 @@ public class CompanyDocumentTests
     [Test]
     public void Read_RestoresRepairsWrecksChassisPiecesAndTheDebrief()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var piece = new LootEntry(new Salvage(SalvageKind.ChassisPiece, "car-guid"), 1);
         var rules = new DebriefRules(new LossRules(1, 1, 0.1, 0, 1), new SalvageRules(2, new Dictionary<string, int>(), 0.3, [piece], 1),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>> { ["Hound"] = [piece] }));
@@ -62,7 +62,7 @@ public class CompanyDocumentTests
         company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
         company.Repair(2, new RepairRates(100, 0, 2, 3, 0, 0));
 
-        var read = CompanyDocument.Read(Write(company));
+        var read = CompanyDocument.Read(Write(company), BaseFixtures.Catalog);
 
         read.Failure.Should().Be(CompanyReadFailure.None);
         read.Company.Should().BeEquivalentTo(company);
@@ -84,7 +84,7 @@ public class CompanyDocumentTests
     [TestCase("[]", CompanyReadFailure.Malformed)]
     public void Read_RefusesWhatItCantRead(string? json, CompanyReadFailure failure)
     {
-        var read = CompanyDocument.Read(json);
+        var read = CompanyDocument.Read(json, BaseFixtures.Catalog);
 
         read.Company.Should().BeNull();
         read.Failure.Should().Be(failure);

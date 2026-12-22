@@ -57,7 +57,7 @@ public class LockedItemsTests
     {
         var variant = new Variant("mech-x", "Badger X", null, Mech, Fitted, [VariantAvailability.Market]) { Changes = Prototype };
 
-        var unit = new Market(Items, Pricing, [variant], stock: StockFixtures.Rules(basics: ["variant:mech-x"])).BuyVariant(Company.Found(Scenario), "mech-x");
+        var unit = new Market(Items, Pricing, [variant], stock: StockFixtures.Rules(basics: ["variant:mech-x"])).BuyVariant(Company.Found(Scenario, BaseFixtures.Catalog), "mech-x");
 
         unit.Changes.Should().Be(Prototype);
     }
@@ -78,7 +78,7 @@ public class LockedItemsTests
     [Test]
     public void Refit_KeepingTheLockedItems_IsCarriedOut()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var outcome = company.Refit(1, Fitted with { Weapons = [new WeaponFit(0, Railgun)] }, RefitRates);
 
@@ -89,7 +89,7 @@ public class LockedItemsTests
     [Test]
     public void Refit_RemovingReplacingOrMovingALockedItem_IsRefused()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         UnitLoadout[] refits =
         [
             Fitted with { Weapons = [new WeaponFit(1, Gun)] },
@@ -106,7 +106,7 @@ public class LockedItemsTests
     [Test]
     public void SellUnit_SellsTheLockedItemsWithTheUnit()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var entry = Market.SellUnit(company, 1);
 
@@ -120,7 +120,7 @@ public class LockedItemsTests
     [Test]
     public void LockedItemsOnADestroyedSection_NeverRiskLossAndCostTheirShareToRestore()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [Railgun, Gun], [0, 1], [])]);
         var losses = new LossRules(0, 0, 0.1, 0, 0);
 
@@ -142,7 +142,7 @@ public class LockedItemsTests
     [Test]
     public void RecordingSectionsAgain_KeepsTheLockedItemsOfAnUnrepairedDestroyedSection()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], [], [Railgun])]);
 
         // The next mission: a hit on the other arm records every damaged section again, as it is now.
@@ -161,11 +161,11 @@ public class LockedItemsTests
         DebriefRules Rules(double recovery) => new(new LossRules(recovery, recovery, 0.1, 0, 0),
             new SalvageRules(3, new Dictionary<string, int>(), 0.3, [], 1), new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>>()));
 
-        var recovered = Company.Found(Scenario);
+        var recovered = Company.Found(Scenario, BaseFixtures.Catalog);
         Debriefing.Resolve(recovered, record, outcome, Rules(1));
         recovered.Unit(1).Loadout.Weapons.Should().Equal(new WeaponFit(0, Railgun));
 
-        var lost = Company.Found(Scenario);
+        var lost = Company.Found(Scenario, BaseFixtures.Catalog);
         Debriefing.Resolve(lost, record, outcome, Rules(0)).Units[0].ItemsLost.Should().Equal(Gun);
         lost.Stock.Count(Railgun).Should().Be(1);
     }
@@ -173,10 +173,10 @@ public class LockedItemsTests
     [Test]
     public void Save_KeepsTheChassisChangesAndTheLockedItemsOfDestroyedSections()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 1, [], [], [Railgun])]);
 
-        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
+        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
 
         read.Unit(1).Changes.Should().BeEquivalentTo(Prototype);
         read.Unit(1).Sections.Single().LockedItems.Should().Equal(Railgun);

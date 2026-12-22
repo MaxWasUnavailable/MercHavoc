@@ -5,7 +5,6 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
-using MercHavoc.Tests.Bases;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Squads;
@@ -21,7 +20,7 @@ public class SquadTests
     {
         var spec = new UnitSpec("Unit", Mech, 1, [new WeaponFit(0, Gun)], []);
         var company = Company.Found(new StartingScenario("s", "S", "", 10000, [spec, spec, spec, spec, spec with { Chassis = Car }], []),
-            baseCatalog: BaseFixtures.Of(squad: 4, berths: 5));
+            BaseFixtures.Of(squad: 4, berths: 5));
         company.Refit(4, UnitLoadout.Empty, new RefitRates(5, 0));
         company.Wreck(5, 0.1);
         return company;

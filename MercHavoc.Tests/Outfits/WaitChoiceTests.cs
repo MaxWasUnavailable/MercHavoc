@@ -5,7 +5,6 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
-using MercHavoc.Tests.Bases;
 using MercHavoc.Tests.Economy;
 
 namespace MercHavoc.Tests.Outfits;
@@ -20,7 +19,7 @@ public class WaitChoiceTests
     {
         UnitSpec Armed(string name) => new(name, StockFixtures.Mech, 1, [new WeaponFit(0, StockFixtures.Gun)], []);
         var company = Company.Found(new StartingScenario("test", "Test", "", funds, [Armed("Creaker"), Armed("Pothole")], []),
-            settings: StockFixtures.Settings(7), baseCatalog: BaseFixtures.Of(berths: 2));
+            BaseFixtures.Of(berths: 2), settings: StockFixtures.Settings(7));
         company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0));
         company.Refit(2, UnitLoadout.Empty, new RefitRates(35, 0));
         return company;

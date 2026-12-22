@@ -106,7 +106,7 @@ public class MarketTests
     public void Value_IsTheChassisPlusItsTradedItems()
     {
         var market = Market();
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         market.Value(company.Unit(2)).Should().Be(24000 + 2 * 1500 + 9400);
         market.Value(new UnitInstance(9, "Odd", Prototype, 1, UnitLoadout.Empty)).Should().BeNull();
@@ -124,7 +124,7 @@ public class MarketTests
     [Test]
     public void Buy_PaysScripAndPutsTheItemsInStock()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var entry = Market().Buy(company, Gun, 2);
 
@@ -136,7 +136,7 @@ public class MarketTests
     [Test]
     public void Buy_IsRefusedWhenTheFundsDontCoverIt()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var buy = () => Market().Buy(company, Plate, 4);
 
@@ -148,7 +148,7 @@ public class MarketTests
     [Test]
     public void Trades_AreRefusedWhenAnAmountWouldExceedTheLargestCount()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var cheap = Market(Rules with { Overrides = new Dictionary<string, int> { [Gun] = 1 } });
 
         FluentActions.Invoking(() => Market().Buy(company, Gun, int.MaxValue)).Should().Throw<InvalidOperationException>().WithMessage("*too many*");
@@ -160,7 +160,7 @@ public class MarketTests
     [Test]
     public void Buy_IsRefusedForChassisAndUntradedItems()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         FluentActions.Invoking(() => Market().Buy(company, Mech, 1)).Should().Throw<InvalidOperationException>().WithMessage("*chassis*");
         FluentActions.Invoking(() => Market().Buy(company, Prototype, 1)).Should().Throw<InvalidOperationException>().WithMessage("*doesn't trade*");
@@ -169,7 +169,7 @@ public class MarketTests
     [Test]
     public void Sell_TakesTheItemsFromStockForTheSellPrice()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var entry = Market().Sell(company, Gun, 2);
 
@@ -181,7 +181,7 @@ public class MarketTests
     [Test]
     public void Sell_IsRefusedForMoreThanTheStockHolds()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var sell = () => Market().Sell(company, Gun, 3);
 
@@ -193,7 +193,7 @@ public class MarketTests
     [Test]
     public void BuyUnit_PaysForTheChassisAndAddsABareUnitNamedAfterIt()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var unit = Market().BuyUnit(company, Mech);
 
@@ -240,7 +240,7 @@ public class MarketTests
     [Test]
     public void BuyVariant_PaysAndAddsAUnitOfTheVariantWithItsLoadoutFitted()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         Offer(company, "variant:g2");
 
         var unit = WithVariants(Variant("g2", GunnerLoadout, 25000)).BuyVariant(company, "g2");
@@ -255,7 +255,7 @@ public class MarketTests
     [Test]
     public void BuyVariant_IsRefusedForAVariantTheMarketDoesntSell()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var buy = () => WithVariants(Variant("g2", GunnerLoadout, 25000, VariantAvailability.Scenarios)).BuyVariant(company, "g2");
 
@@ -266,7 +266,7 @@ public class MarketTests
     [Test]
     public void BuyVariant_IsRefusedWhenTheFundsDontCoverIt()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         Offer(company, "variant:g2");
 
         var buy = () => WithVariants(Variant("g2", GunnerLoadout)).BuyVariant(company, "g2");
@@ -279,7 +279,7 @@ public class MarketTests
     [Test]
     public void SellUnit_PaysForTheChassisByConditionAndReturnsItsFittedItemsToStock()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var entry = Market().SellUnit(company, 2);
 
@@ -296,7 +296,7 @@ public class MarketTests
     [Test]
     public void SellUnit_IsRefusedForAUnitInWork()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Refit(2, UnitLoadout.Empty, new RefitRates(2, 0));
 
         var sell = () => Market().SellUnit(company, 2);
@@ -308,7 +308,7 @@ public class MarketTests
     [Test]
     public void BuyUnit_AfterSellingTheHighestNumberedUnit_DoesNotReuseItsId()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         Market().SellUnit(company, 2);
 
         var unit = Market().BuyUnit(company, Mech);
@@ -359,7 +359,7 @@ public class MarketTests
     [Test]
     public void Buy_OfAListedItemVariant_PutsItsKeyInStock()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         Offer(company, "item:long", 2);
 
         var entry = WithItemVariants(ItemVariant("long", Gun, 1.17)).Buy(company, "item:long", 2);
@@ -372,7 +372,7 @@ public class MarketTests
     [Test]
     public void UnlistedItemVariants_CanBeSoldButNotBought()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Stock.Add("item:wreck", 2);
         var market = WithItemVariants(ItemVariant("wreck", Gun, 1.17, listed: false));
 
@@ -399,7 +399,7 @@ public class MarketTests
     [Test]
     public void Trading_IsRefusedOnceTheOutfitHasEnded()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Retire();
 
         var buy = () => Market().Buy(company, Gun, 1);

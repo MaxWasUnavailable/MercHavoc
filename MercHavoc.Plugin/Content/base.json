@@ -6,7 +6,7 @@
 // each month while fitted (all 0 if left out), its "effects", and the "picture" of the drawing that shows it (its id if
 // left out). Only the fitted entry of a section counts, so a level states all it does, not what it adds to the one below.
 // Kinds of effects; of several, the highest counts:
-// - "squad": the outfit fields up to "units" units in one squad, the player's included.
+// - "squad": the outfit fields up to "units" units in one squad, 1 to 4, the player's included.
 // - "berths": up to "units" units can be in work (refits and repairs) at once.
 // The upkeep of a start is part of "base" of "monthlyUpkeep" in economy.json, so its entry has none of its own.
 {

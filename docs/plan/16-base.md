@@ -51,7 +51,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
 
   | Kind | Fields | Read by | Of several |
   |---|---|---|---|
-  | `squad` | `units` | `Company.SquadLimit` | the highest |
+  | `squad` | `units` (1 to 4) | `Company.SquadLimit` | the highest |
   | `berths` | `units` | `Company.Refit`, `Company.Repair` | the highest |
   | `fireMission` | `item` (a support item); `shells`, `circle`, `seconds`, `damage`, `blast` to change its strike | the contract's mission | one support slot each, at most 4 |
   | `intel` | `level` (1 to 3) | the contract window | the highest |

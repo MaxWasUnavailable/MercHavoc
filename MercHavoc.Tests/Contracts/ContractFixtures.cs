@@ -189,7 +189,7 @@ internal static class ContractFixtures
     private static string ContentPath(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name);
 
     public static Company Company(int funds = 10000) =>
-        Core.Outfits.Company.Found(new StartingScenario("test", "Test", "", funds, [], []));
+        Core.Outfits.Company.Found(new StartingScenario("test", "Test", "", funds, [], []), BaseFixtures.Catalog);
 
     public static Contract Contract(int? timeLimitSeconds = null) => new(
         "c-1", "gateway-raid", "Gateway raid", "militia", "Planetary Militia", "industrial", "HIVE Industrial",

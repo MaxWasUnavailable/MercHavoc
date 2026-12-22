@@ -125,11 +125,11 @@ public sealed class CompanyDocument
     };
 
     /// <summary>
-    ///     Reads a company from the JSON of a company document; null JSON means missing. The settings are completed from
-    ///     <paramref name="settings" /> (<see cref="SettingCatalog.Complete" />) if given, and the base is one of the sections
-    ///     in <paramref name="baseCatalog" /> (of none if left out).
+    ///     Reads a company from the JSON of a company document; null JSON means missing. The base is one of the sections in
+    ///     <paramref name="baseCatalog" />, and the settings are completed from <paramref name="settings" />
+    ///     (<see cref="SettingCatalog.Complete" />) if given.
     /// </summary>
-    public static CompanyRead Read(string? json, SettingCatalog? settings = null, BaseCatalog? baseCatalog = null)
+    public static CompanyRead Read(string? json, BaseCatalog baseCatalog, SettingCatalog? settings = null)
     {
         if (json == null)
             return CompanyRead.Failed(CompanyReadFailure.Missing, $"There is no {FileName}");
@@ -141,7 +141,7 @@ public sealed class CompanyDocument
 
             var version = document.Value<int?>(nameof(SchemaVersion)) ?? 0;
             return version == CurrentSchemaVersion
-                ? new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(settings, baseCatalog ?? BaseCatalog.Empty), CompanyReadFailure.None, "")
+                ? new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(settings, baseCatalog), CompanyReadFailure.None, "")
                 : CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
         }

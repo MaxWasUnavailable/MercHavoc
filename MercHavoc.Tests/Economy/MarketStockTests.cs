@@ -21,7 +21,7 @@ public class MarketStockTests
 
     private static readonly Market Market = StockFixtures.Market();
 
-    private static Company Founded(long seed = 7, int restockDays = 7) => Company.Found(Scenario, seed, StockFixtures.Settings(restockDays));
+    private static Company Founded(long seed = 7, int restockDays = 7) => Company.Found(Scenario, BaseFixtures.Catalog, seed,StockFixtures.Settings(restockDays));
 
     [Test]
     public void ANewOutfit_DrawsRestockOneOnDayOne()
@@ -181,8 +181,8 @@ public class MarketStockTests
         var entry = company.Market.Entries[0];
         company.Market.Take(entry, 1);
 
-        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
-        var undrawn = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(Founded()))).Company!;
+        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
+        var undrawn = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(Founded())), BaseFixtures.Catalog).Company!;
 
         read.Market.Should().BeEquivalentTo(company.Market);
         read.Market.Find(StockEntry.Offers, entry.Key)!.Count.Should().Be(entry.Count - 1);

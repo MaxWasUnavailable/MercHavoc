@@ -23,7 +23,7 @@ public class RemovedWeaponMountsTests
     [Test]
     public void Refit_FittingARemovedMount_IsRefused()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var outcome = company.Refit(1, Fitted with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] }, new RefitRates(2, 100));
 
@@ -35,9 +35,9 @@ public class RemovedWeaponMountsTests
     [Test]
     public void Save_KeepsARemovedMount()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
-        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
+        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
 
         read.Unit(1).Changes.RemovesWeaponMount(1).Should().BeTrue();
         read.Unit(1).Changes.RemovesWeaponMount(0).Should().BeFalse();

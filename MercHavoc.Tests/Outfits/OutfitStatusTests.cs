@@ -16,7 +16,7 @@ public class OutfitStatusTests
     private static readonly UpkeepRates Upkeep = new(1000, 500, new Dictionary<string, int> { [Mech] = 2000 });
 
     private static Company Outfit(int funds) => Company.Found(new StartingScenario("test", "Test", "", funds,
-        [new UnitSpec("Creaker", Mech, 1, [new WeaponFit(0, Gun)], [])], []));
+        [new UnitSpec("Creaker", Mech, 1, [new WeaponFit(0, Gun)], [])], []), BaseFixtures.Catalog);
 
     [Test]
     public void Of_FundsCoveringTwoUpkeeps_ShowsTheDateFundsAndUpkeepCountdown()

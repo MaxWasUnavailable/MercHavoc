@@ -60,11 +60,11 @@ public class OutfitBaseTests
     [Test]
     public void ACompany_KeepsItsBaseThroughARoundTrip()
     {
-        var company = Company.Found(Scenario, baseCatalog: BaseFixtures.Catalog);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var json = Written(company);
         json["Base"]!["Fitted"]!["catapults"] = "three";
 
-        var read = CompanyDocument.Read(json.ToString(), baseCatalog: BaseFixtures.Catalog).Company!;
+        var read = CompanyDocument.Read(json.ToString(), BaseFixtures.Catalog).Company!;
 
         company.SquadLimit.Should().Be(2);
         read.SquadLimit.Should().Be(3);
@@ -74,13 +74,13 @@ public class OutfitBaseTests
     [Test]
     public void UnknownIds_AreKeptAndDoNothing()
     {
-        var json = Written(Company.Found(Scenario, baseCatalog: BaseFixtures.Catalog));
+        var json = Written(Company.Found(Scenario, BaseFixtures.Catalog));
         json["Base"]!["Fitted"] = JObject.FromObject(new Dictionary<string, string>
         {
             ["artillery"] = "trebuchet", ["catapults"] = "nine", ["engineering"] = "two", ["kitchen"] = "big"
         });
 
-        var read = CompanyDocument.Read(json.ToString(), baseCatalog: BaseFixtures.Catalog).Company!;
+        var read = CompanyDocument.Read(json.ToString(), BaseFixtures.Catalog).Company!;
 
         read.Base.EntryIn("catapults")!.Id.Should().Be("two");
         read.Base.EntryIn("artillery").Should().BeNull();
@@ -92,10 +92,10 @@ public class OutfitBaseTests
     [Test]
     public void ACompanyWithoutABase_IsReadAsTheStart()
     {
-        var json = Written(Company.Found(Scenario, baseCatalog: BaseFixtures.Catalog));
+        var json = Written(Company.Found(Scenario, BaseFixtures.Catalog));
         json.Remove("Base");
 
-        var read = CompanyDocument.Read(json.ToString(), baseCatalog: BaseFixtures.Catalog).Company!;
+        var read = CompanyDocument.Read(json.ToString(), BaseFixtures.Catalog).Company!;
 
         read.Base.Fitted.Should().BeEquivalentTo(Fitted("two", "one"));
     }
@@ -103,9 +103,9 @@ public class OutfitBaseTests
     [Test]
     public void ASavedBase_IsWrittenBackUnchangedWithoutContent()
     {
-        var json = Written(Company.Found(Scenario, baseCatalog: BaseFixtures.Catalog));
+        var json = Written(Company.Found(Scenario, BaseFixtures.Catalog));
 
-        var read = CompanyDocument.Read(json.ToString()).Company!;
+        var read = CompanyDocument.Read(json.ToString(), BaseCatalog.Empty).Company!;
 
         read.SquadLimit.Should().Be(1);
         JToken.DeepEquals(Written(read), json).Should().BeTrue();

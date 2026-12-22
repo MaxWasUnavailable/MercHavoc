@@ -165,12 +165,12 @@ public class ScenarioPickTests
     {
         var scenario = Parsed().Resolve(Catalog, Variants);
 
-        var company = Company.Found(scenario, 7);
+        var company = Company.Found(scenario, BaseFixtures.Catalog, 7);
 
         var roll = scenario.Roll(7);
         company.FoundingSeed.Should().Be(7);
         company.Units.Select(unit => (unit.Id, unit.Name, unit.Variant)).Should().Equal(roll.Units.Select((u, i) => (i + 1, u.Name, u.Variant)));
         company.Stock.Items.Should().BeEquivalentTo(roll.Gear);
-        CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!.FoundingSeed.Should().Be(7);
+        CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!.FoundingSeed.Should().Be(7);
     }
 }

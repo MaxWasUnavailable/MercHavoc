@@ -22,7 +22,7 @@ public class MarketPieceTests
     {
         var market = new Market(StockFixtures.Items, StockFixtures.Pricing, StockFixtures.Variants, StockFixtures.ItemVariants, StockFixtures.Rules(),
             chassis => chassis == StockFixtures.Mech ? 3 : 4);
-        var company = Company.Found(Scenario, 7);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog, 7);
         company.Market.Restock(CalendarDate.First, 7, [new StockEntry(StockEntry.Offers, ListingKeys.OfPiece(StockFixtures.Mech), ListingKind.Piece, 2)]);
         return (market, company);
     }

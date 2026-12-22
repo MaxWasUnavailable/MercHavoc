@@ -4,7 +4,6 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
-using MercHavoc.Tests.Bases;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -20,7 +19,7 @@ public class CompanyRepairTests
 
     private static Company Damaged()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, [], [], []), new SectionCondition("arm-right", 0.5, 1, [], [], [])]);
         return company;
     }
@@ -59,7 +58,7 @@ public class CompanyRepairTests
     [Test]
     public void Repair_ClearsAWreckSoItCanDeployOnceDone()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Wreck(2, 0.2);
 
         company.Repair(2, Rates).Succeeded.Should().BeTrue();
@@ -83,7 +82,7 @@ public class CompanyRepairTests
     [Test]
     public void Repair_WaitsForTheItemsOnDestroyedSectionsToRoll()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0, ["gun-guid"], [0], [])]);
 
         company.Repair(1, Rates).Refusal.Should().Be(RepairRefusal.ItemsAtRisk);
@@ -96,7 +95,7 @@ public class CompanyRepairTests
     [TestCase(2, RepairRefusal.None)]
     public void Repair_IsRefusedWhileEveryBerthOfTheBaseIsTaken(int berths, RepairRefusal refusal)
     {
-        var company = Company.Found(Scenario, baseCatalog: BaseFixtures.Of(berths: berths));
+        var company = Company.Found(Scenario, BaseFixtures.Of(berths: berths));
         company.Wreck(1, 0.9);
         company.Wreck(2, 0.9);
         company.Repair(1, Rates);

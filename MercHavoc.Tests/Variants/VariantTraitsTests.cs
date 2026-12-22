@@ -85,10 +85,10 @@ public class VariantTraitsTests
         var market = new Market([new PriceBasis(Mech, "Mech", ContentKind.Vehicle, [[new ResourceAmount("Salvage", 100)]])],
             new PricingRules(new Dictionary<string, int> { ["Salvage"] = 10 }, new Dictionary<ContentKind, double> { [ContentKind.Vehicle] = 1 }, 50, 0.5,
                 new Dictionary<string, int>()), [variant], stock: StockFixtures.Rules(basics: ["variant:mech-x"]));
-        var company = Company.Found(new StartingScenario("broke", "Broke", "", 50000, [], []));
+        var company = Company.Found(new StartingScenario("broke", "Broke", "", 50000, [], []), BaseFixtures.Catalog);
 
         var unit = market.BuyVariant(company, "mech-x");
-        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
+        var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
 
         unit.Changes.Traits.Should().Equal(Traits.Find("heavy-plating")!);
         read.Units.Single().Changes.Traits.Should().BeEquivalentTo(unit.Changes.Traits);

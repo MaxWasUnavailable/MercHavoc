@@ -164,10 +164,10 @@ public sealed class Company
     ///     The company of an outfit founded today with <paramref name="scenario" />, its picks drawn with
     ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock, the
     ///     <paramref name="settings" /> chosen for it (none without), and a base with the starts of
-    ///     <paramref name="baseCatalog" /> (without sections if left out).
+    ///     <paramref name="baseCatalog" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
-    public static Company Found(StartingScenario scenario, long seed = 0, OutfitSettings? settings = null, BaseCatalog? baseCatalog = null)
+    public static Company Found(StartingScenario scenario, BaseCatalog baseCatalog, long seed = 0, OutfitSettings? settings = null)
     {
         var roll = scenario.Roll(seed);
         var ledger = new Ledger([]);
@@ -175,7 +175,7 @@ public sealed class Company
         var units = roll.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
         return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(roll.Gear), ledger,
             new Timeline([]), null, new ChassisPieceStock([]), null, seed, settings: settings,
-            outfitBase: new OutfitBase(baseCatalog ?? BaseCatalog.Empty));
+            outfitBase: new OutfitBase(baseCatalog));
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>

@@ -4,7 +4,6 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
-using MercHavoc.Tests.Bases;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -25,7 +24,7 @@ public class CompanyTimelineTests
     // The mech's refit completes on day 20, the car's on day 31, the day the first upkeep falls due.
     private static Company WithTwoJobs()
     {
-        var company = Company.Found(Scenario, baseCatalog: BaseFixtures.Of(berths: 2));
+        var company = Company.Found(Scenario, BaseFixtures.Of(berths: 2));
         company.Refit(1, UnitLoadout.Empty, new RefitRates(19, 0));
         company.Refit(2, UnitLoadout.Empty, new RefitRates(30, 0));
         return company;
@@ -76,7 +75,7 @@ public class CompanyTimelineTests
     [Test]
     public void Advance_IntoBankruptcy_StopsThereWithLaterJobsLeftScheduled()
     {
-        var company = Company.Found(Scenario with { StartingFunds = 2000 });
+        var company = Company.Found(Scenario with { StartingFunds = 2000 }, BaseFixtures.Catalog);
         company.Refit(1, UnitLoadout.Empty, new RefitRates(40, 0));
 
         var advance = company.Advance(60, Upkeep);
@@ -115,7 +114,7 @@ public class CompanyTimelineTests
     [Test]
     public void WaitUntilNextEvent_WithoutJobs_StopsAtUpkeep()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Advance(4, Upkeep);
 
         var advance = company.WaitUntilNextEvent(Upkeep);
@@ -129,7 +128,7 @@ public class CompanyTimelineTests
     [Test]
     public void BankruptingUpkeep_IsTheFirstUpkeepOnTheWayTheFundsDontCover_AsAdvanceCharges()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var bankrupting = company.BankruptingUpkeep(90, Upkeep);
 
@@ -140,7 +139,7 @@ public class CompanyTimelineTests
     [Test]
     public void BankruptingUpkeep_WhenEveryUpkeepOnTheWayIsCovered_IsNull()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         company.BankruptingUpkeep(89, Upkeep).Should().BeNull();
     }
@@ -148,7 +147,7 @@ public class CompanyTimelineTests
     [Test]
     public void BankruptingUpkeep_WhenAnUpkeepTakesExactlyTheFunds_IsNull()
     {
-        var company = Company.Found(Scenario with { StartingFunds = 6000 });
+        var company = Company.Found(Scenario with { StartingFunds = 6000 }, BaseFixtures.Catalog);
 
         company.BankruptingUpkeep(60, Upkeep).Should().BeNull();
         company.Advance(60, Upkeep).WentBankrupt.Should().BeFalse();

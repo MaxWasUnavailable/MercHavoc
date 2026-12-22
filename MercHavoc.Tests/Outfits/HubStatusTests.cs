@@ -16,7 +16,7 @@ public class HubStatusTests
     private static readonly Market Market = StockFixtures.Market();
 
     private static Company Outfit(int funds) => Company.Found(new StartingScenario("test", "Test", "", funds,
-        [new UnitSpec("Creaker", StockFixtures.Mech, 1, [new WeaponFit(0, StockFixtures.Gun)], [])], []), 7, StockFixtures.Settings(7));
+        [new UnitSpec("Creaker", StockFixtures.Mech, 1, [new WeaponFit(0, StockFixtures.Gun)], [])], []), BaseFixtures.Catalog, 7, StockFixtures.Settings(7));
 
     private static Company Stocked(int funds)
     {

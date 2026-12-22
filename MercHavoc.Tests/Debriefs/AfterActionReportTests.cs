@@ -50,7 +50,7 @@ public class AfterActionReportTests
     [Test]
     public void Toggle_PicksUpToTheShareAndDropsAPickedPiece()
     {
-        var picks = new SalvagePicks(Debrief(Company.Found(Scenario), 2, [Item(Gun), Item(Gun), Item(Gun)]));
+        var picks = new SalvagePicks(Debrief(Company.Found(Scenario, BaseFixtures.Catalog), 2, [Item(Gun), Item(Gun), Item(Gun)]));
 
         picks.Toggle(0);
         picks.Toggle(2);
@@ -66,7 +66,7 @@ public class AfterActionReportTests
     [Test]
     public void Toggle_RefusesAPieceOutsideThePool()
     {
-        var picks = new SalvagePicks(Debrief(Company.Found(Scenario), Item(Gun)));
+        var picks = new SalvagePicks(Debrief(Company.Found(Scenario, BaseFixtures.Catalog), Item(Gun)));
 
         var pick = () => picks.Toggle(1);
 
@@ -76,7 +76,7 @@ public class AfterActionReportTests
     [Test]
     public void Assembly_CountsPiecesInStockAndPickedPerChassisInThePool()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.ChassisPieces.Add(new ChassisPiece(Mech), 2);
         var picks = new SalvagePicks(Debrief(company, Piece(Mech), Item(Gun), Piece(Scout), Piece(Mech)));
         picks.Toggle(0);
@@ -90,7 +90,7 @@ public class AfterActionReportTests
     [Test]
     public void Assembly_CountsAVariantsPiecesApartFromThoseOfItsChassis()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.ChassisPieces.Add(new ChassisPiece(Mech, "mech-g2"), 1);
         var picks = new SalvagePicks(Debrief(company, Piece(Mech), Piece(Mech, "mech-g2"), Piece(Mech, "MECH-G2")));
         picks.Toggle(1);
@@ -115,7 +115,7 @@ public class AfterActionReportTests
     [Test]
     public void Assembly_TakesAtLeastOnePiecePerUnit()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var picks = new SalvagePicks(Debrief(company, Piece(Scout)));
         picks.Toggle(0);
 
@@ -128,7 +128,7 @@ public class AfterActionReportTests
     [Test]
     public void Repairs_ListTheDeployedUnitsThatCameBackDamagedOrAsWrecks()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.RecordSections(3, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
         var debrief = Debrief(company, 0, [], 0.5, true);
 
@@ -142,7 +142,7 @@ public class AfterActionReportTests
     [Test]
     public void Repairs_KeepAUnitRepairedSinceWithItsJob()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var debrief = Debrief(company, 0, [], 0.5);
         company.Repair(1, Rates);
 

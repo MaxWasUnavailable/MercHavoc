@@ -25,7 +25,7 @@ public class CompanyTests
     [Test]
     public void Found_SeedsTheCompanyFromTheScenario()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         company.Should().BeEquivalentTo(new { ScenarioId = "broke", Date = CalendarDate.First, Funds = 7000, End = (OutfitEnd?)null });
         company.Units.Select(unit => unit.Name).Should().Equal("Creaker", "Pothole");
@@ -37,7 +37,7 @@ public class CompanyTests
     [Test]
     public void Advance_WithinAMonth_ChargesNothing()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var advance = company.Advance(29, Upkeep);
 
@@ -49,7 +49,7 @@ public class CompanyTests
     [Test]
     public void Advance_ChargesUpkeepOnEachMonthRollover()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var advance = company.Advance(60, Upkeep);
 
@@ -64,7 +64,7 @@ public class CompanyTests
     [Test]
     public void Advance_WhenUpkeepCantBePaid_GoesBankruptAndStopsTheCalendar()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var advance = company.Advance(90, Upkeep);
 
@@ -78,7 +78,7 @@ public class CompanyTests
     [Test]
     public void Advance_WithoutUnits_KeepsTheOutfitRunning()
     {
-        var company = Company.Found(Scenario with { Units = [] });
+        var company = Company.Found(Scenario with { Units = [] }, BaseFixtures.Catalog);
 
         company.Advance(30, Upkeep);
 
@@ -89,7 +89,7 @@ public class CompanyTests
     [Test]
     public void NextUpkeep_IsDueAtTheNextMonthRolloverForTheCurrentRoster()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Advance(12, Upkeep);
 
         var forecast = company.NextUpkeep(Upkeep);
@@ -101,7 +101,7 @@ public class CompanyTests
     [Test]
     public void NextUpkeep_WhenFundsDontCoverIt_WouldBankrupt()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Advance(60, Upkeep);
 
         var forecast = company.NextUpkeep(Upkeep);
@@ -112,7 +112,7 @@ public class CompanyTests
     [Test]
     public void Retire_EndsTheOutfitOnItsCurrentDate()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Advance(4, Upkeep);
 
         company.Retire();

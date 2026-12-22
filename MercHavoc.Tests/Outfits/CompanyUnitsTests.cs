@@ -5,7 +5,6 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
-using MercHavoc.Tests.Bases;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -31,7 +30,7 @@ public class CompanyUnitsTests
     [Test]
     public void Found_GivesEachStarterUnitItsOwnInstanceAndStocksTheGear()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         company.Units.Should().SatisfyRespectively(
             first => first.Should().BeEquivalentTo(new { Id = 1, Name = "Creaker", Chassis = Mech }),
@@ -44,7 +43,7 @@ public class CompanyUnitsTests
     [Test]
     public void Rename_ShowsTheNicknameAndAnEmptyOneRestoresTheDefaultName()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         company.Rename(1, " Old Faithful ").Name.Should().Be("Old Faithful");
         company.Unit(1).DefaultName.Should().Be("Creaker");
@@ -55,12 +54,12 @@ public class CompanyUnitsTests
 
     [Test]
     public void Rename_OfAnUnknownUnit_IsRefused() =>
-        Company.Found(Scenario).Invoking(c => c.Rename(7, "Ghost")).Should().Throw<ArgumentException>();
+        Company.Found(Scenario, BaseFixtures.Catalog).Invoking(c => c.Rename(7, "Ghost")).Should().Throw<ArgumentException>();
 
     [Test]
     public void Refit_TakesFittedItemsFromStockAndLeavesOtherUnitsAlone()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Gun)) with
         {
@@ -79,7 +78,7 @@ public class CompanyUnitsTests
     [Test]
     public void Refit_ReturnsRemovedItemsChargesScripPerItemAndSchedulesAJob()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates);
 
@@ -101,7 +100,7 @@ public class CompanyUnitsTests
     [Test]
     public void Refit_WithoutItemChanges_SchedulesNothing()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var moved = company.Units[0].Loadout with { Weapons = [new WeaponFit(1, Gun)] };
 
         var refit = company.Refit(1, moved, Rates);
@@ -115,7 +114,7 @@ public class CompanyUnitsTests
     [Test]
     public void Refit_BeyondStock_IsRefusedAndChangesNothing()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Rocket)), Rates);
 
@@ -129,7 +128,7 @@ public class CompanyUnitsTests
     [Test]
     public void Refit_OfAUnitInWork_IsRefused()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates);
 
         var refit = company.Refit(2, Loadout(new WeaponFit(0, Gun)), Rates);
@@ -142,7 +141,7 @@ public class CompanyUnitsTests
     [Test]
     public void Refit_BeyondFunds_IsRefusedAndChangesNothing()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), new RefitRates(2, 5001));
 
@@ -157,7 +156,7 @@ public class CompanyUnitsTests
     [TestCase(2, RefitRefusal.None, 0)]
     public void Refit_IsRefusedWhileEveryBerthOfTheBaseIsTaken(int berths, RefitRefusal refusal, int rocketsLeft)
     {
-        var company = Company.Found(Scenario, baseCatalog: BaseFixtures.Of(berths: berths));
+        var company = Company.Found(Scenario, BaseFixtures.Of(berths: berths));
         company.Refit(1, UnitLoadout.Empty, Rates);
 
         var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates);
@@ -169,7 +168,7 @@ public class CompanyUnitsTests
     [Test]
     public void Available_CountsStockPlusWhatTheUnitHadMinusWhatIsFittedNow()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var fitting = Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Gun));
 
         company.Available(1, fitting, Gun).Should().Be(1);
@@ -180,7 +179,7 @@ public class CompanyUnitsTests
     [Test]
     public void AddUnitAndStock_NumberTheNewUnitAfterTheOthersAndCountTheItems()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         var unit = company.AddUnit("Spare", Mech);
         company.AddStock(Rocket, 2);
@@ -193,7 +192,7 @@ public class CompanyUnitsTests
     [Test]
     public void AddUnit_NeverReusesAnId()
     {
-        var found = Company.Found(Scenario);
+        var found = Company.Found(Scenario, BaseFixtures.Catalog);
         var company = new Company(found.ScenarioId, found.Date, found.Units, 7, found.Stock, found.Ledger, found.Timeline, null, new ChassisPieceStock([]), null);
 
         company.AddUnit("Spare", Mech).Id.Should().Be(7);
@@ -205,7 +204,7 @@ public class CompanyUnitsTests
     [Test]
     public void StateOf_IsReadyInWorkUntilItsJobCompletesOrAWreck()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.Ready, null));
 
         var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates).Job;
@@ -218,7 +217,7 @@ public class CompanyUnitsTests
     [Test]
     public void StateOf_AWreckInWork_IsInWork()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         company.Wreck(1, 0.2);
 
         var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates).Job;
@@ -229,7 +228,7 @@ public class CompanyUnitsTests
     [Test]
     public void DaysLeft_CountsToTheJobsCompletionOnlyForAUnitInWork()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates).Job;
 
         var inWork = company.StateOf(company.Unit(1)).DaysLeft(company.Date);
@@ -243,7 +242,7 @@ public class CompanyUnitsTests
     [Test]
     public void RecordSections_ReplacesTheUnitsSectionConditions()
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
 
         company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
         company.RecordSections(2, [new SectionCondition("arm-left", 0, 0, [Gun], [0], [])]);

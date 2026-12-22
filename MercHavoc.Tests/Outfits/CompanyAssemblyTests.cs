@@ -33,7 +33,7 @@ public class CompanyAssemblyTests
 
     private static Company WithPieces(params ChassisPieceCount[] pieces)
     {
-        var company = Company.Found(Scenario);
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
         foreach (var entry in pieces)
             company.ChassisPieces.Add(entry.Piece, entry.Count);
         return company;

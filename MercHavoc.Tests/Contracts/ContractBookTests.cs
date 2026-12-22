@@ -165,7 +165,7 @@ public class ContractBookTests
         var book = BookWithAccepted(ContractFixtures.Contract());
         book.Settle(new MissionReport(ContractEnding.Completed, 0), company.Date);
         book.ApplyLastTo(company, ContractFixtures.NoUpkeep);
-        var saved = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company))).Company!;
+        var saved = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
 
         book.ApplyLastTo(saved, ContractFixtures.NoUpkeep).Should().BeNull();
 

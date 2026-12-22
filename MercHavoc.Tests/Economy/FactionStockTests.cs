@@ -60,7 +60,7 @@ public class FactionStockTests
     [Test]
     public void Restock_DrawsEachFactionsSlotsFromItsPool_AnExclusiveBuildWeighingMore()
     {
-        var company = Company.Found(Scenario, 7, Settings());
+        var company = Company.Found(Scenario, BaseFixtures.Catalog, 7, Settings());
 
         Market.Restock(company, 2);
 
@@ -82,7 +82,7 @@ public class FactionStockTests
     // The militia stock has a G-2 and 2 Long MG7s; the general offers 1 Long MG7.
     internal static Company Stocked()
     {
-        var company = Company.Found(Scenario, 7, Settings());
+        var company = Company.Found(Scenario, BaseFixtures.Catalog, 7, Settings());
         company.Ledger.Record(company.Date, LedgerEntryKind.Founding, 100000, "Grant");
         company.Market.Restock(CalendarDate.First, 7, [
             new StockEntry(StockEntry.Offers, Long, ListingKind.Weapon, 1),

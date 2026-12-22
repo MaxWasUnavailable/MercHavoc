@@ -58,5 +58,6 @@
 
     <ItemGroup>
         <Using Include="NUnit.Framework"/>
+        <Using Include="MercHavoc.Tests.Bases"/>
     </ItemGroup>
 </Project>

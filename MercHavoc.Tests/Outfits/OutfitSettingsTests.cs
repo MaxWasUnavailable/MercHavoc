@@ -93,11 +93,11 @@ public class OutfitSettingsTests
     {
         var settings = SettingFixtures.Catalog.Defaults();
         SettingFixtures.Catalog.Set(settings, Market.RestockDaysSetting, "3");
-        var json = JsonConvert.SerializeObject(CompanyDocument.From(Company.Found(Scenario, 1, settings)))
+        var json = JsonConvert.SerializeObject(CompanyDocument.From(Company.Found(Scenario, BaseFixtures.Catalog, 1, settings)))
             .Replace("\"test.toggle\":\"off\"", "\"test.toggle\":\"maybe\"")
             .Replace(",\"test.choice\":\"normal\"", "");
 
-        var read = CompanyDocument.Read(json, SettingFixtures.Catalog).Company!;
+        var read = CompanyDocument.Read(json, BaseFixtures.Catalog, SettingFixtures.Catalog).Company!;
 
         read.Settings.Values.Should().Equal(new Dictionary<string, string>
         {
