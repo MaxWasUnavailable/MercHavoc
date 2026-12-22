@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Levels and modules of the base can be taken down again at once, without a refund, to lower the upkeep.
 - New outfits start with damaged sections on their base, which are repaired for Scrip and days before they can be upgraded.
 - New Game shows the damaged sections a scenario starts with.
+- Some defences are shelled by guns that set up out of sight of the site. They are marked on the map, and the shelling stops once they are destroyed.
+- In some defences the attackers come down in pods round the site.
+- A convoy contract against the raiders, the Coalition or the Militia: Supply trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 
 ### Changed
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
