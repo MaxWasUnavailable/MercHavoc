@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "width": 512,
+  "height": 270,
+  "layers": [
+    "legs",
+    "hull",
+    "patches",
+    "hold",
+    "engineering",
+    "sensors",
+    "comms",
+    "artillery",
+    "catapults"
+  ]
+}

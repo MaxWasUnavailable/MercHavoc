@@ -58,6 +58,7 @@
         <ModContent Include="Content\variants\*.json" Subfolder="variants\"/>
         <ModContent Include="Content\factions\*.json" Subfolder="factions\"/>
         <ModContent Include="Content\comms\*.json;Content\comms\*.md" Subfolder="comms\"/>
+        <ModContent Include="Content\base\*.json;Content\base\*.png" Subfolder="base\"/>
     </ItemGroup>
 
     <Import Project="..\build\GameReferences.props"/>

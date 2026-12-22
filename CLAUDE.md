@@ -36,6 +36,7 @@ pwsh tools/game.ps1 start|stop|path|send|status -Owner <name>   # deploy + launc
 pwsh tools/game-copies.ps1        # make or refresh the copies (.game/, gitignored)
 dotnet test                       # unit tests (Core, Common)
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
+uv run tools/base-drawing/draw.py # redraw the pictures of the outfit's base (MercHavoc.Plugin/Content/base)
 just profile [owner]              # play five contracts in a copy and write artifacts/profile/<commit>.md; just release needs it passed
 just package [x.y.z]            # clean Release build, artifacts/MercHavoc-<version>.zip with README.txt, layout check; any checkout, changes no tracked file
 just release x.y.z [-DryRun]      # tests, version stamps, commit, tag vx.y.z, artifacts/MercHavoc-x.y.z.zip; clean main only; checklist in docs/release.md

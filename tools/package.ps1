@@ -46,8 +46,8 @@ function Get-PackageReadme {
     $text -replace '\r?\n', "`r`n"
 }
 
-# The game mode's content folders, each of JSON files and optionally a _format.md for content authors; comms also has Markdown content.
-$contentFolders = @('traits', 'item-variants', 'variants', 'factions', 'contracts', 'comms', 'maps')
+# The game mode's content folders, each of JSON files and optionally a _format.md for content authors; comms also has Markdown content, base pictures.
+$contentFolders = @('traits', 'item-variants', 'variants', 'factions', 'contracts', 'comms', 'maps', 'base')
 
 function Test-Package {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
@@ -61,7 +61,7 @@ function Test-Package {
     $folders = $entries | ForEach-Object {
         if ($_ -eq 'README.txt') { return }
         if ($_ -match '^BepInEx/plugins/([^/]+)/[^/]+$') { $Matches[1] }
-        elseif ($_ -match "^BepInEx/plugins/(MaxWasUnavailable\.MercHavoc)/(?:(?:$($contentFolders -join '|'))/(?:[^/]+\.json|_format\.md)|comms/[^/]+\.md)$") { $Matches[1] }
+        elseif ($_ -match "^BepInEx/plugins/(MaxWasUnavailable\.MercHavoc)/(?:(?:$($contentFolders -join '|'))/(?:[^/]+\.json|_format\.md)|comms/[^/]+\.md|base/[^/]+\.png)$") { $Matches[1] }
         else { throw "Unexpected package entry: $_" }
     } | Sort-Object -Unique
     $missing = $packagedPlugins | Where-Object { $_ -notin $folders }
