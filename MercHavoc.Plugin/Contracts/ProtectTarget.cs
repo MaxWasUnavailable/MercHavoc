@@ -27,7 +27,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     them (<see cref="SiteArtilleryPieces" />). Enemies spot, target and hit them as the player's unit, since the game's
 ///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
 ///     collider through the <c>HitHandler</c> above it. A site is lost as <see cref="HeldSite" /> says. The
-///     objective's objects, the target's <c>Target</c>, sit at the sites' centre for the tac map, radar and HUD markers. Its check is fed the sites lost, whether the mission is completed
+///     objective's objects, the target's <c>Target</c>, sit at the sites' centre for the tac map, radar and HUD markers, and a required one marks the guns that shell sites (<see cref="ForceDirector.Guns" />) as well. Its check is fed the sites lost, whether the mission is completed
 ///     (<see cref="MissionHandler._completed" />) and, when it waits for the area to be cleared, whether the area is safe
 ///     (<see cref="EnemyForce.AreaSafe" />, once a second) and what the force has fielded (<see cref="ForceDirector.Fielding" />).
 /// </summary>
@@ -45,6 +45,7 @@ internal sealed class ProtectTarget : ContractTarget
     private const float ClearedInterval = 1f;
 
     private readonly List<HeldSite> _sites = [];
+    private readonly List<GameObject> _gunMarks = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
     private bool _fixturesPlaced;
@@ -72,13 +73,16 @@ internal sealed class ProtectTarget : ContractTarget
     /// </summary>
     public static IEnumerable<Vector2> AssaultedSites() => ActiveSites().Concat(EscortGroup.Assailable());
 
-    private static IEnumerable<Vector2> ActiveSites() =>
+    private static IEnumerable<Vector2> ActiveSites() => ShelledSites().Select(s => s.Position);
+
+    /// <summary>The standing sites guns shell: those of the running contract's active protect objectives.</summary>
+    public static IEnumerable<HeldSite> ShelledSites() =>
         ContractRun.Objectives()
             .Where(o => o.State == MissionObjective.ObjectiveState.active)
             .SelectMany(o => o.Targets ?? [])
             .OfType<ProtectTarget>()
             .Where(t => t != null)
-            .SelectMany(t => t.Standing());
+            .SelectMany(t => t._sites.Where(s => !s.IsLost));
 
     /// <summary>
     ///     The sites of the running contract's protect objectives with their health and the nearest enemy unit, for
@@ -109,11 +113,38 @@ internal sealed class ProtectTarget : ContractTarget
         _terms = objective.Spec!.Protect!;
         _difficulty = contract.Difficulty;
         Target = objects;
+        if (!objective.Required || contract.Force == null)
+            return;
+        for (var i = 0; i < ForceDirector.MostCounted(contract.Force, ForceSpawn.GunTag); i++)
+        {
+            var mark = new GameObject($"Gun mark {i + 1}");
+            mark.transform.SetParent(transform.parent, false);
+            mark.SetActive(false);
+            _gunMarks.Add(mark);
+        }
+
+        Markers = _gunMarks.Select(mark => MarkerTarget.For(mark, transform.parent)).ToList();
+    }
+
+    // Keeps a mark on each living gun of the force's batteries.
+    private void MarkGuns()
+    {
+        if (_gunMarks.Count == 0)
+            return;
+        var guns = ForceDirector.Guns();
+        for (var i = 0; i < _gunMarks.Count; i++)
+        {
+            if (i < guns.Count)
+                _gunMarks[i].transform.position = guns[i].Position;
+            if (_gunMarks[i].activeSelf != i < guns.Count)
+                _gunMarks[i].SetActive(i < guns.Count);
+        }
     }
 
     /// <inheritdoc />
     protected override ObjectiveInput? Input()
     {
+        MarkGuns();
         var player = PlayerUnit.Position();
         var waited = Time.timeSinceLevelLoad >= PlacedTarget.PlayerWait;
         if (!_placed)

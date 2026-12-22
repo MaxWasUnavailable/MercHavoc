@@ -82,11 +82,13 @@ internal static class SiteTurretDrop
         }
     }
 
+    /// <summary>Where the site turrets in the loaded scene came down.</summary>
+    public static IEnumerable<Vector2> Positions() => Pods().Select(p => (Vector2)p.transform.position);
+
     /// <summary>The site turrets in the loaded scene with their health, for the log and <c>dump-state</c>.</summary>
     public static string Status()
     {
-        var turrets = Object.FindObjectsByType<DropPodHandler>(FindObjectsSortMode.None)
-            .Where(p => p.name.StartsWith(PodName, StringComparison.Ordinal))
+        var turrets = Pods()
             .Select(p => p._content == null ? null : p._content.GetComponentInChildren<HealthHandler>(true))
             .ToList();
         if (turrets.Count == 0)
@@ -95,6 +97,9 @@ internal static class SiteTurretDrop
         return $"{standing} of {turrets.Count} standing [" +
                string.Join(", ", turrets.Select(h => h == null ? "gone" : h.IsDead ? "destroyed" : $"{h._currentHealth:0}/{h._maxHealth:0}")) + "]";
     }
+
+    private static IEnumerable<DropPodHandler> Pods() =>
+        Object.FindObjectsByType<DropPodHandler>(FindObjectsSortMode.None).Where(p => p.name.StartsWith(PodName, StringComparison.Ordinal));
 
     // Calls a copy of the strike on spot, its pod's turret taking no collision damage; returns how it reads in the log.
     private static string Call((StrikeHandler Strike, DropPodHandler Pod) source, Vector2 spot, Transform templates)

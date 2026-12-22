@@ -507,6 +507,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             lines.AddRange(Roster.Pending.Select(p => $"  #{p.Copy.Id} '{p.Copy.Spawn.Squad}' respawns at {p.At:0}s"));
             lines.AddRange(Landings().Select(l => $"  {l}"));
             lines.AddRange(PostStatus());
+            lines.AddRange(ShellingStatus());
             lines.Add(HeldStatus());
             lines.AddRange(ConvoyStatus());
             lines.AddRange(ScheduleStatus());
@@ -665,6 +666,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return Nearest(sectorSites, entry, "the way out");
                 case ForcePlacementKind.Site:
                     return Nearest(all, Anchor(at), "the site");
+                case ForcePlacementKind.AroundSites when post is { } battery:
+                    return Nearest(all, battery, "the guns' ground");
                 case ForcePlacementKind.Points or ForcePlacementKind.Point:
                     return Nearest(all, Anchor(at), "the contract's point");
                 default:
@@ -673,7 +676,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         }
 
         // True for the orders whose groups hold a place, which sectors keep as they keep their defending groups.
-        private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol or ForceOrder.Hold;
+        private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol or ForceOrder.Hold or ForceOrder.Shell;
 
         // The place a placement is near: its objective, the extraction, the player's unit, the ground ahead of it (it itself
         // without cargo), the site or a point; null for the others, or when the place isn't found.

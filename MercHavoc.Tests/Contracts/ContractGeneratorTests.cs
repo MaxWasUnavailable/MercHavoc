@@ -651,7 +651,7 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-elite", "ambush", "endless-waves", "waves", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-elite", "ambush", "endless-waves", "waves", "siege-guns", "landings", "convoy", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -664,6 +664,20 @@ public class ContractGeneratorTests
             else if (!force.Ambient)
                 force.Origin.StartUnits.Should().BeGreaterThanOrEqualTo(recipes.Guardrails.MinStartUnits);
         }
+    }
+
+    [TestCase(0)]
+    [TestCase(27)]
+    [TestCase(86)]
+    public void ShippedContent_FieldsNoRecipeOnMoreThanHalfOfTheDefences(int notoriety)
+    {
+        var (contracts, _, _, generator) = Shipped();
+
+        var defences = Enumerable.Range(0, 500).SelectMany(seed => generator.GenerateBoard(seed, contracts.BoardSize, ShippedReputation(notoriety, 0)))
+            .Where(c => c.Type == "defence").ToList();
+
+        defences.Should().HaveCountGreaterThan(100);
+        defences.GroupBy(c => c.Force!.Origin!.Recipe).Should().OnlyContain(recipe => recipe.Count() <= defences.Count * 0.5);
     }
 
     [Test]
@@ -1002,13 +1016,13 @@ public class ContractGeneratorTests
         return (contracts, ForceRecipeFile.Parse(ForceRecipeFixtures.WithHostility, contracts).Content!);
     }
 
-    private static Reputation ShippedReputation(int notoriety, int standing)
+    internal static Reputation ShippedReputation(int notoriety, int standing)
     {
         var rules = ReputationFixtures.Shipped().Rules!;
         return new Reputation(rules, notoriety, rules.Factions.ToDictionary(f => f.Id, _ => standing), CalendarDate.First);
     }
 
-    private static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, ContractGenerator Generator) Shipped()
+    internal static (ContractContent Contracts, ForceContent Forces, ForceRecipes Recipes, ContractGenerator Generator) Shipped()
     {
         var contracts = ContractFixtures.Shipped().Content!;
         var forces = ForceFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "forces.json")), contracts).Content!;

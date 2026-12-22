@@ -71,6 +71,7 @@
     { "id": "kill-squad", "slots": [
       { "role": ["assault", "line"], "tier": 3 }, { "role": ["assault", "fire-support", "line"], "tier": 3 },
       { "role": "scout", "optional": true } ] },
+    { "id": "battery", "slots": [ { "role": "gun", "tag": "gun" }, { "role": "gun", "tag": "gun", "minDifficulty": 5 }, { "role": "line", "tier": "low", "optional": true } ] },
     { "id": "escort", "slots": [ { "role": "scout" }, { "role": "line" } ] },
     { "id": "column", "slots": [
       { "role": "transport", "tier": "low", "tag": "marked" }, { "same": true, "tag": "plain", "minDifficulty": 3 }, { "same": true, "tag": "marked" },
@@ -270,7 +271,7 @@
       ]
     },
     {
-      "id": "waves", "label": "Waves", "missionTypes": ["defence"],
+      "id": "waves", "label": "Waves", "missionTypes": ["defence"], "weight": 2,
       "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
       "reinforcements": [
         { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 40 }, "at": "waveArea", "order": "assault" },
@@ -279,6 +280,45 @@
         { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 140 }, "at": "waveArea", "order": "assault" },
         { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 185 }, "at": "waveArea", "order": "assault" },
         { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 230 }, "at": "waveArea", "order": "assault" }
+      ]
+    },
+    {
+      "id": "siege-guns", "label": "Siege guns", "missionTypes": ["defence"], "weight": 3,
+      "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
+      "reinforcements": [
+        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 20 }, "at": "aroundSites", "order": "shell",
+          "notice": "They're setting up guns. Marked on your radar." },
+        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 70 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 100 }, "at": "waveArea", "order": "assault",
+          "notice": "Heavy unit inbound." },
+        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 120 }, "at": "aroundSites", "order": "shell",
+          "notice": "More guns setting up." },
+        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 165 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 215 }, "at": "aroundSites", "order": "shell",
+          "notice": "More guns setting up." },
+        { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 235 }, "at": "waveArea", "order": "assault" }
+      ]
+    },
+    {
+      "id": "landings", "label": "Landings", "missionTypes": ["defence"], "weight": 2,
+      "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
+      "reinforcements": [
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "when": { "afterSeconds": 45 }, "at": "aroundSites", "entry": "pod", "order": "assault",
+          "notice": "Pods overhead." },
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 75 }, "at": "aroundSites", "entry": "pod",
+          "order": "assault", "notice": "More pods." },
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "when": { "afterSeconds": 105 }, "at": "aroundSites", "entry": "pod", "order": "assault",
+          "notice": "More pods." },
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 130 }, "at": "aroundSites", "entry": "pod",
+          "order": "assault", "notice": "Heavy unit inbound." },
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "when": { "afterSeconds": 165 }, "at": "aroundSites", "entry": "pod", "order": "assault",
+          "notice": "More pods." },
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 195 }, "at": "aroundSites", "entry": "pod",
+          "order": "assault", "notice": "More pods." },
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "when": { "afterSeconds": 225 }, "at": "aroundSites", "entry": "pod", "order": "assault",
+          "notice": "More pods." },
+        { "pattern": ["wave", "picket"], "share": 0.26, "maxCopies": 1, "minDifficulty": 3, "when": { "afterSeconds": 255 }, "at": "aroundSites", "entry": "pod",
+          "order": "assault", "notice": "More pods." }
       ]
     },
     {

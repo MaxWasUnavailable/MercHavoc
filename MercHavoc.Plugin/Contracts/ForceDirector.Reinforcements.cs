@@ -99,6 +99,7 @@ internal sealed partial class ForceDirector
             {
                 _nextTick = now + TickInterval;
                 Tick();
+                Shell(now);
             }
 
             if (now >= _nextHunt)

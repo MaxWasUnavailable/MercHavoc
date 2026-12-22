@@ -3,6 +3,20 @@
   "schemaVersion": 1,
   "templates": [
     {
+      "id": "supply-trucks", "name": "Supply trucks", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "convoy", "recipe": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop two marked trucks", "tag": "marked", "need": 2, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop all marked trucks", "tag": "marked", "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "{target.short} {target:is|are} sending trucks past the old factory at {map} today, under guard. {employer.short} {employer:has|have} marked the ones with ammunition in them. Stop those before they get across.",
+        "Somebody at the depot told {employer.short} which of {target.short}{target:'s|'} trucks are loaded and that they go through {map} today. Stop the marked ones. A truck that gets across is gone."
+      ]
+    },
+    {
       "id": "convoy-intercept", "name": "Convoy intercept", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [

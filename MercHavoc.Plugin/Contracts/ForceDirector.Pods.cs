@@ -71,7 +71,10 @@ internal sealed partial class ForceDirector
 
             var size = PodStrike.CargoSize(prefabs.Select(p => p!));
             var clearance = pods.Clearance(DropPlan.PodScale(size, pods.PodSize()), size);
-            var spot = LandingSpot(post?.Post ?? Anchor(copy.Spawn.At), copy.Spawn.At, site, pods, clearance, post == null ? [] : Guarded());
+            var spot = copy.Spawn.At.Kind == ForcePlacementKind.AroundSites && SpotAroundSites(pods, clearance) is { } around
+                ? around
+                : LandingSpot(post?.Post ?? Anchor(copy.Spawn.At), copy.Spawn.At, site, pods, clearance,
+                    post == null ? [] : Guarded());
             var plan = pods.Plan;
             _landing[copy.Id] = new PodLandingSite(copy.Spawn.Squad, spot, clearance, CopyUnits(copy), post?.Anchor);
             try

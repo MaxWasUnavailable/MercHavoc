@@ -48,6 +48,9 @@ internal sealed class HeldSite
     /// <summary>Where it is.</summary>
     public Vector2 Position => _site.transform.position;
 
+    /// <summary>Its health at full; 0 without any.</summary>
+    public float FullHealth => _core != null ? _core._maxHealth : _health != null ? _health._maxHealth : 0f;
+
     /// <summary>Its name and place.</summary>
     public override string ToString() => $"{_site.name} at ({Position.x:0}, {Position.y:0})";
 

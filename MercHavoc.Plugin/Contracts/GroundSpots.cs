@@ -52,6 +52,19 @@ internal static class GroundSpots
         return true;
     }
 
+    /// <summary>The length of the way on foot from one spot to the other on the scene's A* graph; null when there is none.</summary>
+    public static float? Way(Vector2 from, Vector2 to)
+    {
+        if (AstarPath.active == null)
+            return Vector2.Distance(from, to);
+        if (!Joined(from, to))
+            return null;
+        var path = ABPath.Construct(from, to);
+        AstarPath.StartPath(path);
+        path.BlockUntilCalculated();
+        return path.CompleteState == PathCompleteState.Complete ? path.GetTotalLength() : null;
+    }
+
     /// <summary>Where something placed at <paramref name="place" /> stands: on walkable ground of the map near it (<see cref="MapBounds" />).</summary>
     public static Vector2 OnGround(Numerics.Vector2 place)
     {

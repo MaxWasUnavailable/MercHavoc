@@ -84,10 +84,12 @@ internal sealed partial class ForceDirector
         private readonly Dictionary<AiVehicle, int> _hits = new();
         private readonly HashSet<string> _completed = [];
 
-        // The anchor and post of the next copy of a spawn placed at the objectives, holding the site, or guarding or holding a
-        // point; null for another spawn, or when no anchor has a clear post.
+        // The anchor and post of the next copy of a spawn placed at the objectives, holding the site, guarding or holding a
+        // point, or shelling the sites; null for another spawn, or when no anchor has a clear post.
         private PostPlan? PlanPost(ForceSpawn spawn)
         {
+            if (spawn.Order == ForceOrder.Shell)
+                return PlanBattery();
             if (AtPoint(spawn) is { } point)
                 return point;
             List<GuardAnchor> anchors;
@@ -176,7 +178,7 @@ internal sealed partial class ForceDirector
         private void Post(ForceCopy copy, Vector2 entered, PostPlan? plan)
         {
             var order = copy.Spawn.Order;
-            if (order is not (ForceOrder.Guard or ForceOrder.Hold or ForceOrder.Patrol))
+            if (order is not (ForceOrder.Guard or ForceOrder.Hold or ForceOrder.Shell or ForceOrder.Patrol))
                 return;
             RemovePost(copy.Id);
             var guarded = PostGuarded();
@@ -212,11 +214,11 @@ internal sealed partial class ForceDirector
             point.Radius = PostRadius;
             _posts[copy.Id] = new CopyPost(point, anchor, route);
             Hold(copy, _posts[copy.Id]);
-            if (order == ForceOrder.Hold)
+            if (StaysPut(order))
                 foreach (var group in _groups[copy.Id].Where(Alive))
                     PostWatch.Keep(group, point.transform);
             _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} " +
-                         (route == null ? $"{(order == ForceOrder.Hold ? "holds" : "guards")} ({at.x:0}, {at.y:0})" : $"patrols {route.Points.Count} post(s) from ({at.x:0}, {at.y:0})") +
+                         (route == null ? $"{(StaysPut(order) ? "holds" : "guards")} ({at.x:0}, {at.y:0})" : $"patrols {route.Points.Count} post(s) from ({at.x:0}, {at.y:0})") +
                          (anchor is { } place ? $", {Vector2.Distance(at, place):0} from the objective place ({place.x:0}, {place.y:0})" : "") +
                          $", {Vector2.Distance(at, entered):0} from where it entered" +
                          (stranded.Count == 0 ? "" : $", {(route?.Points ?? [ScenePlaces.ToVector(at)]).Min(p => stranded.Min(s => Numerics.Vector2.Distance(p, s))):0} from the nearest stranded unit"));
@@ -298,11 +300,14 @@ internal sealed partial class ForceDirector
                 if (group.TryGetComponent<UnitGroup>(out var unitGroup) && (moved || unitGroup.AssignedSectorPoint != post.Point))
                     unitGroup.AssignSectorPoint(post.Point);
             GoalsRound(copy, post.Point.transform.position);
-            if (copy.Spawn.Order == ForceOrder.Hold)
+            if (StaysPut(copy.Spawn.Order))
                 foreach (var vehicle in Vehicles(copy))
                     if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
                         HoldAt(vehicle, goal.position);
         }
+
+        // True for the orders whose copies aren't called away from their post.
+        private static bool StaysPut(ForceOrder order) => order is ForceOrder.Hold or ForceOrder.Shell;
 
         // Stands the goals of the copy's vehicles round at, the first on it.
         private void GoalsRound(ForceCopy copy, Vector2 at)
