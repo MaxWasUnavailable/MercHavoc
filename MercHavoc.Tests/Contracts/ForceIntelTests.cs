@@ -152,7 +152,9 @@ public class ForceIntelTests
             return;
 
         var later = rows.SkipWhile(r => r.Name != "Reinforcements").ToList();
-        var waves = Fielded(contract.Force.Reinforcements.SelectMany(r => Enumerable.Repeat(r.Spawn, r.Times ?? 1)), catalogue);
+        var respawns = contract.Force.Start.Where(s => s.Respawn != null).SelectMany(s => Enumerable.Repeat(s, s.Respawn!.Times ?? 1));
+        var reinforcements = contract.Force.Reinforcements.SelectMany(r => Enumerable.Repeat(r.Spawn, (r.Times ?? 1) * (1 + (r.Spawn.Respawn?.Times ?? 0))));
+        var waves = Fielded(respawns.Concat(reinforcements), catalogue);
         if (waves == null || waves.Count == 0)
         {
             later.Should().ContainSingle(because).Which.Value.Should().Be(waves == null ? "Unknown" : "None", because);
