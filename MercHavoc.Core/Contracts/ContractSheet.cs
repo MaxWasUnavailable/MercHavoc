@@ -50,8 +50,8 @@ public sealed record SheetSection(SheetSectionKind Kind, string Title, IReadOnly
 
 /// <summary>
 ///     A contract's details for the player: the job with the standing of its factions, its objectives, and what completing
-///     and failing it change. A term the contract doesn't have and a change of 0 have no row, and a section without rows is
-///     left out.
+///     and failing it change, within the range of the scores (<see cref="Reputation.Preview" />). A term the contract
+///     doesn't have and a change of 0 have no row, and a section without rows is left out.
 /// </summary>
 public static class ContractSheet
 {
@@ -99,26 +99,24 @@ public static class ContractSheet
         if (objectives.Any(o => !o.Required))
             yield return new SheetRow("Per Bonus", $"+{Formats.Scrip(contract.BonusPerObjective)}");
         yield return new SheetRow("Salvage", $"{contract.SalvageSharePercent}%");
-        var stakes = contract.Stakes;
-        foreach (var row in Changes(contract, reputation, stakes.NotorietyGain, stakes.StandingGain, -stakes.OppositionLoss))
+        foreach (var row in Changes(contract, reputation, true))
             yield return row;
     }
 
-    private static IEnumerable<SheetRow> Failed(Contract contract, Reputation reputation)
-    {
-        var stakes = contract.Stakes;
-        return Changes(contract, reputation, -stakes.NotorietyLoss, -stakes.StandingLoss, -stakes.FailedOppositionLoss);
-    }
+    private static IEnumerable<SheetRow> Failed(Contract contract, Reputation reputation) => Changes(contract, reputation, false);
 
-    private static IEnumerable<SheetRow> Changes(Contract contract, Reputation reputation, int notoriety, int employer, int target) =>
-        new[]
-        {
-            (Name: "Reputation", Change: notoriety),
-            (Name: reputation.Rules.Faction(contract.EmployerId)?.Label ?? contract.EmployerName, Change: employer),
-            (Name: reputation.Rules.Faction(contract.TargetId)?.Label ?? contract.TargetName, Change: target)
-        }
-        .Where(row => row.Change != 0)
-        .Select(row => new SheetRow(row.Name, Formats.Signed(row.Change), row.Change > 0 ? StatusTone.Good : StatusTone.Alert));
+    private static IEnumerable<SheetRow> Changes(Contract contract, Reputation reputation, bool completed)
+    {
+        var change = reputation.Preview(contract, completed);
+        return new[]
+            {
+                (Name: "Reputation", Change: change.Notoriety),
+                (Name: reputation.Rules.Faction(contract.EmployerId)?.Label ?? contract.EmployerName, Change: change.Standing),
+                (Name: reputation.Rules.Faction(contract.TargetId)?.Label ?? contract.TargetName, Change: change.Opposition?.Change ?? 0)
+            }
+            .Where(row => row.Change != 0)
+            .Select(row => new SheetRow(row.Name, Formats.Signed(row.Change), row.Change > 0 ? StatusTone.Good : StatusTone.Alert));
+    }
 
     private static SheetRow Band(FactionStanding standing) => new("", standing.Band, standing.Tone);
 }

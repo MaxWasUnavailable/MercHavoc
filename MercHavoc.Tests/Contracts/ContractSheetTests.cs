@@ -14,7 +14,7 @@ public class ContractSheetTests
     public void Of_GroupsWhatCompletingAndFailingChange()
     {
         var sheet = ContractSheet.Of(AgainstRaiders(), [new ObjectiveLine("Destroy Radar", true), new ObjectiveLine("Destroy SAM", false)],
-            Reputation(("militia", 2), ("raiders", -8)));
+            Reputation(10, ("militia", 2), ("raiders", -8)));
 
         sheet.Select(s => (s.Kind, s.Title)).Should().Equal(
             (SheetSectionKind.Contract, "Contract"), (SheetSectionKind.Objectives, "Objectives"),
@@ -37,7 +37,7 @@ public class ContractSheetTests
             new SheetRow("Salvage", "20%"),
             new SheetRow("Reputation", "+4", StatusTone.Good),
             new SheetRow("Militia", "+3", StatusTone.Good),
-            new SheetRow("Raiders", "-5", StatusTone.Alert));
+            new SheetRow("Raiders", "-2", StatusTone.Alert));
         Rows(sheet, SheetSectionKind.Failed).Should().Equal(
             new SheetRow("Reputation", "-3", StatusTone.Alert),
             new SheetRow("Militia", "-2", StatusTone.Alert),
@@ -49,12 +49,27 @@ public class ContractSheetTests
     {
         var contract = ContractFixtures.Contract() with { Stakes = new ContractStakes(3, 0, 0, 3, 0, 0) };
 
-        var sheet = ContractSheet.Of(contract, [new ObjectiveLine("Destroy Radar", true)], Reputation());
+        var sheet = ContractSheet.Of(contract, [new ObjectiveLine("Destroy Radar", true)], Reputation(10));
 
         Rows(sheet, SheetSectionKind.Contract).Select(r => r.Name).Should().Equal("Employer", "", "Target", "Location", "Difficulty", "Days");
         Rows(sheet, SheetSectionKind.Objectives).Select(r => r.Name).Should().Equal("Objective");
         Rows(sheet, SheetSectionKind.Completed).Select(r => r.Name).Should().Equal("Pay", "Salvage", "Militia");
         Rows(sheet, SheetSectionKind.Failed).Select(r => r.Name).Should().Equal("Reputation");
+    }
+
+    [Test]
+    public void Of_ShowsAChangeAsFarAsTheScoresGo()
+    {
+        var reputation = Reputation(1, ("militia", 8), ("raiders", -10));
+
+        var sheet = ContractSheet.Of(AgainstRaiders(), [], reputation);
+
+        Rows(sheet, SheetSectionKind.Completed).Skip(2).Should().Equal(
+            new SheetRow("Reputation", "+4", StatusTone.Good),
+            new SheetRow("Militia", "+2", StatusTone.Good));
+        Rows(sheet, SheetSectionKind.Failed).Should().Equal(
+            new SheetRow("Reputation", "-1", StatusTone.Alert),
+            new SheetRow("Militia", "-2", StatusTone.Alert));
     }
 
     [Test]
@@ -77,14 +92,14 @@ public class ContractSheetTests
 
     private static Contract AgainstRaiders() => ContractFixtures.Contract(600) with
     {
-        Type = "strike", TargetId = "raiders", TargetName = "Scrap raiders", Difficulty = 5, MaxSquadmates = 1, Stakes = new ContractStakes(3, 2, 4, 3, 5, 1)
+        Type = "strike", TargetId = "raiders", TargetName = "Scrap raiders", Difficulty = 5, MaxSquadmates = 1, Stakes = new ContractStakes(3, 2, 4, 3, 2, 1)
     };
 
-    private static Reputation Reputation(params (string Faction, int Standing)[] standings)
+    private static Reputation Reputation(int notoriety = 0, params (string Faction, int Standing)[] standings)
     {
         var shorts = new Dictionary<string, string> { ["militia"] = "the Militia", ["raiders"] = "the raiders" };
         var factions = ReputationFixtures.Rules.Factions.Select(f => shorts.TryGetValue(f.Id, out var name) ? f with { Short = name } : f).ToList();
-        return new Reputation(ReputationFixtures.Rules with { Factions = factions }, 0, standings.ToDictionary(s => s.Faction, s => s.Standing), CalendarDate.First);
+        return new Reputation(ReputationFixtures.Rules with { Factions = factions }, notoriety, standings.ToDictionary(s => s.Faction, s => s.Standing), CalendarDate.First);
     }
 
     private static IReadOnlyList<SheetRow> Rows(IReadOnlyList<SheetSection> sheet, SheetSectionKind kind) => sheet.Single(s => s.Kind == kind).Rows;
