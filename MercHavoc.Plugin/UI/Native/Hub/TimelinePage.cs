@@ -139,10 +139,6 @@ internal sealed class TimelinePage : IHubPage
                 var layout = NativeWidgets.Layout(row);
                 layout.minHeight = layout.preferredHeight = rowHeight;
             }
-
-            // The scroll view shows its bar until its first update.
-            if (count * (rowHeight + RowSpacing) <= height - trackHeight && scroll.verticalScrollbar != null)
-                scroll.verticalScrollbar.gameObject.SetActive(false);
         }
     }
 
