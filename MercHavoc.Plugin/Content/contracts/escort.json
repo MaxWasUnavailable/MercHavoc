@@ -268,7 +268,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
-        "{employer.short} left three walkers in the yard at the {map} after the last attack, and {target.short} {target:hasn't|haven't} noticed them yet. Start them up and walk them out. They were already damaged when they were left.",
+        "{employer.short} left three walkers in the yard at the {map} after the last attack, and {target.short} {target:hasn't|haven't} noticed them yet. Start them up and walk them out. They're damaged already.",
         "The three walkers standing in the yard at the {map} will still start, according to the crews who ran from them. Get them going and bring them back past {target.short}."
       ]
     }

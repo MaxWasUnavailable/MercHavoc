@@ -78,7 +78,7 @@
       "briefing": [
         "{target.short} {target:has|have} been carting ordnance into {map} for a month, enough to shell every town in the dunes. {employer.short} {employer:wants|want} it blown up before the first gun fires.",
         "There are twice as many trucks going into {map} as coming out, and {employer.short} {employer:is|are} sure {target.short} {target:is|are} getting ready for something big. Destroy the ordnance. Expect the place to be crowded.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} emptied a military magazine last week and took the lot to {map}. Blow it up. Nobody in the dunes sleeps well while they have it." },
+        { "when": { "targetKind": "raiders" }, "text": "{target} emptied a military magazine last week and took the lot to {map}. Blow it up so that people in the dunes can sleep again." },
         { "when": { "targetKind": "raiders" }, "text": "The raiders have more shells at {map} than the garrison they stole them from. {employer.short} {employer:wants|want} the stock destroyed before it's sold on." }
       ]
     },
