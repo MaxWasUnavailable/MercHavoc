@@ -363,18 +363,23 @@ def berth_rebuild(c, x):
 BERTHS = (berth_heavy, berth_strider, berth_tank, berth_rebuild)
 
 
+def open_berth(c, x, unit):
+    """A berth at work under its crane's girder."""
+    c.across(x, x + CELL, FLOOR + 1)
+    c.dots(x + 2, x + 33, FLOOR + 3)
+    c.truss(x + 1, 118, x + 33, 121, 4)
+    unit(c, x)
+
+
 def engineering(berths):
     c = canvas()
     for i, unit in enumerate(BERTHS):
         x = 213 + i * CELL
         c.box(x, 117, x + CELL, 166)
-        if i >= berths:
+        if i < berths:
+            open_berth(c, x, unit)
+        else:
             shutter(c, x)
-            continue
-        c.across(x, x + CELL, FLOOR + 1)
-        c.dots(x + 2, x + 33, FLOOR + 3)
-        c.truss(x + 1, 118, x + 33, 121, 4)
-        unit(c, x)
     return c
 
 
@@ -649,9 +654,21 @@ def tube(c, x, y, length, pod):
     at.quad(c, length - (3 if pod else 0), -1, length + (0 if pod else 2), 12)
 
 
+def ramp(c):
+    """The housing the tubes stand in."""
+    c.poly((370, 110), (464, 110), (470, 116), (470, 138), (370, 138))
+
+
+def beam(c):
+    """The striped beam over the feet of the tubes."""
+    c.fill([(368, 128), (472, 128), (472, 138), (368, 138)])
+    c.box(368, 128, 472, 138)
+    c.hazard(372, 131, 468, 135, 8)
+
+
 def catapults(tubes):
     c = canvas()
-    c.poly((370, 110), (464, 110), (470, 116), (470, 138), (370, 138))
+    ramp(c)
     for i in range(3, -1, -1):
         x = 366 + i * 26
         if i < tubes:
@@ -661,9 +678,7 @@ def catapults(tubes):
             tube(c, x, 119, 9, False)
             at = Slant(x, 119, (1, -2), (2, 1))
             c.path(at(11, 4), at(12, 4), at(12, 7), at(11, 7))
-    c.fill([(368, 128), (472, 128), (472, 138), (368, 138)])
-    c.box(368, 128, 472, 138)
-    c.hazard(372, 131, 468, 135, 8)
+    beam(c)
     return c
 
 
@@ -813,28 +828,12 @@ def artillery_damaged():
 
 
 def engineering_damaged():
-    """The open berth's crane down, one shutter hanging, one holed, one torn off below."""
+    """The first berth at work, one shutter hanging, one holed, one torn off below."""
     c = canvas()
     for i in range(4):
         c.box(213 + i * CELL, 117, 213 + (i + 1) * CELL, 166)
-    # the open berth: its girder broken, the hook swinging
     x = 213
-    c.across(x, x + CELL, FLOOR + 1)
-    c.dots(x + 2, x + 20, FLOOR + 3)
-    c.pts((x + 25, FLOOR + 3), (x + 28, FLOOR + 2), (x + 32, FLOOR + 3))
-    units.stand(c, units.heavy(), x + 6, FLOOR)
-    c.truss(x + 1, 118, x + 17, 121, 4)
-    c.path((x + 17, 118), (x + 20, 120), (x + 18, 121), (x + 21, 123))
-    c.path((x + 11, 122), (x + 11, 125), (x + 9, 128))
-    at = Slant(x + 34, 119, (-0.1, 1), (-1, -0.1))
-    at.quad(c, 0, 0, 36, 4)
-    for u in range(0, 36, 4):
-        c.path(at(u, 4 * (u // 4 % 2)), at(u + 4, 4 * ((u // 4 + 1) % 2)))
-    c.down(x + 2, 124, 142)
-    c.down(x + 4, 124, 140)
-    c.dots_down(x + 3, 125, 139)
-    c.path((x + 2, 142), (x + 5, 147), (x + 3, 153))
-    c.path((x + 2, 160), (x + 5, 155), (x + 9, 160))
+    open_berth(c, x, BERTHS[0])
     # a shutter hanging by one corner
     x += CELL
     at = Slant(x + 10, 120, (0.96, 0.26), (-0.26, 0.96))
@@ -868,45 +867,54 @@ def engineering_damaged():
     return c
 
 
+def scorch(c, *pts):
+    """Soot over what a polygon covers."""
+    area = canvas()
+    area.fill(list(pts))
+    for y, x in zip(*np.nonzero(area.mask & c.mask)):
+        c.px(int(x), int(y), (x + y) % 2 == 0)
+
+
+def plate(c, at, u0, v0, u1, v1):
+    """A plate bolted over a hole in a tube."""
+    at.quad(c, u0, v0, u1, v1)
+    c.pts(at(u0 + 1, v0 + 1), at(u0 + 1, v1 - 1), at(u1 - 1, v0 + 1), at(u1 - 1, v1 - 1))
+
+
 def catapults_damaged():
-    """One tube holed and open at the top, the other buckled over the fittings beside it."""
+    """Two battered tubes with their pods; the third torn off its fitting and lying over the crushed fourth and the bow."""
     c = canvas()
-    c.poly((370, 110), (464, 110), (470, 116), (470, 138), (370, 138))
-    tube(c, 444, 119, 9, False)
-    # a fitting without its cap
+    ramp(c)
+    # the fourth fitting, crushed
+    at = Slant(444, 119, (1, -2), (2, 1))
+    c.poly(at(0, 0), at(0, 11), at(5, 11), at(3, 8), at(5, 5), at(3, 2), at(5, 0))
+    # the torn tube, open at its far end
+    at = Slant(451, 80, (0.9, 0.44), (-0.44, 0.9))
+    c.poly(at(3, 0), at(50, 0), at(45, 5), at(54, 9), at(46, 13), at(52, 18), at(44, 23), at(4, 23), at(8, 18), at(0, 14), at(7, 8))
+    c.path(at(10, 6), at(43, 6))
+    c.path(at(10, 17), at(43, 17))
+    c.poly(at(19, 12), at(24, 9), at(25, 3), at(29, 8), at(36, 9), at(32, 13), at(33, 19), at(27, 16), at(21, 18))
+    for u in (12, 39):
+        at.quad(c, u, -2, u + 4, 25)
+    # the third fitting, burst open
     at = Slant(418, 119, (1, -2), (2, 1))
-    c.poly(at(0, 0), at(0, 11), at(8, 11), at(5, 8), at(9, 6), at(6, 4), at(10, 2), at(7, 0))
-    c.path(at(1, 3), at(5, 3))
-    c.path(at(1, 8), at(4, 8))
-    # the buckled tube
+    c.poly(at(0, 0), at(0, 11), at(8, 11), at(6, 9), at(11, 8), at(7, 6), at(14, 5), at(9, 3), at(15, 0))
+    c.path(at(1, 3), at(8, 3))
+    c.path(at(1, 8), at(5, 8))
+    # the second tube: sooty on the side of the wreck, dented, a plate on it
     at = Slant(392, 119, (1, -2), (2, 1))
-    over = Slant(*at(17, 1), (1.9, -0.75), (0.75, 1.9))
-    over.quad(c, 0, 0, 22, 10)
-    for v in (3, 7):
-        c.path(over(3, v), over(19, v))
-    over.quad(c, 9, -1, 11, 11)
-    c.poly(over(19, -1), over(24, -1), over(22, 2), over(25, 4), over(22, 6), over(24, 8), over(22, 11), over(19, 11))
-    at.quad(c, 0, 0, 17, 11)
-    for v in (3, 8):
-        c.path(at(1, v), at(14, v))
-    at.quad(c, 9, -1, 11, 12)
-    c.path(at(17, 0), at(14, 3), at(18, 5), at(15, 8), at(17, 11))
-    # the holed tube
+    tube(c, 392, 119, 37, True)
+    plate(c, at, 12, 1, 19, 7)
+    scorch(c, at(1, 7), at(1, 11), at(19, 11), at(15, 9), at(12, 9), at(8, 6), at(6, 8), at(3, 5))
+    c.cut(at(23, 11), at(26, 9), at(29, 11), at(29, 13), at(23, 13))
+    c.path(at(23, 11), at(26, 9), at(29, 11))
+    # the first tube: two plates on it, soot between the lower straps
     at = Slant(366, 119, (1, -2), (2, 1))
-    c.poly(at(0, 0), at(0, 11), at(33, 11), at(30, 9), at(34, 7), at(31, 5), at(36, 3), at(32, 2), at(34, 0))
-    for v in (3, 8):
-        c.path(at(1, v), at(29, v))
-    for u in (9, 20):
-        at.quad(c, u, -1, u + 2, 12)
-    c.path(at(3, 5), at(3, 6))
-    c.path(at(6, 5), at(6, 6))
-    c.poly(at(12, 4), at(14, 2), at(17, 4), at(20, 3), at(22, 6), at(26, 6), at(22, 8), at(19, 10), at(17, 8), at(13, 9), at(15, 6))
-    # the strap at the top, sprung open
-    c.path(at(29, -1), at(29, 4))
-    c.path(at(29, -1), at(27, -4), at(24, -5))
-    c.fill([(368, 128), (472, 128), (472, 138), (368, 138)])
-    c.box(368, 128, 472, 138)
-    c.hazard(372, 131, 468, 135, 8)
+    tube(c, 366, 119, 37, True)
+    plate(c, at, 23, 4, 30, 10)
+    plate(c, at, 2, -1, 8, 5)
+    scorch(c, at(12, 1), at(19, 1), at(17, 3), at(18, 5), at(14, 4), at(12, 5))
+    beam(c)
     # a gap in the striped beam, a cable from it
     c.poly((424, 128), (428, 132), (426, 135), (430, 138), (446, 138), (443, 134), (447, 131), (444, 128))
     c.across(425, 443, 128, False)
