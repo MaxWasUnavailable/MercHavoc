@@ -13,10 +13,12 @@ namespace MercHavoc.Plugin.UI.Native;
 /// <summary>
 ///     The mod root of a tab: the Engineering tab's window backdrop over the tab's panel, a line for refusals and notices
 ///     (<see cref="Notices" />) and the page area its <see cref="ITabPage" /> builds into. Shown and hidden with the panel
-///     by the tab's toggle; it runs the page's actions (<see cref="PageActions" />) and rebuilds the page at the end of a frame in which it was shown, asked to or days passed on the outfit's calendar, laid out first so
-///     the page can read its rect, and scrolls the page's scroll lists back to where they were unless the tab was just
-///     shown or the page asked for the top; a rebuild waits while the left pointer button is held and keeps the control under the pointer lit (<see cref="HoverState" />). While the vehicle builder covers it, the page and its refusal line are hidden
-///     and take no input, so only the window backdrop shows behind the builder.
+///     by the tab's toggle; it runs the page's actions (<see cref="PageActions" />) and rebuilds the page at the end of a
+///     frame in which it was shown, asked to or days passed on the outfit's calendar, laid out first so the page can read
+///     its rect, and scrolls the page's scroll lists back to where they were unless the tab was just shown or the page
+///     asked for the top; a rebuild waits while the left pointer button is held and keeps the control under the pointer lit
+///     (<see cref="HoverState" />). While the vehicle builder covers it, the page and its refusal line are hidden and take
+///     no input, so only the window backdrop shows behind the builder.
 /// </summary>
 internal sealed class TabRoot : MonoBehaviour
 {

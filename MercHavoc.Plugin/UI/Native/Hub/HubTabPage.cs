@@ -10,8 +10,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab: a <see cref="SideList" /> of its pages with their status lines and beside it the selected
 ///     <see cref="IHubPage" /> under its title. Selecting a page changes only the list's mark and what is beside it, which
-///     fades in; a rebuild of the page shown doesn't. Each arrival at the main game menu shows the first page. A page that fails to build is logged and replaced
-///     by a notice under its title.
+///     fades in; a rebuild of the page shown doesn't. Each arrival at the main game menu shows the first page. A page that
+///     fails to build is logged and replaced by a notice under its title.
 /// </summary>
 internal sealed class HubTabPage : ITabPage
 {

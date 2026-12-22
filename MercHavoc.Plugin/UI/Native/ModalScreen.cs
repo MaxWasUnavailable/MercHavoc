@@ -18,8 +18,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     block list of every <see cref="PanelNavigation" />, so Escape and Back neither close a panel under it nor open the
 ///     escape menu; a screen that handles them itself subscribes to the game's input events. Like a tab root it builds
 ///     its page at the end of a frame after an action (<see cref="Run" />, refusals on its own line), keeps its scroll
-///     lists where they were and the control under the pointer lit (<see cref="HoverState" />). A page that throws is logged and replaced by its fallback. A subclass declares
-///     <c>PanelNavigation._blockList</c> as a requirement of its feature.
+///     lists where they were and the control under the pointer lit (<see cref="HoverState" />). A page that throws is logged
+///     and replaced by its fallback. A subclass declares <c>PanelNavigation._blockList</c> as a requirement of its feature.
 /// </summary>
 internal abstract class ModalScreen : MonoBehaviour
 {

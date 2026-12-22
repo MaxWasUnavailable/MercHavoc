@@ -19,9 +19,10 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     and Pieces (its sub-pages), and a detail column for the tile shown. A unit tile shows the chassis picture tinted by
 ///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel
 ///     with the days left (<see cref="NativeWidgets.UnitTile" />); hovering a tile shows its <see cref="HoverCard" />
-///     (<see cref="StatCards" />), and clicking it shows it in the detail column and frames it; a click on a filter or a tile changes only the tiles, the frames and the detail column. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
-///     "Assemble", enabled while the stock holds a full set of that kind (<see cref="UnitAssembly" />), which shows the
-///     assembled unit under Units.
+///     (<see cref="StatCards" />), and clicking it shows it in the detail column and frames it; a click on a filter or a
+///     tile changes only the tiles, the frames and the detail column. Without a tile shown, the detail column shows the
+///     filter's first entry. A chassis piece tile's detail has "Assemble", enabled while the stock holds a full set of that
+///     kind (<see cref="UnitAssembly" />), which shows the assembled unit under Units.
 /// </summary>
 [Feature(Bay.FeatureName)]
 internal sealed class UnitBayPage : ITabPage

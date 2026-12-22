@@ -14,9 +14,10 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's timeline: today's date, the month as a <see cref="TimelineTrack" />, the buttons that let time pass,
 ///     the events with what the last wait resolved first, and the funds against the next upkeep. Pressing an event on the
-///     track or in the list only selects it, which changes the marks and the buttons in place, and a button of its own waits until its day (<see cref="WaitChoice" />). A wait
-///     that reaches an upkeep the funds don't cover asks first: its button turns to "Cancel", the others are off, and
-///     "Wait and Go Bankrupt" stands after them all. After a wait the track's marker slides to the new day.
+///     track or in the list only selects it, which changes the marks and the buttons in place, and a button of its own
+///     waits until its day (<see cref="WaitChoice" />). A wait that reaches an upkeep the funds don't cover asks first:
+///     its button turns to "Cancel", the others are off, and "Wait and Go Bankrupt" stands after them all. After a wait
+///     the track's marker slides to the new day.
 /// </summary>
 internal sealed class TimelinePage : IHubPage
 {
