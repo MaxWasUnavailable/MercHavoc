@@ -23,7 +23,7 @@
       "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
-          "place": "nearExtraction", "turrets": { "min": 4, "max": 6 } }
+          "place": "nearExtraction", "turrets": { "min": 6, "max": 7 } }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
       "briefing": [
