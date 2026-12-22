@@ -54,6 +54,7 @@ internal sealed class NativeTile
     private readonly Color _badgeColor;
     private readonly NativeTemplates _templates;
     private readonly Transform _face;
+    private GameObject? _frame;
 
     private NativeTile(NativeTemplates templates, Transform face, GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? preview,
         Image? selection, Color highlight)
@@ -103,8 +104,20 @@ internal sealed class NativeTile
     /// <summary>Shows <paramref name="text" /> over the lower right of the preview, above the caption, in the work indicator's place.</summary>
     public NativeTile Note(string text) => Note(null, text);
 
-    /// <summary>A frame in <see cref="NativeWidgets.SelectedColor" /> around the card: a plain image behind it, larger than it.</summary>
-    public NativeTile Frame()
+    /// <summary>
+    ///     Shows or hides a frame in <see cref="NativeWidgets.SelectedColor" /> around the card: a plain image behind it,
+    ///     larger than it.
+    /// </summary>
+    public NativeTile Framed(bool framed)
+    {
+        if (_frame == null && framed)
+            _frame = Frame();
+        if (_frame != null)
+            _frame.SetActive(framed);
+        return this;
+    }
+
+    private GameObject Frame()
     {
         var root = GameObject.transform;
         var cardRect = Card();
@@ -119,7 +132,7 @@ internal sealed class NativeTile
         var image = frame.GetComponent<Image>();
         image.color = NativeWidgets.SelectedColor;
         image.raycastTarget = false;
-        return this;
+        return frame.gameObject;
     }
 
     /// <summary>

@@ -77,6 +77,9 @@ internal sealed class SquadSelection
 {
     private static ILogger _logger = null!;
 
+    // What each unit is worth and how it moves, which stay the same while the squad is chosen.
+    private readonly Dictionary<UnitInstance, (int? Value, MovementKind Movement)> _facts = [];
+
     private SquadSelection(Contract contract, SquadSlots slots)
     {
         Contract = contract;
@@ -97,9 +100,6 @@ internal sealed class SquadSelection
 
     /// <summary>The roster's order.</summary>
     public RosterSort Sort { get; private set; }
-
-    /// <summary>Raised after every change, for the screen to rebuild.</summary>
-    public event Action? Changed;
 
     internal static void Initialize(ILogger logger)
     {
@@ -147,13 +147,16 @@ internal sealed class SquadSelection
 
     private IEnumerable<RosterEntry> Entries(GameItems items, int? only = null)
     {
-        var company = ActiveOutfit.Company!;
-        var movement = Movement.Load();
-        var market = OutfitMarket.Current(out _) ?? OutfitMarket.Pricing();
-        return company.Units
-            .Where(unit => only == null || unit.Id == only)
-            .Select(unit => new RosterEntry(unit, Slots.Refusal(unit.Id), Slots.SlotOf(unit.Id), market?.Value(unit), movement.Of(items.Find(unit.Chassis))))
-            .ToList();
+        var units = ActiveOutfit.Company!.Units.Where(unit => only == null || unit.Id == only).ToList();
+        if (units.Any(unit => !_facts.ContainsKey(unit)))
+        {
+            var movement = Movement.Load();
+            var market = OutfitMarket.Current(out _) ?? OutfitMarket.Pricing();
+            foreach (var unit in units)
+                _facts[unit] = (market?.Value(unit), movement.Of(items.Find(unit.Chassis)));
+        }
+
+        return units.Select(unit => new RosterEntry(unit, Slots.Refusal(unit.Id), Slots.SlotOf(unit.Id), _facts[unit].Value, _facts[unit].Movement)).ToList();
     }
 
     /// <summary>Shows only the roster's units of <paramref name="filter" />.</summary>
@@ -241,21 +244,13 @@ internal sealed class SquadSelection
     {
         if (Current == this)
             Current = null;
-        Changed?.Invoke();
     }
 
     private void Change(Action change)
     {
         if (Current != this)
             throw new InvalidOperationException("The squad selection is closed.");
-        try
-        {
-            change();
-        }
-        finally
-        {
-            Changed?.Invoke();
-        }
+        change();
     }
 
     private void Require(SlotRefusal refusal, int? unitId)

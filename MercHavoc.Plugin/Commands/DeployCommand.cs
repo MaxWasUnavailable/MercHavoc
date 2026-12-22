@@ -82,6 +82,8 @@ internal static class DeployCommand
                 throw new CommandException($"Usage: merc {Usage}");
         }
 
+        if (SquadSelectionScreen.Current is { } open)
+            open.Refresh();
         return Report(selection);
     }
 

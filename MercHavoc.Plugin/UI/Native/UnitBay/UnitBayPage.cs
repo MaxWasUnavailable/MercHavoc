@@ -19,7 +19,7 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     and Pieces (its sub-pages), and a detail column for the tile shown. A unit tile shows the chassis picture tinted by
 ///     its damage (<see cref="SectionPicture" />), "#id name", the condition and, for a unit in work, the Unit Bay's cogwheel
 ///     with the days left (<see cref="NativeWidgets.UnitTile" />); hovering a tile shows its <see cref="HoverCard" />
-///     (<see cref="StatCards" />), and clicking it shows it in the detail column and frames it. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
+///     (<see cref="StatCards" />), and clicking it shows it in the detail column and frames it; a click on a filter or a tile changes only the tiles, the frames and the detail column. Without a tile shown, the detail column shows the filter's first entry. A chassis piece tile's detail has
 ///     "Assemble", enabled while the stock holds a full set of that kind (<see cref="UnitAssembly" />), which shows the
 ///     assembled unit under Units.
 /// </summary>
@@ -65,24 +65,35 @@ internal sealed class UnitBayPage : ITabPage
         var row = NativeWidgets.Row(context.Root, Spacing, false);
         var list = NativeWidgets.Column(row);
         var filters = NativeWidgets.Row(list);
-        foreach (var filter in (BayFilter[])Enum.GetValues(typeof(BayFilter)))
-            NativeWidgets.FilterButton(filters, filter.ToString(), () => context.Run(() =>
-            {
-                Show(filter);
-                context.ScrollToTop();
-            }), filter == _filter);
-        var tiles = NativeWidgets.ScrollList(list);
+        SelectionMarks<BayFilter> marks = null!;
+        RectTransform tiles = null!, detail = null!;
+        marks = NativeWidgets.FilterButtons(filters, _filter, filter => context.Change(() =>
+        {
+            if (!marks.Select(filter))
+                return;
+            Show(filter);
+            NativeWidgets.Clear(tiles);
+            NativeWidgets.Clear(detail);
+            BuildTiles(context, tiles, detail, _items);
+            tiles.anchoredPosition = detail.anchoredPosition = Vector2.zero;
+        }));
+        tiles = NativeWidgets.ScrollList(list);
 
         var detailColumn = NativeWidgets.Column(row);
         var layout = NativeWidgets.Layout(detailColumn);
         layout.flexibleWidth = 0f;
         layout.preferredWidth = DetailWidth;
-        var detail = NativeWidgets.ScrollList(detailColumn);
+        detail = NativeWidgets.ScrollList(detailColumn);
+        BuildTiles(context, tiles, detail, _items);
+    }
 
+    // The filter's tiles, and the detail of the one shown.
+    private void BuildTiles(PageContext context, RectTransform tiles, RectTransform detail, GameItems items)
+    {
         if (_filter == BayFilter.Units)
-            BuildUnits(context, tiles, detail, _items);
+            BuildUnits(context, tiles, detail, items);
         else
-            BuildItems(context, tiles, detail, _items);
+            BuildItems(context, tiles, detail, items);
     }
 
     private void Show(BayFilter filter)
@@ -91,7 +102,7 @@ internal sealed class UnitBayPage : ITabPage
         _shownItem = null;
     }
 
-    private void BuildUnits(PageContext context, Transform tiles, Transform detail, GameItems items)
+    private void BuildUnits(PageContext context, Transform tiles, RectTransform detail, GameItems items)
     {
         var company = context.Company;
         if (company.Units.Count == 0)
@@ -102,18 +113,23 @@ internal sealed class UnitBayPage : ITabPage
 
         var shown = company.Units.FirstOrDefault(u => u.Id == _shownUnit) ?? company.Units[0];
         var grid = NativeWidgets.TileGrid(tiles, Columns);
+        var tileOf = new Dictionary<int, NativeTile>();
+        var frames = new SelectionMarks<int>(shown.Id, (id, framed) => tileOf[id].Framed(framed));
         foreach (var unit in company.Units)
         {
-            var tile = NativeWidgets.UnitTile(grid, company, unit, items, () => context.Run(() => _shownUnit = unit.Id));
-            if (unit == shown)
-                tile.Frame();
-            StatCards.OfUnit(tile, company, unit, items);
+            tileOf[unit.Id] = NativeWidgets.UnitTile(grid, company, unit, items, () => context.Change(() =>
+            {
+                _shownUnit = unit.Id;
+                if (frames.Select(unit.Id))
+                    NativeWidgets.Refill(detail, column => UnitDetail.Build(context, column, unit, items));
+            })).Framed(unit == shown);
+            StatCards.OfUnit(tileOf[unit.Id], company, unit, items);
         }
 
         UnitDetail.Build(context, detail, shown, items);
     }
 
-    private void BuildItems(PageContext context, Transform tiles, Transform detail, GameItems items)
+    private void BuildItems(PageContext context, Transform tiles, RectTransform detail, GameItems items)
     {
         var entries = Entries(context.Company, items);
         if (entries.Count == 0)
@@ -125,18 +141,28 @@ internal sealed class UnitBayPage : ITabPage
         var shown = entries.FirstOrDefault(e => string.Equals(e.Key, _shownItem, StringComparison.OrdinalIgnoreCase)) ?? entries[0];
         var grid = NativeWidgets.TileGrid(tiles, Columns);
         ChassisBuilds? builds = null;
+        var tileOf = new Dictionary<Entry, NativeTile>();
+        var frames = new SelectionMarks<Entry>(shown, (entry, framed) => tileOf[entry].Framed(framed));
         foreach (var entry in entries)
         {
-            var tile = NativeWidgets.Tile(grid, items.Find(entry.Item), entry.Name, () => context.Run(() => _shownItem = entry.Key))
-                .Badge(entry.Badge);
-            if (entry == shown)
-                tile.Frame();
+            var tile = tileOf[entry] = NativeWidgets.Tile(grid, items.Find(entry.Item), entry.Name, () => context.Change(() =>
+            {
+                _shownItem = entry.Key;
+                if (frames.Select(entry))
+                    NativeWidgets.Refill(detail, column => BuildDetail(context, column, entry, items));
+            })).Badge(entry.Badge).Framed(entry == shown);
             if (entry.Piece is { } pieces)
                 StatCards.OfPiece(tile, items, builds ??= OutfitDebrief.Builds(), pieces, entry.Name);
             else
                 StatCards.OfItem(tile, items, entry.Item);
         }
 
+        BuildDetail(context, detail, shown, items);
+    }
+
+    // The detail column of an item in stock or a kind of chassis piece.
+    private void BuildDetail(PageContext context, Transform detail, Entry shown, GameItems items)
+    {
         NativeWidgets.Header(detail, shown.Name);
         NativeWidgets.PropertyRow(detail, shown.CountName, shown.Count);
         if (shown.Piece is { } piece)

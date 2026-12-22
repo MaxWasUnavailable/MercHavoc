@@ -1,11 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
+using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.Hub;
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using ILogger = MercHavoc.Common.Logging.ILogger;
 
 namespace MercHavoc.Plugin.UI.Native.Deployment;
@@ -20,7 +25,8 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 ///     the first empty slot, clicking a filled slot empties it; a roster unit dragged onto a slot goes there (swapping with
 ///     its own slot if it is in one), a slot dragged onto another swaps them (<see cref="UnitDrag" />). Hovering a unit
 ///     shows its <see cref="HoverCard" /> (<see cref="StatCards.Unit" />, with why it can't deploy and its threat).
-///     Cancel, Escape and Back close it and leave the contract on the board.
+///     Each of these changes only the tiles, slots and buttons that show it: a unit's tile is made when the roster first
+///     lists it and kept. Cancel, Escape and Back close it and leave the contract on the board.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
@@ -40,6 +46,14 @@ internal sealed class SquadSelectionScreen : ModalScreen
     private SquadSelection _selection = null!;
     private GameItems? _items;
 
+    // The parts of the page that show the selection, of the page's last build.
+    private readonly Dictionary<int, NativeTile> _roster = [];
+    private readonly List<(RectTransform Holder, int? Unit)> _slots = [];
+    private RectTransform _grid = null!;
+    private TMP_Text _none = null!;
+    private Button _deploy = null!;
+    private TMP_Text _noMainUnit = null!;
+
     /// <summary>The open screen, or null.</summary>
     public static SquadSelectionScreen? Current => _open == null ? null : _open;
 
@@ -58,11 +72,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         {
             if (_open != null)
                 _open.Close();
-            _open = Open<SquadSelectionScreen>("MercHavoc.SquadSelection", WindowMin, WindowMax, _logger, screen =>
-            {
-                screen._selection = selection;
-                selection.Changed += screen.Rebuild;
-            });
+            _open = Open<SquadSelectionScreen>("MercHavoc.SquadSelection", WindowMin, WindowMax, _logger, screen => screen._selection = selection);
             return null;
         }
         catch (Exception e)
@@ -85,52 +95,103 @@ internal sealed class SquadSelectionScreen : ModalScreen
     }
 
     /// <summary>Drops a drag on <paramref name="slot" /> (null outside any slot) through <see cref="SquadSelection.Drop" />.</summary>
-    public void Drop(DragSource source, int? slot) => Run(() => _selection.Drop(source, slot));
+    public void Drop(DragSource source, int? slot) => Change(() => _selection.Drop(source, slot), ShowSquad);
+
+    /// <summary>Rebuilds the page, for a selection changed outside it.</summary>
+    public void Refresh() => Rebuild();
 
     protected override void Build(PageContext context)
     {
         _items ??= GameItems.Load();
         var company = context.Company;
-        var slots = _selection.Slots;
         var contract = _selection.Contract;
         var column = NativeWidgets.Column(context.Root, Spacing);
 
         NativeWidgets.Header(column, $"Squad for {contract.Name}");
 
         var controls = NativeWidgets.Row(column, Spacing);
-        foreach (var filter in (RosterFilter[])Enum.GetValues(typeof(RosterFilter)))
-            NativeWidgets.FilterButton(controls, filter.ToString(), () => context.Run(() =>
-            {
-                _selection.Show(filter);
-                context.ScrollToTop();
-            }), filter == _selection.Filter);
-        NativeWidgets.Label(controls, "Sort By").alignment = TMPro.TextAlignmentOptions.MidlineRight;
-        foreach (var sort in (RosterSort[])Enum.GetValues(typeof(RosterSort)))
-            NativeWidgets.FilterButton(controls, sort.ToString(), () => context.Run(() => _selection.Order(sort)), sort == _selection.Sort);
-
-        var roster = _selection.Roster(Items);
-        var list = NativeWidgets.ScrollList(column);
-        if (roster.Count == 0)
-            NativeWidgets.Label(list, company.Units.Count == 0 ? "No units" : "None");
-        else
+        SelectionMarks<RosterFilter> filters = null!;
+        SelectionMarks<RosterSort> sorts = null!;
+        RectTransform list = null!;
+        filters = NativeWidgets.FilterButtons(controls, _selection.Filter, filter => context.Change(() => _selection.Show(filter), () =>
         {
-            NativeWidgets.LayOut(context.Root);
-            var grid = NativeWidgets.TileGrid(list, HubRows.TileColumns(context.Root, 1f, 0f));
-            foreach (var entry in roster)
-                RosterTile(grid, context, entry);
-        }
+            filters.Select(filter);
+            ShowRoster(company);
+            list.anchoredPosition = Vector2.zero;
+        }));
+        NativeWidgets.Label(controls, "Sort By").alignment = TextAlignmentOptions.MidlineRight;
+        sorts = NativeWidgets.FilterButtons(controls, _selection.Sort, sort => context.Change(() => _selection.Order(sort), () =>
+        {
+            sorts.Select(sort);
+            ShowRoster(company);
+        }));
+
+        list = NativeWidgets.ScrollList(column);
+        _none = NativeWidgets.Label(list, company.Units.Count == 0 ? "No units" : "None");
+        NativeWidgets.LayOut(context.Root);
+        _grid = NativeWidgets.TileGrid(list, HubRows.TileColumns(context.Root, 1f, 0f));
+        _roster.Clear();
 
         NativeWidgets.SubHeader(column, "Squad");
         var slotRow = NativeWidgets.Row(column, Spacing, false);
-        for (var slot = 0; slot < slots.Count; slot++)
-            SlotTile(slotRow, context, slot);
+        _slots.Clear();
+        for (var slot = 0; slot < _selection.Slots.Count; slot++)
+        {
+            _slots.Add((SlotHolder(slotRow, slot), null));
+            FillSlot(slot, company);
+        }
 
         var actions = NativeWidgets.Row(column, Spacing, false);
-        NativeWidgets.Layout(NativeWidgets.Button(actions, "Deploy",
-            () => context.Run(_selection.Deploy), slots.CanDeploy)).preferredWidth = ActionWidth;
+        _deploy = NativeWidgets.Button(actions, "Deploy", () => context.Run(_selection.Deploy));
+        NativeWidgets.Layout(_deploy).preferredWidth = ActionWidth;
         NativeWidgets.Layout(NativeWidgets.Button(actions, "Cancel", () => context.Run(_selection.Cancel))).preferredWidth = ActionWidth;
-        if (!slots.CanDeploy)
-            NativeWidgets.Label(column, "No main unit", NativeWidgets.MutedColor);
+        _noMainUnit = NativeWidgets.Label(column, "No main unit", NativeWidgets.MutedColor);
+        ShowRoster(company);
+        ShowDeployable();
+    }
+
+    // Shows the slots as they are now, and the marks of the roster's units in them.
+    private void ShowSquad()
+    {
+        var company = ActiveOutfit.Company!;
+        ShowRoster(company);
+        for (var slot = 0; slot < _slots.Count; slot++)
+            if (_slots[slot].Unit != _selection.Slots.Units[slot])
+                RefillSlot(slot, company);
+        ShowDeployable();
+    }
+
+    private void ShowDeployable()
+    {
+        _deploy.interactable = _selection.Slots.CanDeploy;
+        _noMainUnit.gameObject.SetActive(!_selection.Slots.CanDeploy);
+    }
+
+    // Shows the roster as filtered and ordered, each unit with its slot.
+    private void ShowRoster(Company company)
+    {
+        var entries = _selection.Roster(Items);
+        foreach (var id in _roster.Keys.Except(entries.Select(entry => entry.Unit.Id)))
+            _roster[id].GameObject.SetActive(false);
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            if (!_roster.TryGetValue(entry.Unit.Id, out var tile))
+                _roster[entry.Unit.Id] = tile = RosterTile(_grid, company, entry);
+            tile.GameObject.SetActive(true);
+            if (tile.GameObject.transform.GetSiblingIndex() != i)
+                tile.GameObject.transform.SetSiblingIndex(i);
+            if (entry.Refusal != DeployRefusal.None)
+                continue;
+            tile.Selected(entry.Slot != null).Framed(entry.Slot != null);
+            if (entry.Slot is { } slot)
+                tile.Badge(slot == 0 ? "Main" : $"Squadmate {slot}");
+            else
+                NativeWidgets.ConditionBadge(tile, entry.Unit);
+        }
+
+        _grid.gameObject.SetActive(entries.Count > 0);
+        _none.gameObject.SetActive(entries.Count == 0);
     }
 
     protected override void BuildFallback(RectTransform root)
@@ -154,7 +215,6 @@ internal sealed class SquadSelectionScreen : ModalScreen
 
     protected override void OnClosed()
     {
-        _selection.Changed -= Rebuild;
         if (_open == this)
             _open = null;
     }
@@ -179,29 +239,25 @@ internal sealed class SquadSelectionScreen : ModalScreen
 
     private GameItems Items => _items ??= GameItems.Load();
 
-    private void RosterTile(Transform grid, PageContext context, RosterEntry entry)
+    private NativeTile RosterTile(Transform grid, Company company, RosterEntry entry)
     {
-        var company = context.Company;
         var unit = entry.Unit;
-        var tile = NativeWidgets.UnitTile(grid, company, unit, Items, () => context.Run(() => _selection.Fill(unit.Id)));
+        var tile = NativeWidgets.UnitTile(grid, company, unit, Items, () => Change(() => _selection.Fill(unit.Id), ShowSquad));
         if (entry.Refusal != DeployRefusal.None)
         {
             if (entry.Refusal == DeployRefusal.Wrecked)
                 tile.Note("Wreck");
             tile.Dimmed();
         }
-        else if (entry.Slot is { } slot)
-        {
-            tile.Selected(true).Frame().Badge(slot == 0 ? "Main" : $"Squadmate {slot}");
-        }
 
         UnitDrag.Attach(tile.GameObject, this, unit.Id, null, entry.Refusal == DeployRefusal.None ? DragSource.Roster(unit.Id) : null);
         Card(tile, company, entry);
+        return tile;
     }
 
-    private void SlotTile(Transform row, PageContext context, int slot)
+    // A slot's name over the holder of its tile.
+    private static RectTransform SlotHolder(Transform row, int slot)
     {
-        var company = context.Company;
         var cell = NativeWidgets.Column(row, 2f, false);
         var size = NativeTemplates.Current!.TileGrid.cellSize;
         var layout = NativeWidgets.Layout(cell);
@@ -209,6 +265,27 @@ internal sealed class SquadSelectionScreen : ModalScreen
         layout.flexibleWidth = 0f;
         NativeWidgets.Label(cell, slot == 0 ? "Main Unit" : $"Squadmate {slot}", slot == 0 ? NativeWidgets.SelectedColor : NativeWidgets.MutedColor);
         var holder = NativeWidgets.TileGrid(cell, 1);
+        var cellLayout = NativeWidgets.Layout(holder);
+        cellLayout.preferredHeight = size.y;
+        cellLayout.preferredWidth = size.x;
+        return holder;
+    }
+
+    // Replaces a slot's tile, whose focus goes to the new one.
+    private void RefillSlot(int slot, Company company)
+    {
+        var holder = _slots[slot].Holder;
+        var events = EventSystem.current;
+        var focused = events != null && events.currentSelectedGameObject is var control && control != null && control.transform.IsChildOf(holder);
+        NativeWidgets.Discard(holder);
+        var tile = FillSlot(slot, company);
+        if (focused)
+            events!.SetSelectedGameObject(tile.Button.gameObject);
+    }
+
+    private NativeTile FillSlot(int slot, Company company)
+    {
+        var holder = _slots[slot].Holder;
         var unitId = _selection.Slots.Units[slot];
         var unit = unitId is { } id ? company.Units.FirstOrDefault(u => u.Id == id) : null;
         NativeTile tile;
@@ -219,13 +296,12 @@ internal sealed class SquadSelectionScreen : ModalScreen
                 tile.Preview.enabled = false;
         }
         else
-            tile = NativeWidgets.UnitTile(holder, company, unit, Items, () => context.Run(() => _selection.Empty(slot)));
-        var cellLayout = NativeWidgets.Layout(holder);
-        cellLayout.preferredHeight = size.y;
-        cellLayout.preferredWidth = size.x;
+            tile = NativeWidgets.UnitTile(holder, company, unit, Items, () => Change(() => _selection.Empty(slot), ShowSquad));
+        _slots[slot] = (holder, unitId);
         UnitDrag.Attach(tile.GameObject, this, unit?.Id, slot, unit == null ? null : DragSource.FromSlot(slot));
         if (unit != null && _selection.Entry(unit.Id, Items) is { } entry)
             Card(tile, company, entry);
+        return tile;
     }
 
     private void Card(NativeTile tile, Company company, RosterEntry entry)
