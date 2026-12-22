@@ -1,6 +1,6 @@
 # deployed
 - ops: {unit}, Base. Read you. Bit of hiss.
-- ops: That looked like a hard landing. You all right?
+- ops: I heard that landing. You all right?
 - bay: {unit} still pulls left. I know.
 
 ## hull: -70

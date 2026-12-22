@@ -13,7 +13,7 @@
 - ops: Militia. I did two years with that lot. Go on.
 
 # first-kill
-- ops: One {kill} down, {unit}.
+- ops: One {kill} down. Good start, {unit}.
 
 # inbound
 
@@ -24,7 +24,7 @@
 - ops: Open channel. They're asking for {unit}.
 
 ## inbound: wave
-- ops: More coming in. Don't get caught in the middle.
+- ops: There's another lot coming in. Where do they keep them all?
 
 # hull-low
 - ops: Sunny wants to know what that bang was.

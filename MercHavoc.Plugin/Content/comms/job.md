@@ -1,5 +1,5 @@
 # objective-done
-- ops: That's done. Keep going, {unit}.
+- ops: That's done, and quicker than I'd have managed.
 
 ## bonus: yes
 - ops: I didn't think you'd have time for that. Good.
