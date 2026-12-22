@@ -4,6 +4,19 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.9.0",
+      "date": "unreleased",
+      "highlights": [
+        "A region's contracts open in one window: a list at the left, and the contract with a large map image, its objectives and its outcomes side by side.",
+        "Contract details show what you gain if you complete the job and what you lose if you fail it. Notoriety is now called Reputation.",
+        "The Timeline shows the month as a track. Select an event to wait until its day.",
+        "The Hub lists its pages down the left side, each with its status.",
+        "Every contract briefing is rewritten, and so are the radio lines that joked about paperwork.",
+        "The loading screen shows tips on contracts, salvage, the market, your squad and the factions."
+      ],
+      "general": []
+    },
+    {
       "version": "0.8.1",
       "date": "2026-12-22",
       "highlights": [
