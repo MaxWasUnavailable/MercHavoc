@@ -210,7 +210,8 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>
     ///     Records leaving the running contract's mission through the escape menu's Exit: completed only when every
-    ///     objective of the contract is completed, a bonus one completed or failed, and the area is safe (<see cref="EnemyForce.AreaSafe" />
+    ///     objective of the contract is completed, a bonus one completed or failed (the pieces beyond a share may stay
+    ///     open), and the area is safe (<see cref="EnemyForce.AreaSafe" />
     ///     over the scene's <see cref="EnemySpawns" />: a finite force with nothing armed and no enemy unit alive),
     ///     otherwise abandoned (<see cref="MissionTracker.RecordExit" />). A contract without a force is abandoned. When
     ///     the objectives or the enemies can't be read, the contract is abandoned.

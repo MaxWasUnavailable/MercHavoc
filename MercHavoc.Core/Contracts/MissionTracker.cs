@@ -16,7 +16,7 @@ public sealed record MissionReport(ContractEnding Ending, int BonusObjectivesCom
 /// <summary>Why the escape menu's Exit abandoned a contract.</summary>
 public enum ExitReason
 {
-    /// <summary>An objective of the contract, required or bonus, was not completed; hidden ones don't count.</summary>
+    /// <summary>An objective of the contract, required or bonus, was not completed; hidden ones and the pieces beyond a share don't count.</summary>
     ObjectivesNotDone,
 
     /// <summary>Every objective was completed, but the contract has no force of its own, so only the extraction completes it.</summary>
@@ -46,7 +46,7 @@ public sealed class MissionTracker
 
     /// <summary>
     ///     Records leaving the mission through the escape menu's Exit: the contract is completed only when every one of
-    ///     its objectives but for hidden ones (<see cref="ContractObjective.Hidden" />) is settled in <paramref name="objectives" /> (<see cref="ObjectiveOutcomes.Settled" />) and the area is safe
+    ///     its objectives but for hidden ones (<see cref="ContractObjective.Hidden" />) and the pieces beyond a share (<see cref="Contract.Rest" />) is settled in <paramref name="objectives" /> (<see cref="ObjectiveOutcomes.Settled" />) and the area is safe
     ///     (<see cref="EnemyForce.AreaSafe" />); otherwise it is abandoned. A failure recorded before stays. An abandonment
     ///     keeps its <see cref="ExitReason" />: objectives left, then no force of its own, then enemies arriving, then
     ///     enemies alive.
@@ -69,7 +69,7 @@ public sealed class MissionTracker
     // Why the escape menu's Exit would abandon the contract, in the order RecordExit keeps; null when it would complete it.
     private static ExitReason? Abandons(Contract contract, ObjectiveOutcomes objectives, Func<MissionEnemies> read)
     {
-        if (!contract.Objectives.Where(o => !o.Hidden).All(objectives.Settled))
+        if (!contract.Objectives.Where(o => !o.Hidden && o.Spec?.Rest == null).All(objectives.Settled))
             return Contracts.ExitReason.ObjectivesNotDone;
         if (contract.Force == null)
             return Contracts.ExitReason.ExtractionRequired;

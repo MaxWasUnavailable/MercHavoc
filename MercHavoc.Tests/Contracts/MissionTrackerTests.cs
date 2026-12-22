@@ -9,6 +9,16 @@ public class MissionTrackerTests
     private static readonly ObjectiveOutcomes RequiredOnly = new(["Obj_Radar"], []);
     private static readonly Contract WithForce = ContractFixtures.Contract() with { Force = ForceFixtures.Force() };
 
+    // Obj_Radar, Obj_SAM and the pieces beyond a share of Obj_Radar, which no outcome lists as done.
+    private static readonly Contract WithRest = WithForce with
+    {
+        Objectives =
+        [
+            ..WithForce.Objectives,
+            new ContractObjective("rest", "Destroy more", false, ObjectiveSpec.Beyond(new RestTerms("Obj_Radar", new ObjectiveShare(8, 5))))
+        ]
+    };
+
     [Test]
     public void Report_KeepsTheFirstEnding()
     {
@@ -109,6 +119,41 @@ public class MissionTrackerTests
 
         tracker.Ending.Should().Be(ContractEnding.Withdrawn);
         tracker.ExitReason.Should().Be(reason);
+    }
+
+    [Test]
+    public void RecordExit_WithOnlyThePiecesBeyondAShareOpenIsCompleted()
+    {
+        var tracker = new MissionTracker();
+
+        tracker.RecordExit(WithRest, EveryObjective, MissionEnemies.Cleared);
+
+        tracker.Ending.Should().Be(ContractEnding.Completed);
+        tracker.ExitReason.Should().BeNull();
+        tracker.ExitCompletes(WithRest, EveryObjective, () => MissionEnemies.Cleared).Should().BeTrue();
+    }
+
+    [Test]
+    public void RecordExit_WithThePiecesOpenAndAnEnemyAliveIsAbandonedForTheEnemies()
+    {
+        var tracker = new MissionTracker();
+
+        tracker.RecordExit(WithRest, EveryObjective, new MissionEnemies([], 1));
+
+        tracker.Ending.Should().Be(ContractEnding.Withdrawn);
+        tracker.ExitReason.Should().Be(ExitReason.EnemiesRemain);
+    }
+
+    [TestCase(true, TestName = "RecordExit_WithThePiecesAndABonusOpenIsAbandoned")]
+    [TestCase(false, TestName = "RecordExit_WithThePiecesAndTheShareOpenIsAbandoned")]
+    public void RecordExit_WithMoreThanThePiecesOpenIsAbandoned(bool shareDone)
+    {
+        var tracker = new MissionTracker();
+
+        tracker.RecordExit(WithRest, shareDone ? RequiredOnly : new ObjectiveOutcomes(["Obj_SAM"], []), MissionEnemies.Cleared);
+
+        tracker.Ending.Should().Be(ContractEnding.Withdrawn);
+        tracker.ExitReason.Should().Be(ExitReason.ObjectivesNotDone);
     }
 
     [Test]

@@ -21,7 +21,8 @@ public enum SafeExitChange
 ///     (<see cref="MissionTracker.ExitCompletes" />): shown as Exit starts to complete it, withdrawn when it stops (an enemy
 ///     on the way again) and shown again when it completes it once more. A contract whose extraction or delivery has to be
 ///     reached gets none (<see cref="Applies" />). The notice names the hidden bonus objectives still open, which leaving
-///     gives up; the other bonus objectives keep Exit from completing the contract until they are done.
+///     gives up; the other bonus objectives keep Exit from completing the contract until they are done, but for the
+///     pieces beyond a share (<see cref="Contract.Rest" />).
 /// </summary>
 public sealed class SafeExitNotice
 {
