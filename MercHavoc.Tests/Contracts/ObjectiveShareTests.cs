@@ -144,7 +144,7 @@ public class ObjectiveShareTests
     public void Sheet_ShowsTheShareTheRestAndWhatAPiecePays()
     {
         var contract = Stores();
-        var sheet = ContractSheet.Of(contract, ObjectiveSummary.Lines(contract.Objectives), ReputationFixtures.Reputation());
+        var sheet = ContractSheet.Of(contract, ObjectiveSummary.Lines(contract.Objectives), ReputationFixtures.Reputation(), 4, []);
 
         sheet.Single(s => s.Kind == SheetSectionKind.Objectives).Rows.Should().Equal(
             new SheetRow("Objective", "Destroy Cargo (5\u00A0of\u00A08)"), new SheetRow("Bonus", "Destroy the rest (3)"));
