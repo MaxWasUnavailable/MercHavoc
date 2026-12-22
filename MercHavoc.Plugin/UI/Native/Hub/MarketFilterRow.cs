@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The market's filter row: a search field; for a filter with facets, a dropdown of the kinds of the listings (the
 ///     filter's last facet) and, for the kind chosen or the only kind there is, a dropdown per facet of that kind its
-///     listings have values to choose from; "Affordable" for listings for sale; a note, such as the next restock; and the
+///     listings have values to choose from; "Affordable" for listings for sale; and the
 ///     number of listings shown. The controls change the <see cref="MarketFilter" /> in place, so they keep their focus;
 ///     one that narrows the list is marked as a selected filter button is. Choosing another kind clears the other facets.
 ///     The row is as wide as its container; the search field takes the width left, and it and the dropdowns narrow to fit.
@@ -33,7 +33,7 @@ internal sealed class MarketFilterRow
     ///     <paramref name="facetNames" /> names the facets of a kind, by its label, as their "All" entries show them.
     /// </summary>
     public MarketFilterRow(Transform parent, MarketFilter filter, IReadOnlyList<FilterListing> listings, Func<string, IReadOnlyList<string>> facetNames,
-        bool forSale, string? note)
+        bool forSale)
     {
         _filter = filter;
         var row = NativeWidgets.Row(parent, Spacing, false);
@@ -57,16 +57,6 @@ internal sealed class MarketFilterRow
 
         if (forSale)
             Affordable(row, filter);
-        if (note != null)
-        {
-            var label = NativeWidgets.Label(row, note, NativeWidgets.SelectedColor);
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.alignment = TextAlignmentOptions.Left;
-            var noteLayout = NativeWidgets.Layout(label);
-            noteLayout.minHeight = searchLayout.minHeight;
-            noteLayout.minWidth = label.GetPreferredValues(note).x;
-        }
-
         _count = NativeWidgets.Label(row, "", NativeWidgets.MutedColor);
         _count.alignment = TextAlignmentOptions.Right;
         _count.textWrappingMode = TextWrappingModes.NoWrap;

@@ -27,9 +27,9 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     stocks its standing shows (<see cref="Market.FactionShelves" />, a view only while there is one: a section per
 ///     faction under its name), its units and its stock (gear and chassis pieces). Entries come in sections by kind, each
 ///     under a header with its count. Under the view tabs (<see cref="TextTab" />) a <see cref="MarketFilterRow" /> searches the view's entries,
-///     filters them by kind and the kind's facets (<see cref="MarketFacets" />) and, for sale, by what the funds cover,
-///     with the day of the next restock beside the offers and faction stocks. A tile per entry with its price (a sale
-///     price in the outfit's stock, a condition for a unit), the count left of an offer, its <see cref="HoverCard" />
+///     filters them by kind and the kind's facets (<see cref="MarketFacets" />) and, for sale, by what the funds cover.
+///     A tile per entry with its price (a sale price in the outfit's stock, a condition for a
+///     unit), the count left of an offer, its <see cref="HoverCard" />
 ///     (<see cref="StatCards" />), and a stamp on one sold out or locked; beside them the selected entry with its prices,
 ///     counts and standing, its buy or sell button and the game's stats of its item. A variant shows its traits and
 ///     loadout, a unit its traits, a chassis piece how far the outfit's pieces go to a full set. A unit in work can't be
@@ -108,7 +108,6 @@ internal sealed class MarketPage : IHubPage
         var shelves = market.FactionShelves(context.Company, reputation);
         if (_view == View.Factions && shelves.Count == 0)
             _view = View.Offers;
-        var restock = context.Company.Market.NextRestock(context.Company.Date) is { } next ? $"Restock Day {next.Day}" : null;
 
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 2f, true);
@@ -157,8 +156,7 @@ internal sealed class MarketPage : IHubPage
             var groups = Groups(view, context, market, shelves, reputation);
             panel = new ViewPanel(groups, FilterOf(view));
             var listings = panel.Entries.Select(entry => entry.Listing).ToList();
-            panel.Bar = new MarketFilterRow(bars, panel.Filter, listings, MarketFacets.NamesOf, view is not (View.Units or View.Stock),
-                view is View.Offers or View.Factions ? restock : null);
+            panel.Bar = new MarketFilterRow(bars, panel.Filter, listings, MarketFacets.NamesOf, view is not (View.Units or View.Stock));
             panel.Body = NativeWidgets.Column(list);
             panel.Empty = NativeWidgets.Label(panel.Body, view == View.Stock && panel.Entries.Count == 0 ? "Nothing in stock." : "Nothing here.",
                 NativeWidgets.MutedColor);

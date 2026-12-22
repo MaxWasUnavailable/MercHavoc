@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contract briefings are rewritten: one to three sentences that say who wants what and why, with at least two versions per contract.
 - Radio lines say what is happening in the mission in place of jokes about pay and paperwork.
 - The Hub lists its pages down the left side, each with a status line: the next event, the funds or the shortfall, and the market's restock.
-- The Market's views are underlined text tabs, apart from its filters.
+- The Market's views are underlined text tabs, apart from its filters, and the restock is given only in the Hub's side list.
 - Action buttons light up under the pointer, and a page selected in the Hub fades in.
 
 ### Fixed
