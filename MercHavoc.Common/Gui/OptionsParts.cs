@@ -376,7 +376,8 @@ public sealed class OptionsParts : IDisposable
     /// <summary>A scroll view filling the space its container leaves; returns the content to add widgets to.</summary>
     public RectTransform ScrollList(Transform parent, float spacing)
     {
-        var copy = Copy("scroll list", parent, prune: PrepareScrollList);
+        // The fit goes on after the copy is stripped of the game's scripts, which would take it too.
+        var copy = Copy("scroll list", parent, list => ScrollListFit.Attach(list.GetComponent<ScrollRect>()), PrepareScrollList);
         Stretch((RectTransform)copy.transform);
         var layout = Layout(copy.transform);
         layout.flexibleWidth = layout.flexibleHeight = 1f;
@@ -582,7 +583,6 @@ public sealed class OptionsParts : IDisposable
         Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), 0f);
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         scroll.content = content;
-        ScrollListFit.Attach(scroll);
     }
 
     private static void Configure(HorizontalOrVerticalLayoutGroup group, float spacing)
