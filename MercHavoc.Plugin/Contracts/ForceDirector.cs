@@ -345,8 +345,9 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
             Started = true;
             var copies = Roster.Start();
+            var guards = copies.Where(c => c.Spawn is { Order: ForceOrder.Guard, At.Kind: ForcePlacementKind.Objectives }).ToList();
             var patrols = copies.Where(c => c.Spawn.Order == ForceOrder.Patrol).ToList();
-            var groups = copies.Except(patrols).Sum(SpawnCopy) + WithPickets(patrols).Sum(SpawnCopy);
+            var groups = copies.Except(guards).Except(patrols).Sum(SpawnCopy) + WithPickets(guards, patrols).Sum(SpawnCopy);
             _logger.Info($"Force '{Force.Id}' fielded its start: {Roster.Alive.Count} squad(s), {groups} group(s); {TargetStatus()}");
             CheckStartTargetsOnceLanded();
             StartSchedule();

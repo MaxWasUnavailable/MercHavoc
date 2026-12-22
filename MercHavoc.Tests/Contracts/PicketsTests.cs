@@ -16,6 +16,18 @@ public class PicketsTests
         Pickets.Share(groups, places).Should().Equal(taken);
     }
 
+    [TestCase(1, new[] { 1, 1 }, new[] { 0 })]
+    [TestCase(3, new[] { 1, 1 }, new[] { 1 })]
+    [TestCase(5, new[] { 1, 1 }, new[] { 3 })]
+    [TestCase(6, new[] { 1, 2 }, new[] { 3 })]
+    public void Share_SplitsThePatrolsBeforeTheGuards(int places, int[] guards, int[] patrols)
+    {
+        var taken = Pickets.Share([2, 3], [3], places);
+
+        taken.Guards.Should().Equal(guards);
+        taken.Patrols.Should().Equal(patrols);
+    }
+
     [Test]
     public void Split_DealsTheSquadsGroupsOutToGuards()
     {

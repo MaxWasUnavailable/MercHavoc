@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choosing units on the squad selection responds much faster with many units.
 - In duels both sides start out of sight of each other, and the opposing squad waits a few seconds before it comes for you. The corner it starts in is marked on the radar and map.
 - Enemy guards stand at a contract's required objectives before its bonus ones, where they can see them.
-- Enemy patrols split up to guard required objectives that have no guards. The number of enemies is the same.
+- Enemy patrols, and guards where there are too few, split up to guard every required objective. The number of enemies is the same.
 
 ### Fixed
 - The Market no longer leaves a listing highlighted after a switch to another view and back.

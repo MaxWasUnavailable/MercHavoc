@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -25,6 +26,18 @@ public static class Pickets
         }
 
         return taken;
+    }
+
+    /// <summary>
+    ///     How many of the <paramref name="places" /> without a guard each guarding and each patrolling squad takes, given the
+    ///     unit groups each has: one for each guard, then the patrols' share, then further ones for the guards. A patrol
+    ///     that takes none stays one.
+    /// </summary>
+    public static (IReadOnlyList<int> Guards, IReadOnlyList<int> Patrols) Share(IReadOnlyList<int> guards, IReadOnlyList<int> patrols, int places)
+    {
+        var left = Math.Max(0, places - guards.Count);
+        var taken = Share(patrols, left);
+        return (Share(guards, guards.Count + left - taken.Sum()), taken);
     }
 
     /// <summary>
