@@ -206,6 +206,7 @@ internal sealed class FeedbackData
         ["days"] = contract.Days,
         ["pay"] = contract.Pay,
         ["bonusPerObjective"] = contract.BonusPerObjective,
+        ["payPerPiece"] = contract.PayPerPiece,
         ["salvageShare"] = contract.SalvageSharePercent,
         ["maxSquadmates"] = contract.MaxSquadmates,
         ["twist"] = contract.Twist is { } twist ? _text.Clean(twist.Id) : null,

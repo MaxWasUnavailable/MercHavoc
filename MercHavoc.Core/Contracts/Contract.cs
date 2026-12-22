@@ -42,6 +42,9 @@ public sealed record ContractObjective(string Id, string Label, bool Required, O
 
     /// <summary>True when the player isn't told of it before its stage starts.</summary>
     public bool Hidden { get; init; }
+
+    /// <summary>How many of its pieces one of the mission's own objectives requires, or null for all of them.</summary>
+    public ObjectiveShare? Share { get; init; }
 }
 
 /// <summary>The twist a contract has (<see cref="Contracts.Twist" />).</summary>
@@ -84,7 +87,7 @@ public sealed record ContractStakes(int StandingGain, int StandingLoss, int Noto
 /// <param name="Enemies">The enemy force.</param>
 /// <param name="TimeLimitSeconds">The in-mission time limit, or null for none.</param>
 /// <param name="Days">Days the contract takes on the outfit's calendar.</param>
-/// <param name="Pay">Scrip paid on completion.</param>
+/// <param name="Pay">Scrip paid on completion, without its bonus objectives and the pieces beyond a share.</param>
 /// <param name="BonusPerObjective">Scrip added per completed bonus objective.</param>
 /// <param name="SalvageSharePercent">The outfit's share of the salvage.</param>
 /// <param name="Stakes">What it changes about the outfit's reputation.</param>
@@ -133,6 +136,17 @@ public sealed record Contract(
     ///     mission is the contract's point.
     /// </summary>
     public IReadOnlyList<ContractPoint> Points { get; init; } = [];
+
+    /// <summary>Scrip added per piece beyond the share of its <see cref="Rest" /> objective; 0 without one.</summary>
+    public int PayPerPiece { get; init; }
+
+    /// <summary>Its bonus objective for the pieces beyond a share, or null.</summary>
+    [JsonIgnore]
+    public ContractObjective? Rest => Objectives.FirstOrDefault(o => o.Spec?.Rest != null);
+
+    /// <summary>Its bonus objectives that pay <see cref="BonusPerObjective" /> each: all but <see cref="Rest" />.</summary>
+    [JsonIgnore]
+    public IEnumerable<ContractObjective> Bonuses => Objectives.Where(o => !o.Required && o.Spec?.Rest == null);
 
     /// <summary>Its twist, or null for none. What the twist changes is in the contract's terms, objectives, force and pay.</summary>
     public ContractTwist? Twist { get; init; }

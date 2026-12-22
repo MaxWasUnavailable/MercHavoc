@@ -101,7 +101,9 @@ public static class ContractSheet
     private static IEnumerable<SheetRow> Completed(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation)
     {
         yield return new SheetRow("Pay", Formats.Scrip(contract.Pay));
-        if (objectives.Any(o => !o.Required))
+        if (contract.Rest != null)
+            yield return new SheetRow("Per Extra Piece", $"+{Formats.Scrip(contract.PayPerPiece)}");
+        if (objectives.Count(o => !o.Required) > (contract.Rest == null ? 0 : 1))
             yield return new SheetRow("Per Bonus", $"+{Formats.Scrip(contract.BonusPerObjective)}");
         yield return new SheetRow("Salvage", $"{contract.SalvageSharePercent}%");
         foreach (var row in Changes(contract, reputation, true))

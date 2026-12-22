@@ -183,7 +183,10 @@ public sealed class ContractGenerator
 
         var (force, payFactor) = PickForce(id, template, target, difficulty, objectives);
         var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1);
-        var pay = (template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor;
+        var fullPay = (template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor;
+        var extra = objectives.FirstOrDefault(o => o.Spec?.Rest != null)?.Spec!.Rest!.Pieces ?? 0;
+        var pay = extra == 0 ? fullPay : fullPay * _content.Pay.ShareFactor;
+        var perPiece = extra == 0 ? 0 : fullPay * _content.Pay.RestFactor / extra;
         var bonus = Round(_content.Pay.BonusPerObjective * multiplier);
         var steps = difficulty - 1;
         var enemies = new EnemyMix(
@@ -199,17 +202,18 @@ public sealed class ContractGenerator
             Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value)),
             Site = template.Site,
             Points = SeededRandom.From($"{id}/points").Shuffled(template.Points),
-            Layout = template.Layout
+            Layout = template.Layout,
+            PayPerPiece = Round(perPiece)
         };
         if (reputation != null)
             contract = contract with { Stakes = reputation.StakesOf(contract, easy), Force = Reinforced(force, id, template, target, difficulty, reputation) };
         if (!easy && !IsDuel(force, template))
-            contract = Twisted(contract, template, target, pay);
+            contract = Twisted(contract, template, target, pay, perPiece);
         return BriefingText.Filled(contract, _content);
     }
 
-    // The contract with a twist, or as it is when it gets none. pay is its unrounded pay.
-    private Contract Twisted(Contract contract, ContractTemplate template, Faction target, double pay)
+    // The contract with a twist, or as it is when it gets none. pay and perPiece are its unrounded pay and pay per piece.
+    private Contract Twisted(Contract contract, ContractTemplate template, Faction target, double pay, double perPiece)
     {
         var random = SeededRandom.From($"{contract.Id}/twist");
         if (_twists == null || !random.Chance(_twists.Chance))
@@ -222,7 +226,7 @@ public sealed class ContractGenerator
         {
             var twist = random.PickWeighted(open, t => t.Weight);
             if (twist.Change.Of(contract, draw) is { } changed)
-                return changed with { Pay = Round(pay * twist.Pay), Twist = new ContractTwist(twist.Id, twist.Label) };
+                return changed with { Pay = Round(pay * twist.Pay), PayPerPiece = Round(perPiece * twist.Pay), Twist = new ContractTwist(twist.Id, twist.Label) };
             open.Remove(twist);
         }
 
@@ -310,13 +314,14 @@ public sealed class ContractGenerator
     }
 
     // All of a staged template's, by stage; else every objective the game mode adds, a required one of the mission's own
-    // unless one of those is required, then others up to the count, kept in the template's order.
+    // unless one of those is required, then others up to the count, kept in the template's order. A rest objective comes with
+    // the one it goes on with and isn't counted.
     private static IReadOnlyList<ContractObjective> PickObjectives(SeededRandom random, ContractTemplate template)
     {
-        var options = template.Objectives;
         if (template.IsStaged)
-            return options.OrderBy(o => o.Stage).Select(ToObjective).ToList();
+            return template.Objectives.OrderBy(o => o.Stage).Select(ToObjective).ToList();
 
+        var options = template.Objectives.Where(o => o.Spec?.Rest == null).ToList();
         var count = random.Range(Math.Min(ContractFile.MinObjectives, options.Count), Math.Min(ContractFile.MaxObjectives, options.Count));
         var chosen = options.Where(o => o.Spec != null).ToList();
         if (!chosen.Any(o => o.Required))
@@ -329,10 +334,11 @@ public sealed class ContractGenerator
             rest.Remove(next);
         }
 
-        return options.Where(chosen.Contains).Select(ToObjective).ToList();
+        chosen.AddRange(template.Objectives.Where(o => o.Spec?.Rest is { } rest && chosen.Any(c => c.Id == rest.Of)).ToList());
+        return template.Objectives.Where(chosen.Contains).Select(ToObjective).ToList();
     }
 
-    internal static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice, ToSite = o.ToSite };
+    internal static ContractObjective ToObjective(ObjectiveOption o) => new(o.Id, o.Label, o.Required, o.Spec) { Stage = o.Stage, Notice = o.Notice, ToSite = o.ToSite, Share = o.Share };
 
     private int Round(double amount)
     {

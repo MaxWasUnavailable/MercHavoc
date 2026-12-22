@@ -24,6 +24,17 @@ public static class ObjectiveLabels
     }
 
     /// <summary>
+    ///     The label of <paramref name="objective" /> with the pieces it asks for: "Collect Materials (5 of 8)" for a share,
+    ///     "Collect the rest (3)" for the pieces beyond it; the label alone for any other.
+    /// </summary>
+    public static string WithPieces(ContractObjective objective) => objective switch
+    {
+        { Share: { } share } => $"{objective.Label} ({share.Need} of {share.Count})",
+        { Spec.Rest: { } rest } => $"{objective.Label} ({rest.Pieces})",
+        _ => objective.Label
+    };
+
+    /// <summary>
     ///     <paramref name="objectives" /> with each label that repeats numbered in order ("Elimination 1", "Elimination 2"),
     ///     for lists that show every objective on a line of its own.
     /// </summary>

@@ -264,7 +264,7 @@ public class ContractFileTests
     [TestCase("\"tag\": \"marked\", \"need\": 0 }", "need must be at least 1")]
     [TestCase("\"tag\": \"marked\", \"reveal\": { \"fromDifficulty\": 11 } }", "reveal.fromDifficulty must be from 1 to 10")]
     [TestCase("\"tag\": \"marked\", \"reveal\": { \"within\": 0 } }", "reveal.within must be positive")]
-    [TestCase("\"tag\": \"marked\" }, { \"id\": \"all\", \"kind\": \"reach\", \"label\": \"Go\", \"place\": \"sectors\", \"need\": 1 }", "need needs kind destroy or escort")]
+    [TestCase("\"tag\": \"marked\" }, { \"id\": \"all\", \"kind\": \"reach\", \"label\": \"Go\", \"place\": \"sectors\", \"need\": 1 }", "need is for kind destroy or escort")]
     [TestCase("\"tag\": \"marked\" }, { \"id\": \"all\", \"kind\": \"destroy\", \"label\": \"All\", \"tag\": \"marked\", \"reveal\": {} }", "must have the same reveal")]
     [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"lose\": 1 }", "spare needs a tag")]
     [TestCase("\"tag\": \"marked\" }, { \"id\": \"plain\", \"kind\": \"spare\", \"label\": \"Leave\", \"tag\": \"plain\", \"lose\": \"all\" }", "lose must be a number of at least 1")]

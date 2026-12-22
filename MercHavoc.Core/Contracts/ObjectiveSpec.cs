@@ -42,7 +42,10 @@ public enum ObjectiveKind
     Spare,
 
     /// <summary>Bring units of the player's side home (<see cref="ObjectiveSpec.Escort" />).</summary>
-    Escort
+    Escort,
+
+    /// <summary>The pieces of one of the mission's own objectives beyond its share, as a bonus (<see cref="ObjectiveSpec.Rest" />).</summary>
+    Rest
 }
 
 /// <summary>An objective the game mode adds to a contract's mission, with its parameters (<see cref="ObjectiveCheck" />).</summary>
@@ -160,6 +163,12 @@ public sealed record ObjectiveSpec(
 
     /// <summary>Bring the units of <paramref name="terms" /> home.</summary>
     public static ObjectiveSpec Escorting(EscortTerms terms) => new(ObjectiveKind.Escort) { Escort = terms };
+
+    /// <summary>Rest: whose pieces it counts and beyond what share; null for the other kinds.</summary>
+    public RestTerms? Rest { get; init; }
+
+    /// <summary>Collect or destroy the pieces of <paramref name="terms" /> beyond the share.</summary>
+    public static ObjectiveSpec Beyond(RestTerms terms) => new(ObjectiveKind.Rest) { Rest = terms };
 }
 
 /// <summary>

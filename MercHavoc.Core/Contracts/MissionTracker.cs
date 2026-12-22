@@ -6,8 +6,12 @@ namespace MercHavoc.Core.Contracts;
 
 /// <summary>What happened in a contract's mission.</summary>
 /// <param name="Ending">How it ended.</param>
-/// <param name="BonusObjectivesCompleted">The contract's bonus objectives that were completed.</param>
-public sealed record MissionReport(ContractEnding Ending, int BonusObjectivesCompleted);
+/// <param name="BonusObjectivesCompleted">The contract's bonus objectives (<see cref="Contract.Bonuses" />) that were completed.</param>
+public sealed record MissionReport(ContractEnding Ending, int BonusObjectivesCompleted)
+{
+    /// <summary>The pieces collected or destroyed beyond the share of the contract's <see cref="Contract.Rest" /> objective.</summary>
+    public int RestPieces { get; init; }
+}
 
 /// <summary>Why the escape menu's Exit abandoned a contract.</summary>
 public enum ExitReason
@@ -76,5 +80,6 @@ public sealed class MissionTracker
     }
 
     /// <summary>The mission's report once it is over.</summary>
-    public MissionReport Report(int bonusObjectivesCompleted) => new(Ending ?? ContractEnding.Withdrawn, bonusObjectivesCompleted);
+    public MissionReport Report(int bonusObjectivesCompleted, int restPieces = 0) =>
+        new(Ending ?? ContractEnding.Withdrawn, bonusObjectivesCompleted) { RestPieces = restPieces };
 }

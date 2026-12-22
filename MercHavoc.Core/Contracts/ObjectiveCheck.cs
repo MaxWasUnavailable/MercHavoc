@@ -47,6 +47,9 @@ public readonly record struct ObjectiveInput(double DeltaSeconds, double? Player
     /// <summary>Escort: the units home and lost so far; null while they aren't fielded yet.</summary>
     public EscortTally? Escorted { get; init; }
 
+    /// <summary>Rest: the pieces of the objective it goes on with; null while they can't be counted yet.</summary>
+    public PieceTally? Pieces { get; init; }
+
     /// <summary>Protect and spare: true once the mission is completed (its main objectives done).</summary>
     public bool MissionCompleted { get; init; }
 }
@@ -131,6 +134,7 @@ public abstract class ObjectiveCheck
             { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Spare } spec => new SpareCheck(objective.Label, spec.Losses),
             { Kind: ObjectiveKind.Escort, Escort: { } terms } => new EscortCheck(objective.Label, terms),
+            { Kind: ObjectiveKind.Rest, Rest: { } terms } => new RestCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds,
                 spec.Find ? SeededRandom.From($"{seed}/find").Range(0, spec.Sites - 1) : null),
             _ => throw new ArgumentException($"Objective '{objective.Id}' isn't one the game mode adds", nameof(objective))
@@ -263,6 +267,28 @@ public abstract class ObjectiveCheck
             if (tally.Home >= Quota)
                 return ObjectiveCheckState.Completed;
             return _terms.Count - tally.Lost < Quota ? ObjectiveCheckState.Failed : ObjectiveCheckState.Active;
+        }
+    }
+
+    // Counts the pieces done beyond the share; completes with the last, and fails, keeping its count, once none is left to do.
+    private sealed class RestCheck : ObjectiveCheck
+    {
+        private readonly RestTerms _terms;
+
+        public RestCheck(string label, RestTerms terms) : base(label)
+        {
+            _terms = terms;
+            Quota = terms.Pieces;
+        }
+
+        private protected override ObjectiveCheckState Advance(ObjectiveInput input)
+        {
+            if (input.Pieces is not { } tally)
+                return ObjectiveCheckState.Active;
+            Progress = _terms.Done(tally);
+            if (Progress >= Quota)
+                return ObjectiveCheckState.Completed;
+            return tally.Done + tally.Lost >= tally.Total ? ObjectiveCheckState.Failed : ObjectiveCheckState.Active;
         }
     }
 

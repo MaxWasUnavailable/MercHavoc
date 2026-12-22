@@ -24,6 +24,9 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required, Obj
 
     /// <summary>True for an escort of the mission that is brought to the template's site (<see cref="ContractTemplate.Site" />).</summary>
     public bool ToSite { get; init; }
+
+    /// <summary>How many of its pieces one of the mission's own objectives requires, or null for all of them.</summary>
+    public ObjectiveShare? Share { get; init; }
 }
 
 /// <summary>A kind of contract on one of the game's missions.</summary>
@@ -138,7 +141,7 @@ public sealed record ContractTemplate(
     ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,
     ///     destroy, spare), so a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
     /// </summary>
-    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy or ObjectiveKind.Spare or ObjectiveKind.Escort });
+    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy or ObjectiveKind.Spare or ObjectiveKind.Escort or ObjectiveKind.Rest });
 
     /// <summary>
     ///     The kind of the objective <paramref name="id" /> as content writes it, such as <c>survive</c>; empty for one of
@@ -165,7 +168,14 @@ public sealed record TemplateProblem(ContractTemplate Template, string Problem)
 /// <param name="BonusPerObjective">Scrip per completed bonus objective, before the employer's multiplier.</param>
 /// <param name="RoundTo">Pay is rounded to a multiple of this.</param>
 /// <param name="SalvageSharePercent">The range of the outfit's salvage share.</param>
-public sealed record PayScale(int PerDifficulty, int BonusPerObjective, int RoundTo, IntRange SalvageSharePercent);
+public sealed record PayScale(int PerDifficulty, int BonusPerObjective, int RoundTo, IntRange SalvageSharePercent)
+{
+    /// <summary>The part of its pay a contract with an <see cref="ObjectiveShare" /> earns at the share.</summary>
+    public double ShareFactor { get; init; } = 1;
+
+    /// <summary>The part of its pay the pieces beyond the share earn on top, spread evenly over them.</summary>
+    public double RestFactor { get; init; }
+}
 
 /// <summary>How the enemy force scales with difficulty above 1, on top of the game's own scaling by mission difficulty.</summary>
 public sealed record EnemyScaling(double SpawnModifierPerDifficulty, double PointLimitModifierPerDifficulty);

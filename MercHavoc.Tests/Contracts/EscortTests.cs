@@ -109,7 +109,7 @@ public class EscortTests
     [TestCase("\"byDifficulty\": [{ \"difficulty\": { \"min\": 2 }, \"weapons\": true }]")]
     public void Parse_ReportsEscortParametersOnAnotherKind(string parameter) =>
         Parse($$"""{ "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 180, {{parameter}} }""")
-            .Errors.Should().ContainSingle().Which.Should().Contain("variant, count, to, of, stranded, hull, column and byDifficulty need kind escort");
+            .Errors.Should().ContainSingle().Which.Should().Contain("variant, to, stranded, hull, column and byDifficulty need kind escort");
 
     [Test]
     public void Parse_ReadsAColumn_AndItsBonusDrivesAsOne()

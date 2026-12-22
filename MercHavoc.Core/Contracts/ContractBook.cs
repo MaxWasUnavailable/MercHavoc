@@ -17,7 +17,7 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="StandingChange">The change in standing with the employer, within its cap.</param>
 /// <param name="Days">Days the contract takes on the outfit's calendar.</param>
 /// <param name="Date">The day its mission ended.</param>
-/// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives.</param>
+/// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives, the pieces beyond a share among them.</param>
 /// <param name="NotorietyChange">The change in notoriety, within its range.</param>
 /// <param name="Opposition">The change in standing with the target faction, within its cap, or null for none.</param>
 public sealed record ContractRecord(
@@ -213,8 +213,9 @@ public sealed class ContractBook
         var contract = Accepted ?? throw new InvalidOperationException("No contract is accepted");
 
         var success = report.Ending == ContractEnding.Completed;
-        var bonuses = Math.Min(report.BonusObjectivesCompleted, contract.Objectives.Count(o => !o.Required));
-        var bonus = success ? contract.BonusPerObjective * bonuses : 0;
+        var bonuses = Math.Min(report.BonusObjectivesCompleted, contract.Bonuses.Count());
+        var pieces = Math.Min(report.RestPieces, contract.Rest?.Spec!.Rest!.Pieces ?? 0);
+        var bonus = success ? contract.BonusPerObjective * bonuses + contract.PayPerPiece * pieces : 0;
         var pay = success ? contract.Pay + bonus : 0;
         var change = Reputation.Preview(contract, success);
         return new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,

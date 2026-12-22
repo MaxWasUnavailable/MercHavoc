@@ -117,7 +117,10 @@ public sealed class ContractFile
 
         if (file.BoardSize < 1)
             errors.Add("boardSize must be at least 1");
-        var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent));
+        var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent))
+            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor };
+        if (pay.ShareFactor is <= 0 or > 1 || pay.RestFactor < 0)
+            errors.Add("pay.shareFactor must be above 0 and at most 1, and pay.restFactor can't be negative");
         if (pay.PerDifficulty < 0 || pay.BonusPerObjective < 0 || pay.RoundTo < 1)
             errors.Add("pay.perDifficulty and pay.bonusPerObjective can't be negative, and pay.roundTo must be at least 1");
         if (pay.SalvageSharePercent.Min < 0 || pay.SalvageSharePercent.Max > 100 || pay.SalvageSharePercent.Min > pay.SalvageSharePercent.Max)
@@ -178,6 +181,9 @@ public sealed class ContractFile
 
         errors.AddRange(template.Objectives.Select(o => o.Spec == null ? o.Id : o.Spec.Protect?.Structures).Where(id => id != null && !layout.Targets.ContainsKey(id))
             .Select(id => $"the layout '{layout.Id}' has no targets of objective '{id}'"));
+        errors.AddRange(from objective in template.Objectives
+            where objective.Share != null && layout.Targets.TryGetValue(objective.Id, out var targets) && targets.Count != objective.Share.Count
+            select $"objective '{objective.Id}': count {objective.Share!.Count} isn't the {layout.Targets[objective.Id].Count} targets the layout '{layout.Id}' has");
         errors.AddRange(from objective in template.Objectives
             from place in new[] { objective.Spec?.Place, objective.Spec?.DeliverTo }
             where place?.Kind == ForcePlacementKind.Sector && !layout.Sectors.Any(s => string.Equals(s.Name, place.Target, StringComparison.OrdinalIgnoreCase))
@@ -352,7 +358,9 @@ public sealed class ContractFile
             yield return "needs a required objective";
         if (template.Objectives.Select(o => o.Id).Distinct().Count() != template.Objectives.Count)
             yield return "objective ids must be unique";
-        var kinds = template.Objectives.Where(o => o.Spec != null).ToList();
+        var kinds = template.Objectives.Where(o => o.Spec is { Rest: null }).ToList();
+        foreach (var problem in CheckShares(template))
+            yield return problem;
         if (template.IsStaged)
             foreach (var problem in CheckStages(template))
                 yield return problem;
@@ -431,6 +439,25 @@ public sealed class ContractFile
             yield return $"objective '{escort.Id}': need must be from 1 to the {terms.Count} units of '{of}'";
     }
 
+    // The pieces beyond a share are a bonus objective of its stage, which names it; a contract has one pay per piece.
+    private static IEnumerable<string> CheckShares(ContractTemplate template)
+    {
+        var rests = template.Objectives.Where(o => o.Spec?.Rest != null).ToList();
+        if (rests.Count > 1)
+            yield return "has more than one rest objective";
+        foreach (var rest in rests)
+        {
+            var of = template.Objectives.FirstOrDefault(o => o.Id == rest.Spec!.Rest!.Of && o.Share != null);
+            if (of == null)
+                yield return $"objective '{rest.Id}': of '{rest.Spec!.Rest!.Of}' must name an objective of the mission with a count and need";
+            else if (of.Stage != rest.Stage)
+                yield return $"objective '{rest.Id}' must be in the same stage as '{of.Id}'";
+        }
+
+        foreach (var shared in template.Objectives.Where(o => o.Share != null && rests.All(r => r.Spec!.Rest!.Of != o.Id)))
+            yield return $"objective '{shared.Id}' needs a rest objective of it, which pays the pieces beyond its need";
+    }
+
     // Stranded units wait at a required work of their stage, away from their destination, where they would be home at once.
     private static IEnumerable<string> CheckStranded(ContractTemplate template, ObjectiveOption escort, EscortTerms terms)
     {
@@ -468,7 +495,7 @@ public sealed class ContractFile
             errors.Add($"points must be 1 to {ContractPoint.MaxPoints} points, each a name, an x and a y");
         return new ContractTemplate(
             t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
-            WithEscortedUnits(objectives.Select(o => ToOption(o, ids, errors)).ToList()),
+            WithShares(WithEscortedUnits(objectives.Select(o => ToOption(o, ids, errors)).ToList())),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
             Forces = t.Forces ?? [],
@@ -491,6 +518,13 @@ public sealed class ContractFile
             ? o with { Spec = o.Spec with { Escort = fielding.Spec!.Escort! with { Need = terms.Need, Of = of } } }
             : o).ToList();
 
+    // A rest objective takes the share of the objective it names; one that names none keeps an empty one, which the
+    // template's check reports.
+    private static List<ObjectiveOption> WithShares(List<ObjectiveOption> objectives) =>
+        objectives.Select(o => o.Spec?.Rest is { } rest && objectives.FirstOrDefault(f => f.Id == rest.Of)?.Share is { } share
+            ? o with { Spec = o.Spec with { Rest = rest with { Share = share } } }
+            : o).ToList();
+
     internal static ObjectiveOption ToOption(ObjectiveDto o, IReadOnlyList<string> ids, List<string> errors)
     {
         var entry = $"objective '{o.Id}'";
@@ -504,7 +538,22 @@ public sealed class ContractFile
             errors.Add($"{entry}: escortTo must be site, not '{o.EscortTo}'");
         else if (o.EscortTo != null && o.Kind != null)
             errors.Add($"{entry}: escortTo is for an escort of the mission, which has no kind");
-        return new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, entry, errors)) { Stage = stage, Notice = notice, ToSite = o.EscortTo != null };
+        return new ObjectiveOption(o.Id, o.Label, o.Required, Spec(o, ids, entry, errors))
+            { Stage = stage, Notice = notice, ToSite = o.EscortTo != null, Share = Share(o, entry, errors) };
+    }
+
+    // The share of one of the mission's own objectives, null for all of it.
+    private static ObjectiveShare? Share(ObjectiveDto o, string entry, List<string> errors)
+    {
+        if (o.Kind != null || (o.Count == null && o.Need == null))
+            return null;
+        if (o.Count == null || o.Need == null)
+            errors.Add($"{entry}: an objective of the mission takes count and need together");
+        else if (o.Need < 1 || o.Need >= o.Count)
+            errors.Add($"{entry}: need must be at least 1 and less than its count");
+        if (!o.Required)
+            errors.Add($"{entry}: only a required objective of the mission takes a count and need");
+        return new ObjectiveShare(o.Count ?? 0, o.Need ?? 0);
     }
 
     // The spec of an objective with a kind, null for one of the mission's own; parameters that don't fit its kind are errors.
@@ -525,13 +574,13 @@ public sealed class ContractFile
             problems.Add("clear needs kind reach");
         if (o.Prompt != null && o.Kind != "work")
             problems.Add("prompt needs kind work");
-        if (o.Need != null && o.Kind is not ("destroy" or "escort"))
-            problems.Add("need needs kind destroy or escort");
+        if (o.Need != null && o.Kind is not (null or "destroy" or "escort"))
+            problems.Add("need is for kind destroy or escort, or an objective of the mission");
         if (o.Reveal != null && o.Kind != "destroy")
             problems.Add("reveal needs kind destroy");
         else if ((o.Need != null || o.Reveal != null) && o.Kind == "destroy" && string.IsNullOrEmpty(o.Tag))
             problems.Add("need and reveal need a tag");
-        if (o.Need is < 1)
+        if (o.Kind != null && o.Need is < 1)
             problems.Add("need must be at least 1");
         if (o.Reveal is { FromDifficulty: < 1 or > 10 })
             problems.Add("reveal.fromDifficulty must be from 1 to 10");
@@ -622,16 +671,28 @@ public sealed class ContractFile
             case "escort":
                 spec = Escort(o, problems);
                 break;
+            case "rest":
+                if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null || o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("rest takes no seconds, place, radius, tag, deliverTo or deliverLabel");
+                if (string.IsNullOrEmpty(o.Of))
+                    problems.Add("rest needs of, the objective of the mission it goes on with");
+                if (o.Required)
+                    problems.Add("rest can only be a bonus objective");
+                spec = ObjectiveSpec.Beyond(new RestTerms(o.Of ?? "", new ObjectiveShare(0, 0)));
+                break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare or escort");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare, escort or rest");
                 break;
         }
 
         if (o.Kind != "protect" && ProtectParameters(o).ToList() is { Count: > 0 } named)
             problems.Add($"{string.Join(", ", named)} need kind protect");
-        if (o.Kind != "escort" && (o.Variant != null || o.Count != null || o.To != null || o.Of != null || o.Stranded != null || o.Hull != null ||
-                                   o.Column != null || o.ByDifficulty != null))
-            problems.Add("variant, count, to, of, stranded, hull, column and byDifficulty need kind escort");
+        if (o.Kind != "escort" && (o.Variant != null || o.To != null || o.Stranded != null || o.Hull != null || o.Column != null || o.ByDifficulty != null))
+            problems.Add("variant, to, stranded, hull, column and byDifficulty need kind escort");
+        if (o.Count != null && o.Kind is not (null or "escort"))
+            problems.Add("count is for kind escort or an objective of the mission");
+        if (o.Of != null && o.Kind is not ("escort" or "rest"))
+            problems.Add("of needs kind escort or rest");
         errors.AddRange(problems.Select(p => $"{entry}: {p}"));
         return spec == null ? null : spec with { Within = o.Within };
     }
@@ -854,6 +915,8 @@ public sealed class ContractFile
         public int PerDifficulty { get; set; }
         public int BonusPerObjective { get; set; }
         public int RoundTo { get; set; } = 1;
+        public double ShareFactor { get; set; } = 1;
+        public double RestFactor { get; set; }
         public RangeDto? SalvageSharePercent { get; set; }
     }
 
