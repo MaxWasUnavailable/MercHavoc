@@ -90,20 +90,20 @@ A board already posted stays when the limit changes, and the squad selection off
 - **`FireMissions.For`** (Core) gives a contract the strikes of the fitted entries, each under its entry's label. A duel gets none, as nothing else enters one (D50).
 - **The support slot:** while a contract's mission is launched (`ContractRun.Launch`, before `LoadMissionScene`), `FireSupport` puts each strike's item into `SelectedSupportItems` of the runtime `PlayerLoadoutData`, the first in slot 0. The game spawns it, shows its HUD row and calls it on Ability 1. `PlayerLoadoutManager` saves its own `_loadoutSelections` and never reads the runtime slots back, so a strike is never saved. The slots are emptied as the run ends, whatever the ending, and start empty after a crash. Units keep having no support items (D46): the slot belongs to the mission, not to a unit's loadout. No patch is needed.
 - **The item** is a copy (`StrikeItems`, `ItemCopies`) under the entry's label, so the HUD row names what the player fitted. Its strike, shells and explosions are templates of its own (`WeaponTemplates`) with the effect's numbers.
-- **One per contract:** on `PlayerSupportHandler.OnSupportUsed` the handler component is disabled, which takes it off `OnAbility`; the strike's own coroutines run on. Its HUD row (`SpentSupportRow`) counts the strike down and hides at its end, with the `Invoke`s to "Rearming" and "Ready" cancelled.
+- **One per contract:** on `PlayerSupportHandler.OnSupportUsed` the handler component is disabled, which takes it off `OnAbility`; the strike's own coroutines run on. The ability keys are held while the main unit is in its drop pod (`PlayerInputControllerDropPatch`). Its HUD row (`SpentSupportRow`) counts the strike down and hides at its end, with the `Invoke`s to "Rearming" and "Ready" cancelled.
 - **Friendly fire stays** as the game has it. The strike's own circle shows where it lands. The main unit's, squadmates' and escorted units' damage goes through their sections.
 - The support lines the strikes play are silenced (`DialogueHandlerPatch`).
 - **The squad strip** stands above the game's support rows while any is shown (`SupportRows`), and goes back to the bottom of the screen when the row hides.
-- **MLRS:** the Rocket Barrage's strike with 48 rockets over a circle of 32 in 5 s, each of damage 50 and blast 6. A shell of the game is a `StrikeHandler` that moves its `_shellObject` from 180 units off to the impact in a second. `RocketShell` gives that object the sprite and the trail (what the projectile detaches as it despawns) of the projectile the `rocket` weapon fires, the MRL20's, and points it along its flight. The impact is a mortar shell's explosion.
+- **MLRS:** the Rocket Barrage's strike with 48 rockets over a circle of 32 in 5 s, each of damage 65 and blast 6. A shell of the game is a `StrikeHandler` that moves its `_shellObject` from 180 units off to the impact in a second. `RocketShell` gives that object the sprite and the trail (what the projectile detaches as it despawns) of the projectile the `rocket` weapon fires, the MRL20's, and points it along its flight. The impact is a mortar shell's explosion.
 - **Measured** *(6 calls each on units held in place; a heavy unit is a Conqueror with 2482 of hull, armor and shield at the aim point, its damage taken without armor, shield or an end to its health; the group is six Technicals of 345 in two rows, 10 apart. The game scatters the shells evenly by distance from the aim point, so the middle takes most)*:
 
   | Module | Heavy unit: mean (least to most) | Group: mean per unit | Destroyed of six |
   |---|---|---|---|
-  | MLRS | 510 (350 to 640) | 160 | 0.8 |
+  | MLRS | 700 (520 to 820) | 200 | 1.2 |
   | Mortars | 970 (800 to 1,340) | 220 | 2.2 |
   | Howitzer | 1,280 (890 to 1,610) | 330 | 5 |
 
-  One of the group's six places took far less in every call (16 from the MLRS, 57 from the mortars, 235 from the howitzer), so cover probably stood in the way; without it the means are 190, 250 and 340.
+  One of the group's six places took far less in every call from the mortars (57) and the howitzer (235), so cover probably stood in the way; without it their means are 250 and 340. The MLRS was measured on open ground.
 - **Debug:** `merc-mission strike [<dx> <dy>]` calls the first strike left on a spot off the player's unit. `dump-state` shows the slots and the strikes of the scene in `fire-support`.
 
 ## Sensors
