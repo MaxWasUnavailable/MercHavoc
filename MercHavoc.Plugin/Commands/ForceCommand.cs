@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using AI.Commanding;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
@@ -101,9 +102,20 @@ internal sealed class ForceCommand : ICommand
             f.Units.Where(u => Missing(u.Group)).Select(u => $"{u.Id} ({u.Group})").ToList() is { Count: > 0 } missing
                 ? $"faction '{f.Id}' catalogue: missing {string.Join(", ", missing)}"
                 : $"faction '{f.Id}' catalogue: {f.Units.Count} unit(s) available"));
+        lines.Add(UnitCounts(loaded));
         lines.Insert(0, $"{loaded.Count} unit group(s) loaded, {variants.All.Count} variant(s) available");
         lines.Add(ForceDirector.Status());
         return string.Join("\n", lines);
+    }
+
+    // Compares the units the catalogues give their loaded unit groups with the cores in the groups' prefabs.
+    private static string UnitCounts(IReadOnlyDictionary<string, UnitGroupData> loaded)
+    {
+        var counts = (ContractRules.Content?.Factions ?? []).SelectMany(f => f.Units, (f, u) => (Faction: f.Id, Unit: u))
+            .Where(c => loaded.TryGetValue(c.Unit.Group, out var group) && group.Prefab != null)
+            .Select(c => (c.Faction, c.Unit, Cores: loaded[c.Unit.Group].Prefab.GetComponentsInChildren<CoreComponent>(true).Length)).ToList();
+        var wrong = counts.Where(c => c.Cores != c.Unit.Units).Select(c => $"{c.Faction} {c.Unit.Id} ({c.Unit.Group}) {c.Unit.Units}, prefab {c.Cores}").ToList();
+        return wrong.Count == 0 ? $"unit counts: {counts.Count} group(s) as in their prefabs" : $"unit counts: wrong for {string.Join("; ", wrong)}";
     }
 
     // "  badger | variant:badger-g2 | tier 1 | line | threat 13 (38,000 Scrip) | from difficulty 1" per unit fielded.
