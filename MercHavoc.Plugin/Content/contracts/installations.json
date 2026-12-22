@@ -37,7 +37,7 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 3500,
       "briefing": [
-        "{target} is digging up {map} to make room for bigger convoys. {employer.short} {employer:has|have} enough trouble with the small ones and {employer:wants|want} those machines wrecked.",
+        "{target} is digging up {map} to make room for bigger convoys. {employer.short} {employer:has|have} enough trouble with the small ones and {employer:wants|want} the digging machines wrecked.",
         "Go to {map} and destroy the machines {target} has digging there. They run day and night, and every load ends up in a factory."
       ]
     },
@@ -52,7 +52,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
-        "Nothing gets over the ice without the {target} outpost at {map} seeing it. {employer.short} {employer:has|have} something to fly past and would like the outpost torn down first.",
+        "Nothing gets over the ice without the {target} outpost at {map} seeing it. {employer.short} {employer:has|have} something to fly past and {employer:wants|want} the outpost torn down first.",
         "There's a storm due over {map}, and {employer.short} {employer:wants|want} the {target} outpost there destroyed while you can still find it."
       ]
     },
@@ -219,7 +219,7 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "{target.short} {target:has|have} put away a month of shells at the {map}, to be used when the weather clears. {employer.short} {employer:wants|want} them blown up before then.",
+        "{target.short} {target:has|have} been putting shells by at the {map} for when the weather clears. {employer.short} {employer:wants|want} them blown up before then.",
         "The shells that land in the pass every morning come from a store at the {map}, and {target.short} {target:guards|guard} it well. {employer.short} {employer:wants|want} it blown up all the same."
       ]
     },
@@ -235,7 +235,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "{employer.short} cut the lines to the gate guns at {map} on the way out, so that {target.short} couldn't use them. Now they want the guns back. Splice both lines, which means staying put for a while, then hold the switch house.",
+        "{employer.short} cut the lines to the gate guns at {map} on the way out, to keep {target.short} from using them, and now the guns are needed again. Splice both lines, which means staying put for a while, then hold the switch house.",
         "{target.short} {target:has|have} taken the yard at {map}, but the guns there are dead until two lines are spliced. Get somebody to cover you while you do it, then keep the switch house standing."
       ]
     },

@@ -14,7 +14,7 @@
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
         "{target} has built something new and is trying it out at {map}. {employer.short} {employer:wants|want} it destroyed, and will send someone round for the pieces.",
-        "A survey crew got one blurry photograph of a {target} prototype at {map} before it chased them off. {employer.short} {employer:is|are} paying you to go back and destroy it."
+        "A survey crew got one blurry photograph of a {target} prototype at {map} before it chased them off. {employer.short} {employer:is|are} paying you to go in and destroy it."
       ]
     },
     {
@@ -76,7 +76,7 @@
       "difficulty": { "min": 5, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500,
       "briefing": [
         "{target} runs the {map} as a checkpoint, with old police machines, and nobody it stopped there has come home. {employer.short} {employer:wants|want} the checkpoint destroyed.",
-        "The way into the city goes through the {map}, and {target} has parked heavy police machines across it. Break them up so the road is open again."
+        "The way into the city goes through the {map}, and {target} has parked heavy police machines across it. {employer.short} {employer:wants|want} the post broken up so the road is open again."
       ]
     },
     {

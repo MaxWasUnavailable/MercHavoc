@@ -111,7 +111,7 @@
       "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 7500,
       "briefing": [
         "The guns in the yard at the {map} run off a Tortoise, and {target.short} {target:has|have} the yard. Clear it, keep close to the Tortoise until it's in, then hold the place with the guns running.",
-        "{employer.short} lost the gun yard at the {map}, and {target.short} can't use the guns without a Tortoise to power them. There's one on the road now. Stay with it, clear the yard and hold on once it's inside."
+        "{employer.short} lost the gun yard at the {map} to {target.short}, and the guns there won't fire without a Tortoise to power them. There's one on the road now. Stay with it, clear the yard and hold on once it's inside."
       ]
     },
     {
@@ -181,8 +181,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
-        "{employer.short} {employer:has|have} three walkers at {map} with the gun mounts still empty, and {target.short} {target:has|have} blocked the road out. Clear it, and they'll follow you out.",
-        "Three new walkers were delivered to {map}, and their guns went somewhere else by mistake. {target.short} {target:has|have} closed the road. Lead them out before anyone finds out they can't shoot back."
+        "{employer.short} {employer:has|have} three walkers at {map} with the gun mounts still empty, and {target.short} {target:has|have} blocked the road out. Clear it, and the walkers will follow you through.",
+        "Three new walkers were delivered to {map}, and their guns went somewhere else by mistake. {target.short} {target:has|have} closed the road. Lead the walkers out before anyone finds out they can't shoot back."
       ]
     },
     {
@@ -195,7 +195,7 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
-        "Three loaders were left at {map} when the airstrip closed, and {employer.short} {employer:has|have} work for them. They run fine but can't shoot, and {target.short} {target:has|have} the road. Lead them out.",
+        "Three loaders were left at {map} when the airstrip closed, and {employer.short} {employer:has|have} work for them. They run fine but can't shoot, and {target.short} {target:has|have} the road. Lead the loaders out.",
         "{target.short} {target:has|have} been eyeing the three old loaders at {map} for weeks, mostly for the parts. {employer.short} {employer:has|have} found crews for them and {employer:needs|need} someone armed to lead them home."
       ]
     },
@@ -210,7 +210,7 @@
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
         "{employer.short} {employer:is|are} emptying the {map}, and the last things out are three walkers nobody had time to arm. {target.short} {target:has|have} people on the road. Get the walkers past them.",
-        "Somebody sold {target.short} the moving date for the {map}, so there'll be a roadblock waiting for the last three walkers. They have no guns and will follow close behind you."
+        "{target.short} {target:has|have} found out when the {map} is being emptied, so there'll be a roadblock waiting for the last three walkers. They have no guns and will follow close behind you."
       ]
     },
     {
@@ -223,7 +223,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
-        "Three unarmed walkers have to get past the {map} before {target.short} {target:closes|close} the road for good. They'll follow while you clear it.",
+        "Three unarmed walkers have to get past the {map} before {target.short} {target:closes|close} the road for good. Clear the way, and keep the walkers coming behind you.",
         "{employer.short} {employer:has|have} guns for these three walkers, but the guns are on the far side of the pass. Lead the walkers past the {map} to collect them. {target.short} {target:is|are} waiting along the road."
       ]
     },
@@ -238,7 +238,7 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
-        "Three walkers broke down in {map}, and the crews left them in the street. Get them running and lead them home before {target.short} {target:finds|find} them. They won't take much shooting.",
+        "Three walkers broke down in {map}, and the crews left them in the street. Get them running and lead them home before {target.short} {target:finds|find} them. The walkers won't take much shooting.",
         "{employer.short} borrowed three walkers to clear rubble in {map}, and all three broke down on the job. {target.short} {target:has|have} been asking around about them. Start them up again and walk them out."
       ]
     },
@@ -254,7 +254,7 @@
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
         "Three of {employer.short}'s walkers froze solid at {map}, and their crews had to walk home. Thaw them out and bring them back before {target.short} {target:tows|tow} them off.",
-        "An engine that stops at {map} is frozen within the hour, and {employer.short} {employer:has|have} three walkers there to prove it. Thaw them and lead them past {target.short}. They won't take many hits after a night in the ice."
+        "An engine that stops at {map} is frozen within the hour, and {employer.short} {employer:has|have} three walkers there to prove it. Thaw them and lead them past {target.short}. The walkers won't take many hits after a night in the ice."
       ]
     },
     {
@@ -269,7 +269,7 @@
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
         "{employer.short} left three walkers in the yard at the {map} after the last attack, and {target.short} {target:hasn't|haven't} noticed them yet. Start them up and walk them out. They're damaged already.",
-        "The three walkers standing in the yard at the {map} will still start, according to the crews who ran from them. Get them going and bring them back past {target.short}."
+        "The three walkers standing in the yard at the {map} will still start, according to the crews who left them there. Get them going and bring them back past {target.short}."
       ]
     }
   ]

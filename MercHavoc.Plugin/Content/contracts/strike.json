@@ -16,7 +16,7 @@
         "Nobody has ground any flour at the {map} since {target.short} turned up there. {employer.short} {employer:wants|want} the place cleared so people can go back to work.",
         "{employer.short} lost the {map} to {target.short} in the spring and {employer:needs|need} it back before the harvest comes in. Drive them out.",
         { "when": { "targetKind": "raiders" }, "text": "{target} stop every truck that passes the {map} and take a share of the load. {employer.short} {employer:wants|want} them cleared out of the area." },
-        { "when": { "targetKind": "raiders" }, "text": "The raiders strip stolen trucks at the {map}. Half of those trucks belonged to {employer.short}, who would like to put a stop to it." }
+        { "when": { "targetKind": "raiders" }, "text": "The raiders strip stolen trucks at the {map}, and half of those trucks belonged to {employer.short}. Go and put a stop to it." }
       ]
     },
     {

@@ -28,8 +28,8 @@
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
       "briefing": [
         "The town's food for the season is sitting in {map}, and {target.short} {target:knows|know} it. Guard the stores until the trucks arrive.",
-        "Somebody from {target.short} tried the lock on the relief stores in {map} two nights ago. They'll be back with machines. Guard the building until the trucks have been.",
-        "{employer.short} promised {map} enough food for the winter, and {target.short} would like to see that promise broken. Keep the stores standing until the trucks get there."
+        "{target.short} tried the lock on the relief stores in {map} two nights ago, and next time {target:it|they} will bring machines. Guard the building until the trucks have come and gone.",
+        "{employer.short} promised {map} enough food for the winter, and {target.short} {target:wants|want} that promise broken. Keep the stores standing until the trucks get there."
       ]
     },
     {
@@ -139,7 +139,7 @@
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
         "{target.short} {target:has|have} come to burn the tanks at the {map}, where every truck on this road fills up. The next fuel is a day's drive away, so keep them standing.",
-        "The tanks at the {map} were filled last night, and {target.short} must have heard. The crew has decided to stay with them and could use some help holding out."
+        "The tanks at the {map} were filled last night, and {target.short} must have heard. The crew isn't leaving all that fuel behind and could use some help holding out."
       ]
     },
     {

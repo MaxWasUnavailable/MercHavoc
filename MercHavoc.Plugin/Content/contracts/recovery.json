@@ -84,8 +84,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "its objectives name compass directions",
       "briefing": [
-        "{employer.short} {employer:is|are} planning something at {map} and {employer:doesn't|don't} know what {target.short} {target:has|have} built there. Get close enough to scan the base and both ridges. You don't have to fight anyone to do it.",
-        "The only chart {employer.short} {employer:has|have} of {map} was drawn before {target.short} moved in. Scan both ridges and the base so they can draw a new one. A close pass will do."
+        "{employer.short} {employer:is|are} planning something at {map} and {employer:doesn't|don't} know what {target.short} {target:has|have} built there. Passing close to the base and both ridges is enough to scan them.",
+        "The only chart {employer.short} {employer:has|have} of {map} was drawn before {target.short} moved in. Scan both ridges and the base, which only takes a close pass, so that a new one can be drawn."
       ]
     },
     {
@@ -100,7 +100,7 @@
         "{target.short} {target:has|have} a forward store at the {map}, stocked for a whole season in the pass. Take what you can and bring it to {employer.short}.",
         "The troops {target.short} {target:keeps|keep} in the pass are fed from the {map}. {employer.short} {employer:has|have} hungry people too and {employer:wants|want} those stores.",
         { "when": { "targetKind": "raiders" }, "text": "Most of what the raiders stole this year is stacked at the {map}, and some of it still has {employer.short}{employer:'s|'} labels on it. Bring back what you can." },
-        { "when": { "targetKind": "raiders" }, "text": "{target} have been living well at the {map} on other people's supplies. Collect what's left of them for {employer.short}." }
+        { "when": { "targetKind": "raiders" }, "text": "{target} have been living well at the {map} on other people's supplies. Go and collect what's left for {employer.short}." }
       ]
     },
     {
@@ -179,7 +179,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "It took a whole season to drill the core sample at {map}, and about a minute to abandon it when {target} turned up. Bring it out for {employer.short}.",
+        "{employer.short} paid for a whole season of drilling at {map} and {employer:has|have} nothing to show for it, because the core sample was left behind when {target} turned up. Go and bring it out.",
         "{target} chased a drill crew off {map} before their core sample was loaded. {employer.short} {employer:is|are} sending you to fetch it, because nobody wants to drill another one."
       ]
     },
@@ -207,7 +207,7 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "Somebody buried a {thing} at {map} when {target.short} came through, and put three marks on the map in case it was stolen. Dig until you find it, then get it out.",
+        "Somebody buried a {thing} at {map} when {target.short} came through, and marked three spots on the map so that a thief wouldn't know where to dig. Dig until you find it, then get it out.",
         "{employer.short} {employer:has|have} a map of {map} with three marks on it and a {thing} under one of them. {target.short} {target:has|have} patrols at all three. Dig it up and bring it home."
       ]
     },
