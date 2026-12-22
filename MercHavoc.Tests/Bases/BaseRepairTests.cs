@@ -9,6 +9,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Economy;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -83,6 +84,25 @@ public class BaseRepairTests
         company.Refit(1, UnitLoadout.Empty, new RefitRates(2, 0)).Succeeded.Should().BeTrue();
 
         company.Upcoming(Upkeep).Select(e => (e.GetType(), e.Date.Day)).Should().Equal((typeof(JobCompletion), 3), (typeof(InstallationDone), 4), (typeof(UpkeepDue), 31));
+    }
+
+    // Restocks come on day 11, 21 and 31, the day the upkeep is due and the repair begun on day 28 is done.
+    [Test]
+    public void OnOneDay_ARepairComesFirst_ThenTheUpkeep_ThenTheRestock()
+    {
+        var company = Company.Found(Scenario(10000, "catapults"), BaseFixtures.Catalog, 7, StockFixtures.Settings(10));
+        StockFixtures.Market().Restock(company, 2);
+        company.Advance(27, Upkeep);
+        StockFixtures.Market().Restock(company, 2);
+        company.RepairSection("catapults");
+
+        var advance = company.WaitUntilNextEvent(Upkeep);
+
+        advance.Resolved().Select(e => (e.GetType(), e.Date.Day)).Should().Equal((typeof(InstallationDone), 31), (typeof(UpkeepCharge), 31), (typeof(MarketRestock), 31));
+        company.Base.IsDamaged("catapults").Should().BeFalse();
+        company.Funds.Should().Be(10000 - 60 - 1500);
+        StockFixtures.Market().Restock(company, 2).Should().BeTrue();
+        company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Day.Should().Be(41);
     }
 
     [TestCase("engineering", 10000, SectionRepairRefusal.NotDamaged)]
