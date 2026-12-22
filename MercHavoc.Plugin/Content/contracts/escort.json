@@ -67,9 +67,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
       "briefing": [
-        "{employer.short} {employer:is|are} moving a Tortoise across {map}, and {target.short} can hear it coming. Stay close to it, or the driver stops.",
-        { "when": { "difficulty": { "max": 6 } }, "text": "{employer.short} took the guns off this Tortoise to make room for more cargo, and now it has to cross {map} with {target.short} on the road. The driver won't go a metre without you." },
-        { "when": { "difficulty": { "max": 6 } }, "text": "An unarmed Tortoise is crossing {map} on the old road, and it isn't quick. {target.short} will have plenty of time to line up on it. Stay close enough to keep it moving." },
+        "{employer.short} took the guns off this Tortoise to make room for more cargo, and now it has to cross {map} with {target.short} on the road. The driver won't go a metre without you.",
+        "An unarmed Tortoise is crossing {map} on the old road, and it isn't quick. {target.short} will have plenty of time to line up on it. Stay close enough to keep it moving.",
         { "when": { "difficulty": { "min": 7 } }, "text": "{employer.short} left the turrets on this Tortoise, because {target.short} {target:has|have} been waiting for it on the old road across {map}. It still won't move unless you're close." },
         { "when": { "difficulty": { "min": 7 } }, "text": "The Tortoise crossing {map} has its turrets on and an experienced crew, and they still asked for an escort past {target.short}. Stay beside them or they'll stop." }
       ]

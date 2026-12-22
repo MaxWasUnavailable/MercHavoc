@@ -12,7 +12,7 @@
       "difficulty": { "min": 1, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0,
       "briefing": [
         "{employer.short} {employer:has|have} money on you against one machine from {target.short} at the {map}. Even numbers, and nobody else joins in.",
-        "{employer.short} and {target.short} have been arguing over the same stretch of road for a year. They've agreed to settle it at the {map}, your unit against one of theirs.",
+        "{employer.short} put a unit into the {map} against a machine from {target.short}, and the unit lasted half a minute. You're up next, one against one.",
         "The {map} had a free hour tonight, and {employer.short} booked it for you. You go in alone, against a single machine from {target.short}."
       ]
     },

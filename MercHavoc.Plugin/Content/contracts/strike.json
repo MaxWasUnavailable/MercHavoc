@@ -60,8 +60,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "{target} has guns at the {map} that reach halfway down the pass, and no patrol has come back whole all week. Go in and clear the place out.",
-        "{employer.short} sent three patrols up to the {map} this month and got one of them back. Go and deal with the {target} garrison that stopped the other two.",
+        "{target} has moved into the {map} in numbers, and every truck that uses the pass gets shot at. {employer.short} {employer:wants|want} the place cleared out.",
+        "Three patrols went up to the {map} this month and only one came back. {employer.short} {employer:wants|want} you to deal with the {target} garrison that stopped the other two.",
         { "when": { "objective": "Destroy Artillery" }, "text": "{target} dragged its artillery up to the {map} over three nights, and now it can hit the road through the pass. {employer.short} {employer:wants|want} the guns destroyed." },
         { "when": { "objective": "Destroy Artillery" }, "text": "You can hear the guns at the {map} from the bottom of the pass, and {target} fires them at every patrol on the road. Destroy them before the next patrol goes up." }
       ]

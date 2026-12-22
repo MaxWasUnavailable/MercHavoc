@@ -36,7 +36,7 @@ A contract's briefing is one of its template's lines and nothing else. The lines
 - `when` limits a line to contracts that match every condition it lists: a text, or a list of texts of which one must match. `difficulty` is `{ "min": n, "max": n }`, either one optional.
 - **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region`, `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
 - Of the lines that match, the ones with the most conditions are used, one picked per contract.
-- At least one line has no `when`, `{timeLimit}` or `{bonus}`.
+- At least one line has no `when`, `{timeLimit}` or `{bonus}`. It shows only on contracts that no line with a `when` matches, so there has to be such a contract.
 - Every contract of the shipped templates has at least two lines to pick from, for any employer, target and difficulty it can have. A line with a `when` hides those with fewer conditions, so conditioned lines come in twos as well.
 
 Writing them:
@@ -45,6 +45,7 @@ Writing them:
 - Character comes from a concrete detail: a month of eaten food, crews who had to walk home, nineteen holes in a Tortoise. It doesn't come from a clever last line.
 - Leave out closing quips and aphorisms, "X, not Y" and "nobody asks you to" turns, clipped fragments ("Make some."), pairs of short balanced sentences, jokes about pay or paperwork, and objects that act like people.
 - Vary the openings, the sentence shapes and the last sentence from one template to the next; read a new line beside its neighbours in the file.
+- After a sentence that names a faction, say who is meant in place of "they" or "them" wherever it could be the other side: "the walkers will follow you", since "they'll follow you" could be the enemy.
 - Everything in it is true of every contract that can show it. A contract takes only 2 or 3 of a template's objectives, so a line that names one of several is limited with `when.objective` or speaks of the place.
 - The contract details list the objectives, time, pay and difficulty beside the briefing. Repeat one only where the sentence needs it.
 - A tip belongs in it only if it changes how the contract is played: an escort moves only while the player's unit is close, a convoy vehicle that gets across is gone, a scan takes no more than a close pass.

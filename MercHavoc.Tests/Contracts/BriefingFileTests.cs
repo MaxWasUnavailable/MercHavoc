@@ -196,7 +196,7 @@ public class BriefingFileTests
     }
 
     [Test]
-    public void Shipped_ShowsEveryLineOfATemplateButItsFallbackToSomeContract()
+    public void Shipped_ShowsEveryLineOfATemplateToSomeContract()
     {
         var contracts = ContractFixtures.Shipped().Content!;
         var briefings = Shipped(contracts);
@@ -205,7 +205,7 @@ public class BriefingFileTests
         {
             var lines = contracts.Template(situations.Key)!.Briefing;
             var shown = situations.SelectMany(c => briefings.Choices(c, contracts).Select(text => (Contract: c, Text: text))).ToList();
-            lines.Where(l => !l.IsFallback && !shown.Any(s => l.When.Matches(BriefingCondition.Facts(s.Contract, contracts), s.Contract.Difficulty) &&
+            lines.Where(l => !shown.Any(s => l.When.Matches(BriefingCondition.Facts(s.Contract, contracts), s.Contract.Difficulty) &&
                     s.Text == BriefingText.Fill(l.Text, BriefingText.Values(s.Contract, contracts), BriefingText.Plural(s.Contract, contracts))))
                 .Select(l => l.Text).Should().BeEmpty(situations.Key);
         }
