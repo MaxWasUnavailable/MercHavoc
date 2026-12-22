@@ -84,6 +84,17 @@ public class ContractPointTests
             .Errors.Should().ContainSingle().Which.Should().Contain("'strongbox'").And.Contain("'visit'").And.Contain("the points");
     }
 
+    [Test]
+    public void ForceRecipeFile_SpawnsNoRecipeAtANamedPoint()
+    {
+        var recipes = ForceRecipeFixtures.Json.Replace("\"recipes\": [", """
+            "recipes": [
+                { "id": "visit", "label": "Visit", "missionTypes": [], "weight": 1, "payMultiplier": 1, "start": [ { "pattern": "patrol", "share": 1, "at": "point:gate", "order": "guard" } ] },
+            """);
+
+        ForceRecipeFixtures.Parse(recipes, Json).Errors.Should().Contain(e => e.Contains("can't spawn at a named point"));
+    }
+
     [TestCase("points")]
     [TestCase("point:gate")]
     public void ForceRecipeFile_SendsNoHostilityToPoints(string at)

@@ -51,6 +51,8 @@ public class TwistFileTests
     [TestCase("\"place\": \"sectors\", \"seconds\": 5", "\"place\": \"sector:North\", \"seconds\": 5", "names no sector")]
     [TestCase("\"place\": \"sectors\", \"seconds\": 5", "\"place\": \"site\", \"seconds\": 5", "names no sector or site")]
     [TestCase("\"when\": { \"contact\": true }", "\"when\": { \"contact\": true }, \"at\": \"site\"", "names no sector or site")]
+    [TestCase("\"place\": \"sectors\", \"seconds\": 5", "\"place\": \"points\", \"seconds\": 5", "and no points")]
+    [TestCase("\"when\": { \"contact\": true }", "\"when\": { \"contact\": true }, \"at\": \"point:gate\"", "and no points")]
     [TestCase("\"seconds\": 5", "\"seconds\": 5, \"required\": true", "is a bonus objective")]
     [TestCase("\"seconds\": 5", "\"seconds\": 5, \"stage\": 2", "takes no stage")]
     [TestCase("\"seconds\": 5", "\"seconds\": 5, \"notice\": \"Now.\"", "stage 1 takes none")]
