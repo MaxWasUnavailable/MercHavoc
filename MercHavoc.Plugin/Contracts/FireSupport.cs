@@ -32,7 +32,11 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._radius))]
 [RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._randomExtraDelay))]
 [RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._pointer))]
+[RequiresMember(typeof(PlayerStrikeHandler), nameof(PlayerStrikeHandler._strikePrefabs))]
 [RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._shellObject))]
+[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._delay))]
+[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._randomExtraDelay))]
+[RequiresMember(typeof(StrikeHandler), nameof(StrikeHandler._strikeAmount))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._bulletPrefab))]
 [RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionDamage))]
 [RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionRadius))]
@@ -100,11 +104,17 @@ internal static class FireSupport
     {
         if (!ContractRun.Active)
             return;
-        foreach (var handler in Handlers().Where(h => h._supportId == slot))
+        var used = Handlers().Where(h => h._supportId == slot).ToList();
+        foreach (var handler in used)
             handler.enabled = false;
-        SpentSupportRow.Follow(slot, activeSeconds);
+        SpentSupportRow.Follow(slot, activeSeconds + used.Select(FallSeconds).DefaultIfEmpty().Max());
         _logger.Info($"Fire support {slot + 1} called");
     }
+
+    // The longest a shell of the strike takes to land once it is fired; the strike's active time ends as the last is fired.
+    private static float FallSeconds(PlayerSupportHandler handler) =>
+        handler.GetComponent<PlayerStrikeHandler>()._strikePrefabs.SelectMany(prefab => prefab.GetComponents<StrikeHandler>())
+            .Select(shell => shell._delay + (shell._strikeAmount > 1 ? shell._randomExtraDelay : 0f)).DefaultIfEmpty().Max();
 
     private static PlayerSupportHandler[] Handlers() => Object.FindObjectsByType<PlayerSupportHandler>(FindObjectsSortMode.None);
 
