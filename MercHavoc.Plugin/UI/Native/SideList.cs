@@ -16,7 +16,6 @@ internal static class SideList
 {
     private const float Width = 240f;
     private const float EntryHeight = 64f;
-    private const float AccentWidth = 5f;
     private const float NameSize = 24f;
     private const float StatusSize = 16f;
     private const float RuleWidth = 2f;
@@ -61,14 +60,8 @@ internal static class SideList
         });
         if (status != null)
             Line(NativeWidgets.Label(entry.transform, status.Text), StatusSize, HubRows.ToneColor(status.Tone) ?? NativeWidgets.MutedColor);
-        if (!selected)
-            return;
-
-        var accent = NativeWidgets.Fill(entry.transform, "MercHavoc.Accent", NativeWidgets.SelectedColor);
-        NativeWidgets.Layout(accent).ignoreLayout = true;
-        accent.anchorMax = new Vector2(0f, 1f);
-        accent.sizeDelta = new Vector2(AccentWidth, 0f);
-        accent.pivot = new Vector2(0f, 0.5f);
+        if (selected)
+            NativeWidgets.Accent(entry.transform);
     }
 
     private static void Line(TMP_Text text, float size, Color color)

@@ -34,6 +34,7 @@ internal static class NativeWidgets
 {
     private const float DefaultSpacing = 6f;
     private const float TitleSize = 30f;
+    private const float AccentWidth = 5f;
 
     // The space between a scroll list's content and its vertical scroll bar.
     private const float ScrollbarGap = 6f;
@@ -480,6 +481,16 @@ internal static class NativeWidgets
         image.color = color;
         image.raycastTarget = false;
         return rect;
+    }
+
+    /// <summary>The bar in <see cref="SelectedColor" /> on the left edge of a selected list entry, outside the entry's layout.</summary>
+    internal static void Accent(Transform entry)
+    {
+        var accent = Fill(entry, "MercHavoc.Accent", SelectedColor);
+        Layout(accent).ignoreLayout = true;
+        accent.anchorMax = new Vector2(0f, 1f);
+        accent.sizeDelta = new Vector2(AccentWidth, 0f);
+        accent.pivot = new Vector2(0f, 0.5f);
     }
 
     // A part of a bar between two of its fractions, widened by width.

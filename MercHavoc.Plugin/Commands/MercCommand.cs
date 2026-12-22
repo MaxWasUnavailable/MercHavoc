@@ -182,7 +182,7 @@ internal sealed class MercCommand : ICommand
         {
             lines.Add("Timeline:");
             lines.AddRange(company.Upcoming(upkeep).Select(e =>
-                $"  day {e.Date.Day} ({MercText.DaysLeft(company.Date, e.Date)}) | {MercText.Event(company, e, true)}"));
+                $"  day {e.Date.Day} ({MercText.DaysLeft(company.Date, e.Date)}) | {MercText.Event(company, e)}"));
         }
 
         lines.Add($"Ledger ({company.Ledger.Entries.Count} entries, newest first):");

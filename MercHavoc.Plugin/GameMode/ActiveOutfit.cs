@@ -25,8 +25,9 @@ internal static class ActiveOutfit
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
     private static Slot? _slot;
+    private static bool _passing;
 
-    /// <summary>Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />).</summary>
+    /// <summary>Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />), before the company is saved.</summary>
     public static event Action? DaysPassed;
 
     /// <summary>Raised after the outfit's settings changed (<see cref="ChangeSetting" />, <see cref="SettingsChanged" />).</summary>
@@ -63,11 +64,11 @@ internal static class ActiveOutfit
 
     /// <summary>
     ///     Writes the company into the outfit's slot and records the slot as played now; does nothing when no outfit is
-    ///     being played.
+    ///     being played, and while <see cref="DaysPassed" /> is raised, as the wait saves after it.
     /// </summary>
     public static void Save()
     {
-        if (_slot == null || Company == null)
+        if (_slot == null || Company == null || _passing)
             return;
 
         _store.WriteCompany(_slot.Id, Company);
@@ -92,32 +93,34 @@ internal static class ActiveOutfit
     ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and charging upkeep on the way,
     ///     and saves the company. Refused while the vehicle builder is open.
     /// </summary>
-    public static CalendarAdvance Wait(int days)
-    {
-        var company = RunningCompany();
-        RequireBuilderClosed();
-        if (days < 1)
-            throw new InvalidOperationException("At least one day must pass.");
-
-        var advance = company.Advance(days, Upkeep());
-        Report(advance);
-        Save();
-        DaysPassed?.Invoke();
-        return advance;
-    }
+    public static CalendarAdvance Wait(int days) => days < 1
+        ? throw new InvalidOperationException("At least one day must pass.")
+        : Pass((company, upkeep) => company.Advance(days, upkeep));
 
     /// <summary>
     ///     Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company.
     ///     Refused while the vehicle builder is open.
     /// </summary>
-    public static CalendarAdvance WaitUntilNextEvent()
+    public static CalendarAdvance WaitUntilNextEvent() => Pass((company, upkeep) => company.WaitUntilNextEvent(upkeep));
+
+    // Lets the days pass and has the rest of the game mode follow, then saves once with all that changed.
+    private static CalendarAdvance Pass(Func<Company, UpkeepRates, CalendarAdvance> pass)
     {
         var company = RunningCompany();
         RequireBuilderClosed();
-        var advance = company.WaitUntilNextEvent(Upkeep());
+        var advance = pass(company, Upkeep());
         Report(advance);
-        Save();
-        DaysPassed?.Invoke();
+        _passing = true;
+        try
+        {
+            DaysPassed?.Invoke();
+        }
+        finally
+        {
+            _passing = false;
+            Save();
+        }
+
         return advance;
     }
 

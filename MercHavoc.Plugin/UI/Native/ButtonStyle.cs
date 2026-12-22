@@ -24,24 +24,27 @@ internal sealed class ButtonStyle
     /// <summary>The text of the selected view tab.</summary>
     public static readonly ButtonStyle SelectedTab = new("SelectedTab", Color.white, Color.white, Color.white);
 
-    /// <summary>The background of a side list entry that isn't selected.</summary>
-    public static readonly ButtonStyle Entry = new("Entry", White(0f), White(0.1f), White(0.2f));
+    /// <summary>The background of a list entry that isn't selected.</summary>
+    public static readonly ButtonStyle Entry = new("Entry", White(0f), White(0.1f), White(0.2f), true);
 
-    /// <summary>The background of the selected side list entry.</summary>
-    public static readonly ButtonStyle SelectedEntry = new("SelectedEntry", White(0.15f), White(0.2f), White(0.2f));
+    /// <summary>The background of a selected list entry.</summary>
+    public static readonly ButtonStyle SelectedEntry = new("SelectedEntry", White(0.15f), White(0.2f), White(0.2f), true);
 
     private readonly string _name;
     private readonly Color _rest;
     private readonly Color _lit;
     private readonly Color _pressed;
+    // Its fill keeps its rest colour while the button is off, as under a modal screen, rather than the game's solid grey.
+    private readonly bool _seeThrough;
     private ButtonData? _data;
 
-    private ButtonStyle(string name, Color rest, Color lit, Color pressed)
+    private ButtonStyle(string name, Color rest, Color lit, Color pressed, bool seeThrough = false)
     {
         _name = name;
         _rest = rest;
         _lit = lit;
         _pressed = pressed;
+        _seeThrough = seeThrough;
     }
 
     /// <summary>Gives <paramref name="button" /> this style: at once while it is inactive, else easing into it.</summary>
@@ -51,6 +54,8 @@ internal sealed class ButtonStyle
         colors.normalColor = _rest;
         colors.highlightedColor = colors.selectedColor = _lit;
         colors.pressedColor = _pressed;
+        if (_seeThrough)
+            colors.disabledColor = _rest;
         colors.colorMultiplier = 1f;
         colors.fadeDuration = FadeSeconds;
         // The setter gives its button the colours of its data as it starts.

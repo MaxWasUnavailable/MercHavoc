@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Market's views are underlined text tabs, apart from its filters, and the restock is given only in the Hub's side list.
 - Action buttons light up under the pointer, and a page selected in the Hub fades in.
 - The loading screen shows MercHavoc's own tips, some of them picked for the contract being loaded, next to the game's one on plasma damage.
+- The Timeline shows the month as a track with today and every event, over the list of events and the funds against the next upkeep.
+- The Timeline waits one day, until the next event or until an event selected on the track or in the list, and today's marker slides to the new day.
 
 ### Fixed
 - The contract details show Per Bonus only on contracts with bonus objectives.

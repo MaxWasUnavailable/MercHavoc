@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace MercHavoc.Plugin.UI.Native;
 
@@ -20,6 +21,7 @@ internal sealed class UiAnimation : MonoBehaviour
     private Action<float>? _show;
     private float _seconds;
     private float _elapsed;
+    private bool _skipOnClick;
 
     /// <summary>
     ///     Plays an animation of <paramref name="host" /> over <paramref name="seconds" />: <paramref name="show" /> shows
@@ -46,6 +48,9 @@ internal sealed class UiAnimation : MonoBehaviour
         return Play(widget.gameObject, FadeSeconds, shown => group.alpha = shown);
     }
 
+    /// <summary>Has the next press of the pointer, wherever it is, skip to the end; the press still does what it is on.</summary>
+    public void SkipOnClick() => _skipOnClick = true;
+
     /// <summary>Shows the end now; does nothing once it has ended.</summary>
     public void Finish()
     {
@@ -59,7 +64,7 @@ internal sealed class UiAnimation : MonoBehaviour
     private void Update()
     {
         _elapsed += Mathf.Min(Time.unscaledDeltaTime, MaxStep);
-        if (_elapsed >= _seconds)
+        if (_elapsed >= _seconds || (_skipOnClick && Mouse.current is { leftButton.wasPressedThisFrame: true }))
         {
             Finish();
             return;
