@@ -665,6 +665,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return Nearest(sectorSites, entry, "the way out");
                 case ForcePlacementKind.Site:
                     return Nearest(all, Anchor(at), "the site");
+                case ForcePlacementKind.Points or ForcePlacementKind.Point:
+                    return Nearest(all, Anchor(at), "the contract's point");
                 default:
                     return Spread(sectorSites);
             }
@@ -674,7 +676,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private static bool Holds(ForceOrder order) => order is ForceOrder.Defend or ForceOrder.Guard or ForceOrder.Patrol or ForceOrder.Hold;
 
         // The place a placement is near: its objective, the extraction, the player's unit, the ground ahead of it (it itself
-        // without cargo) or the site; null for the others, or when the place isn't found.
+        // without cargo), the site or a point; null for the others, or when the place isn't found.
         private static Vector3? Anchor(ForcePlacement at)
         {
             switch (at.Kind)
@@ -692,6 +694,8 @@ internal sealed partial class ForceDirector : MonoBehaviour
                     return PlayerUnit.Position();
                 case ForcePlacementKind.Site:
                     return ContractRun.Site;
+                case ForcePlacementKind.Points or ForcePlacementKind.Point:
+                    return ContractRun.Point(at);
                 default:
                     return null;
             }

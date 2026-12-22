@@ -26,7 +26,9 @@ namespace MercHavoc.Plugin.Contracts;
 ///         player's reach (<see cref="GuardPosts.CanEnter" />), else at the spawn point nearest the post, or by pod near
 ///         the post, clear of standing protect sites as the post is. Copies still coming down in pods count toward their
 ///         anchors. Without an anchor with a clear post it enters over the sectors. A holding copy placed at the site
-///         (<see cref="ForcePlacementKind.Site" />) takes the site as its anchor.
+///         (<see cref="ForcePlacementKind.Site" />) takes the site as its anchor. One that guards or holds one of the
+///         contract's points (<see cref="ForcePlacementKind.Points" />) stands on it, or in the band round it when the
+///         point isn't clear.
 ///     </para>
 ///     <para>
 ///         The start's guards at the objectives and its patrols come after its other squads. While required anchors with a
@@ -82,10 +84,12 @@ internal sealed partial class ForceDirector
         private readonly Dictionary<AiVehicle, int> _hits = new();
         private readonly HashSet<string> _completed = [];
 
-        // The anchor and post of the next copy of a spawn placed at the objectives, or holding the site; null for another
-        // spawn, or when no anchor has a clear post.
+        // The anchor and post of the next copy of a spawn placed at the objectives, holding the site, or guarding or holding a
+        // point; null for another spawn, or when no anchor has a clear post.
         private PostPlan? PlanPost(ForceSpawn spawn)
         {
+            if (AtPoint(spawn) is { } point)
+                return point;
             List<GuardAnchor> anchors;
             if (spawn.At.Kind == ForcePlacementKind.Objectives)
                 anchors = Anchors().ToList();
@@ -105,6 +109,17 @@ internal sealed partial class ForceDirector
 
             Warn($"Force '{Force.Id}': {(spawn.At.Kind == ForcePlacementKind.Site ? "the site has no clear post" : "no objective has a clear post; spawning over the sectors")}");
             return null;
+        }
+
+        // The post of a copy that guards or holds a point: the point itself, or the nearest clear spot in the band round it.
+        private static PostPlan? AtPoint(ForceSpawn spawn)
+        {
+            if (spawn is not { Order: ForceOrder.Guard or ForceOrder.Hold, At.Kind: ForcePlacementKind.Points or ForcePlacementKind.Point } ||
+                ContractRun.Point(spawn.At) is not { } point)
+                return null;
+            if (GroundSpots.Clear(point, PostClearance))
+                return new PostPlan(point, point);
+            return PostAt(new GuardAnchor([new GuardSpot("point", ToVector(point), true)]), PostGuarded(), Stranded()) is { } post ? new PostPlan(point, post) : null;
         }
 
         // The copies that hold a post at an anchor or are coming down to one.

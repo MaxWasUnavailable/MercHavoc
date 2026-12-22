@@ -92,6 +92,12 @@ internal sealed class ContractRun : MonoBehaviour
     /// <summary>Where the running contract's site is in its loaded mission scene, or null without one.</summary>
     public static Vector2? Site => _run?.Site.Position;
 
+    /// <summary>
+    ///     Where the point of the running contract <paramref name="placement" /> names is in its loaded mission scene
+    ///     (<see cref="ScenePoints" />), or null without one.
+    /// </summary>
+    public static Vector2? Point(ForcePlacement placement) => _run?.Points.At(placement);
+
     /// <summary>The site, when an escort of the running contract is brought to it, else null.</summary>
     public static Vector2? EscortSite => Contract is { } contract && contract.Objectives.Any(o => o.ToSite) ? Site : null;
 
@@ -527,6 +533,7 @@ internal sealed class ContractRun : MonoBehaviour
         public MissionTracker Tracker { get; } = new();
         public MissionStages Stages { get; } = new(contract, _logger);
         public SceneSite Site { get; } = new(contract, _logger);
+        public ScenePoints Points { get; } = new(contract, _logger);
         public SafeExit Exit { get; } = new(contract, _logger);
         public bool Started { get; set; }
         public bool ObjectivesAdded { get; set; }

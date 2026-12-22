@@ -52,6 +52,8 @@ internal static class ScenePlaces
         ForcePlacementKind.NearObjective => $"objective '{placement.Target}'",
         ForcePlacementKind.NearExtraction => "the extraction",
         ForcePlacementKind.Site => "the site",
+        ForcePlacementKind.Points => "the contract's point",
+        ForcePlacementKind.Point => $"point '{placement.Target}'",
         _ => "a sector's defend point"
     };
 
@@ -73,6 +75,8 @@ internal static class ScenePlaces
                 return handler == null || handler._exitObject == null ? [] : [handler._exitObject.transform.position];
             case ForcePlacementKind.Site:
                 return ContractRun.Site is { } site ? [site] : [];
+            case ForcePlacementKind.Points or ForcePlacementKind.Point:
+                return ContractRun.Point(placement) is { } point ? [point] : [];
             default:
                 return sectors.SelectMany(DefendPoints).ToList();
         }
