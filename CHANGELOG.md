@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
+- Hull repairs cost a quarter less.
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.
 - In duels both sides start out of sight of each other, and the opposing squad waits a few seconds before it comes for you. The corner it starts in is marked on the radar and map.

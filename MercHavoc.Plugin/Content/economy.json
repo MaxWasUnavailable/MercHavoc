@@ -28,7 +28,7 @@
     "armorCost": 300,
     "damagedSectionDays": 1,
     "destroyedSectionDays": 3,
-    "hullCost": 12000,
+    "hullCost": 9000,
     "hullDays": 10,
     "lockedItemShare": 0.5
   }
