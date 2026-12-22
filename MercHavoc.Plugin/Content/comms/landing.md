@@ -1,10 +1,10 @@
 # deployed
 - ops: {unit}, Base. Read you. Bit of hiss.
-- ops: Mind the pod on your way out, there's a deposit on it.
+- ops: That looked like a hard landing. You all right?
 - bay: {unit} still pulls left. I know.
 
 ## hull: -70
-- bay: {unit} wasn't signed off. I've got the sheet in front of me and it's blank.
+- bay: I wasn't finished with {unit}. Who let it out?
 
 ## type: installations
 - ops: {target.short} {target:has|have} moved things about since the photos.
@@ -16,10 +16,10 @@
 - client: Penhale. No, I don't get to pick.
 
 ## employer: uee
-- client: Contractor, your window at {map} opened six minutes ago and I have that in writing.
+- client: Contractor, your window at {map} opened six minutes ago. Get moving.
 
 ## employer: hive-broker
-- client: Client's sent a number. Four. I don't know either.
+- client: Client's sent a number. Four. That means go.
 
 ## employer: holdouts
 - client: Hello? We saw a pod. Is that you or them?

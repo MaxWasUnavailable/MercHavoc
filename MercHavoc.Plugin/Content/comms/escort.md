@@ -1,5 +1,5 @@
 # escort-moving
-- driver: Rolling. This is top speed, don't ask.
+- driver: Rolling. We stop if we can't see you, so keep close.
 
 # escort-armor
 - driver: We can see daylight in the hold.
@@ -8,7 +8,7 @@
 - driver: We're losing coolant somewhere.
 
 # escort-critical
-- driver: Cab's on fire. Still driving it.
+- driver: The cab's on fire. Get them off us now.
 
 # escorted-lost
 The units the outfit walks out, not the Tortoise.
@@ -19,8 +19,8 @@ The units the outfit walks out, not the Tortoise.
 - client: Oh. That was Dennis's.
 
 ## employer: militia
-- client: I'll need the serial off {escorted}, if there's a bit with it on.
+- client: Did the crew get out of {escorted}?
 
 # escorted-home
 - ops: Got {escorted}. That's one home.
-- ops: {escorted} is in. Someone's buying the driver a drink.
+- ops: {escorted} made it in. The crew's all right.

@@ -13,22 +13,22 @@
 - ops: Militia. I did two years with that lot. Go on.
 
 # first-kill
-- bay: Could've sold that one whole.
+- ops: One {kill} down, {unit}.
 
 # inbound
 
 ## inbound: boss
-- ops: What's that. I haven't got that in the book.
+- ops: {unit}, there's a big one coming in. Find something to stand behind.
 
 ## inbound: kill-squad
 - ops: Open channel. They're asking for {unit}.
 
 ## inbound: wave
-- ops: More. I've stopped writing them down.
+- ops: More coming in. Don't get caught in the middle.
 
 # hull-low
 - ops: Sunny wants to know what that bang was.
-- bay: That's the panel we just put on.
+- bay: That went through the plating. Get out of the way for a minute.
 
 # hull-critical
 - ops: {unit}, Base. I can see right through you.

@@ -1,14 +1,14 @@
 # objective-done
-- ops: Ticked. Pen's dying, hang on.
+- ops: That's done. Keep going, {unit}.
 
 ## bonus: yes
-- ops: That one pays for the pods.
+- ops: I didn't think you'd have time for that. Good.
 
 ## employer: holdouts
 - client: Felt that one from here.
 
 ## employer: uee
-- client: Logged, pending a better photograph.
+- client: Desk 4. Confirmed.
 
 ## employer: haulers
 - client: Seen.
@@ -17,7 +17,7 @@
 - ops: Leave it. I'll ring them.
 
 ## bonus: yes
-- ops: Wasn't in the base rate anyway.
+- ops: That one's gone. Stay on the main job.
 
 # site-lost
 - ops: One of those has gone off my map. Where are you?
@@ -43,7 +43,7 @@
 - client: Is that all of them? We'd sort of packed.
 
 ## employer: militia
-- client: Right. Payroll shuts at five so it'll be tomorrow.
+- client: Lieutenant says well done. Off you go.
 
 ## employer: coalition; standing: Friendly | Trusted | Favoured
 - client: Money's where it was last time.
@@ -52,7 +52,7 @@
 - ops: We're not getting paid. Come home.
 
 ## employer: militia
-- client: I've got to write this up now.
+- client: Pull out. We'll have to go in ourselves.
 
 ## employer: uee
 - client: Closed as unfulfilled.
