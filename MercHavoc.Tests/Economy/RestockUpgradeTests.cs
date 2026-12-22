@@ -116,9 +116,9 @@ public class RestockUpgradeTests
     }
 
     // One wait over several restocks at both intervals, with the outfit saved and read before its stock is drawn, ends as
-    // waiting day by day does, wherever in it the installation is done.
+    // waiting day by day does, whether the installation is done before, on or between restocks, or as the wait ends.
     [Test]
-    public void OneLongWait_EndsAsWaitingDayByDay([Values("one", "two")] string dish, [Range(2, 30)] int done, [Values(30, 44)] int until)
+    public void OneLongWait_EndsAsWaitingDayByDay([Values("one", "two")] string dish, [Values(2, 7, 8, 13, 30)] int done, [Values(30, 44)] int until)
     {
         var daily = Founded(done - 1);
         daily.Install("comms", dish);
