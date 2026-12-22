@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
 - A long contract briefing no longer hides the employer, the target and the facts beside the contract's name; it is shown in smaller text instead.
 - Pages and windows no longer flash a scroll bar and shift for a moment when a tab, a view or an item is clicked.
+- Cargo to recover no longer lies next to its delivery point, and picking it up no longer fails the contract.
 
 ## [0.9.0] - 2026-12-22
 

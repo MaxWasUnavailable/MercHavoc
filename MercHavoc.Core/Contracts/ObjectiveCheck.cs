@@ -405,18 +405,40 @@ public static class ObjectivePlaces
         return SpawnSites.Spread(sites, from, new Dictionary<int, int>(), n => random.Range(0, n - 1));
     }
 
+    /// <summary>How far from its delivery point the cargo of a recover objective lies.</summary>
+    public const float MinDeliveryDistance = 120f;
+
+    /// <summary>
+    ///     The index of the place of a recover objective's cargo among <paramref name="places" />, picked as
+    ///     <see cref="Pick" /> does among the places at least <see cref="MinDeliveryDistance" /> from the farthest of the
+    ///     <paramref name="deliveries" /> (the candidates of its delivery point); the farthest from them when none is.
+    /// </summary>
+    public static int PickCargo(IReadOnlyList<Vector2> places, IReadOnlyCollection<Vector2> deliveries, Vector2? player, string seed)
+    {
+        float ToDelivery(int place) => deliveries.Select(d => Vector2.Distance(places[place], d)).DefaultIfEmpty(float.MaxValue).Max();
+        return PickAmong(places, i => ToDelivery(i) >= MinDeliveryDistance, player, seed) ?? Farthest(places, ToDelivery);
+    }
+
     /// <summary>
     ///     The index of a recover objective's delivery point among <paramref name="places" />, picked as
     ///     <see cref="Pick" /> does away from the <paramref name="cargo" />'s place, among the places farther than the
-    ///     delivery <paramref name="radius" /> from it, so picking up the cargo never delivers it; null when there is none.
+    ///     delivery <paramref name="radius" /> from it, so picking up the cargo doesn't deliver it; the farthest when none is.
     /// </summary>
-    public static int? PickDelivery(IReadOnlyList<Vector2> places, Vector2 cargo, double radius, string seed)
+    public static int PickDelivery(IReadOnlyList<Vector2> places, Vector2 cargo, double radius, string seed)
     {
-        var deliverable = Enumerable.Range(0, places.Count).Where(i => Vector2.Distance(places[i], cargo) > radius).ToList();
-        if (deliverable.Count == 0)
-            return null;
-        return deliverable[Pick(deliverable.Select(i => places[i]).ToList(), cargo, seed)];
+        float ToCargo(int place) => Vector2.Distance(places[place], cargo);
+        return PickAmong(places, i => ToCargo(i) > radius, cargo, seed) ?? Farthest(places, ToCargo);
     }
+
+    // The place Pick picks among those that fit; none when no place does.
+    private static int? PickAmong(IReadOnlyList<Vector2> places, Func<int, bool> fits, Vector2? from, string seed)
+    {
+        var fitting = Enumerable.Range(0, places.Count).Where(fits).ToList();
+        return fitting.Count == 0 ? null : fitting[Pick(fitting.Select(i => places[i]).ToList(), from, seed)];
+    }
+
+    private static int Farthest(IReadOnlyList<Vector2> places, Func<int, float> distance) =>
+        Enumerable.Range(0, places.Count).OrderByDescending(distance).First();
 
     /// <summary>How far apart sites and spots are put around a place when the placement gives too few places.</summary>
     public const float SiteSpacing = 20f;

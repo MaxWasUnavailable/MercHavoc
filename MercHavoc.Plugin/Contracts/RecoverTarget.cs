@@ -4,15 +4,17 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using UnityEngine;
+using Numerics = System.Numerics;
 
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The target of a recover objective. The cargo is an <see cref="InteractionSpot" /> at the objective's place, its prompt
-///     the objective's label, which the interact key picks up. The player's unit then carries it: the place moves to the
-///     delivery point (<see cref="ObjectiveSpec.DeliverTo" />, picked beyond the delivery radius of the cargo,
-///     <see cref="ObjectivePlaces.PickDelivery" />), and the check measures the distance from the player's unit to it. With
-///     no such point the objective fails at the pick-up. The cargo goes down with the unit, whose loss ends the contract.
+///     the objective's label, which the interact key picks up. The place keeps away from the candidates of the delivery
+///     point (<see cref="ObjectiveSpec.DeliverTo" />, <see cref="ObjectivePlaces.PickCargo" />). The player's unit then
+///     carries it: the place moves to the delivery point, picked beyond the delivery radius of the cargo where there is one
+///     (<see cref="ObjectivePlaces.PickDelivery" />), and the check measures the distance from the player's unit to it. The
+///     cargo goes down with the unit, whose loss ends the contract.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 internal sealed class RecoverTarget : PlacedTarget
@@ -30,50 +32,54 @@ internal sealed class RecoverTarget : PlacedTarget
     }
 
     /// <inheritdoc />
+    protected override IReadOnlyList<Vector3> Pick(IReadOnlyList<Vector3> candidates, Vector2? player) =>
+    [
+        candidates[ObjectivePlaces.PickCargo(Vectors(candidates), Vectors(Deliveries().Places), player is { } from ? ScenePlaces.ToVector(from) : null, Seed)]
+    ];
+
+    /// <inheritdoc />
     protected override ObjectiveInput Input(Vector2? player) =>
         new(Time.deltaTime, Carried && player is { } position ? Vector2.Distance(position, Objects.transform.position) : null) { Carried = Carried };
 
     /// <inheritdoc />
     protected override void Placed(IReadOnlyList<Vector3> places) => _cargo.WarnOfOthers(Objective.Id);
 
-    // Picks the delivery point first and only then takes the cargo aboard, so a pick-up never delivers it on the spot. When
-    // there is no delivery point beyond the delivery radius of the cargo, or picking one throws, the objective fails.
+    // Picks the delivery point before the cargo is aboard, so a pick-up doesn't deliver it on the spot.
     private void PickUp()
     {
         if (Carried || TargetCompleted || TargetFailed)
             return;
 
+        var cargo = Objects.transform.position;
+        var (point, where) = DeliveryPoint(cargo);
+        Objects.transform.position = point;
+        _cargo.Object.SetActive(false);
+        Carried = true;
+        MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': cargo picked up; deliver it to {where} " +
+                                 $"({point.x:0}, {point.y:0}), offset ({point.x - cargo.x:0}, {point.y - cargo.y:0}) from the cargo");
+    }
+
+    // The delivery point and how its placement reads in the log; the cargo's own place, which delivers it at the pick-up,
+    // when the map offers none.
+    private (Vector3 Point, string Where) DeliveryPoint(Vector3 cargo)
+    {
         try
         {
-            var deliverTo = Objective.Spec!.DeliverTo ?? ObjectiveSpec.DefaultDelivery;
-            var cargo = Objects.transform.position;
-            var (candidates, where) = ScenePlaces.Candidates(Objective.Id, deliverTo);
-            var index = ObjectivePlaces.PickDelivery(candidates.Select(c => ScenePlaces.ToVector(c)).ToList(), ScenePlaces.ToVector(cargo),
-                Objective.Spec.Radius, $"{Seed}/deliver");
-            if (index is not { } picked)
-            {
-                Fail($"{where} offers no delivery point farther than {Objective.Spec.Radius:0} from the cargo");
-                return;
-            }
-
-            var point = candidates[picked];
-            Objects.transform.position = point;
-            _cargo.Object.SetActive(false);
-            Carried = true;
-            MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': cargo picked up; deliver it to {where} " +
-                                     $"({point.x:0}, {point.y:0}), offset ({point.x - cargo.x:0}, {point.y - cargo.y:0}) from the cargo");
+            var (candidates, where) = Deliveries();
+            if (candidates.Count > 0)
+                return (candidates[ObjectivePlaces.PickDelivery(Vectors(candidates), ScenePlaces.ToVector(cargo), Objective.Spec!.Radius, $"{Seed}/deliver")], where);
+            MercHavocPlugin.Log.Warn($"Objective '{Objective.Id}': the map has no delivery point for it");
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error($"Objective '{Objective.Id}': picking up the cargo failed", e);
-            Fail("picking up the cargo failed");
+            MercHavocPlugin.Log.Error($"Objective '{Objective.Id}': picking the delivery point failed", e);
         }
+
+        return (cargo, "the cargo's own place");
     }
 
-    private void Fail(string reason)
-    {
-        MercHavocPlugin.Log.Warn($"Objective '{Objective.Id}' failed: {reason}");
-        Objects.SetActive(false);
-        OnTargetFailed();
-    }
+    private (List<Vector3> Places, string Where) Deliveries() =>
+        ScenePlaces.Candidates(Objective.Id, Objective.Spec!.DeliverTo ?? ObjectiveSpec.DefaultDelivery);
+
+    private static List<Numerics.Vector2> Vectors(IEnumerable<Vector3> places) => places.Select(p => ScenePlaces.ToVector(p)).ToList();
 }
