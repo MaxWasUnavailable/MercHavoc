@@ -10,8 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
 - The Base page shows the base as a drawing with what is fitted; its sections can be clicked.
+- Catapults raise the units in a squad, and Engineering the units repaired or refitted at once, up to four of each.
+- Sensors show in the contract window roughly how many enemies to expect, and at higher levels how heavy they are and their reinforcements.
+- A comms dish adds offers to the market and shortens the days between its restocks.
+- Artillery gives you one strike per contract, called with the Ability 1 key, but not in duels.
 
 ### Changed
+- A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.
 - In duels both sides start out of sight of each other, and the opposing squad waits a few seconds before it comes for you. The corner it starts in is marked on the radar and map.

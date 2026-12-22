@@ -2,7 +2,7 @@
 # each at rest and in a fight with the DevTools 'profile' command, which times the frame callbacks of the mod and the game
 # and the mod's Harmony patch methods. Writes artifacts/profile/<commit>.json and .md with the frame times, the mod's
 # share and the pass mark; exits with 1 if a window misses the bounds or the run could not be completed.
-# Each contract is played by an outfit of its own, deleted afterwards. tools/release.ps1 refuses without a passing report
+# Each contract is played by an outfit of its own with a full squad of four, deleted afterwards. tools/release.ps1 refuses without a passing report
 # of the commit.
 #
 #   pwsh tools/profile.ps1 [-Owner profile] [-TimeoutMinutes 30] [-Seconds 8]
@@ -81,9 +81,12 @@ function Play($Contract, [int]$Index) {
     $name = "$outfitPrefix-$Index"
     Send "merc new scenario=scraping-by $name" | Out-Null
     Wait-Until "outfit $name" 60 { (Send 'merc contract list' -Quiet).StartsWith('OK: ') }
+    Send 'merc base fit catapults four' | Out-Null
+    Send 'merc units add variant badger-s1' | Out-Null
+    Send 'merc units add variant scout-car-p1' | Out-Null
     $posted = Post $Contract
     Send 'merc contract accept 0' | Out-Null
-    Send 'merc deploy 1 2' | Out-Null
+    Send 'merc deploy 1 2 3 4' | Out-Null
     Send 'merc deploy confirm' | Out-Null
     Wait-Until "the mission of $($Contract.Label)" 120 { (Send 'merc contract places' -Quiet) -match "player's unit: \(" }
     Start-Sleep -Seconds 4

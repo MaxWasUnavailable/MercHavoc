@@ -15,13 +15,13 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc units</c>, <c>merc stock</c>, <c>merc pieces</c> and <c>merc refit</c> subcommands: the active outfit's
-///     units, stock, chassis pieces and pending refit. <c>add</c> puts a bare unit or items into the outfit and saves it,
-///     as a development aid; <c>units rename</c> gives a unit a nickname, or its default name back without one, as the
+///     units, stock, chassis pieces and pending refit. <c>add</c> puts a bare unit, a variant as
+///     built or items into the outfit and saves it, as a development aid; <c>units rename</c> gives a unit a nickname, or its default name back without one, as the
 ///     Unit Bay's header does; <c>pieces assemble</c> assembles a unit as the Unit Bay's "Assemble" does.
 /// </summary>
 internal static class UnitBayReport
 {
-    public const string Usage = "units [add <chassis-guid> <name> | rename <id> [<nickname>]] | stock [add <item-guid> <count>] | pieces [assemble <chassis-guid>/[<variant>]] | refit";
+    public const string Usage = "units [add <chassis-guid> <name> | add variant <id> | rename <id> [<nickname>]] | stock [add <item-guid> <count>] | pieces [assemble <chassis-guid>/[<variant>]] | refit";
 
     /// <summary>Lists the units, the one in the active loadout marked with <c>*</c>, after adding one if asked.</summary>
     public static string Units(IReadOnlyList<string> args)
@@ -30,14 +30,21 @@ internal static class UnitBayReport
         var action = args.Count > 1 ? args[1].ToLowerInvariant() : "";
         if (action == "add" && args.Count >= 4)
         {
-            company.AddUnit(string.Join(" ", args.Skip(3)), Item(args[2], ContentKind.Vehicle));
+            if (args[2].ToLowerInvariant() == "variant")
+            {
+                var variant = UnitVariants.Current.Find(args[3]) ?? throw new CommandException($"There is no variant '{args[3]}'");
+                company.AddUnit(variant.Name, variant.Chassis, variant.Loadout, variant.Id, variant.Changes);
+            }
+            else
+                company.AddUnit(string.Join(" ", args.Skip(3)), Item(args[2], ContentKind.Vehicle));
+
             ActiveOutfit.Save();
             UnitBay.FollowRoster();
         }
         else if (action == "rename" && args.Count >= 3 && int.TryParse(args[2], out var id))
             ActiveOutfit.Rename(id, string.Join(" ", args.Skip(3)));
         else if (action != "")
-            throw new CommandException("Usage: merc units [add <chassis-guid> <name> | rename <id> [<nickname>]]");
+            throw new CommandException("Usage: merc units [add <chassis-guid> <name> | add variant <id> | rename <id> [<nickname>]]");
 
         if (company.Units.Count == 0)
             return "No units";

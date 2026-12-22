@@ -182,7 +182,7 @@ No squad size: a force is bought from `budget` (70 + 20 per difficulty above 1),
 The average contract pays 6,700 in 2.4 days at ceiling 2, 8,600 at 3, 9,800 at 4, 11,800 at 5 and 13,600 in 3.5 days at 6.
 
 ### Starting with a squad of 2
-Both scenarios start with two units, so the limit costs nothing at founding. It binds with the third unit, which 8,500 Scrip buys on day 1 today. Ceiling 3 comes after two completed contracts at the ceiling and 4 after four, so the third catapult has to be within reach there: a start at difficulty 3 has half as much threat again as one at difficulty 1.
+Both scenarios start with two units, so the limit costs nothing at founding. It binds with the third unit, which 8,500 Scrip buys on day 1. Ceiling 3 comes after two completed contracts at the ceiling and 4 after four, so the third catapult has to be within reach there: a start at difficulty 3 has half as much threat again as one at difficulty 1.
 
 ### Starting with one berth
 Two units back from a contract wait one after the other. Waiting costs nothing but upkeep, about 430 Scrip a day for a starting outfit.
@@ -219,7 +219,7 @@ In the second row an outfit at ceiling 2 does 2.9 contracts a month with one ber
 - All values are placeholders to be tuned in playtesting.
 
 ## Steps
-Each is a change of its own. Until step 9, `start` is four catapults and four berths, without an upkeep of their own, so nothing changes for a player before the page exists; step 9 gives the fourth catapult and berth the upkeep of the table above.
+Each is a change of its own.
 
 | # | Step | Needs | Size |
 |---|---|---|---|
