@@ -51,6 +51,13 @@ public sealed class ForceRoster(ContractForce force)
         return copies;
     }
 
+    /// <summary>Fields <paramref name="parts" /> in place of <paramref name="copy" />; returns their copies to spawn.</summary>
+    public IReadOnlyList<ForceCopy> Split(ForceCopy copy, IEnumerable<ForceSpawn> parts)
+    {
+        Withdraw(copy.Id);
+        return parts.SelectMany(Field).ToList();
+    }
+
     /// <summary>Takes the copy <paramref name="id" /> out of the field at mission time <paramref name="time" />, its respawn pending if it has one.</summary>
     public void Destroyed(int id, double time)
     {

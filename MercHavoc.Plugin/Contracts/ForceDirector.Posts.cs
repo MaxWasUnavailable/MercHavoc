@@ -29,6 +29,11 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="ForcePlacementKind.Site" />) takes the site as its anchor.
 ///     </para>
 ///     <para>
+///         The start's patrols come after its other squads. While a required anchor with a post has no copy, a patrol is
+///         split into pickets that guard such anchors, one of its groups or more at each (<see cref="Pickets" />); a patrol
+///         no anchor needs stays one. Anchors at stranded escorted units need none.
+///     </para>
+///     <para>
 ///         A guarding or patrolling copy holds a post: an object at the scene's root with a <see cref="SectorPoint" /> that
 ///         its unit groups are assigned to (<see cref="UnitGroup.AssignSectorPoint" />), which sends their units there and
 ///         keeps them about it as a sector's defend point does, and that its vehicles' goals stand around. A guard's post is
@@ -91,9 +96,7 @@ internal sealed partial class ForceDirector
             var stranded = Stranded();
             while (anchors.Count > 0)
             {
-                var load = anchors.Select(a => _posts.Values.Select(p => p.Anchor).Concat(_landing.Values.Select(l => l.Anchor))
-                    .Count(at => at is { } place && Vector2.Distance(place, ToUnity(a.Position)) < GuardPosts.Inner)).ToList();
-                var pick = GuardPosts.Least(anchors, load);
+                var pick = GuardPosts.Least(anchors, anchors.Select(Load).ToList());
                 if (PostAt(anchors[pick], guarded, stranded) is { } post)
                     return new PostPlan(ToUnity(anchors[pick].Position), post);
                 anchors.RemoveAt(pick);
@@ -101,6 +104,23 @@ internal sealed partial class ForceDirector
 
             Warn($"Force '{Force.Id}': {(spawn.At.Kind == ForcePlacementKind.Site ? "the site has no clear post" : "no objective has a clear post; spawning over the sectors")}");
             return null;
+        }
+
+        // The copies that hold a post at an anchor or are coming down to one.
+        private int Load(GuardAnchor anchor) =>
+            _posts.Values.Select(p => p.Anchor).Concat(_landing.Values.Select(l => l.Anchor))
+                .Count(at => at is { } place && Vector2.Distance(place, ToUnity(anchor.Position)) < GuardPosts.Inner);
+
+        // The start's patrols to spawn, with those split into pickets that the required anchors without a copy need.
+        private IReadOnlyList<ForceCopy> WithPickets(IReadOnlyList<ForceCopy> patrols)
+        {
+            if (patrols.Count == 0)
+                return patrols;
+            var guarded = PostGuarded();
+            var stranded = Stranded();
+            var empty = Anchors().Count(a => a.Required && Load(a) == 0 && !GuardPosts.IsStranded(a.Position, stranded) && PostAt(a, guarded, stranded) != null);
+            var taken = Pickets.Share(patrols.Select(p => p.Spawn.Groups.Count).ToList(), empty);
+            return patrols.SelectMany((p, i) => taken[i] == 0 ? [p] : Roster.Split(p, Pickets.Split(p.Spawn, taken[i]))).ToList();
         }
 
         private static IReadOnlyList<GuardAnchor> Anchors() =>
