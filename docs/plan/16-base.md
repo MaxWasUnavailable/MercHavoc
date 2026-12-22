@@ -102,11 +102,12 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
 | Level | Row | From |
 |---|---|---|
 | 1 | Strength: "Up to 6", "7 to 12", "13 or more" | units of `ContractForce.Start` |
-| 2 | Strength: "Up to 4", "5 to 6", "7 to 9", "10 to 13", "14 or more"; Heaviest: "Light", "Medium", "Heavy", "Elite" | the same; the highest tier in the start |
+| 2 | Strength: "Up to 4", "5 to 6", "7 to 9", "10 to 13", "14 or more"; Heaviest: "Light", "Medium", "Heavy", "Elite" | the same; the highest `CatalogueUnit.UnitTier` in the start |
 | 3 | as 2; Reinforcements: "None", "Up to 4", 9, 15, 30 and so on in steps of 30, or "Endless"; Heaviest: the heaviest among them | units of `ContractForce.Reinforcements` times their firings, and the start's respawns |
 
 - **Never exact:** the ranges are fixed, not drawn round the number, so they give away no more than they say. The enemy's units are never named.
 - **Always true:** the force is resolved when the contract is posted, and hostility and a twist's reinforcement are stored in its `Reinforcements`, so a later change of standing or content doesn't move it. Reinforcements read "up to" because a trigger may never fire.
+- **Groups:** a unit group of several can be rated above its units: three Constables are tier 2, a Constable is tier 1. The catalogue's `unitTier` gives the tier of a group's heaviest unit then, so Heaviest is true of single units.
 - A plain "reinforcements: yes" would say nothing: 93 to 97% of contracts that aren't duels have some.
 - **"Unknown"** stands for strength where the map's own spawning is in play (`Force` null or `Ambient`, 1 to 8% of contracts by difficulty), and no other row is shown then. It also stands for a count with a unit group that isn't in the catalogue of the force's faction, which has the units and tiers per group; its Heaviest is left out. In the shipped content that is the reinforcements of `industrial-convoy` and `industrial-foreman`, 6 to 9% of contracts from difficulty 2.
 - **A duel** shows only Heaviest, as its size is known and nothing joins it.

@@ -19,7 +19,8 @@
 // a "tier" (1 light or support, 2 medium, 3 heavy, 4 elite or boss), "roles" (scout, line, assault, fire-support, swarm,
 // transport, technical, boss), its "threat" cost against a force's budget, an optional "minDifficulty" (the lowest
 // contract difficulty it is fielded at, default 1) and "maxPerForce" (how many the start, or one reinforcement firing,
-// fields at most). "squads" are named line-ups of its units with "tags" that recipes ask for by "squadTag".
+// fields at most). A group of several that is rated above its units has a "unitTier", the tier of its heaviest unit, which
+// the outfit's sensors tell of. "squads" are named line-ups of its units with "tags" that recipes ask for by "squadTag".
 // A unit can be a "variant" (its id in variants/) instead of a group: it spawns as that player-catalogue vehicle under
 // enemy AI, one per entry, with the variant's traits, and its wreck is salvaged like a unit's. Human factions list
 // variants (militia.json). A variant unit's threat is computed from the variant's market price (one point per 3000
@@ -58,13 +59,13 @@
     { "id": "workhands", "group": "Industrial_Defense_Workhand_Small", "units": 3, "tier": 1, "roles": ["swarm", "transport"], "threat": 24 },
     { "id": "rivet-cn", "group": "Industrial_Defense_Rivet-CN", "tier": 2, "roles": ["fire-support"], "threat": 14, "minDifficulty": 2 },
     { "id": "surveyor-rk", "group": "Industrial_Attack_Surveyor-RK", "tier": 2, "roles": ["fire-support"], "threat": 22, "minDifficulty": 2 },
-    { "id": "lifter-rk-group", "group": "Industrial_Reinforcement_Lifter-RK", "units": 3, "tier": 2, "roles": ["fire-support"], "threat": 28 },
+    { "id": "lifter-rk-group", "group": "Industrial_Reinforcement_Lifter-RK", "units": 3, "tier": 2, "unitTier": 1, "roles": ["fire-support"], "threat": 28 },
     { "id": "surveyor", "group": "Industrial_Attack_Surveyor", "tier": 2, "roles": ["scout"], "threat": 20 },
-    { "id": "swarfs", "group": "Industrial_Attack_Swarf_Small", "units": 3, "tier": 2, "roles": ["scout"], "threat": 21 },
-    { "id": "barrier-duo", "group": "Industrial_Defense_BarrierRocketDuo", "units": 2, "tier": 2, "roles": ["line"], "threat": 23 },
-    { "id": "riot-group", "group": "Industrial_Reinforcement_RiotGroup", "units": 4, "tier": 2, "roles": ["line"], "threat": 39 },
-    { "id": "snapmites-medium", "group": "Industrial_Attack_SnapMite_Medium", "units": 9, "tier": 2, "roles": ["swarm"], "threat": 20 },
-    { "id": "anchor-group", "group": "Industrial_Defense_Anchor_Small", "units": 5, "tier": 2, "roles": ["transport", "line"], "threat": 43 },
+    { "id": "swarfs", "group": "Industrial_Attack_Swarf_Small", "units": 3, "tier": 2, "unitTier": 1, "roles": ["scout"], "threat": 21 },
+    { "id": "barrier-duo", "group": "Industrial_Defense_BarrierRocketDuo", "units": 2, "tier": 2, "unitTier": 1, "roles": ["line"], "threat": 23 },
+    { "id": "riot-group", "group": "Industrial_Reinforcement_RiotGroup", "units": 4, "tier": 2, "unitTier": 1, "roles": ["line"], "threat": 39 },
+    { "id": "snapmites-medium", "group": "Industrial_Attack_SnapMite_Medium", "units": 9, "tier": 2, "unitTier": 1, "roles": ["swarm"], "threat": 20 },
+    { "id": "anchor-group", "group": "Industrial_Defense_Anchor_Small", "units": 5, "tier": 2, "unitTier": 1, "roles": ["transport", "line"], "threat": 43 },
     { "id": "slagger", "group": "Industrial_Attack_Slagger", "tier": 3, "roles": ["assault"], "threat": 63 },
     { "id": "auger", "group": "Industrial_Defense_Auger", "tier": 3, "roles": ["assault"], "threat": 83, "minDifficulty": 2 },
     { "id": "bastion", "group": "Industrial_Defense_Bastion", "tier": 3, "roles": ["line"], "threat": 78 },

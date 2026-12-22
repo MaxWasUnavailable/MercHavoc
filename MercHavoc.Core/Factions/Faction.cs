@@ -60,6 +60,9 @@ public sealed record CatalogueUnit(
     IReadOnlyList<string>? Requires = null,
     double? FightingDistance = null)
 {
+    /// <summary>The tier of its heaviest unit: its own, or a lower one where a group is rated above its units.</summary>
+    public int UnitTier { get; init; } = Tier;
+
     /// <summary>The modded items it needs.</summary>
     public IReadOnlyList<string> Requires { get; init; } = Requires ?? [];
 

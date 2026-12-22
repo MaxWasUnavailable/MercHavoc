@@ -24,7 +24,7 @@ public class ForceIntelTests
         new("one", "One", 1, 1, ["line"], 5),
         new("medium", "Medium", 1, 2, ["line"], 20),
         new("elite", "Elite", 1, 4, ["boss"], 200),
-        new("trio", "Trio", 3, 2, ["line"], 20)
+        new("trio", "Trio", 3, 3, ["line"], 20) { UnitTier = 2 }
     ];
 
     [TestCase(6, "Up to 6")]
@@ -69,7 +69,7 @@ public class ForceIntelTests
     }
 
     [Test]
-    public void GroupsOfSeveral_CountAllTheirUnits_AndTheHighestTierIsTheHeaviest() =>
+    public void GroupsOfSeveral_CountAllTheirUnits_AndWeighAsTheHeaviestOfThem() =>
         Rows(Force([Spawn(2, "Trio", "One")], Wave(Spawn(1, "Elite")), Wave(Spawn(1))), 3).Should()
             .Equal("Strength 7 to 9", "Heaviest Medium", "Reinforcements Up to 4", "Heaviest Elite");
 
@@ -179,7 +179,7 @@ public class ForceIntelTests
         return from < to && from <= count && count <= to;
     }
 
-    private static string Heaviest(IReadOnlyList<CatalogueUnit> units) => Weights[units.OrderByDescending(u => u.Tier).First().Tier - 1];
+    private static string Heaviest(IReadOnlyList<CatalogueUnit> units) => Weights[units.OrderByDescending(u => u.UnitTier).First().UnitTier - 1];
 
     private static ForceSpawn Spawn(int count, params string[] groups) =>
         ForceFixtures.Spawn() with { Count = count, Groups = groups.Length == 0 ? ["One"] : groups };

@@ -86,7 +86,7 @@ public static class ForceIntel
     private static IEnumerable<SheetRow> HeaviestOf(IReadOnlyList<ForceSpawn> spawns, IReadOnlyList<CatalogueUnit> catalogue)
     {
         if (spawns.Count > 0 && Known(spawns, catalogue))
-            yield return new SheetRow(Heaviest, Weights[spawns.SelectMany(s => s.Groups).Max(group => Unit(group, catalogue)!.Tier) - 1]);
+            yield return new SheetRow(Heaviest, Weights[spawns.SelectMany(s => s.Groups).Max(group => Unit(group, catalogue)!.UnitTier) - 1]);
     }
 
     private static string Range(long count, IReadOnlyList<int> highest)

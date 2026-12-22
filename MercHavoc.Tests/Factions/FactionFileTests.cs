@@ -64,6 +64,23 @@ public class FactionFileTests
     }
 
     [Test]
+    public void Parse_ReadsTheUnitTierOfAGroup()
+    {
+        var file = FactionFile.Parse(FactionFixtures.Files(json => json.Replace("\"units\": 4, \"tier\": 2,", "\"units\": 4, \"tier\": 2, \"unitTier\": 1,")));
+
+        var industrial = file.Factions!.Single(f => f.Id == "industrial");
+        industrial.Unit("riot-group").Should().BeEquivalentTo(new { Tier = 2, UnitTier = 1 });
+        industrial.Unit("bastion").Should().BeEquivalentTo(new { Tier = 3, UnitTier = 3 });
+    }
+
+    [TestCase("\"units\": 4, \"tier\": 2,", 0)]
+    [TestCase("\"units\": 4, \"tier\": 2,", 2)]
+    [TestCase("\"group\": \"Industrial_Attack_Slagger\", \"tier\": 3,", 1)]
+    public void Parse_ReportsAUnitTierThatIsntBelowTheTierOfAGroup(string unit, int unitTier) =>
+        FactionFile.Parse(FactionFixtures.Files(json => json.Replace(unit, $"{unit} \"unitTier\": {unitTier},"))).Errors
+            .Should().ContainSingle().Which.Should().Contain("unitTier");
+
+    [Test]
     public void Parse_ReportsAFactionIdUsedTwice()
     {
         var file = FactionFile.Parse(FactionFixtures.Files().Append(("copy.json", FactionFixtures.Militia)));

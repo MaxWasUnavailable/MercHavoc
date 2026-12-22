@@ -194,6 +194,8 @@ public sealed class FactionFile
             problems.Add($"{where}: unknown variant '{dto.Variant}'");
         if (dto.Tier is < 1 or > CatalogueUnit.MaxTier)
             problems.Add($"{where}: tier must be from 1 to {CatalogueUnit.MaxTier}");
+        if (dto.UnitTier != null && (dto.Units < 2 || dto.UnitTier < 1 || dto.UnitTier >= dto.Tier))
+            problems.Add($"{where}: unitTier is for a group of several units and must be from 1 to below its tier");
         var roles = dto.Roles ?? [];
         if (roles.Count == 0)
             problems.Add($"{where}: needs roles");
@@ -209,7 +211,10 @@ public sealed class FactionFile
         CheckDistance(dto.FightingDistance, $"{where}: ", problems);
         problems.AddRange(ModRequirement.Problems(dto.Requires, where));
         return new CatalogueUnit(dto.Id, hasVariant ? ForceUnit.OfVariant(dto.Variant!) : hasImport ? ForceUnit.OfImport(dto.Import!) : dto.Group ?? "", dto.Units, dto.Tier, roles, dto.Threat ?? 0, dto.MinDifficulty, dto.MaxPerForce,
-            (dto.Requires ?? []).Select(r => r ?? "").ToList(), dto.FightingDistance);
+            (dto.Requires ?? []).Select(r => r ?? "").ToList(), dto.FightingDistance)
+        {
+            UnitTier = dto.UnitTier ?? dto.Tier
+        };
     }
 
     private static void CheckDistance(double? distance, string where, List<string> problems)
@@ -279,6 +284,7 @@ public sealed class FactionFile
         public string? Import { get; set; }
         public int Units { get; set; } = 1;
         public int Tier { get; set; }
+        public int? UnitTier { get; set; }
         public List<string>? Roles { get; set; }
         public int? Threat { get; set; }
         public int MinDifficulty { get; set; } = 1;
