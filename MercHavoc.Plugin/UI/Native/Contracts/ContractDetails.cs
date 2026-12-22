@@ -127,46 +127,24 @@ internal static class ContractDetails
     private static void Fill(MissionInformationListHandler list, Contract contract, Reputation reputation)
     {
         Clear(list);
-        Header(list, "Contract", list._missionIntelHeaderType);
-        if (contract.Type != null)
-            Row(list, "Type", ContractTemplate.TypeName(contract.Type));
-        Row(list, "Employer", contract.EmployerName);
-        var opposing = FactionStanding.Opposing(reputation, contract.TargetId);
-        Row(list, "Target", opposing == null ? contract.TargetName : $"{contract.TargetName}, {Band(opposing)}");
-        Row(list, "Location", contract.Map, list._missionLocationType);
-        Row(list, "Difficulty", HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)), list._missionDifficultyType);
-        Row(list, "Days", contract.Days.ToString());
-        if (contract.MaxSquadmates is { } squadmates)
-            Row(list, "Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}");
-        Spacer(list);
-
-        Header(list, "Objectives", list._missionObjectivesHeaderType);
-        var objectives = MissionTemplates.ObjectiveLines(contract);
-        var staged = objectives.Any(o => o.Stage > 1);
-        foreach (var objective in objectives)
-            Row(list, !staged ? objective.Required ? "Objective" : "Bonus" : objective.Required ? $"Stage {objective.Stage}" : $"Stage {objective.Stage} Bonus",
-                objective.Text);
-        Row(list, "Time Limit", contract.TimeLimitSeconds is { } seconds ? $"{seconds / 60} min" : "None");
-        Row(list, "Fails On", string.Join(", ", contract.FailureConditions().Select(MercText.Ending)));
-        Spacer(list);
-
-        Header(list, "Terms", list._genericHeaderType);
-        Row(list, "Pay", MercText.Scrip(contract.Pay));
-        Row(list, "Per Bonus", $"+{MercText.Scrip(contract.BonusPerObjective)}");
-        Row(list, "Salvage Share", $"{contract.SalvageSharePercent}%");
-        var stakes = contract.Stakes;
-        var standing = FactionStanding.With(reputation, contract.EmployerId);
-        Row(list, "Standing", $"{Band(standing)}, {MercText.Signed(standing.Standing)}");
-        Row(list, "At Stake", MercText.Stakes(stakes.StandingGain, stakes.StandingLoss));
-        Row(list, "Notoriety", MercText.Stakes(stakes.NotorietyGain, stakes.NotorietyLoss));
-        if (opposing != null)
-            Row(list, "Opposition", stakes.FailedOppositionLoss == 0
-                ? MercText.Signed(-stakes.OppositionLoss)
-                : MercText.Stakes(-stakes.OppositionLoss, stakes.FailedOppositionLoss));
-        Spacer(list);
+        foreach (var section in ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation))
+        {
+            Header(list, section.Title, section.Kind switch
+            {
+                SheetSectionKind.Contract => list._missionIntelHeaderType,
+                SheetSectionKind.Objectives => list._missionObjectivesHeaderType,
+                _ => list._genericHeaderType
+            });
+            foreach (var row in section.Rows)
+                Row(list, row.Name, HubRows.Toned(row.Value, row.Tone), row.Kind switch
+                {
+                    SheetRowKind.Location => list._missionLocationType,
+                    SheetRowKind.Difficulty => list._missionDifficultyType,
+                    _ => null
+                });
+            Spacer(list);
+        }
     }
-
-    private static string Band(FactionStanding standing) => HubRows.Toned(standing.Band, standing.Tone);
 
     // Hidden at once, destroyed by the list at the end of the frame.
     private static void Clear(MissionInformationListHandler list)

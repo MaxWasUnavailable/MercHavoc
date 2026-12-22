@@ -76,7 +76,7 @@ public class FeedbackReportTests
 
         report.Should().Contain("\nOutfit\n  Dust Devils, scenario sight-unseen\n  Day 37 (month 2), 19,050 Scrip\n  Units: 2 owned, 2 lost, 1 sold\n")
             .And.Contain("  Sale: 2x, +11,450\n")
-            .And.Contain("  Contracts: 5 settled, 2 completed, 2 failed, 1 abandoned\n  Notoriety 8, up to D3\n")
+            .And.Contain("  Contracts: 5 settled, 2 completed, 2 failed, 1 abandoned\n  Reputation 8, up to D3\n")
             .And.Contain("  Planetary Militia: +6, Neutral\n")
             .And.Contain("\nUnits\n  #1 Creaker: Scout Car (scout-car-h0), hull 55%, in work until Day 15 (month 1)\n" +
                          "    left arm 30% (armor 0%), right arm destroyed\n    MG7, 2x Plating\n" +
@@ -88,7 +88,7 @@ public class FeedbackReportTests
     public void Write_OfAnOutfit_ReadsTheLastContractWithItsDebrief()
     {
         Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit())).Should().Contain(
-            "\nLast contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11 (month 1)\n  0 Scrip (bonus 0), standing -2, notoriety 0\n" +
+            "\nLast contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11 (month 1)\n  0 Scrip (bonus 0), standing -2, reputation 0\n" +
             "  #1 Creaker: returned\n  #4 Spare: lost, items lost: MG7\n  Destroyed: 2x Grunt, Badger\n  Salvage: 0 of 1 picked from 1, still open\n")
             .And.NotContain("Current contract").And.NotContain("\nMission\n");
     }

@@ -70,12 +70,12 @@ internal sealed class OverviewPage : IHubPage
         }
         catch (InvalidOperationException e)
         {
-            NativeWidgets.Header(column, "Reputation");
+            NativeWidgets.Header(column, "Standing");
             NativeWidgets.Label(column, e.Message, NativeWidgets.RefusalColor);
             return;
         }
 
-        NativeWidgets.Header(column, "Reputation");
+        NativeWidgets.Header(column, "Standing");
         Notoriety(column, book.Reputation);
         var standings = FactionStanding.Of(book.Reputation);
         for (var i = 0; i < standings.Count; i++)
@@ -97,12 +97,12 @@ internal sealed class OverviewPage : IHubPage
     {
         var rules = reputation.Rules.Notoriety;
         var line = NativeWidgets.Row(column, 16f, false);
-        HubRows.Add(line, new HubRows.Cell("Notoriety", NameWidth));
+        HubRows.Add(line, new HubRows.Cell("Reputation", NameWidth));
         var bar = NativeWidgets.Bar(line, 0f, (float)reputation.Notoriety / rules.Max, NativeWidgets.SelectedColor,
             rules.Ceilings.Skip(1).Select(step => (float)step.From / rules.Max));
         HubRows.Add(line, new HubRows.Cell(Difficulties.Label(reputation.Ceiling), CeilingWidth, HubRows.ToneColor(Difficulties.Tone(reputation.Ceiling)), true));
-        bar.name += " Notoriety";
-        HoverCard.Attach(bar.gameObject, "Notoriety", card =>
+        bar.name += " Reputation";
+        HoverCard.Attach(bar.gameObject, "Reputation", card =>
         {
             NativeWidgets.Label(card, reputation.Notoriety.ToString());
             if (rules.NextCeiling(reputation.Notoriety) is { } next)
@@ -124,6 +124,6 @@ internal sealed class OverviewPage : IHubPage
     }
 
     private static string Changes(ContractRecord record) =>
-        $"standing {MercText.Signed(record.StandingChange)}, notoriety {MercText.Signed(record.NotorietyChange)}" +
+        $"standing {MercText.Signed(record.StandingChange)}, reputation {MercText.Signed(record.NotorietyChange)}" +
         (record.Opposition is { } opposition ? $", {opposition.Name} {MercText.Signed(opposition.Change)}" : "");
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Text;
 
 namespace MercHavoc.Core.Factions;
 
@@ -118,6 +119,8 @@ public sealed record Faction(
     /// <summary>The factor on the damage of a faction's enemy-side vehicles when its file sets none.</summary>
     public const double DefaultVehicleDamage = 0.14;
 
+    private const string Article = "the ";
+
     /// <summary>
     ///     True when its catalogue also draws the units derived for installed modded chassis, while they are in use
     ///     (<see cref="Fielding" />).
@@ -141,6 +144,9 @@ public sealed record Faction(
 
     /// <summary>How people say its name, such as "the Militia", for comms lines; null when they say <see cref="Name" />.</summary>
     public string? Short { get; init; }
+
+    /// <summary>Its name as a label: <see cref="Short" /> without its article, such as "Militia", or <see cref="Name" />.</summary>
+    public string Label => Short == null ? Name : Formats.Capitalised(Short.StartsWith(Article, StringComparison.Ordinal) ? Short.Substring(Article.Length) : Short);
 
     /// <summary>Its market stock, sold to an outfit in its favour; null if it has none.</summary>
     public FactionMarket? Market { get; init; }

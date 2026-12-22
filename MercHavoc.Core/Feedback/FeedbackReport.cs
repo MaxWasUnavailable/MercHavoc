@@ -113,7 +113,7 @@ public sealed class FeedbackReport
 
         var contracts = ContractCount.Of(book);
         yield return $"Contracts: {contracts.Settled} settled, {contracts.Completed} completed, {contracts.Failed} failed, {contracts.Abandoned} abandoned";
-        yield return $"Notoriety {book.Reputation.Notoriety}, up to {Difficulties.Label(book.Reputation.Ceiling)}";
+        yield return $"Reputation {book.Reputation.Notoriety}, up to {Difficulties.Label(book.Reputation.Ceiling)}";
         foreach (var standing in FactionStanding.Of(book.Reputation))
             yield return $"{_text.Clean(standing.Name)}: {Formats.Signed(standing.Standing)}, {_text.Clean(standing.Band)}";
     }
@@ -150,7 +150,7 @@ public sealed class FeedbackReport
     private IEnumerable<string> LastContract(Company company, ContractRecord record)
     {
         yield return $"{_text.Clean(record.Name)} for {_text.Clean(record.EmployerName)} ({_text.Clean(record.ContractId)}): {EndingText.Outcome(record.Ending)}, {Formats.Date(record.Date)}";
-        yield return $"{Formats.Scrip(record.Pay)} (bonus {Formats.Amount(record.Bonus)}), standing {Formats.Signed(record.StandingChange)}, notoriety {Formats.Signed(record.NotorietyChange)}" +
+        yield return $"{Formats.Scrip(record.Pay)} (bonus {Formats.Amount(record.Bonus)}), standing {Formats.Signed(record.StandingChange)}, reputation {Formats.Signed(record.NotorietyChange)}" +
                      (record.Opposition is { } opposition ? $", {_text.Clean(opposition.Name)} {Formats.Signed(opposition.Change)}" : "");
         if (company.Debrief is not { } debrief || debrief.ContractId != record.ContractId)
             yield break;

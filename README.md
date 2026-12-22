@@ -8,7 +8,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 
 ## Features
 - Replaces the campaign: the title screen's Continue, New Game and Load Game run your mercenary outfits, in multiple save slots. The vanilla campaign isn't reachable while the mod is installed, and your regular MechHavoc save is never touched.
-- Contracts across the strategic map's regions, generated from content files: employers, targets, objectives, pay and difficulty by your notoriety and standing.
+- Contracts across the strategic map's regions, generated from content files: employers, targets, objectives, pay and difficulty by your reputation and standing.
 - Owned units with per-section damage, repair time and costs, and refits that show their cost before you confirm.
 - Permadeath for totaled units, and salvage whose chassis pieces you assemble into new units.
 - Named chassis variants and weapon variants with traits, jams and heat.

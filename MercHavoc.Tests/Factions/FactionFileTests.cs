@@ -86,6 +86,13 @@ public class FactionFileTests
         file.Factions!.Single(f => f.Id == "militia").IsHostileTo("raiders").Should().BeTrue();
     }
 
+    [TestCase("the Militia", "Militia")]
+    [TestCase("the raiders", "Raiders")]
+    [TestCase("HIVE", "HIVE")]
+    [TestCase(null, "Planetary Militia")]
+    public void Label_IsTheShortNameWithoutItsArticle(string? shortName, string label) =>
+        (FactionFixtures.HumanFactions().Single(f => f.Id == "militia") with { Short = shortName }).Label.Should().Be(label);
+
     [Test]
     public void Parse_ReadsTheShortName()
     {

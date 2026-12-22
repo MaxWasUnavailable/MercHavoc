@@ -24,9 +24,6 @@ internal static class MercText
     /// <summary>"+1,250" or "-300".</summary>
     public static string Signed(int amount) => Formats.Signed(amount);
 
-    /// <summary>"+3 / -2": what is gained on completion and lost on failure.</summary>
-    public static string Stakes(int gain, int loss) => Formats.Stakes(gain, loss);
-
     /// <summary>"1 day" or "3 days".</summary>
     public static string Days(int days) => Formats.Days(days);
 
