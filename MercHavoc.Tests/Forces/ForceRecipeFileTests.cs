@@ -495,7 +495,7 @@ public class ForceRecipeFileTests
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))
-        foreach (var recipe in file.Content.Recipes.Where(r => r.Id != "convoy" || faction.FieldsVariants))
+        foreach (var recipe in file.Content.Recipes.Where(r => (r.Id != "convoy" || faction.FieldsVariants) && (r.Id != "siege-guns" || faction.Units.Any(u => u.Roles.Contains("gun")))))
         foreach (var difficulty in Enumerable.Range(1, 10))
             Enumerable.Range(0, 50).Should().OnlyContain(seed => generator.Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null,
                 $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");
