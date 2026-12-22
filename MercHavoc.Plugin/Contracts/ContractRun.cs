@@ -164,6 +164,7 @@ internal sealed class ContractRun : MonoBehaviour
             HudNotices.Clear();
             _run = new Run(contract, mission, applied, squad);
             ForceDirector.Begin(contract, _run.SceneName);
+            FireSupport.Ready(contract);
             missionManager.SelectMission(mission);
             sceneLoadManager.LoadMissionScene();
         }
@@ -171,6 +172,7 @@ internal sealed class ContractRun : MonoBehaviour
         {
             applied.Restore();
             ForceDirector.End();
+            FireSupport.StandDown();
             _run = null;
             throw;
         }
@@ -455,6 +457,7 @@ internal sealed class ContractRun : MonoBehaviour
         var run = _run!;
         _run = null;
         ForceDirector.End();
+        FireSupport.StandDown();
         run.Override.Restore();
         _logger.Info($"Restored mission '{run.Mission.name}' after contract '{run.Contract.Name}': {why}");
         try

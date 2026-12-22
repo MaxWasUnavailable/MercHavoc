@@ -21,7 +21,7 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     Drives a mission through the game's own flow: select and load, finish (end screen), exit (after-mission
-///     handlers), the player's unit or enemy units destroyed, and an enemy-side vehicle of a variant spawned. Only with a loaded outfit, since loading and exiting a
+///     handlers), the player's unit or enemy units destroyed, a strike of the outfit's base called, and an enemy-side vehicle of a variant spawned. Only with a loaded outfit, since loading and exiting a
 ///     mission write the outfit's save. <c>start</c> loads the mission without a contract, past the contract-only rule
 ///     (<see cref="ContractOnlyMissions" />).
 /// </summary>
@@ -40,9 +40,12 @@ internal sealed class MissionCommand : ICommand
 {
     public string Name => "merc-mission";
 
+    // Ahead of the player's unit.
+    private static readonly Vector2 DefaultOffset = new(0f, 60f);
+
     private const string FoeUsage = "merc-mission foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
 
-    public string Usage => "list | start <index> | finish | exit | die | damage <amount> | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
+    public string Usage => "list | start <index> | finish | exit | die | damage <amount> | kill [<count>] | interact | spawns [stop] | enemies [remove [<count>]] | strike [<dx> <dy>] | foe <variant> [<dx> <dy>] [<faction> | x<factor>]";
 
     public string Description =>
         "Lists, starts (without a contract, for testing), finishes or exits a mission through the game's flow, destroys " +
@@ -51,7 +54,8 @@ internal sealed class MissionCommand : ICommand
         "it has in reach, as the HUD prompt shows), or lists the enemy spawners still bringing in enemies and " +
         "counts the enemy units alive, with stop deactivating the spawners other than the contract's force, or lists the " +
         "enemy units alive as force, objective target, left or from a map spawner, with remove taking the nearest ones (one " +
-        "by default) off the map without their death, or spawns an enemy-side vehicle of a variant 60 units ahead of the " +
+        "by default) off the map without their death, calls the first strike of the outfit's base left on a spot off the player's unit " +
+        "(60 units ahead unless an offset is given), or spawns an enemy-side vehicle of a variant 60 units ahead of the " +
         "player's unit unless an offset is given, dealing the default damage factor of enemy-side vehicles, a faction's or one given as x<factor> " +
         "(with a loaded outfit).";
 
@@ -85,6 +89,8 @@ internal sealed class MissionCommand : ICommand
                 return Spawns(args.Count > 1 && args[1].ToLowerInvariant() == "stop");
             case "enemies":
                 return Enemies(args);
+            case "strike":
+                return Strike(args);
             case "foe":
                 return Foe(args);
             default:
@@ -168,6 +174,21 @@ internal sealed class MissionCommand : ICommand
         return $"Destroyed {string.Join(", ", names)}";
     }
 
+    // Calls a strike of the outfit's base as its key does, with the pointer on the spot.
+    private static string Strike(IReadOnlyList<string> args)
+    {
+        var player = PlayerUnit.Position() ?? throw new CommandException("No player unit in the scene");
+        var spot = player + (Offset(args.Skip(1).ToList()) ?? DefaultOffset);
+        return FireSupport.Call(spot) ? $"Strike called on ({spot.x:0}, {spot.y:0})" : throw new CommandException("No strike left to call");
+    }
+
+    // The offset the first two of args give, or null when they aren't numbers.
+    private static Vector2? Offset(IReadOnlyList<string> args) =>
+        args.Count >= 2 && float.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var dx) &&
+        float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var dy)
+            ? new Vector2(dx, dy)
+            : null;
+
     // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit, with a
     // faction's damage factor and fighting distance, or the defaults with the damage factor given as x<factor>.
     private static string Foe(IReadOnlyList<string> args)
@@ -177,13 +198,10 @@ internal sealed class MissionCommand : ICommand
         var variant = UnitVariants.Current.Find(args[1]) ?? throw new CommandException($"No variant '{args[1]}'");
         var player = PlayerUnit.Position() ?? throw new CommandException("No player unit in the scene");
         var rest = args.Skip(2).ToList();
-        var offset = new Vector2(0f, 60f);
-        if (rest.Count >= 2 && float.TryParse(rest[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var dx) &&
-            float.TryParse(rest[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var dy))
-        {
-            offset = new Vector2(dx, dy);
+        var given = Offset(rest);
+        var offset = given ?? DefaultOffset;
+        if (given != null)
             rest = rest.Skip(2).ToList();
-        }
 
         var faction = rest.Count == 0 || IsFactor(rest[0]) ? null : ContractRules.Content?.Faction(rest[0]) ?? throw new CommandException($"No faction '{rest[0]}'; usage: {FoeUsage}");
         var damage = faction?.VehicleDamage ?? (rest.Count == 0 ? Faction.DefaultVehicleDamage : Factor(rest[0]));

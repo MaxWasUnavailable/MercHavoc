@@ -97,6 +97,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         BuiltMap.Initialize(Log);
         TurnedMap.Initialize(Log);
         ContractRun.Initialize(Log);
+        FireSupport.Initialize(Log);
         ForceDirector.Initialize(Log);
         EnemyVehicles.Initialize(Log);
         CorelessKills.Initialize(Log);

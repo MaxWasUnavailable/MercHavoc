@@ -8,6 +8,9 @@
 // Kinds of effects; of several "squad", "berths" or "intel" the highest counts, others add up:
 // - "squad": the outfit fields up to "units" units in one squad, 1 to 4, the player's included.
 // - "berths": up to "units" units can be in work (refits and repairs) at once.
+// - "fireMission": a strike the player calls once in a contract, never in a duel. "item" is the artillery support item whose
+//   strike it is; "shells" (their number), "circle" (its radius), "seconds" (from first to last), "damage" and "blast" (its
+//   radius) of a shell change it, and "rocket" is a weapon whose projectile the shells look like. Each has a slot, up to 4.
 // - "intel": the contract window tells of a contract's force at "level" 1 (strength), 2 (closer, and the heaviest unit) or 3
 //   (reinforcements too).
 // - "marketOffers": each restock of the market offers "units", "weapons", "modules" and "pieces" (chassis pieces) more, each
@@ -27,6 +30,12 @@
       { "id": "two", "label": "Two berths", "price": 18000, "installDays": 4, "upkeep": 1500, "effects": [ { "kind": "berths", "units": 2 } ] },
       { "id": "three", "label": "Three berths", "price": 40000, "installDays": 6, "upkeep": 3500, "effects": [ { "kind": "berths", "units": 3 } ] },
       { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "effects": [ { "kind": "berths", "units": 4 } ] }
+    ] },
+    { "id": "artillery", "label": "Artillery", "modules": [
+      { "id": "mortars", "label": "Mortars", "price": 40000, "installDays": 5, "upkeep": 3000,
+        "effects": [ { "kind": "fireMission", "item": "bd70fb08-bc3e-4985-8ec6-573544d5b78e", "shells": 32, "seconds": 16 } ] }, // Mortar Barrage
+      { "id": "howitzer", "label": "Howitzer", "price": 75000, "installDays": 7, "upkeep": 6000,
+        "effects": [ { "kind": "fireMission", "item": "f89ae7c6-f498-43d7-83f5-8318d97b803e", "shells": 32, "seconds": 16 } ] } // Motivator
     ] },
     { "id": "sensors", "label": "Sensors", "levels": [
       { "id": "one", "label": "Basic sensors", "price": 12000, "installDays": 3, "upkeep": 1000, "effects": [ { "kind": "intel", "level": 1 } ] },
