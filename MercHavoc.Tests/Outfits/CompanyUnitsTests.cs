@@ -5,6 +5,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Bases;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -16,7 +17,6 @@ public class CompanyUnitsTests
     private const string Plate = "plate-guid";
 
     private static readonly RefitRates Rates = new(2, 100);
-    private static readonly EngineeringBay Bay = new(2);
 
     // Two units of the same chassis: one with a gun on mount 0, one bare. One spare gun and one rocket in stock.
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 5000,
@@ -65,7 +65,7 @@ public class CompanyUnitsTests
         var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Gun)) with
         {
             Modules = [new ModuleFit(0, 0, Plate)]
-        }, Rates, Bay);
+        }, Rates);
 
         refit.Succeeded.Should().BeTrue();
         refit.Change.Fitted.Should().Equal(new GearStock(Rocket, 1));
@@ -81,7 +81,7 @@ public class CompanyUnitsTests
     {
         var company = Company.Found(Scenario);
 
-        var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay);
+        var refit = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates);
 
         refit.Change.ItemCount.Should().Be(3);
         refit.Cost.Should().Be(300);
@@ -104,7 +104,7 @@ public class CompanyUnitsTests
         var company = Company.Found(Scenario);
         var moved = company.Units[0].Loadout with { Weapons = [new WeaponFit(1, Gun)] };
 
-        var refit = company.Refit(1, moved, Rates, Bay);
+        var refit = company.Refit(1, moved, Rates);
 
         refit.Succeeded.Should().BeTrue();
         refit.Job.Should().BeNull();
@@ -117,7 +117,7 @@ public class CompanyUnitsTests
     {
         var company = Company.Found(Scenario);
 
-        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Rocket)), Rates, Bay);
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket), new WeaponFit(1, Rocket)), Rates);
 
         refit.Refusal.Should().Be(RefitRefusal.StockShortfall);
         refit.Shortfall.Should().Equal(new GearStock(Rocket, 1));
@@ -130,9 +130,9 @@ public class CompanyUnitsTests
     public void Refit_OfAUnitInWork_IsRefused()
     {
         var company = Company.Found(Scenario);
-        company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates, Bay);
+        company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates);
 
-        var refit = company.Refit(2, Loadout(new WeaponFit(0, Gun)), Rates, Bay);
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Gun)), Rates);
 
         refit.Refusal.Should().Be(RefitRefusal.UnitInWork);
         company.Units[1].Loadout.Weapons.Should().Equal(new WeaponFit(0, Rocket));
@@ -144,7 +144,7 @@ public class CompanyUnitsTests
     {
         var company = Company.Found(Scenario);
 
-        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), new RefitRates(2, 5001), Bay);
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), new RefitRates(2, 5001));
 
         refit.Refusal.Should().Be(RefitRefusal.InsufficientFunds);
         refit.Cost.Should().Be(5001);
@@ -153,16 +153,17 @@ public class CompanyUnitsTests
         company.Timeline.Jobs.Should().BeEmpty();
     }
 
-    [Test]
-    public void Refit_WhileEveryBayIsBusy_IsRefused()
+    [TestCase(1, RefitRefusal.BaysBusy, 1)]
+    [TestCase(2, RefitRefusal.None, 0)]
+    public void Refit_IsRefusedWhileEveryBerthOfTheBaseIsTaken(int berths, RefitRefusal refusal, int rocketsLeft)
     {
-        var company = Company.Found(Scenario);
-        company.Refit(1, UnitLoadout.Empty, Rates, new EngineeringBay(1));
+        var company = Company.Found(Scenario, baseCatalog: BaseFixtures.Of(berths: berths));
+        company.Refit(1, UnitLoadout.Empty, Rates);
 
-        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates, new EngineeringBay(1));
+        var refit = company.Refit(2, Loadout(new WeaponFit(0, Rocket)), Rates);
 
-        refit.Refusal.Should().Be(RefitRefusal.BaysBusy);
-        company.Stock.Count(Rocket).Should().Be(1);
+        refit.Refusal.Should().Be(refusal);
+        company.Stock.Count(Rocket).Should().Be(rocketsLeft);
     }
 
     [Test]
@@ -207,7 +208,7 @@ public class CompanyUnitsTests
         var company = Company.Found(Scenario);
         company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.Ready, null));
 
-        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay).Job;
+        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates).Job;
         company.Wreck(2, 0.2);
 
         company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.InWork, job));
@@ -220,7 +221,7 @@ public class CompanyUnitsTests
         var company = Company.Found(Scenario);
         company.Wreck(1, 0.2);
 
-        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay).Job;
+        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates).Job;
 
         company.StateOf(company.Unit(1)).Should().Be(new UnitState(UnitReadiness.InWork, job));
     }
@@ -229,7 +230,7 @@ public class CompanyUnitsTests
     public void DaysLeft_CountsToTheJobsCompletionOnlyForAUnitInWork()
     {
         var company = Company.Found(Scenario);
-        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates, Bay).Job;
+        var job = company.Refit(1, Loadout(new WeaponFit(0, Rocket)), Rates).Job;
 
         var inWork = company.StateOf(company.Unit(1)).DaysLeft(company.Date);
 

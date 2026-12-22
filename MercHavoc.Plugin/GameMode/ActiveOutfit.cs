@@ -133,9 +133,8 @@ internal static class ActiveOutfit
     {
         var company = RunningCompany();
         var refit = EconomyRates.Refit ?? throw new InvalidOperationException(RatesUnavailable);
-        var bay = EconomyRates.Bay ?? throw new InvalidOperationException(RatesUnavailable);
         var before = company.Unit(unitId).Loadout;
-        var outcome = company.Refit(unitId, loadout, refit, bay);
+        var outcome = company.Refit(unitId, loadout, refit);
         if (outcome.Succeeded && !outcome.Unit.Loadout.SameAs(before))
             Save();
         return outcome;
@@ -204,11 +203,10 @@ internal static class ActiveOutfit
     {
         var company = RunningCompany();
         var repair = EconomyRates.Repair ?? throw new InvalidOperationException(RatesUnavailable);
-        var bay = EconomyRates.Bay ?? throw new InvalidOperationException(RatesUnavailable);
         RepairOutcome outcome;
         try
         {
-            outcome = company.Repair(unitId, repair, bay, OutfitMarket.ItemPrice);
+            outcome = company.Repair(unitId, repair, OutfitMarket.ItemPrice);
         }
         catch (ArgumentException e)
         {
@@ -258,6 +256,8 @@ internal static class ActiveOutfit
         return $"scenario {company.ScenarioId}, {company.Date}, {company.Funds} Scrip, " +
                $"{company.Units.Count} units, " +
                $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries, " +
-               $"jobs [{string.Join(", ", company.Timeline.Jobs.Select(job => $"unit #{job.UnitId} until day {job.Completes.Day}"))}]{ended}";
+               $"jobs [{string.Join(", ", company.Timeline.Jobs.Select(job => $"unit #{job.UnitId} until day {job.Completes.Day}"))}], " +
+               $"base [{string.Join(", ", company.Base.Fitted.Select(entry => $"{entry.Key} {entry.Value}"))}], " +
+               $"squad limit {company.SquadLimit}, berths {company.Base.Berths}{ended}";
     }
 }

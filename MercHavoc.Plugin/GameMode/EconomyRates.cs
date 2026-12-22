@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Economy;
-using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Plugin.GameMode;
@@ -22,9 +21,6 @@ internal static class EconomyRates
     /// <summary>The repair rates, or null if the file couldn't be loaded.</summary>
     public static RepairRates? Repair { get; private set; }
 
-    /// <summary>The engineering bay's capacity, or null if the file couldn't be loaded.</summary>
-    public static EngineeringBay? Bay { get; private set; }
-
     internal static void Initialize(ILogger logger, string path)
     {
         EconomyFile file;
@@ -43,12 +39,11 @@ internal static class EconomyRates
         Upkeep = file.Upkeep;
         Refit = file.Refit;
         Repair = file.Repair;
-        Bay = file.Bay;
-        if (Upkeep == null || Refit == null || Repair == null || Bay == null)
+        if (Upkeep == null || Refit == null || Repair == null)
             logger.Error($"{FileName} has problems; time can't pass and units can't be refitted or repaired for outfits");
         else
             logger.Info($"Loaded economy rates: monthly upkeep {Upkeep.Base} base, {Upkeep.PerUnit} per unit by default; " +
                         $"refits take {Refit.Days} day(s) and cost {Refit.CostPerItem} per item; a destroyed section costs {Repair.SectionCost} " +
-                        $"and {Repair.DestroyedSectionDays} day(s) to repair; the engineering bay runs {Bay.ParallelJobs} job(s) at once");
+                        $"and {Repair.DestroyedSectionDays} day(s) to repair");
     }
 }

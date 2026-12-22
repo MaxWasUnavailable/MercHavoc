@@ -4,6 +4,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Bases;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -15,7 +16,6 @@ public class CompanyTimelineTests
 
     // 1000 base + 1500 for the mech + 500 for the car = 3000 a month.
     private static readonly UpkeepRates Upkeep = new(1000, 500, new Dictionary<string, int> { [Mech] = 1500 });
-    private static readonly EngineeringBay Bay = new(2);
 
     // Each unit carries a gun, so a refit to an empty loadout is a job.
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 7000,
@@ -25,9 +25,9 @@ public class CompanyTimelineTests
     // The mech's refit completes on day 20, the car's on day 31, the day the first upkeep falls due.
     private static Company WithTwoJobs()
     {
-        var company = Company.Found(Scenario);
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(19, 0), Bay);
-        company.Refit(2, UnitLoadout.Empty, new RefitRates(30, 0), Bay);
+        var company = Company.Found(Scenario, baseCatalog: BaseFixtures.Of(berths: 2));
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(19, 0));
+        company.Refit(2, UnitLoadout.Empty, new RefitRates(30, 0));
         return company;
     }
 
@@ -77,7 +77,7 @@ public class CompanyTimelineTests
     public void Advance_IntoBankruptcy_StopsThereWithLaterJobsLeftScheduled()
     {
         var company = Company.Found(Scenario with { StartingFunds = 2000 });
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(40, 0), Bay);
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(40, 0));
 
         var advance = company.Advance(60, Upkeep);
 

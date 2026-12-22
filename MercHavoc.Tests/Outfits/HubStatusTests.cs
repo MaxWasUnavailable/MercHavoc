@@ -29,7 +29,7 @@ public class HubStatusTests
     public void Timeline_NamesTheDayOfTheNextEvent_AndMovesOnWithAWait()
     {
         var company = Stocked(7000);
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0), new EngineeringBay(1));
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0));
 
         HubStatus.Timeline(company, Upkeep).Should().Be(new StatusLine("Next: day 6"));
 

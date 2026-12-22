@@ -95,7 +95,7 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
         var path = Path.Combine(SlotPath(id), CompanyDocument.FileName);
         try
         {
-            return CompanyDocument.Read(File.Exists(path) ? File.ReadAllText(path) : null, OutfitSettingsContent.Catalog);
+            return CompanyDocument.Read(File.Exists(path) ? File.ReadAllText(path) : null, OutfitSettingsContent.Catalog, BaseContent.Catalog);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

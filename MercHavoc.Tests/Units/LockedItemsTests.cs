@@ -37,7 +37,6 @@ public class LockedItemsTests
 
     private static readonly RefitRates RefitRates = new(2, 100);
     private static readonly RepairRates RepairRates = new(1000, 200, 1, 3, 4000, 10, 0.5);
-    private static readonly EngineeringBay Bay = new(2);
 
     private static readonly PriceBasis[] Items =
     [
@@ -81,7 +80,7 @@ public class LockedItemsTests
     {
         var company = Company.Found(Scenario);
 
-        var outcome = company.Refit(1, Fitted with { Weapons = [new WeaponFit(0, Railgun)] }, RefitRates, Bay);
+        var outcome = company.Refit(1, Fitted with { Weapons = [new WeaponFit(0, Railgun)] }, RefitRates);
 
         outcome.Succeeded.Should().BeTrue();
         company.Stock.Count(Gun).Should().Be(2);
@@ -99,7 +98,7 @@ public class LockedItemsTests
         ];
 
         foreach (var refit in refits)
-            company.Refit(1, refit, RefitRates, Bay).Refusal.Should().Be(RefitRefusal.LockedItems);
+            company.Refit(1, refit, RefitRates).Refusal.Should().Be(RefitRefusal.LockedItems);
         company.Unit(1).Loadout.Should().Be(Fitted);
         company.Stock.Count(Railgun).Should().Be(1);
     }
@@ -134,7 +133,7 @@ public class LockedItemsTests
         Market.SellPrice(company.Unit(1)).Should().Be(5000);
 
         // The section's 1000 and half the railgun's 10000.
-        var outcome = company.Repair(1, RepairRates, Bay, item => Market.Find(item)?.Price ?? 0);
+        var outcome = company.Repair(1, RepairRates, item => Market.Find(item)?.Price ?? 0);
         outcome.Quote.Lines.Should().Equal(new RepairLine("arm-left", 6000, 3));
         company.Unit(1).Sections.Should().BeEmpty();
         Market.SellPrice(company.Unit(1)).Should().Be(10000);

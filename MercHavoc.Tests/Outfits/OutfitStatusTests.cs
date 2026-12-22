@@ -59,7 +59,7 @@ public class OutfitStatusTests
     public void Of_JobCompletingBeforeTheUpkeep_ShowsItAsTheNextJob()
     {
         var company = Outfit(7000);
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(2, 0), new EngineeringBay(1));
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(2, 0));
 
         OutfitStatus.Of(company, Upkeep).NextJob.Should().Be(new StatusField("#1 Creaker", "Refit done in 2 days", CaptionTone: StatusTone.Warning));
     }
@@ -68,7 +68,7 @@ public class OutfitStatusTests
     public void Of_JobCompletingAfterTheUpkeep_ShowsNoNextJob()
     {
         var company = Outfit(7000);
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(40, 0), new EngineeringBay(1));
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(40, 0));
 
         OutfitStatus.Of(company, Upkeep).NextJob.Should().BeNull();
     }

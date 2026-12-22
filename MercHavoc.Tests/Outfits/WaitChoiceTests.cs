@@ -5,6 +5,7 @@ using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Bases;
 using MercHavoc.Tests.Economy;
 
 namespace MercHavoc.Tests.Outfits;
@@ -13,16 +14,15 @@ public class WaitChoiceTests
 {
     // 1000 base + 500 for each of the two units = 2000 a month, first due on day 31.
     private static readonly UpkeepRates Upkeep = new(1000, 500, new Dictionary<string, int>());
-    private static readonly EngineeringBay Bay = new(2);
 
     // Refits complete on day 6 and day 36, the upkeep falls due on day 31.
     private static Company Outfit(int funds)
     {
         UnitSpec Armed(string name) => new(name, StockFixtures.Mech, 1, [new WeaponFit(0, StockFixtures.Gun)], []);
         var company = Company.Found(new StartingScenario("test", "Test", "", funds, [Armed("Creaker"), Armed("Pothole")], []),
-            settings: StockFixtures.Settings(7));
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0), Bay);
-        company.Refit(2, UnitLoadout.Empty, new RefitRates(35, 0), Bay);
+            settings: StockFixtures.Settings(7), baseCatalog: BaseFixtures.Of(berths: 2));
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0));
+        company.Refit(2, UnitLoadout.Empty, new RefitRates(35, 0));
         return company;
     }
 

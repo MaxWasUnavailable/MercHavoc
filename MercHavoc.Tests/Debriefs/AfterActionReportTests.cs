@@ -144,7 +144,7 @@ public class AfterActionReportTests
     {
         var company = Company.Found(Scenario);
         var debrief = Debrief(company, 0, [], 0.5);
-        company.Repair(1, Rates, new EngineeringBay(1));
+        company.Repair(1, Rates);
 
         var repairs = AfterActionReport.Repairs(company, debrief, Rates);
 

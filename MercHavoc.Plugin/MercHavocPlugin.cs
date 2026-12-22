@@ -67,6 +67,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         StartingScenarios.Initialize(Log, Path.Combine(contentFolder, StartingScenarios.FileName));
         OutfitSettingsContent.Initialize(Log, Path.Combine(contentFolder, OutfitSettingsContent.FileName));
         EconomyRates.Initialize(Log, Path.Combine(contentFolder, EconomyRates.FileName));
+        BaseContent.Initialize(Log, Path.Combine(contentFolder, BaseContent.FileName));
         OutfitMarket.Initialize(Log, Path.Combine(contentFolder, OutfitMarket.FileName));
         OutfitDebrief.Initialize(Log, Path.Combine(contentFolder, OutfitDebrief.FileName));
         var slots = new SlotStore(OutfitSessionState.SlotsRoot(Application.persistentDataPath), Log);

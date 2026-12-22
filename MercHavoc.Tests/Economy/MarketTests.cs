@@ -297,7 +297,7 @@ public class MarketTests
     public void SellUnit_IsRefusedForAUnitInWork()
     {
         var company = Company.Found(Scenario);
-        company.Refit(2, UnitLoadout.Empty, new RefitRates(2, 0), new EngineeringBay(1));
+        company.Refit(2, UnitLoadout.Empty, new RefitRates(2, 0));
 
         var sell = () => Market().SellUnit(company, 2);
 

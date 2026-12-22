@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Bases;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Scenarios;
@@ -62,7 +63,7 @@ public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdo
 
 /// <summary>
 ///     An outfit's company: its calendar and timeline of jobs, its funds as a ledger, its units, the items and chassis
-///     pieces it keeps in stock, the debrief of its last contract, its settings, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
+///     pieces it keeps in stock, the debrief of its last contract, its settings, its base, and whether it has ended. Time passes through <see cref="Advance" />, which resolves the timeline's
 ///     events in date order: jobs complete on their day, and upkeep is charged on each month rollover, after the jobs
 ///     completing that day. An outfit whose funds are negative once upkeep is charged is bankrupt. Losing units never
 ///     ends an outfit; only bankruptcy or retirement do.
@@ -71,20 +72,18 @@ public sealed class Company
 {
     private readonly List<UnitInstance> _units;
 
-    /// <summary>The most units an outfit fields in one squad, the main unit included, until base upgrades set it.</summary>
-    public const int DefaultSquadLimit = 4;
-
     /// <summary>
     ///     Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with, and
-    ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without), and
-    ///     <paramref name="settings" /> its settings (none without).
+    ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without),
+    ///     <paramref name="settings" /> its settings (none without), and <paramref name="outfitBase" /> its base (one
+    ///     without sections if left out).
     /// </summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
         Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief, long foundingSeed = 0,
-        MarketStock? market = null, OutfitSettings? settings = null)
+        MarketStock? market = null, OutfitSettings? settings = null, OutfitBase? outfitBase = null)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -107,6 +106,7 @@ public sealed class Company
         Debrief = debrief;
         Market = market ?? MarketStock.Undrawn();
         Settings = settings ?? new OutfitSettings();
+        Base = outfitBase ?? new OutfitBase(BaseCatalog.Empty);
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -125,7 +125,7 @@ public sealed class Company
     public int NextUnitId { get; private set; }
 
     /// <summary>The most units the outfit fields in one squad, the main unit included.</summary>
-    public int SquadLimit => DefaultSquadLimit;
+    public int SquadLimit => Base.SquadLimit;
 
     /// <summary>The items in stock; items fitted to units are not counted here.</summary>
     public Stock Stock { get; }
@@ -141,6 +141,9 @@ public sealed class Company
 
     /// <summary>The outfit's settings, which the rules they belong to read.</summary>
     public OutfitSettings Settings { get; }
+
+    /// <summary>The outfit's base, which sets the squad limit and the berths for units in work.</summary>
+    public OutfitBase Base { get; }
 
     /// <summary>Every change to the outfit's funds.</summary>
     public Ledger Ledger { get; }
@@ -159,18 +162,20 @@ public sealed class Company
 
     /// <summary>
     ///     The company of an outfit founded today with <paramref name="scenario" />, its picks drawn with
-    ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock, and the
-    ///     <paramref name="settings" /> chosen for it (none without).
+    ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock, the
+    ///     <paramref name="settings" /> chosen for it (none without), and a base with the starts of
+    ///     <paramref name="baseCatalog" /> (without sections if left out).
     /// </summary>
     /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
-    public static Company Found(StartingScenario scenario, long seed = 0, OutfitSettings? settings = null)
+    public static Company Found(StartingScenario scenario, long seed = 0, OutfitSettings? settings = null, BaseCatalog? baseCatalog = null)
     {
         var roll = scenario.Roll(seed);
         var ledger = new Ledger([]);
         ledger.Record(CalendarDate.First, LedgerEntryKind.Founding, scenario.StartingFunds, "Starting funds");
         var units = roll.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
         return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(roll.Gear), ledger,
-            new Timeline([]), null, new ChassisPieceStock([]), null, seed, settings: settings);
+            new Timeline([]), null, new ChassisPieceStock([]), null, seed, settings: settings,
+            outfitBase: new OutfitBase(baseCatalog ?? BaseCatalog.Empty));
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>
@@ -305,11 +310,11 @@ public sealed class Company
     ///     in work for the refit's days, as a job on the timeline. Moving items between mounts is free and takes no time.
     ///     A refit that doesn't keep the unit's locked items on their mounts, or fits a weapon on a removed mount, is refused. A refit that fits or removes
     ///     items is also refused while the unit is in work, when the stock lacks items, when the funds don't cover it, or
-    ///     when the engineering bay has no room for another job. A refused refit changes nothing.
+    ///     when every berth of the base is taken. A refused refit changes nothing.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
-    public RefitOutcome Refit(int unitId, UnitLoadout loadout, RefitRates rates, EngineeringBay bay)
+    public RefitOutcome Refit(int unitId, UnitLoadout loadout, RefitRates rates)
     {
         RequireRunning();
         var unit = Unit(unitId);
@@ -332,7 +337,7 @@ public sealed class Company
         var refusal = Timeline.JobOf(unitId) != null ? RefitRefusal.UnitInWork
             : shortfall.Count > 0 ? RefitRefusal.StockShortfall
             : cost > Funds ? RefitRefusal.InsufficientFunds
-            : rates.Days > 0 && Timeline.Jobs.Count >= bay.ParallelJobs ? RefitRefusal.BaysBusy
+            : rates.Days > 0 && Timeline.Jobs.Count >= Base.Berths ? RefitRefusal.BaysBusy
             : RefitRefusal.None;
         if (refusal != RefitRefusal.None)
             return new RefitOutcome(unit, change, refusal, refusal == RefitRefusal.StockShortfall ? shortfall : [], cost, null);
@@ -361,12 +366,12 @@ public sealed class Company
     ///     again once done. It costs the quote's Scrip (<see cref="RepairQuote.For" />), and the unit is in work for the
     ///     quote's days as a job on the timeline. A repair is refused, changing nothing, while the unit is in work, while
     ///     items on its destroyed sections haven't rolled for survival (<see cref="Debriefing.RollItemsAtRisk" />), when
-    ///     it has nothing to repair, when the funds don't cover it, or when the engineering bay has no room for another job.
+    ///     it has nothing to repair, when the funds don't cover it, or when every berth of the base is taken.
     /// </summary>
     /// <remarks>Locked items on destroyed sections are priced by <paramref name="itemPrice" />.</remarks>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
-    public RepairOutcome Repair(int unitId, RepairRates rates, EngineeringBay bay, Func<string, int>? itemPrice = null)
+    public RepairOutcome Repair(int unitId, RepairRates rates, Func<string, int>? itemPrice = null)
     {
         RequireRunning();
         var unit = Unit(unitId);
@@ -375,7 +380,7 @@ public sealed class Company
             : Debriefing.HasItemsAtRisk(unit) ? RepairRefusal.ItemsAtRisk
             : quote.IsEmpty ? RepairRefusal.NothingToRepair
             : quote.Cost > Funds ? RepairRefusal.InsufficientFunds
-            : quote.Days > 0 && Timeline.Jobs.Count >= bay.ParallelJobs ? RepairRefusal.BaysBusy
+            : quote.Days > 0 && Timeline.Jobs.Count >= Base.Berths ? RepairRefusal.BaysBusy
             : RepairRefusal.None;
         if (refusal != RepairRefusal.None)
             return new RepairOutcome(unit, quote, refusal, null);

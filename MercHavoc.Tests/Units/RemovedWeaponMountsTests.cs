@@ -25,7 +25,7 @@ public class RemovedWeaponMountsTests
     {
         var company = Company.Found(Scenario);
 
-        var outcome = company.Refit(1, Fitted with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] }, new RefitRates(2, 100), new EngineeringBay(2));
+        var outcome = company.Refit(1, Fitted with { Weapons = [new WeaponFit(0, Gun), new WeaponFit(1, Gun)] }, new RefitRates(2, 100));
 
         outcome.Refusal.Should().Be(RefitRefusal.RemovedMount);
         company.Unit(1).Loadout.Should().Be(Fitted);

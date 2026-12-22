@@ -31,10 +31,6 @@ public sealed record RefitJob(int UnitId, CalendarDate Start, CalendarDate Compl
 public sealed record RepairJob(int UnitId, CalendarDate Start, CalendarDate Completes, IReadOnlyList<string> Parts)
     : ScheduledJob(UnitId, Start, Completes);
 
-/// <summary>The engineering bay's capacity.</summary>
-/// <param name="ParallelJobs">How many jobs can be in work at once.</param>
-public sealed record EngineeringBay(int ParallelJobs);
-
 /// <summary>Something that happens on the outfit's timeline on <paramref name="Date" />.</summary>
 public abstract record TimelineEvent(CalendarDate Date);
 

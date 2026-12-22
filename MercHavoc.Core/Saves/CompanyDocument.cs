@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Bases;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
@@ -46,7 +47,7 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
-///     (absent for a stock never drawn), the outfit's settings and how the outfit ended. Other versions aren't read.
+///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section) and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -96,6 +97,9 @@ public sealed class CompanyDocument
     /// <summary>The outfit's settings, by setting id.</summary>
     public Dictionary<string, string> Settings { get; set; } = [];
 
+    /// <summary>The outfit's base, or null for one with each section's start.</summary>
+    public OutfitBaseDocument? Base { get; set; }
+
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
 
@@ -116,14 +120,16 @@ public sealed class CompanyDocument
         Debrief = company.Debrief == null ? null : DebriefDocument.From(company.Debrief),
         Market = company.Market.RestockDay == 0 ? null : MarketStockDocument.From(company.Market),
         Settings = company.Settings.Values.ToDictionary(value => value.Key, value => value.Value),
+        Base = OutfitBaseDocument.From(company.Base),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
     /// <summary>
     ///     Reads a company from the JSON of a company document; null JSON means missing. The settings are completed from
-    ///     <paramref name="settings" /> (<see cref="SettingCatalog.Complete" />) if given.
+    ///     <paramref name="settings" /> (<see cref="SettingCatalog.Complete" />) if given, and the base is one of the sections
+    ///     in <paramref name="baseCatalog" /> (of none if left out).
     /// </summary>
-    public static CompanyRead Read(string? json, SettingCatalog? settings = null)
+    public static CompanyRead Read(string? json, SettingCatalog? settings = null, BaseCatalog? baseCatalog = null)
     {
         if (json == null)
             return CompanyRead.Failed(CompanyReadFailure.Missing, $"There is no {FileName}");
@@ -135,7 +141,7 @@ public sealed class CompanyDocument
 
             var version = document.Value<int?>(nameof(SchemaVersion)) ?? 0;
             return version == CurrentSchemaVersion
-                ? new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(settings), CompanyReadFailure.None, "")
+                ? new CompanyRead(document.ToObject<CompanyDocument>()!.ToCompany(settings, baseCatalog ?? BaseCatalog.Empty), CompanyReadFailure.None, "")
                 : CompanyRead.Failed(CompanyReadFailure.UnsupportedVersion,
                     $"The document has schema version {version}; this build reads version {CurrentSchemaVersion}");
         }
@@ -145,7 +151,7 @@ public sealed class CompanyDocument
         }
     }
 
-    private Company ToCompany(SettingCatalog? catalog)
+    private Company ToCompany(SettingCatalog? catalog, BaseCatalog baseCatalog)
     {
         var settings = new OutfitSettings(Settings);
         catalog?.Complete(settings);
@@ -162,13 +168,24 @@ public sealed class CompanyDocument
             Debrief?.ToDebrief(),
             FoundingSeed,
             Market?.ToStock(),
-            settings);
+            settings,
+            new OutfitBase(baseCatalog, Base?.Fitted));
     }
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
         new(entries.Select(entry => new LedgerEntry(new CalendarDate(entry.Day), entry.Kind, entry.Amount, entry.Description, entry.Reference)));
 
     private static OutfitEnd? ToEnd(OutfitEndDocument? end) => end == null ? null : new OutfitEnd(end.Reason, new CalendarDate(end.Day));
+}
+
+/// <summary>A stored <see cref="OutfitBase" />.</summary>
+public sealed class OutfitBaseDocument
+{
+    /// <summary>The fitted entry ids by section id.</summary>
+    public Dictionary<string, string> Fitted { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="outfitBase" />.</summary>
+    public static OutfitBaseDocument From(OutfitBase outfitBase) => new() { Fitted = outfitBase.Fitted.ToDictionary(entry => entry.Key, entry => entry.Value) };
 }
 
 /// <summary>A stored <see cref="MarketStock" />.</summary>

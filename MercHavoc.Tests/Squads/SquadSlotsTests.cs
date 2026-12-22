@@ -23,7 +23,7 @@ public class SquadSlotsTests
 
     [Test]
     public void Count_FollowsTheCompanysSquadLimit() =>
-        SquadSlots.CountFor(null, SquadTests.Outfit().SquadLimit).Should().Be(Company.DefaultSquadLimit);
+        SquadSlots.CountFor(null, SquadTests.Outfit().SquadLimit).Should().Be(4);
 
     [Test]
     public void Fill_PutsUnitsIntoTheFirstEmptySlot()
@@ -114,7 +114,7 @@ public class SquadSlotsTests
         var slots = new SquadSlots(company, 2);
         slots.Fill(1);
         slots.Fill(2);
-        company.Refit(2, UnitLoadout.Empty, new RefitRates(5, 0), new EngineeringBay(5));
+        company.Refit(2, UnitLoadout.Empty, new RefitRates(5, 0));
 
         slots.Refused().Should().Equal((2, DeployRefusal.InWork));
     }
@@ -125,7 +125,7 @@ public class SquadSlotsTests
         var slots = Slots(2);
         slots.Fill(1);
 
-        slots.Check(1, Company.DefaultSquadLimit).Should().Be(SquadCheck.Ready);
+        slots.Check(1, 4).Should().Be(SquadCheck.Ready);
     }
 
     [Test]
@@ -135,8 +135,8 @@ public class SquadSlotsTests
         slots.Fill(1);
         slots.Swap(0, 1);
 
-        slots.Check(1, Company.DefaultSquadLimit).Should().Be(SquadCheck.NoMainUnit);
-        slots.Check(3, Company.DefaultSquadLimit).Should().Be(SquadCheck.SlotsChanged);
+        slots.Check(1, 4).Should().Be(SquadCheck.NoMainUnit);
+        slots.Check(3, 4).Should().Be(SquadCheck.SlotsChanged);
         slots.Check(null, 1).Should().Be(SquadCheck.SlotsChanged);
     }
 
@@ -146,7 +146,7 @@ public class SquadSlotsTests
         var company = SquadTests.Outfit();
         var slots = new SquadSlots(company, 1);
         slots.Fill(1);
-        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0), new EngineeringBay(5));
+        company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0));
         var funds = company.Funds;
         var entries = company.Ledger.Entries.Count;
 

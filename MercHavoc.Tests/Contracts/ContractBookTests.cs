@@ -148,7 +148,7 @@ public class ContractBookTests
         var company = ContractFixtures.Company();
         var unit = company.AddUnit("Creaker", "mech-guid");
         company.AddStock("gun-guid", 1);
-        company.Refit(unit.Id, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "gun-guid")] }, new RefitRates(2, 0), new EngineeringBay(1));
+        company.Refit(unit.Id, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "gun-guid")] }, new RefitRates(2, 0));
         var book = BookWithAccepted(ContractFixtures.Contract());
         book.Settle(new MissionReport(ContractEnding.Completed, 0), company.Date);
 

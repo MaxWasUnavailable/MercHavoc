@@ -59,12 +59,13 @@ Not in the first version: moving on the map, crew, defending the base, storage l
   | `marketRestock` | `percent` | the market's restock | added up |
 
 - The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` must give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "Restock 20% sooner"); no prose is authored.
-- `economy.json` loses `engineeringBay.parallelJobs` (`schemaVersion` 2): the berths come from the base alone.
+- Squad limit and berths come from the base alone; `economy.json` has neither.
+- **A kind in code** is a record deriving from `BaseEffect`, in a file of its own: its parameters are the fields, `Describe` its line for the player and `Problems` its checks. Listed in `BaseEffect.Kinds` it can be used in content, and its rule reads it with `OutfitBase.Effects<T>()`. A kind that isn't listed is an error, so content can't use one the game mode doesn't act on. A section takes an entry in `base.json` and nothing else.
 
 ## Core model
 `MercHavoc.Core/Bases/`: `BaseFile` and `BaseCatalog` (the content), `OutfitBase` (the outfit's base), `BaseInstallation` (work on a section).
 
-- **`Company.Base`** holds the fitted entry per section, the modules bought, and the installations in work; it answers what the effects add up to. `Company.SquadLimit` reads it, so the squad selection (`SquadSlots.CountFor`, `Check`) stays as it is. `Refit` and `Repair` compare `Timeline.Jobs.Count` with `Base.Berths` in place of their `EngineeringBay` argument.
+- **`Company.Base`** holds the fitted entry per section, the modules bought, and the installations in work; it answers what the effects add up to. `Company.SquadLimit` reads it, so the squad selection (`SquadSlots.CountFor`, `Check`) stays as it is. `Refit` and `Repair` compare `Timeline.Jobs.Count` with `Base.Berths`.
 - **Installing** (`Company.Install(section, entry)`) charges the price as a ledger entry of a new kind `Base` and puts the section in work until its day. Refused for a level that isn't the next, an entry already fitted, a section in work, or too little Scrip. Sections are worked on independently, one entry each at a time. What was fitted keeps working and costing its upkeep until the new entry replaces it on its day.
 - **Modules** stay the outfit's once bought: fitting one again takes its days and no Scrip.
 - **Taking down** (`Company.TakeDown(section)`): a section goes down a level, or its module comes out, at once and without a refund, so the player can lower the upkeep. Refused below `start` and while the section is in work. Berths and catapults in use don't stop it: jobs in work run on, and the lower squad limit holds from the next deployment.
@@ -184,7 +185,7 @@ In the second row an outfit at ceiling 2 does 2.9 contracts a month with one ber
 - All values are placeholders to be tuned in playtesting.
 
 ## Steps
-Each is a change of its own. Until step 9, `start` is four catapults and four berths, so nothing changes for a player before the page exists.
+Each is a change of its own. Until step 9, `start` is four catapults and four berths, without an upkeep of their own, so nothing changes for a player before the page exists; step 9 gives the fourth catapult and berth the upkeep of the table above.
 
 | # | Step | Needs | Size |
 |---|---|---|---|

@@ -9,9 +9,8 @@
 // "damagedSectionDays"; lost armor costs its share of "armorCost" and takes no time. The hull costs its share of
 // "hullCost" for the condition lost and takes that share of "hullDays", at least one day. A locked item on a destroyed
 // section (see variants/badger.json) never risks loss; restoring it costs "lockedItemShare" of its market price.
-// The engineering bay works on up to "parallelJobs" units at once.
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "monthlyUpkeep": {
     "base": 8000,
     "perUnit": 2500,
@@ -32,8 +31,5 @@
     "hullCost": 12000,
     "hullDays": 10,
     "lockedItemShare": 0.5
-  },
-  "engineeringBay": {
-    "parallelJobs": 4
   }
 }

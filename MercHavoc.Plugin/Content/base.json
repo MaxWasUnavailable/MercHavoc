@@ -1,0 +1,27 @@
+// The outfit's base, whose sections hold upgrades. Placeholder values, to be tuned in playtesting.
+// "sections": each is one of the drawing's: catapults, engineering, artillery, sensors, comms. It has a "label" and either
+// "levels", installed one after the other, or "modules", of which one is fitted. "start" is the id of the entry a new
+// outfit has; left out, the section is empty. Together the starts must give a squad and a berth.
+// An entry has an "id" (kept in saves), a "label", its "price" in Scrip, the "installDays" it takes, the "upkeep" it adds
+// each month while fitted (all 0 if left out), its "effects", and the "picture" of the drawing that shows it (its id if
+// left out). Only the fitted entry of a section counts, so a level states all it does, not what it adds to the one below.
+// Kinds of effects; of several, the highest counts:
+// - "squad": the outfit fields up to "units" units in one squad, the player's included.
+// - "berths": up to "units" units can be in work (refits and repairs) at once.
+// The upkeep of a start is part of "base" of "monthlyUpkeep" in economy.json, so its entry has none of its own.
+{
+  "schemaVersion": 1,
+  "sections": [
+    { "id": "catapults", "label": "Catapults", "start": "four", "levels": [
+      { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
+      { "id": "three", "label": "Three catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
+      { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "effects": [ { "kind": "squad", "units": 4 } ] }
+    ] },
+    { "id": "engineering", "label": "Engineering", "start": "four", "levels": [
+      { "id": "one", "label": "One berth", "effects": [ { "kind": "berths", "units": 1 } ] },
+      { "id": "two", "label": "Two berths", "price": 18000, "installDays": 4, "upkeep": 1500, "effects": [ { "kind": "berths", "units": 2 } ] },
+      { "id": "three", "label": "Three berths", "price": 40000, "installDays": 6, "upkeep": 3500, "effects": [ { "kind": "berths", "units": 3 } ] },
+      { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "effects": [ { "kind": "berths", "units": 4 } ] }
+    ] }
+  ]
+}

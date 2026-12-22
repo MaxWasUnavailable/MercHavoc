@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Plugin.GameMode;
 
 namespace MercHavoc.Plugin.Scenarios;
 
@@ -142,7 +143,7 @@ internal static class StartingScenarios
     ///     and its <paramref name="settings" />, by file name.
     /// </summary>
     public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, long seed, OutfitSettings settings) =>
-        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, seed, settings)) };
+        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, seed, settings, BaseContent.Catalog)) };
 
     /// <summary>A scenario's unit and gear entries as readable text, with item names where the game has the items.</summary>
     public static string DescribeContents(StartingScenario scenario)

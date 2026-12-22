@@ -27,7 +27,7 @@ public class CompanyDocumentTests
     {
         var company = Company.Found(Scenario);
         company.Refit(1, UnitLoadout.Empty with { WeaponGroups = [new WeaponGroup(true, [0, 1])] },
-            new RefitRates(40, 0), new EngineeringBay(1));
+            new RefitRates(40, 0));
         company.RecordSections(1, [new SectionCondition("arm-left", 0, 0.5, ["gun-guid"], [1], []), new SectionCondition("arm-right", 0.75, 1, [], [], [])]);
         company.AddUnit("Rattler", "mech-guid", UnitLoadout.Empty with { Weapons = [new WeaponFit(0, "gun-guid")] }, "mech-g2");
         company.Rename(2, "Old Faithful");
@@ -60,7 +60,7 @@ public class CompanyDocumentTests
         company.ChassisPieces.Add(new ChassisPiece("car-guid", "car-x"), 1);
         company.AddUnit("Spare", "mech-guid");
         company.RecordSections(2, [new SectionCondition("arm-left", 0.5, 1, [], [], [])]);
-        company.Repair(2, new RepairRates(100, 0, 2, 3, 0, 0), new EngineeringBay(1));
+        company.Repair(2, new RepairRates(100, 0, 2, 3, 0, 0));
 
         var read = CompanyDocument.Read(Write(company));
 
