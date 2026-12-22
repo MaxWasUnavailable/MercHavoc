@@ -40,6 +40,29 @@ internal static class StrikeItems
             throw new InvalidOperationException($"{GameItems.DisplayName(item)} has no strike");
 
         var template = WeaponTemplates.Create(item.ItemPrefab);
+        try
+        {
+            Apply(effect, template);
+        }
+        catch
+        {
+            WeaponTemplates.Destroy(template);
+            throw;
+        }
+
+        var copy = Object.Instantiate(item);
+        copy.name = $"{item.name} (MercHavoc {mission.Name})";
+        copy.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        copy.ItemName = mission.Name;
+        copy.LocalizedNameString = new LocalizedString();
+        copy.ItemPrefab = template;
+        ItemCopies.Add(copy);
+        return copy;
+    }
+
+    // Gives the strike of template shells of its own, with the effect's numbers and look.
+    private static void Apply(FireMissionEffect effect, GameObject template)
+    {
         var strike = template.GetComponent<PlayerStrikeHandler>();
         var shells = WeaponTemplates.OwnProjectiles(template);
         strike._strikeAmount = effect.Shells ?? strike._strikeAmount;
@@ -54,15 +77,6 @@ internal static class StrikeItems
         if (effect.Rocket is { } weapon)
             foreach (var shell in shells.SelectMany(shell => shell.GetComponents<StrikeHandler>()))
                 RocketShell.Dress(shell, Projectile(weapon));
-
-        var copy = Object.Instantiate(item);
-        copy.name = $"{item.name} (MercHavoc {mission.Name})";
-        copy.hideFlags = HideFlags.DontUnloadUnusedAsset;
-        copy.ItemName = mission.Name;
-        copy.LocalizedNameString = new LocalizedString();
-        copy.ItemPrefab = template;
-        ItemCopies.Add(copy);
-        return copy;
     }
 
     private static GameObject Projectile(string weapon)
