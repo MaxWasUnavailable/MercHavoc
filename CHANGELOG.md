@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
 ### Changed
 - The contract details group a contract's outcomes: If Completed and If Failed list the pay, salvage and each change in reputation and standing, gains in green and losses in red. The standing with the employer and the target is a word under their names, and Time Limit shows only when there is one.
 - A region's contracts open in one window over the whole map: a list at the left, and the contract with a large satellite image, larger text, and its objectives and outcomes side by side. The first contract is selected at once, and the arrow keys move through the window.
@@ -427,7 +429,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.6.2...v0.7.0

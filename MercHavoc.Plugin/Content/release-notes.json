@@ -5,7 +5,7 @@
   "releases": [
     {
       "version": "0.9.0",
-      "date": "unreleased",
+      "date": "2026-12-22",
       "highlights": [
         "A region's contracts open in one window: a list at the left, and the contract with a large map image, its objectives and its outcomes side by side.",
         "Contract details show what you gain if you complete the job and what you lose if you fail it. Notoriety is now called Reputation.",
