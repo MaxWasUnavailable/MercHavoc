@@ -84,13 +84,16 @@ internal sealed class ContractWindow : MonoBehaviour
         }
     }
 
-    /// <summary>Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it.</summary>
-    public void Show(Contract contract, Reputation reputation)
+    /// <summary>
+    ///     Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it and the
+    ///     rows its sensors tell of the force, <paramref name="intel" />.
+    /// </summary>
+    public void Show(Contract contract, Reputation reputation, IReadOnlyList<SheetRow> intel)
     {
         if (_shownId == contract.Id)
             return;
         Clear();
-        ContractDetails.Build(_contract, contract, reputation, _grid);
+        ContractDetails.Build(_contract, contract, reputation, intel, _grid);
         _shownId = contract.Id;
     }
 

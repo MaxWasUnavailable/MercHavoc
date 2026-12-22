@@ -15,7 +15,7 @@ public enum SheetSectionKind
     /// <summary>Who pays.</summary>
     Employer,
 
-    /// <summary>Who it is against.</summary>
+    /// <summary>Who it is against, and what is known of its force.</summary>
     Target,
 
     /// <summary>What to do, in what time and with how many.</summary>
@@ -41,22 +41,25 @@ public sealed record SheetRow(string Name, string Value, StatusTone Tone = Statu
 public sealed record SheetSection(SheetSectionKind Kind, string Title, IReadOnlyList<SheetRow> Rows);
 
 /// <summary>
-///     A contract's details for the player: the job under the contract's name, its employer and target with their standing,
-///     its objectives, and what completing and failing it change, within the range of the scores (<see cref="Reputation.Preview" />). A term the contract
-///     doesn't have and a change of 0 have no row, and a section without rows is left out.
+///     A contract's details for the player: the job under the contract's name, its employer and target with their standing
+///     and what is known of its force, its objectives, and what completing and failing it change, within the range of the
+///     scores (<see cref="Reputation.Preview" />). A term the contract doesn't have and a change of 0 have no row, and a
+///     section without rows is left out.
 /// </summary>
 public static class ContractSheet
 {
     /// <summary>
     ///     The sections of <paramref name="contract" />, whose objectives read as <paramref name="objectives" />, for an
-    ///     outfit with <paramref name="reputation" />.
+    ///     outfit with <paramref name="reputation" /> that knows <paramref name="intel" /> of its force
+    ///     (<see cref="ForceIntel" />).
     /// </summary>
-    public static IReadOnlyList<SheetSection> Of(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation) =>
+    public static IReadOnlyList<SheetSection> Of(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation,
+        IReadOnlyList<SheetRow> intel) =>
         new[]
         {
             new SheetSection(SheetSectionKind.Contract, contract.Name, Job(contract).ToList()),
             new SheetSection(SheetSectionKind.Employer, "Employer", Party(contract.EmployerName, FactionStanding.With(reputation, contract.EmployerId)).ToList()),
-            new SheetSection(SheetSectionKind.Target, "Target", Party(contract.TargetName, FactionStanding.Opposing(reputation, contract.TargetId)).ToList()),
+            new SheetSection(SheetSectionKind.Target, "Target", Party(contract.TargetName, FactionStanding.Opposing(reputation, contract.TargetId)).Concat(intel).ToList()),
             new SheetSection(SheetSectionKind.Objectives, "Objectives", Objectives(contract, objectives).ToList()),
             new SheetSection(SheetSectionKind.Completed, "If Completed", Completed(contract, objectives, reputation).ToList()),
             new SheetSection(SheetSectionKind.Failed, "If Failed", Failed(contract, reputation).ToList())

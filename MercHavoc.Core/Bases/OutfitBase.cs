@@ -61,6 +61,9 @@ public sealed class OutfitBase
     public int RestockDays(int days) =>
         Math.Max(1, (int)Math.Round(days * (100 - Effects<MarketRestockEffect>().Sum(effect => effect.Percent)) / 100m, MidpointRounding.AwayFromZero));
 
+    /// <summary>The level of what contracts tell of their force (<see cref="Contracts.ForceIntel" />); 0 for nothing.</summary>
+    public int Intel => Highest<IntelEffect>(effect => effect.Level, 0);
+
     /// <summary>The completion of each installation in work, in the order they complete.</summary>
     internal IReadOnlyList<InstallationDone> Upcoming =>
         Installations.Select(Done).OfType<InstallationDone>().ToList();
@@ -160,5 +163,5 @@ public sealed class OutfitBase
 
     private BaseEntry? EntryIn(BaseSection section) => (_fitted.TryGetValue(section.Id, out var id) ? section.Entry(id) : null) ?? section.Start;
 
-    private int Highest<T>(Func<T, int> value) where T : BaseEffect => Effects<T>().Select(value).DefaultIfEmpty(1).Max();
+    private int Highest<T>(Func<T, int> value, int without = 1) where T : BaseEffect => Effects<T>().Select(value).DefaultIfEmpty(without).Max();
 }

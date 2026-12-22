@@ -15,6 +15,7 @@ public abstract record BaseEffect
     {
         ["squad"] = typeof(SquadEffect),
         ["berths"] = typeof(BerthsEffect),
+        ["intel"] = typeof(IntelEffect),
         ["marketOffers"] = typeof(MarketOffersEffect),
         ["marketRestock"] = typeof(MarketRestockEffect)
     };

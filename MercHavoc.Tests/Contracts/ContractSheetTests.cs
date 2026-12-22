@@ -14,7 +14,7 @@ public class ContractSheetTests
     public void Of_GroupsWhatCompletingAndFailingChange()
     {
         var sheet = ContractSheet.Of(AgainstRaiders(), [new ObjectiveLine("Destroy Radar", true), new ObjectiveLine("Destroy SAM", false)],
-            Reputation(10, ("militia", 2), ("raiders", -8)));
+            Reputation(10, ("militia", 2), ("raiders", -8)), [new SheetRow("Strength", "Up to 6")]);
 
         sheet.Select(s => (s.Kind, s.Title)).Should().Equal(
             (SheetSectionKind.Contract, "Gateway raid"), (SheetSectionKind.Employer, "Employer"), (SheetSectionKind.Target, "Target"),
@@ -26,7 +26,8 @@ public class ContractSheetTests
             new SheetRow("Location", "Dune Gateway"),
             new SheetRow("Days", "3"));
         Rows(sheet, SheetSectionKind.Employer).Should().Equal(new SheetRow("", "Planetary Militia"), new SheetRow("", "Neutral"));
-        Rows(sheet, SheetSectionKind.Target).Should().Equal(new SheetRow("", "Scrap raiders"), new SheetRow("", "Hunted", StatusTone.Alert));
+        Rows(sheet, SheetSectionKind.Target).Should().Equal(new SheetRow("", "Scrap raiders"), new SheetRow("", "Hunted", StatusTone.Alert),
+            new SheetRow("Strength", "Up to 6"));
         Rows(sheet, SheetSectionKind.Objectives).Should().Equal(
             new SheetRow("Objective", "Destroy Radar"), new SheetRow("Bonus", "Destroy SAM"), new SheetRow("Time Limit", "10 min"),
             new SheetRow("Squad", "Up to 1 squadmate"));
@@ -48,7 +49,7 @@ public class ContractSheetTests
     {
         var contract = ContractFixtures.Contract() with { Stakes = new ContractStakes(3, 0, 0, 3, 0, 0) };
 
-        var sheet = ContractSheet.Of(contract, [new ObjectiveLine("Destroy Radar", true)], Reputation(10));
+        var sheet = ContractSheet.Of(contract, [new ObjectiveLine("Destroy Radar", true)], Reputation(10), []);
 
         Rows(sheet, SheetSectionKind.Contract).Select(r => r.Name).Should().Equal("Difficulty", "Location", "Days");
         Rows(sheet, SheetSectionKind.Target).Should().ContainSingle();
@@ -62,7 +63,7 @@ public class ContractSheetTests
     {
         var reputation = Reputation(1, ("militia", 8), ("raiders", -10));
 
-        var sheet = ContractSheet.Of(AgainstRaiders(), [], reputation);
+        var sheet = ContractSheet.Of(AgainstRaiders(), [], reputation, []);
 
         Rows(sheet, SheetSectionKind.Completed).Skip(2).Should().Equal(
             new SheetRow("Reputation", "+4", StatusTone.Good),
@@ -74,20 +75,20 @@ public class ContractSheetTests
 
     [Test]
     public void Of_WithoutAnyLoss_HasNoFailedSection() =>
-        ContractSheet.Of(ContractFixtures.Contract() with { Stakes = ContractStakes.None }, [], Reputation())
+        ContractSheet.Of(ContractFixtures.Contract() with { Stakes = ContractStakes.None }, [], Reputation(), [])
             .Select(s => s.Kind).Should().NotContain(SheetSectionKind.Failed);
 
     [Test]
     public void Of_AStagedContract_NamesTheStageOfEachObjective() =>
         Rows(ContractSheet.Of(ContractFixtures.Contract(),
-                [new ObjectiveLine("Destroy Radar", true), new ObjectiveLine("Elimination", true, 2), new ObjectiveLine("Destroy SAM", false, 2)], Reputation()), SheetSectionKind.Objectives)
+                [new ObjectiveLine("Destroy Radar", true), new ObjectiveLine("Elimination", true, 2), new ObjectiveLine("Destroy SAM", false, 2)], Reputation(), []), SheetSectionKind.Objectives)
             .Select(r => r.Name).Should().Equal("Stage 1", "Stage 2", "Stage 2 Bonus");
 
     [TestCase(0, "Main unit only")]
     [TestCase(1, "Up to 1 squadmate")]
     [TestCase(2, "Up to 2 squadmates")]
     public void Of_ASquadCap_IsARow(int squadmates, string value) =>
-        Rows(ContractSheet.Of(ContractFixtures.Contract() with { MaxSquadmates = squadmates }, [], Reputation()), SheetSectionKind.Objectives)
+        Rows(ContractSheet.Of(ContractFixtures.Contract() with { MaxSquadmates = squadmates }, [], Reputation(), []), SheetSectionKind.Objectives)
             .Should().ContainSingle(r => r.Name == "Squad").Which.Value.Should().Be(value);
 
     private static Contract AgainstRaiders() => ContractFixtures.Contract(600) with

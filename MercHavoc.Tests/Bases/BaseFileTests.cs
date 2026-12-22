@@ -34,6 +34,17 @@ public class BaseFileTests
         var start = new OutfitBase(file.Catalog!);
         start.SquadLimit.Should().Be(4);
         start.Berths.Should().Be(4);
+        start.Intel.Should().Be(0);
+    }
+
+    [Test]
+    public void ShippedFile_HasSensorsOfEachLevel()
+    {
+        var sensors = BaseFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "base.json"))).Catalog!.Section("sensors")!;
+
+        sensors.Start.Should().BeNull();
+        sensors.Entries.Select(e => e.Id).Should().Equal("one", "two", "three");
+        sensors.Entries.SelectMany(e => e.Effects).Should().Equal(new IntelEffect(1), new IntelEffect(2), new IntelEffect(3));
     }
 
     [TestCase("\"id\": \"artillery\"", "\"id\": \"kitchen\"", "section 'kitchen': there is no such section; expected one of catapults, engineering, artillery, sensors, comms")]
@@ -62,6 +73,7 @@ public class BaseFileTests
     [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketOffers\", \"units\": 1, \"weapons\": -1", "section 'catapults', entry 'three', effect 1: weapons can't be negative")]
     [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketRestock\"", "section 'catapults', entry 'three', effect 1: percent must be from 1 to 99")]
     [TestCase("\"kind\": \"squad\", \"units\": 3", "\"kind\": \"marketRestock\", \"percent\": 100", "section 'catapults', entry 'three', effect 1: percent must be from 1 to 99")]
+    [TestCase("\"kind\": \"berths\", \"units\": 3", "\"kind\": \"intel\", \"level\": 4", "section 'artillery', entry 'crane', effect 1: level must be from 1 to 3")]
     [TestCase("\"start\": \"two\", ", "", "the start gives no squad")]
     [TestCase("\"start\": \"one\", ", "", "the start gives no berth")]
     [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion 2")]
@@ -89,5 +101,8 @@ public class BaseFileTests
         new MarketOffersEffect(2, 1, 0, 0).Describe().Should().Be("+3 market offers");
         new MarketOffersEffect(0, 0, 0, 1).Describe().Should().Be("+1 market offer");
         new MarketRestockEffect(20).Describe().Should().Be("Restock 20% sooner");
+        new IntelEffect(1).Describe().Should().Be("Rough enemy strength");
+        new IntelEffect(2).Describe().Should().Be("Enemy strength and heaviest unit");
+        new IntelEffect(3).Describe().Should().Be("Enemy strength, heaviest unit and reinforcements");
     }
 }

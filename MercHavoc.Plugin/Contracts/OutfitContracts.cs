@@ -6,6 +6,7 @@ using MercHavoc.Common.Logging;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
@@ -417,14 +418,30 @@ internal static class OutfitContracts
     {
         var content = ContractRules.Content ?? throw new InvalidOperationException("The contract content is unavailable; see the log.");
         var market = OutfitMarket.Current(out _);
-        var modded = ModdedUnits.Drawable.Select(entry => entry.AsCatalogueUnit()).Where(unit => unit != null).Select(unit => unit!).ToList();
         var available = content.Available(GameContent.Catalog(), out var notes)
-            .Fielding(Spawnable(), id => market?.FindVariant(id)?.Price, modded, out var fielding)
+            .Fielding(Spawnable(), id => market?.FindVariant(id)?.Price, DrawnUnits(), out var fielding)
             .Importing(UnitImports.Available, out var importing);
         foreach (var note in notes.Concat(fielding).Concat(importing))
             _logger.Info(note);
         return available;
     }
+
+    /// <summary>What the outfit's sensors tell of the force of <paramref name="contract" /> (<see cref="ForceIntel" />); nothing without sensors.</summary>
+    public static IReadOnlyList<SheetRow> Intel(Contract contract)
+    {
+        var level = ActiveOutfit.Company?.Base.Intel ?? 0;
+        return level == 0 ? [] : ForceIntel.Of(contract, level, Catalogue(contract.Force?.Faction));
+    }
+
+    // The units a faction's forces are made up of, whether they can be fielded now or not.
+    private static IReadOnlyList<CatalogueUnit> Catalogue(string? factionId) =>
+        factionId == null || ContractRules.Content?.Faction(factionId) is not { } faction ? []
+        : faction.DrawsModdedUnits ? faction.Units.Concat(DrawnUnits()).ToList()
+        : faction.Units;
+
+    // The modded units faction catalogues draw.
+    private static IReadOnlyList<CatalogueUnit> DrawnUnits() =>
+        ModdedUnits.Drawable.Select(entry => entry.AsCatalogueUnit()).Where(unit => unit != null).Select(unit => unit!).ToList();
 
     // The hand-written forces, those whose variants can't be spawned left out of contracts; null when the content is unavailable.
     private static ForceContent? InstalledForces()

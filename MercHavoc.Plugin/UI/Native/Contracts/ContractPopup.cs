@@ -228,7 +228,7 @@ internal static class ContractPopup
         try
         {
             Mark(row);
-            _window.Show(row.Contract, OutfitContracts.Book().Reputation);
+            _window.Show(row.Contract, OutfitContracts.Book().Reputation, OutfitContracts.Intel(row.Contract));
             ContractBoardMap.Point(MissionTemplates.Find(row.Contract.Mission));
         }
         catch (Exception e)
