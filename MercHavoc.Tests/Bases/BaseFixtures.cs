@@ -14,7 +14,7 @@ internal static class BaseFixtures
           // Comments are allowed.
           "schemaVersion": 1,
           "sections": [
-            { "id": "catapults", "label": "Catapults", "start": "two", "levels": [
+            { "id": "catapults", "label": "Catapults", "start": "two", "repairPrice": 60, "repairDays": 3, "levels": [
               { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
               { "id": "three", "label": "Three catapults", "price": 300, "installDays": 6, "upkeep": 30, "picture": "wide", "effects": [ { "kind": "squad", "units": 3 } ] },
               { "id": "four", "label": "Four catapults", "price": 400, "effects": [ { "kind": "squad", "units": 4 } ] } ] },

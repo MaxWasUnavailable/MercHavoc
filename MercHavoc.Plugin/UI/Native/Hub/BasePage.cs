@@ -10,10 +10,11 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's page of the outfit's base: its drawing (<see cref="BaseDrawingPicker" />) over the list of its sections
 ///     (<see cref="BaseSectionList" />), in both of which a section is selected, and beside them the selected one's entries,
-///     each with its effects, price, days and upkeep and its Install button ("Replace Howitzer" where a module is fitted), "Fitted"
-///     with the way to take it out (<see cref="BaseTakeDown" />) or the days left, over the upkeep of all upgrades. A level below the fitted one shows
-///     its effects only. Selecting a section and asking to take one down change the page in place; an entry that can't be
-///     installed has its button off.
+///     each with its effects, price, days and upkeep and its Install button ("Replace Howitzer" where a module is fitted),
+///     "Fitted" with the way to take it out (<see cref="BaseTakeDown" />) or the days left, over the upkeep of all upgrades.
+///     A level below the fitted one shows its effects only. A damaged section has its repair where its next entry would be,
+///     and no buttons on its entries. Selecting a section and asking to take one down change the page in place; an entry
+///     that can't be installed has its button off.
 /// </summary>
 internal sealed class BasePage : IHubPage
 {
@@ -77,11 +78,35 @@ internal sealed class BasePage : IHubPage
         var passed = section.Kind == BaseSectionKind.Levels && company.Base.EntryIn(section.Id) is { } level
             ? section.Entries.TakeWhile(entry => entry != level).ToList()
             : [];
+        var fitted = company.Base.EntryIn(section.Id);
+        if (company.Base.IsDamaged(section.Id) && fitted == null)
+            BuildRepair(NativeWidgets.Column(list), context, section);
         foreach (var entry in section.Entries)
+        {
             BuildEntry(NativeWidgets.Column(list), context, section, entry, passed.Contains(entry));
+            if (company.Base.IsDamaged(section.Id) && entry == fitted)
+                BuildRepair(NativeWidgets.Column(list), context, section);
+        }
 
         NativeWidgets.SubHeader(column, "All Upgrades");
         NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(company.Base.UpkeepOn(company.Date)));
+    }
+
+    private static void BuildRepair(Transform column, PageContext context, BaseSection section)
+    {
+        var company = context.Company;
+        NativeWidgets.SubHeader(column, "Damaged");
+        if (company.Base.InstallationIn(section.Id) is { } work)
+        {
+            BaseTakeDown.State(column, $"Repair: {DaysLeft(company, work)}", NativeWidgets.SelectedColor);
+            return;
+        }
+
+        Price(column, company, section.RepairPrice);
+        if (section.RepairDays > 0)
+            NativeWidgets.PropertyRow(column, "Repair", MercText.Days(section.RepairDays));
+        NativeWidgets.Button(column, "Repair", () => context.Run(() => BaseUpgrades.Repair(section.Id)),
+            company.RepairRefusalOf(section) == SectionRepairRefusal.None && !company.HasEnded);
     }
 
     private void BuildEntry(Transform column, PageContext context, BaseSection section, BaseEntry entry, bool passed)
@@ -105,22 +130,32 @@ internal sealed class BasePage : IHubPage
         if (work?.EntryId == entry.Id)
         {
             Upkeep();
-            BaseTakeDown.State(column, $"{MercText.Days(work.Completes.Day - company.Date.Day)} left", NativeWidgets.SelectedColor);
+            BaseTakeDown.State(column, DaysLeft(company, work), NativeWidgets.SelectedColor);
             return;
         }
 
         var refusal = company.InstallRefusalOf(section, entry);
-        if (entry.Price > company.Funds)
-            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(entry.Price), NativeWidgets.RefusalColor);
-        else if (entry.Price > 0)
-            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(entry.Price));
+        Price(column, company, entry.Price);
         if (entry.InstallDays > 0)
             NativeWidgets.PropertyRow(column, "Install", MercText.Days(entry.InstallDays));
         Upkeep();
+        if (company.Base.IsDamaged(section.Id))
+            return;
         var replaced = section.Kind == BaseSectionKind.Modules ? company.Base.EntryIn(section.Id) : null;
         NativeWidgets.Button(column, replaced == null ? "Install" : $"Replace {replaced.Label}",
             () => context.Run(() => BaseUpgrades.Install(section.Id, entry.Id)), refusal == InstallRefusal.None && !company.HasEnded);
 
         void Upkeep() => NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(entry.Upkeep));
     }
+
+    // Nothing for what is free; in the refusal colour while the funds don't cover it.
+    private static void Price(Transform column, Company company, int price)
+    {
+        if (price > company.Funds)
+            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(price), NativeWidgets.RefusalColor);
+        else if (price > 0)
+            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(price));
+    }
+
+    private static string DaysLeft(Company company, BaseInstallation work) => $"{MercText.Days(work.Completes.Day - company.Date.Day)} left";
 }

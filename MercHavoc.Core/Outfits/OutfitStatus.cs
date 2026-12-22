@@ -62,6 +62,7 @@ public sealed record OutfitStatus(StatusField Date, StatusField Funds, StatusFie
         var job = company.Upcoming(upkeep)[0] switch
         {
             JobCompletion { Job: var scheduled } done => JobField(company.Unit(scheduled.UnitId).ToString(), $"{JobName(scheduled)} done", done.Date),
+            InstallationDone { Entry: null } done => JobField(done.Section.Label, "Repaired", done.Date),
             InstallationDone done => JobField(done.Entry.Label, "Installed", done.Date),
             _ => null
         };

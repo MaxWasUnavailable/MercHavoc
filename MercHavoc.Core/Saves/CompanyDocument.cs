@@ -184,20 +184,25 @@ public sealed class OutfitBaseDocument
     /// <summary>The fitted entry ids by section id.</summary>
     public Dictionary<string, string> Fitted { get; set; } = [];
 
-    /// <summary>The installations in work, in completion order.</summary>
+    /// <summary>The ids of the damaged sections.</summary>
+    public List<string> Damaged { get; set; } = [];
+
+    /// <summary>The installations and repairs in work, in completion order.</summary>
     public List<BaseInstallationDocument> InWork { get; set; } = [];
 
     /// <summary>The document that stores <paramref name="outfitBase" />.</summary>
     public static OutfitBaseDocument From(OutfitBase outfitBase) => new()
     {
         Fitted = outfitBase.Fitted.ToDictionary(entry => entry.Key, entry => entry.Value),
+        Damaged = outfitBase.Damaged.ToList(),
         InWork = outfitBase.Installations
             .Select(work => new BaseInstallationDocument { Section = work.SectionId, Entry = work.EntryId, Start = work.Start.Day, Completes = work.Completes.Day })
             .ToList()
     };
 
     internal OutfitBase ToBase(BaseCatalog catalog) => new(catalog, Fitted,
-        InWork.Select(work => new BaseInstallation(work.Section, work.Entry, new CalendarDate(work.Start), new CalendarDate(work.Completes))));
+        InWork.Select(work => new BaseInstallation(work.Section, work.Entry, new CalendarDate(work.Start), new CalendarDate(work.Completes))),
+        Damaged);
 }
 
 /// <summary>A stored <see cref="BaseInstallation" />.</summary>
@@ -206,13 +211,13 @@ public sealed class BaseInstallationDocument
     /// <summary>Id of the section in work.</summary>
     public string Section { get; set; } = "";
 
-    /// <summary>Id of the entry being installed.</summary>
-    public string Entry { get; set; } = "";
+    /// <summary>Id of the entry being installed, or null for a repair.</summary>
+    public string? Entry { get; set; }
 
     /// <summary>The day number the work started.</summary>
     public int Start { get; set; }
 
-    /// <summary>The day number the entry is fitted.</summary>
+    /// <summary>The day number the work is done.</summary>
     public int Completes { get; set; }
 }
 

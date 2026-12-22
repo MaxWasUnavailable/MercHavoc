@@ -6,6 +6,9 @@ public enum TakeDownRefusal
     /// <summary>It wasn't: the section was or can be taken down.</summary>
     None,
 
+    /// <summary>The section is damaged.</summary>
+    SectionDamaged,
+
     /// <summary>The section is empty or at its start.</summary>
     AtStart,
 

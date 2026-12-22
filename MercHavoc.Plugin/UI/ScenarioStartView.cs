@@ -2,6 +2,7 @@ using MercHavoc.Common.Gui;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Damage.Core;
 using MercHavoc.Damage.Hud;
+using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native;
 using TMPro;
@@ -14,7 +15,7 @@ namespace MercHavoc.Plugin.UI;
 ///     An outfit's start in the options panel's parts, as New Game and Outfit Founded show it: its funds; its units, each
 ///     with its chassis picture tinted by its condition, its name over what it is built as, and its condition (a random
 ///     unit with a question mark, "Random mech" and the like, and the range of conditions it can have); its stock with
-///     counts. What a pick drew is tagged "Drawn".
+///     counts; the damaged sections of its base. What a pick drew is tagged "Drawn".
 /// </summary>
 internal static class ScenarioStartView
 {
@@ -42,16 +43,24 @@ internal static class ScenarioStartView
         foreach (var unit in start.Units)
             Unit(parts, parent, items, unit);
 
-        if (start.Gear.Count == 0)
-            return;
-        parts.Section(parent, "Stock");
+        if (start.Gear.Count > 0)
+            parts.Section(parent, "Stock");
         foreach (var gear in start.Gear)
-        {
-            var row = OptionsParts.Row(parent, RowSpacing);
-            OptionsParts.Widen(parts.Text(row, gear.IsRandom ? ScenarioStart.RandomItem : items.Name(gear.Item!)));
-            Tag(parts, row, gear.Drawn);
-            Value(parts, row, $"x{gear.Count}", null);
-        }
+            Counted(parts, parent, gear.IsRandom ? ScenarioStart.RandomItem : items.Name(gear.Item!), gear.Drawn, $"x{gear.Count}");
+
+        if (start.Damaged.Count > 0)
+            parts.Section(parent, "Damaged Base Sections");
+        foreach (var damage in start.Damaged)
+            Counted(parts, parent, damage.Section == null ? ScenarioStart.RandomSection : BaseContent.Label(damage.Section), damage.Drawn,
+                damage.Section == null ? $"x{damage.Count}" : "");
+    }
+
+    private static void Counted(OptionsParts parts, Transform parent, string name, bool drawn, string count)
+    {
+        var row = OptionsParts.Row(parent, RowSpacing);
+        OptionsParts.Widen(parts.Text(row, name));
+        Tag(parts, row, drawn);
+        Value(parts, row, count, null);
     }
 
     private static void Unit(OptionsParts parts, Transform parent, GameItems items, StartUnit unit)

@@ -24,7 +24,7 @@ internal static class BaseTakeDown
     public static void Build(Transform column, PageContext context, TakeDown takeDown, bool asked, Action<bool> onAsked)
     {
         var state = State(column, "Fitted", HubRows.IncomeColor);
-        if (takeDown.Refusal == TakeDownRefusal.AtStart)
+        if (takeDown.Refusal is TakeDownRefusal.AtStart or TakeDownRefusal.SectionDamaged)
             return;
 
         var levels = takeDown.Section.Kind == BaseSectionKind.Levels;

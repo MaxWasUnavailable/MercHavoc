@@ -9,8 +9,9 @@ using MercHavoc.Core.Variants;
 namespace MercHavoc.Core.Scenarios;
 
 /// <summary>
-///     How a new outfit begins: its funds in Scrip, its starter units and the gear it has in stock. Units and gear are
-///     entries that are fixed or picks (<see cref="ScenarioPick{T}" />), drawn when an outfit is founded (<see cref="Roll" />).
+///     How a new outfit begins: its funds in Scrip, its starter units, the gear it has in stock and the damaged sections
+///     of its base. Units, gear and sections are entries that are fixed or picks (<see cref="ScenarioPick{T}" />), drawn
+///     when an outfit is founded (<see cref="Roll" />).
 /// </summary>
 /// <param name="Id">Stable identifier, recorded in the slot of an outfit founded with it.</param>
 /// <param name="Name">Display name.</param>
@@ -18,16 +19,21 @@ namespace MercHavoc.Core.Scenarios;
 /// <param name="StartingFunds">Scrip the outfit starts with.</param>
 /// <param name="Units">Starter unit entries; the first unit drawn is the one the outfit fields first.</param>
 /// <param name="Gear">Entries of the items in stock beyond what the units carry.</param>
+/// <param name="Damaged">Entries of the base's sections that start damaged, by id; none if left out.</param>
 public sealed record StartingScenario(
     string Id,
     string Name,
     string Blurb,
     int StartingFunds,
     IReadOnlyList<ScenarioPick<UnitSpec>> Units,
-    IReadOnlyList<ScenarioPick<GearStock>> Gear)
+    IReadOnlyList<ScenarioPick<GearStock>> Gear,
+    IReadOnlyList<ScenarioPick<string>>? Damaged = null)
 {
-    /// <summary>True if an entry of the units or gear is a pick rather than fixed.</summary>
-    public bool HasPicks => Units.Any(entry => !entry.IsFixed) || Gear.Any(entry => !entry.IsFixed);
+    /// <summary>Entries of the base's sections that start damaged, by id.</summary>
+    public IReadOnlyList<ScenarioPick<string>> Damaged { get; init; } = Damaged ?? [];
+
+    /// <summary>True if an entry of the units, gear or damaged sections is a pick rather than fixed.</summary>
+    public bool HasPicks => Units.Any(entry => !entry.IsFixed) || Gear.Any(entry => !entry.IsFixed) || Damaged.Any(entry => !entry.IsFixed);
 
     /// <summary>
     ///     Checks the scenario's references against <paramref name="content" /> and <paramref name="variants" />: every
@@ -97,8 +103,8 @@ public sealed record StartingScenario(
         };
 
     /// <summary>
-    ///     The units and gear an outfit founded with this scenario starts with: the entries drawn in file order, units
-    ///     first, from one random sequence seeded with <paramref name="seed" />, so the same seed gives the same start.
+    ///     What an outfit founded with this scenario starts with: the entries drawn in file order, units first, then the gear
+    ///     and the damaged sections, from one random sequence seeded with <paramref name="seed" />, so the same seed gives the same start.
     /// </summary>
     /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
     public ScenarioRoll Roll(long seed)
@@ -106,11 +112,14 @@ public sealed record StartingScenario(
         var random = new SeededRandom(seed);
         var units = Units.Select(entry => (entry.IsFixed, Drawn: entry.Draw(random))).ToList();
         var gear = Gear.Select(entry => (entry.IsFixed, Drawn: entry.Draw(random))).ToList();
+        var damaged = Damaged.Select(entry => (entry.IsFixed, Drawn: entry.Draw(random))).ToList();
         return new ScenarioRoll(seed,
             units.SelectMany(entry => entry.Drawn).ToList(),
             gear.SelectMany(entry => entry.Drawn).ToList(),
             units.Where(entry => !entry.IsFixed).SelectMany(entry => entry.Drawn).ToList(),
-            gear.Where(entry => !entry.IsFixed).SelectMany(entry => entry.Drawn).ToList());
+            gear.Where(entry => !entry.IsFixed).SelectMany(entry => entry.Drawn).ToList(),
+            damaged.SelectMany(entry => entry.Drawn).ToList(),
+            damaged.Where(entry => !entry.IsFixed).SelectMany(entry => entry.Drawn).ToList());
     }
 
     private string PickWhere(string list, int index) => $"Scenario '{Id}', {list} pick #{index + 1}";
@@ -195,9 +204,13 @@ public sealed record ScenarioCheck(IReadOnlyList<string> Errors, IReadOnlyList<s
 /// <param name="Gear">Every item in stock.</param>
 /// <param name="PickedUnits">The units of <paramref name="Units" /> that picks drew.</param>
 /// <param name="PickedGear">The items of <paramref name="Gear" /> that picks drew.</param>
+/// <param name="Damaged">The ids of the base's damaged sections.</param>
+/// <param name="PickedDamaged">The sections of <paramref name="Damaged" /> that picks drew.</param>
 public sealed record ScenarioRoll(
     long Seed,
     IReadOnlyList<UnitSpec> Units,
     IReadOnlyList<GearStock> Gear,
     IReadOnlyList<UnitSpec> PickedUnits,
-    IReadOnlyList<GearStock> PickedGear);
+    IReadOnlyList<GearStock> PickedGear,
+    IReadOnlyList<string> Damaged,
+    IReadOnlyList<string> PickedDamaged);

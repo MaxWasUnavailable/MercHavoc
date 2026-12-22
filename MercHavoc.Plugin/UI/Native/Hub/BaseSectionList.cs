@@ -10,7 +10,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The sections of the outfit's base as a list: each one's name, a mark per level (one in all for modules) lit up to
-///     what is fitted, and the entry in work or, without work, the one fitted.
+///     what is fitted, and what is in work or, without work, that it is damaged or the entry fitted.
 /// </summary>
 internal static class BaseSectionList
 {
@@ -64,10 +64,11 @@ internal static class BaseSectionList
         var lit = Enumerable.Range(0, levels ? section.Entries.Count : 1).Select(index => Mark(row.transform, index < reached)).ToList().Take(reached).ToList();
 
         var work = company.Base.InstallationIn(section.Id);
-        var state = NativeWidgets.Label(row.transform, work == null
-            ? fitted?.Label ?? "Empty"
-            : $"{section.Entry(work.EntryId)!.Label} {MercText.DaysLeft(company.Date, work.Completes)}");
-        Line(state, work == null ? NativeWidgets.MutedColor : Color.white, TextAlignmentOptions.Right);
+        var damaged = company.Base.IsDamaged(section.Id);
+        var state = NativeWidgets.Label(row.transform, work != null
+            ? $"{(work.EntryId == null ? "Repaired" : section.Entry(work.EntryId)!.Label)} {MercText.DaysLeft(company.Date, work.Completes)}"
+            : damaged ? "Damaged" : fitted?.Label ?? "Empty");
+        Line(state, work != null ? Color.white : damaged ? NativeWidgets.RefusalColor : NativeWidgets.MutedColor, TextAlignmentOptions.Right);
         var rest = NativeWidgets.Layout(state);
         rest.preferredWidth = 0f;
         rest.flexibleWidth = 1f;

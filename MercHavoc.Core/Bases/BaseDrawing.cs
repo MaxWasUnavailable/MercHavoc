@@ -13,7 +13,7 @@ namespace MercHavoc.Core.Bases;
 /// <param name="Layers">The layers from back to front: a section by its id, or a part without upgrades.</param>
 public sealed record BaseDrawing(int Width, int Height, IReadOnlyList<string> Layers)
 {
-    /// <summary>The layer of the plates over a worn base.</summary>
+    /// <summary>The layer of the plates over a worn base, one with a damaged section.</summary>
     public const string Patches = "patches";
 
     private const string Empty = "empty";
@@ -21,12 +21,12 @@ public sealed record BaseDrawing(int Width, int Height, IReadOnlyList<string> La
 
     /// <summary>
     ///     What each layer shows of <paramref name="outfitBase" />, from back to front. A section shows the picture of its
-    ///     fitted entry, "empty" without one, or "damaged" if it is one of <paramref name="damaged" />; the patches show on a
-    ///     <paramref name="worn" /> base only. In place of a picture that doesn't <paramref name="exist" /> comes the fitted
-    ///     entry's, then "empty".
+    ///     fitted entry, "empty" without one, or "damaged" while it is damaged; the patches show while any section is. In
+    ///     place of a picture that doesn't <paramref name="exist" /> comes the fitted entry's, then "empty".
     /// </summary>
-    public IReadOnlyList<LayerPicture> Pictures(OutfitBase outfitBase, Func<string, bool> exist, IReadOnlyCollection<string> damaged, bool worn)
+    public IReadOnlyList<LayerPicture> Pictures(OutfitBase outfitBase, Func<string, bool> exist)
     {
+        var worn = outfitBase.Sections.Any(section => outfitBase.IsDamaged(section.Id));
         return Layers.Where(layer => worn || layer != Patches).Select(Picture).ToList();
 
         LayerPicture Picture(string layer)
@@ -40,7 +40,7 @@ public sealed record BaseDrawing(int Width, int Height, IReadOnlyList<string> La
 
         IEnumerable<string> States(string section)
         {
-            if (damaged.Contains(section))
+            if (outfitBase.IsDamaged(section))
                 yield return Damaged;
             if (outfitBase.EntryIn(section) is { } entry)
             {

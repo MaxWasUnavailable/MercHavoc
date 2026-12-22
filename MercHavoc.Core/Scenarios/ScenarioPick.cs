@@ -11,7 +11,7 @@ namespace MercHavoc.Core.Scenarios;
 public sealed record PickOption<T>(T Value, int Weight = 1);
 
 /// <summary>
-///     An entry of a starting scenario's units or stock: <paramref name="Count" /> of its <paramref name="Options" />,
+///     An entry of a starting scenario's units, stock or damaged sections: <paramref name="Count" /> of its <paramref name="Options" />,
 ///     drawn when an outfit is founded, each option at most once unless <paramref name="Repeats" />. A fixed entry is one
 ///     option drawn once, and draws nothing from the random sequence.
 /// </summary>

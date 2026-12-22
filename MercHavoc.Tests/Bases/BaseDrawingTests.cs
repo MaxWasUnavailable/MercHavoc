@@ -17,7 +17,7 @@ public class BaseDrawingTests
         var outfitBase = new OutfitBase(BaseFixtures.Catalog);
         outfitBase.Fit("catapults", "three");
 
-        Drawing.Pictures(outfitBase, _ => true, [], false).Should().Equal(
+        Drawing.Pictures(outfitBase, _ => true).Should().Equal(
             new LayerPicture("hull", "hull", null),
             new LayerPicture("engineering", "engineering-one", null),
             new LayerPicture("artillery", "artillery-empty", null),
@@ -25,10 +25,12 @@ public class BaseDrawingTests
     }
 
     [Test]
-    public void Pictures_ShowDamagedSectionsAndThePatchesOfAWornBase()
+    public void Pictures_ShowDamagedSections_AndThePatchesWhileThereAreAny()
     {
-        Drawing.Pictures(new OutfitBase(BaseFixtures.Catalog), _ => true, ["artillery", "catapults"], true).Select(layer => layer.Picture)
+        Drawing.Pictures(new OutfitBase(BaseFixtures.Catalog, damaged: ["artillery", "catapults"]), _ => true).Select(layer => layer.Picture)
             .Should().Equal("hull", "patches", "engineering-one", "artillery-damaged", "catapults-damaged");
+        Drawing.Pictures(new OutfitBase(BaseFixtures.Catalog, damaged: ["sensors"]), _ => true).Select(layer => layer.Layer)
+            .Should().NotContain("patches", "the content has no sensors");
     }
 
     [TestCase("catapults-wide catapults-three catapults-empty", "catapults-wide", "catapults-damaged")]
@@ -37,17 +39,17 @@ public class BaseDrawingTests
     [TestCase("", null, "catapults-damaged")]
     public void Pictures_FallBackToTheEntrysThenToEmpty(string existing, string? shown, string missing)
     {
-        var outfitBase = new OutfitBase(BaseFixtures.Catalog);
+        var outfitBase = new OutfitBase(BaseFixtures.Catalog, damaged: ["catapults"]);
         outfitBase.Fit("catapults", "three");
 
-        Drawing.Pictures(outfitBase, existing.Split(' ').Contains, ["catapults"], false).Last()
+        Drawing.Pictures(outfitBase, existing.Split(' ').Contains).Last()
             .Should().Be(new LayerPicture("catapults", shown, missing));
     }
 
     [Test]
     public void Pictures_OfAnEmptySectionAndThePatches_AreOptional()
     {
-        Drawing.Pictures(new OutfitBase(BaseFixtures.Catalog), _ => false, [], true).Where(layer => layer.Missing == null).Select(layer => layer.Layer)
+        Drawing.Pictures(new OutfitBase(BaseFixtures.Catalog, damaged: ["catapults"]), _ => false).Where(layer => layer.Missing == null).Select(layer => layer.Layer)
             .Should().Equal("patches", "artillery");
     }
 
@@ -84,10 +86,10 @@ public class BaseDrawingTests
         foreach (var section in catalog.Sections)
         foreach (var entry in section.Entries)
         {
-            var outfitBase = new OutfitBase(catalog);
-            outfitBase.Fit(section.Id, entry.Id);
-            file.Drawing!.Pictures(outfitBase, Exists, [section.Id], true).Should().OnlyContain(layer => layer.Missing == null);
-            file.Drawing.Pictures(outfitBase, Exists, [], true).Should().OnlyContain(layer => layer.Missing == null);
+            OutfitBase whole = new(catalog), damaged = new(catalog, damaged: [section.Id]);
+            whole.Fit(section.Id, entry.Id);
+            file.Drawing!.Pictures(whole, Exists).Should().OnlyContain(layer => layer.Missing == null);
+            file.Drawing.Pictures(damaged, Exists).Should().OnlyContain(layer => layer.Missing == null);
         }
 
         static bool Exists(string picture) =>

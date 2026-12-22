@@ -29,7 +29,10 @@ public sealed record BaseEntry(string Id, string Label, int Price, int InstallDa
 /// <param name="Kind">How its entries relate.</param>
 /// <param name="Start">The entry a new outfit has, or null for an empty section.</param>
 /// <param name="Entries">Its levels, lowest first, or its modules.</param>
-public sealed record BaseSection(string Id, string Label, BaseSectionKind Kind, BaseEntry? Start, IReadOnlyList<BaseEntry> Entries)
+/// <param name="RepairPrice">Scrip to repair it while it is damaged.</param>
+/// <param name="RepairDays">Days the repair takes.</param>
+public sealed record BaseSection(string Id, string Label, BaseSectionKind Kind, BaseEntry? Start, IReadOnlyList<BaseEntry> Entries,
+    int RepairPrice = 0, int RepairDays = 0)
 {
     /// <summary>The entry <paramref name="id" />, or null.</summary>
     public BaseEntry? Entry(string id) => Entries.FirstOrDefault(entry => entry.Id == id);

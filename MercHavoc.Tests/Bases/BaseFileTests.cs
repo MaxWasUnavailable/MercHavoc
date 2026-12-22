@@ -16,12 +16,12 @@ public class BaseFileTests
         file.Errors.Should().BeEmpty();
         file.Catalog!.Sections.Select(s => s.Id).Should().Equal("catapults", "engineering", "artillery");
         var catapults = file.Catalog.Section("catapults")!;
-        catapults.Kind.Should().Be(BaseSectionKind.Levels);
+        catapults.Should().BeEquivalentTo(new { Kind = BaseSectionKind.Levels, RepairPrice = 60, RepairDays = 3 });
         catapults.Start.Should().BeSameAs(catapults.Entry("two"));
         catapults.Entry("three").Should().BeEquivalentTo(new BaseEntry("three", "Three catapults", 300, 6, 30, [new SquadEffect(3)], "wide"));
         catapults.Entry("two").Should().BeEquivalentTo(new BaseEntry("two", "Two catapults", 0, 0, 0, [new SquadEffect(2)], "two"));
         var artillery = file.Catalog.Section("artillery")!;
-        artillery.Kind.Should().Be(BaseSectionKind.Modules);
+        artillery.Should().BeEquivalentTo(new { Kind = BaseSectionKind.Modules, RepairPrice = 0, RepairDays = 0 });
         artillery.Start.Should().BeNull();
         artillery.Entry("crane")!.Effects.Should().Equal(new BerthsEffect(3), new SquadEffect(1));
     }
@@ -56,6 +56,8 @@ public class BaseFileTests
     [TestCase("\"label\": \"Artillery\"", "\"label\": \"Artillery\", \"lable\": 1", "section 'artillery': Could not find member 'lable'")]
     [TestCase("\"modules\":", "\"levels\": [], \"modules\":", "section 'artillery': needs either levels or modules")]
     [TestCase("\"start\": \"two\"", "\"start\": \"five\"", "section 'catapults': start: there is no entry 'five'")]
+    [TestCase("\"repairPrice\": 60", "\"repairPrice\": -1", "section 'catapults': repairPrice can't be negative")]
+    [TestCase("\"repairDays\": 3", "\"repairDays\": -1", "section 'catapults': repairDays can't be negative")]
     [TestCase("\"id\": \"three\"", "\"id\": \"two\"", "section 'catapults', entry 'two': its id is used twice")]
     [TestCase("\"id\": \"three\"", "\"id\": \"Three!\"", "section 'catapults', entry 'Three!': the id must be lowercase")]
     [TestCase("\"id\": \"three\", ", "", "section 'catapults', entry 2: the id must be lowercase")]

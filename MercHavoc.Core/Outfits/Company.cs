@@ -27,7 +27,7 @@ public sealed record OutfitEnd(OutfitEndReason Reason, CalendarDate Date);
 /// <param name="From">The date before.</param>
 /// <param name="To">The date after; earlier than asked for if the outfit went bankrupt on the way.</param>
 /// <param name="Completed">The jobs completed on the way, in completion order.</param>
-/// <param name="Installed">The installations in the base completed on the way, in completion order.</param>
+/// <param name="Installed">The installations and repairs in the base completed on the way, in completion order.</param>
 /// <param name="Charges">The upkeep charged on the way, oldest first.</param>
 /// <param name="WentBankrupt">True if the outfit couldn't pay its upkeep and ended on <paramref name="To" />.</param>
 /// <param name="Restock">The first market restock on the way, or null if none came or the stock has never been drawn.</param>
@@ -173,7 +173,7 @@ public sealed class Company
     ///     The company of an outfit founded today with <paramref name="scenario" />, its picks drawn with
     ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock, the
     ///     <paramref name="settings" /> chosen for it (none without), and a base with the starts of
-    ///     <paramref name="baseCatalog" />.
+    ///     <paramref name="baseCatalog" /> and the scenario's damaged sections.
     /// </summary>
     /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
     public static Company Found(StartingScenario scenario, BaseCatalog baseCatalog, long seed = 0, OutfitSettings? settings = null)
@@ -184,7 +184,7 @@ public sealed class Company
         var units = roll.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
         return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(roll.Gear), ledger,
             new Timeline([]), null, new ChassisPieceStock([]), null, seed, settings: settings,
-            outfitBase: new OutfitBase(baseCatalog));
+            outfitBase: new OutfitBase(baseCatalog, damaged: roll.Damaged));
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>
@@ -421,7 +421,8 @@ public sealed class Company
     ///     Installs the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base. It costs
     ///     the entry's price, and the section is in work for the entry's days; what is fitted stays in effect until the
     ///     entry replaces it. Installations take no berth, and each section has its own. An installation is refused,
-    ///     changing nothing, when the entry is fitted, while the section is in work, for a level that isn't the next one, or when the funds don't cover it.
+    ///     changing nothing, when the entry is fitted, while the section is in work or damaged, for a level that isn't the
+    ///     next one, or when the funds don't cover it.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The base has no such section or entry.</exception>
@@ -441,11 +442,39 @@ public sealed class Company
         return new InstallOutcome(section, entry, InstallRefusal.None, cost, work);
     }
 
+    /// <summary>Why <see cref="RepairSection" /> would refuse <paramref name="section" /> now, or <see cref="SectionRepairRefusal.None" />.</summary>
+    public SectionRepairRefusal RepairRefusalOf(BaseSection section) =>
+        Base.RepairRefusal(section) is var refusal and not SectionRepairRefusal.None ? refusal
+        : section.RepairPrice > Funds ? SectionRepairRefusal.InsufficientFunds
+        : SectionRepairRefusal.None;
+
+    /// <summary>
+    ///     Repairs the damaged section <paramref name="sectionId" /> of the base: it costs the section's repair price, and the
+    ///     section is in work, without a berth, for its repair days. What is fitted stays in effect. Refused, changing
+    ///     nothing, for a section that isn't damaged, while it is being repaired, or when the funds don't cover it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The base has no such section.</exception>
+    public SectionRepairOutcome RepairSection(string sectionId)
+    {
+        RequireRunning();
+        var section = Base.Find(sectionId);
+        var refusal = RepairRefusalOf(section);
+        if (refusal != SectionRepairRefusal.None)
+            return new SectionRepairOutcome(section, refusal, section.RepairPrice, null);
+
+        if (section.RepairPrice > 0)
+            Ledger.Record(Date, LedgerEntryKind.Base, -section.RepairPrice, $"Repair: {section.Label}");
+        BaseInstallation? work = null;
+        ChangeBase(Date, () => work = Base.Repair(section, Date));
+        return new SectionRepairOutcome(section, refusal, section.RepairPrice, work);
+    }
+
     /// <summary>
     ///     Takes the section <paramref name="sectionId" /> of the base down a level, or its module out
-    ///     (<see cref="OutfitBase.TakeDownOf" />), at once and without a refund. Units in work stay in work,
-    ///     even beyond the berths left. Refused, changing nothing, for a section that is empty or at its start, and while it
-    ///     is in work.
+    ///     (<see cref="OutfitBase.TakeDownOf" />), at once and without a refund. Units in work stay in work, even beyond the
+    ///     berths left. Refused, changing nothing, for a section that is damaged, empty or at its start, and while it is in
+    ///     work.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The base has no such section.</exception>
@@ -464,7 +493,25 @@ public sealed class Company
     ///     free, whatever is fitted there, and ends the section's work. For testing.
     /// </summary>
     /// <exception cref="ArgumentException">The base has no such section or entry.</exception>
-    public void Fit(string sectionId, string entryId) => ChangeBase(Date, () => Base.Fit(sectionId, entryId));
+    /// <exception cref="InvalidOperationException">The section is damaged.</exception>
+    public void Fit(string sectionId, string entryId)
+    {
+        if (Base.IsDamaged(sectionId))
+            throw new InvalidOperationException($"The section '{sectionId}' is damaged");
+        ChangeBase(Date, () => Base.Fit(sectionId, entryId));
+    }
+
+    /// <summary>
+    ///     Completes the installation or repair in the section <paramref name="sectionId" /> of the base at once; false if none
+    ///     is in work. For testing.
+    /// </summary>
+    public bool CompleteWork(string sectionId)
+    {
+        if (Base.InstallationIn(sectionId) is not { } work)
+            return false;
+        ChangeBase(Date, () => Base.Complete(work));
+        return true;
+    }
 
     // Makes a change to the base today. The restocks up to the day settled keep the offers and the interval of before it,
     // later ones up to today its offers, and those after today its interval.

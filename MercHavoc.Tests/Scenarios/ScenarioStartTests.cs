@@ -76,4 +76,16 @@ public class ScenarioStartTests
         start.Units[1].Should().BeEquivalentTo(new { MinCondition = roll.Units[1].Condition, MaxCondition = roll.Units[1].Condition, IsRandom = false });
         start.Gear.Select(row => (row.Item, row.Count, row.Drawn)).Should().Equal((Plate, 1, false), (roll.Gear[1].Item, roll.Gear[1].Count, true));
     }
+
+    [Test]
+    public void DamagedSections_AreListed_AndCountedWhileAPickIsntDrawn()
+    {
+        var pick = new ScenarioPick<string>(2, [new("sensors"), new("comms"), new("artillery")]);
+        var scenario = Scenario([Creaker]) with { Damaged = ["catapults", pick] };
+        var roll = scenario.Roll(5);
+
+        ScenarioStart.Preview(scenario, KindOf).Damaged.Should().Equal(new StartDamage("catapults", 1), new StartDamage(null, 2));
+        ScenarioStart.Drawn(roll).Damaged.Should().Equal(new StartDamage("catapults", 1), new StartDamage(roll.Damaged[1], 1, true), new StartDamage(roll.Damaged[2], 1, true));
+        ScenarioStart.Preview(Scenario([Creaker]), KindOf).Damaged.Should().BeEmpty();
+    }
 }

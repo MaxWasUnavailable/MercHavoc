@@ -54,7 +54,7 @@ internal static class BaseArt
         if (Drawing == null)
             return [];
 
-        var pictures = Drawing.Pictures(outfitBase, picture => PixelsOf(picture) != null, [], false);
+        var pictures = Drawing.Pictures(outfitBase, picture => PixelsOf(picture) != null);
         if (pictures.SequenceEqual(_shown) && _sprites.All(layer => layer.Lines != null && layer.Mask != null))
             return _sprites;
 

@@ -2,12 +2,12 @@ using MercHavoc.Core.Outfits;
 
 namespace MercHavoc.Core.Bases;
 
-/// <summary>Work on a section of the outfit's base, which is fitted with the entry once it is done.</summary>
+/// <summary>Work on a section of the outfit's base, which is fitted with the entry, or repaired, once it is done.</summary>
 /// <param name="SectionId">The section in work.</param>
-/// <param name="EntryId">The entry being installed.</param>
+/// <param name="EntryId">The entry being installed, or null for the repair of a damaged section.</param>
 /// <param name="Start">The day the work started.</param>
-/// <param name="Completes">The day the entry is fitted.</param>
-public sealed record BaseInstallation(string SectionId, string EntryId, CalendarDate Start, CalendarDate Completes);
+/// <param name="Completes">The day the work is done.</param>
+public sealed record BaseInstallation(string SectionId, string? EntryId, CalendarDate Start, CalendarDate Completes);
 
 /// <summary>Why an installation was refused.</summary>
 public enum InstallRefusal
@@ -18,8 +18,11 @@ public enum InstallRefusal
     /// <summary>The entry is fitted already.</summary>
     AlreadyFitted,
 
-    /// <summary>Another entry is being installed in the section.</summary>
+    /// <summary>Another entry is being installed in the section, or it is being repaired.</summary>
     SectionInWork,
+
+    /// <summary>The section is damaged and has to be repaired first.</summary>
+    SectionDamaged,
 
     /// <summary>Levels are installed one after the other, and the entry isn't the one after the level fitted.</summary>
     NotTheNextLevel,

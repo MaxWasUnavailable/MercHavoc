@@ -10,8 +10,9 @@ namespace MercHavoc.Core.Bases;
 
 /// <summary>
 ///     A parsed base content file: JSON with a <c>schemaVersion</c> and the <c>sections</c>, each with an <c>id</c> of
-///     <see cref="BaseCatalog.SectionIds" />, a <c>label</c>, its entries as <c>levels</c> or <c>modules</c>, and the id of the
-///     entry a new outfit has as <c>start</c> (none if left out). An entry has an <c>id</c>, a <c>label</c>, its <c>price</c>,
+///     <see cref="BaseCatalog.SectionIds" />, a <c>label</c>, its entries as <c>levels</c> or <c>modules</c>, the id of the
+///     entry a new outfit has as <c>start</c> (none if left out), and the <c>repairPrice</c> and <c>repairDays</c> of the
+///     section while it is damaged (0 if left out). An entry has an <c>id</c>, a <c>label</c>, its <c>price</c>,
 ///     <c>installDays</c> and <c>upkeep</c> (0 if left out), its <c>effects</c>, each with a <c>kind</c> of
 ///     <see cref="BaseEffect.Kinds" /> and that kind's fields, and a <c>picture</c> (its id if left out). The starts must give a
 ///     squad and a berth. Comments are allowed and unknown fields are errors.
@@ -73,6 +74,7 @@ public sealed class BaseFile
             problems.Add("has no label");
         if (dto.Levels != null == (dto.Modules != null))
             problems.Add("needs either levels or modules");
+        RefuseNegative(problems, ("repairPrice", dto.RepairPrice), ("repairDays", dto.RepairDays));
 
         var kind = dto.Levels != null ? BaseSectionKind.Levels : BaseSectionKind.Modules;
         var tokens = dto.Levels ?? dto.Modules ?? [];
@@ -80,7 +82,7 @@ public sealed class BaseFile
         var start = entries.FirstOrDefault(entry => entry.Id == dto.Start);
         if (dto.Start != null && tokens.All(token => Field(token, "id")?.ToString() != dto.Start))
             problems.Add($"start: there is no entry '{dto.Start}'");
-        return new BaseSection(dto.Id ?? "", dto.Label ?? "", kind, start, entries);
+        return new BaseSection(dto.Id ?? "", dto.Label ?? "", kind, start, entries, dto.RepairPrice, dto.RepairDays);
     }
 
     private static BaseEntry ToEntry(EntryDto dto, Problems problems)
@@ -89,12 +91,17 @@ public sealed class BaseFile
             problems.Add(ContentId.Rule);
         if (string.IsNullOrWhiteSpace(dto.Label))
             problems.Add("has no label");
-        foreach (var (name, value) in new[] { ("price", dto.Price), ("installDays", dto.InstallDays), ("upkeep", dto.Upkeep) })
-            if (value < 0)
-                problems.Add($"{name} can't be negative");
+        RefuseNegative(problems, ("price", dto.Price), ("installDays", dto.InstallDays), ("upkeep", dto.Upkeep));
 
         var effects = (dto.Effects ?? []).Select((effect, index) => ToEffect(effect, problems.In($"effect {index + 1}"))).OfType<BaseEffect>().ToList();
         return new BaseEntry(dto.Id ?? "", dto.Label ?? "", dto.Price, dto.InstallDays, dto.Upkeep, effects, dto.Picture ?? dto.Id ?? "");
+    }
+
+    private static void RefuseNegative(Problems problems, params (string Name, int Value)[] fields)
+    {
+        foreach (var (name, value) in fields)
+            if (value < 0)
+                problems.Add($"{name} can't be negative");
     }
 
     private static BaseEffect? ToEffect(JToken token, Problems problems)
@@ -171,6 +178,8 @@ public sealed class BaseFile
         public string? Id { get; set; }
         public string? Label { get; set; }
         public string? Start { get; set; }
+        public int RepairPrice { get; set; }
+        public int RepairDays { get; set; }
         public JArray? Levels { get; set; }
         public JArray? Modules { get; set; }
     }

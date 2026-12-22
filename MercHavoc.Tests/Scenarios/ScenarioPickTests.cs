@@ -160,6 +160,39 @@ public class ScenarioPickTests
         rolls.Should().OnlyContain(roll => roll.PickedGear.Select(g => g.Item).Distinct().Count() == 3);
     }
 
+    private static string Damaged(string damaged) => File().Replace("\"gear\": [", $"\"damaged\": [ {damaged} ], \"gear\": [");
+
+    [Test]
+    public void DamagedSections_AreFixedOrDrawn_AfterTheUnitsAndGear()
+    {
+        var file = ScenarioFile.Parse(Damaged("""  "comms", { "pick": 2, "from": [ "catapults", "engineering", "sensors" ] }  """));
+
+        file.Errors.Should().BeEmpty();
+        var scenario = file.Scenarios.Single().Resolve(Catalog, Variants);
+        scenario.Damaged.Select(entry => entry.IsFixed).Should().Equal(true, false);
+        var rolls = Enumerable.Range(1, 100).Select(seed => scenario.Roll(seed)).ToList();
+        rolls.Should().OnlyContain(roll => roll.Damaged.Count == 3 && roll.Damaged[0] == "comms" && roll.Damaged.Distinct().Count() == 3);
+        rolls.SelectMany(roll => roll.PickedDamaged).Distinct().Should().BeEquivalentTo("catapults", "engineering", "sensors");
+        rolls[41].Gear.Should().Equal(Parsed().Resolve(Catalog, Variants).Roll(42).Gear, "the sections are drawn last");
+        Parsed().Damaged.Should().BeEmpty();
+        (Parsed() with { Units = [], Gear = [], Damaged = [new ScenarioPick<string>(1, [new("comms"), new("sensors")])] }).HasPicks.Should().BeTrue();
+    }
+
+    [TestCase("\"kitchen\"", "Scenario 'lot', damaged #1: there is no section 'kitchen'; expected one of catapults, engineering, artillery, sensors, comms")]
+    [TestCase("7", "Scenario 'lot', damaged #1: there is no section '7'; expected one of catapults, engineering, artillery, sensors, comms")]
+    [TestCase("""{ "pick": 1, "from": [ "comms", "kitchen" ] }""",
+        "Scenario 'lot', damaged pick #1, option #2: there is no section 'kitchen'; expected one of catapults, engineering, artillery, sensors, comms")]
+    [TestCase("""{ "pick": 3, "from": [ "comms", "sensors" ] }""", "Scenario 'lot', damaged pick #1: drawing 3 without repeats needs at least 3 options; from has 2")]
+    [TestCase("""{ "pick": 1, "from": [ "comms", "sensors" ], "repeats": true }""", "Scenario 'lot', damaged pick #1: a section can't be drawn twice; leave out repeats")]
+    [TestCase("""  "comms", { "pick": 1, "from": [ "comms", "sensors" ] }  """, "Scenario 'lot': the damaged section 'comms' is named twice")]
+    public void Parse_ReportsProblemsOfDamagedSections(string damaged, string error)
+    {
+        var file = ScenarioFile.Parse(Damaged(damaged));
+
+        file.Scenarios.Should().BeEmpty();
+        file.Errors.Should().Equal(error);
+    }
+
     [Test]
     public void Found_DrawsTheStartFromTheSeedAndKeepsIt()
     {

@@ -244,6 +244,28 @@ internal static class ActiveOutfit
     }
 
     /// <summary>
+    ///     Repairs the damaged section <paramref name="sectionId" /> of the base, charging Scrip and putting it in work, and
+    ///     saves the company; a refused repair changes nothing (see <see cref="SectionRepairOutcome.Refusal" />).
+    /// </summary>
+    public static SectionRepairOutcome RepairSection(string sectionId)
+    {
+        var company = RunningCompany();
+        SectionRepairOutcome outcome;
+        try
+        {
+            outcome = company.RepairSection(sectionId);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+
+        if (outcome.Succeeded)
+            Save();
+        return outcome;
+    }
+
+    /// <summary>
     ///     Takes the section <paramref name="sectionId" /> of the base down a level, or its module out, and saves the company;
     ///     a refusal changes nothing (see <see cref="Core.Bases.TakeDown.Refusal" />).
     /// </summary>
@@ -288,7 +310,7 @@ internal static class ActiveOutfit
         foreach (var job in advance.Completed)
             _logger.Info($"Outfit '{Name}', {job.Completes}: job on unit {Company!.Unit(job.UnitId)} done");
         foreach (var done in advance.Installed)
-            _logger.Info($"Outfit '{Name}', {done.Date}: {done.Section.Id} {done.Entry.Id} installed");
+            _logger.Info($"Outfit '{Name}', {done.Date}: {BaseUpgrades.Describe(done)}");
         foreach (var charge in advance.Charges)
             _logger.Info($"Outfit '{Name}', {charge.Date}: {charge.Description} ({charge.Amount} Scrip)");
         if (advance.WentBankrupt)
@@ -307,7 +329,8 @@ internal static class ActiveOutfit
                $"{company.Stock.Items.Sum(item => item.Count)} items in stock, {company.Ledger.Entries.Count} ledger entries, " +
                $"jobs [{string.Join(", ", company.Timeline.Jobs.Select(job => $"unit #{job.UnitId} until day {job.Completes.Day}"))}], " +
                $"base [{string.Join(", ", company.Base.Fitted.Select(entry => $"{entry.Key} {entry.Value}"))}], " +
-               $"in work [{string.Join(", ", company.Base.Installations.Select(work => $"{work.SectionId} {work.EntryId} until day {work.Completes.Day}"))}], " +
+               $"damaged [{string.Join(", ", company.Base.Damaged)}], " +
+               $"in work [{string.Join(", ", company.Base.Installations.Select(work => $"{work.SectionId} {work.EntryId ?? "repair"} until day {work.Completes.Day}"))}], " +
                $"squad limit {company.SquadLimit}, berths {company.Base.Berths}{ended}";
     }
 }

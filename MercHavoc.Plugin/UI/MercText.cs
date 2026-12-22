@@ -38,7 +38,7 @@ internal static class MercText
 
     /// <summary>
     ///     What happens at <paramref name="timelineEvent" />: "Refit of #1 Creaker done" with its items, "Repair of #1
-    ///     Creaker done" with its parts, "Three catapults installed", "Upkeep due: 15,500 Scrip" with its breakdown, the
+    ///     Creaker done" with its parts, "Three catapults installed", "Sensors repaired", "Upkeep due: 15,500 Scrip" with its breakdown, the
     ///     ledger's line and amount of an upkeep charged, or "Market restock".
     /// </summary>
     public static string Event(Company company, TimelineEvent timelineEvent) => timelineEvent switch
@@ -46,7 +46,8 @@ internal static class MercText
         JobCompletion { Job: RefitJob refit } => $"Refit of {company.Unit(refit.UnitId)} done ({UnitBay.Describe(refit.Change)})",
         JobCompletion { Job: RepairJob repair } => $"Repair of {company.Unit(repair.UnitId)} done ({string.Join(", ", repair.Parts.Select(SectionNames.Display))})",
         JobCompletion completion => $"Job on {company.Unit(completion.Job.UnitId)} done",
-        InstallationDone installation => $"{installation.Entry.Label} installed",
+        InstallationDone { Entry: { } entry } => $"{entry.Label} installed",
+        InstallationDone repair => $"{repair.Section.Label} repaired",
         UpkeepDue due => $"Upkeep due: {Scrip(due.Upkeep.Amount)} ({due.Upkeep.Breakdown})",
         UpkeepCharge { Entry: var charge } => $"{charge.Description} ({Signed(charge.Amount)})",
         MarketRestock => "Market restock",

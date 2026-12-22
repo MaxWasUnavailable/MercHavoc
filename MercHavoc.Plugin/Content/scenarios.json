@@ -12,6 +12,10 @@
 // "weight" (1 when left out): an option is drawn in proportion to its weight. Without "repeats" (the default) an option
 // is drawn at most once, so "from" needs at least n options. A unit option whose "requires" names a mod that isn't
 // installed is left out of its pick; the scenario is hidden while a pick has too few options left.
+//
+// "damaged" lists the sections of the base that start damaged (catapults, engineering, artillery, sensors, comms; none if
+// left out). A damaged section works as it starts but can't be upgraded until it is repaired, for the "repairPrice" and
+// "repairDays" in base.json. An entry is a section or a pick of sections; no section is named twice, and picks don't repeat.
 {
   "schemaVersion": 1,
   "scenarios": [
@@ -27,7 +31,8 @@
       "gear": [
         { "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, // MG7
         { "item": "57c644fd-7a65-46bc-b7ce-c8dd85af4f53", "count": 1 } // RPG
-      ]
+      ],
+      "damaged": [ "sensors", "comms", "artillery" ]
     },
     {
       "id": "sight-unseen",
@@ -55,7 +60,8 @@
           "4f0482d6-78a0-4507-a95b-bf48c8456ad9", // LW Structure I
           "cbc16917-5e9a-421f-bfbd-7277a1b34c72" // Observer I
         ] }
-      ]
+      ],
+      "damaged": [ { "pick": 2, "from": [ "catapults", "engineering", "artillery", "sensors", "comms" ] } ]
     }
   ]
 }

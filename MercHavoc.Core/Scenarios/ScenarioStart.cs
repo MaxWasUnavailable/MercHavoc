@@ -42,16 +42,26 @@ public sealed record StartGear(string? Item, int Count, bool Drawn = false)
     public bool IsRandom => Item == null;
 }
 
+/// <summary>A damaged section of the base as the New Game and Outfit Founded screens list it, or a pick's random sections.</summary>
+/// <param name="Section">The section's id; null for random sections (<see cref="ScenarioStart.RandomSection" />).</param>
+/// <param name="Count">The number of sections a pick draws, 1 for a known one.</param>
+/// <param name="Drawn">True if a pick drew it.</param>
+public sealed record StartDamage(string? Section, int Count, bool Drawn = false);
+
 /// <summary>
 ///     An outfit's start as a scenario gives it: before founding (<see cref="Preview" />), with a random row in place of
-///     each unit a pick draws and one per pick of items; after founding (<see cref="Drawn" />), what the picks drew.
+///     each unit a pick draws and one per pick of items or sections; after founding (<see cref="Drawn" />), what the picks drew.
 /// </summary>
 /// <param name="Units">The starter units, in the order the outfit gets them.</param>
 /// <param name="Gear">The items in stock.</param>
-public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList<StartGear> Gear)
+/// <param name="Damaged">The damaged sections of the base.</param>
+public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList<StartGear> Gear, IReadOnlyList<StartDamage> Damaged)
 {
     /// <summary>The label of a pick's random items.</summary>
     public const string RandomItem = "Random item";
+
+    /// <summary>The label of a pick's random sections of the base.</summary>
+    public const string RandomSection = "Random section";
 
     private const string RandomUnitLabel = "Random unit";
 
@@ -62,12 +72,14 @@ public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList
     public static ScenarioStart Preview(StartingScenario scenario, Func<UnitSpec, ChassisKind?> kindOf) =>
         new(scenario.Units.SelectMany(entry => entry.IsFixed ? [Known(entry.Options[0].Value, false)] : Random(entry, kindOf)).ToList(),
             scenario.Gear.Select(entry => entry.IsFixed ? new StartGear(entry.Options[0].Value.Item, entry.Options[0].Value.Count) : new StartGear(null, entry.Count))
-                .ToList());
+                .ToList(),
+            scenario.Damaged.Select(entry => entry.IsFixed ? new StartDamage(entry.Options[0].Value, 1) : new StartDamage(null, entry.Count)).ToList());
 
     /// <summary>The start an outfit was founded with, drawn as <paramref name="roll" />.</summary>
     public static ScenarioStart Drawn(ScenarioRoll roll) =>
         new(roll.Units.Select(unit => Known(unit, roll.PickedUnits.Any(picked => ReferenceEquals(picked, unit)))).ToList(),
-            roll.Gear.Select(stock => new StartGear(stock.Item, stock.Count, roll.PickedGear.Any(picked => ReferenceEquals(picked, stock)))).ToList());
+            roll.Gear.Select(stock => new StartGear(stock.Item, stock.Count, roll.PickedGear.Any(picked => ReferenceEquals(picked, stock)))).ToList(),
+            roll.Damaged.Select(section => new StartDamage(section, 1, roll.PickedDamaged.Contains(section))).ToList());
 
     private static StartUnit Known(UnitSpec unit, bool drawn) => new(unit, unit.Name, unit.Condition, unit.Condition, drawn);
 

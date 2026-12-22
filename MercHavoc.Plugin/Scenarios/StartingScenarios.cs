@@ -145,19 +145,21 @@ internal static class StartingScenarios
     public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, long seed, OutfitSettings settings) =>
         new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, BaseContent.Catalog, seed, settings)) };
 
-    /// <summary>A scenario's unit and gear entries as readable text, with item names where the game has the items.</summary>
+    /// <summary>A scenario's unit, gear and damaged section entries as readable text, with item names where the game has the items.</summary>
     public static string DescribeContents(StartingScenario scenario)
     {
         var name = GameContent.Names();
         return $"units [{string.Join(", ", scenario.Units.Select(entry => Describe(entry, unit => Describe(unit, name))))}], " +
-               $"gear [{string.Join(", ", scenario.Gear.Select(entry => Describe(entry, stock => Describe(stock, name))))}]";
+               $"gear [{string.Join(", ", scenario.Gear.Select(entry => Describe(entry, stock => Describe(stock, name))))}], " +
+               $"damaged [{string.Join(", ", scenario.Damaged.Select(entry => Describe(entry, section => section)))}]";
     }
 
-    /// <summary>What founding drew for a scenario's picks, one line per unit or item.</summary>
+    /// <summary>What founding drew for a scenario's picks, one line per unit, item or damaged section.</summary>
     public static IReadOnlyList<string> DescribePicks(ScenarioRoll roll)
     {
         var name = GameContent.Names();
-        return roll.PickedUnits.Select(unit => Describe(unit, name)).Concat(roll.PickedGear.Select(stock => Describe(stock, name))).ToList();
+        return roll.PickedUnits.Select(unit => Describe(unit, name)).Concat(roll.PickedGear.Select(stock => Describe(stock, name)))
+            .Concat(roll.PickedDamaged.Select(section => $"{section} damaged")).ToList();
     }
 
     /// <summary>

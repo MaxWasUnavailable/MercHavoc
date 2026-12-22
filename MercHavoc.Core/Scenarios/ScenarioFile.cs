@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Bases;
 using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -10,11 +11,14 @@ namespace MercHavoc.Core.Scenarios;
 /// <summary>
 ///     A parsed starting scenario content file: JSON with a <c>schemaVersion</c> and a list of <c>scenarios</c>. A
 ///     unit is either a <c>variant</c>, which gives its chassis and loadout, or a <c>chassis</c> with its own loadout;
-///     it may list the modded items it needs in <c>requires</c>, and may leave out its name when it names a variant. An entry of <c>units</c> or <c>gear</c> is fixed or a
-///     pick, <c>{ "pick": n, "from": [ ... ], "repeats": false }</c>, which draws n of its options when an outfit is
-///     founded (<see cref="ScenarioPick{T}" />): a unit option is a variant id or a unit; a gear option is an item id or an item with a <c>count</c> (1 when left out). Each
-///     option may set a <c>weight</c> (1 when left out); without repeats a pick needs at least n options.
-///     Comments are allowed and unknown fields are errors, so a misspelt field doesn't silently fall back to a default.
+///     it may list the modded items it needs in <c>requires</c>, and may leave out its name when it names a variant. An
+///     entry of <c>units</c>, <c>gear</c> or <c>damaged</c> (sections of the base that start damaged, none if left out) is
+///     fixed or a pick, <c>{ "pick": n, "from": [ ... ], "repeats": false }</c>, which draws n of its options when an outfit
+///     is founded (<see cref="ScenarioPick{T}" />): a unit option is a variant id or a unit; a gear option is an item id or
+///     an item with a <c>count</c> (1 when left out); each of these may set a <c>weight</c> (1 when left out). Without
+///     repeats a pick needs at least n options. A damaged section is one of <see cref="BaseCatalog.SectionIds" />, named
+///     once and never drawn with repeats. Comments are allowed and unknown fields are errors, so a misspelt field doesn't
+///     silently fall back to a default.
 /// </summary>
 public sealed class ScenarioFile
 {
@@ -108,7 +112,30 @@ public sealed class ScenarioFile
                 ? ToPick(entry!, $"{where}, gear pick #{i + 1}", errors, ToGearOption)
                 : ScenarioPick<GearStock>.Fixed(ToFixedGear(entry, $"{where}, gear #{i + 1}", errors)))
             .ToList();
-        return new StartingScenario(id, dto.Name ?? "", dto.Blurb ?? "", dto.StartingFunds, units, gear);
+        return new StartingScenario(id, dto.Name ?? "", dto.Blurb ?? "", dto.StartingFunds, units, gear, ToDamaged(dto.Damaged ?? [], where, errors));
+    }
+
+    // Each section can be damaged once, so none is named by two entries and no pick repeats.
+    private static IReadOnlyList<ScenarioPick<string>> ToDamaged(IReadOnlyList<JToken?> entries, string where, List<string> errors)
+    {
+        var damaged = entries.Select((entry, i) => IsPick(entry)
+                ? ToPick(entry!, $"{where}, damaged pick #{i + 1}", errors,
+                    (option, pick, j, problems) => new PickOption<string>(ToSection(option, $"{pick}, option #{j + 1}", problems)))
+                : ScenarioPick<string>.Fixed(ToSection(entry, $"{where}, damaged #{i + 1}", errors)))
+            .ToList();
+        foreach (var i in Enumerable.Range(0, damaged.Count).Where(i => damaged[i].Repeats))
+            errors.Add($"{where}, damaged pick #{i + 1}: a section can't be drawn twice; leave out repeats");
+        foreach (var twice in damaged.SelectMany(entry => entry.Options).GroupBy(option => option.Value).Where(group => group.Count() > 1))
+            errors.Add($"{where}: the damaged section '{twice.Key}' is named twice");
+        return damaged;
+    }
+
+    private static string ToSection(JToken? entry, string where, List<string> errors)
+    {
+        var id = (entry?.Type == JTokenType.String ? entry.Value<string>() : entry?.ToString(Formatting.None)) ?? "";
+        if (!BaseCatalog.SectionIds.Contains(id))
+            errors.Add($"{where}: there is no section '{id}'; expected one of {string.Join(", ", BaseCatalog.SectionIds)}");
+        return id;
     }
 
     private static bool IsPick(JToken? entry) =>
@@ -245,6 +272,7 @@ public sealed class ScenarioFile
         public int StartingFunds { get; set; }
         public List<JToken?>? Units { get; set; }
         public List<JToken?>? Gear { get; set; }
+        public List<JToken?>? Damaged { get; set; }
     }
 
     private class UnitDto

@@ -168,6 +168,8 @@ public class ScenarioFileTests
         file.Scenarios.Should().NotBeEmpty();
         file.Scenarios.Single(s => s.Id == "scraping-by").HasPicks.Should().BeFalse();
         file.Scenarios.Should().Contain(s => s.HasPicks);
+        file.Scenarios.Single(s => s.Id == "scraping-by").Roll(0).Damaged.Should().Equal("sensors", "comms", "artillery");
+        file.Scenarios.Single(s => s.Id == "sight-unseen").Roll(0).PickedDamaged.Should().HaveCount(2);
         var named = file.Scenarios.SelectMany(s => s.Units).SelectMany(u => u.Options).Select(o => o.Value).Where(u => u.Variant != null).ToList();
         named.Should().NotBeEmpty();
         named.Should().OnlyContain(u => variants.Find(u.Variant!) != null && variants.Find(u.Variant!)!.AppearsIn(VariantAvailability.Scenarios));

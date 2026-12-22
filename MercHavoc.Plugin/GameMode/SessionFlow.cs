@@ -332,6 +332,6 @@ internal sealed class FoundedOutfit(Slot slot, StartingScenario scenario, Scenar
     /// <summary>The outfit's start as drawn, with what the picks drew.</summary>
     public ScenarioStart Start { get; } = ScenarioStart.Drawn(roll);
 
-    /// <summary>What the picks drew, one line per unit or item; empty for a scenario without picks.</summary>
+    /// <summary>What the picks drew, one line per unit, item or damaged section; empty for a scenario without picks.</summary>
     public IReadOnlyList<string> Picks { get; } = StartingScenarios.DescribePicks(roll);
 }

@@ -83,6 +83,15 @@ public class OutfitStatusTests
     }
 
     [Test]
+    public void Of_SectionRepairDoneBeforeTheUpkeep_ShowsItAsTheNextJob()
+    {
+        var company = Company.Found(new StartingScenario("test", "Test", "", 7000, [], [], ["catapults"]), BaseFixtures.Catalog);
+        company.RepairSection("catapults");
+
+        OutfitStatus.Of(company, Upkeep).NextJob.Should().Be(new StatusField("Catapults", "Repaired in 3 days", CaptionTone: StatusTone.Warning));
+    }
+
+    [Test]
     public void Of_EndedOutfit_ShowsHowItEndedWithoutUpkeep()
     {
         var company = Outfit(2000);
