@@ -582,6 +582,7 @@ public sealed class OptionsParts : IDisposable
         Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), 0f);
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         scroll.content = content;
+        ScrollListFit.Attach(scroll);
     }
 
     private static void Configure(HorizontalOrVerticalLayoutGroup group, float spacing)

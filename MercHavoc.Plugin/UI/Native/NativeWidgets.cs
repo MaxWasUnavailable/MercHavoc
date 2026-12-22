@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
@@ -24,6 +25,7 @@ namespace MercHavoc.Plugin.UI.Native;
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler.UpdatePropertyType))]
 [RequiresMember(typeof(ItemPropertiesList), nameof(ItemPropertiesList._verticalLayoutGroup))]
 // The handler members PropertyRowFit uses.
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._nameText))]
@@ -130,6 +132,7 @@ internal static class NativeWidgets
         content.offsetMin = content.offsetMax = Vector2.zero;
         Configure(content.gameObject.AddComponent<VerticalLayoutGroup>(), DefaultSpacing, true);
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        ScrollListFit.Attach(scroll);
         return null;
     }
 
@@ -236,6 +239,7 @@ internal static class NativeWidgets
         var row = PropertyCard(Templates.PropertyRow, parent, name, value);
         // Without a property type the row's colour band is black rather than the prefab's.
         row._itemPropertyTypeData = null;
+        row.UpdatePropertyType();
         return row;
     }
 
