@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
+- Choosing units on the squad selection responds much faster with many units.
+
 ### Fixed
 - A long contract briefing no longer hides the employer, the target and the facts beside the contract's name; it is shown in smaller text instead.
 - Pages and windows no longer flash a scroll bar and shift for a moment when a tab, a view or an item is clicked.
