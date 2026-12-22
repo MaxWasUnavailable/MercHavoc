@@ -84,8 +84,27 @@ public class MarketStockTests
 
         company.Advance(3, Upkeep);
         Market.Restock(company, 2).Should().BeTrue();
-        company.Market.Should().BeEquivalentTo(new { RestockDay = 13, RestockDays = 3, RestockNumber = 5 });
-        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 5));
+        company.Market.Should().BeEquivalentTo(new { RestockDay = 13, RestockDays = 3, RestockNumber = 2 });
+        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 2));
+    }
+
+    [Test]
+    public void EachRestock_HasANumberOfItsOwn_WhateverIntervalsTheSettingTakes()
+    {
+        var company = Founded();
+        var numbers = new List<int>();
+        foreach (var days in new[] { 7, 4, 7, 14, 1, 7, 10 })
+        {
+            SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, days.ToString());
+            Market.Restock(company, 2);
+            numbers.Add(company.Market.RestockNumber);
+            company.Advance(15, Upkeep);
+            Market.Restock(company, 2);
+            numbers.Add(company.Market.RestockNumber);
+        }
+
+        numbers.Where((_, i) => i % 2 == 0).Skip(1).Should().Equal(numbers.Where((_, i) => i % 2 == 1).SkipLast(1), "a new interval alone draws nothing");
+        numbers.Distinct().Should().BeInAscendingOrder().And.HaveCount(8);
     }
 
     [Test]

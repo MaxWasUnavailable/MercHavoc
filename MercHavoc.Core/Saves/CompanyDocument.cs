@@ -233,6 +233,9 @@ public sealed class BaseInstallationDocument
 /// <summary>A stored <see cref="MarketStock" />.</summary>
 public sealed class MarketStockDocument
 {
+    /// <summary>The number of the last restock that came.</summary>
+    public int RestockNumber { get; set; }
+
     /// <summary>The day of the last restock that came.</summary>
     public int RestockDay { get; set; }
 
@@ -242,31 +245,25 @@ public sealed class MarketStockDocument
     /// <summary>The entries, in the order they were drawn.</summary>
     public List<StockEntryDocument> Entries { get; set; } = [];
 
-    /// <summary>The last restock that came while its entries are still to be drawn; left out of the JSON when null.</summary>
+    /// <summary>
+    ///     The offers the base added to the last restock on its day, by kind, while its entries are still to be drawn; left out
+    ///     of the JSON when null.
+    /// </summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-    public DueRestockDocument? Due { get; set; }
+    public Dictionary<ListingKind, int>? Due { get; set; }
 
     /// <summary>The document that stores <paramref name="stock" />.</summary>
     public static MarketStockDocument From(MarketStock stock) => new()
     {
+        RestockNumber = stock.RestockNumber,
         RestockDay = stock.RestockDay,
         RestockDays = stock.RestockDays,
         Entries = stock.Entries.Select(entry => new StockEntryDocument { List = entry.List, Key = entry.Key, Kind = entry.Kind, Count = entry.Count }).ToList(),
-        Due = stock.Due == null ? null : new DueRestockDocument { Number = stock.Due.Number, AddedOffers = stock.Due.AddedOffers.ToDictionary(added => added.Key, added => added.Value) }
+        Due = stock.Due?.ToDictionary(added => added.Key, added => added.Value)
     };
 
-    internal MarketStock ToStock() => new(RestockDay, RestockDays, Entries.Select(entry => new StockEntry(entry.List, entry.Key, entry.Kind, entry.Count)),
-        Due == null ? null : new DueRestock(Due.Number, Due.AddedOffers));
-}
-
-/// <summary>A stored <see cref="DueRestock" />.</summary>
-public sealed class DueRestockDocument
-{
-    /// <summary>The restock's number.</summary>
-    public int Number { get; set; }
-
-    /// <summary>The offers the base added on its day, by kind.</summary>
-    public Dictionary<ListingKind, int> AddedOffers { get; set; } = [];
+    internal MarketStock ToStock() => new(RestockNumber, RestockDay, RestockDays,
+        Entries.Select(entry => new StockEntry(entry.List, entry.Key, entry.Kind, entry.Count)), Due);
 }
 
 /// <summary>A stored <see cref="StockEntry" />.</summary>

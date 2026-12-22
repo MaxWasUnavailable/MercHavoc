@@ -83,4 +83,11 @@ internal static class StockFixtures
         SettingFixtures.Catalog.Set(settings, Core.Economy.Market.RestockDaysSetting, restockDays.ToString());
         return settings;
     }
+
+    /// <summary>Lets the restock of <paramref name="day" /> come, at one every <paramref name="restockDays" /> days, with <paramref name="entries" />.</summary>
+    public static void Restock(this MarketStock stock, CalendarDate day, int restockDays, IEnumerable<StockEntry> entries)
+    {
+        stock.ComeTo(day, restockDays, new Dictionary<ListingKind, int>());
+        stock.Fill(entries);
+    }
 }

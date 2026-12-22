@@ -249,47 +249,39 @@ public sealed class Market
         if (company.HasEnded)
             return false;
         var stock = company.Market;
-        if (stock.RestockDay == 0)
-        {
-            var (number, day) = MarketStock.LastRestock(company.Date, company.RestockInterval());
-            Draw(company, ceiling, new DueRestock(number, company.Base.AddedOffers), day, company.RestockInterval());
-            return true;
-        }
-
         var before = stock.RestockDays;
         stock.ComeTo(company.Date, company.RestockInterval(), company.Base.AddedOffers);
         stock.Reschedule(company.Date, company.RestockInterval());
-        if (stock.Due is not { } due)
+        if (stock.Due == null)
             return stock.RestockDays != before;
-        Draw(company, ceiling, due, new CalendarDate(stock.RestockDay), stock.RestockDays);
+        Draw(company, ceiling);
         return true;
     }
 
     /// <summary>
-    ///     Draws the stock of the restock after both today's and the one <paramref name="company" />'s stock was drawn
-    ///     at, now (<see cref="Draw" />); the stock is kept until the restock after that. For testing.
+    ///     Draws the next restock of <paramref name="company" />'s stock now (<see cref="Draw" />), after any that has come;
+    ///     the stock is kept until the restock after that. For testing.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended or has no restock interval among its settings.</exception>
     public void RestockNext(Company company, int ceiling)
     {
         company.RequireRunning();
-        var restockDays = company.RestockInterval();
-        var today = MarketStock.LastRestock(company.Date, restockDays).Number;
-        var drawn = company.Market.RestockDay == 0 ? 0 : MarketStock.LastRestock(new CalendarDate(company.Market.RestockDay), restockDays).Number;
-        var number = Math.Max(today, drawn) + 1;
-        Draw(company, ceiling, new DueRestock(number, company.Base.AddedOffers), new CalendarDate((number - 1) * restockDays + 1), restockDays);
+        Restock(company, ceiling);
+        company.Market.ComeTo(company.Market.NextRestock(company.Date)!.Value, company.RestockInterval(), company.Base.AddedOffers);
+        Draw(company, ceiling);
     }
 
-    // Draws the restock on day of company's stock, which restocks every restockDays: the general offers
-    // (StockDraw.Offers), with those the base added, from the Pools at the contract ceiling, and the entries of each
-    // faction's stock from its pool, where its exclusive builds weigh more and grades don't apply.
-    private void Draw(Company company, int ceiling, DueRestock restock, CalendarDate day, int restockDays)
+    // Draws the restock that is due of company's stock: the general offers (StockDraw.Offers), with those the base added,
+    // from the Pools at the contract ceiling, and the entries of each faction's stock from its pool, where its exclusive
+    // builds weigh more and grades don't apply.
+    private void Draw(Company company, int ceiling)
     {
-        var offers = StockDraw.Offers(Pools(), Stock.WithMore(restock.AddedOffers), ceiling, company.ChassisPieces, company.FoundingSeed, restock.Number);
+        var stocked = company.Market;
+        var offers = StockDraw.Offers(Pools(), Stock.WithMore(stocked.Due!), ceiling, company.ChassisPieces, company.FoundingSeed, stocked.RestockNumber);
         var factions = FactionStocks.SelectMany(stock => StockDraw.Draw(stock.Pool, Stock.FactionStock.Slots,
             listing => stock.Exclusive.Contains(listing.Key) ? Stock.FactionStock.ExclusiveWeight : 1, listing => Stock.Quantity(listing.Kind, listing.Grade),
-            StockDraw.Random(company.FoundingSeed, restock.Number, stock.List), stock.List));
-        company.Market.Restock(day, restockDays, offers.Concat(factions));
+            StockDraw.Random(company.FoundingSeed, stocked.RestockNumber, stock.List), stock.List));
+        stocked.Fill(offers.Concat(factions));
     }
 
     /// <summary>The priced variant with id <paramref name="id" />, or null if the market doesn't price it.</summary>
