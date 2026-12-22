@@ -145,8 +145,11 @@ public sealed record Faction(
     /// <summary>How people say its name, such as "the Militia", for comms lines; null when they say <see cref="Name" />.</summary>
     public string? Short { get; init; }
 
-    /// <summary>Its name as a label: <see cref="Short" /> without its article, such as "Militia", or <see cref="Name" />.</summary>
-    public string Label => Short == null ? Name : Formats.Capitalised(Short.StartsWith(Article, StringComparison.Ordinal) ? Short.Substring(Article.Length) : Short);
+    /// <summary>
+    ///     Its name as a label: <see cref="Short" /> without its article, such as "Militia", or <see cref="Name" /> when
+    ///     <see cref="Short" /> is null or has none, as a name factions share ("HIVE") doesn't.
+    /// </summary>
+    public string Label => Short?.StartsWith(Article, StringComparison.Ordinal) == true ? Formats.Capitalised(Short.Substring(Article.Length)) : Name;
 
     /// <summary>Its market stock, sold to an outfit in its favour; null if it has none.</summary>
     public FactionMarket? Market { get; init; }

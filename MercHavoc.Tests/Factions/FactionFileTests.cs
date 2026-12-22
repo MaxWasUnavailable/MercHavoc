@@ -88,10 +88,19 @@ public class FactionFileTests
 
     [TestCase("the Militia", "Militia")]
     [TestCase("the raiders", "Raiders")]
-    [TestCase("HIVE", "HIVE")]
+    [TestCase("HIVE", "Planetary Militia")]
     [TestCase(null, "Planetary Militia")]
-    public void Label_IsTheShortNameWithoutItsArticle(string? shortName, string label) =>
+    public void Label_IsTheShortNameWithoutItsArticle_OrTheNameWhenThereIsNone(string? shortName, string label) =>
         (FactionFixtures.HumanFactions().Single(f => f.Id == "militia") with { Short = shortName }).Label.Should().Be(label);
+
+    [Test]
+    public void Label_TellsTheShippedFactionsApart()
+    {
+        var factions = FactionFixtures.ShippedFactions();
+
+        factions.Select(f => f.Label).Should().OnlyHaveUniqueItems();
+        factions.Where(f => f.Id.StartsWith("hive-")).Select(f => f.Label).Should().Contain(["HIVE Haven", "HIVE Industrial"]);
+    }
 
     [Test]
     public void Parse_ReadsTheShortName()
