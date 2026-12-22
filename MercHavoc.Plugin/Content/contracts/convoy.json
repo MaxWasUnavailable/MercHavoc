@@ -12,7 +12,7 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
-        "{target.short} {target:is|are} sending trucks past the old factory at {map} today, under guard. {employer.short} {employer:has|have} marked the ones with ammunition in them. Stop those before they get across.",
+        "{target.short} {target:is|are} sending trucks through {map} today, under guard. {employer.short} {employer:has|have} marked the ones with ammunition in them. Stop those before they get across.",
         "Somebody at the depot told {employer.short} which of {target.short}{target:'s|'} trucks are loaded and that they go through {map} today. Stop the marked ones. A truck that gets across is gone."
       ]
     },
