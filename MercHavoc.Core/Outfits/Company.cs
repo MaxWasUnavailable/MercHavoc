@@ -35,7 +35,19 @@ public sealed record CalendarAdvance(
     IReadOnlyList<ScheduledJob> Completed,
     IReadOnlyList<LedgerEntry> Charges,
     bool WentBankrupt,
-    CalendarDate? Restock = null);
+    CalendarDate? Restock = null)
+{
+    /// <summary>What happened on the way as timeline events, by day; on one day the jobs, then the upkeep, then the restock.</summary>
+    public IReadOnlyList<TimelineEvent> Resolved()
+    {
+        var restock = Restock is { } day ? new TimelineEvent[] { new MarketRestock(day) } : [];
+        return Completed.Select(job => (TimelineEvent)new JobCompletion(job))
+            .Concat(Charges.Select(charge => new UpkeepCharge(charge)))
+            .Concat(restock)
+            .OrderBy(e => e.Date.Day)
+            .ToList();
+    }
+}
 
 /// <summary>The next month's upkeep as it stands today.</summary>
 /// <param name="Due">The day it is charged: the first day of the next month.</param>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Outfits;
@@ -42,6 +43,9 @@ public sealed record JobCompletion(ScheduledJob Job) : TimelineEvent(Job.Complet
 
 /// <summary>The next month's upkeep falling due.</summary>
 public sealed record UpkeepDue(UpkeepForecast Upkeep) : TimelineEvent(Upkeep.Due);
+
+/// <summary>A month's upkeep that was charged.</summary>
+public sealed record UpkeepCharge(LedgerEntry Entry) : TimelineEvent(Entry.Date);
 
 /// <summary>The market's next restock (<see cref="Economy.MarketStock" />), which draws its stock anew.</summary>
 public sealed record MarketRestock(CalendarDate Date) : TimelineEvent(Date);

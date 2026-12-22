@@ -40,6 +40,14 @@ public static class Formats
         var days => $"in {Days(days)}"
     };
 
+    /// <summary>"today", "yesterday" or "3 days ago".</summary>
+    public static string DaysAgo(CalendarDate today, CalendarDate date) => (today.Day - date.Day) switch
+    {
+        <= 0 => "today",
+        1 => "yesterday",
+        var days => $"{Days(days)} ago"
+    };
+
     /// <summary>
     ///     "#3 Creaker", or "#3 Creaker - Badger S-1 \"Scrapheap\"" for a unit built as <paramref name="variant" />; a
     ///     unit named after its variant names it once.

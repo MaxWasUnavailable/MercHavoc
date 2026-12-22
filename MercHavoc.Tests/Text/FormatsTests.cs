@@ -40,6 +40,12 @@ public class FormatsTests
     public void DaysLeft_CountsFromToday(int day, string expected) =>
         Formats.DaysLeft(new CalendarDate(5), new CalendarDate(day)).Should().Be(expected);
 
+    [TestCase(5, "today")]
+    [TestCase(4, "yesterday")]
+    [TestCase(2, "3 days ago")]
+    public void DaysAgo_CountsBackFromToday(int day, string expected) =>
+        Formats.DaysAgo(new CalendarDate(5), new CalendarDate(day)).Should().Be(expected);
+
     [TestCase("left arm destroyed", "Left arm destroyed")]
     [TestCase("", "")]
     public void Capitalised_UpperCasesTheFirstLetter(string text, string expected) => Formats.Capitalised(text).Should().Be(expected);
