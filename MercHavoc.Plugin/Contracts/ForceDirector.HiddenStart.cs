@@ -16,9 +16,9 @@ namespace MercHavoc.Plugin.Contracts;
 ///     Where a duel's squad starts (<see cref="ContractTemplate.DuelType" />): each unit on a spot of its own out of sight
 ///     of the player's unit and the squadmates (<see cref="HiddenStart" />, <see cref="SightLines" />), on clear ground it
 ///     can leave for the player's unit. The spots are looked for round the spawn points of the sectors and the wave areas,
-///     then over the map's ground. The game units among them join the nearest spawn point's sector, and a wave area's
-///     markers stay off, so nothing gives the squad's place away. The squad holds there for <see cref="HeadStart" />
-///     seconds, fighting what comes to it, before it hunts the player's unit.
+///     then over the map's ground. The game units among them join the sector of the spawn point they stand round, or the
+///     nearest one's; round a wave area's point, the area's map and radar markers come on as for a wave. The squad holds
+///     there for <see cref="HeadStart" /> seconds, fighting what comes to it, before it hunts the player's unit.
 /// </summary>
 [RequiresMember(typeof(Unit), nameof(Unit._unitPosition))]
 internal sealed partial class ForceDirector
@@ -58,17 +58,18 @@ internal sealed partial class ForceDirector
                 SightLines.PlayerSide().Select(s => ScenePlaces.ToVector(s)).ToList(), copy.Spawn.Groups.Count, 2 * room + StartGap,
                 spot => GroundSpots.Clear(ToUnity(spot), room) && GroundSpots.Joined(ToUnity(spot), player),
                 (from, to) => SightLines.Open(ToUnity(from), ToUnity(to), room), StartDraw.Next);
-            if (picked == null)
+            if (picked is not { } start)
             {
                 Warn($"Force '{Force.Id}': the map has no hidden start for squad '{copy.Spawn.Squad}' ({copy.Spawn.Groups.Count} unit(s), room {room:0.#})");
                 return null;
             }
 
-            var spots = picked.Select(ToUnity).ToList();
+            var spots = start.Spots.Select(ToUnity).ToList();
             _logger.Info($"Force '{Force.Id}': hidden start of squad '{copy.Spawn.Squad}' at {string.Join(" ", spots.Select(s => $"({s.x:0}, {s.y:0})"))}, room {room:0.#}");
             _huntFrom = Time.time + HeadStart;
-            var site = sites.OrderBy(s => Vector2.Distance(s.Point.transform.position, spots[0])).First();
-            return Enter(copy, site, (prefab, place) => PlaceGroup(prefab, spots[place]), spots[0], null, spots);
+            var site = start.Site is { } index ? sites[index] : sites.OrderBy(s => Vector2.Distance(s.Point.transform.position, spots[0])).First();
+            return Enter(copy, site, (prefab, place) => PlaceGroup(prefab, spots[place]), spots[0], null, spots,
+                start.Site == null ? null : site.Area);
         }
 
         // Spawns a unit group turned any way with its units' centre, which may lie off the group's own, on the spot.

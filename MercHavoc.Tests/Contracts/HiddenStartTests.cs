@@ -30,6 +30,7 @@ public class HiddenStartTests
     {
         Pick(1, random: _ => 0)!.Should().Equal(Sites[1]);
         Pick(1, random: n => n - 1)!.Should().Equal(Sites[3]);
+        Start(1, random: n => n - 1)!.Value.Site.Should().Be(3);
     }
 
     [Test]
@@ -48,6 +49,7 @@ public class HiddenStartTests
     public void Pick_TakesTheGroundNearestTheSpawnDistanceWhenEverySiteIsInSight()
     {
         Pick(1, sees: (from, _) => Sites.Any(s => Vector2.Distance(s, from) <= HiddenStart.Rings * Spacing + 1f) && from != Ground[2])!.Should().Equal(Ground[2]);
+        Start(1, sees: (from, _) => from != Ground[2])!.Value.Site.Should().BeNull();
     }
 
     [Test]
@@ -57,6 +59,10 @@ public class HiddenStartTests
     }
 
     private static IReadOnlyList<Vector2>? Pick(int units, Func<Vector2, bool>? clear = null, Func<Vector2, Vector2, bool>? sees = null,
+        Func<int, int>? random = null) =>
+        Start(units, clear, sees, random)?.Spots;
+
+    private static HiddenSpots? Start(int units, Func<Vector2, bool>? clear = null, Func<Vector2, Vector2, bool>? sees = null,
         Func<int, int>? random = null) =>
         HiddenStart.Pick(Sites, Ground, Squad, units, Spacing, clear ?? (_ => true), sees ?? ((_, _) => false), random ?? (_ => 0));
 }

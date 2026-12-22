@@ -6,6 +6,12 @@ using System.Numerics;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
+///     A duel's start: the squad's spots, and the index of the spawn site they stand round; null when they stand round a
+///     point of the map's ground.
+/// </summary>
+public readonly record struct HiddenSpots(IReadOnlyList<Vector2> Spots, int? Site);
+
+/// <summary>
 ///     Where a duel's opposing squad starts: a spot for each of its units, clear, apart from each other and out of sight of
 ///     the player's unit and every squadmate. The squad stands round one of the map's spawn sites, at least
 ///     <see cref="SpawnSites.MinPlayerDistance" /> from the player's whole side; where no site offers such spots, round the
@@ -31,7 +37,7 @@ public static class HiddenStart
     /// <param name="clear">True for a spot a unit can stand on and leave.</param>
     /// <param name="sees">True when nothing blocks the line between two spots.</param>
     /// <param name="random">The draw of the site.</param>
-    public static IReadOnlyList<Vector2>? Pick(IReadOnlyList<Vector2> sites, IReadOnlyList<Vector2> ground, IReadOnlyList<Vector2> squad, int units,
+    public static HiddenSpots? Pick(IReadOnlyList<Vector2> sites, IReadOnlyList<Vector2> ground, IReadOnlyList<Vector2> squad, int units,
         float spacing, Func<Vector2, bool> clear, Func<Vector2, Vector2, bool> sees, Func<int, int> random)
     {
         float Away(Vector2 spot) => squad.Count == 0 ? float.MaxValue : squad.Min(s => Vector2.Distance(s, spot));
@@ -42,13 +48,15 @@ public static class HiddenStart
         {
             var site = away[random(away.Count)];
             if (LineUp(site, units, spacing, Hidden) is { } spots)
-                return spots;
+                return new HiddenSpots(spots, sites.ToList().IndexOf(site));
             away.Remove(site);
         }
 
         return ground.OrderBy(g => Math.Abs(Away(g) - SpawnSites.MinPlayerDistance))
             .Select(g => LineUp(g, units, spacing, Hidden))
-            .FirstOrDefault(spots => spots != null);
+            .Where(spots => spots != null)
+            .Select(spots => (HiddenSpots?)new HiddenSpots(spots!, null))
+            .FirstOrDefault();
     }
 
     // The first spots of the place and the rings round it that are hidden and apart from each other; null for too few.

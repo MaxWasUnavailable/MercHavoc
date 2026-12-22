@@ -417,9 +417,9 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // Spawns one copy's groups with spawn (by prefab and place among the copy's groups), and its variants near at, or each
         // on its place's of the spots when given, hands the groups to the site's sector and gives a guarding or patrolling
         // copy its post (the posts part); returns the number of groups and vehicles spawned. A copy that spawns nothing is
-        // withdrawn, so it neither counts as destroyed nor respawns.
+        // withdrawn, so it neither counts as destroyed nor respawns. marked is the wave area a squad on spots stands round.
         private int Enter(ForceCopy copy, Site? site, Func<GameObject, int, GameObject?>? spawn, Vector2 at, PostPlan? plan,
-            IReadOnlyList<Vector2>? spots = null)
+            IReadOnlyList<Vector2>? spots = null, WaveSpawnArea? marked = null)
         {
             var missed = Enumerable.Range(0, copy.Spawn.Groups.Count).Where(i => ForceUnit.Variant(copy.Spawn.Groups[i]) != null).ToList();
             var groups = site == null || spawn == null ? new Dictionary<int, GameObject>() : SpawnGroups(copy, site, spawn, at, spots, out missed);
@@ -439,7 +439,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             TrackTargets(copy, groups);
             FormColumn(copy, spawned);
             Post(copy, at, plan);
-            CopySpawned(spawned, spots == null && (plan == null || at == (Vector2)site!.Point.transform.position) ? site!.Area : null);
+            CopySpawned(spawned, spots != null ? marked : plan == null || at == (Vector2)site!.Point.transform.position ? site!.Area : null);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
             _logger.Info($"Force '{Force.Id}': spawned squad '{copy.Spawn.Squad}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
