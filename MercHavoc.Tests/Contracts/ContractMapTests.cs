@@ -33,6 +33,15 @@ public class ContractMapTests
         ContractMap.Contracts(Board, ["SD_DuneGateway", "SD_DuneDepot", "SD_Sabotage"]).Should().Equal(0, 2);
     }
 
+    [TestCase("c-2", "c-2", TestName = "{m}_KeepsTheContractStillListed")]
+    [TestCase("c-1", "c-0", TestName = "{m}_OfAContractNoLongerListed_IsTheFirst")]
+    [TestCase(null, "c-0", TestName = "{m}_WithoutAChoice_IsTheFirst")]
+    public void Selection(string? preferred, string expected) =>
+        ContractMap.Selection([Board[0], Board[2]], preferred).Should().Be(expected);
+
+    [Test]
+    public void Selection_WithNoContractsListed_IsNone() => ContractMap.Selection([], "c-0").Should().BeNull();
+
     [Test]
     public void RegionOf_IsTheRegionOfTheListedMissionNearestOnTheMap()
     {

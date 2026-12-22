@@ -46,6 +46,13 @@ public static class ContractMap
         return Enumerable.Range(0, board.Count).Where(i => names.Contains(board[i].Mission)).ToList();
     }
 
+    /// <summary>
+    ///     The id of the contract to select among the <paramref name="listed" /> ones: <paramref name="preferred" /> while it
+    ///     is one of them, else the first, or null when there are none.
+    /// </summary>
+    public static string? Selection(IReadOnlyList<Contract> listed, string? preferred) =>
+        listed.Any(c => c.Id == preferred) ? preferred : listed.FirstOrDefault()?.Id;
+
     /// <summary>The region of the <paramref name="listed" /> mission nearest to <paramref name="location" />, or null when none is listed.</summary>
     public static T? RegionOf<T>(MapPoint location, IEnumerable<(T Region, MapPoint Location)> listed) where T : class =>
         listed.OrderBy(m => m.Location.DistanceTo(location)).Select(m => m.Region).FirstOrDefault();

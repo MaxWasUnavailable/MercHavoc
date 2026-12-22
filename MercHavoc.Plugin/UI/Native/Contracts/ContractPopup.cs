@@ -20,7 +20,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     region's missions, copied from that list's mission button. It opens with a contract selected. Hovering a row shows
 ///     its contract, clicking it selects it, and leaving it shows the selected one again. Accept opens the squad selection
 ///     for the selected contract (<see cref="SquadSelection.Begin" />), whose Deploy accepts it and launches its mission; a
-///     refusal shows in red beside the buttons. Close and Escape close the popup, which leaves the map.
+///     refusal shows in red beside the buttons. Close and Escape close the popup, which leaves the map. A window left open
+///     under another tab lists the board anew when the map shows again.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
 [RequiresMember(typeof(MissionSelector), nameof(MissionSelector._targetImage))]
@@ -46,6 +47,8 @@ internal static class ContractPopup
 
     private static readonly List<Row> Rows = [];
     private static ContractWindow? _window;
+    private static List<MissionData> _missions = [];
+    private static GameObject? _rowTemplate;
     private static string? _preselected;
 
     /// <summary>The id of the contract selected in the popup, or null.</summary>
@@ -59,6 +62,8 @@ internal static class ContractPopup
     {
         Rows.Clear();
         _window = null;
+        _missions = [];
+        _rowTemplate = null;
         _preselected = null;
         SelectedId = null;
     }
@@ -80,22 +85,52 @@ internal static class ContractPopup
             return;
         }
 
-        Rows.Clear();
-        SelectedId = null;
         if (_window == null)
             _window = Open(builder, (RectTransform)popup._content.transform);
-        foreach (Transform row in _window.List)
+        _missions = missions;
+        _rowTemplate = builder.ListItemPrefab;
+        _window.Region = ContractBoardMap.RegionName(missions) ?? Title;
+
+        var preselected = _preselected;
+        _preselected = null;
+        Fill(preselected);
+    }
+
+    // The board as it is now in the window left open: the selected contract stays while it is on offer, and a region
+    // without contracts closes the window.
+    private static void Refresh()
+    {
+        if (_window == null || _rowTemplate == null)
+            return;
+
+        try
+        {
+            if (Fill(SelectedId) && Rows.Count == 0)
+                _window.Close();
+        }
+        catch (Exception e)
+        {
+            ContractBoardMap.Logger.Error("Failed to list the region's contracts anew", e);
+        }
+    }
+
+    // Lists the board's contracts on the popup's missions and selects one (ContractMap.Selection); false, with the
+    // reason on the refusal line, when the board can't be read.
+    private static bool Fill(string? preferred)
+    {
+        var window = _window!;
+        window.Filled();
+        Rows.Clear();
+        SelectedId = null;
+        foreach (Transform row in window.List)
         {
             row.gameObject.SetActive(false);
             Object.Destroy(row.gameObject);
         }
 
-        _window.Clear();
-        _window.Region = ContractBoardMap.RegionName(missions) ?? Title;
+        window.Clear();
         Refuse(null);
 
-        var preselected = _preselected;
-        _preselected = null;
         IReadOnlyList<Contract> board;
         try
         {
@@ -104,20 +139,21 @@ internal static class ContractPopup
         catch (InvalidOperationException e)
         {
             Refuse(e.Message);
-            return;
+            return false;
         }
 
-        foreach (var index in ContractMap.Contracts(board, missions.Where(m => m != null).Select(m => m.name)))
-            Rows.Add(AddRow(_window.List, builder.ListItemPrefab, board[index]));
-        _window.ScrollToTop();
-        if ((Rows.FirstOrDefault(r => r.Contract.Id == preselected) ?? Rows.FirstOrDefault()) is { } first)
+        var listed = ContractMap.Contracts(board, _missions.Where(m => m != null).Select(m => m.name)).Select(i => board[i]).ToList();
+        Rows.AddRange(listed.Select(contract => AddRow(window.List, _rowTemplate!, contract)));
+        window.ScrollToTop();
+        if (ContractMap.Selection(listed, preferred) is { } selected)
         {
-            Select(first.Contract.Id);
-            _window.Focus();
+            Select(selected);
+            window.Focus();
         }
 
-        if (Notices.Take() is { } notice)
+        if (Rows.Count > 0 && Notices.Take() is { } notice)
             Refuse(notice);
+        return true;
     }
 
     // The window over the popup, whose own panel goes with the list of missions in it. The list still builds its hidden
@@ -135,7 +171,7 @@ internal static class ContractPopup
             if (builder.transform.IsChildOf(part))
                 part.gameObject.SetActive(false);
         var information = builder.GetComponentInParent<MissionInformationPanel>(true);
-        return ContractWindow.Create(content, information == null ? null : information._gridRenderer, Accept);
+        return ContractWindow.Create(content, information == null ? null : information._gridRenderer, Accept, Refresh);
     }
 
     /// <summary>Selects the row of the contract with id <paramref name="contractId" /> and shows it.</summary>

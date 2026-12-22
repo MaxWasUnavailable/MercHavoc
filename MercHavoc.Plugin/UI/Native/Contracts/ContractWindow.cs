@@ -16,7 +16,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     The window of the strategic map's region popup, over the whole map: at the left the region's name over a list for
 ///     its contracts, a fifth of the width, and at the right a contract (<see cref="ContractDetails" />) over a refusal
 ///     line, Accept and Close. While it shows, the map under it takes no input. The gamepad's navigation stick and the
-///     arrow keys, which the game's menus leave unbound, move along the list and between it and the buttons.
+///     arrow keys, which the game's menus leave unbound, move along the list and between it and the buttons, as long as
+///     neither a modal screen nor the escape menu is in front and nothing outside the window has the selection.
 /// </summary>
 internal sealed class ContractWindow : MonoBehaviour
 {
@@ -35,6 +36,9 @@ internal sealed class ContractWindow : MonoBehaviour
     private Button _close = null!;
     private UIGridRenderer? _grid;
     private Button? _start;
+    private UiEscapeMenuManager? _escapeMenu;
+    private Action _refresh = null!;
+    private bool _stale;
     private string? _shownId;
 
     /// <summary>The column that holds the list's rows.</summary>
@@ -54,9 +58,10 @@ internal sealed class ContractWindow : MonoBehaviour
 
     /// <summary>
     ///     Adds the window over <paramref name="content" />, the popup's part that opens and closes with it. The satellite
-    ///     images take their grid from <paramref name="grid" />.
+    ///     images take their grid from <paramref name="grid" />. <paramref name="refresh" /> is called when the window shows
+    ///     again without <see cref="Filled" /> having followed, as after a visit to another tab.
     /// </summary>
-    public static ContractWindow Create(RectTransform content, UIGridRenderer? grid, Action accept)
+    public static ContractWindow Create(RectTransform content, UIGridRenderer? grid, Action accept, Action refresh)
     {
         var rect = (RectTransform)new GameObject("MercHavoc.ContractWindow", typeof(RectTransform)).transform;
         try
@@ -67,7 +72,9 @@ internal sealed class ContractWindow : MonoBehaviour
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var window = rect.gameObject.AddComponent<ContractWindow>();
             window._grid = grid;
-            window.Build(accept, () => content.gameObject.SetActive(false));
+            window._refresh = refresh;
+            window._escapeMenu = FindAnyObjectByType<UiEscapeMenuManager>(FindObjectsInactive.Include);
+            window.Build(accept, window.Close);
             return window;
         }
         catch
@@ -95,6 +102,12 @@ internal sealed class ContractWindow : MonoBehaviour
             DestroyImmediate(_contract.GetChild(i).gameObject);
     }
 
+    /// <summary>Closes the popup the window is over, which leaves the map.</summary>
+    public void Close() => transform.parent.gameObject.SetActive(false);
+
+    /// <summary>Marks the list as the board's of now.</summary>
+    public void Filled() => _stale = false;
+
     /// <summary>Shows the list from its first row.</summary>
     public void ScrollToTop() => List.GetComponentInParent<ScrollRect>(true).verticalNormalizedPosition = 1f;
 
@@ -111,24 +124,32 @@ internal sealed class ContractWindow : MonoBehaviour
         Link(_close, up: _start, left: _accept);
     }
 
-    /// <summary>Puts navigation at its start, the selected contract's row.</summary>
+    /// <summary>Puts navigation at its start, the selected contract's row, unless something is in front of the window.</summary>
     public void Focus()
     {
         var eventSystem = EventSystem.current;
-        if (eventSystem != null && _start != null)
+        if (eventSystem != null && _start != null && !Covered)
             eventSystem.SetSelectedGameObject(_start.gameObject);
     }
 
+    private bool Covered => MenuTabs.Blocked || (_escapeMenu != null && _escapeMenu.PanelOpen);
+
     private void Update()
     {
+        if (_stale)
+        {
+            _stale = false;
+            _refresh();
+        }
+
         var eventSystem = EventSystem.current;
-        if (eventSystem == null || MenuTabs.Blocked)
+        if (eventSystem == null || Covered)
             return;
 
         var control = eventSystem.currentSelectedGameObject;
         if (control == null)
             Focus();
-        else if (Pressed(Keyboard.current) is { } direction)
+        else if (control.transform.IsChildOf(transform) && Pressed(Keyboard.current) is { } direction)
             ExecuteEvents.Execute(control, new AxisEventData(eventSystem) { moveDir = direction }, ExecuteEvents.moveHandler);
     }
 
@@ -147,6 +168,7 @@ internal sealed class ContractWindow : MonoBehaviour
 
     private void OnEnable()
     {
+        _stale = true;
         ContractBoardMap.SetInteractable(false);
         UiAnimation.FadeIn(this);
     }
