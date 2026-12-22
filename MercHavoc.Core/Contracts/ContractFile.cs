@@ -40,6 +40,8 @@ public sealed class ContractFile
 
     private static readonly Regex VarName = new(@"^[A-Za-z][A-Za-z0-9]*\z");
 
+    private static readonly Regex PointName = new(@"^[a-z][a-z0-9-]*\z");
+
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
     internal static readonly JsonSerializer TemplateSerializer =
@@ -334,11 +336,14 @@ public sealed class ContractFile
             yield return "asMade needs a reason; leave it out for a map that can be turned";
         if (template.Site is { } site && (site.X <= 0 || site.Y <= 0))
             yield return "site needs an x and a y above 0";
-        if (template.Site == null)
-            foreach (var objective in template.Objectives.Where(o => o.ToSite || o.Spec?.Place?.Kind == ForcePlacementKind.Site ||
-                                                                     o.Spec?.DeliverTo?.Kind == ForcePlacementKind.Site ||
-                                                                     o.Spec?.Escort?.To?.Kind == ForcePlacementKind.Site))
-                yield return $"objective '{objective.Id}' names the site, which the template doesn't have";
+        foreach (var problem in CheckPoints(template.Points))
+            yield return problem;
+        var lacking = from objective in template.Objectives
+            from lacks in new[] { objective.ToSite ? new ForcePlacement(ForcePlacementKind.Site) : null, objective.Spec?.Place, objective.Spec?.DeliverTo, objective.Spec?.Escort?.To }
+                .Select(template.Lacks).Where(l => l != null).Distinct()
+            select $"objective '{objective.Id}' names {lacks}, which the template doesn't have";
+        foreach (var problem in lacking)
+            yield return problem;
         if (template.Objectives.Count(o => o.ToSite) > 1)
             yield return "has more than one escortTo";
         foreach (var objective in template.Objectives.Where(o => o.ToSite && o.Stage > 1))
@@ -384,6 +389,17 @@ public sealed class ContractFile
             yield return "timeLimitMinutes must be a range from at least 1";
         if (template.BasePay < 0)
             yield return "basePay can't be negative";
+    }
+
+    // Each point has a name of its own and a place.
+    private static IEnumerable<string> CheckPoints(IReadOnlyList<ContractPoint> points)
+    {
+        foreach (var point in points.Where(p => !PointName.IsMatch(p.Name)))
+            yield return $"point '{point.Name}': a name is small letters, digits and hyphens, starting with a letter";
+        foreach (var name in points.GroupBy(p => p.Name).Where(g => g.Count() > 1).Select(g => g.Key))
+            yield return $"point '{name}': its name is used twice";
+        foreach (var point in points.Where(p => p.Place is not { X: > 0, Y: > 0 }))
+            yield return $"point '{point.Name}' needs an x and a y above 0";
     }
 
     // The unit an objective holds must have arrived, and its guns leave it room to.
@@ -448,6 +464,8 @@ public sealed class ContractFile
     {
         var objectives = t.Objectives ?? [];
         var ids = objectives.Select(o => o.Id).ToList();
+        if (t.Points is { } points && (points.Count is 0 or > ContractPoint.MaxPoints || points.Contains(null)))
+            errors.Add($"points must be 1 to {ContractPoint.MaxPoints} points, each a name, an x and a y");
         return new ContractTemplate(
             t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
             WithEscortedUnits(objectives.Select(o => ToOption(o, ids, errors)).ToList()),
@@ -460,6 +478,7 @@ public sealed class ContractFile
             Vars = Vars(t.Vars, words, errors),
             AsMade = t.AsMade,
             Site = t.Site == null ? null : new ContractSite(t.Site.X, t.Site.Y),
+            Points = (t.Points ?? []).OfType<PointDto>().Select(p => new ContractPoint(p.Name ?? "", new ContractSite(p.X, p.Y))).ToList(),
             Layout = t.Layout
         };
     }
@@ -623,7 +642,7 @@ public sealed class ContractFile
     {
         var place = at == null ? null : ForcePlacement.Parse(at);
         if (place is not { TakesObjectives: true })
-            problems.Add($"{o.Kind} needs a {field}: sectors, sector:<name>, waveArea, nearObjective:<id>, nearExtraction or site, not '{at}'");
+            problems.Add($"{o.Kind} needs a {field}: sectors, sector:<name>, waveArea, nearObjective:<id>, nearExtraction, site, points or point:<name>, not '{at}'");
         else if (place.Kind == ForcePlacementKind.NearObjective && (place.Target == o.Id || !ids.Contains(place.Target)))
             problems.Add($"{field} '{at}' names no other objective of the template");
         return place ?? ForcePlacement.Sectors;
@@ -885,11 +904,19 @@ public sealed class ContractFile
         public List<BriefingLineDto>? Briefing { get; set; }
         public string? AsMade { get; set; }
         public SiteDto? Site { get; set; }
+        public List<PointDto?>? Points { get; set; }
         public string? Layout { get; set; }
     }
 
     internal sealed class SiteDto
     {
+        public double X { get; set; }
+        public double Y { get; set; }
+    }
+
+    private sealed class PointDto
+    {
+        public string? Name { get; set; }
         public double X { get; set; }
         public double Y { get; set; }
     }

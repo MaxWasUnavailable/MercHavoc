@@ -21,7 +21,7 @@ public sealed class TwistFile
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
-    private const string NoPlaceOfAMap = "a twist names no sector or site";
+    private const string NoPlaceOfAMap = "a twist names no sector or site and no points";
 
     private static readonly JsonSerializer Serializer = ContractFile.TemplateSerializer;
 
@@ -185,7 +185,8 @@ public sealed class TwistFile
         return reinforcement;
     }
 
-    private static bool IsOfAMap(ForcePlacement? place) => place is { Kind: ForcePlacementKind.Sector or ForcePlacementKind.Site };
+    private static bool IsOfAMap(ForcePlacement? place) => place is 
+        { Kind: ForcePlacementKind.Sector or ForcePlacementKind.Site or ForcePlacementKind.Points or ForcePlacementKind.Point };
 
     private static TwistFile Failed(string error) => new(null, [error]);
 

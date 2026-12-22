@@ -205,7 +205,7 @@ public sealed class ForceFile
             return ForcePlacement.Sectors;
         if (ForcePlacement.Parse(at) is { } placement)
             return placement;
-        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, ahead, sector:<name>, objectives or site");
+        problems.Add($"{entry}: unknown at '{at}'; expected sectors, waveArea, nearObjective:<id>, nearExtraction, nearPlayer, ahead, sector:<name>, objectives, site, points or point:<name>");
         return ForcePlacement.Sectors;
     }
 
@@ -351,8 +351,8 @@ public sealed class ForceFile
             var placements = force.Start.Select(s => s.At).Concat(force.Reinforcements.Select(r => r.Spawn.At)).ToList();
             foreach (var objective in placements.Select(ForceDefinition.ObjectiveOf).Where(o => o != null && template.HasNoPlace(o)).Distinct())
                 yield return $"force '{id}' spawns near objective '{objective}', a {template.KindName(objective!)} objective, which has no place";
-            if (template.Site == null && placements.Any(p => p.Kind == ForcePlacementKind.Site))
-                yield return $"force '{id}' spawns at the site, which it doesn't have";
+            foreach (var lacks in placements.Select(template.Lacks).Where(l => l != null).Distinct())
+                yield return $"force '{id}' spawns at {lacks}, which it doesn't have";
         }
 
         foreach (var error in CheckUnits(template, forces, squads).Concat(CheckCleared(template, forces)))

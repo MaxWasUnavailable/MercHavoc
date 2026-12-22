@@ -104,11 +104,25 @@ public sealed class ForceRecipeFile
 
         var content = new ForceRecipes(budget, bands, guardrails, patterns, hostility, recipes);
         problems.AddRange(contracts.Templates.SelectMany(t => CheckUnits(t, content).Select(e => new TemplateProblem(t, e))));
-        foreach (var template in contracts.Templates.Where(t => t.Site == null))
-            problems.AddRange(content.For(template).Where(r => r.SpawnsAtSite)
-                .Select(r => new TemplateProblem(template, $"recipe '{r.Id}' spawns at the site, which it doesn't have")));
+        problems.AddRange(from template in contracts.Templates
+            from recipe in content.For(template)
+            from lacks in recipe.Placements.Select(template.Lacks)
+            where lacks != null
+            select new TemplateProblem(template, $"recipe '{recipe.Id}' spawns at {lacks}, which it doesn't have"));
+        problems.AddRange(contracts.Templates.Where(t => t.Forces.Count == 0)
+            .SelectMany(t => UnusedPoints(t, content).Select(p => new TemplateProblem(t, $"point '{p.Name}' is used by nothing"))));
 
         return new ForceRecipeFile(errors.Count > 0 ? null : content, errors, problems);
+    }
+
+    // The points neither an objective nor a recipe of the template places anything at.
+    private static IEnumerable<ContractPoint> UnusedPoints(ContractTemplate template, ForceRecipes recipes)
+    {
+        var places = template.Objectives.SelectMany(o => new[] { o.Spec?.Place, o.Spec?.DeliverTo })
+            .Concat(recipes.For(template).SelectMany(r => r.Placements)).OfType<ForcePlacement>().ToList();
+        return places.Any(p => p.Kind == ForcePlacementKind.Points)
+            ? []
+            : template.Points.Where(point => !places.Any(p => p.Kind == ForcePlacementKind.Point && p.Target == point.Name));
     }
 
     // Every force of a recipe the template can field has as many units its objectives count as they need, at every difficulty
@@ -293,6 +307,8 @@ public sealed class ForceRecipeFile
         var at = ForceFile.Placement(dto.At, entry, problems);
         if (at.Kind == ForcePlacementKind.NearObjective)
             problems.Add($"{entry}: a recipe can't spawn near a named objective");
+        if (at.Kind == ForcePlacementKind.Point)
+            problems.Add($"{entry}: a recipe can't spawn at a named point");
         var order = ForceFile.Order(dto.Order, entry, problems);
         ForceFile.CheckColumn(order, dto, entry, problems);
         var onContact = ForceFile.OnContact(order, dto, entry, problems);
@@ -358,8 +374,8 @@ public sealed class ForceRecipeFile
         problems.AddRange(names.Where(n => !ReputationFile.HostilityNames.ContainsKey(n)).Select(n => $"{entry}: unknown level '{n}'; expected {known}"));
 
         var reinforcement = ToExtra(dto, entry, patterns, problems);
-        if (reinforcement.Spawn.At.Kind == ForcePlacementKind.Site)
-            problems.Add($"{entry}: can't spawn at the site, which most contracts don't have");
+        if (reinforcement.Spawn.At.Kind is ForcePlacementKind.Site or ForcePlacementKind.Points)
+            problems.Add($"{entry}: can't spawn at the site or the points, which most contracts don't have");
         return new HostilitySpawn(names.Where(ReputationFile.HostilityNames.ContainsKey).Select(n => ReputationFile.HostilityNames[n]).ToList(), reinforcement);
     }
 

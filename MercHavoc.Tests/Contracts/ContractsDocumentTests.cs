@@ -20,6 +20,7 @@ public class ContractsDocumentTests
             Layout = "quarry",
             Force = ForceFixtures.Force(times: null, respawn: new ForceRespawn(2, 30)) with { Hostility = Hostility.KillSquad },
             Site = new ContractSite(313, 287),
+            Points = [new ContractPoint("yard", new ContractSite(371, 125))],
             Objectives =
             [
                 new ContractObjective("escort", "Escort", true, null) { ToSite = true },

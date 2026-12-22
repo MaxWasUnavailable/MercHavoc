@@ -127,8 +127,8 @@ public sealed record ForceRecipe(
     IReadOnlyList<RecipeReinforcement> Reinforcements,
     int? StartUnits = null)
 {
-    /// <summary>True when one of its spawns enters at the contract's site, so only contracts that have one take it.</summary>
-    public bool SpawnsAtSite => Start.Concat(Reinforcements.Select(r => r.Spawn)).Any(s => s.At.Kind == ForcePlacementKind.Site);
+    /// <summary>Where its spawns enter, each place once. One at the contract's site or points is for contracts that have them.</summary>
+    public IEnumerable<ForcePlacement> Placements => Start.Concat(Reinforcements.Select(r => r.Spawn)).Select(s => s.At).Distinct();
 }
 
 /// <summary>The tier ceiling and mix of the difficulties up to <paramref name="Max" />, and the units their start fields at most.</summary>

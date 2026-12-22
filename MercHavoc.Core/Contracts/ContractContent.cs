@@ -101,6 +101,18 @@ public sealed record ContractTemplate(
     /// <summary>The point of its map its objectives and forces can name, or null for none.</summary>
     public ContractSite? Site { get; init; }
 
+    /// <summary>The points of its map its objectives and forces can name, one of which is drawn per contract.</summary>
+    public IReadOnlyList<ContractPoint> Points { get; init; } = [];
+
+    /// <summary>What <paramref name="placement" /> names that the template doesn't have, such as <c>the site</c>; null when it has it.</summary>
+    public string? Lacks(ForcePlacement? placement) => placement switch
+    {
+        { Kind: ForcePlacementKind.Site } when Site == null => "the site",
+        { Kind: ForcePlacementKind.Points } when Points.Count == 0 => "the points",
+        { Kind: ForcePlacementKind.Point } when ContractPoint.At(Points, placement) == null => $"the point '{placement.Target}'",
+        _ => null
+    };
+
     /// <summary>
     ///     The placeholders of its own (<see cref="Briefing" /> and objective labels) and the words each can stand for, one of
     ///     which is picked per contract.

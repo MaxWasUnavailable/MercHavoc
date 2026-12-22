@@ -18,6 +18,25 @@ public sealed record ContractSite(double X, double Y)
     }
 }
 
+/// <summary>
+///     A named point of a contract's map its objectives and force can name: the one drawn for the contract
+///     (<see cref="ForcePlacementKind.Points" />) or that of a name (<see cref="ForcePlacementKind.Point" />).
+/// </summary>
+/// <param name="Name">Its name, unique in its template.</param>
+/// <param name="Place">Where it is.</param>
+public sealed record ContractPoint(string Name, ContractSite Place)
+{
+    /// <summary>The most points a template has.</summary>
+    public const int MaxPoints = 8;
+
+    /// <summary>
+    ///     The point <paramref name="placement" /> names among <paramref name="points" />, in the order they were drawn: the
+    ///     first, or the one of its name; null when there is none.
+    /// </summary>
+    public static ContractPoint? At(IReadOnlyList<ContractPoint> points, ForcePlacement placement) =>
+        points.FirstOrDefault(p => placement.Kind == ForcePlacementKind.Points || p.Name == placement.Target);
+}
+
 /// <summary>The route of a mission's escort to the contract's site (<see cref="ContractObjective.ToSite" />).</summary>
 public static class EscortRoute
 {

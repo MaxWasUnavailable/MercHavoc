@@ -128,6 +128,12 @@ public sealed record Contract(
     /// <summary>The point of its map its objectives and force can name, or null for none.</summary>
     public ContractSite? Site { get; init; }
 
+    /// <summary>
+    ///     The points of its map its objectives and force can name, in the order drawn for it: the first that can be used in the
+    ///     mission is the contract's point.
+    /// </summary>
+    public IReadOnlyList<ContractPoint> Points { get; init; } = [];
+
     /// <summary>Its twist, or null for none. What the twist changes is in the contract's terms, objectives, force and pay.</summary>
     public ContractTwist? Twist { get; init; }
 

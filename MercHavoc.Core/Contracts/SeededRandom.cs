@@ -38,6 +38,21 @@ public sealed class SeededRandom(long seed)
     /// <summary>A uniformly picked item.</summary>
     public T Pick<T>(IReadOnlyList<T> items) => items[Range(0, items.Count - 1)];
 
+    /// <summary>The items in a random order, each as likely as any other.</summary>
+    public IReadOnlyList<T> Shuffled<T>(IReadOnlyList<T> items)
+    {
+        var left = items.ToList();
+        var shuffled = new List<T>();
+        while (left.Count > 0)
+        {
+            var next = Range(0, left.Count - 1);
+            shuffled.Add(left[next]);
+            left.RemoveAt(next);
+        }
+
+        return shuffled;
+    }
+
     /// <summary>An item picked with a probability in proportion to its <paramref name="weight" />; one of weight 0 is never picked.</summary>
     public T PickWeighted<T>(IReadOnlyList<T> items, Func<T, int> weight)
     {

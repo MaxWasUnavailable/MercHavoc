@@ -198,6 +198,7 @@ public sealed class ContractGenerator
         {
             Vars = template.Vars.ToDictionary(v => v.Key, v => SeededRandom.From($"{id}/vars/{v.Key}").Pick(v.Value)),
             Site = template.Site,
+            Points = SeededRandom.From($"{id}/points").Shuffled(template.Points),
             Layout = template.Layout
         };
         if (reputation != null)

@@ -42,12 +42,18 @@ public enum ForcePlacementKind
     Objectives,
 
     /// <summary>Near the contract's site (<see cref="Contract.Site" />).</summary>
-    Site
+    Site,
+
+    /// <summary>At the point drawn for the contract (<see cref="Contract.Points" />).</summary>
+    Points,
+
+    /// <summary>At the contract's point named <see cref="ForcePlacement.Target" />.</summary>
+    Point
 }
 
 /// <summary>Where spawned groups enter the map.</summary>
 /// <param name="Kind">The kind of place.</param>
-/// <param name="Target">The objective id or sector name for the kinds that name one; null otherwise.</param>
+/// <param name="Target">The objective id, sector or point name for the kinds that name one; null otherwise.</param>
 public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = null)
 {
     /// <summary>The mission's spawn sectors, the default.</summary>
@@ -60,7 +66,8 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
     /// <summary>
     ///     The placement written as <paramref name="at" /> in the force content (<c>sectors</c>, <c>waveArea</c>,
     ///     <c>nearObjective:&lt;id&gt;</c>, <c>nearExtraction</c>, <c>nearPlayer</c>, <c>ahead</c>,
-    ///     <c>sector:&lt;name&gt;</c>, <c>objectives</c>, <c>site</c>), or null if it is none of them.
+    ///     <c>sector:&lt;name&gt;</c>, <c>objectives</c>, <c>site</c>, <c>points</c>,
+    ///     <c>point:&lt;name&gt;</c>), or null if it is none of them.
     /// </summary>
     public static ForcePlacement? Parse(string at)
     {
@@ -77,9 +84,11 @@ public sealed record ForcePlacement(ForcePlacementKind Kind, string? Target = nu
             "sector" => ForcePlacementKind.Sector,
             "objectives" => ForcePlacementKind.Objectives,
             "site" => ForcePlacementKind.Site,
+            "points" => ForcePlacementKind.Points,
+            "point" => ForcePlacementKind.Point,
             _ => null
         };
-        var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector;
+        var named = kind is ForcePlacementKind.NearObjective or ForcePlacementKind.Sector or ForcePlacementKind.Point;
         return kind == null || named != !string.IsNullOrEmpty(target) ? null : new ForcePlacement(kind.Value, target);
     }
 }
