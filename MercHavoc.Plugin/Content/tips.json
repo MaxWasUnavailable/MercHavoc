@@ -71,7 +71,7 @@
     { "when": { "target": "raiders" }, "weight": 4,
       "text": "Dune raiders come in close to fight. Start shooting early, and back away while you do." },
     { "when": { "target": "uee" }, "weight": 4,
-      "text": "The UEE fights from farther away than any other faction. Most of its units are lightly built. Use cover to get close to them." },
+      "text": "The UEE fights from farther away than the other human factions. Most of its units are lightly built. Use cover to get close to them." },
     { "when": { "target": "militia" }, "weight": 4,
       "text": "Militia units are slow and hard to destroy, and their big guns take a long time to reload. Move while they're reloading." },
     { "when": { "target": "coalition", "type": ["installations", "recovery", "assassination"] }, "weight": 4,
