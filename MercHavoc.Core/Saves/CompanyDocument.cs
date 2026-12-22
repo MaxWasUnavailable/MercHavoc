@@ -47,7 +47,7 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
-///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section and the installations in work) and how the outfit ended. Other versions aren't read.
+///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section, the damaged sections and the installations and repairs in work) and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {

@@ -29,7 +29,7 @@ public static class HubStatus
             ? new StatusLine($"Restock {Formats.DaysLeft(company.Date, restock)}")
             : null;
 
-    /// <summary>"Catapults in 3 days", the section whose installation is done next, or null while none is in work.</summary>
+    /// <summary>"Catapults in 3 days", the section whose installation or repair is done next, or null while none is in work.</summary>
     public static StatusLine? Base(Company company) =>
         company.End == null && company.Base.Upcoming.FirstOrDefault() is { } next
             ? new StatusLine($"{next.Section.Label} {Formats.DaysLeft(company.Date, next.Date)}")

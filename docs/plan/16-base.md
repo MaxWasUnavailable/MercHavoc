@@ -146,7 +146,7 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
 - The Timeline and the Hub's side list show the next restock at the old interval until the installation's day.
 
 ## Base page
-`BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the section whose installation is done next ("Catapults in 3 days", `HubStatus.Base`), else none; the entry's name would not fit the side list.
+`BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the section whose installation or repair is done next ("Catapults in 3 days", `HubStatus.Base`), else none; the entry's name would not fit the side list.
 
 - **Left**, three quarters: the drawing over the list of sections. **Right**: the selected section's name and its entries; below them the upkeep of all upgrades. Parts: `HubRows.Pane`, `NativeWidgets.Header`, `PropertyRow` and `Button`, `PageContext.Run` for installing (it changes the company) and `Change` for selecting a section. The first section is selected on entering the page.
 - **List** (`BaseSectionList`): a row per section of the catalog with its name, a mark per level (one for a section of modules) lit up to what is fitted, also while it is damaged, and at the right the entry in work with the time to it ("Three catapults in 6 days", "Repaired in 2 days"), else "Damaged" in the refusal colour, the one fitted, or "Empty".
@@ -241,7 +241,7 @@ Each is about an eighth of the section's first upgrade and less than one contrac
 | | all on day 1 | 5,000 / 5,000 | 22,200 / 10,100 | 12 / 20% | 1 / 21% |
 
 - **"With Scrip to spare"** buys the cheapest repair left once both units are fit and the next upkeep and 1,500 remain after it. The second berth's price counts the repair of a damaged engineering section.
-- **Leaving them costs nothing:** an outfit that repairs none plays on as one without damage. Repairing everything on day 1 is the worst choice and costs 5 outfits in 100.
+- **Leaving them costs no Scrip:** an outfit that repairs none only goes without their upgrades. Repairing everything on day 1 is the worst choice and costs 5 outfits in 100.
 - **At a fifth of the first upgrade** (11,000 for Scraping By's three) repairing on day 1 bankrupts 29% of its outfits by the end of month 2.
 
 ### Prices
