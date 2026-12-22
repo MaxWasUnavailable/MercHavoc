@@ -145,6 +145,12 @@ Design decisions for the project, in the order they were made. The agreed overal
 
 | D96 | **Each outfit keeps its own settings, chosen at founding and changeable at any time; content defines them.** `settings.json` defines each setting (id, label, kind: number with range and step, toggle or choice, default); the New Game window shows them at their defaults, and the outfit saves its values in `Company.json`. The rule a setting belongs to reads the outfit's value by the setting's id (`Company.Settings`); a value missing from a save, or one the setting no longer takes, reads as the default. The first setting is the market's restock interval (`market.restockDays`, 1 to 30 days, 7 by default), which `market.json` no longer holds; changing it keeps the current stock and moves the next restock to the first at the new interval after today, so it never rerolls the stock. No presets. | A setting is one entry in `settings.json` and one read in its rule, so the salvage pieces needed to assemble, the total-loss chance and reward modifiers can follow without new plumbing. A default in content keeps tuning in the data files; the outfit's own value keeps a running outfit unaffected when a default changes. Changing settings later is the player's call; a future hardcore mode can lock them at founding, at the one place they are set (`SettingCatalog.Set`). Details in [01](plan/01-merc-mode-company-saves.md). |
 
+## 2026-12-22
+
+| # | Decision | Notes |
+|---|---|---|
+| D97 | **Issues of the base game are fixed in a plugin of their own, MercHavoc.Fixes, which needs only Common.** Each fix is a class and self-check feature of its own, and changes nothing else a player sees. An issue the mod causes is fixed where the mod causes it. The first fix is for a crash while explosions throw debris: every particle system without collision whose sub-emitters, at any depth, have 2D world collision gets 2D world collision with no layers, on each scene load, prefabs included. | Unity finishes the 2D collision of a particle system and its sub-emitters before `LateUpdate` only when the system itself has collision. Otherwise the debris reads the physics world while the game's `RVOHandler.LateUpdate` moves a collider. The game's explosions are built that way, the drop pods' landing included. |
+
 ## Open questions
 
 | # | Question |

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- MercHavoc.Fixes: the game no longer crashes while drop pods land or explosions throw debris.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

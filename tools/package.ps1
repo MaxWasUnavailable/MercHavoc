@@ -19,9 +19,9 @@ $artifacts = Join-Path $root 'artifacts'
 $stage = Join-Path $artifacts "MercHavoc-$Version"
 $zip = Join-Path $artifacts "MercHavoc-$Version.zip"
 # The game mode's project builds the library plugins it references; DevTools isn't among them.
-$projects = @('MercHavoc.Plugin\MercHavoc.Plugin.csproj', 'MercHavoc.ModMenu\MercHavoc.ModMenu.csproj') | ForEach-Object { Join-Path $root $_ }
+$projects = @('MercHavoc.Plugin\MercHavoc.Plugin.csproj', 'MercHavoc.ModMenu\MercHavoc.ModMenu.csproj', 'MercHavoc.Fixes\MercHavoc.Fixes.csproj') | ForEach-Object { Join-Path $root $_ }
 # Player-facing plugin folders; DevTools is a developer plugin and never ships.
-$packagedPlugins = @('MaxWasUnavailable.MercHavoc.Common', 'MaxWasUnavailable.MercHavoc.Allies', 'MaxWasUnavailable.MercHavoc.Damage', 'MaxWasUnavailable.MercHavoc.ModMenu', 'MaxWasUnavailable.MercHavoc')
+$packagedPlugins = @('MaxWasUnavailable.MercHavoc.Common', 'MaxWasUnavailable.MercHavoc.Allies', 'MaxWasUnavailable.MercHavoc.Damage', 'MaxWasUnavailable.MercHavoc.ModMenu', 'MaxWasUnavailable.MercHavoc.Fixes', 'MaxWasUnavailable.MercHavoc')
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 

@@ -30,6 +30,7 @@ From a build, or by hand:
    - `MaxWasUnavailable.MercHavoc.Allies`: AI-driven vehicles on either side, required by the game mode.
    - `MaxWasUnavailable.MercHavoc.Damage`: per-section damage for player vehicles, required by the game mode.
    - `MaxWasUnavailable.MercHavoc.ModMenu`: the Mods button, for any BepInEx mod; needs only Common.
+   - `MaxWasUnavailable.MercHavoc.Fixes`: fixes for issues of the base game, such as a crash while explosions throw debris; needs only Common.
    - `MaxWasUnavailable.MercHavoc`: the game mode.
    - `MaxWasUnavailable.MercHavoc.DevTools`: optional developer tools.
 

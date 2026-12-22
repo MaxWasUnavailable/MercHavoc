@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>MaxWasUnavailable.MercHavoc.Fixes</AssemblyName>
+        <RootNamespace>MercHavoc.Fixes</RootNamespace>
+        <Title>MercHavoc.Fixes</Title>
+        <BepInExPluginGuid>MaxWasUnavailable.MercHavoc.Fixes</BepInExPluginGuid>
+        <BepInExPluginName>MercHavoc.Fixes</BepInExPluginName>
+        <Description>Fixes for issues of the base game MechHavoc.</Description>
+        <CopyToBepInEx>true</CopyToBepInEx>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" PrivateAssets="all" ExcludeAssets="runtime"/>
+        <PackageReference Include="BepInEx.Analyzers" PrivateAssets="all"/>
+        <PackageReference Include="BepInEx.Core"/>
+        <PackageReference Include="BepInEx.PluginInfoProps"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Common deploys as its own plugin, so it isn't copied next to this one. -->
+        <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj" Private="false"/>
+    </ItemGroup>
+
+    <Import Project="..\build\GameReferences.props"/>
+</Project>
