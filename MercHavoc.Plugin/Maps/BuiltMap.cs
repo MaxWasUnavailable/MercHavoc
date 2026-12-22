@@ -135,7 +135,7 @@ internal static class BuiltMap
         {
             foreach (var tacMap in Object.FindObjectsByType<TacMapHandler>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t._mapImage != null))
             {
-                MapLayouts.Show(layout, tacMap._mapImage, tacMap._resizeTransform, tacMap._gridRenderer, 1);
+                MapLayouts.Show(layout, tacMap._mapImage, tacMap._resizeTransform, tacMap._gridRenderer);
                 tacMap._imageSize = tacMap._mapImage.rectTransform.rect.size;
             }
         }

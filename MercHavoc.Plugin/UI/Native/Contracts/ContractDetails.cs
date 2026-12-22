@@ -1,241 +1,190 @@
 using System.Collections.Generic;
 using System.Linq;
-using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Gui;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.UI.Native.Hub;
+using TMPro;
 using UnityEngine;
-using UnityEngine.Localization;
 using UnityEngine.UI;
+using UnityEngine.UI.Extensions;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     A contract in the strategic map's mission information panel (<see cref="MissionInformationPanel" />), the way
-///     the game shows a hovered mission: the panel opens on the contract's template mission (map preview, turned for a
-///     turned map), its title becomes the contract's name, its description the contract's briefing and its list
-///     (<see cref="MissionInformationListHandler" />) the contract's terms, in the list's own rows, its window raised
-///     level with the map preview to make room and scaled down when it is still too long. The map's crosshair (<see cref="SelectedLocationLineRenderers" />)
-///     moves to the mission's map.
+///     A contract in the contract window (<see cref="ContractWindow" />): a title line with its name and the job at a
+///     glance, under it the map's satellite image (turned for a turned map) beside the briefing, the employer and the
+///     target, and under those the objectives, what completing it changes and what failing it changes side by side. The
+///     sections and rows are those of <see cref="ContractSheet" />.
 /// </summary>
-[Feature(ContractBoardMap.FeatureName)]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel.SetMissionData))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel.EnablePanel))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._listHandler))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._content))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionPreviewImage))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._resizeTransform))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._gridRenderer))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameText))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionNameLocalizeEvent))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionDescriptionText))]
-[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._missionDescriptionLocalizeEvent))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._headerObject))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._spacerObject))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._genericPropertyType))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._genericHeaderType))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionIntelHeaderType))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionDifficultyType))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionLocationType))]
-[RequiresMember(typeof(MissionInformationListHandler), nameof(MissionInformationListHandler._missionObjectivesHeaderType))]
-[RequiresMember(typeof(SelectedLocationLineRenderers), nameof(SelectedLocationLineRenderers.UpdateLineLocation))]
-// The handler members PropertyRowFit uses.
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._nameText))]
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._valueText))]
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._rectTransform))]
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._startHeight))]
 internal static class ContractDetails
 {
-    // The scale of the panel's map preview (MissionInformationPanel.UpdatePanelInfo).
-    private const float PreviewScale = 1 / 1.25f;
+    private const float Spacing = 12f;
+    private const float FactSize = 22f;
+    private const float CaptionSize = 15f;
+    private const float BriefingSize = 28f;
+    private const float PartySize = 26f;
+    private const float RowSize = 22f;
+    private const float RowSpacing = 10f;
+    private const float RowNameWidth = 150f;
+    private const float FrameWidth = 2f;
+    private const int FramePadding = 14;
 
-    // Copies of the game's row types without their localised names, so a row shows the name it is given.
-    private static readonly Dictionary<ItemPropertyTypeData, ItemPropertyTypeData> Looks = new();
+    // The height of a section with six rows, so the image keeps its size from one contract to the next.
+    private const float OutcomesHeight = 300f;
+
+    private static readonly Color FrameFill = new(0.15f, 0.15f, 0.15f);
     private static readonly TurnedImage Preview = new();
-    private static readonly Vector3[] Corners = new Vector3[4];
-    private static ItemPropertyTypeData? _plain;
 
-    /// <summary>Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it.</summary>
-    public static void Show(MissionInformationPanel panel, Contract contract, Reputation reputation)
+    /// <summary>
+    ///     Builds <paramref name="contract" /> into <paramref name="root" />, a column, with what the outfit's
+    ///     <paramref name="reputation" /> has to do with it. The satellite image's grid is a copy of
+    ///     <paramref name="grid" />.
+    /// </summary>
+    public static void Build(RectTransform root, Contract contract, Reputation reputation, UIGridRenderer? grid)
+    {
+        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation).ToDictionary(section => section.Kind);
+        Title(root, sheet[SheetSectionKind.Contract]);
+
+        var middle = Panes(root);
+        NativeWidgets.Layout(middle).flexibleHeight = 1f;
+        var satellite = Section(middle, "Satellite Image");
+        // As the surroundings of the land on the game's pictures, so a picture runs on into its frame.
+        satellite.GetComponent<Image>().color = Color.black;
+        Satellite(satellite, contract, grid);
+        var about = HubRows.Pane(middle, 1f, true);
+        about.GetComponent<VerticalLayoutGroup>().spacing = Spacing;
+        var briefing = Section(about, "Description");
+        NativeWidgets.Layout(briefing.parent).flexibleHeight = 1f;
+        Text(briefing, contract.Briefing ?? "", BriefingSize);
+        var parties = Panes(about);
+        NativeWidgets.Layout(parties).flexibleHeight = 0f;
+        Rows(parties, sheet[SheetSectionKind.Employer]);
+        Rows(parties, sheet[SheetSectionKind.Target]);
+
+        var outcomes = Panes(root);
+        var outcomesLayout = NativeWidgets.Layout(outcomes);
+        outcomesLayout.minHeight = OutcomesHeight;
+        outcomesLayout.flexibleHeight = 0f;
+        foreach (var kind in new[] { SheetSectionKind.Objectives, SheetSectionKind.Completed, SheetSectionKind.Failed })
+            if (sheet.TryGetValue(kind, out var section))
+                Rows(outcomes, section);
+    }
+
+    // The name, and at the right each fact over its caption, set off by a rule as in the status bar.
+    private static void Title(Transform root, SheetSection section)
+    {
+        var line = NativeWidgets.Row(root, Spacing, false);
+        line.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+        NativeWidgets.Layout(line).flexibleHeight = 0f;
+        NativeWidgets.Layout(NativeWidgets.Title(line, section.Title)).flexibleWidth = 1f;
+        foreach (var row in section.Rows)
+        {
+            var layout = NativeWidgets.Layout(NativeWidgets.Fill(line, "MercHavoc.Rule", NativeWidgets.RuleColor));
+            layout.minWidth = layout.preferredWidth = FrameWidth;
+            layout.flexibleHeight = 1f;
+
+            var fact = NativeWidgets.Column(line, 0f);
+            NativeWidgets.Layout(fact).flexibleWidth = 0f;
+            Text(fact, row.Value, FactSize, HubRows.ToneColor(row.Tone)).textWrappingMode = TextWrappingModes.NoWrap;
+            Text(fact, row.Name, CaptionSize, NativeWidgets.MutedColor).textWrappingMode = TextWrappingModes.NoWrap;
+        }
+    }
+
+    // The map's picture as large as its frame takes it in its own proportions, under the grid the game draws over it.
+    private static void Satellite(RectTransform frame, Contract contract, UIGridRenderer? grid)
     {
         var mission = MissionTemplates.Find(contract.Mission);
-        if (mission == null)
+        if (mission == null || mission.MapData == null)
+            return;
+
+        var picture = new GameObject("MercHavoc.SatelliteImage", typeof(RectTransform)).AddComponent<Image>();
+        picture.transform.SetParent(frame, false);
+        picture.raycastTarget = false;
+        NativeWidgets.Layout(picture).ignoreLayout = true;
+        var lines = grid == null ? null : NativeClone.Instantiate(grid.gameObject, picture.transform, "MercHavoc.Grid").GetComponent<UIGridRenderer>();
+        if (lines != null)
         {
-            Hide(panel);
+            var rect = lines.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
+        MapLayouts.Show(contract.Layout, mission.MapData, picture, lines);
+        if (picture.sprite == null)
+        {
+            picture.gameObject.SetActive(false);
             return;
         }
 
-        panel.SetMissionData(mission, true);
-        var preview = panel._missionPreviewImage;
-        if (MapLayouts.Find(contract.Layout) is { } layout)
-            MapLayouts.Show(layout, preview, panel._resizeTransform, panel._gridRenderer, PreviewScale);
-        if (TurnedMap.Applies(contract) && preview != null && preview.sprite != null)
-            preview.sprite = Preview.Of(preview.sprite);
-        // Switched off so the mission's localised name and story don't come back over the contract's.
-        if (panel._missionNameLocalizeEvent != null)
-            panel._missionNameLocalizeEvent.enabled = false;
-        if (panel._missionNameText != null)
-            panel._missionNameText.text = contract.Name;
-        if (panel._missionDescriptionLocalizeEvent != null)
-            panel._missionDescriptionLocalizeEvent.enabled = false;
-        if (panel._missionDescriptionText != null)
-            panel._missionDescriptionText.text = contract.Briefing ?? "";
-        if (panel._listHandler != null)
+        if (TurnedMap.Applies(contract))
+            picture.sprite = Preview.Of(picture.sprite);
+        var fit = picture.gameObject.AddComponent<AspectRatioFitter>();
+        fit.aspectRatio = picture.sprite.rect.width / picture.sprite.rect.height;
+        fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+    }
+
+    // A section of the sheet: names in a column as wide as the longest, values beside them. A row without a name takes the
+    // section's width.
+    private static void Rows(Transform parent, SheetSection section)
+    {
+        var body = Section(parent, section.Title);
+        var names = new List<TMP_Text>();
+        foreach (var row in section.Rows)
         {
-            Fill(panel._listHandler, contract, reputation);
-            PlaceWindow(panel, panel._listHandler.transform);
-        }
-
-        var crosshair = ContractBoardMap.Crosshair;
-        if (crosshair != null && mission.MapData != null)
-            crosshair.UpdateLineLocation(mission.MapData.MapLocation.x, mission.MapData.MapLocation.y);
-    }
-
-    /// <summary>Closes the panel.</summary>
-    public static void Hide(MissionInformationPanel panel) => panel.EnablePanel(false);
-
-    // The panel's list window starts level with the panel's other windows (the map preview), which leaves room below it
-    // for the contract's longer list, and shrinks when the list still doesn't fit.
-    private static void PlaceWindow(MissionInformationPanel panel, Transform list)
-    {
-        if (panel._content == null)
-            return;
-
-        var content = panel._content.transform;
-        Transform? window = null;
-        for (var t = list; t != null && t != content; t = t.parent)
-            if (t.parent == content)
-                window = t;
-        if (window == null)
-            return;
-
-        Scale((RectTransform)window, 1f);
-        var others = content.Cast<Transform>().Where(c => c != window && c.gameObject.activeSelf).Select(c => Top((RectTransform)c)).ToList();
-        if (others.Count > 0)
-        {
-            var raise = others.Max() - Top((RectTransform)window);
-            if (raise > 0f)
-                window.position += Vector3.up * raise;
-        }
-
-        Shrink((RectTransform)window, (RectTransform)content, (RectTransform)list.parent);
-    }
-
-    // Scales the window down until its body ends as far above the panel's bottom as the window starts below its top.
-    private static void Shrink(RectTransform window, RectTransform panel, RectTransform body)
-    {
-        LayoutRebuilder.ForceRebuildLayoutImmediate(body);
-        var top = Top(window);
-        var room = top - Bottom(panel) - (Top(panel) - top);
-        var height = top - Bottom(body);
-        if (room > 0f && height > room)
-            Scale(window, room / height);
-    }
-
-    // Keeps the window's top right corner, where it meets the list of contracts, in place.
-    private static void Scale(RectTransform window, float scale)
-    {
-        window.GetWorldCorners(Corners);
-        var corner = Corners[2];
-        window.localScale = new Vector3(scale, scale, 1f);
-        window.GetWorldCorners(Corners);
-        window.position += corner - Corners[2];
-    }
-
-    private static float Top(RectTransform rect)
-    {
-        rect.GetWorldCorners(Corners);
-        return Corners[1].y;
-    }
-
-    private static float Bottom(RectTransform rect)
-    {
-        rect.GetWorldCorners(Corners);
-        return Corners[0].y;
-    }
-
-    private static void Fill(MissionInformationListHandler list, Contract contract, Reputation reputation)
-    {
-        Clear(list);
-        foreach (var section in ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation))
-        {
-            Header(list, section.Title, section.Kind switch
+            var color = HubRows.ToneColor(row.Tone);
+            if (row.Name.Length == 0)
             {
-                SheetSectionKind.Contract => list._missionIntelHeaderType,
-                SheetSectionKind.Objectives => list._missionObjectivesHeaderType,
-                _ => list._genericHeaderType
-            });
-            foreach (var row in section.Rows)
-                Row(list, row.Name, HubRows.Toned(row.Value, row.Tone), row.Kind switch
-                {
-                    SheetRowKind.Location => list._missionLocationType,
-                    SheetRowKind.Difficulty => list._missionDifficultyType,
-                    _ => null
-                });
-            Spacer(list);
+                Text(body, row.Value, PartySize, color);
+                continue;
+            }
+
+            var line = NativeWidgets.Row(body, Spacing, false);
+            names.Add(Text(line, row.Name, RowSize, NativeWidgets.MutedColor));
+            var value = NativeWidgets.Layout(Text(line, row.Value, RowSize, color));
+            value.preferredWidth = 0f;
+            value.flexibleWidth = 1f;
         }
+
+        var width = names.Select(name => Mathf.Ceil(name.GetPreferredValues(name.text).x)).Append(RowNameWidth).Max();
+        foreach (var layout in names.Select(NativeWidgets.Layout))
+            layout.minWidth = layout.preferredWidth = width;
     }
 
-    // Hidden at once, destroyed by the list at the end of the frame.
-    private static void Clear(MissionInformationListHandler list)
+    // A row of panes as tall as the tallest.
+    private static RectTransform Panes(Transform parent)
     {
-        foreach (Transform child in list.ContentList)
-            if (list.ExclusionList == null || !list.ExclusionList.Contains(child.gameObject))
-                child.gameObject.SetActive(false);
-        list.KillChildren();
+        var row = NativeWidgets.Row(parent, Spacing);
+        row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+        return row;
     }
 
-    private static void Header(MissionInformationListHandler list, string title, ItemPropertyTypeData? look)
+    /// <summary>A window like the game's, a white header over a white frame filled dark, sharing its row's width; returns the frame's column.</summary>
+    internal static RectTransform Section(Transform parent, string title)
     {
-        if (list._headerObject == null)
-            return;
-        var item = list.LoadItem(list._headerObject);
-        var card = item.GetComponentInChildren<ItemPropertyCardHandler>();
-        if (card == null)
-            return;
-        card.SetItemProperty(title, "", Look(look));
-        PropertyRowFit.Attach((RectTransform)item.transform, card);
+        var window = HubRows.Pane(parent, 1f);
+        window.name = $"MercHavoc.Section {title}";
+        var group = window.GetComponent<VerticalLayoutGroup>();
+        group.spacing = 0f;
+        var width = (int)FrameWidth;
+        group.padding = new RectOffset(width, width, 0, width);
+        window.gameObject.AddComponent<Image>().color = Color.white;
+        NativeWidgets.Header(window, title);
+
+        var body = NativeWidgets.Column(window, RowSpacing);
+        NativeWidgets.Layout(body).flexibleHeight = 1f;
+        body.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(FramePadding, FramePadding, FramePadding, FramePadding);
+        body.gameObject.AddComponent<Image>().color = FrameFill;
+        return body;
     }
 
-    private static void Row(MissionInformationListHandler list, string name, string value, ItemPropertyTypeData? look = null)
+    private static TMP_Text Text(Transform parent, string text, float size, Color? color = null)
     {
-        var item = list.LoadListItem();
-        var card = item.GetComponentInChildren<ItemPropertyCardHandler>();
-        if (card == null)
-            return;
-        card.SetItemProperty(name, value, Look(look ?? list._genericPropertyType));
-        PropertyRowFit.Attach((RectTransform)item.transform, card);
-    }
-
-    private static void Spacer(MissionInformationListHandler list)
-    {
-        if (list._spacerObject != null)
-            list.LoadItem(list._spacerObject);
-    }
-
-    private static ItemPropertyTypeData Look(ItemPropertyTypeData? source)
-    {
-        if (source == null)
-            return _plain != null ? _plain : _plain = Copy(null);
-        if (!Looks.TryGetValue(source, out var look) || look == null)
-            Looks[source] = look = Copy(source);
-        return look;
-    }
-
-    private static ItemPropertyTypeData Copy(ItemPropertyTypeData? source)
-    {
-        var look = ScriptableObject.CreateInstance<ItemPropertyTypeData>();
-        look.hideFlags = HideFlags.HideAndDontSave;
-        look.name = $"MercHavoc.{(source == null ? "Plain" : source.name)}";
-        look.PropertyType = source == null ? ItemPropertyTypeData.Type.Property : source.PropertyType;
-        look.TypeColor = source == null ? Color.black : source.TypeColor;
-        look.TypeIcon = source == null ? null : source.TypeIcon;
-        look.TypeName = "";
-        look.DefaultValue = "";
-        look.LocalizedTypeNameString = new LocalizedString();
-        look.LocalizedDefaultValueString = new LocalizedString();
-        return look;
+        var label = NativeWidgets.Label(parent, text, color);
+        label.fontSize = size;
+        return label;
     }
 }

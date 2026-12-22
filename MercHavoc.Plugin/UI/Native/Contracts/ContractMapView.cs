@@ -50,6 +50,19 @@ internal sealed class ContractMapView : MonoBehaviour
     /// <summary>The region popup, or null when the map has none.</summary>
     public MissionPanelHandler? Popup { get; private set; }
 
+    /// <summary>Whether the map's notes and pins take input; off while a window covers them, so navigation keys stay in it.</summary>
+    public bool Interactable
+    {
+        set
+        {
+            var map = transform.parent.gameObject;
+            var group = map.GetComponent<CanvasGroup>();
+            if (group == null)
+                group = map.AddComponent<CanvasGroup>();
+            group.interactable = value;
+        }
+    }
+
     /// <summary>The pins shown, in board order.</summary>
     public IReadOnlyList<ContractPin> Pins { get; private set; } = [];
 

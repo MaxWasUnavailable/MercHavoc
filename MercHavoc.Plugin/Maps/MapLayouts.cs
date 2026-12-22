@@ -24,7 +24,7 @@ internal static class MapLayouts
     /// <summary>The shell file's name.</summary>
     public const string ShellsFileName = "map-shells.json";
 
-    // How the game sizes a map's window and grid by the map's picture (TacMapHandler.SetMapImage, MissionInformationPanel.UpdatePanelInfo).
+    // How the game sizes a map's window and grid by the map's picture, a pixel a unit (TacMapHandler.SetMapImage, MissionInformationPanel.UpdatePanelInfo).
     private const float TitleHeight = 25f;
     private const float GridCell = 150f;
 
@@ -93,18 +93,40 @@ internal static class MapLayouts
 
     /// <summary>
     ///     Shows the picture of <paramref name="layout" /> in <paramref name="image" />, with its <paramref name="window" /> and
-    ///     <paramref name="grid" /> sized for it at <paramref name="scale" /> pixels a unit.
+    ///     <paramref name="grid" /> sized for it.
     /// </summary>
-    public static void Show(MapLayout layout, Image? image, RectTransform? window, UIGridRenderer? grid, float scale)
+    public static void Show(MapLayout layout, Image? image, RectTransform? window, UIGridRenderer? grid)
     {
         if (image != null)
             image.sprite = Picture(layout);
         if (window != null)
-            window.sizeDelta = new Vector2(layout.Width * scale, layout.Height * scale + TitleHeight);
+            window.sizeDelta = new Vector2(layout.Width, layout.Height + TitleHeight);
+        SetGrid(grid, layout.Width, layout.Height);
+    }
+
+    /// <summary>
+    ///     Shows the picture of the map played on the layout <paramref name="id" />, or without one of <paramref name="map" />
+    ///     itself, in <paramref name="image" />, with <paramref name="grid" /> set for it.
+    /// </summary>
+    public static void Show(string? id, MapData map, Image image, UIGridRenderer? grid)
+    {
+        if (Find(id) is { } layout)
+        {
+            Show(layout, image, null, grid);
+            return;
+        }
+
+        image.sprite = map.MapPreview;
+        if (map.MapPreview != null)
+            SetGrid(grid, map.MapPreview.textureRect.width, map.MapPreview.textureRect.height);
+    }
+
+    private static void SetGrid(UIGridRenderer? grid, float width, float height)
+    {
         if (grid == null)
             return;
-        grid.GridColumns = Mathf.RoundToInt(layout.Width / GridCell);
-        grid.GridRows = Mathf.RoundToInt(layout.Height / GridCell);
+        grid.GridColumns = Mathf.RoundToInt(width / GridCell);
+        grid.GridRows = Mathf.RoundToInt(height / GridCell);
     }
 
     // The layout's picture (MapPicture), a pixel a unit; drawn once.

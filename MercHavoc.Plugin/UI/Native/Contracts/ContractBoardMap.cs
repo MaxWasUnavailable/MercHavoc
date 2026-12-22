@@ -6,6 +6,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -25,6 +26,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(LocationNote), nameof(LocationNote._content))]
 [RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler._locationSpecific))]
 [RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler.BuildMapPanel))]
+[RequiresMember(typeof(SelectedLocationLineRenderers), nameof(SelectedLocationLineRenderers.UpdateLineLocation))]
 internal static class ContractBoardMap
 {
     internal const string FeatureName = "Contract board map";
@@ -50,11 +52,30 @@ internal static class ContractBoardMap
     /// <summary>True while the strategic map is the contract board.</summary>
     public static bool Applies => ContractOnlyMissions.Applies && Features.IsEnabled(typeof(ContractBoardMap));
 
-    /// <summary>The crosshair of the map shown, or null.</summary>
-    public static SelectedLocationLineRenderers? Crosshair => _view != null ? _view.Crosshair : null;
-
     /// <summary>The pins of the map shown, or none.</summary>
     public static IReadOnlyList<ContractPin> Pins => _view != null ? _view.Pins : [];
+
+    /// <summary>The name of the region that lists <paramref name="missions" /> as the map shows it, or null for a list no region has.</summary>
+    internal static string? RegionName(List<MissionData> missions)
+    {
+        var note = _view == null ? null : _view.Notes.FirstOrDefault(n => n._missions == missions);
+        var label = note == null ? null : note._content.GetComponentInChildren<TMP_Text>(true);
+        return label == null ? null : label.text;
+    }
+
+    /// <summary>Lets the map take input, or not while the contract window covers it.</summary>
+    internal static void SetInteractable(bool interactable)
+    {
+        if (_view != null)
+            _view.Interactable = interactable;
+    }
+
+    /// <summary>Moves the map's crosshair to the map of <paramref name="mission" />.</summary>
+    internal static void Point(MissionData? mission)
+    {
+        if (_view != null && _view.Crosshair != null && mission != null && mission.MapData != null)
+            _view.Crosshair.UpdateLineLocation(mission.MapData.MapLocation.x, mission.MapData.MapLocation.y);
+    }
 
     /// <summary>Opens the region popup of pin <paramref name="index" /> with the pin's first contract selected.</summary>
     /// <exception cref="InvalidOperationException">The map shows no such pin.</exception>

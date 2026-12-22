@@ -17,20 +17,19 @@ public class ContractSheetTests
             Reputation(10, ("militia", 2), ("raiders", -8)));
 
         sheet.Select(s => (s.Kind, s.Title)).Should().Equal(
-            (SheetSectionKind.Contract, "Contract"), (SheetSectionKind.Objectives, "Objectives"),
+            (SheetSectionKind.Contract, "Gateway raid"), (SheetSectionKind.Employer, "Employer"), (SheetSectionKind.Target, "Target"),
+            (SheetSectionKind.Objectives, "Objectives"),
             (SheetSectionKind.Completed, "If Completed"), (SheetSectionKind.Failed, "If Failed"));
         Rows(sheet, SheetSectionKind.Contract).Should().Equal(
+            new SheetRow("Difficulty", "D5", StatusTone.Warning),
             new SheetRow("Type", "Strike"),
-            new SheetRow("Employer", "Planetary Militia"),
-            new SheetRow("", "Neutral"),
-            new SheetRow("Target", "Scrap raiders"),
-            new SheetRow("", "Hunted", StatusTone.Alert),
-            new SheetRow("Location", "Dune Gateway", Kind: SheetRowKind.Location),
-            new SheetRow("Difficulty", "D5", StatusTone.Warning, SheetRowKind.Difficulty),
-            new SheetRow("Days", "3"),
-            new SheetRow("Squad", "Up to 1 squadmate"));
+            new SheetRow("Location", "Dune Gateway"),
+            new SheetRow("Days", "3"));
+        Rows(sheet, SheetSectionKind.Employer).Should().Equal(new SheetRow("", "Planetary Militia"), new SheetRow("", "Neutral"));
+        Rows(sheet, SheetSectionKind.Target).Should().Equal(new SheetRow("", "Scrap raiders"), new SheetRow("", "Hunted", StatusTone.Alert));
         Rows(sheet, SheetSectionKind.Objectives).Should().Equal(
-            new SheetRow("Objective", "Destroy Radar"), new SheetRow("Bonus", "Destroy SAM"), new SheetRow("Time Limit", "10 min"));
+            new SheetRow("Objective", "Destroy Radar"), new SheetRow("Bonus", "Destroy SAM"), new SheetRow("Time Limit", "10 min"),
+            new SheetRow("Squad", "Up to 1 squadmate"));
         Rows(sheet, SheetSectionKind.Completed).Should().Equal(
             new SheetRow("Pay", "7,000 Scrip"),
             new SheetRow("Per Bonus", "+500 Scrip"),
@@ -51,7 +50,8 @@ public class ContractSheetTests
 
         var sheet = ContractSheet.Of(contract, [new ObjectiveLine("Destroy Radar", true)], Reputation(10));
 
-        Rows(sheet, SheetSectionKind.Contract).Select(r => r.Name).Should().Equal("Employer", "", "Target", "Location", "Difficulty", "Days");
+        Rows(sheet, SheetSectionKind.Contract).Select(r => r.Name).Should().Equal("Difficulty", "Location", "Days");
+        Rows(sheet, SheetSectionKind.Target).Should().ContainSingle();
         Rows(sheet, SheetSectionKind.Objectives).Select(r => r.Name).Should().Equal("Objective");
         Rows(sheet, SheetSectionKind.Completed).Select(r => r.Name).Should().Equal("Pay", "Salvage", "Militia");
         Rows(sheet, SheetSectionKind.Failed).Select(r => r.Name).Should().Equal("Reputation");
@@ -87,7 +87,7 @@ public class ContractSheetTests
     [TestCase(1, "Up to 1 squadmate")]
     [TestCase(2, "Up to 2 squadmates")]
     public void Of_ASquadCap_IsARow(int squadmates, string value) =>
-        Rows(ContractSheet.Of(ContractFixtures.Contract() with { MaxSquadmates = squadmates }, [], Reputation()), SheetSectionKind.Contract)
+        Rows(ContractSheet.Of(ContractFixtures.Contract() with { MaxSquadmates = squadmates }, [], Reputation()), SheetSectionKind.Objectives)
             .Should().ContainSingle(r => r.Name == "Squad").Which.Value.Should().Be(value);
 
     private static Contract AgainstRaiders() => ContractFixtures.Contract(600) with
