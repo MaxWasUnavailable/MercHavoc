@@ -23,7 +23,7 @@
       "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
-          "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
+          "place": "nearExtraction", "turrets": { "min": 4, "max": 6 } }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
       "briefing": [
@@ -52,7 +52,7 @@
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "hive-industrial"],
       "objectives": [
         { "id": "shipment", "kind": "protect", "label": "Protect the shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
-          "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
+          "place": "nearExtraction", "turrets": { "min": 3, "max": 5 } }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
       "briefing": [

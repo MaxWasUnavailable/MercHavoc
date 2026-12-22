@@ -260,11 +260,14 @@
     },
     {
       "id": "waves", "label": "Waves", "missionTypes": ["defence"],
-      "start": [ { "pattern": ["picket", "patrol"], "share": 0.55 } ],
+      "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
       "reinforcements": [
-        { "pattern": "wave", "share": 0.3, "when": { "everySeconds": 75 }, "times": { "min": 3, "max": 6 }, "at": "waveArea", "order": "assault" },
-        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 200 }, "at": "waveArea", "order": "assault",
-          "notice": "Heavy unit inbound." }
+        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 40 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 90 }, "at": "waveArea", "order": "assault",
+          "notice": "Heavy unit inbound." },
+        { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 140 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 185 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "wave", "share": 0.26, "minDifficulty": 3, "when": { "afterSeconds": 230 }, "at": "waveArea", "order": "assault" }
       ]
     },
     {

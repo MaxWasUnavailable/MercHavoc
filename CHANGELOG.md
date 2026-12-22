@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enemy guards stand at a contract's required objectives before its bonus ones, where they can see them.
 - Enemy patrols, and guards where there are too few, split up to guard the required objectives. The number of enemies is the same.
 - When you pick up cargo, the enemy reacts at once: counterattacks and a garrison's heavy units come in between you and the exit instead of at the delivery.
+- Defences start sooner: the enemies on the map attack at once, the first wave comes after 40 seconds, and the heavy unit from difficulty 4 after 90. Relief stores and Checkpoint watch have one or two more turrets.
 
 ### Fixed
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
