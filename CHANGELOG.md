@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The strongbox of Stolen strongbox lies in one of the checkpoint's two walled yards, with a guard on it.
 - The core sample lies in one of three compounds round the ice, and Door to door leads to the front doors of three houses.
 - The targets of Cell leader, Inspection tour and Envoy's detail stand at the stores, yards and courts of their maps.
-- Cold haul, Ice works, Factory salvage run, Field sabotage, Compound strike and Compound siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them. The escape menu's Exit completes them with pieces left, once the area is safe.
+- Cold haul, Ice works, Factory salvage run, Field sabotage, Compound strike and Compound siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them. The escape menu's Exit completes them with pieces left, once the other objectives are done and the area is safe.
 - Mill cleanup and Zwinger artillery no longer pay a bonus for a second Elimination that was done together with the main one.
 
 ### Fixed
