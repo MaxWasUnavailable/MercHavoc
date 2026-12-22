@@ -116,7 +116,7 @@ public class BaseInstallationTests
     }
 
     [Test]
-    public void AModuleBoughtBefore_IsFittedAgainForNoScripInItsDays()
+    public void AModuleReplaced_IsPaidForAgain()
     {
         var company = Outfit();
         company.Install("artillery", "crane").Cost.Should().Be(100);
@@ -124,13 +124,11 @@ public class BaseInstallationTests
         company.Install("artillery", "winch").Cost.Should().Be(150);
         company.Base.EntryIn("artillery")!.Id.Should().Be("crane");
         company.Advance(3, Upkeep);
-        var entries = company.Ledger.Entries.Count;
 
         var again = company.Install("artillery", "crane");
 
-        again.Should().BeEquivalentTo(new { Succeeded = true, Cost = 0 });
+        again.Should().BeEquivalentTo(new { Succeeded = true, Cost = 100 });
         again.Installation!.Completes.Should().Be(company.Date.AddDays(2));
-        company.Ledger.Entries.Should().HaveCount(entries);
         company.Base.EntryIn("artillery")!.Id.Should().Be("winch");
     }
 
@@ -205,7 +203,7 @@ public class BaseInstallationTests
     }
 
     [Test]
-    public void ACompany_KeepsItsInstallationsAndModulesThroughARoundTrip()
+    public void ACompany_KeepsItsInstallationsThroughARoundTrip()
     {
         var company = Outfit();
         company.Install("artillery", "crane");
@@ -218,7 +216,6 @@ public class BaseInstallationTests
         JToken.DeepEquals(Written(read), Written(company)).Should().BeTrue();
         read.Base.InstallationIn("catapults")!.Completes.Should().Be(new CalendarDate(9));
         read.Advance(6, Upkeep).Installed.Select(done => done.Entry.Id).Should().Equal("winch", "three");
-        read.Install("artillery", "crane").Cost.Should().Be(0);
     }
 
     [Test]

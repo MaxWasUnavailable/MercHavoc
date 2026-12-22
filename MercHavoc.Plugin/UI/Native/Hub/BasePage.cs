@@ -10,8 +10,8 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's page of the outfit's base: its drawing (<see cref="BaseDrawingPicker" />) over the list of its sections
 ///     (<see cref="BaseSectionList" />), in both of which a section is selected, and beside them the selected one's entries,
-///     each with its effects, price, days and upkeep and its Install or Fit button, "Fitted" with the way to take it out
-///     (<see cref="BaseTakeDown" />) or the days left, over the upkeep of all upgrades. A level below the fitted one shows
+///     each with its effects, price, days and upkeep and its Install button ("Replace Howitzer" where a module is fitted), "Fitted"
+///     with the way to take it out (<see cref="BaseTakeDown" />) or the days left, over the upkeep of all upgrades. A level below the fitted one shows
 ///     its effects only. Selecting a section and asking to take one down change the page in place; an entry that can't be
 ///     installed has its button off.
 /// </summary>
@@ -110,15 +110,15 @@ internal sealed class BasePage : IHubPage
         }
 
         var refusal = company.InstallRefusalOf(section, entry);
-        var price = company.Base.PriceOf(section, entry);
-        if (price > company.Funds)
-            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(price), NativeWidgets.RefusalColor);
-        else if (price > 0)
-            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(price));
+        if (entry.Price > company.Funds)
+            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(entry.Price), NativeWidgets.RefusalColor);
+        else if (entry.Price > 0)
+            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(entry.Price));
         if (entry.InstallDays > 0)
             NativeWidgets.PropertyRow(column, "Install", MercText.Days(entry.InstallDays));
         Upkeep();
-        NativeWidgets.Button(column, section.Kind == BaseSectionKind.Modules && price == 0 ? "Fit" : "Install",
+        var replaced = section.Kind == BaseSectionKind.Modules ? company.Base.EntryIn(section.Id) : null;
+        NativeWidgets.Button(column, replaced == null ? "Install" : $"Replace {replaced.Label}",
             () => context.Run(() => BaseUpgrades.Install(section.Id, entry.Id)), refusal == InstallRefusal.None && !company.HasEnded);
 
         void Upkeep() => NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(entry.Upkeep));

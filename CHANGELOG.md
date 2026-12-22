@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sensors show in the contract window roughly how many enemies to expect, and at higher levels how heavy they are and their reinforcements.
 - A comms dish adds offers to the market and shortens the days between its restocks.
 - Artillery gives you one strike per contract, called with the Ability 1 key, but not in duels.
-- Levels and modules of the base can be taken down again at once, without a refund, to lower the upkeep. A module can be fitted again for free.
+- Levels and modules of the base can be taken down again at once, without a refund, to lower the upkeep.
 
 ### Changed
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.

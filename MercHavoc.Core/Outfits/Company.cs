@@ -414,15 +414,14 @@ public sealed class Company
     /// <summary>Why <see cref="Install" /> would refuse <paramref name="entry" /> in <paramref name="section" /> now, or <see cref="InstallRefusal.None" />.</summary>
     public InstallRefusal InstallRefusalOf(BaseSection section, BaseEntry entry) =>
         Base.Refusal(section, entry) is var refusal and not InstallRefusal.None ? refusal
-        : Base.PriceOf(section, entry) > Funds ? InstallRefusal.InsufficientFunds
+        : entry.Price > Funds ? InstallRefusal.InsufficientFunds
         : InstallRefusal.None;
 
     /// <summary>
     ///     Installs the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base. It costs
-    ///     the entry's price, or nothing for a module the outfit has bought before, and the section is in work for the
-    ///     entry's days; what is fitted stays in effect until then. Installations take no berth, and each section has its
-    ///     own. An installation is refused, changing nothing, when the entry is fitted, while the section is in work, for
-    ///     a level that isn't the next one, or when the funds don't cover it.
+    ///     the entry's price, and the section is in work for the entry's days; what is fitted stays in effect until the
+    ///     entry replaces it. Installations take no berth, and each section has its own. An installation is refused,
+    ///     changing nothing, when the entry is fitted, while the section is in work, for a level that isn't the next one, or when the funds don't cover it.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The base has no such section or entry.</exception>
@@ -430,7 +429,7 @@ public sealed class Company
     {
         RequireRunning();
         var (section, entry) = Base.Find(sectionId, entryId);
-        var cost = Base.PriceOf(section, entry);
+        var cost = entry.Price;
         var refusal = InstallRefusalOf(section, entry);
         if (refusal != InstallRefusal.None)
             return new InstallOutcome(section, entry, refusal, cost, null);
@@ -444,9 +443,9 @@ public sealed class Company
 
     /// <summary>
     ///     Takes the section <paramref name="sectionId" /> of the base down a level, or its module out
-    ///     (<see cref="OutfitBase.TakeDownOf" />), at once and without a refund. A module stays the outfit's. Units in work
-    ///     stay in work, even beyond the berths left. Refused, changing nothing, for a section that is empty or at its start,
-    ///     and while it is in work.
+    ///     (<see cref="OutfitBase.TakeDownOf" />), at once and without a refund. Units in work stay in work,
+    ///     even beyond the berths left. Refused, changing nothing, for a section that is empty or at its start, and while it
+    ///     is in work.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     /// <exception cref="ArgumentException">The base has no such section.</exception>

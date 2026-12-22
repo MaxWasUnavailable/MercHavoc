@@ -10,7 +10,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The end of the fitted entry's block on the Base page: "Fitted" and, for what can be taken out, a secondary button that
-///     asks first. The question names the entry over the upkeep it saves, that a level isn't refunded and a posted duel
+///     asks first. The question names the entry over the upkeep it saves, that there is no refund and a posted duel
 ///     larger than the squad would be, with the button that answers it; the secondary one then cancels.
 /// </summary>
 internal static class BaseTakeDown
@@ -32,8 +32,7 @@ internal static class BaseTakeDown
         var question = NativeWidgets.Column(column);
         // Always there, so the confirming button is never where the asking one was pressed.
         NativeWidgets.PropertyRow(question, takeDown.UpkeepChange > 0 ? "Upkeep Added" : "Upkeep Saved", MercText.Scrip(Math.Abs(takeDown.UpkeepChange)));
-        if (levels)
-            NativeWidgets.PropertyRow(question, "Refund", "None");
+        NativeWidgets.PropertyRow(question, "Refund", "None");
         if (takeDown.SquadLimit < context.Company.SquadLimit && OutfitContracts.Book().LargestDuelOver(takeDown.SquadLimit) is var duel and > 0)
             NativeWidgets.PropertyRow(question, "Posted Duel", $"{duel} against {takeDown.SquadLimit}", NativeWidgets.RefusalColor);
         NativeWidgets.Button(question, verb, () => context.Run(() => BaseUpgrades.TakeDown(takeDown.Section.Id)));

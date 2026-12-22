@@ -7,8 +7,8 @@ using MercHavoc.Core.Outfits;
 namespace MercHavoc.Core.Bases;
 
 /// <summary>
-///     An outfit's base: the entry fitted in each section, by id, the modules bought, the installations in work, and what
-///     the fitted entries' effects add up to. A section without a fitted entry, or with one the content doesn't know,
+///     An outfit's base: the entry fitted in each section, by id, the installations in work, and what the fitted
+///     entries' effects add up to. A section without a fitted entry, or with one the content doesn't know,
 ///     counts as at its start. Ids the content doesn't know are kept and do nothing; an installation of one never
 ///     completes and doesn't keep its section from other work.
 /// </summary>
@@ -16,22 +16,18 @@ public sealed class OutfitBase
 {
     private readonly BaseCatalog _catalog;
     private readonly Dictionary<string, string> _fitted;
-    private readonly List<BaseModule> _bought;
     private readonly List<BaseInstallation> _installations;
 
     /// <summary>
     ///     A base of the sections in <paramref name="catalog" /> with the entry ids <paramref name="fitted" /> by section id
-    ///     (a section left out has its start), the modules <paramref name="bought" /> and the
-    ///     <paramref name="installations" /> in work.
+    ///     (a section left out has its start) and the <paramref name="installations" /> in work.
     /// </summary>
-    public OutfitBase(BaseCatalog catalog, IEnumerable<KeyValuePair<string, string>>? fitted = null, IEnumerable<BaseModule>? bought = null,
-        IEnumerable<BaseInstallation>? installations = null)
+    public OutfitBase(BaseCatalog catalog, IEnumerable<KeyValuePair<string, string>>? fitted = null, IEnumerable<BaseInstallation>? installations = null)
     {
         _catalog = catalog;
         _fitted = catalog.Sections.Where(section => section.Start != null).ToDictionary(section => section.Id, section => section.Start!.Id);
         foreach (var entry in fitted ?? [])
             _fitted[entry.Key] = entry.Value;
-        _bought = (bought ?? []).ToList();
         _installations = (installations ?? []).ToList();
     }
 
@@ -40,9 +36,6 @@ public sealed class OutfitBase
 
     /// <summary>The fitted entry ids by section id, ordered by section id.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> Fitted => _fitted.OrderBy(entry => entry.Key, StringComparer.Ordinal).ToList();
-
-    /// <summary>The modules bought, oldest first.</summary>
-    public IReadOnlyList<BaseModule> Bought => _bought;
 
     /// <summary>The installations in work, in completion order; those done on one day keep the order they were started in.</summary>
     public IReadOnlyList<BaseInstallation> Installations => _installations.OrderBy(installation => installation.Completes.Day).ToList();
@@ -85,10 +78,6 @@ public sealed class OutfitBase
         return _catalog.Sections.Sum(section => (done.LastOrDefault(installation => installation.Section == section)?.Entry ?? EntryIn(section))?.Upkeep ?? 0);
     }
 
-    /// <summary>What installing <paramref name="entry" /> in <paramref name="section" /> costs: nothing for a module the outfit has, else its price.</summary>
-    public int PriceOf(BaseSection section, BaseEntry entry) =>
-        section.Kind == BaseSectionKind.Modules && (entry == section.Start || _bought.Contains(new BaseModule(section.Id, entry.Id))) ? 0 : entry.Price;
-
     /// <summary>Taking <paramref name="section" /> down a level, or its module out, as it would go now.</summary>
     public TakeDown TakeDownOf(BaseSection section)
     {
@@ -103,18 +92,17 @@ public sealed class OutfitBase
 
     /// <summary>
     ///     Fits the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> at once, whatever is fitted
-    ///     there, and ends the section's work. A module is the outfit's from then on.
+    ///     there, and ends the section's work.
     /// </summary>
     /// <exception cref="ArgumentException">There is no such section or entry.</exception>
     internal void Fit(string sectionId, string entryId)
     {
         var (section, entry) = Find(sectionId, entryId);
-        Own(section, entry);
         _installations.RemoveAll(installation => installation.SectionId == section.Id);
         _fitted[section.Id] = entry.Id;
     }
 
-    /// <summary>Takes <paramref name="section" /> down (<see cref="TakeDownOf" />). A module taken out stays the outfit's.</summary>
+    /// <summary>Takes <paramref name="section" /> down (<see cref="TakeDownOf" />).</summary>
     internal void TakeDown(BaseSection section)
     {
         if (TakeDownOf(section).Left is { } left)
@@ -158,7 +146,6 @@ public sealed class OutfitBase
             return null;
         }
 
-        Own(section, entry);
         _installations.RemoveAll(installation => installation.SectionId == section.Id);
         var started = new BaseInstallation(section.Id, entry.Id, today, today.AddDays(entry.InstallDays));
         _installations.Add(started);
@@ -179,13 +166,6 @@ public sealed class OutfitBase
         _catalog.Section(installation.SectionId) is { } section && section.Entry(installation.EntryId) is { } entry
             ? new InstallationDone(installation, section, entry)
             : null;
-
-    private void Own(BaseSection section, BaseEntry entry)
-    {
-        var module = new BaseModule(section.Id, entry.Id);
-        if (section.Kind == BaseSectionKind.Modules && !_bought.Contains(module))
-            _bought.Add(module);
-    }
 
     private BaseEntry? EntryIn(BaseSection section) => (_fitted.TryGetValue(section.Id, out var id) ? section.Entry(id) : null) ?? section.Start;
 

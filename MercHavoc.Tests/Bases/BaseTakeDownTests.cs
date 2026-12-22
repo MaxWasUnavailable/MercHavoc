@@ -53,7 +53,7 @@ public class BaseTakeDownTests
     }
 
     [Test]
-    public void AModule_ComesOut_AndStaysTheOutfits()
+    public void AModule_ComesOut_AndIsPaidForAgain()
     {
         var company = Outfit(("artillery", "crane"));
 
@@ -62,7 +62,7 @@ public class BaseTakeDownTests
         company = Reread(company);
         company.Base.EntryIn("artillery").Should().BeNull();
         company.Base.UpkeepOn(company.Date).Should().Be(0);
-        company.Install("artillery", "crane").Cost.Should().Be(0);
+        company.Install("artillery", "crane").Cost.Should().Be(100);
     }
 
     [Test]

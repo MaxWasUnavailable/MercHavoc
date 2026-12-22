@@ -70,7 +70,7 @@ internal static class BaseCommand
             lines.Add($"{section.Id} | {section.Label} | {section.Kind.ToString().ToLowerInvariant()}{(fitted == null ? " | empty" : "")}");
             lines.AddRange(section.Entries.Select(entry =>
                 $"{(entry == fitted ? "*" : " ")} {entry.Id} | {entry.Label} | {string.Join(", ", entry.Effects.Select(effect => effect.Describe()))} | " +
-                $"{outfitBase.PriceOf(section, entry)} Scrip | {entry.InstallDays} days | upkeep {entry.Upkeep}" +
+                $"{entry.Price} Scrip | {entry.InstallDays} days | upkeep {entry.Upkeep}" +
                 (work?.EntryId == entry.Id ? $" | in work until day {work.Completes.Day}" : "")));
         }
 

@@ -47,7 +47,7 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
-///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section, the modules bought and the installations in work) and how the outfit ended. Other versions aren't read.
+///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section and the installations in work) and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -184,9 +184,6 @@ public sealed class OutfitBaseDocument
     /// <summary>The fitted entry ids by section id.</summary>
     public Dictionary<string, string> Fitted { get; set; } = [];
 
-    /// <summary>The modules bought, oldest first.</summary>
-    public List<BaseModuleDocument> Bought { get; set; } = [];
-
     /// <summary>The installations in work, in completion order.</summary>
     public List<BaseInstallationDocument> InWork { get; set; } = [];
 
@@ -194,24 +191,13 @@ public sealed class OutfitBaseDocument
     public static OutfitBaseDocument From(OutfitBase outfitBase) => new()
     {
         Fitted = outfitBase.Fitted.ToDictionary(entry => entry.Key, entry => entry.Value),
-        Bought = outfitBase.Bought.Select(module => new BaseModuleDocument { Section = module.SectionId, Entry = module.EntryId }).ToList(),
         InWork = outfitBase.Installations
             .Select(work => new BaseInstallationDocument { Section = work.SectionId, Entry = work.EntryId, Start = work.Start.Day, Completes = work.Completes.Day })
             .ToList()
     };
 
-    internal OutfitBase ToBase(BaseCatalog catalog) => new(catalog, Fitted, Bought.Select(module => new BaseModule(module.Section, module.Entry)),
+    internal OutfitBase ToBase(BaseCatalog catalog) => new(catalog, Fitted,
         InWork.Select(work => new BaseInstallation(work.Section, work.Entry, new CalendarDate(work.Start), new CalendarDate(work.Completes))));
-}
-
-/// <summary>A stored <see cref="BaseModule" />.</summary>
-public sealed class BaseModuleDocument
-{
-    /// <summary>Id of the section.</summary>
-    public string Section { get; set; } = "";
-
-    /// <summary>Id of the module within the section.</summary>
-    public string Entry { get; set; } = "";
 }
 
 /// <summary>A stored <see cref="BaseInstallation" />.</summary>
