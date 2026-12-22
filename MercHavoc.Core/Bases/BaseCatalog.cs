@@ -37,6 +37,17 @@ public sealed record BaseSection(string Id, string Label, BaseSectionKind Kind, 
     /// <summary>The level after <paramref name="level" />, the first one after null, or null after the last.</summary>
     public BaseEntry? LevelAfter(BaseEntry? level) =>
         level == null ? Entries.FirstOrDefault() : Entries.SkipWhile(entry => entry != level).Skip(1).FirstOrDefault();
+
+    /// <summary>
+    ///     What the section has once <paramref name="entry" /> is taken from it, null for nothing: the level before it, or the
+    ///     start in place of a module.
+    /// </summary>
+    public BaseEntry? Below(BaseEntry entry) =>
+        Kind == BaseSectionKind.Modules ? Start : Entries.TakeWhile(level => level != entry).LastOrDefault();
+
+    /// <summary>True for a module other than the start, or a level above it.</summary>
+    public bool IsAboveStart(BaseEntry entry) =>
+        entry != Start && (Kind == BaseSectionKind.Modules || Start == null || Entries.TakeWhile(level => level != entry).Contains(Start));
 }
 
 /// <summary>The sections of the base and what they can be fitted with (<see cref="BaseFile" />).</summary>

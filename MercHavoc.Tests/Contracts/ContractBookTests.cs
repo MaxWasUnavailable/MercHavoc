@@ -52,6 +52,18 @@ public class ContractBookTests
         book.Invoking(b => b.Accept(book.Board[0].Id)).Should().Throw<InvalidOperationException>();
     }
 
+    [TestCase(1, 3)]
+    [TestCase(2, 3)]
+    [TestCase(3, 0)]
+    public void LargestDuelOver_IsThatOfTheBoardsDuels_AboveTheSquadLimit(int squadLimit, int size)
+    {
+        Contract Posted(string id, string? type, int? squadmates) => ContractFixtures.Contract() with { Id = id, Type = type, MaxSquadmates = squadmates };
+        var book = new ContractBook(7, [Posted("a", ContractTemplate.DuelType, 1), Posted("b", ContractTemplate.DuelType, 2), Posted("c", null, 3), Posted("d", null, null)],
+            null, Reputation.New(ReputationFixtures.Rules), []);
+
+        book.LargestDuelOver(squadLimit).Should().Be(size);
+    }
+
     [Test]
     public void AttachForce_ReplacesTheForceOfABoardContract()
     {

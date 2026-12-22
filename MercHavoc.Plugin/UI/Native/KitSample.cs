@@ -31,6 +31,7 @@ internal static class KitSample
         var buttons = NativeWidgets.Row(left);
         NativeWidgets.Button(buttons, "Refuse", () => context.Run(() => throw new InvalidOperationException("Refused: this is how a refusal shows.")));
         NativeWidgets.Button(buttons, "Disabled", () => { }, false);
+        NativeWidgets.SecondaryButton(buttons, "Secondary", () => { });
         NativeWidgets.SubHeader(left, "Properties");
         NativeWidgets.PropertyRow(left, "Scrip", context.Company.Funds.ToString());
         NativeWidgets.PropertyRow(left, "Units", context.Company.Units.Count.ToString()).SetModifierValue("+0", true);

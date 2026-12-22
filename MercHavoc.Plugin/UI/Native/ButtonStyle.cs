@@ -18,6 +18,9 @@ internal sealed class ButtonStyle
     /// <summary>A solid button, for actions: dimmed at rest, lit under the pointer.</summary>
     public static readonly ButtonStyle Action = new("Action", Grey(0.8f), Color.white, Grey(0.6f));
 
+    /// <summary>The faint fill of a button for an action beside the main ones.</summary>
+    public static readonly ButtonStyle Secondary = new("Secondary", White(0.1f), White(0.25f), White(0.15f), true);
+
     /// <summary>The text of a view tab that isn't selected.</summary>
     public static readonly ButtonStyle Tab = new("Tab", Grey(0.6f), Color.white, Grey(0.8f));
 

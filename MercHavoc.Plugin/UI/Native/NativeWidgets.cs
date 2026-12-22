@@ -162,6 +162,18 @@ internal static class NativeWidgets
             button.interactable = interactable;
         });
 
+    /// <summary>
+    ///     A button for an action beside the main ones, as wide as its container: white text on a faint fill
+    ///     (<see cref="ButtonStyle.Secondary" />), muted while it is off.
+    /// </summary>
+    public static Button SecondaryButton(Transform parent, string label, Action onClick, bool interactable = true) =>
+        BareButton(parent, label, onClick, (button, text) =>
+        {
+            text.color = interactable ? Color.white : MutedColor * new Color(1f, 1f, 1f, 0.6f);
+            ButtonStyle.Secondary.Apply(button);
+            button.interactable = interactable;
+        });
+
     /// <summary>Changes the label of <paramref name="button" />.</summary>
     public static void SetLabel(Button button, string label)
     {

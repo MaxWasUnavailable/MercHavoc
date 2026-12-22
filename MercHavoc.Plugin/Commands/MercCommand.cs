@@ -27,7 +27,7 @@ internal sealed class MercCommand : ICommand
         "lists the active outfit's settings (the defaults without one) or sets one, " +
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
-        "lists the base's sections, installs an entry in one, completes the installations in work at once or fits any entry for testing, " +
+        "lists the base's sections, installs an entry in one, takes one down, completes the installations in work at once or fits any entry for testing, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
         "confirms or cancels the squad selection opened by accepting a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +

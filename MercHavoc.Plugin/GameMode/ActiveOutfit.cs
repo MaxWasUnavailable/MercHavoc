@@ -243,6 +243,28 @@ internal static class ActiveOutfit
         return outcome;
     }
 
+    /// <summary>
+    ///     Takes the section <paramref name="sectionId" /> of the base down a level, or its module out, and saves the company;
+    ///     a refusal changes nothing (see <see cref="Core.Bases.TakeDown.Refusal" />).
+    /// </summary>
+    public static TakeDown TakeDown(string sectionId)
+    {
+        var company = RunningCompany();
+        TakeDown takeDown;
+        try
+        {
+            takeDown = company.TakeDown(sectionId);
+        }
+        catch (ArgumentException e)
+        {
+            throw new InvalidOperationException(e.Message);
+        }
+
+        if (takeDown.Succeeded)
+            Save();
+        return takeDown;
+    }
+
     private static Company RunningCompany()
     {
         var company = Company ?? throw new InvalidOperationException("No outfit is being played.");

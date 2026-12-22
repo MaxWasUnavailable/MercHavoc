@@ -2,7 +2,6 @@ using System.Linq;
 using MercHavoc.Core.Bases;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Plugin.GameMode;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,18 +9,22 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The Hub tab's page of the outfit's base: its drawing (<see cref="BaseDrawingPicker" />) over the list of its sections
-///     (<see cref="BaseSectionList" />), in both of which a section is selected, and beside them the selected one's entries, each with its effects, price, days and upkeep and its Install or Fit button, "Fitted" or the days
-///     left, over the upkeep of all upgrades. A level below the fitted one shows its effects only. Selecting a section
-///     changes the page in place; an entry that can't be installed has its button off.
+///     (<see cref="BaseSectionList" />), in both of which a section is selected, and beside them the selected one's entries,
+///     each with its effects, price, days and upkeep and its Install or Fit button, "Fitted" with the way to take it out
+///     (<see cref="BaseTakeDown" />) or the days left, over the upkeep of all upgrades. A level below the fitted one shows
+///     its effects only. Selecting a section and asking to take one down change the page in place; an entry that can't be
+///     installed has its button off.
 /// </summary>
 internal sealed class BasePage : IHubPage
 {
     private const float PaneSpacing = 24f;
     private const float DrawingSpacing = 16f;
     private const float EntrySpacing = 16f;
-    private const float StateHeight = 34f;
 
     private string? _selected;
+
+    // The fitted entry the player is asked about taking out, or null.
+    private BaseEntry? _asked;
 
     public string Title => "Base";
 
@@ -39,7 +42,7 @@ internal sealed class BasePage : IHubPage
         }
 
         if (context.Entered || sections.All(section => section.Id != _selected))
-            _selected = sections[0].Id;
+            (_selected, _asked) = (sections[0].Id, null);
 
         var row = NativeWidgets.Row(context.Root, PaneSpacing);
         var left = HubRows.Pane(row, 3f, true);
@@ -63,9 +66,12 @@ internal sealed class BasePage : IHubPage
         void BuildDetails(RectTransform column) => BuildSection(column, context, sections.Single(section => section.Id == _selected));
     }
 
-    private static void BuildSection(Transform column, PageContext context, BaseSection section)
+    private void BuildSection(Transform column, PageContext context, BaseSection section)
     {
         var company = context.Company;
+        var takeDown = company.Base.TakeDownOf(section);
+        if (!takeDown.Succeeded || takeDown.Taken != _asked)
+            _asked = null;
         NativeWidgets.Header(column, section.Label);
         var list = NativeWidgets.ScrollList(column, EntrySpacing);
         var passed = section.Kind == BaseSectionKind.Levels && company.Base.EntryIn(section.Id) is { } level
@@ -78,7 +84,7 @@ internal sealed class BasePage : IHubPage
         NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(company.Base.UpkeepOn(company.Date)));
     }
 
-    private static void BuildEntry(Transform column, PageContext context, BaseSection section, BaseEntry entry, bool passed)
+    private void BuildEntry(Transform column, PageContext context, BaseSection section, BaseEntry entry, bool passed)
     {
         var company = context.Company;
         NativeWidgets.SubHeader(column, entry.Label);
@@ -89,10 +95,17 @@ internal sealed class BasePage : IHubPage
 
         var fitted = entry == company.Base.EntryIn(section.Id);
         var work = company.Base.InstallationIn(section.Id);
-        if (fitted || work?.EntryId == entry.Id)
+        if (fitted)
         {
             Upkeep();
-            State(fitted ? "Fitted" : $"{MercText.Days(work!.Completes.Day - company.Date.Day)} left");
+            BaseTakeDown.Build(column, context, company.Base.TakeDownOf(section), _asked != null, asked => _asked = asked ? entry : null);
+            return;
+        }
+
+        if (work?.EntryId == entry.Id)
+        {
+            Upkeep();
+            BaseTakeDown.State(column, $"{MercText.Days(work.Completes.Day - company.Date.Day)} left", NativeWidgets.SelectedColor);
             return;
         }
 
@@ -109,14 +122,5 @@ internal sealed class BasePage : IHubPage
             () => context.Run(() => BaseUpgrades.Install(section.Id, entry.Id)), refusal == InstallRefusal.None && !company.HasEnded);
 
         void Upkeep() => NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(entry.Upkeep));
-
-        // In place of the button.
-        void State(string text)
-        {
-            var label = NativeWidgets.Label(column, text, fitted ? HubRows.IncomeColor : NativeWidgets.SelectedColor);
-            label.alignment = TextAlignmentOptions.Center;
-            var layout = NativeWidgets.Layout(label);
-            layout.minHeight = layout.preferredHeight = StateHeight;
-        }
     }
 }

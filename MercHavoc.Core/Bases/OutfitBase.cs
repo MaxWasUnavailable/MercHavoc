@@ -89,6 +89,18 @@ public sealed class OutfitBase
     public int PriceOf(BaseSection section, BaseEntry entry) =>
         section.Kind == BaseSectionKind.Modules && (entry == section.Start || _bought.Contains(new BaseModule(section.Id, entry.Id))) ? 0 : entry.Price;
 
+    /// <summary>Taking <paramref name="section" /> down a level, or its module out, as it would go now.</summary>
+    public TakeDown TakeDownOf(BaseSection section)
+    {
+        var taken = EntryIn(section);
+        var refusal = taken == null || !section.IsAboveStart(taken) ? TakeDownRefusal.AtStart
+            : InstallationIn(section.Id) != null ? TakeDownRefusal.SectionInWork
+            : TakeDownRefusal.None;
+        var left = refusal == TakeDownRefusal.None ? section.Below(taken!) : taken;
+        var limit = Highest(_catalog.Sections.SelectMany(other => (other == section ? left : EntryIn(other))?.Effects ?? []).OfType<SquadEffect>(), effect => effect.Units);
+        return new TakeDown(section, taken, left, limit, refusal);
+    }
+
     /// <summary>
     ///     Fits the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> at once, whatever is fitted
     ///     there, and ends the section's work. A module is the outfit's from then on.
@@ -102,11 +114,25 @@ public sealed class OutfitBase
         _fitted[section.Id] = entry.Id;
     }
 
+    /// <summary>Takes <paramref name="section" /> down (<see cref="TakeDownOf" />). A module taken out stays the outfit's.</summary>
+    internal void TakeDown(BaseSection section)
+    {
+        if (TakeDownOf(section).Left is { } left)
+            _fitted[section.Id] = left.Id;
+        else
+            _fitted.Remove(section.Id);
+    }
+
+    /// <summary>The section <paramref name="sectionId" />.</summary>
+    /// <exception cref="ArgumentException">There is no such section.</exception>
+    internal BaseSection Find(string sectionId) =>
+        _catalog.Section(sectionId) ?? throw new ArgumentException($"The base has no section '{sectionId}'", nameof(sectionId));
+
     /// <summary>The section <paramref name="sectionId" /> and its entry <paramref name="entryId" />.</summary>
     /// <exception cref="ArgumentException">There is no such section or entry.</exception>
     internal (BaseSection Section, BaseEntry Entry) Find(string sectionId, string entryId)
     {
-        var section = _catalog.Section(sectionId) ?? throw new ArgumentException($"The base has no section '{sectionId}'", nameof(sectionId));
+        var section = Find(sectionId);
         return (section, section.Entry(entryId) ?? throw new ArgumentException($"The section '{sectionId}' has no entry '{entryId}'", nameof(entryId)));
     }
 
@@ -163,5 +189,7 @@ public sealed class OutfitBase
 
     private BaseEntry? EntryIn(BaseSection section) => (_fitted.TryGetValue(section.Id, out var id) ? section.Entry(id) : null) ?? section.Start;
 
-    private int Highest<T>(Func<T, int> value, int without = 1) where T : BaseEffect => Effects<T>().Select(value).DefaultIfEmpty(without).Max();
+    private int Highest<T>(Func<T, int> value, int without = 1) where T : BaseEffect => Highest(Effects<T>(), value, without);
+
+    private static int Highest<T>(IEnumerable<T> effects, Func<T, int> value, int without = 1) => effects.Select(value).DefaultIfEmpty(without).Max();
 }

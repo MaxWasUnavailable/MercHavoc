@@ -142,6 +142,72 @@ public class RestockUpgradeTests
         restocks.Zip(restocks.Skip(1)).Should().OnlyContain(pair => pair.Second.Day - pair.First.Day <= 7, "no restock is skipped");
     }
 
+    // 7 days, 4 with the large dish: restock 2 on day 5, restock 3 on day 9, and at 7 days again on day 15.
+    [Test]
+    public void TakingADishDown_KeepsTheStock_AndTheNextRestockIsNewAtTheLongerInterval()
+    {
+        var company = Founded(1);
+        company.Fit("comms", "two");
+        company.Advance(8, Upkeep);
+        Market.Restock(company, 2);
+        var drawn = company.Market.Entries.ToList();
+        drawn.Should().Equal(Drawn(company, 3, 2));
+
+        company.TakeDown("comms").Succeeded.Should().BeTrue();
+
+        NextRestock(company).Should().Be(15);
+        Market.Restock(company, 2).Should().BeFalse();
+        company.Market.Entries.Should().Equal(drawn);
+        company.Advance(6, Upkeep);
+        Market.Restock(company, 2);
+        company.Market.Entries.Should().Equal(Drawn(company, 4, 1));
+    }
+
+    // The restock of the day the dish is taken down on came before it, so it still has the dish's offers.
+    [TestCase(9, 3, 2)]
+    [TestCase(10, 3, 2)]
+    public void ARestockWaitingToBeDrawn_KeepsTheOffersOfADishTakenDown(int day, int restock, int weapons)
+    {
+        var company = Founded(1);
+        company.Fit("comms", "two");
+        company.Advance(day - 1, Upkeep);
+        company.TakeDown("comms");
+        company = Reread(company);
+
+        Market.Restock(company, 2).Should().BeTrue();
+
+        company.Market.Entries.Should().Equal(Drawn(company, restock, weapons));
+    }
+
+    [Test]
+    public void OneLongWait_AfterADishIsTakenDown_EndsAsWaitingDayByDay([Values(1, 5, 7, 12)] int day)
+    {
+        Company TakenDown()
+        {
+            var company = Founded(1);
+            company.Fit("comms", "two");
+            if (day > 1)
+                company.Advance(day - 1, Upkeep);
+            Market.Restock(company, 2);
+            company.TakeDown("comms");
+            return company;
+        }
+
+        var daily = TakenDown();
+        for (var i = 0; i < 30; i++)
+        {
+            daily.Advance(1, Upkeep);
+            Market.Restock(daily, 2);
+        }
+
+        var company = TakenDown();
+        company.Advance(30, Upkeep);
+        company = Reread(company);
+        Market.Restock(company, 2);
+
+        company.Market.Should().BeEquivalentTo(daily.Market, options => options.WithStrictOrdering());
+    }
+
     [Test]
     public void AShorterSetting_LeavesARestockThatIsSooner()
     {

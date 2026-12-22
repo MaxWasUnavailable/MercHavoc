@@ -139,6 +139,10 @@ public sealed record Contract(
     [JsonIgnore]
     public bool HasFiniteForce => Force is { IsFinite: true };
 
+    /// <summary>The units on each side of a duel, the squadmates and the main unit; 0 for any other contract.</summary>
+    [JsonIgnore]
+    public int DuelSize => Type == ContractTemplate.DuelType && MaxSquadmates is { } squadmates ? squadmates + 1 : 0;
+
     /// <summary>What the target faction sends on top of its force (<see cref="ContractForce.Hostility" />).</summary>
     [JsonIgnore]
     public Hostility Hostility => Force?.Hostility ?? Hostility.None;

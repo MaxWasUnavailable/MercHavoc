@@ -443,6 +443,24 @@ public sealed class Company
     }
 
     /// <summary>
+    ///     Takes the section <paramref name="sectionId" /> of the base down a level, or its module out
+    ///     (<see cref="OutfitBase.TakeDownOf" />), at once and without a refund. A module stays the outfit's. Units in work
+    ///     stay in work, even beyond the berths left. Refused, changing nothing, for a section that is empty or at its start,
+    ///     and while it is in work.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The base has no such section.</exception>
+    public TakeDown TakeDown(string sectionId)
+    {
+        RequireRunning();
+        var section = Base.Find(sectionId);
+        var takeDown = Base.TakeDownOf(section);
+        if (takeDown.Succeeded)
+            ChangeBase(Date, () => Base.TakeDown(section));
+        return takeDown;
+    }
+
+    /// <summary>
     ///     Fits the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base at once and for
     ///     free, whatever is fitted there, and ends the section's work. For testing.
     /// </summary>

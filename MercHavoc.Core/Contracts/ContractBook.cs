@@ -67,6 +67,9 @@ public sealed class ContractBook
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; private set; }
 
+    /// <summary>The units on each side of the largest duel on offer with more than <paramref name="squadLimit" /> of them, or 0 without one.</summary>
+    public int LargestDuelOver(int squadLimit) => _board.Select(contract => contract.DuelSize).Where(size => size > squadLimit).DefaultIfEmpty(0).Max();
+
     /// <summary>The outfit's reputation, which settling contracts changes.</summary>
     public Reputation Reputation { get; }
 

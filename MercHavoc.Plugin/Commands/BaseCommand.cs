@@ -10,12 +10,12 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc base</c> subcommand: the sections of the active outfit's base with what they can be fitted with.
-///     <c>install</c> installs an entry as the player does; <c>complete</c> ends the installations in work, or that of one
+///     <c>install</c> installs an entry and <c>down</c> takes a section down as the player does; <c>complete</c> ends the installations in work, or that of one
 ///     section, at once, and <c>fit</c> fits any entry at once and for free, both as development aids.
 /// </summary>
 internal static class BaseCommand
 {
-    public const string Usage = "base [install <section> <entry> | complete [<section>] | fit <section> <entry>]";
+    public const string Usage = "base [install <section> <entry> | down <section> | complete [<section>] | fit <section> <entry>]";
 
     /// <summary>Lists the base, after changing it if asked.</summary>
     public static string Execute(IReadOnlyList<string> args)
@@ -27,6 +27,9 @@ internal static class BaseCommand
                 return Describe(company);
             case "install" when args.Count == 4:
                 BaseUpgrades.Install(args[2], args[3]);
+                break;
+            case "down" when args.Count == 3:
+                BaseUpgrades.TakeDown(args[2]);
                 break;
             case "complete" when args.Count <= 3:
                 Complete(company, args.Count == 3 ? args[2] : null);
