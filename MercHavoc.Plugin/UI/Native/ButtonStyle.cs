@@ -30,6 +30,12 @@ internal sealed class ButtonStyle
     /// <summary>The background of a selected list entry.</summary>
     public static readonly ButtonStyle SelectedEntry = new("SelectedEntry", White(0.15f), White(0.2f), White(0.2f), true);
 
+    /// <summary>
+    ///     The fill of a picture's shape that can be pressed and isn't selected: lit far more than a list entry's, as its
+    ///     own drawing covers much of it.
+    /// </summary>
+    public static readonly ButtonStyle Shape = new("Shape", White(0f), White(0.35f), White(0.45f), true);
+
     private readonly string _name;
     private readonly Color _rest;
     private readonly Color _lit;

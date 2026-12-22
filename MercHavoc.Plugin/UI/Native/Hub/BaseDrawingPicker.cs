@@ -9,15 +9,14 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The drawing of the outfit's base (<see cref="BaseArt" />) with what is fitted in its sections, each a button in its
-///     drawn shape: white, and the selected one amber over a faint amber fill. The pointer lights the shape as it does a list's
-///     entry. The parts without upgrades are grey, but for the white hold.
+///     drawn shape: white, and the selected one amber over a faint amber fill. The pointer lights the shape
+///     (<see cref="ButtonStyle.Shape" />). What can't be pressed is grey.
 /// </summary>
 internal static class BaseDrawingPicker
 {
     private const float ClickOpacity = 0.5f;
 
-    private static readonly Color HullColor = new(0.55f, 0.55f, 0.6f);
-    private static readonly HashSet<string> HullLayers = ["legs", "hull", BaseDrawing.Patches];
+    private static readonly Color UnclickableColor = new(0.55f, 0.55f, 0.6f);
 
     // A tenth opaque under the 15% of ButtonStyle.SelectedEntry.
     private static readonly Color SelectedFill = NativeWidgets.SelectedColor with { a = 2f / 3f };
@@ -39,7 +38,7 @@ internal static class BaseDrawingPicker
         {
             var section = outfitBase.Sections.FirstOrDefault(section => section.Id == layer.Layer);
             if (section == null)
-                Place(Lines(picture, layer, HullLayers.Contains(layer.Layer) ? HullColor : Color.white).rectTransform, layer.Area);
+                Place(Lines(picture, layer, UnclickableColor).rectTransform, layer.Area);
             else
                 marks[section.Id] = Section(picture, layer, section.Label, () => select(section.Id));
         }
@@ -77,7 +76,7 @@ internal static class BaseDrawingPicker
         {
             fill.color = marked ? SelectedFill : Color.white;
             lines.color = marked ? NativeWidgets.SelectedColor : Color.white;
-            (marked ? ButtonStyle.SelectedEntry : ButtonStyle.Entry).Apply(control);
+            (marked ? ButtonStyle.SelectedEntry : ButtonStyle.Shape).Apply(control);
         }
     }
 
