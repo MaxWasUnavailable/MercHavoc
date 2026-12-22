@@ -64,13 +64,30 @@ public class HubStatusTests
     public void Market_WithoutADrawnStock_HasNone() => HubStatus.Market(Outfit(7000)).Should().BeNull();
 
     [Test]
+    public void Base_NamesTheSectionDoneNext_AndHasNoneWithoutWork()
+    {
+        var company = Outfit(7000);
+        HubStatus.Base(company).Should().BeNull();
+
+        company.Install("catapults", "three");
+        company.Install("engineering", "two");
+        HubStatus.Base(company).Should().Be(new StatusLine("Engineering in 4 days"));
+
+        company.Advance(5, Upkeep);
+        HubStatus.Base(company).Should().Be(new StatusLine("Catapults tomorrow"));
+    }
+
+    [Test]
     public void AnEndedOutfit_HasOnlyItsFunds()
     {
-        var company = Stocked(1000);
-        company.Advance(30, Upkeep);
+        var company = Stocked(1300);
+        company.Advance(26, Upkeep);
+        company.Install("catapults", "three");
+        company.Advance(4, Upkeep);
 
         HubStatus.Timeline(company, Upkeep).Should().BeNull();
         HubStatus.Market(company).Should().BeNull();
+        HubStatus.Base(company).Should().BeNull();
         HubStatus.Overview(company, Upkeep).Should().Be(new StatusLine("-500 Scrip", StatusTone.Alert));
     }
 

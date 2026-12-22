@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
+
 ### Changed
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.

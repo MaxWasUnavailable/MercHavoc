@@ -132,9 +132,12 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
 - The Timeline and the Hub's side list show the next restock at the old interval until the installation's day.
 
 ## Base page
-`BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the next installation ("Third catapult in 3 days"), else none.
+`BasePage : IHubPage` (`UI/Native/Hub/`, after Market), found by `HubPages` like the others. Its status line is the section whose installation is done next ("Catapults in 3 days", `HubStatus.Base`), else none; the entry's name would not fit the side list.
 
-- **Left**, three quarters: the drawing. **Right**: the selected section's name and its entries, each with its effects, price, days and upkeep, and Install, Fit, "Fitted" or the days left; below them the base's upkeep in all. Parts: `HubRows.Pane`, `NativeWidgets.Header`, `PropertyRow` and `Button`, `PageContext.Run` for installing (it changes the company) and `Change` for selecting a section.
+- **Left**, three quarters: the drawing over the list of sections. **Right**: the selected section's name and its entries; below them the upkeep of all upgrades. Parts: `HubRows.Pane`, `NativeWidgets.Header`, `PropertyRow` and `Button`, `PageContext.Run` for installing (it changes the company) and `Change` for selecting a section. The first section is selected on entering the page.
+- **List** (`BaseSectionList`): a row per section of the catalog with its name, a mark per level (one for a section of modules) lit up to what is fitted, and at the right the entry in work with the time to it ("Three catapults in 6 days"), else the one fitted, or "Empty".
+- **Entries:** each has a row per effect, its price, days and upkeep, and Install. A module the outfit has shows no price and has Fit. The entry fitted and the one in work show their effects and upkeep, and "Fitted" or the days left ("6 days left") in place of the button; a level below the fitted one shows its effects only. A button is off when `Company.InstallRefusalOf` gives a refusal, and a price the funds don't cover is in the refusal colour. An entry's look comes from the catalog alone, so a new section or entry needs no code here.
+- **Section picker:** `BasePage` gives `BaseSectionList.Build` the selected section and what to run with a pressed one's id, and gets a `SelectionMarks` that moves the mark. The drawing is a second picker of the same shape in the left pane.
 - **Drawing:** a four-legged walker from the side, the mod's own work, in `Content/base/`. Every picture is white lines on a transparent canvas of 512 by 270 pixels, so all of them go on the same rectangle.
   - **Pictures:** `<section>-<entry>.png`, the entry being the `picture` of the section's fitted entry: catapults `two` to `four`, engineering `one` to `four`, artillery `mlrs`, `mortars` and `howitzer` (each with the mount), sensors `one` to `three`, comms `one` and `two`. `empty` is a section with nothing fitted (artillery, sensors, comms) and `damaged` a wrecked one (all five), so neither is an entry's `id`. `legs`, `hull` and `hold` have one picture each; `patches` is optional, plates over the hull and legs of a worn base.
   - **Masks:** `<picture>-mask.png` is the area a picture covers: the click area, the fill of the selected section, and what it hides of the layers behind it.
@@ -147,7 +150,7 @@ The board shows a contract's difficulty and nothing of its force ([14](14-opposi
   - **Drawn by** `tools/base-drawing/draw.py`, which writes the pictures, masks and `layers.json` anew; with `--preview <folder>` it writes a sheet of every state.
 - `HoverState` finds the control under the pointer by its rectangle; overlapping sections need it to ask `Image.IsRaycastLocationValid` as well.
 - Each section has its name as a text beside it, a child of its button, which also gives `ui click Catapults` a label.
-- The page works without the drawing, with the sections as text tabs in its place.
+- The page works without the drawing, with the list of sections alone.
 
 ## Balance
 ### What the generator assumes

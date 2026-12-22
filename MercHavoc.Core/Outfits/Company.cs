@@ -411,6 +411,12 @@ public sealed class Company
         return new RepairOutcome(unit, quote, RepairRefusal.None, job);
     }
 
+    /// <summary>Why <see cref="Install" /> would refuse <paramref name="entry" /> in <paramref name="section" /> now, or <see cref="InstallRefusal.None" />.</summary>
+    public InstallRefusal InstallRefusalOf(BaseSection section, BaseEntry entry) =>
+        Base.Refusal(section, entry) is var refusal and not InstallRefusal.None ? refusal
+        : Base.PriceOf(section, entry) > Funds ? InstallRefusal.InsufficientFunds
+        : InstallRefusal.None;
+
     /// <summary>
     ///     Installs the entry <paramref name="entryId" /> in the section <paramref name="sectionId" /> of the base. It costs
     ///     the entry's price, or nothing for a module the outfit has bought before, and the section is in work for the
@@ -425,9 +431,7 @@ public sealed class Company
         RequireRunning();
         var (section, entry) = Base.Find(sectionId, entryId);
         var cost = Base.PriceOf(section, entry);
-        var refusal = Base.Refusal(section, entry);
-        if (refusal == InstallRefusal.None && cost > Funds)
-            refusal = InstallRefusal.InsufficientFunds;
+        var refusal = InstallRefusalOf(section, entry);
         if (refusal != InstallRefusal.None)
             return new InstallOutcome(section, entry, refusal, cost, null);
 

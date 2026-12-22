@@ -79,7 +79,9 @@ public class BaseInstallationTests
         var company = Outfit(funds);
         company.Install("engineering", "two").Succeeded.Should().BeTrue();
         var before = Written(company);
+        var asked = company.Base.Sections.Single(s => s.Id == section);
 
+        company.InstallRefusalOf(asked, asked.Entry(entry)!).Should().Be(refusal);
         var outcome = company.Install(section, entry);
 
         outcome.Refusal.Should().Be(refusal);

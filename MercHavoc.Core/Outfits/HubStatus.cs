@@ -1,3 +1,4 @@
+using System.Linq;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Text;
 
@@ -26,5 +27,11 @@ public static class HubStatus
     public static StatusLine? Market(Company company) =>
         company.End == null && company.Market.NextRestock(company.Date) is { } restock
             ? new StatusLine($"Restock {Formats.DaysLeft(company.Date, restock)}")
+            : null;
+
+    /// <summary>"Catapults in 3 days", the section whose installation is done next, or null while none is in work.</summary>
+    public static StatusLine? Base(Company company) =>
+        company.End == null && company.Base.Upcoming.FirstOrDefault() is { } next
+            ? new StatusLine($"{next.Section.Label} {Formats.DaysLeft(company.Date, next.Date)}")
             : null;
 }
