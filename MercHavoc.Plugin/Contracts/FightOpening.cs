@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     Measures how a contract's fight opens, for `force opening`: where each unit of the force's start stands against the
 ///     player's side and whether they have a line of sight (<see cref="SightLines" />), then the seconds until the first
 ///     line of sight, the first one within an AI vehicle's detection radius, each side's first shot and the first damage to
-///     each side. The clock starts with the force's first unit. A shot is a vehicle's own count
+///     each side, and how near each unit is by now. The clock starts with the force's first unit. A shot is a vehicle's own count
 ///     (<see cref="AiVehicle.Shots" />) or a projectile of its side in the scene, which it searches for ten times a second,
 ///     so it only runs while a measurement was asked for.
 /// </summary>
@@ -115,7 +115,15 @@ internal sealed class FightOpening : MonoBehaviour
     private string Describe() =>
         _started is not { } started
             ? "Waiting for a contract's force"
-            : string.Join("\n", _start.Concat(_firsts.Values).Append($"{Time.time - started:0.0}s in; nearest so far {_nearest:0}"));
+            : string.Join("\n", _start.Concat(_firsts.Values).Append($"{Time.time - started:0.0}s in; nearest so far {_nearest:0}; {Now()}"));
+
+    private static string Now()
+    {
+        var squad = SightLines.PlayerSide();
+        return squad.Count == 0
+            ? "no one left on the player's side"
+            : $"now {string.Join(", ", ForceDirector.Units().Select(u => $"{u.Name} {squad.Min(s => Vector2.Distance(s, u.Position)):0}"))}";
+    }
 
     private static string At(Vector2 at) => $"({at.x:0}, {at.y:0})";
 }
