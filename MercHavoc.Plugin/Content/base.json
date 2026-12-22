@@ -20,16 +20,16 @@
 {
   "schemaVersion": 1,
   "sections": [
-    { "id": "catapults", "label": "Catapults", "start": "four", "levels": [
+    { "id": "catapults", "label": "Catapults", "start": "two", "levels": [
       { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
       { "id": "three", "label": "Three catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
-      { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "effects": [ { "kind": "squad", "units": 4 } ] }
+      { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] }
     ] },
-    { "id": "engineering", "label": "Engineering", "start": "four", "levels": [
+    { "id": "engineering", "label": "Engineering", "start": "one", "levels": [
       { "id": "one", "label": "One berth", "effects": [ { "kind": "berths", "units": 1 } ] },
       { "id": "two", "label": "Two berths", "price": 18000, "installDays": 4, "upkeep": 1500, "effects": [ { "kind": "berths", "units": 2 } ] },
       { "id": "three", "label": "Three berths", "price": 40000, "installDays": 6, "upkeep": 3500, "effects": [ { "kind": "berths", "units": 3 } ] },
-      { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "effects": [ { "kind": "berths", "units": 4 } ] }
+      { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "upkeep": 6000, "effects": [ { "kind": "berths", "units": 4 } ] }
     ] },
     { "id": "artillery", "label": "Artillery", "modules": [
       { "id": "mlrs", "label": "MLRS", "price": 25000, "installDays": 4, "upkeep": 2000,

@@ -53,6 +53,13 @@ internal static class MercText
         _ => timelineEvent.ToString()
     };
 
+    /// <summary>"Engineering bay busy (1 job).": every berth of the base is taken.</summary>
+    public static string BerthsTaken(Company company)
+    {
+        var jobs = company.Timeline.Jobs.Count;
+        return $"Engineering bay busy ({jobs} {(jobs == 1 ? "job" : "jobs")}).";
+    }
+
     /// <summary>"Refit #1", "Repair #1", the base's section, "Upkeep" or "Restock": <paramref name="timelineEvent" /> where there is little room.</summary>
     public static string EventName(TimelineEvent timelineEvent) => timelineEvent switch
     {

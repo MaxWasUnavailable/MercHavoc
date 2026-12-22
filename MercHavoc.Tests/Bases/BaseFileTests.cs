@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Bases;
+using MercHavoc.Core.Outfits;
 
 namespace MercHavoc.Tests.Bases;
 
@@ -26,15 +27,16 @@ public class BaseFileTests
     }
 
     [Test]
-    public void ShippedFile_StartsWithASquadOfFourAndFourBerths()
+    public void ShippedFile_StartsWithASquadOfTwoAndOneBerth()
     {
         var file = BaseFile.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "base.json")));
 
         file.Errors.Should().BeEmpty();
         var start = new OutfitBase(file.Catalog!);
-        start.SquadLimit.Should().Be(4);
-        start.Berths.Should().Be(4);
+        start.SquadLimit.Should().Be(2);
+        start.Berths.Should().Be(1);
         start.Intel.Should().Be(0);
+        start.UpkeepOn(new CalendarDate(1)).Should().Be(0);
     }
 
     [Test]

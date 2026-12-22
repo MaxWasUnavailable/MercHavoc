@@ -61,7 +61,7 @@ internal static class UnitRepairs
             $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
         RepairRefusal.InsufficientFunds =>
             $"Repair costs {MercText.Scrip(outcome.Quote.Cost)}; funds {MercText.Scrip(company.Funds)}.",
-        RepairRefusal.BaysBusy => $"Engineering bay busy ({company.Timeline.Jobs.Count} jobs).",
+        RepairRefusal.BaysBusy => MercText.BerthsTaken(company),
         _ => $"The repair of {outcome.Unit.Name} was refused."
     };
 }

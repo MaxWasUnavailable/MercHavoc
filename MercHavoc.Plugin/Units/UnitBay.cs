@@ -334,7 +334,7 @@ internal static class UnitBay
             $"Not in stock: {string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {GameContent.Names()(item.Item)}"))}.",
         RefitRefusal.InsufficientFunds =>
             $"Refit costs {MercText.Scrip(outcome.Cost)}; funds {MercText.Scrip(company.Funds)}.",
-        RefitRefusal.BaysBusy => $"Engineering bay busy ({company.Timeline.Jobs.Count} jobs).",
+        RefitRefusal.BaysBusy => MercText.BerthsTaken(company),
         RefitRefusal.LockedItems =>
             $"Locked: {string.Join(", ", outcome.Unit.Changes.Locked.Items.Distinct().Select(GameContent.Names()))}.",
         RefitRefusal.RemovedMount => "No weapon on a removed mount.",
