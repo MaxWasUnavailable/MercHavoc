@@ -16,7 +16,7 @@
     // Contracts
     "The contract board stays the same while you wait. New contracts are posted once you finish or fail one.",
     "A 30% salvage share lets you pick 3 of every 10 pieces of salvage. It's worth comparing when two contracts pay about the same.",
-    "Exit Mission abandons the contract while enemies or bonus objectives are left. Go to the extraction, or wait until the screen says \"Safe to exit mission\".",
+    "Only use Exit Mission once the screen says \"Safe to exit mission\". Otherwise leave through the extraction, or you may abandon the contract.",
     "Once you're offered harder contracts, there is always one easy one on the board. It adds little to your reputation, and takes off far more if you fail.",
     { "when": { "type": "convoy" }, "weight": 4,
       "text": "If one vehicle of the convoy gets to the end of its road, the contract fails. Go for the convoy itself before you deal with its escorts." },
@@ -26,37 +26,37 @@
         "gun-yard-run", "gateway-column", "gateway-haul", "fork-run"] }, "weight": 4,
       "text": "Escorted vehicles stop when you get too far from them. You can leave them standing while you clear the road ahead." },
     { "when": { "template": ["checkpoint-walk", "field-walk", "depot-walk", "pass-walk", "town-tow", "circle-thaw", "zwinger-strays"] }, "weight": 4,
-      "text": "The frames you escort take orders too. Select them with Address Next and tell them to hold before you walk into a fight." },
+      "text": "The walkers you escort take orders too. Select them with Address Next and tell them to hold before you walk into a fight." },
     { "when": { "template": ["town-tow", "circle-thaw", "zwinger-strays"] }, "weight": 4,
-      "text": "Enemies leave stranded frames alone until you get close to them. Deal with the patrols nearby before you go in." },
+      "text": "Nothing goes after stranded walkers until you get near them. There's no need to rush there, but be ready to cover them once you arrive." },
 
     // Reputation and standing
-    "Your reputation sets the hardest contract you can get. An employer you have good standing with offers you more work near that limit.",
+    "Your reputation sets the hardest contract you can get. Employers you have good standing with are more likely to offer contracts at that level.",
     "Every contract costs you standing with the faction it's against, and a failed one still costs some.",
     "HIVE and the Dune raiders forgive you with time. To win back the Militia, the UEE or the Coalition, you have to work for them.",
-    "Contracts against a faction that is Hostile to you are marked Reinforced, and more units arrive partway through. At Hunted, it sends a kill squad as well.",
+    "A faction you're Hostile with can send extra units against you, and at Hunted a kill squad too. Contracts where it will are marked Reinforced or Kill squad.",
     "The Militia, the UEE and the Coalition show you what they sell at Trusted, and sell it to you at Favoured. Some of their heavier units aren't sold anywhere else.",
     "The HIVE broker pays more than any other employer, but its standing goes up the slowest. It goes up fastest with the Holdouts, who pay the least.",
 
     // Upkeep, time and the market
     "Upkeep is due on the first day of every month, and each unit you own adds to it, wrecks included. If you can't pay it, the outfit goes bankrupt.",
-    "A unit you never deploy still costs upkeep every month. When you sell it, the weapons and modules you can take off it stay in your stock.",
+    "A unit you never deploy still costs upkeep every month. If you sell it, its weapons and modules stay in your stock, apart from locked ones.",
     "Repairs and refits carry on while you're away on a contract. Start them before you deploy.",
     "The market's offers change at every restock, and better ones turn up as your reputation grows. Whatever is under Basics is always for sale.",
 
     // Damage, repairs and refits
     "When an arm is destroyed, its weapons are out for the rest of the mission and hits on that side go straight to the hull. Turn your other side to the enemy.",
-    "Weapons on a destroyed arm or turret can be lost for good, even if the unit makes it home. The chance is {sectionItemLoss} for each weapon.",
+    "Weapons on a destroyed arm or turret can be lost for good, even if the unit makes it home. The chance is {sectionItemLoss} for each weapon that isn't locked.",
     "A shield covers a unit's arms and turrets as well as its hull. Get out of the line of fire for a few seconds and it starts to refill.",
-    "You can deploy a damaged unit without repairing it. It starts the mission with the health it came home with, and a destroyed arm is still missing.",
+    "A damaged unit can deploy without repairs, unless it's a wreck. It starts the mission with the health it came home with, and a destroyed arm is still missing.",
     "A refit takes {refitDays} however many items you change, so make all your changes to a unit at once.",
 
     // Losses and salvage
     "A unit destroyed in a mission is usually gone for good. The chance of recovering its wreck is {recoveryCompleted} if you complete the contract and {recoveryFailed} if you don't.",
     "Losing every unit doesn't end an outfit. It ends when it can't pay its upkeep, or when you retire it.",
-    "The Militia, the UEE, the Coalition and the raiders field units you can own. Each one you destroy adds a piece of its chassis to the salvage, and often some of its weapons.",
+    "The Militia, the UEE, the Coalition and the raiders field units you can own. Each one destroyed in a completed contract adds a piece of its chassis to the salvage, often with some of its weapons.",
     "Most chassis take {piecesPerChassis} pieces to assemble, all of the same build. A piece of a Badger R-3 doesn't count toward a plain Badger.",
-    "A unit you assemble from pieces is a wreck with nothing fitted. Set some Scrip aside for the repair, and keep weapons in stock for it.",
+    "A unit you assemble from pieces is a wreck with nothing fitted except its locked items. Set some Scrip aside for the repair, and keep weapons in stock for it.",
 
     // Squad
     "Squadmates are your own units, and a destroyed one can be lost for good. Tell a badly damaged one to hold before you move on.",
@@ -71,18 +71,17 @@
     { "when": { "target": "raiders" }, "weight": 4,
       "text": "Dune raiders come in close to fight. Start shooting early, and back away while you do." },
     { "when": { "target": "uee" }, "weight": 4,
-      "text": "The UEE fights from farther away than the other human factions. Most of its units are lightly built. Use cover to get close to them." },
+      "text": "The UEE fights from farther away than the other human factions. Use cover to get close to them." },
     { "when": { "target": "militia" }, "weight": 4,
-      "text": "Militia units are slow and hard to destroy, and their big guns take a long time to reload. Move while they're reloading." },
+      "text": "The Militia's tracked vehicles are slow and hard to destroy. Keep moving and get around them instead of trading shots." },
     { "when": { "target": "coalition", "type": ["installations", "recovery", "assassination"] }, "weight": 4,
-      "text": "The Coalition often counterattacks as soon as you complete a main objective. Reload before you finish it." },
+      "text": "The Coalition may counterattack as soon as you complete a main objective. Reload before you finish one." },
     { "when": { "target": "hive-haven", "type": ["installations", "recovery"] }, "weight": 4,
-      "text": "HIVE Haven often calls in help once it has lost enough units. Expect another group before you're done." },
+      "text": "HIVE Haven can call in help once it has lost enough units. Be ready for another group before you're done." },
     { "when": { "target": "hive-industrial", "type": ["strike", "recovery"] }, "weight": 4,
-      "text": "HIVE Industrial often sends a new squad once you've destroyed almost everything there. Reload before you go after the last few." },
+      "text": "HIVE Industrial can send a new squad once you've destroyed almost everything there. Reload before you go after the last few." },
 
     // The game's own
-    { "game": "Tip_DamageType_Kinetic" },
     { "game": "Tip_DamageType_Plasma" }
   ]
 }

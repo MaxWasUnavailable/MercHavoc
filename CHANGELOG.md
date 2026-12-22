@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hub lists its pages down the left side, each with a status line: the next event, the funds or the shortfall, and the market's restock.
 - The Market's views are underlined text tabs, apart from its filters, and the restock is given only in the Hub's side list.
 - Action buttons light up under the pointer, and a page selected in the Hub fades in.
-- The loading screen shows MercHavoc's own tips, some of them picked for the contract being loaded, next to the game's two on damage types.
+- The loading screen shows MercHavoc's own tips, some of them picked for the contract being loaded, next to the game's one on plasma damage.
 
 ### Fixed
 - The contract details show Per Bonus only on contracts with bonus objectives.
