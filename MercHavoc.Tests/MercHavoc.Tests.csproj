@@ -38,6 +38,7 @@
         <None Include="..\MercHavoc.Plugin\Content\debrief.json" Link="Content\debrief.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\release-notes.json" Link="Content\release-notes.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\keywords.json" Link="Content\keywords.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\tips.json" Link="Content\tips.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\traits\*.json" LinkBase="Content\traits" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\item-variants\*.json" LinkBase="Content\item-variants" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\variants\*.json" LinkBase="Content\variants" CopyToOutputDirectory="PreserveNewest"/>
