@@ -36,7 +36,7 @@
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
-        { "id": "rest", "kind": "rest", "label": "Destroy the rest of the ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
+        { "id": "rest", "kind": "rest", "label": "Destroy more ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
         { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
@@ -68,7 +68,7 @@
       "native": "hive-industrial", "employers": ["militia", "coalition", "hive-broker"], "targets": ["hive-industrial", "raiders", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
-        { "id": "rest", "kind": "rest", "label": "Destroy the rest of the ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
+        { "id": "rest", "kind": "rest", "label": "Destroy more ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
         { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],

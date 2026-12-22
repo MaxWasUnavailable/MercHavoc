@@ -43,7 +43,7 @@ A score per faction, -50 to 50, starting at 0. Completing a contract adds its em
 | Trusted | 20 to 39 | 70 / 25 / 5 % | × 1 | |
 | Favoured | 40 to 50 | 85 / 15 / 0 % | × 1 | (market access, below) |
 
-- **Offers.** An employer draws the difficulty of its contracts from its band's weights, never above the ceiling nor below 1. An employer with very low standing still hires: its work is easier and pays badly. The pay factor covers pay and bonuses. High standing pays through difficulty, which pay already follows; it has no factor of its own.
+- **Offers.** An employer draws the difficulty of its contracts from its band's weights, never above the ceiling nor below 1. An employer with very low standing still hires: its work is easier and pays badly. The pay factor covers pay, bonuses and the pay per piece beyond a share. High standing pays through difficulty, which pay already follows; it has no factor of its own.
 - **Recovering with an employer** is working for it: its contracts give their full gain in every band.
 - **How often an employer posts** doesn't depend on standing.
 - **What failing costs** with the employer: the contract's gain times the factor of its mission type (`standing.failureFactors` in `reputation.json`, 1 for a type left out), rounded, a half up, and at least 1. A defence or an escort has 1.5, since failing it loses people and goods the employer had; a duel has 0.5, since only a score stays unsettled; the types that go after something of the target's (strike, installations, assassination, convoy, recovery) have 1, since the employer is where it was. The easy slot's gain of 1 keeps its loss at 1, or 2 for a defence or an escort.

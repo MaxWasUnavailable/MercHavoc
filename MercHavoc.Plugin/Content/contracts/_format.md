@@ -61,7 +61,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ## Mission and objectives
 
 - `layout` (optional) is the id of a hand-made map (`../maps/_format.md`), in place of `map`. The mission must be one of its shell's scene, and the mission's own objectives among the layout's `targets`.
-- `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required; with stages, all of them.
+- `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required; with stages, all of them. A required one of the mission with many targets can ask for a part of them (A share, below).
 - An objective with a `kind` is one the game mode adds to the mission, with an id of its own and a `label` for the HUD. Every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the mission when none of them is required, can't be more than 3 (6 objectives in all with stages).
 
 | Kind | Fields |
@@ -74,11 +74,25 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 | `work` | `place`, `sites` (1 to 4 spots, default 1), `seconds` to stay at each once its prompt is used (default 0; leaving starts it over), `prompt` (default the `label`) and `find` (true, with 2 sites or more: one of them, not known beforehand, completes it) |
 | `spare` | `tag` and `lose` (default 1); only as a bonus: it fails once `lose` units with the tag are destroyed, and completes with the mission |
 | `escort` | `variant` (a unit variant), `count` (1 to 4, default 1) and `to` (`nearExtraction`, the default, or `site`): that many units of the variant, without their weapons (mounted turrets stay), follow the main unit and are home within 45 of the place; `need` (default all) home completes it, and it fails once too few are left. `stranded` (the id of a required `work` objective of its stage, at another place than the destination) fields the units beside that objective's first spot instead, holding there and taking no orders until it is done, and `hull` (above 0, at most 1) is the share of full health they start with. `column` (`true`) has them drive the map's escort path as a column instead, from its end nearer the drop to the other, where they are home within 45, while the main unit is within 60 of one of them; it takes no `to` or `stranded`, and only maps whose escort path wheeled units drive cleanly suit it. `byDifficulty` lists what the units are at some difficulties instead: each a `difficulty` (`{ "min", "max" }` within 1 to 10, either bound optional) with a `variant` in place of the objective's, `weapons` (`true`: they keep the variant's weapons) or both; the ranges must not overlap, and the one holding the contract's difficulty applies. Armed units fire at what they see but never engage on order, and hold their fire while stranded. Or `of`, the id of an escort objective of its stage with a `variant`, to count that one's units with a `need` of its own: a bonus for all of them. Only in stage 1 |
+| `rest` | `of`, the id of an objective of the mission with a `count` and `need`, of its stage: its targets beyond the `need`, each of which pays; only as a bonus (A share, below) |
 
 - `within` (reach, destroy, recover, work and escort): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
 - Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>` (of a protect objective, the sites left of it), `nearExtraction`, `site`, `points`, `point:<name>` (Points, below).
 - `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
 - `guns` (1 to 6 points): copies of the map's Pylon-PL turrets that stand cold from the start, ignored by both sides, and switch on with the objective, on the player's side. They stand exactly there, so keep them off walls and off the escort's way, which doesn't lead round them, and only on a map where one of the missions has such a turret.
+
+### A share
+
+```jsonc
+{ "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
+{ "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "Obj_Collection_CollectMaterials" }
+```
+
+- `count` and `need` on a required collect or destroy objective of the mission: `need` of its `count` targets complete it, and it fails once too few are left. `count` is the number the mission has, checked against the `targets` of a hand-made map; elsewhere a wrong one is logged in the mission.
+- The `rest` objective counts the others. It comes with the one it names and isn't one of the 2 or 3 a contract takes. A template has one `rest`, and an objective with a `need` has to have it.
+- The contract then pays `pay.shareFactor` of its pay for the `need`, and `pay.restFactor` of it spread evenly over the others (`../contracts.json`).
+- It suits long tours: about 60% as the `need`, where that saves a quarter of the way or more.
+- The contract lists "Collect Materials (5 of 8)" and "Collect more materials (3)". A `rest` label of up to 22 letters stays on one line of the HUD. Briefings don't ask for all of them.
 
 ### Site and escorts
 

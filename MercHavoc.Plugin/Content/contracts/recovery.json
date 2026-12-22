@@ -8,7 +8,7 @@
       "objectives": [
         { "id": "OS03-OBJ03-Ships", "label": "Destroy Ship", "required": false },
         { "id": "OS03-OBJ01-CollectResources", "label": "Collect Materials", "required": true, "count": 5, "need": 3 },
-        { "id": "rest", "kind": "rest", "label": "Collect the rest", "required": false, "of": "OS03-OBJ01-CollectResources" },
+        { "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "OS03-OBJ01-CollectResources" },
         { "id": "OS03-OBJ02-Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "OS03-OBJ04-Radar", "label": "Destroy Radar", "required": false }
       ],
@@ -68,7 +68,7 @@
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
-        { "id": "rest", "kind": "rest", "label": "Collect the rest", "required": false, "of": "Obj_Collection_CollectMaterials" },
+        { "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "Obj_Collection_CollectMaterials" },
         { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "an objective names a compass direction",
@@ -247,7 +247,7 @@
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
-        { "id": "rest", "kind": "rest", "label": "Collect the rest", "required": false, "of": "Obj_Collection_CollectMaterials" }
+        { "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "Obj_Collection_CollectMaterials" }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [

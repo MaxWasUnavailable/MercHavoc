@@ -117,7 +117,7 @@
       "native": "hive-industrial", "employers": ["coalition", "hive-broker", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true, "count": 15, "need": 9 },
-        { "id": "rest", "kind": "rest", "label": "Destroy the rest of the cargo", "required": false, "of": "Obj_FieldSabotage_Cargo" },
+        { "id": "rest", "kind": "rest", "label": "Destroy more cargo", "required": false, "of": "Obj_FieldSabotage_Cargo" },
         { "id": "Obj_FieldSabotage_SAM", "label": "Destroy SAM", "required": false },
         { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_FieldSabotage_Airplane", "label": "Destroy Ship", "required": true }
