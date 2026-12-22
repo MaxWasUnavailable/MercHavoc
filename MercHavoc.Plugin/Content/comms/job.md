@@ -31,7 +31,7 @@
 - client: Desk 4. Are you nearly done?
 
 # completed
-- ops: That's the lot, come in.
+- ops: That'll do, come in.
 
 ## hull: -30
 - bay: Bring it back slow or the mount goes.
