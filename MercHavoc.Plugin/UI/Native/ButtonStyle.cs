@@ -34,7 +34,7 @@ internal sealed class ButtonStyle
     ///     The fill of a picture's shape that can be pressed and isn't selected: lit far more than a list entry's, as its
     ///     own drawing covers much of it.
     /// </summary>
-    public static readonly ButtonStyle Shape = new("Shape", White(0f), White(0.35f), White(0.45f), true);
+    public static readonly ButtonStyle Shape = new("Shape", White(0f), White(0.3f), White(0.4f), true);
 
     private readonly string _name;
     private readonly Color _rest;

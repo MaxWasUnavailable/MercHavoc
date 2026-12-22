@@ -9,7 +9,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
 ///     The drawing of the outfit's base (<see cref="BaseArt" />) with what is fitted in its sections, each a button in its
-///     drawn shape: white, and the selected one amber over a faint amber fill. The pointer lights the shape
+///     drawn shape: white, and the selected one amber over a faint amber fill. The pointer fills the shape with amber
 ///     (<see cref="ButtonStyle.Shape" />). What can't be pressed is grey.
 /// </summary>
 internal static class BaseDrawingPicker
@@ -74,7 +74,7 @@ internal static class BaseDrawingPicker
 
         void Mark(Button control, bool marked)
         {
-            fill.color = marked ? SelectedFill : Color.white;
+            fill.color = marked ? SelectedFill : NativeWidgets.SelectedColor;
             lines.color = marked ? NativeWidgets.SelectedColor : Color.white;
             (marked ? ButtonStyle.SelectedEntry : ButtonStyle.Shape).Apply(control);
         }
