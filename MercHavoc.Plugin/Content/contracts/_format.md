@@ -48,7 +48,7 @@ Writing them:
 - After a sentence that names a faction, say who is meant in place of "they" or "them" wherever it could be the other side: "the walkers will follow you", since "they'll follow you" could be the enemy.
 - Everything in it is true of every contract that can show it. A contract takes only 2 or 3 of a template's objectives, so a line that names one of several is limited with `when.objective` or speaks of the place.
 - The contract details list the objectives, time, pay and difficulty beside the briefing. Repeat one only where the sentence needs it.
-- A tip belongs in it only if it changes how the contract is played: an escort moves only while the player's unit is close, a convoy vehicle that gets across is gone, a scan takes no more than a close pass.
+- A tip belongs in it only if it changes how the contract is played: an escort moves only while the player's unit is close, a convoy vehicle that gets across is gone, a scan takes a stop or only a close pass.
 
 ### `vars`
 

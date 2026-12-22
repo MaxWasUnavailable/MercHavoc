@@ -78,14 +78,14 @@
       "id": "ridge-survey", "name": "Ridge survey", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["militia", "uee", "coalition"],
       "objectives": [
-        { "id": "scan-east", "kind": "reach", "label": "Scan the east ridge", "required": true, "place": "sector:Sector_East", "radius": 35 },
-        { "id": "scan-base", "kind": "reach", "label": "Scan the base", "required": true, "place": "sector:Sector_MainBase", "radius": 35 },
-        { "id": "scan-west", "kind": "reach", "label": "Scan the west ridge", "required": true, "place": "sector:Sector_West", "radius": 35 }
+        { "id": "scan-east", "kind": "reach", "label": "Scan the east ridge", "required": true, "place": "sector:Sector_East", "radius": 15, "seconds": 8 },
+        { "id": "scan-base", "kind": "reach", "label": "Scan the base", "required": true, "place": "sector:Sector_MainBase", "radius": 15, "seconds": 8 },
+        { "id": "scan-west", "kind": "reach", "label": "Scan the west ridge", "required": true, "place": "sector:Sector_West", "radius": 15, "seconds": 8 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "its objectives name compass directions",
       "briefing": [
-        "{employer.short} {employer:is|are} planning something at {map} and {employer:doesn't|don't} know what {target.short} {target:has|have} built there. Passing close to the base and both ridges is enough to scan them.",
-        "The only chart {employer.short} {employer:has|have} of {map} was drawn before {target.short} moved in. Scan both ridges and the base, which only takes a close pass, so that a new one can be drawn."
+        "{employer.short} {employer:is|are} planning something at {map} and {employer:doesn't|don't} know what {target.short} {target:has|have} built there. Stop at the base and on both ridges long enough to scan them.",
+        "The only chart {employer.short} {employer:has|have} of {map} was drawn before {target.short} moved in. Stop on both ridges and at the base for a scan so that a new one can be drawn."
       ]
     },
     {
@@ -121,14 +121,14 @@
       "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
       "vars": { "first": ["Halden", "Okoro", "Brandt"], "second": ["Vasko", "Marsh", "Pryce"], "third": ["Teller", "Adeyemi", "Lund"] },
       "objectives": [
-        { "id": "first", "kind": "reach", "label": "Check the {first} house", "required": true, "place": "sector:Sector_2", "radius": 35 },
-        { "id": "second", "kind": "reach", "label": "Check the {second} house", "required": true, "place": "sector:Sector_0", "radius": 35 },
-        { "id": "third", "kind": "reach", "label": "Check the {third} house", "required": true, "place": "sector:Sector_1", "radius": 35 }
+        { "id": "first", "kind": "work", "label": "Check the {first} house", "prompt": "Knock", "required": true, "place": "sector:Sector_2", "seconds": 5 },
+        { "id": "second", "kind": "work", "label": "Check the {second} house", "prompt": "Knock", "required": true, "place": "sector:Sector_0", "seconds": 5 },
+        { "id": "third", "kind": "work", "label": "Check the {third} house", "prompt": "Knock", "required": true, "place": "sector:Sector_1", "seconds": 5 }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "Nobody has heard from the {first}, {second} or {third} families since {target.short} moved into {map}. Go by their houses and see who's still there. You only need to get close.",
-        "{employer.short} {employer:has|have} had letters asking after three families in {map}, and no way to answer them with {target.short} in the streets. Look in on the {first}, {second} and {third} houses."
+        "Nobody has heard from the {first}, {second} or {third} families since {target.short} moved into {map}. Go to their houses, knock and see who's still there.",
+        "{employer.short} {employer:has|have} had letters asking after three families in {map}, and no way to answer them with {target.short} in the streets. Knock at the {first}, {second} and {third} houses."
       ]
     },
     {
