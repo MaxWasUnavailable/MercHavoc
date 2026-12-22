@@ -118,7 +118,7 @@ internal sealed class ProtectTarget : ContractTarget
         for (var i = 0; i < ForceDirector.MostCounted(contract.Force, ForceSpawn.GunTag); i++)
         {
             var mark = new GameObject($"Gun mark {i + 1}");
-            mark.transform.SetParent(transform.parent, false);
+            mark.transform.SetParent(objects.transform, false);
             mark.SetActive(false);
             _gunMarks.Add(mark);
         }
