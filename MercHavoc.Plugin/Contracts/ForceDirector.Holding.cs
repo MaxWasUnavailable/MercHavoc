@@ -16,7 +16,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     of them as guards' posts are (<see cref="GuardPosts.Holds" />). Its unit groups defend (<see cref="UnitGroupType.Defense" />), so their sector's attack command doesn't send
 ///     them to whatever the enemy spots, are assigned to the post and hear only alerts about what is at it
 ///     (<see cref="PostWatch" />); its vehicles' goals stay where they are. Once no stranded units wait, they attack again
-///     and the hunt and assault steering moves them.
+///     and the hunt and assault steering moves them. A duel's squad holds the same way at its start (the hidden start
+///     part).
 /// </summary>
 [RequiresMember(typeof(UnitGroup), nameof(UnitGroup.UnitGroupType))]
 internal sealed partial class ForceDirector
@@ -39,7 +40,7 @@ internal sealed partial class ForceDirector
                 _holds[copy.Id] = point;
                 if (at != lead)
                     GoalsRound(copy, at);
-                _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} holds at ({at.x:0}, {at.y:0}) while stranded units wait" +
+                _logger.Info($"Force '{Force.Id}': squad '{copy.Spawn.Squad}' #{copy.Id} holds at ({at.x:0}, {at.y:0})" +
                              (at == lead ? "" : $", its lead at ({lead.x:0}, {lead.y:0})") +
                              (stranded.Count == 0 ? "" : $", {stranded.Min(s => Numerics.Vector2.Distance(ScenePlaces.ToVector(at), s)):0} from the nearest stranded unit"));
             }
@@ -78,7 +79,7 @@ internal sealed partial class ForceDirector
         {
             if (_holds.Count == 0)
                 return;
-            _logger.Info($"Force '{Force.Id}': {_holds.Count} squad(s) holding for stranded units close in");
+            _logger.Info($"Force '{Force.Id}': {_holds.Count} holding squad(s) close in");
             foreach (var id in _holds.Keys.ToList())
                 ReleaseHold(id);
         }

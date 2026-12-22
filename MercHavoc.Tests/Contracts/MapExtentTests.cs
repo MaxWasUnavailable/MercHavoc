@@ -31,4 +31,8 @@ public class MapExtentTests
     [Test]
     public void Site_StaysInsideTheEdgeWithoutWalkableGroundOnTheWay() =>
         Map.Site(new Vector2(175, 203), _ => new Vector2(175, 205)).Should().Be(new Vector2(175, 190));
+
+    [Test]
+    public void Grid_SpreadsPointsOverTheMapInsideTheMargin() =>
+        Map.Grid(100, 50).Should().Equal(new Vector2(50, 50), new(50, 150), new(150, 50), new(150, 150), new(250, 50), new(250, 150));
 }

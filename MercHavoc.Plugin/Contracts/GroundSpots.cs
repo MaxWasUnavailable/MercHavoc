@@ -28,6 +28,30 @@ internal static class GroundSpots
         return nearest.node != null && Vector2.Distance(nearest.position, spot) <= WalkableTolerance;
     }
 
+    /// <summary>
+    ///     True when units of every size get from one spot to the other: on each of the scene's A* grids, one per unit size,
+    ///     the walkable points nearest them lie in one connected part, or the scene has none.
+    /// </summary>
+    public static bool Joined(Vector2 from, Vector2 to)
+    {
+        if (AstarPath.active == null)
+            return true;
+        var graphs = AstarPath.active.data.graphs;
+        for (var i = 0; i < graphs.Length; i++)
+        {
+            if (graphs[i] == null)
+                continue;
+            var constraint = NearestNodeConstraint.Walkable;
+            constraint.graphMask = GraphMask.FromGraphIndex((uint)i);
+            var here = AstarPath.active.GetNearest(from, constraint).node;
+            var there = AstarPath.active.GetNearest(to, constraint).node;
+            if (here == null || there == null || here.Area != there.Area)
+                return false;
+        }
+
+        return true;
+    }
+
     /// <summary>Where something placed at <paramref name="place" /> stands: on walkable ground of the map near it (<see cref="MapBounds" />).</summary>
     public static Vector2 OnGround(Numerics.Vector2 place)
     {

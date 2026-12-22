@@ -27,12 +27,13 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | catalogue <faction> | contest | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] [tag] | escape | contact | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | catalogue <faction> | contest | opening [watch] | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] [tag] | escape | contact | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, lists a " +
         "faction's catalogue as boards are generated from it with each unit's threat, shows how " +
-        "near the force's units are to each objective's place, fields copies " +
+        "near the force's units are to each objective's place, measures how the next contract's fight opens (watch, before deploying) and " +
+        "reports the distances, sight lines and first shots, fields copies " +
         "of a squad through the force director, destroys the force's units (all, or a number, or those with a tag) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, brings its columns into contact, gives a board contract a force or adds a " +
         "reinforcement to it (with a loaded outfit).";
@@ -54,6 +55,11 @@ internal sealed class ForceCommand : ICommand
                     return Catalogue(args);
                 case "contest":
                     return ObjectiveSpots.Report();
+                case "opening":
+                    if (args.Count < 2 || args[1].ToLowerInvariant() != "watch")
+                        return FightOpening.Report();
+                    FightOpening.Watch();
+                    return "Measuring the opening of the next contract's fight";
                 case "spawn":
                     return Spawn(args);
                 case "kill":

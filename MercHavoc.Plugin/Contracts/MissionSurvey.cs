@@ -23,7 +23,8 @@ internal static class MissionSurvey
     /// <summary>
     ///     The loaded scene's places with their distances to the running contract's standing protect sites (their centre)
     ///     and to the player's unit: the player's spawn and exit points, the extraction, the sectors' spawn and defend
-    ///     points and the wave areas' spawn points.
+    ///     points and the wave areas' spawn points, each marked when it is in sight of the player's unit, cut
+    ///     off from it or no ground a unit fits on.
     /// </summary>
     public static string Places()
     {
@@ -33,7 +34,8 @@ internal static class MissionSurvey
 
         string At(Vector2 at) =>
             $"({at.x:0}, {at.y:0}" + (centre is { } c ? $", sites {Vector2.Distance(at, c):0}" : "") +
-            (player is { } p ? $", player {Vector2.Distance(at, p):0}" : "") + ")";
+            (player is { } p ? $", player {Vector2.Distance(at, p):0}{(SightLines.Open(at, p) ? " in sight" : "")}{(GroundSpots.Joined(at, p) ? "" : " cut off")}" : "") +
+            $"{(GroundSpots.Refusal(at, 5f) is { } refused ? $", {refused}" : "")})";
 
         string List(IEnumerable<Component?>? points) =>
             string.Join(" ", (points ?? []).Where(p => p != null).Select(p => At(p!.transform.position)));

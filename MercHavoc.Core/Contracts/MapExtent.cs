@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace MercHavoc.Core.Contracts;
@@ -21,6 +22,16 @@ public readonly record struct MapExtent(Vector2 Min, Vector2 Max)
 
     /// <summary>The point nearest <paramref name="spot" /> that lies on the map, <paramref name="margin" /> or more from its edge.</summary>
     public Vector2 Clamp(Vector2 spot, float margin) => Vector2.Clamp(spot, Min + new Vector2(margin), Max - new Vector2(margin));
+
+    /// <summary>Points <paramref name="step" /> apart over the map, <paramref name="margin" /> or more from its edge.</summary>
+    public IReadOnlyList<Vector2> Grid(float step, float margin)
+    {
+        var points = new List<Vector2>();
+        for (var x = Min.X + margin; x <= Max.X - margin; x += step)
+        for (var y = Min.Y + margin; y <= Max.Y - margin; y += step)
+            points.Add(new Vector2(x, y));
+        return points;
+    }
 
     /// <summary>
     ///     Where a site for <paramref name="place" /> stands: the walkable point nearest the place, which is taken

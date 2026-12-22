@@ -119,7 +119,7 @@ internal sealed partial class ForceDirector
             _landing.Remove(copy.Id);
             if (_field != this || !ContractRun.Playing)
                 return;
-            Enter(copy, site, prefab => Object.Instantiate(prefab, spot + Random.insideUnitCircle * LandingSpread, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))),
+            Enter(copy, site, (prefab, _) => Object.Instantiate(prefab, spot + Random.insideUnitCircle * LandingSpread, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))),
                 spot, post);
             if (_startTargetsUnchecked && _landing.Count == 0)
             {

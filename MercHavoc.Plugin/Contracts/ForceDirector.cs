@@ -395,10 +395,12 @@ internal sealed partial class ForceDirector : MonoBehaviour
         private void LogHeld(string what, int size) =>
             _logger.Info($"Force '{Force.Id}': {what} ({size} unit(s)) is held, living {Living()}/{Cap.Max}");
 
-        // Spawns one copy's groups at one site, on its post at the objectives, or drops them in a pod near either; returns
-        // the number of groups spawned or coming down.
+        // Spawns one copy's groups at one site, on its post at the objectives, on hidden spots in a duel, or drops them in a
+        // pod near a site or post; returns the number of groups spawned or coming down.
         public int SpawnCopy(ForceCopy copy)
         {
+            if (StartsHidden && EnterHidden(copy) is { } hidden)
+                return hidden;
             var column = InColumn(copy.Spawn.Order);
             var plan = column ? null : PlanPost(copy.Spawn);
             var site = column ? RouteStart() : Site(copy.Spawn.At, copy.Spawn.Order, plan?.Post);
@@ -406,19 +408,21 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 return dropping;
             var player = PlayerUnit.Position() is { } unit ? ScenePlaces.ToVector(unit) : (Numerics.Vector2?)null;
             if (site != null && plan != null && GuardPosts.CanEnter(ScenePlaces.ToVector(plan.Post), player))
-                return Enter(copy, site, prefab => Object.Instantiate(prefab, plan.Post + Random.insideUnitCircle * EntrySpread,
+                return Enter(copy, site, (prefab, _) => Object.Instantiate(prefab, plan.Post + Random.insideUnitCircle * EntrySpread,
                     Quaternion.Euler(0f, 0f, Random.Range(0f, 360f))), plan.Post, plan);
-            return Enter(copy, site, site == null ? null : prefab => site.Point.Spawn(prefab, ignoreEnabled: true),
+            return Enter(copy, site, site == null ? null : (prefab, _) => site.Point.Spawn(prefab, ignoreEnabled: true),
                 site == null ? Vector2.zero : site.Point.transform.position, plan);
         }
 
-        // Spawns one copy's groups with spawn, and its variants near at, hands the groups to the site's sector and gives a
-        // guarding or patrolling copy its post (the posts part); returns the number of groups and vehicles spawned. A copy
-        // that spawns nothing is withdrawn, so it neither counts as destroyed nor respawns.
-        private int Enter(ForceCopy copy, Site? site, Func<GameObject, GameObject?>? spawn, Vector2 at, PostPlan? plan)
+        // Spawns one copy's groups with spawn (by prefab and place among the copy's groups), and its variants near at, or each
+        // on its place's of the spots when given, hands the groups to the site's sector and gives a guarding or patrolling
+        // copy its post (the posts part); returns the number of groups and vehicles spawned. A copy that spawns nothing is
+        // withdrawn, so it neither counts as destroyed nor respawns.
+        private int Enter(ForceCopy copy, Site? site, Func<GameObject, int, GameObject?>? spawn, Vector2 at, PostPlan? plan,
+            IReadOnlyList<Vector2>? spots = null)
         {
             var missed = Enumerable.Range(0, copy.Spawn.Groups.Count).Where(i => ForceUnit.Variant(copy.Spawn.Groups[i]) != null).ToList();
-            var groups = site == null || spawn == null ? new Dictionary<int, GameObject>() : SpawnGroups(copy, site, spawn, at, out missed);
+            var groups = site == null || spawn == null ? new Dictionary<int, GameObject>() : SpawnGroups(copy, site, spawn, at, spots, out missed);
             var spawned = groups.Values.ToList();
             if (missed.Count > 0)
                 Miss(copy, missed);
@@ -435,7 +439,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
             TrackTargets(copy, groups);
             FormColumn(copy, spawned);
             Post(copy, at, plan);
-            CopySpawned(spawned, plan == null || at == (Vector2)site!.Point.transform.position ? site!.Area : null);
+            CopySpawned(spawned, spots == null && (plan == null || at == (Vector2)site!.Point.transform.position) ? site!.Area : null);
             _load[site!.Key] = (_load.TryGetValue(site.Key, out var load) ? load : 0) + spawned.Count;
             SpawnedGroups += spawned.Count;
             _logger.Info($"Force '{Force.Id}': spawned squad '{copy.Spawn.Squad}' #{copy.Id}{(copy.Life > 0 ? $" (respawn {copy.Life})" : "")} " +
@@ -443,9 +447,10 @@ internal sealed partial class ForceDirector : MonoBehaviour
             return spawned.Count;
         }
 
-        // Spawns the copy's groups with spawn and its variants near at, by their places among the spawn's groups; missed are
-        // the places of the variants that failed to spawn.
-        private Dictionary<int, GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, GameObject?> spawn, Vector2 at, out List<int> missed)
+        // Spawns the copy's groups with spawn and its variants near at or on their spots, by their places among the spawn's
+        // groups; missed are the places of the variants that failed to spawn.
+        private Dictionary<int, GameObject> SpawnGroups(ForceCopy copy, Site site, Func<GameObject, int, GameObject?> spawn, Vector2 at,
+            IReadOnlyList<Vector2>? spots, out List<int> missed)
         {
             var spawned = new Dictionary<int, GameObject>();
             missed = [];
@@ -454,7 +459,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 var name = copy.Spawn.Groups[place];
                 if (ForceUnit.Variant(name) is { } variant)
                 {
-                    if (SpawnVariant(variant, at) is { } vehicle)
+                    if (SpawnVariant(variant, spots?[place] ?? AiVehicles.FreeSpotNear(at, GroundSpots.Walkable)) is { } vehicle)
                         spawned[place] = vehicle;
                     else
                         missed.Add(place);
@@ -463,7 +468,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
                 if (!_data.TryGetValue(name, out var data) || data.Prefab == null)
                     continue;
-                var group = spawn(data.Prefab);
+                var group = spawn(data.Prefab, place);
                 if (group == null)
                     continue;
                 spawned[place] = group;

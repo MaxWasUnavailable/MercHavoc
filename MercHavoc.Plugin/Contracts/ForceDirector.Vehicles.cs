@@ -66,8 +66,8 @@ internal sealed partial class ForceDirector
 
         private double VehicleDamage => Target?.VehicleDamage ?? Faction.DefaultVehicleDamage;
 
-        // Spawns the variant near at as an enemy vehicle with a goal at its spot; null, with an error, when it can't.
-        private GameObject? SpawnVariant(string id, Vector2 at)
+        // Spawns the variant on the spot as an enemy vehicle with a goal there; null, with an error, when it can't.
+        private GameObject? SpawnVariant(string id, Vector2 spot)
         {
             if (UnitVariants.Current.Find(id) is not { } variant)
             {
@@ -78,7 +78,7 @@ internal sealed partial class ForceDirector
             AiVehicle vehicle;
             try
             {
-                vehicle = EnemyVehicles.Spawn(variant, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), VehicleDamage,
+                vehicle = EnemyVehicles.Spawn(variant, spot, VehicleDamage,
                     Target?.FightingDistanceOf(variant.Id) ?? FightingDistance.Default);
             }
             catch (Exception e)
