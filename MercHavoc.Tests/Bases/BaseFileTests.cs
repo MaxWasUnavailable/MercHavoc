@@ -86,7 +86,8 @@ public class BaseFileTests
         new SquadEffect(3).Describe().Should().Be("Squad of 3");
         new BerthsEffect(1).Describe().Should().Be("1 berth");
         new BerthsEffect(2).Describe().Should().Be("2 berths");
-        new MarketOffersEffect(2, 1, 0, 0).Describe().Should().Be("Market offers: +2 units, +1 weapon");
+        new MarketOffersEffect(2, 1, 0, 0).Describe().Should().Be("+3 market offers");
+        new MarketOffersEffect(0, 0, 0, 1).Describe().Should().Be("+1 market offer");
         new MarketRestockEffect(20).Describe().Should().Be("Restock 20% sooner");
     }
 }

@@ -25,8 +25,11 @@ public sealed record MarketOffersEffect(int Units, int Weapons, int Modules, int
     };
 
     /// <inheritdoc />
-    public override string Describe() =>
-        $"Market offers: {string.Join(", ", Fields.Where(field => field.Count > 0).Select(field => $"+{field.Count} {field.Name}{(field.Count == 1 ? "" : "s")}"))}";
+    public override string Describe()
+    {
+        var total = Fields.Sum(field => field.Count);
+        return $"+{total} market offer{(total == 1 ? "" : "s")}";
+    }
 
     /// <inheritdoc />
     internal override IEnumerable<string> Problems()

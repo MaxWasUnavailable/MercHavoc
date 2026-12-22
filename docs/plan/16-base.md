@@ -58,7 +58,7 @@ Not in the first version: moving on the map, crew, defending the base, storage l
   | `marketOffers` | `units`, `weapons`, `modules`, `pieces` | the market's restock | added up |
   | `marketRestock` | `percent` | the market's restock | added up |
 
-- The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` must give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "Restock 20% sooner"); no prose is authored.
+- The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` must give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "+4 market offers", "Restock 20% sooner"); no prose is authored.
 - Squad limit and berths come from the base alone; `economy.json` has neither.
 - **A kind in code** is a record deriving from `BaseEffect`, in a file of its own: its parameters are the fields, `Describe` its line for the player and `Problems` its checks. Listed in `BaseEffect.Kinds` it can be used in content, and its rule reads it with `OutfitBase.Effects<T>()`. A kind that isn't listed is an error, so content can't use one the game mode doesn't act on. A section takes an entry in `base.json` and nothing else.
 
