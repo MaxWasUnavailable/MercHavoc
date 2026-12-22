@@ -63,7 +63,7 @@
     "Orders go to the whole squad until you select one unit with Address Next. Keep pressing it to get back to the whole squad.",
 
     // Weapons
-    "A jammed weapon clears by itself and keeps its ammo. Fit a second weapon next to one that jams, so you can keep firing.",
+    "A jammed weapon clears by itself and keeps its ammo. Fit a second weapon alongside one that jams, so you can keep firing.",
     "An overheated weapon stays locked until it's completely cold. If you stop firing just before the limit, you can shoot again much sooner.",
     "An autoloader refills the magazine while you aren't firing. If you empty it, you have to wait for a full reload.",
 
