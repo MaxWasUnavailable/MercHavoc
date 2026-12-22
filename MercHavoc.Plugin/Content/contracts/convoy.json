@@ -12,8 +12,8 @@
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "forces": ["industrial-convoy"],
       "briefing": [
-        "A {target} crawler convoy is hauling cargo through {map} under heavy guard. Stop it before it gets clear.",
-        "{target} crawlers are moving cargo across {map}. If one reaches the far side, the job's blown."
+        "{target} crawlers are hauling cargo through {map} today, under guard. A crawler that reaches the far side is gone for good, so stop them all before that.",
+        "The last {target} convoy went through {map} untouched, and a week later {employer.short} {employer:was|were} being shot at with what it carried. Stop this one before any of it gets across."
       ]
     },
     {
@@ -26,8 +26,8 @@
       "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
       "forces": ["industrial-twin-convoy"],
       "briefing": [
-        "Two {target} columns are due through {map}, a few minutes apart. Stop both.",
-        "{target} is moving its crawlers through {map} in two columns. Don't let either reach the far side."
+        "{target} has split its convoy and is sending the halves through {map} a few minutes apart. Anything that gets across is lost, so finish the first before the second turns up.",
+        "{employer.short} stopped one column at {map} last week, so {target} is sending two this time. Destroy both before they get to the far side."
       ]
     },
     {
@@ -40,8 +40,8 @@
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "forces": ["industrial-convoy"],
       "briefing": [
-        "A {target} column is bringing ore through the cutting at {map}. Destroy it before it is down the road.",
-        "Everything on this road has to pass {map}, {target} crawlers too. Wait for them there."
+        "{target} is bringing ore out through the cutting at the {map}, and that ore comes back as machines. Destroy the column before it's away down the road.",
+        "There's only one road for ore in this part of the dunes, and it goes past the {map}. Wait there for the {target} crawlers and don't let any of them by."
       ]
     },
     {
@@ -54,8 +54,8 @@
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "forces": ["industrial-convoy"],
       "briefing": [
-        "A {target} column is taking the winter road through {map}. It can turn either way at the fork. Destroy it before it leaves.",
-        "{target} crawlers are on the ice road at {map} with guns around them. Destroy the convoy."
+        "A {target} column is taking the winter road through {map} and could turn either way at the fork. Hit it early, because you won't catch anything that gets away down the road.",
+        "The ice on the winter road will carry crawlers again, and {target} already has a convoy on it. {employer.short} {employer:wants|want} it destroyed at {map}, before it's out of reach."
       ]
     }
   ]

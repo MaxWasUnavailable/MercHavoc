@@ -17,18 +17,19 @@ Briefing lines, objective labels and notices are written alike. Braces only encl
 | `notice` (`../forces.json`, `../force-recipes.json`) | all but `{objective}` `{timeLimit}` `{bonus}`, no `vars` |
 | `name` | none |
 
-- **Placeholders:** `{contract}` `{employer}` `{target}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the required objectives' labels ("Destroy Radar, Destroy SAM"; with stages "Destroy Radar, then Get out"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
-- **Forms:** faction names can be plural ("Dune raiders", `plural` in the faction file). A verb or pronoun agreeing with one is `{target:has|have}` or `{employer:its|their}`, singular before the bar and plural after it.
-- **Map names** read as labels ("Mill", "Canyon Checkpoint"): write "at {map}" or "the {map} area", not "the {map}".
+- **Placeholders:** `{contract}` `{employer}` `{employer.short}` `{target}` `{target.short}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the required objectives' labels ("Destroy Radar, Destroy SAM"; with stages "Destroy Radar, then Get out"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
+- **Short names:** `{employer.short}` and `{target.short}` are the way people say the name ("the Militia", "HIVE"), capitalised at the start of a sentence; both HIVE strains are "HIVE", and `{target}` tells them apart ("HIVE Haven").
+- **Forms:** faction names can be plural ("Dune raiders", `plural` in the faction file). A verb or pronoun agreeing with one is `{target:has|have}` or `{employer:its|their}`, singular before the bar and plural after it; a possessive is `{target.short}{target:'s|'}`. A form holds no placeholders.
+- **Map names** take the article they would have in speech, written in the line: "at the {map}" for Mill, Arena or Depot, "at {map}" for Small Town or Canyon Checkpoint, and "in the {map} area" in the general lines, which fit any map.
 
 ### `briefing`
 
-The lines that tell the task; a contract's briefing takes one. They take the place of the `task` part of `../briefings.json`, whose lines are for templates without any.
+A contract's briefing is one of its template's lines and nothing else. The lines of `../briefings.json` are for templates without any.
 
 ```jsonc
 "briefing": [
-  "{target} {target:has|have} massed at {map}.",
-  { "when": { "targetKind": "raiders", "difficulty": { "min": 6 } }, "text": "{target} hold {map}." }
+  "Every truck on this road fills up at the {map}, and {target.short} {target:has|have} come to burn the tanks. Keep them standing.",
+  { "when": { "targetKind": "raiders" }, "text": "{target} moved into {map} a month ago and have been eating everyone's food since. {employer.short} {employer:wants|want} them gone." }
 ]
 ```
 
@@ -36,7 +37,17 @@ The lines that tell the task; a contract's briefing takes one. They take the pla
 - **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region`, `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
 - Of the lines that match, the ones with the most conditions are used, one picked per contract.
 - At least one line has no `when`, `{timeLimit}` or `{bonus}`.
-- The contract details list the objectives and terms beside the briefing; lines don't restate them. Keep a whole briefing under about 60 words, or it runs off the details panel.
+- Every contract of the shipped templates has at least two lines to pick from, for any employer, target and difficulty it can have. A line with a `when` hides those with fewer conditions, so conditioned lines come in twos as well.
+
+Writing them:
+
+- One to three plain sentences, at most 45 words, that say who wants what and why, the way a person would tell it. Name the map.
+- Character comes from a concrete detail: a month of eaten food, crews who had to walk home, nineteen holes in a Tortoise. It doesn't come from a clever last line.
+- Leave out closing quips and aphorisms, "X, not Y" and "nobody asks you to" turns, clipped fragments ("Make some."), pairs of short balanced sentences, jokes about pay or paperwork, and objects that act like people.
+- Vary the openings, the sentence shapes and the last sentence from one template to the next; read a new line beside its neighbours in the file.
+- Everything in it is true of every contract that can show it. A contract takes only 2 or 3 of a template's objectives, so a line that names one of several is limited with `when.objective` or speaks of the place.
+- The contract details list the objectives, time, pay and difficulty beside the briefing. Repeat one only where the sentence needs it.
+- A tip belongs in it only if it changes how the contract is played: an escort moves only while the player's unit is close, a convoy vehicle that gets across is gone, a scan takes no more than a close pass.
 
 ### `vars`
 

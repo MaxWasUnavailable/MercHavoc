@@ -110,7 +110,7 @@ public sealed record ContractTemplate(
     /// <summary>Where the content files have it, as file and line, for problems.</summary>
     public string Source { get; init; } = "";
 
-    /// <summary>The lines that give its contracts' briefings their task; empty for the general ones (<see cref="BriefingContent" />).</summary>
+    /// <summary>The lines its contracts' briefings are picked from; empty for the general ones (<see cref="BriefingContent" />).</summary>
     public IReadOnlyList<BriefingLine> Briefing { get; init; } = [];
 
     /// <summary>The most stages a template has.</summary>

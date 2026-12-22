@@ -13,10 +13,10 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4000,
       "briefing": [
-        "{target} has overrun the {map} area. Clear it out, sector by sector.",
-        "Clean-up at {map}: thin out {target} until the place is safe to work again.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
-        { "when": { "targetKind": "insurgent" }, "text": "A {target} column has dug in around {map}. {employer} wants it broken, no questions asked." }
+        "Nobody has ground any flour at the {map} since {target.short} turned up there. {employer.short} {employer:wants|want} the place cleared so people can go back to work.",
+        "{employer.short} lost the {map} to {target.short} in the spring and {employer:needs|need} it back before the harvest comes in. Drive them out.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} stop every truck that passes the {map} and take a share of the load. {employer.short} {employer:wants|want} them cleared out of the area." },
+        { "when": { "targetKind": "raiders" }, "text": "The raiders strip stolen trucks at the {map}. Half of those trucks belonged to {employer.short}, who would like to put a stop to it." }
       ]
     },
     {
@@ -30,7 +30,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "Somebody needs {target} looking the wrong way. Make noise at {map}."
+        "{employer.short} {employer:is|are} moving a column through the outskirts and {employer:needs|need} {target} looking somewhere else. Hit the emplacements along {map}, and don't be quiet about it.",
+        "{employer.short} {employer:is|are} bringing wounded home by the next road over, right through the area {target} patrols. Go to {map} and break things until the patrols come to look at you."
       ]
     },
     {
@@ -45,7 +46,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "{target} keeps an ordnance store at {map}. Destroy it."
+        "{target} has a week of shells stacked at {map}, and {employer.short} {employer:expects|expect} to be on the receiving end of them. Destroy the ordnance before any of it is loaded.",
+        "The shells that landed on {employer.short}{employer:'s|'} camp last night came out of {map}. Go in and blow up the rest of the stock."
       ]
     },
     {
@@ -58,7 +60,10 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "{target} has dug its guns in at {map}."
+        "{target} has guns at the {map} that reach halfway down the pass, and no patrol has come back whole all week. Go in and clear the place out.",
+        "{employer.short} sent three patrols up to the {map} this month and got one of them back. Go and deal with the {target} garrison that stopped the other two.",
+        { "when": { "objective": "Destroy Artillery" }, "text": "{target} dragged its artillery up to the {map} over three nights, and now it can hit the road through the pass. {employer.short} {employer:wants|want} the guns destroyed." },
+        { "when": { "objective": "Destroy Artillery" }, "text": "You can hear the guns at the {map} from the bottom of the pass, and {target} fires them at every patrol on the road. Destroy them before the next patrol goes up." }
       ]
     },
     {
@@ -71,10 +76,10 @@
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7000,
       "briefing": [
-        "{target} {target:has|have} massed at {map} with ordnance for a campaign. Take the place apart.",
-        "The ordnance at {map} arms everything {target} {target:fields|field} in the dunes. It goes up, whatever is parked on it.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} have been bleeding the routes around {map} dry. Run them down." },
-        { "when": { "targetKind": ["insurgent", "military"] }, "text": "A {target} column has dug in around {map}. {employer} wants it broken, no questions asked." }
+        "{target.short} {target:has|have} been carting ordnance into {map} for a month, enough to shell every town in the dunes. {employer.short} {employer:wants|want} it blown up before the first gun fires.",
+        "There are twice as many trucks going into {map} as coming out, and {employer.short} {employer:is|are} sure {target.short} {target:is|are} getting ready for something big. Destroy the ordnance. Expect the place to be crowded.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} emptied a military magazine last week and took the lot to {map}. Blow it up. Nobody in the dunes sleeps well while they have it." },
+        { "when": { "targetKind": "raiders" }, "text": "The raiders have more shells at {map} than the garrison they stole them from. {employer.short} {employer:wants|want} the stock destroyed before it's sold on." }
       ]
     },
     {
@@ -85,10 +90,10 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
       "briefing": [
-        "A {target} cell has moved into {map} and won't be talked out. Clear the streets.",
-        "{target} crews hold {map} as a staging post. Empty it.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} have taken over {map} and are living off the people there. Run them out." },
-        { "when": { "targetKind": "raiders" }, "text": "{map} pays {target} for the right to its own well. {employer} {employer:wants|want} that ended, house by house." }
+        "People in {map} have stopped going out after dark since {target.short} took over the main street. {employer.short} {employer:wants|want} the streets cleared.",
+        "{target.short} {target:has|have} a cell living in {map}, paying its rent on time and keeping weapons in the cellars. {employer.short} got the address from the landlord and {employer:wants|want} the whole cell cleared out.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} moved into {map} a month ago and have been eating everyone's food since. {employer.short} {employer:wants|want} them gone." },
+        { "when": { "targetKind": "raiders" }, "text": "The raiders took the only well in {map} and sell the water back to the people who dug it. Clear them out of the streets." }
       ]
     },
     {
@@ -99,10 +104,9 @@
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "{map} is being given up. Hold off {target} until the last truck is away.",
-        "{target} wants {map} with the garrison still in it. Buy the garrison time.",
-        { "when": { "targetKind": "raiders" }, "text": "The garrison at {map} is pulling out with {target} on its heels. Hold them off until it is clear." },
-        { "when": { "targetKind": "raiders" }, "text": "{map} is being emptied, and {target} can smell it. Keep them busy until the column is clear." }
+        "{employer.short} {employer:is|are} giving up {map}, and it takes longer to pack an outpost than anyone thought. Keep {target.short} off the garrison until the last truck has left.",
+        "Forty people are still inside {map} with {target.short} on the way. Hold the outpost while they load up and leave.",
+        "The garrison of {map} has been ordered home, and {target.short} heard about it as soon as they did. Hold out there until the trucks are gone."
       ]
     },
     {
@@ -113,8 +117,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
       "briefing": [
-        "{target} patrols have marched into {map} as if they own it. Sweep the blocks.",
-        "{target} machines are quartered around {map}. Find them, street by street."
+        "Patrols from {target.short} have been searching homes in the {map}, and the people who live there have asked {employer.short} for help. Sweep the streets until they're clear.",
+        "{target.short} moved into the {map} overnight and put a machine on every other corner. {employer.short} used to run messages through those streets and {employer:wants|want} them back."
       ]
     },
     {
@@ -126,8 +130,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "{target} took the test yard at {map} and everything in it. Break the garrison, then strip the yard.",
-        "{map} changed hands last week: {target} sits in it now. Throw them out and carry off the goods."
+        "{target.short} took the test yard at the {map} last week and {target:has|have} been opening crates ever since. Throw them out and bring back the materials that are left.",
+        "{employer.short} paid for most of what's in the test yard at the {map}, and {target.short} {target:is|are} sitting on all of it. Beat the garrison and collect the materials."
       ]
     },
     {
@@ -138,8 +142,8 @@
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "{target} drops squads on anything that moves at {map}. Go in and hold out.",
-        "{employer} is crossing the canyon elsewhere. Draw {target} to {map} and hold out."
+        "{employer.short} {employer:is|are} moving people through the canyon and would rather {target.short} looked elsewhere. Make a racket at {map} until they're through.",
+        "{target.short} {target:has|have} drop squads circling {map} while {employer.short} {employer:walks|walk} families out further up. Stay in the canyon and keep those squads coming to you."
       ]
     },
     {
@@ -150,8 +154,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [
-        "{employer} is moving people past {map} today. Stay there and keep {target} busy.",
-        "{target} {target:has|have} a drop squad ready for {map}. Draw it out and keep it there."
+        "{employer.short} {employer:has|have} a column crossing the ice beyond {map}, slow and badly strung out. Hold out on the rim and keep {target.short} busy until the last of it is across.",
+        "{target.short} {target:has|have} drop pods waiting for anyone who crosses near {map}. Go in and hold out while they use them up on you, and {employer.short} can start the real crossing afterwards."
       ]
     },
     {
@@ -162,8 +166,8 @@
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
       "briefing": [
-        "{target} is moving out of the city through {map}. Hold it there until the line behind you is ready.",
-        "The line outside {map} isn't dug in yet. Keep {target} from coming out."
+        "{target} is coming out of the city through the {map}, and the trenches meant to stop it are half dug. Hold the gates until the digging is done.",
+        "People outside the {map} are still packing, and {target} has already started through. Hold the gates so they get a head start."
       ]
     },
     {
@@ -174,8 +178,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 3500,
       "briefing": [
-        "{employer} {employer:has|have} put your squad in the pit at {map} against {target}. Last until the final bell.",
-        "Pit rules at {map}: {target} {target:comes|come} in through the gates until time is called."
+        "{employer.short} {employer:has|have} signed you up for a night in the pit at the {map}. {target.short}{target:'s|'} machines keep coming through the gates until time is called.",
+        "{employer.short} sold out the {map} tonight on the promise that you'll last until the final bell. {target.short} {target:has|have} machines waiting behind the gates, and they come in round after round."
       ]
     }
   ]

@@ -87,56 +87,41 @@ public sealed record BriefingLine(BriefingCondition When, string Text)
     public bool IsFallback => When.Count == 0 && BriefingText.Names(Text)?.Intersect(BriefingText.Optional).Any() == false;
 }
 
-/// <summary>A part of a briefing, such as its opening: a briefing takes one of its lines.</summary>
-/// <param name="Name">Name for content authors.</param>
-/// <param name="Lines">The lines to pick from.</param>
-public sealed record BriefingPart(string Name, IReadOnlyList<BriefingLine> Lines);
-
 /// <summary>
-///     The briefing content: a briefing is one line of each part, in order. A part's line is picked among the lines that
-///     apply to the contract and can be filled from it (<see cref="BriefingText.Fill" />): of those, the ones with the
-///     most conditions, one of them picked with a random sequence seeded from the contract's id, so a contract always
-///     gets the same briefing. The lines of a contract's template (<see cref="ContractTemplate.Briefing" />), if it has any,
-///     stand in for those of the <see cref="TaskPart" />.
+///     The briefing content: a contract's briefing is one of the lines of its template
+///     (<see cref="ContractTemplate.Briefing" />), or of the general <paramref name="lines" /> if that has none. It is
+///     picked among the lines that apply to the contract and can be filled from it (<see cref="BriefingText.Fill" />): of
+///     those, the ones with the most conditions, one of them picked with a random sequence seeded from the contract's id,
+///     so a contract always gets the same briefing.
 /// </summary>
-public sealed class BriefingContent(IReadOnlyList<BriefingPart> parts)
+public sealed class BriefingContent(IReadOnlyList<BriefingLine> lines)
 {
-    /// <summary>The name of the part whose lines a template's own stand in for.</summary>
-    public const string TaskPart = "task";
+    /// <summary>The general lines, for contracts whose template has none of its own.</summary>
+    public IReadOnlyList<BriefingLine> Lines { get; } = lines;
 
-    /// <summary>The parts, in briefing order.</summary>
-    public IReadOnlyList<BriefingPart> Parts { get; } = parts;
-
-    /// <summary>
-    ///     The briefing for <paramref name="contract" />: one line per part joined with spaces, a part without a fitting
-    ///     line or with an empty one left out; null if that leaves nothing.
-    /// </summary>
+    /// <summary>The briefing for <paramref name="contract" />, or null if no line fits it.</summary>
     public string? Write(Contract contract, ContractContent content)
     {
-        var random = SeededRandom.From(contract.Id);
-        var lines = Choices(contract, content).Where(c => c.Count > 0).Select(random.Pick).Where(text => text != "").ToList();
-        return lines.Count == 0 ? null : string.Join(" ", lines);
+        var choices = Choices(contract, content);
+        return choices.Count == 0 ? null : SeededRandom.From(contract.Id).Pick(choices);
     }
 
     /// <summary>
-    ///     Per part, in briefing order, the filled lines <see cref="Write" /> picks one of for <paramref name="contract" />:
-    ///     the most specific of those that apply and can be filled; none for a part without such a line.
+    ///     The filled lines <see cref="Write" /> picks one of for <paramref name="contract" />: the most specific of those that
+    ///     apply and can be filled.
     /// </summary>
-    public IReadOnlyList<IReadOnlyList<string>> Choices(Contract contract, ContractContent content)
+    public IReadOnlyList<string> Choices(Contract contract, ContractContent content)
     {
         var facts = BriefingCondition.Facts(contract, content);
-        var values = BriefingText.Values(contract);
+        var values = BriefingText.Values(contract, content);
         var plural = BriefingText.Plural(contract, content);
         var own = content.Template(contract.TemplateId)?.Briefing ?? [];
-        return Parts.Select(part =>
-        {
-            var fitting = (part.Name == TaskPart && own.Count > 0 ? own : part.Lines)
-                .Where(l => l.When.Matches(facts, contract.Difficulty))
-                .Select(l => (Specificity: l.When.Count, Text: BriefingText.Fill(l.Text, values, plural)))
-                .Where(l => l.Text != null)
-                .ToList();
-            var specificity = fitting.Count == 0 ? 0 : fitting.Max(l => l.Specificity);
-            return (IReadOnlyList<string>)fitting.Where(l => l.Specificity == specificity).Select(l => l.Text!).ToList();
-        }).ToList();
+        var fitting = (own.Count > 0 ? own : Lines)
+            .Where(l => l.When.Matches(facts, contract.Difficulty))
+            .Select(l => (Specificity: l.When.Count, Text: BriefingText.Fill(l.Text, values, plural)))
+            .Where(l => l.Text != null)
+            .ToList();
+        var specificity = fitting.Count == 0 ? 0 : fitting.Max(l => l.Specificity);
+        return fitting.Where(l => l.Specificity == specificity).Select(l => l.Text!).ToList();
     }
 }

@@ -11,8 +11,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "A Tortoise transport has to get through the {map} area in one piece, and {target} knows the route.",
-        "Escort duty: one Tortoise, one road through {map}, and {target} waiting along it."
+        "{employer.short} {employer:has|have} a Tortoise to get past {map}, and {target} knows the route as well as the driver does. Don't run ahead, because it only moves while you're close.",
+        "The last Tortoise through {map} made it halfway before {target} stopped it. The driver of this one has asked for company, and will halt every time you wander off."
       ]
     },
     {
@@ -26,7 +26,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500,
       "briefing": [
-        "A Tortoise has to make the crossing at {map}, and {target} holds the high ground."
+        "A Tortoise has to get over the {map} with {target} looking down on it the whole way. It'll keep rolling for as long as you stay beside it.",
+        "{employer.short} sent a Tortoise over the {map} alone last week, and it came back with nineteen holes in it. The driver will try again, but only with you alongside. {target} is still up there."
       ]
     },
     {
@@ -38,7 +39,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
-        "Evacuation from {map}: one Tortoise full of people, and {target} on every road out."
+        "There's a Tortoise at {map} with sixty people in the hold and {target} on every road out. Stay next to it, because it stops if you leave.",
+        "{employer.short} {employer:is|are} emptying {map}, and the last to go are the ones who can't walk. They're in a Tortoise that only moves with you close by. Get it past {target}."
       ]
     },
     {
@@ -51,8 +53,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
-        "{employer} {employer:has|have} three trucks going across {map} on the old road. {target} {target:is|are} out there on it. Ride along.",
-        "Three loaded trucks, one road across {map}, and {target} waiting on it. The drivers won't move without you."
+        "Three trucks have to cross {map}, and {target.short} {target:is|are} watching the road. The drivers won't go without you.",
+        "The old road across {map} is the only one that takes loaded trucks, and {target.short} {target:has|have} a post on it. {employer.short} {employer:has|have} three to get through. Stay close, because they stop when you leave them behind."
       ]
     },
     {
@@ -65,9 +67,11 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
       "briefing": [
-        "{employer} {employer:is|are} moving a Tortoise across {map}, guns pulled to carry more. It's slow and loud, and {target} {target:has|have} heard it.",
-        { "when": { "difficulty": { "max": 6 } }, "text": "One Tortoise, no guns, the old road through {map}. {target} will have all day to line up on it. Stay close." },
-        { "when": { "difficulty": { "min": 7 } }, "text": "One Tortoise on the old road through {map}, turrets still on. It'll need them: {target} will be waiting. Stay close." }
+        "{employer.short} {employer:is|are} moving a Tortoise across {map}, and {target.short} can hear it coming. Stay close to it, or the driver stops.",
+        { "when": { "difficulty": { "max": 6 } }, "text": "{employer.short} took the guns off this Tortoise to make room for more cargo, and now it has to cross {map} with {target.short} on the road. The driver won't go a metre without you." },
+        { "when": { "difficulty": { "max": 6 } }, "text": "An unarmed Tortoise is crossing {map} on the old road, and it isn't quick. {target.short} will have plenty of time to line up on it. Stay close enough to keep it moving." },
+        { "when": { "difficulty": { "min": 7 } }, "text": "{employer.short} left the turrets on this Tortoise, because {target.short} {target:has|have} been waiting for it on the old road across {map}. It still won't move unless you're close." },
+        { "when": { "difficulty": { "min": 7 } }, "text": "The Tortoise crossing {map} has its turrets on and an experienced crew, and they still asked for an escort past {target.short}. Stay beside them or they'll stop." }
       ]
     },
     {
@@ -78,8 +82,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
       "briefing": [
-        "The crew of {map} is leaving on a Tortoise with {target} close behind. Get it out through the gate.",
-        "{target} is inside the perimeter at {map}, and a Tortoise still has to leave. See it out."
+        "The crew of {map} is leaving on a Tortoise, and {target} is already inside the fence. Get it out through the gate, and stay close so it doesn't stop.",
+        "One Tortoise is still at {map} with the last of the crew aboard, and it won't leave until there's somebody beside it. {target} is on the way in. See them out."
       ]
     },
     {
@@ -90,8 +94,8 @@
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6000,
       "briefing": [
-        "A loaded Tortoise is crossing the city at {map}, with {target} on the streets. Stay with it.",
-        "The only open road runs through {map}, past {target}. Escort a Tortoise along it."
+        "A loaded Tortoise has to get across the city by way of the {map}. {target} patrols those streets, and the driver won't turn a corner without you.",
+        "{employer.short} {employer:has|have} a Tortoise stuck on the wrong side of the city, and the only road still open runs through the {map}, past {target}. It drives while you're next to it and waits when you aren't."
       ]
     },
     {
@@ -106,8 +110,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 7500,
       "briefing": [
-        "The yard guns at {map} run off a Tortoise. {target} {target:has|have} the yard. Get the Tortoise in and keep it in.",
-        "{employer} lost the yard at {map} to {target}, guns and all. The guns still work. They only need a Tortoise beside them."
+        "The guns in the yard at the {map} run off a Tortoise, and {target.short} {target:has|have} the yard. Clear it, keep close to the Tortoise until it's in, then hold the place with the guns running.",
+        "{employer.short} lost the gun yard at the {map}, and {target.short} can't use the guns without a Tortoise to power them. There's one on the road now. Stay with it, clear the yard and hold on once it's inside."
       ]
     },
     {
@@ -122,8 +126,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 8000,
       "briefing": [
-        "There's one door at {map} and {target} {target:has|have} it. Get the Tortoise through, then hold the door.",
-        "The fort at {map} has guns and no crew. A Tortoise can run them. {target} {target:has|have} the road."
+        "The fort at the {map} has good guns and no power, and {target.short} {target:has|have} moved in. {employer.short} {employer:is|are} sending a Tortoise to run the guns. Clear the fort, stay by the Tortoise so it keeps moving, and hold them both.",
+        "There's one way into the fort at the {map}, and {target.short} {target:has|have} it covered. The Tortoise that powers the guns has to go in the same way, and only moves while you're near. Get it inside and hold the fort."
       ]
     },
     {
@@ -137,8 +141,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 7000,
       "briefing": [
-        "Four roads meet at {map}. {employer} {employer:wants|want} a Tortoise in the middle and {target} off all four.",
-        "People are walking out of {map}. A Tortoise in the court gives {target} something else to shoot at."
+        "Four roads meet at {map}, and {target.short} {target:uses|use} all of them. {employer.short} {employer:wants|want} a Tortoise in the middle to power the guns. Stay beside it on the way in, then hold the court.",
+        "{employer.short} {employer:is|are} walking people out of {map}, and {target.short} will be after them. Bring a Tortoise into the court to run the guns, and draw the attack there. The driver stops if you get too far ahead."
       ]
     },
     {
@@ -149,8 +153,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "One Tortoise is due in the gun yard at {map}, and {target} holds the lane. Bring it in.",
-        "The gun yard at {map} is waiting for a Tortoise, and {target} has crews along the lane to it."
+        "The gun yard at {map} has been waiting four days for a Tortoise, because {target} holds the lane. Bring it in, and stay close enough that it keeps rolling.",
+        "The trees come right up to the lane at {map}, and {target} has crews in among them. A Tortoise has to get down it to the gun yard. It only moves while you're near."
       ]
     },
     {
@@ -163,8 +167,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
-        "{employer} {employer:is|are} running three trucks of stores over the winter road at {map}. {target} {target:knows|know} the road too.",
-        "Three trucks, the ice road through {map}, and {target} somewhere along it. They keep to the road and they keep to you."
+        "{employer.short} {employer:is|are} sending three trucks of stores along the winter road at {map} before the snow closes it. {target.short} {target:has|have} blocked the way. Clear it, and don't leave the trucks behind, or they'll stop.",
+        "Three trucks are going over the ice road at {map}, and {target.short} {target:has|have} a post somewhere along it. The drivers will only go as far as they can see you."
       ]
     },
     {
@@ -177,8 +181,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
-        "{employer} {employer:has|have} three frames at {map} with no guns fitted. {target} {target:has|have} the road out blocked.",
-        "Three unarmed frames, one road out of {map}, and {target} sitting on it. {employer} {employer:wants|want} the frames."
+        "{employer.short} {employer:has|have} three walkers at {map} with the gun mounts still empty, and {target.short} {target:has|have} blocked the road out. Clear it, and they'll follow you out.",
+        "Three new walkers were delivered to {map}, and their guns went somewhere else by mistake. {target.short} {target:has|have} closed the road. Lead them out before anyone finds out they can't shoot back."
       ]
     },
     {
@@ -191,8 +195,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
-        "Three loader frames were left at {map} when the strip closed. They run, they don't shoot, and {target} {target:has|have} been watching.",
-        "Loader frames, stripped, sitting at {map}. {target} would have them for parts. {employer} would rather have them back."
+        "Three loaders were left at {map} when the airstrip closed, and {employer.short} {employer:has|have} work for them. They run fine but can't shoot, and {target.short} {target:has|have} the road. Lead them out.",
+        "{target.short} {target:has|have} been eyeing the three old loaders at {map} for weeks, mostly for the parts. {employer.short} {employer:has|have} found crews for them and {employer:needs|need} someone armed to lead them home."
       ]
     },
     {
@@ -205,8 +209,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
-        "The depot at {map} is being emptied, frames last, three of them still without guns. {target} {target:knows|know} the schedule.",
-        "{employer} {employer:is|are} moving three bare frames out of {map}. {target} {target:has|have} people on the way out."
+        "{employer.short} {employer:is|are} emptying the {map}, and the last things out are three walkers nobody had time to arm. {target.short} {target:has|have} people on the road. Get the walkers past them.",
+        "Somebody sold {target.short} the moving date for the {map}, so there'll be a roadblock waiting for the last three walkers. They have no guns and will follow close behind you."
       ]
     },
     {
@@ -219,8 +223,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
-        "Three frames have to cross the pass at {map} before {target} {target:closes|close} it. They carry no guns. You do.",
-        "{employer} {employer:needs|need} three frames on the far side of {map}. Unarmed, slow, and {target} on the road."
+        "Three unarmed walkers have to get past the {map} before {target.short} {target:closes|close} the road for good. They'll follow while you clear it.",
+        "{employer.short} {employer:has|have} guns for these three walkers, but the guns are on the far side of the pass. Lead the walkers past the {map} to collect them. {target.short} {target:is|are} waiting along the road."
       ]
     },
     {
@@ -234,8 +238,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
-        "Three frames broke down in {map} and the crews walked. Get them going before {target} {target:finds|find} them.",
-        "Frames stuck in {map}, engines dead, {target} on the roads around. Start them up and walk them home."
+        "Three walkers broke down in {map}, and the crews left them in the street. Get them running and lead them home before {target.short} {target:finds|find} them. They won't take much shooting.",
+        "{employer.short} borrowed three walkers to clear rubble in {map}, and all three broke down on the job. {target.short} {target:has|have} been asking around about them. Start them up again and walk them out."
       ]
     },
     {
@@ -249,8 +253,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
-        "Three frames froze up at {map} and the crews left on foot. {target} {target:is|are} out there too.",
-        "{employer} {employer:has|have} three frames iced in at {map}, and {target} watching the only ways out."
+        "Three of {employer.short}'s walkers froze solid at {map}, and their crews had to walk home. Thaw them out and bring them back before {target.short} {target:tows|tow} them off.",
+        "An engine that stops at {map} is frozen within the hour, and {employer.short} {employer:has|have} three walkers there to prove it. Thaw them and lead them past {target.short}. They won't take many hits after a night in the ice."
       ]
     },
     {
@@ -264,8 +268,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
-        "Three frames went down in {map} on the last push. {target} {target:hasn't|haven't} found them yet. Start them up and bring them home.",
-        "{employer} left three frames dead in the yard at {map}. They still start. {target} {target:holds|hold} the ground around them."
+        "{employer.short} left three walkers in the yard at the {map} after the last attack, and {target.short} {target:hasn't|haven't} noticed them yet. Start them up and walk them out. They were already damaged when they were left.",
+        "The three walkers standing in the yard at the {map} will still start, according to the crews who ran from them. Get them going and bring them back past {target.short}."
       ]
     }
   ]

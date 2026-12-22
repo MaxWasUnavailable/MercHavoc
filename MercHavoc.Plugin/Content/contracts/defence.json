@@ -12,10 +12,10 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "Supply depots along the road at {map} are the last stop before the dunes. {target} wants them gone.",
-        "{target} is massing near the depots at {map}. Hold them until the convoy schedule is clear.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} have the depots at {map} marked for a night's looting. Make sure there's nothing left to take but wrecks." },
-        { "when": { "targetKind": "insurgent" }, "text": "{target} means to take the depots at {map} intact. Deny them." }
+        "The depots at {map} are the last place to fill up before the dunes, and {target.short} {target:wants|want} them gone. Guard them so {employer.short} can get the next convoy through.",
+        "Somebody told {target.short} that {employer.short} {employer:has|have} every spare drum of fuel and crate of food at {map} this week. Guard the depots, because an attack is on its way.",
+        { "when": { "targetKind": "raiders" }, "text": "{target} have been buying drinks for the depot crews at {map} and asking what's in stock. {employer.short} {employer:expects|expect} a raid today and {employer:wants|want} you there for it." },
+        { "when": { "targetKind": "raiders" }, "text": "The raiders have run out of food, and the depots at {map} are the nearest ones that are still full. Guard them until the attack is over." }
       ]
     },
     {
@@ -27,10 +27,9 @@
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
       "briefing": [
-        "{target} sappers are closing on the relief stores at {map}. Keep the roof on.",
-        "The stores at {map} are all but unguarded, and {target} knows it. Hold them.",
-        { "when": { "targetKind": "raiders" }, "text": "A season's food is locked up at {map}, and {target} have smelled it. Sit on it until the trucks come." },
-        { "when": { "targetKind": "raiders" }, "text": "{target} {target:is|are} riding for the relief stores at {map}. Stand in the doorway." }
+        "The town's food for the season is sitting in {map}, and {target.short} {target:knows|know} it. Guard the stores until the trucks arrive.",
+        "Somebody from {target.short} tried the lock on the relief stores in {map} two nights ago. They'll be back with machines. Guard the building until the trucks have been.",
+        "{employer.short} promised {map} enough food for the winter, and {target.short} would like to see that promise broken. Keep the stores standing until the trucks get there."
       ]
     },
     {
@@ -42,10 +41,10 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "{target} calls the shelters at {map} a rebel camp and means to flatten them. Don't let it.",
-        "A {target} column has orders to level the shelters at {map}. See that it fails.",
-        { "when": { "targetKind": "raiders" }, "text": "Families have dug in at {map}, and {target} have heard. Keep the shelters standing." },
-        { "when": { "targetKind": "raiders" }, "text": "{target} {target:is|are} coming to pick {map} clean, shelters and all. Meet them." }
+        "{target.short} {target:calls|call} the shelters at {map} a rebel camp and {target:has|have} sent a column to flatten them. Most of the people inside are children. Keep both shelters standing.",
+        "{employer.short} {employer:has|have} two shelters full of people at {map} and nowhere else to put them. {target.short} {target:wants|want} the place pulled down. Don't let them near it.",
+        { "when": { "targetKind": "raiders" }, "text": "Families have been digging in at {map} since the spring, and the raiders have just found out how many. {employer.short} {employer:wants|want} both shelters still standing tomorrow." },
+        { "when": { "targetKind": "raiders" }, "text": "The raiders cleaned out the last two settlements on the pass road, and {map} is the next one along. {employer.short} {employer:wants|want} you at the shelters when they get there." }
       ]
     },
     {
@@ -57,8 +56,8 @@
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
       "briefing": [
-        "A shipment is stuck at {map}, and {target} {target:is|are} on the way to it. Protect it until the trucks arrive.",
-        "Only {target} {target:gets|get} through to {map} right now. Guard the shipment there until it can move."
+        "{employer.short} {employer:has|have} had a shipment stuck at {map} since the truck broke an axle. Guard it from {target.short} until another truck gets there.",
+        "The crew at {map} signed for a shipment, stacked it in the open and went home. {target.short} {target:has|have} seen it too. Protect it until {employer.short} can pick it up."
       ]
     },
     {
@@ -70,8 +69,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "This year's grain is in two stores at {map}, and {target} {target:is|are} close. Keep both standing.",
-        "The valley eats from the stores at {map}. {target} {target:is|are} on the road there."
+        "This year's grain is in two stores at the {map}, and there won't be any more until next autumn. Keep {target.short} away from both.",
+        "{employer.short} only finished filling the grain stores at the {map} yesterday, after a late harvest, and {target.short} {target:is|are} on the road there today. Guard both of them."
       ]
     },
     {
@@ -83,8 +82,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "The airstrip at {map} still has its fuel, and {target} {target:is|are} coming for it. Drive the attack off.",
-        "Flights out of {map} need the fuel stored there. {target} {target:means|mean} to burn it."
+        "There are planes on the ground at {map}, with just enough fuel in the tanks to get them out. Hold off {target.short} until the last one is up.",
+        "{employer.short} {employer:flies|fly} medicine out of {map} twice a week on the fuel that's stored there. {target.short} {target:means|mean} to burn it. Drive them off."
       ]
     },
     {
@@ -96,8 +95,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6000,
       "briefing": [
-        "Every post in the pass draws its water from one pump at {map}. {target} {target:wants|want} it wrecked.",
-        "{target} {target:is|are} marching on the pump house at {map}. Keep it running."
+        "Every post in the pass drinks from one pump at the {map}. {target.short} {target:has|have} worked that out, so {employer.short} {employer:wants|want} it guarded.",
+        "The new pump at the {map} took eleven days to carry up the pass, and {target.short} {target:is|are} marching on it now. {employer.short} would rather not do that again. Protect the pump."
       ]
     },
     {
@@ -109,8 +108,8 @@
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7500,
       "briefing": [
-        "Relief is on its way to the outpost at {map}, but {target} {target:is|are} closer. Protect the heaters until it arrives.",
-        "Without heat the crew has to leave {map}, and {target} {target:has|have} squads coming for the heaters."
+        "Relief is on its way to the outpost at {map}, but {target.short} will get there first. Protect the heaters until it's there, because the crew won't last a night without them.",
+        "It was forty below at {map} last night. {target.short} {target:has|have} squads on the way to wreck the heaters, and {employer.short} {employer:has|have} a crew there that won't last long without them."
       ]
     },
     {
@@ -126,8 +125,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 6500,
       "briefing": [
-        "Nobody is coming for {map}. Keep the stores until they're signed off, then light them. {target} {target:gets|get} the ash.",
-        "{employer} can't move the stores at {map} and won't leave them to {target}. Stay until the paperwork clears, then burn the lot."
+        "{employer.short} {employer:is|are} pulling out of {map} and can't take {employer:its|their} stores along. Hold them until everyone is out, then set the charges and leave.",
+        "There's a winter of fuel and rations at {map}, and {employer.short} would rather burn it than let {target.short} have it. Hold the stores until the order comes, then set the charges. Know your way out before you light them."
       ]
     },
     {
@@ -139,8 +138,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "Every truck on this road fills up at {map}, and {target} {target:is|are} on the way there. Keep the tanks standing.",
-        "{target} {target:wants|want} the fuel at {map} burnt. The tanks are full and the crew is staying."
+        "{target.short} {target:has|have} come to burn the tanks at the {map}, where every truck on this road fills up. The next fuel is a day's drive away, so keep them standing.",
+        "The tanks at the {map} were filled last night, and {target.short} must have heard. The crew has decided to stay with them and could use some help holding out."
       ]
     },
     {
@@ -152,8 +151,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "The road crew at {map} keeps its food and fuel for the winter in three stores. {target} {target:is|are} coming for them.",
-        "{target} {target:has|have} found the road camp at {map}. The sledges need five more minutes to load."
+        "{target.short} {target:has|have} found the road camp at {map}. The crew has its whole winter in three stores there, food and fuel both, and can't guard them alone.",
+        "The crew at {map} is loading its stores onto sledges as fast as frozen fingers allow. Keep {target.short} off them until it's done."
       ]
     },
     {
@@ -165,8 +164,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
-        "The stores in the yard at {map} are paid for and not yet collected. {target} {target:has|have} heard.",
-        "{employer} {employer:has|have} stores behind the walls at {map}. {target} {target:is|are} coming over them."
+        "{employer.short} {employer:has|have} paid for the stores in the yard at {map}, but the trucks to fetch them are running late. Keep {target.short} out until the trucks get there.",
+        "The yard at {map} has good walls and nobody left to man them, since the garrison was sent elsewhere. {employer.short} {employer:wants|want} the stores inside guarded before {target.short} {target:gets|get} there."
       ]
     }
   ]

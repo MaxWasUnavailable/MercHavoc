@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The contract details group a contract's outcomes: If Completed and If Failed list the pay, salvage and each change in reputation and standing, gains in green and losses in red. The standing with the employer and the target is a word under their names, Time Limit shows only when there is one, and a details window too long for the screen shrinks to fit.
 - Notoriety is called Reputation in the menus, the debrief and the feedback report. The Overview's section of it and the factions is headed Standing.
+- Contract briefings are rewritten: one to three sentences that say who wants what and why, with at least two versions per contract.
 
 ### Fixed
 - The contract details show Per Bonus only on contracts with bonus objectives.

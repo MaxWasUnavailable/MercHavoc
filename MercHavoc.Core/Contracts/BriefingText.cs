@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Text;
 
@@ -12,14 +13,18 @@ namespace MercHavoc.Core.Contracts;
 ///     <c>{employer}</c>, filled from a contract, and forms that agree in number with a faction placeholder, such as
 ///     <c>{target:has|have}</c>: the text before the bar for a faction whose name is singular, the text after it for one
 ///     whose name is plural (<see cref="Faction.Plural" />). A template's own texts also have its vars (<see cref="ContractTemplate.Vars" />) as
-///     placeholders. A line is only filled when it is well-formed and every placeholder in it has a value, so a filled line
-///     never shows braces.
+///     placeholders. A phrase (<see cref="Phrases" />) is capitalised where it starts a sentence; an ellipsis doesn't end one.
+///     A line is only filled when it is well-formed and every placeholder in it has a value, so a filled line never shows
+///     braces.
 /// </summary>
 public static class BriefingText
 {
     /// <summary>The placeholders a line can use.</summary>
     public static readonly IReadOnlyList<string> Placeholders =
-        ["contract", "employer", "target", "map", "region", "objective", "difficulty", "days", "pay", "bonus", "salvage", "timeLimit"];
+    [
+        "contract", "employer", "employer.short", "target", "target.short", "map", "region", "objective", "difficulty", "days", "pay", "bonus", "salvage",
+        "timeLimit"
+    ];
 
     /// <summary>The placeholders a contract can lack: <c>timeLimit</c> without a time limit, <c>bonus</c> without bonus objectives.</summary>
     public static readonly IReadOnlyList<string> Optional = ["timeLimit", "bonus"];
@@ -30,8 +35,13 @@ public static class BriefingText
     /// </summary>
     public static readonly IReadOnlyList<string> Always = Placeholders.Except(Optional).Except(["objective"]).ToList();
 
+    /// <summary>The placeholders whose value is a phrase, such as "the Militia" (<see cref="Faction.Short" />), rather than a name.</summary>
+    public static readonly IReadOnlyList<string> Phrases = ["employer.short", "target.short"];
+
     /// <summary>The placeholders whose value is a faction name, which forms can agree with.</summary>
     public static readonly IReadOnlyList<string> Agreeing = ["employer", "target"];
+
+    private static readonly Regex SentenceStart = new(@"(^|(?<!\.\.)[.!?]\s+)\z");
 
     /// <summary>
     ///     True if <paramref name="name" />, as written between braces, is one of <paramref name="placeholders" /> or a form
@@ -52,12 +62,17 @@ public static class BriefingText
         new[] { ("employer", contract.EmployerId), ("target", contract.TargetId) }
             .Where(p => content.Faction(p.Item2)?.Plural == true).Select(p => p.Item1).ToList();
 
-    /// <summary>The placeholders' values for <paramref name="contract" />, its vars' among them; null where it has none.</summary>
-    public static IReadOnlyDictionary<string, string?> Values(Contract contract) => new Dictionary<string, string?>(contract.Vars!)
+    /// <summary>
+    ///     The placeholders' values for <paramref name="contract" />, whose factions are in <paramref name="content" />, its
+    ///     vars' among them; null where it has none.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string?> Values(Contract contract, ContractContent content) => new Dictionary<string, string?>(contract.Vars!)
     {
         ["contract"] = contract.Name,
         ["employer"] = contract.EmployerName,
+        ["employer.short"] = content.Faction(contract.EmployerId)?.Short ?? contract.EmployerName,
         ["target"] = contract.TargetName,
+        ["target.short"] = content.Faction(contract.TargetId)?.Short ?? contract.TargetName,
         ["map"] = contract.Map,
         ["region"] = contract.Region,
         ["objective"] = string.Join(", then ", contract.Objectives.Where(o => o.Required).GroupBy(o => o.Stage).OrderBy(g => g.Key)
@@ -73,7 +88,7 @@ public static class BriefingText
     /// <summary><paramref name="contract" /> with the labels of its objectives and the notices of its force filled.</summary>
     public static Contract Filled(Contract contract, ContractContent content)
     {
-        var values = Values(contract);
+        var values = Values(contract, content);
         var plural = Plural(contract, content);
         return contract with
         {
@@ -121,9 +136,11 @@ public static class BriefingText
     /// <summary>
     ///     <paramref name="text" /> with its placeholders filled from <paramref name="values" /> and its forms agreeing
     ///     with the placeholders in <paramref name="plural" /> as plurals and with the others as singulars, or null if it is
-    ///     malformed or a placeholder has no value (unknown, null or empty).
+    ///     malformed or a placeholder has no value (unknown, null or empty). The values of <paramref name="phrases" />
+    ///     (default <see cref="Phrases" />) are capitalised at the start of a sentence.
     /// </summary>
-    public static string? Fill(string text, IReadOnlyDictionary<string, string?> values, IReadOnlyCollection<string>? plural = null)
+    public static string? Fill(string text, IReadOnlyDictionary<string, string?> values, IReadOnlyCollection<string>? plural = null,
+        IReadOnlyCollection<string>? phrases = null)
     {
         if (Names(text) == null)
             return null;
@@ -139,6 +156,8 @@ public static class BriefingText
                 value = plural?.Contains(form.Placeholder) == true ? form.Plural : form.Singular;
             else if (!values.TryGetValue(name, out value) || string.IsNullOrEmpty(value))
                 return null;
+            else if ((phrases ?? Phrases).Contains(name) && SentenceStart.IsMatch(text.Substring(0, start)))
+                value = Formats.Capitalised(value!);
             filled.Append(text, position, start - position).Append(value);
             position = end + 1;
         }

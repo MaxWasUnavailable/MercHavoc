@@ -11,8 +11,8 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
       "briefing": [
-        "{target} has turned the checkpoint at {map} into an air-defence nest. The SAM sites come down first.",
-        "Nothing gets past {map} since {target} took the checkpoint. Clear its SAM cover."
+        "{employer.short} {employer:has|have} planes sitting on the ground because {target} put SAMs on {map}. Destroy the sites so they can fly over the canyon again.",
+        "{employer.short} lost a supply plane to the SAMs at {map} two days ago, and the next one is due soon. Destroy what {target} has there before it takes off."
       ]
     },
     {
@@ -24,8 +24,8 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "Ships grounded at {map} are being stripped by {target}. Destroy them before anything flies again.",
-        "{target} is patching up downed ships at {map}. Make sure they never leave the ground."
+        "One of the ships that came down at {map} is nearly ready to fly again, now that {target} has repair crews there. Destroy them all while they're still on the ground.",
+        "{employer.short} shot these ships down once already. {target} is repairing them at {map}, and somebody has to go and finish the job."
       ]
     },
     {
@@ -37,8 +37,8 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 3500,
       "briefing": [
-        "{target} machines are working the road at {map}. Wreck them and whatever they haul.",
-        "A supply road at {map} feeds {target} production. Sabotage the machines along it."
+        "{target} is digging up {map} to make room for bigger convoys. {employer.short} {employer:has|have} enough trouble with the small ones and {employer:wants|want} those machines wrecked.",
+        "Go to {map} and destroy the machines {target} has digging there. They run day and night, and every load ends up in a factory."
       ]
     },
     {
@@ -52,7 +52,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
-        "{target} keeps a listening outpost at {map}. Burn it out before the next storm hides it."
+        "Nothing gets over the ice without the {target} outpost at {map} seeing it. {employer.short} {employer:has|have} something to fly past and would like the outpost torn down first.",
+        "There's a storm due over {map}, and {employer.short} {employer:wants|want} the {target} outpost there destroyed while you can still find it."
       ]
     },
     {
@@ -64,8 +65,8 @@
       ],
       "difficulty": { "min": 2, "max": 4 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
       "briefing": [
-        "{target} guns at {map} are shelling the valley. Silence them.",
-        "The guns in the {map} area have to go: {target} has them zeroed on the nearest settlement."
+        "Every evening around supper the valley gets shelled from the {map}. Find the {target} guns there and destroy them.",
+        "{target} moved artillery up to the {map}, and people all over the valley now sleep in their cellars. {employer.short} {employer:wants|want} the guns destroyed so everyone can go back to bed."
       ]
     },
     {
@@ -77,8 +78,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "{target} stockpiles ordnance at {map}. Blow it before it gets used.",
-        { "when": { "targetKind": "military" }, "text": "{target} has set up shop at {map}. Take it apart." }
+        "{target.short} {target:has|have} been filling the {map} with ordnance for weeks, and trucks have started taking it out again. {employer.short} {employer:wants|want} it blown up before more of it leaves.",
+        "Everything {target.short} {target:fires|fire} in the dunes is stored at the {map} first, stacked closer together than it should be. Go in and blow it up."
       ]
     },
     {
@@ -92,7 +93,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000,
       "briefing": [
-        "{target} watches the dunes from {map}, and the client wants it blind."
+        "Anything that crosses the dunes gets spotted from {map}. {employer.short} {employer:has|have} lost four shipments that way and {employer:wants|want} the {target} post there knocked out.",
+        "{target} shot up a bus at {map} last week, along with everything else that tried to get through. {employer.short} {employer:wants|want} the post there destroyed."
       ]
     },
     {
@@ -106,7 +108,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
-        "{target} has fortified the {map} area."
+        "{target} spent the winter turning the {map} into a fortress, and {employer.short} {employer:has|have} to get through that pass by the summer. Start taking the defences down.",
+        "{employer.short} tried to get past the {map} twice this month and turned back both times. Destroy enough of the {target} emplacements that the third try gets through."
       ]
     },
     {
@@ -120,7 +123,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
-        "{target} runs its supplies by air through {map}. Cut the line."
+        "{target} flies its supplies in through {map} and leaves them standing on the strip. Destroy whatever is on the ground there.",
+        "Planes land at {map} for {target} every night, and {employer.short} {employer:wants|want} that stopped. Hit the airstrip while it's full."
       ]
     },
     {
@@ -135,7 +139,8 @@
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 5, "basePay": 6500,
       "briefing": [
-        "{target} jammers at {map} are blinding the whole district. Knock them out."
+        "Nobody in the {map} has had a working radio since {target} set up its jammers. {employer.short} {employer:has|have} people in there and {employer:needs|need} to talk to them. Knock the jammers out.",
+        "{employer.short} lost touch with a patrol in the {map} the moment it passed the first {target} jammer. Destroy the jammers so the next patrol can call home."
       ]
     },
     {
@@ -149,9 +154,8 @@
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 6, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000,
       "briefing": [
-        "{target} {target:runs|run} the air picture over the wastes from {map}. Put it out for good.",
-        "The outpost at {map} is dug in, heavily crewed and held by {target}. Break it.",
-        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} has set up shop at {map}. Take it apart." }
+        "Every plane {target.short} {target:sends|send} over the ice is guided from the outpost at {map}. {employer.short} {employer:has|have} left it alone until now because it's so well defended, and {employer:is|are} sending you to finish it.",
+        "{employer.short} sent two crews against the outpost at {map} in the autumn, and neither came back. {target.short} {target:has|have} dug in deeper since. Go in and wreck the place."
       ]
     },
     {
@@ -163,9 +167,8 @@
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000,
       "briefing": [
-        "{target} {target:holds|hold} the pass at {map} shut. Knock out the SAM cover and open it.",
-        "Nothing flies past {map} while {target} {target:keeps|keep} the SAMs there. They go first.",
-        { "when": { "targetKind": "insurgent" }, "text": "{target} has set up shop at {map}. Take it apart." }
+        "The SAMs at the {map} have to go. {target.short} {target:holds|hold} the pass with them, and {employer.short} {employer:has|have} people stranded on both sides.",
+        "The villages behind the {map} haven't had a supply flight in six weeks, because {target.short}{target:'s|'} SAMs cover the whole pass. {employer.short} {employer:has|have} a plane loaded and waiting. Clear the SAMs out of its way."
       ]
     },
     {
@@ -176,8 +179,8 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "{target} crates are stacked at {map}, waiting on a lift out. Burn them where they stand.",
-        "{target} feeds its patrols from a dump at {map}. No dump, no patrols."
+        "{target.short} {target:has|have} crates stacked at {map}, waiting for a lift that's running late. Burn them before it comes.",
+        "The patrols {target.short} {target:sends|send} through the canyon eat and refuel at a dump at {map}. {employer.short} {employer:has|have} to live with those patrols and {employer:wants|want} the dump destroyed."
       ]
     },
     {
@@ -189,8 +192,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000,
       "briefing": [
-        "{target} has closed the road at {map}: radar on the rise, ordnance stacked behind it. Open it up.",
-        "Nothing moves past {map} unseen by {target}. Take the radar, then the magazine."
+        "{target.short} {target:has|have} closed {map} with a radar post and a stack of ordnance to back it up. Destroy both so {employer.short} can use the road again.",
+        "{employer.short} only {employer:moves|move} along {map} at night, and {employer:gets|get} caught anyway, because {target.short} {target:has|have} a radar there. Destroy it, and the ordnance they keep beside it."
       ]
     },
     {
@@ -202,8 +205,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 10, "max": 14 }, "basePay": 4500,
       "briefing": [
-        "{target} artillery covers the whole path at {map}. Destroy it, and the turrets around it.",
-        "No truck gets past {map} while {target} has guns on the path. Take them out."
+        "{employer.short} {employer:has|have} nine trucks waiting to use {map}, but {target} has artillery covering all of it and turrets covering the artillery. Destroy both.",
+        "The last driver who tried {map} says the shelling starts at the first bend. {employer.short} {employer:wants|want} the {target} artillery there destroyed, and the turrets around it."
       ]
     },
     {
@@ -216,8 +219,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "{target} {target:has|have} a month's worth of shells stored at {map}. Blow them up.",
-        "The shells {target} {target:fires|fire} across the pass come from {map}. Destroy the stock."
+        "{target.short} {target:has|have} put away a month of shells at the {map}, to be used when the weather clears. {employer.short} {employer:wants|want} them blown up before then.",
+        "The shells that land in the pass every morning come from a store at the {map}, and {target.short} {target:guards|guard} it well. {employer.short} {employer:wants|want} it blown up all the same."
       ]
     },
     {
@@ -232,8 +235,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
-        "Somebody cut both lines to the gate guns at {map} on the way out. {target} {target:has|have} the yard now. Splice the lines and hold the gate.",
-        "{target} drove the gun crew out of {map} and never touched the guns. Get them running before {target:it finds|they find} the switch."
+        "{employer.short} cut the lines to the gate guns at {map} on the way out, so that {target.short} couldn't use them. Now they want the guns back. Splice both lines, which means staying put for a while, then hold the switch house.",
+        "{target.short} {target:has|have} taken the yard at {map}, but the guns there are dead until two lines are spliced. Get somebody to cover you while you do it, then keep the switch house standing."
       ]
     },
     {
@@ -245,8 +248,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 3500,
       "briefing": [
-        "{target} {target:has|have} the pit and the yard at {map} running again. Destroy the machines.",
-        "The crushers at {map} work day and night for {target}. Break them, and whatever ore is crated up."
+        "You can hear the crushers at the {map} from the next valley now that {target.short} {target:has|have} got them going again. {employer.short} {employer:wants|want} the machines destroyed.",
+        "{employer.short} closed the pit at the {map} two years ago because of what it did to the wells, and {target.short} {target:has|have} opened it again. Break the machines so that it stays shut."
       ]
     }
   ]

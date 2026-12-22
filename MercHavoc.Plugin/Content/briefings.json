@@ -1,75 +1,10 @@
-// The general lines of contract briefings, shown on the contract board. A briefing is one line of each part, in order. A
-// contract template's own lines are its "briefing" (contracts/) and take the place of the part "task".
-// A line is a "text" with an optional "when", or a text alone; placeholders, forms, conditions and how a line is picked are in
-// contracts/_format.md. Every part needs a fallback line without "when", {timeLimit} and {bonus}; an empty text says nothing.
+// The general briefing lines, shown on the contract board for contracts whose template has no "briefing" of its own
+// (contracts/). A line is a "text" with an optional "when", or a text alone; placeholders, forms, conditions and how a line
+// is picked are in contracts/_format.md. At least one line has no "when", {timeLimit} or {bonus}.
 {
   "schemaVersion": 1,
-  "parts": [
-    {
-      "name": "opening",
-      "lines": [
-        { "text": "{employer} {employer:has|have} posted a contract for the outfit." },
-        { "text": "New contract on the board from {employer}." },
-
-        { "when": { "employer": "militia" }, "text": "{employer} command is stretched across too many outposts and is buying outside help again." },
-        { "when": { "employer": "militia" }, "text": "A {employer} liaison sends the offer, with an apology for the rates." },
-        { "when": { "employer": "uee" }, "text": "Transmission from orbit: {employer} blockade command wants work done planetside, without its own people." },
-        { "when": { "employer": "uee" }, "text": "{employer} pays well, asks few questions and expects the same courtesy." },
-        { "when": { "employer": "hive-broker" }, "text": "A {employer} makes contact over a scrambled channel. One HIVE strain wants another set back." },
-        { "when": { "employer": "hive-broker" }, "text": "The offer comes through a {employer}. The client stays anonymous; the Scrip is real." },
-        { "when": { "employer": "coalition" }, "text": "{employer} contacts the outfit through a dead drop. They pay on time and never say why." },
-        { "when": { "employer": "coalition" }, "text": "A {employer} courier hands over the terms and is gone before anyone can ask questions." },
-        { "when": { "employerKind": "civilian" }, "text": "Word comes in from the {employer}: they have pooled what they can." },
-        { "when": { "employer": "holdouts" }, "text": "The {employer} send a plain request and a modest purse. Nobody else is coming." },
-        { "when": { "employer": "haulers" }, "text": "The {employer} want their routes open again; every stalled run costs them." }
-      ]
-    },
-    {
-      "name": "task",
-      "lines": [
-        { "text": "{target} {target:holds|hold} the {map} area." },
-        { "text": "The job is at {map} in the {region}, against {target}." }
-      ]
-    },
-    {
-      "name": "intel",
-      "lines": [
-        { "text": "" },
-
-        { "when": { "target": "hive-haven", "region": ["Outskirts", "Canyons", "Open Dunes", "Frozen Wastes"] }, "text": "Haven this far out means reverse-engineered police hardware." },
-        { "when": { "targetKind": "raiders" }, "text": "The raiders drive scavenged machines like the outfit's own. Their wrecks are worth picking over." },
-        { "when": { "target": "militia" }, "text": "Militia crews know these chassis as well as yours do. Expect them to shoot like it." },
-        { "when": { "target": "uee" }, "text": "UEE machines are well kept and well armed. Don't trade shots at range." },
-        { "when": { "target": "coalition" }, "text": "Coalition cells field patched-up technicals and whatever mechs they could steal." },
-        { "when": { "objective": "Escort Tortoise" }, "text": "The Tortoise only moves while your unit stays close." },
-        { "when": { "template": "rearguard", "type": "strike" }, "text": "Nobody asks you to win, only to still be there." },
-        { "when": { "template": ["canyon-stand", "rim-watch", "gate-stand", "pit-night"], "type": "strike" }, "text": "Expect attacks for as long as you are out there." },
-        { "when": { "template": ["ridge-survey", "town-doors", "district-survey"], "type": "recovery" }, "text": "A close pass is enough. Nobody is paying for wrecks." },
-        { "when": { "template": "burn-the-stores", "type": "defence" }, "text": "Pick your road out before you light anything." },
-        { "when": { "template": "gate-guns", "type": "installations" }, "text": "Splicing takes both hands. Somebody else should be shooting." },
-        { "when": { "template": "town-clearance", "type": "strike" }, "text": "Short sightlines in there. They will see you when you see them." },
-        { "when": { "template": "grid-sweep", "type": "strike" }, "text": "Tall blocks, long streets. Watch the crossings." },
-        { "when": { "type": "strike" }, "text": "A straight fight: hit hard and keep moving." },
-        { "when": { "type": "installations" }, "text": "The structures are the job. Anything else that burns is a bonus." },
-        { "when": { "type": "assassination" }, "text": "The mark is the job. Confirm the kill and get out." },
-        { "when": { "type": "convoy" }, "text": "Once a vehicle leaves the map, it can't be caught." },
-        { "when": { "type": "recovery" }, "text": "Recover what the client is paying for; the rest is noise." },
-        { "when": { "type": "defence" }, "text": "The sites have to be standing when the clock runs out." },
-        { "when": { "type": "escort" }, "text": "The transport is the job. Keep it whole." },
-        { "when": { "type": "duel" }, "text": "The other side comes straight at you. Nothing else arrives for either side." }
-      ]
-    },
-    {
-      "name": "closing",
-      "lines": [
-        { "text": "" },
-
-        { "when": { "difficulty": { "max": 2 } }, "text": "Light resistance expected. Good work for a green outfit." },
-        { "when": { "difficulty": { "max": 2 } }, "text": "Should be a quiet one. Estimates have been wrong before." },
-        { "when": { "difficulty": { "min": 6 } }, "text": "Expect {target} in strength." },
-        { "when": { "difficulty": { "min": 6 } }, "text": "The threat is rated severe; the pay reflects it." },
-        { "when": { "employer": "hive-broker" }, "text": "Payment comes from an account that won't exist tomorrow." }
-      ]
-    }
+  "lines": [
+    "{target.short} {target:has|have} been causing trouble in the {map} area, and {employer.short} {employer:wants|want} somebody to go and deal with it.",
+    "{employer.short} {employer:has|have} work in the {map} area that {target.short} won't like, and would rather send you than go in person."
   ]
 }

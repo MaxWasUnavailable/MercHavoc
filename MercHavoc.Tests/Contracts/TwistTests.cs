@@ -83,7 +83,7 @@ public class TwistTests
         var hidden = new ContractObjective("order", "Pick up the box", false, null) { Stage = 2, Hidden = true };
         var contract = ContractFixtures.Contract() with { Objectives = [ContractFixtures.Contract().Objectives[0], hidden] };
 
-        BriefingText.Values(contract)["bonus"].Should().BeNull();
+        BriefingText.Values(contract, ContractFixtures.Content())["bonus"].Should().BeNull();
     }
 
     [Test]

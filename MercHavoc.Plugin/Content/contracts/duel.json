@@ -11,9 +11,9 @@
       ],
       "difficulty": { "min": 1, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0,
       "briefing": [
-        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
-        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
-        "One unit of {target} against yours at {map}. {employer} {employer:is|are} watching, and so is the pay desk."
+        "{employer.short} {employer:has|have} money on you against one machine from {target.short} at the {map}. Even numbers, and nobody else joins in.",
+        "{employer.short} and {target.short} have been arguing over the same stretch of road for a year. They've agreed to settle it at the {map}, your unit against one of theirs.",
+        "The {map} had a free hour tonight, and {employer.short} booked it for you. You go in alone, against a single machine from {target.short}."
       ]
     },
     {
@@ -25,9 +25,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1,
       "briefing": [
-        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
-        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
-        "Two against two at {map}: your unit and a squadmate, against a pair from {target}."
+        "{employer.short} {employer:is|are} paying for a match at the {map}, two against two. You and a squadmate fight a pair from {target.short}.",
+        "{target.short} {target:sends|send} the same pair to the {map} every time, and they haven't lost yet. {employer.short} {employer:thinks|think} you and a squadmate can change that."
       ]
     },
     {
@@ -39,9 +38,9 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3,
       "briefing": [
-        "{employer} {employer:wants|want} a score settled at {map}: your squad against a squad of {target}, nobody else.",
-        "A match at {map}, arranged by {employer}. {target} {target:sends|send} a squad as big as yours.",
-        "Four against four at {map}. {employer} {employer:wants|want} a full squad on the field, and {target} {target:is|are} bringing the same."
+        "{employer.short} {employer:wants|want} a full squad on the field at the {map}, four of yours against four from {target.short}. The gates stay shut until one side is down.",
+        "Seats for the four-a-side at the {map} sold out in an hour, mostly to people who have lost someone to {target.short}. You're fighting for {employer.short}.",
+        "{employer.short} lost four good pilots this year, all of them to {target.short}, and asked for a match at the {map}, four against four. You're standing in for them."
       ]
     },
     {
@@ -53,8 +52,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 4500, "maxSquadmates": 2,
       "briefing": [
-        "{employer} {employer:has|have} set up a three-on-three at {map}. {target} {target:sends|send} the other squad.",
-        "Three against three at {map}: your unit and two squadmates, against a trio from {target}."
+        "{employer.short} {employer:has|have} arranged a three-on-three at the {map}, and {target.short} {target:has|have} already named a squad. Bring two squadmates, because no other help is allowed in.",
+        "The bookmakers at the {map} have three machines from {target.short} down as favourites tonight. {employer.short} bet against them, on you and two squadmates."
       ]
     }
   ]

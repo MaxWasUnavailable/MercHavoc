@@ -10,10 +10,9 @@ public class BriefingContentTests
 {
     private static readonly ContractContent Content = ContractFixtures.Content();
 
-    private static BriefingContent Briefings(params string[] parts)
+    private static BriefingContent Briefings(string lines)
     {
-        var json = $$"""{ "schemaVersion": 1, "parts": [ {{string.Join(",", parts.Select(p => $$"""{ "lines": [ {{p}} ] }"""))}} ] }""";
-        var file = BriefingFile.Parse(json, Content);
+        var file = BriefingFile.Parse($$"""{ "schemaVersion": 1, "lines": [ {{lines}} ] }""", Content);
         file.Errors.Should().BeEmpty();
         return file.Content!;
     }
@@ -109,15 +108,11 @@ public class BriefingContentTests
     }
 
     [Test]
-    public void Write_JoinsOneLinePerPartAndSkipsEmptyLines()
+    public void Write_IsNullWithoutALineThatFits()
     {
-        var briefings = Briefings(
-            """{ "text": "{employer} calls." }""",
-            """{ "text": "" }""",
-            """{ "text": "Hit {target}." }""");
+        var contract = ContractFixtures.Contract() with { EmployerName = "", EmployerId = "unknown" };
 
-        briefings.Write(ContractFixtures.Contract(), Content).Should().Be("Planetary Militia calls. Hit HIVE Industrial.");
-        briefings.Write(ContractFixtures.Contract() with { EmployerName = "", TargetName = "" }, Content).Should().BeNull();
+        Briefings("""{ "text": "{employer} calls." }""").Write(contract, Content).Should().BeNull();
     }
 
     [Test]
@@ -132,41 +127,52 @@ public class BriefingContentTests
             .Should().Be("Scrap raiders hold Dune Gateway; Planetary Militia pays.");
     }
 
+    [TestCase("{employer.short} {employer:needs|need} {target.short} gone.", "The Militia needs the raiders gone.")]
+    [TestCase("Up. {target.short} {target:is|are} here.", "Up. The raiders are here.")]
+    [TestCase("Ask {target.short}{target:'s|'} crews.", "Ask the raiders' crews.")]
+    public void Write_FillsTheShortFactionNames(string line, string expected)
+    {
+        var content = ContractFixtures.Parse(ContractFixtures.WithRaiders, FactionFixtures.HumanFactions(json => json
+            .Replace("\"name\": \"Scrap raiders\"", "\"name\": \"Scrap raiders\", \"short\": \"the raiders\"")
+            .Replace("\"name\": \"Planetary Militia\"", "\"name\": \"Planetary Militia\", \"short\": \"the Militia\""))).Content!;
+        var contract = ContractFixtures.Contract() with { TargetId = "raiders", TargetName = "Scrap raiders" };
+
+        Briefings($$"""{ "text": "{{line}}" }""").Write(contract, content).Should().Be(expected);
+    }
+
     [Test]
-    public void Write_TakesTheTaskFromTheTemplatesLines()
+    public void Write_TakesTheNameOfAFactionWithoutAShortOne() =>
+        Briefings("""{ "text": "{employer.short} vs {target.short}." }""").Write(ContractFixtures.Contract(), Content)
+            .Should().Be("Planetary Militia vs HIVE Industrial.");
+
+    [Test]
+    public void Write_TakesTheTemplatesLinesBeforeTheGeneralOnes()
     {
         var content = ContractFixtures.Parse(ContractFixtures.WithBriefing).Content!;
-        var file = BriefingFile.Parse("""
-            { "schemaVersion": 1, "parts": [
-              { "name": "opening", "lines": [ "Job." ] },
-              { "name": "task", "lines": [ "Hit {target}.", { "when": { "type": "recovery", "map": "Small Town" }, "text": "Recover it." } ] } ] }
-            """, content);
-        file.Errors.Should().BeEmpty();
+        var briefings = Briefings("""
+            "Hit {target}.", { "when": { "map": "Small Town" }, "text": "Recover it." }
+            """);
         var contract = ContractFixtures.Contract() with
         {
             TemplateId = "town-drop", Type = "recovery", Map = "Small Town", Vars = new Dictionary<string, string> { ["goods"] = "fuel drums", ["clerk"] = "Ruis" }
         };
 
-        file.Content!.Write(contract, content).Should().Be("Job. HIVE Industrial keeps fuel drums at Small Town.");
-        file.Content.Write(contract with { TargetId = "haven" }, content).Should().Be("Job. Ask for Ruis at Small Town.");
-        file.Content.Write(contract with { TemplateId = "town-sweep" }, content).Should().Be("Job. Recover it.");
-        file.Content.Write(contract, content.Without([new TemplateProblem(content.Template("town-drop")!, "broken")]))
-            .Should().Be("Job. Recover it.", "a contract of a template that is left out takes the general lines");
+        briefings.Write(contract, content).Should().Be("HIVE Industrial keeps fuel drums at Small Town.");
+        briefings.Write(contract with { TargetId = "haven" }, content).Should().Be("Ask for Ruis at Small Town.");
+        briefings.Write(contract with { TemplateId = "town-sweep" }, content).Should().Be("Recover it.");
+        briefings.Write(contract, content.Without([new TemplateProblem(content.Template("town-drop")!, "broken")]))
+            .Should().Be("Recover it.", "a contract of a template that is left out takes the general lines");
     }
 
     [Test]
-    public void Choices_AreTheFilledLinesEachPartCanPick()
-    {
-        var briefings = Briefings(
-            """{ "text": "Generic." }, { "when": { "employer": "militia" }, "text": "A {map}." }, { "when": { "employer": "militia" }, "text": "B." }""",
-            """{ "text": "" }, { "when": { "employer": "militia" }, "text": "{timeLimit} minutes." }""",
-            """{ "when": { "employer": "broker" }, "text": "Broker." }, { "text": "Late." }""");
-
-        briefings.Choices(ContractFixtures.Contract(), Content).Should().BeEquivalentTo(new[]
-        {
-            new[] { "A Dune Gateway.", "B." }, [""], ["Late."]
-        }, o => o.WithStrictOrdering());
-    }
+    public void Choices_AreTheMostSpecificLinesThatCanBeFilled() =>
+        Briefings("""
+            "Generic.",
+            { "when": { "employer": "militia" }, "text": "A {map}." },
+            { "when": { "employer": "militia" }, "text": "B." },
+            { "when": { "employer": "militia" }, "text": "{timeLimit} minutes." },
+            { "when": { "employer": "broker" }, "text": "Broker." }
+            """).Choices(ContractFixtures.Contract(), Content).Should().Equal("A Dune Gateway.", "B.");
 
     [Test]
     public void Fill_NeverLeavesBraces()

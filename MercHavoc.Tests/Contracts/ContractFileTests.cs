@@ -351,7 +351,7 @@ public class ContractFileTests
         var forces = ForceFile.Parse(Content("forces.json"), contracts).Content!;
         var recipes = ForceRecipeFixtures.Shipped(contracts).Content!;
 
-        briefings.Parts.SelectMany(p => p.Lines).Select(l => l.Text)
+        briefings.Lines.Select(l => l.Text)
             .Concat(forces.Forces.SelectMany(f => f.Reinforcements).Select(r => r.Notice))
             .Concat(recipes.Recipes.SelectMany(r => r.Reinforcements).Select(r => r.Notice))
             .Where(NamesDirection).Should().BeEmpty();

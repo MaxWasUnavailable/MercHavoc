@@ -13,10 +13,9 @@
       ],
       "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 3500,
       "briefing": [
-        "The {map} area is full of usable material, and {target} is sitting on it. Collect what you can.",
-        "Salvage run at {map}: recover materials from under the noses of {target}.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
-        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} patrols are combing the {map} area for the same thing." }
+        "There's enough good metal lying around {map} to rebuild a hangar, and {target.short} {target:is|are} already loading it up. Collect what you can for {employer.short}.",
+        "{map} shut down in a single afternoon and left full shelves behind. {employer.short} {employer:wants|want} the materials, and so {target:does|do} {target.short}.",
+        "{employer.short} can't get spare parts anywhere this month, except at {map}, where {target.short} {target:is|are} sitting on them. Bring back as much as you can."
       ]
     },
     {
@@ -30,10 +29,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "A courier went down over {map} with its recorder intact. Find it before {target} does and bring it out.",
-        "The flight recorder of a downed courier lies somewhere in the {map} area, and {target} is sweeping the field.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
-        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} patrols are combing the {map} area for the same thing." }
+        "A courier went down somewhere in {map}. {target.short} {target:is|are} already picking through the wreckage, so find the flight recorder before they do.",
+        "{employer.short} lost a courier plane over {map} and {employer:doesn't|don't} know why. Find the flight recorder and bring it out. {target.short} {target:is|are} searching the same ground."
       ]
     },
     {
@@ -47,10 +44,8 @@
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7000,
       "briefing": [
-        "A data core went missing in the {map} area, with {target} in force around it. Bring it out.",
-        "{target} {target:has|have} a brigade's worth of crews searching {map} for a data core. Find it first.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} pick over everything that falls in the {map} area. Get there first." },
-        { "when": { "targetKind": ["insurgent", "military"] }, "text": "{target} patrols are combing the {map} area for the same thing." }
+        "{employer.short} lost a data core near {map} and took two days to admit it. {target.short} found out and {target:is|are} searching in force. Get to it first and bring it out.",
+        "The truck made it through {map}, but the data core on the back of it didn't. {target.short} {target:has|have} half an army out looking for it. Find it and carry it out."
       ]
     },
     {
@@ -62,10 +57,8 @@
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
       "briefing": [
-        "{target} lifted a strongbox off a pay wagon and holed up at {map}. Bring it back shut.",
-        "The {target} war chest just got bigger: a stolen strongbox, sitting at {map}. Relieve them of it.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} took a payroll strongbox off the road and stopped at {map} to open it. Take it off them." },
-        { "when": { "targetKind": "raiders" }, "text": "A strongbox went missing on the canyon run. {target} {target:has|have} it at {map}, still locked." }
+        "{target.short} robbed a pay wagon on the canyon road and {target:is|are} holed up at {map} with the strongbox. Bring it back, because forty families are waiting on those wages.",
+        "{target.short} stole a strongbox from {employer.short} in ten minutes and {target:has|have} spent three days at {map} trying to open it. Get it back before they manage."
       ]
     },
     {
@@ -77,8 +70,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "an objective names a compass direction",
       "briefing": [
-        "{target} is crating up a wreck field at {map}. Haul out the good parts first.",
-        "There is salvage frozen in at {map}, and {target} sentries sitting on it. Take what the drones can lift."
+        "{target.short} {target:is|are} crating up the wrecks at {map} to ship them home. {employer.short} {employer:needs|need} those parts too, so collect what you can before they're gone.",
+        "Some of the wrecks frozen in at {map} are as good as new inside. {employer.short} {employer:wants|want} the parts, and {target.short} {target:has|have} sentries on them."
       ]
     },
     {
@@ -91,8 +84,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "its objectives name compass directions",
       "briefing": [
-        "{employer} is planning something at {map} and wants the {target} positions read up close. Scan and leave.",
-        "Nobody has good charts of {map} since {target} moved in. Make some."
+        "{employer.short} {employer:is|are} planning something at {map} and {employer:doesn't|don't} know what {target.short} {target:has|have} built there. Get close enough to scan the base and both ridges. You don't have to fight anyone to do it.",
+        "The only chart {employer.short} {employer:has|have} of {map} was drawn before {target.short} moved in. Scan both ridges and the base so they can draw a new one. A close pass will do."
       ]
     },
     {
@@ -104,10 +97,10 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4000,
       "briefing": [
-        "{target} has a forward store at {map}. Empty it.",
-        "The stores at {map} keep {target} in the pass. Help yourself to them.",
-        { "when": { "targetKind": "raiders" }, "text": "{target} keep their winter stores at {map}. Take what's worth taking." },
-        { "when": { "targetKind": "raiders" }, "text": "Half the convoys lost this season are stacked at {map} under {target}. Bring the goods home." }
+        "{target.short} {target:has|have} a forward store at the {map}, stocked for a whole season in the pass. Take what you can and bring it to {employer.short}.",
+        "The troops {target.short} {target:keeps|keep} in the pass are fed from the {map}. {employer.short} {employer:has|have} hungry people too and {employer:wants|want} those stores.",
+        { "when": { "targetKind": "raiders" }, "text": "Most of what the raiders stole this year is stacked at the {map}, and some of it still has {employer.short}{employer:'s|'} labels on it. Bring back what you can." },
+        { "when": { "targetKind": "raiders" }, "text": "{target} have been living well at the {map} on other people's supplies. Collect what's left of them for {employer.short}." }
       ]
     },
     {
@@ -119,8 +112,8 @@
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "A driver went missing at {map} with a parcel aboard. Find the parcel before {target} {target:does|do}.",
-        "{target} {target:has|have} squads out at {map}, looking for a parcel left there. Bring it out."
+        "A driver didn't come back from {map}, and {employer.short} {employer:is|are} more worried about the parcel in the cab than they'd like to say. Find it before {target.short} {target:does|do}.",
+        "The driver got out of {map} on foot and left a parcel behind. {employer.short} {employer:needs|need} it back, and {target.short} already {target:has|have} squads out looking for it."
       ]
     },
     {
@@ -134,8 +127,8 @@
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "Three families at {map} haven't been heard from since {target} moved in. Check on them.",
-        "{target} {target:has|have} taken over houses at {map}. Get close enough to three of them to see who is there."
+        "Nobody has heard from the {first}, {second} or {third} families since {target.short} moved into {map}. Go by their houses and see who's still there. You only need to get close.",
+        "{employer.short} {employer:has|have} had letters asking after three families in {map}, and no way to answer them with {target.short} in the streets. Look in on the {first}, {second} and {third} houses."
       ]
     },
     {
@@ -147,8 +140,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "{target} {target:ships|ship} through {map}, and the client wants to know where to. The manifest is inside.",
-        "Everything {target} {target:sends|send} out of {map} is on one manifest. Bring it out."
+        "The manifest at the {map} lists everything {target.short} {target:ships|ship} out and where it goes. It's kept inside, and {employer.short} would very much like to read it.",
+        "{employer.short} {employer:has|have} been tailing trucks from the {map} for a month and losing them every time. The manifest inside says where {target.short} {target:sends|send} them, so fetch that instead."
       ]
     },
     {
@@ -160,8 +153,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
       "briefing": [
-        "The crew of {map} left its code box at the gate, and {target} {target:is|are} already inside. Get it out.",
-        "There is a code box at the gate of {map} that {target} {target:hasn't|haven't} found yet. Bring it out."
+        "The crew of {map} packed the coffee and forgot the code box. It's still at the gate, with {target.short} already inside. Get it out before anyone opens it.",
+        "{employer.short} can't use a single radio until the code box from {map} is back. Fetch it from the gate, where the crew left it, before {target.short} {target:finds|find} it."
       ]
     },
     {
@@ -173,8 +166,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [
-        "Two stores at {map} hold parts the client wants, and {target} guards both. Collect from each.",
-        "The test yard at {map} still has parts worth taking, and {target} guards it in shifts. Empty both stores."
+        "There are two stores of parts in the test yard at the {map}, and {target.short} {target:guards|guard} them in shifts. Collect from both for {employer.short}.",
+        "{employer.short} {employer:has|have} a hangar full of broken machines, and the parts to fix them are in two stores at the {map}, under {target.short}'s guard. Empty both."
       ]
     },
     {
@@ -186,8 +179,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "{target} chased a drill crew off {map} before its core sample was loaded. Recover it.",
-        "The core sample at {map} took a whole season to drill. Bring it out before {target} finds it."
+        "It took a whole season to drill the core sample at {map}, and about a minute to abandon it when {target} turned up. Bring it out for {employer.short}.",
+        "{target} chased a drill crew off {map} before their core sample was loaded. {employer.short} {employer:is|are} sending you to fetch it, because nobody wants to drill another one."
       ]
     },
     {
@@ -200,8 +193,8 @@
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6000,
       "briefing": [
-        "{employer} has no recent survey of {map}, and {target} patrols it. Scan three of the blocks.",
-        "Nobody has been through {map} since {target} took it over. Scan three blocks."
+        "The last survey of the {map} is from before {target} took them over. {employer.short} {employer:needs|need} three of the blocks scanned, and a close pass by each is enough.",
+        "{employer.short} {employer:wants|want} to know what {target} has been building in the {map}. Get close enough to scan three of them, and leave the fighting for another day if you can."
       ]
     },
     {
@@ -214,8 +207,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
-        "Somebody buried a {thing} at {map} before {target} came through. The map has three marks on it.",
-        "There's a {thing} in the ground at {map}. {employer} {employer:has|have} three guesses where. {target} {target:has|have} patrols over all three."
+        "Somebody buried a {thing} at {map} when {target.short} came through, and put three marks on the map in case it was stolen. Dig until you find it, then get it out.",
+        "{employer.short} {employer:has|have} a map of {map} with three marks on it and a {thing} under one of them. {target.short} {target:has|have} patrols at all three. Dig it up and bring it home."
       ]
     },
     {
@@ -227,8 +220,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "The weigh log of {map} shows who was paid for what. It is in the pit, and so {target:is|are} {target}.",
-        "{employer} {employer:wants|want} the weigh log of {map} before {target} {target:reads|read} it. It was left down in the pit."
+        "{employer.short} {employer:thinks|think} somebody has been paid twice for the same ore for years, and the weigh log at the {map} would prove it. Fetch it from the pit before {target.short} {target:finds|find} it.",
+        "The clerk at the {map} ran from {target.short} without the weigh log, and it's still down in the pit. {employer.short} {employer:wants|want} it before anyone else reads it."
       ]
     },
     {
@@ -240,8 +233,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "A sledge broke down on the lake at {map} with {target} behind it. The sample case is still out there.",
-        "There is a sample case out on the ice at {map}, and {target} {target:has|have} people looking for it."
+        "A sledge broke down on the lake at {map}, and the driver ran for it with {target.short} close behind. The sample case is still out on the ice, and {employer.short} {employer:wants|want} it back.",
+        "{employer.short} {employer:is|are} missing a sample case, last seen sliding across the lake at {map}. Find it before {target.short} {target:does|do}."
       ]
     },
     {
@@ -252,8 +245,8 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [
-        "The ice works at {map} were abandoned with the crates still packed. Collect them before {target} {target:does|do}.",
-        "{target} {target:is|are} stripping the ice works at {map}. {employer} {employer:wants|want} the crates that are left."
+        "The ice works at {map} were abandoned with the crates still packed and addressed. Collect them for {employer.short} before {target.short} {target:does|do}.",
+        "{target.short} {target:is|are} stripping the ice works at {map}, starting with the copper pipes. They haven't got to the crates yet, and {employer.short} {employer:wants|want} those."
       ]
     },
     {
@@ -265,8 +258,8 @@
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
-        "The garrison that left {map} threw its ledger on the dump. {target} {target:is|are} still searching the yard for it.",
-        "Somebody paid for {map}, and the ledger says who. It is on the dump behind the yard, past {target}."
+        "The garrison at {map} threw its ledger on the dump when it left, probably hoping nobody would look there. {target.short} {target:has|have} started searching the yard. Find it first.",
+        "Somebody sold {map}, and {employer.short} {employer:wants|want} the ledger that says who and for how much. It's on the dump behind the yard, on the far side of {target.short}."
       ]
     }
   ]

@@ -216,7 +216,7 @@ internal static class ContractRules
         if (Briefings == null)
             logger.Error($"{BriefingsFileName} has problems; contracts have no briefings");
         else
-            logger.Info($"Loaded briefing content: {Briefings.Parts.Count} part(s), {Briefings.Parts.Sum(p => p.Lines.Count)} line(s)");
+            logger.Info($"Loaded briefing content: {Briefings.Lines.Count} general line(s)");
     }
 
     private static void LoadTwists(ILogger logger, string path, ContractContent content)

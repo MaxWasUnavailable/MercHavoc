@@ -142,7 +142,7 @@ public class StagedContractTests
     [Test]
     public void Briefing_ListsTheRequiredObjectivesByStage()
     {
-        BriefingText.Values(Contract())["objective"].Should().Be("Destroy Radar, Cut the line, then Destroy SAM, then Get out");
+        BriefingText.Values(Contract(), ContractFixtures.Content())["objective"].Should().Be("Destroy Radar, Cut the line, then Destroy SAM, then Get out");
     }
 
     [Test]

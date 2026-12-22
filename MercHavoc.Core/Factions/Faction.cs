@@ -142,7 +142,7 @@ public sealed record Faction(
     /// <summary>True when its name reads as a plural, such as "Dune raiders": briefing lines agree with it in number.</summary>
     public bool Plural { get; init; }
 
-    /// <summary>How people say its name, such as "the Militia", for comms lines; null when they say <see cref="Name" />.</summary>
+    /// <summary>How people say its name, such as "the Militia", for briefings and comms lines; null when they say <see cref="Name" />.</summary>
     public string? Short { get; init; }
 
     /// <summary>

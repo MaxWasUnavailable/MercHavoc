@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -11,21 +12,13 @@ public class BriefingFileTests
 {
     private static readonly ContractContent Content = ContractFixtures.Content();
 
-    // Longer briefings run past the contract details panel.
-    private const int MaxWords = 65;
+    // A briefing is one to three sentences.
+    private const int MaxWords = 45;
 
-    private static string File(string lines) => $$"""
-        {
-          "schemaVersion": 1,
-          "parts": [
-            { "name": "opening", "lines": [ { "text": "{employer} is hiring." } ] },
-            { "name": "task", "lines": [ {{lines}} ] }
-          ]
-        }
-        """;
+    private static string File(string lines) => $$"""{ "schemaVersion": 1, "lines": [ {{lines}} ] }""";
 
     [Test]
-    public void Parse_ReadsPartsLinesAndConditions()
+    public void Parse_ReadsLinesAndConditions()
     {
         var file = BriefingFile.Parse(File("""
             { "text": "Hit {target} at {map}." },
@@ -33,10 +26,8 @@ public class BriefingFileTests
             """), Content);
 
         file.Errors.Should().BeEmpty();
-        var parts = file.Content!.Parts;
-        parts.Select(p => p.Name).Should().Equal("opening", "task");
-        var line = parts[1].Lines[1];
-        line.When.Values.Should().BeEquivalentTo(new System.Collections.Generic.Dictionary<string, string[]>
+        var line = file.Content!.Lines.Should().HaveCount(2).And.Subject.Last();
+        line.When.Values.Should().BeEquivalentTo(new Dictionary<string, string[]>
         {
             ["employer"] = ["militia"], ["map"] = ["Dune Gateway", "Small Town"]
         });
@@ -56,7 +47,7 @@ public class BriefingFileTests
 
         file.Content.Should().BeNull();
         file.Errors.Should().HaveCount(3)
-            .And.Contain(e => e.Contains("task") && e.Contains("{boss}"))
+            .And.Contain(e => e.Contains("line 2") && e.Contains("{boss}"))
             .And.Contain(e => e.Contains("line 3") && e.Contains("brace"))
             .And.Contain(e => e.Contains("line 4") && e.Contains("brace"));
     }
@@ -133,11 +124,11 @@ public class BriefingFileTests
         var file = BriefingFile.Parse(json, content);
 
         file.Errors.Should().BeEmpty();
-        file.Content!.Parts[1].Lines[1].When.Values["type"].Should().Equal("duel");
+        file.Content!.Lines[1].When.Values["type"].Should().Equal("duel");
     }
 
     [Test]
-    public void Parse_RequiresAFallbackLineInEveryPart()
+    public void Parse_RequiresAFallbackLine()
     {
         var file = BriefingFile.Parse(File("""
             { "when": { "employer": "militia" }, "text": "Militia work at {map}." },
@@ -145,16 +136,7 @@ public class BriefingFileTests
             """), Content);
 
         file.Content.Should().BeNull();
-        file.Errors.Should().ContainSingle().Which.Should().Contain("task").And.Contain("fallback");
-    }
-
-    [Test]
-    public void Parse_RequiresATaskPartForTheTemplatesLines()
-    {
-        const string json = """{ "schemaVersion": 1, "parts": [ { "name": "opening", "lines": [ "{employer} is hiring." ] } ] }""";
-
-        BriefingFile.Parse(json, Content).Errors.Should().BeEmpty();
-        BriefingFile.Parse(json, ContractFixtures.Parse(ContractFixtures.WithBriefing).Content!).Errors.Should().ContainSingle().Which.Should().Contain("'task'");
+        file.Errors.Should().ContainSingle().Which.Should().Contain("fallback");
     }
 
     [Test]
@@ -169,69 +151,98 @@ public class BriefingFileTests
     [Test]
     public void Parse_RejectsOtherSchemaVersionsAndBrokenJson()
     {
-        BriefingFile.Parse("""{ "schemaVersion": 2, "parts": [] }""", Content).Errors.Should().ContainSingle(e => e.Contains("schemaVersion"));
+        BriefingFile.Parse("""{ "schemaVersion": 2, "lines": [] }""", Content).Errors.Should().ContainSingle(e => e.Contains("schemaVersion"));
         BriefingFile.Parse("{ nope", Content).Errors.Should().ContainSingle();
-        BriefingFile.Parse("""{ "schemaVersion": 1, "parts": [] }""", Content).Errors.Should().ContainSingle(e => e.Contains("no parts"));
+        BriefingFile.Parse("""{ "schemaVersion": 1, "lines": [] }""", Content).Errors.Should().ContainSingle(e => e.Contains("fallback"));
+    }
+
+    private static BriefingContent Shipped(ContractContent contracts)
+    {
+        var file = BriefingFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "briefings.json")), contracts);
+        file.Errors.Should().BeEmpty();
+        return file.Content!;
     }
 
     [Test]
-    public void ShippedFile_GivesEveryGeneratedContractAShortBriefingNamingItsEmployerTargetAndMap()
+    public void Shipped_GivesEveryGeneratedContractABriefing()
     {
-        var folder = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content");
-        var contracts = ContractFixtures.Shipped();
-        contracts.Errors.Should().BeEmpty();
-        var file = BriefingFile.Parse(System.IO.File.ReadAllText(Path.Combine(folder, "briefings.json")), contracts.Content!);
-        file.Errors.Should().BeEmpty();
-        file.Content!.Parts.SelectMany(p => p.Lines).SelectMany(l => l.When.Values.TryGetValue("type", out var types) ? types : []).Distinct()
-            .Should().BeEquivalentTo(contracts.Content!.Templates.Select(t => t.Type).Distinct(), "every mission type has its own lines");
-        contracts.Content.Templates.Where(t => t.Briefing.Count == 0).Select(t => t.Id).Should().BeEmpty("every template has its own lines");
+        var contracts = ContractFixtures.Shipped().Content!;
+        var briefings = Shipped(contracts);
+        var generator = new ContractGenerator(contracts, contracts.Templates, recipes: ForceRecipeFixtures.Shipped(contracts).Content!);
 
-        var generator = new ContractGenerator(contracts.Content!, contracts.Content!.Templates, recipes: ForceRecipeFixtures.Shipped(contracts.Content!).Content!);
         foreach (var contract in Enumerable.Range(0, 3000).SelectMany(seed => generator.Generate(seed, 5)))
-        {
-            var briefing = file.Content!.Write(contract, contracts.Content);
+            briefings.Write(contract, contracts).Should().NotBeNull().And.NotContainAny("{", "}");
+    }
 
-            briefing.Should().NotBeNull()
-                .And.Contain(contract.EmployerName).And.Contain(contract.TargetName).And.Contain(contract.Map)
-                .And.NotContainAny("{", "}");
-            briefing!.Split(' ').Length.Should().BeLessThanOrEqualTo(MaxWords, briefing);
+    [Test]
+    public void Shipped_GivesEveryTemplateAlternativeShortLinesForEachOfItsContracts()
+    {
+        var contracts = ContractFixtures.Shipped().Content!;
+        var briefings = Shipped(contracts);
+
+        foreach (var contract in Situations(contracts))
+        {
+            var situation = $"{contract.TemplateId}, {contract.EmployerId} against {contract.TargetId}, difficulty {contract.Difficulty}";
+            contracts.Template(contract.TemplateId)!.Briefing.Should().NotBeEmpty(situation);
+            var lines = briefings.Choices(contract, contracts);
+            lines.Distinct().Should().HaveCountGreaterThan(1, situation);
+            foreach (var line in lines)
+            {
+                line.Should().Contain(contract.Map, situation);
+                line.Split(' ').Length.Should().BeLessThanOrEqualTo(MaxWords, line);
+                line.Should().MatchRegex(@"^[A-Z][ -~]*[.!?]$").And.NotContain("  ");
+            }
         }
     }
 
     [Test]
-    public void ShippedFile_NeverFollowsAPluralFactionNameWithASingularVerb()
+    public void Shipped_ShowsEveryLineOfATemplateButItsFallbackToSomeContract()
     {
         var contracts = ContractFixtures.Shipped().Content!;
-        var file = BriefingFile.Parse(System.IO.File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", "briefings.json")), contracts);
-        file.Errors.Should().BeEmpty();
+        var briefings = Shipped(contracts);
+
+        foreach (var situations in Situations(contracts).GroupBy(c => c.TemplateId))
+        {
+            var lines = contracts.Template(situations.Key)!.Briefing;
+            var shown = situations.SelectMany(c => briefings.Choices(c, contracts).Select(text => (Contract: c, Text: text))).ToList();
+            lines.Where(l => !l.IsFallback && !shown.Any(s => l.When.Matches(BriefingCondition.Facts(s.Contract, contracts), s.Contract.Difficulty) &&
+                    s.Text == BriefingText.Fill(l.Text, BriefingText.Values(s.Contract, contracts), BriefingText.Plural(s.Contract, contracts))))
+                .Select(l => l.Text).Should().BeEmpty(situations.Key);
+        }
+    }
+
+    [Test]
+    public void Shipped_NeverFollowsAPluralFactionNameWithASingularVerb()
+    {
+        var contracts = ContractFixtures.Shipped().Content!;
+        var briefings = Shipped(contracts);
         contracts.Factions.Where(f => f.Plural).Select(f => f.Id)
             .Should().BeEquivalentTo(contracts.Factions.Where(f => f.Name.EndsWith("s")).Select(f => f.Id), "the shipped names that read as plurals end in s");
 
-        // One generated contract per template, posted by each of its employers against each target that employer is
-        // hostile to, at both ends of its difficulty range.
+        // A third-person singular verb ends in s, as does a plural noun, which can't follow a plural name either.
+        var problems = (from contract in Situations(contracts)
+            from line in briefings.Choices(contract, contracts)
+            from faction in new[] { contracts.Faction(contract.EmployerId)!, contracts.Faction(contract.TargetId)! }
+            where faction.Plural && Regex.IsMatch(line, $@"({Regex.Escape(faction.Name)}|{Regex.Escape(faction.Short ?? faction.Name)}) \w*s\b", RegexOptions.IgnoreCase)
+            select line).Distinct().ToList();
+        problems.Should().BeEmpty("no line follows a plural name with a singular verb:\n{0}", string.Join("\n", problems));
+    }
+
+    // Contracts of every template: a few generated ones, whose objectives and vars differ, posted by each of its employers
+    // against each target that employer is hostile to, at both ends of its difficulty range.
+    private static List<Contract> Situations(ContractContent contracts)
+    {
         var generator = new ContractGenerator(contracts, contracts.Templates, recipes: ForceRecipeFixtures.Shipped(contracts).Content!);
-        var samples = Enumerable.Range(0, 200).SelectMany(seed => generator.Generate(seed, 5)).GroupBy(c => c.TemplateId).Select(g => g.First()).ToList();
-        samples.Select(c => c.TemplateId).Should().BeEquivalentTo(contracts.Templates.Select(t => t.Id));
-        var plural = (from sample in samples
+        var samples = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, 5)).GroupBy(c => c.TemplateId).SelectMany(g => g.Take(8)).ToList();
+        samples.Select(c => c.TemplateId).Distinct().Should().BeEquivalentTo(contracts.Templates.Select(t => t.Id));
+        return (from sample in samples
             let template = contracts.Template(sample.TemplateId)!
             from employer in template.Employers.Select(id => contracts.Faction(id)!)
             from target in template.Targets.Where(employer.IsHostileTo).Select(id => contracts.Faction(id)!)
-            where employer.Plural || target.Plural
             from difficulty in new[] { template.Difficulty.Min, template.Difficulty.Max }
             select sample with
             {
                 EmployerId = employer.Id, EmployerName = employer.Name, TargetId = target.Id, TargetName = target.Name, Difficulty = difficulty
             }).ToList();
-        plural.Should().NotBeEmpty();
-
-        // A third-person singular verb ends in s, as does a plural noun, which can't follow a plural name either.
-        var problems = (from contract in plural
-            from line in file.Content!.Choices(contract, contracts).SelectMany(part => part).Distinct()
-            from name in new[] { (contract.EmployerId, contract.EmployerName), (contract.TargetId, contract.TargetName) }
-                .Where(f => contracts.Faction(f.Item1)!.Plural).Select(f => f.Item2)
-            from match in Regex.Matches(line, Regex.Escape(name) + @" (\w+)").Cast<Match>()
-            where match.Groups[1].Value.EndsWith("s")
-            select line).Distinct().ToList();
-        problems.Should().BeEmpty("no line follows a plural name with a singular verb:\n{0}", string.Join("\n", problems));
     }
 }
