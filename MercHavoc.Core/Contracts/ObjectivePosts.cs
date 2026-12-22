@@ -45,7 +45,7 @@ public static class GuardPosts
     /// <summary>The number of spots on a ring.</summary>
     public const int Directions = 12;
 
-    // The rings within the band, for places no spot of the band has a line to.
+    // The rings closer than the band, for posts with more lines than the band's have, or a clear spot where it has none.
     private static readonly float[] Closer = [20f, 15f];
 
     // The distance between two rings of the band.
