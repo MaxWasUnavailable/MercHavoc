@@ -74,21 +74,23 @@ internal sealed class HudPanels
 
     private static Transform? Own(Component? handler) => handler == null ? null : handler.transform;
 
-    // A panel: its root, found by find among shown objects only when shownOnly, and the graphics under it.
-    private sealed class Panel(Func<Transform?> find, bool shownOnly)
+    /// <summary>A panel: its root, found by <paramref name="find" /> among shown objects only when <paramref name="shownOnly" />, and the graphics under it.</summary>
+    internal sealed class Panel(Func<Transform?> find, bool shownOnly)
     {
         private readonly List<Graphic> _graphics = [];
         private Transform? _root;
 
+        /// <summary>Whether it is found only while it is shown.</summary>
         public bool ShownOnly { get; } = shownOnly;
 
-        // Looks up the root unless it is found.
+        /// <summary>Looks up the root unless it is found.</summary>
         public void Find()
         {
             if (_root == null)
                 _root = find();
         }
 
+        /// <summary>Looks up the graphics.</summary>
         public void Refresh()
         {
             _graphics.Clear();
@@ -96,7 +98,7 @@ internal sealed class HudPanels
                 _root.GetComponentsInChildren(true, _graphics);
         }
 
-        // The box around the graphics shown, or null while none is.
+        /// <summary>The box around the graphics shown, on a screen <paramref name="scale" /> times the reference screen, or null while none is.</summary>
         public ScreenBox? Box(float scale)
         {
             ScreenBox? box = null;

@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Bases;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI;
 using Support;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -19,7 +20,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     (<see cref="StrikeItems" />) are in the support slots of the loadout the player's unit spawns with while the contract
 ///     runs, so the game spawns them, shows their HUD rows and calls them on its ability keys. The loadout manager's
 ///     selections, which the game saves, never hold them. Each is called once: its handler is switched off as it is used,
-///     while its shells fall on.
+///     while its shells fall on, and its HUD row goes once they have (<see cref="SpentSupportRow" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(PlayerLoadoutManager), nameof(PlayerLoadoutManager._playerLoadoutData))]
@@ -38,6 +39,9 @@ internal static class FireSupport
     public const string FeatureName = "Fire support";
 
     private static ILogger _logger = null!;
+
+    /// <summary>True while the running contract has strikes, called or not.</summary>
+    public static bool InSlots { get; private set; }
 
     internal static void Initialize(ILogger logger)
     {
@@ -65,6 +69,7 @@ internal static class FireSupport
             try
             {
                 loadout.SelectedSupportItems[slot] = StrikeItems.Of(missions[slot]);
+                InSlots = true;
             }
             catch (Exception e)
             {
@@ -77,6 +82,7 @@ internal static class FireSupport
     /// <summary>Empties the support slots.</summary>
     public static void StandDown()
     {
+        InSlots = false;
         if (Features.IsEnabled(typeof(FireSupport)) && Loadout() is { } loadout)
             Array.Clear(loadout.SelectedSupportItems, 0, loadout.SelectedSupportItems.Length);
     }
@@ -98,6 +104,7 @@ internal static class FireSupport
             return;
         foreach (var handler in Handlers().Where(h => h._supportId == slot))
             handler.enabled = false;
+        SpentSupportRow.Follow(slot, activeSeconds);
         _logger.Info($"Fire support {slot + 1} called");
     }
 
