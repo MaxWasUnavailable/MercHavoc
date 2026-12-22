@@ -76,7 +76,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 | `escort` | `variant` (a unit variant), `count` (1 to 4, default 1) and `to` (`nearExtraction`, the default, or `site`): that many units of the variant, without their weapons (mounted turrets stay), follow the main unit and are home within 45 of the place; `need` (default all) home completes it, and it fails once too few are left. `stranded` (the id of a required `work` objective of its stage, at another place than the destination) fields the units beside that objective's first spot instead, holding there and taking no orders until it is done, and `hull` (above 0, at most 1) is the share of full health they start with. `column` (`true`) has them drive the map's escort path as a column instead, from its end nearer the drop to the other, where they are home within 45, while the main unit is within 60 of one of them; it takes no `to` or `stranded`, and only maps whose escort path wheeled units drive cleanly suit it. `byDifficulty` lists what the units are at some difficulties instead: each a `difficulty` (`{ "min", "max" }` within 1 to 10, either bound optional) with a `variant` in place of the objective's, `weapons` (`true`: they keep the variant's weapons) or both; the ranges must not overlap, and the one holding the contract's difficulty applies. Armed units fire at what they see but never engage on order, and hold their fire while stranded. Or `of`, the id of an escort objective of its stage with a `variant`, to count that one's units with a `need` of its own: a bonus for all of them. Only in stage 1 |
 
 - `within` (reach, destroy, recover, work and escort): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
-- Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>` (of a protect objective, the sites left of it), `nearExtraction`, `site`.
+- Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>` (of a protect objective, the sites left of it), `nearExtraction`, `site`, `points`, `point:<name>` (Points, below).
 - `turrets`: the game's drop-pod turrets placed around the sites at the start, a number or `{ "min", "max" }` from difficulty 1 to 10 for a 300 s hold, scaled by the hold's length. `artillery` (0 to 4, counted as turrets): HIVE artillery pieces on the player's side placed beyond the turrets.
 - `guns` (1 to 6 points): copies of the map's Pylon-PL turrets that stand cold from the start, ignored by both sides, and switch on with the objective, on the player's side. They stand exactly there, so keep them off walls and off the escort's way, which doesn't lead round them, and only on a map where one of the missions has such a turret.
 
@@ -97,6 +97,22 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 - `unit` holds the escort that arrived: the id of a required objective of an earlier stage with `escortTo`. Assaulting waves go for it, its loss fails the objective, and with a required one also its loss before the hold starts.
 - Spawns of the force with `"at": "site", "order": "hold"` guard the site and aren't called away by the Tortoise, which calls every other unit within 200 as it drives; they do fight and follow what they see. One without a clear post holds its sector and is called away, as any fielded within 175 of a standing protect site is, so it belongs in the start.
 - Built sites keep 10 off the spot where the Tortoise stops, and turrets and `guns` 20. A required `protect` at the site in stage 1 drops the squad there, away from the Tortoise.
+
+### Points
+
+```jsonc
+"points": [ { "name": "north-yard", "x": 362, "y": 132 }, { "name": "south-yard", "x": 366, "y": 38 } ],
+"objectives": [
+  { "id": "strongbox", "kind": "recover", "label": "Recover the strongbox", "deliverLabel": "Deliver the strongbox", "required": true, "place": "points" }
+]
+```
+
+- `points` (optional) lists 1 to 8 places of the map as made, in the coordinates of `site`, each with a name of its own (small letters, digits and hyphens). They turn with the map.
+- `points` as a `place` or `deliverTo` is the contract's point: one of the list, drawn once per contract, the same for everything that names it. `point:<name>` is always that one.
+- Forces place spawns at either, recipes only at `points`. A squad that guards or holds a point stands on it (a recipe's `"at": "points", "order": "guard"`), so give it 6 clear all round.
+- Every point is named by an objective or a spawn. One at a wall (within 2), off the walkable ground or cut off from the player's unit is left out in the mission, with a line in the BepInEx log, and the next one drawn is used; without any left, the place is a sector's defend point.
+- A cargo's point is 120 or more from the extraction and 175 or more from the player's start: with a single place to choose from, nothing moves it.
+- `merc contract places` lists a mission's extraction and start, `layout shot <name> <x> <y> <half height>` takes a picture of a place, and `force contest` shows whether the guards see it.
 
 ### Marked units
 

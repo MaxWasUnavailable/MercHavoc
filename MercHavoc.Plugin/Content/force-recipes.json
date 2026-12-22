@@ -34,7 +34,7 @@
 // make a spawn conditional. A spawn the faction can't fill is left out if it is "optional" or has a chance; otherwise
 // the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range {
 // "min", "max" } from difficulty 1 to 10. Recipes name objectives only as "required" or "any", and place spawns at them
-// only as "objectives" or "site" (for templates that have one); an escort spawn needs a convoy spawn of its column in every
+// only as "objectives", or "site" or "points" (for templates that have them); an escort spawn needs a convoy spawn of its column in every
 // force that fields it.
 {
   "schemaVersion": 1,
@@ -112,8 +112,8 @@
   // - ambush: strikes, installations, escorts; endless-waves: strikes, installations
   // - waves (assaulting squads): defences
   // Fielded only by templates that name them: pit (rounds of waves, for arenas), and assassination (a command squad tagged
-  // "command", patrols tagged "screen", and a squad sent in once it is dead) and assassination-elite (a boss from its
-  // difficulty up, help on contact and no screen). convoy (haulers of one model, three of their slots tagged "marked" and
+  // "command", patrols tagged "screen", and a squad sent in once it is dead), assassination-visit (the same with the command
+  // squad at the contract's point) and assassination-elite (a boss from its difficulty up, help on contact and no screen). convoy (haulers of one model, three of their slots tagged "marked" and
   // the rest "plain", escorts tagged "escort", and a squad sent in once the required objective is done) is for human
   // factions: "speed" is a share of a vehicle's top speed, and theirs are about as fast as each other. The HIVE convoys
   // field their templates' hand-written forces. For templates in stages: relay (a held site, squads on the road, a push at
@@ -217,6 +217,17 @@
       "id": "assassination", "label": "Command squad", "missionTypes": [],
       "start": [
         { "pattern": "command", "share": 0.74, "maxCopies": 1, "tag": "command" },
+        { "pattern": ["patrol", "picket"], "share": 0.26, "maxCopies": 2, "order": "patrol", "tag": "screen" }
+      ],
+      "reinforcements": [
+        { "pattern": ["strike", "patrol"], "share": 0.5, "maxCopies": 2, "when": { "objectiveCompleted": "required" }, "at": "sectors", "order": "hunt",
+          "notice": "The rest are coming." }
+      ]
+    },
+    {
+      "id": "assassination-visit", "label": "Command squad on a visit", "missionTypes": [],
+      "start": [
+        { "pattern": "command", "share": 0.74, "maxCopies": 1, "at": "points", "order": "guard", "tag": "command" },
         { "pattern": ["patrol", "picket"], "share": 0.26, "maxCopies": 2, "order": "patrol", "tag": "screen" }
       ],
       "reinforcements": [

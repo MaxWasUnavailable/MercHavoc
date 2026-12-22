@@ -135,8 +135,9 @@
       ]
     },
     {
-      "id": "cell-leader", "name": "Cell leader", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination",
+      "id": "cell-leader", "name": "Cell leader", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition"],
+      "points": [ { "name": "vehicle-hall", "x": 277, "y": 282 }, { "name": "stores", "x": 120, "y": 166 }, { "name": "sheds", "x": 370, "y": 300 } ],
       "objectives": [
         { "id": "cell", "kind": "destroy", "label": "Destroy the cell leader's squad", "tag": "command", "required": true },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
@@ -148,8 +149,9 @@
       ]
     },
     {
-      "id": "inspection-tour", "name": "Inspection tour", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination",
+      "id": "inspection-tour", "name": "Inspection tour", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia"],
+      "points": [ { "name": "airstrip", "x": 204, "y": 275 }, { "name": "motor-yard", "x": 200, "y": 155 }, { "name": "gate-yard", "x": 410, "y": 318 } ],
       "objectives": [
         { "id": "staff", "kind": "destroy", "label": "Destroy the {rank}'s squad", "tag": "command", "required": true },
         { "id": "pickets", "kind": "destroy", "label": "Destroy the pickets", "tag": "screen", "required": false }
@@ -162,8 +164,9 @@
       ]
     },
     {
-      "id": "envoys-detail", "name": "Envoy's detail", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "assassination",
+      "id": "envoys-detail", "name": "Envoy's detail", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-haven", "employers": ["coalition"], "targets": ["uee"],
+      "points": [ { "name": "court", "x": 368, "y": 222 }, { "name": "east-yard", "x": 432, "y": 268 } ],
       "objectives": [
         { "id": "envoy", "kind": "destroy", "label": "Destroy the envoy's detail", "tag": "command", "required": true },
         { "id": "patrols", "kind": "destroy", "label": "Destroy the patrols", "tag": "screen", "required": false }

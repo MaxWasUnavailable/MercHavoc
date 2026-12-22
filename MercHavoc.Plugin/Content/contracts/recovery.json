@@ -51,9 +51,10 @@
     {
       "id": "stolen-strongbox", "name": "Stolen strongbox", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "recovery",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "coalition"],
+      "points": [ { "name": "north-yard", "x": 362, "y": 132 }, { "name": "south-yard", "x": 366, "y": 38 } ],
       "objectives": [
         { "id": "strongbox", "kind": "recover", "label": "Recover the strongbox", "deliverLabel": "Deliver the strongbox", "required": true,
-          "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
+          "place": "points", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
       "briefing": [
@@ -120,10 +121,11 @@
       "id": "town-doors", "name": "Door to door", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery", "recipe": "picketed",
       "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
       "vars": { "first": ["Halden", "Okoro", "Brandt"], "second": ["Vasko", "Marsh", "Pryce"], "third": ["Teller", "Adeyemi", "Lund"] },
+      "points": [ { "name": "first-house", "x": 209, "y": 103 }, { "name": "second-house", "x": 360, "y": 169 }, { "name": "third-house", "x": 486, "y": 54 } ],
       "objectives": [
-        { "id": "first", "kind": "work", "label": "Check the {first} house", "prompt": "Knock", "required": true, "place": "sector:Sector_2", "seconds": 5 },
-        { "id": "second", "kind": "work", "label": "Check the {second} house", "prompt": "Knock", "required": true, "place": "sector:Sector_0", "seconds": 5 },
-        { "id": "third", "kind": "work", "label": "Check the {third} house", "prompt": "Knock", "required": true, "place": "sector:Sector_1", "seconds": 5 }
+        { "id": "first", "kind": "work", "label": "Check the {first} house", "prompt": "Knock", "required": true, "place": "point:first-house", "seconds": 5 },
+        { "id": "second", "kind": "work", "label": "Check the {second} house", "prompt": "Knock", "required": true, "place": "point:second-house", "seconds": 5 },
+        { "id": "third", "kind": "work", "label": "Check the {third} house", "prompt": "Knock", "required": true, "place": "point:third-house", "seconds": 5 }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
@@ -173,9 +175,10 @@
     {
       "id": "core-sample", "name": "Core sample", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery", "recipe": "counterattack",
       "native": "hive-industrial", "employers": ["hive-broker", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
+      "points": [ { "name": "pump-yard", "x": 66, "y": 214 }, { "name": "stores", "x": 284, "y": 62 }, { "name": "vehicle-hall", "x": 507, "y": 270 } ],
       "objectives": [
         { "id": "sample", "kind": "recover", "label": "Recover the core sample", "deliverLabel": "Deliver the core sample", "required": true,
-          "place": "sector:Sector_Center_NorthEast", "deliverTo": "nearExtraction", "radius": 30 }
+          "place": "points", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [

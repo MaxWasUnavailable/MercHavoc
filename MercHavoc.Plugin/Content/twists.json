@@ -15,7 +15,7 @@
 //   one objective is required and there are no stages. Its "except" needs the templates that can take one whose objectives
 //   the mission has in several groups ("merc contract missions"): all would be open from the start.
 // A twist's objective is a bonus objective of kind reach, work or recover, with an id no template uses, and names no
-// sector or site. A twist with a problem is left out, and the BepInEx log names it.
+// sector, site or points. A twist with a problem is left out, and the BepInEx log names it.
 {
   "schemaVersion": 1,
   "chance": 0.45,

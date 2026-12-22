@@ -651,7 +651,7 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "assassination", "assassination-elite", "ambush", "endless-waves", "waves", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-elite", "ambush", "endless-waves", "waves", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
@@ -711,7 +711,7 @@ public class ContractGeneratorTests
         var (contracts, _, recipes, generator) = Shipped();
         var generated = new ForceGenerator(recipes);
 
-        var hits = contracts.Templates.Where(t => t.Recipe is "assassination" or "assassination-elite").ToList();
+        var hits = contracts.Templates.Where(t => t.Recipe is "assassination" or "assassination-visit" or "assassination-elite").ToList();
 
         hits.SelectMany(t => t.Targets).Distinct().Should().BeEquivalentTo("raiders", "coalition", "militia", "uee");
         foreach (var template in hits)
