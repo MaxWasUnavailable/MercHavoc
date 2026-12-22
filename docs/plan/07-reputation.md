@@ -187,13 +187,13 @@ At 20 or higher (`marketPreview`) a faction's market stock is shown, locked; at 
 Pace assumes that success doesn't fall with difficulty. With success of 95 / 85 / 68 / 45 % one below, at, one above and two above a strength of 2.5 + 0.1 per contract, and 20 % further above, ceiling 8 comes after 49 contracts instead of 45 *(median, 1200 outfits)*.
 
 ## UI
-[11](11-ui.md) names the widgets. Words and bars only, no explaining text.
+[11](11-ui.md) names the widgets. Words and bars only, no explaining text. The player reads notoriety as "Reputation"; content, code and debug commands call it notoriety.
 
 - **Contract row** (region popup): "D4" before the type on the second line, coloured by the difficulty itself on a dark chip: 1 and 2 green, 3 and 4 the text colour, 5 and 6 orange, 7 and up red. A contract with hostility, as posted, ends with "Reinforced" (orange) or "Kill squad" (red) on a chip of its own.
-- **Contract details**: Difficulty as on the row; Target takes its band's word ("Planetary Militia, Hostile") where the target keeps standing; Standing is the employer's word with the number ("Trusted, +32"), since the panel itself only shows while its row is hovered or selected; At Stake is "+3 / -5"; Notoriety is "+4 / -3"; Opposition is the change in standing with the target ("-5"), shown where it keeps standing.
-- **Overview** (Hub): the right third is headed Reputation. First a Notoriety bar, 0 to 100, with ticks at the ceilings and the current ceiling ("D5") at its end. Then a line per faction with a standing: name, band word in its colour, and a bar from -50 to 50 filled from its centre. Hovering a bar shows the exact number in a hover card (for notoriety also the next ceiling, "D6 at 45"). Every employer and every faction with `opposition` is listed, Neutral ones too.
+- **Contract details** (`ContractSheet`, Core): Difficulty as on the row; under the employer and under a target that keeps standing its band's word in its colour, without the number. If Completed and If Failed list the changes as signed rows, gains green and losses red: "Reputation +4", then the employer and the target by the short name without its article (`Faction.Label`: "Militia +3", "Coalition -5"). A change of 0 has no row.
+- **Overview** (Hub): the right third is headed Standing. First a Reputation bar (the notoriety), 0 to 100, with ticks at the ceilings and the current ceiling ("D5") at its end. Then a line per faction with a standing: name, band word in its colour, and a bar from -50 to 50 filled from its centre. Hovering a bar shows the exact number in a hover card (for notoriety also the next ceiling, "D6 at 45"). Every employer and every faction with `opposition` is listed, Neutral ones too.
 - **Band colours:** Hunted and Hostile red, Cold orange, Neutral the text colour, Friendly and up green (`StandingRules.ToneAt`: by the side of the band of 0, red where the band is hostile).
-- **Mission end debrief:** the changes: the employer's name and "+3", "Notoriety +4" and, against a faction that keeps standing, its name and "-5". Settled contracts name the employer and list "standing +3, notoriety +4" and the target's.
+- **Mission end debrief:** the changes: the employer's name and "+3", "Reputation +4" and, against a faction that keeps standing, its name and "-5". Settled contracts name the employer and list "standing +3, reputation +4" and the target's.
 - **Mission HUD:** the spawns' notices, nothing more.
 
 ## Implementation
