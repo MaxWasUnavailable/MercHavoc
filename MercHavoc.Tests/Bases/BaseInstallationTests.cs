@@ -234,6 +234,7 @@ public class BaseInstallationTests
         read.SquadLimit.Should().Be(2);
         JToken.DeepEquals(Written(read)["Base"], json["Base"]).Should().BeTrue();
         read.Install("catapults", "three").Succeeded.Should().BeTrue();
+        read.Base.Installations.Should().ContainSingle("other work takes its place").Which.EntryId.Should().Be("three");
     }
 
     [Test]

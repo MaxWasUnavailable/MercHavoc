@@ -11,7 +11,7 @@ namespace MercHavoc.Core.Bases;
 ///     work, and what the fitted entries' effects add up to. A damaged section keeps what is fitted; it can't be fitted
 ///     with anything else until it is repaired. A section without a fitted entry, or with one the content doesn't know,
 ///     counts as at its start. Ids the content doesn't know are kept and do nothing; an installation of one never
-///     completes and doesn't keep its section from other work.
+///     completes and doesn't keep its section from other work, which replaces it.
 /// </summary>
 public sealed class OutfitBase
 {
