@@ -34,7 +34,7 @@
 // make a spawn conditional. A spawn the faction can't fill is left out if it is "optional" or has a chance; otherwise
 // the force is drawn again and, failing that, the recipe isn't fielded. A reinforcement's "times" may be a range {
 // "min", "max" } from difficulty 1 to 10. Recipes name objectives only as "required" or "any", and place spawns at them
-// only as "objectives", or "site" or "points" (for templates that have them); an escort spawn needs a convoy spawn of its column in every
+// only as "objectives", or "site", "points" or "aroundSites" (for templates that have them); an escort spawn needs a convoy spawn of its column in every
 // force that fields it.
 {
   "schemaVersion": 1,
@@ -111,7 +111,8 @@
   // - hunters (hunting parties at intervals) and rolling (a new squad whenever the force is all but destroyed): strikes,
   //   recoveries; drops (pods near the player): strikes
   // - ambush: strikes, installations, escorts; endless-waves: strikes, installations
-  // - waves (assaulting squads): defences
+  // - waves (assaulting squads), siege-guns (assaulting squads and batteries that shell the sites until the player goes out for
+//   them, against factions with units of the role gun) and landings (assaulting squads in pods round the sites): defences
   // Fielded only by templates that name them: pit (rounds of waves, for arenas), and assassination (a command squad tagged
   // "command", patrols tagged "screen", and a squad sent in once it is dead), assassination-visit (the same with the command
   // squad at the contract's point) and assassination-elite (a boss from its difficulty up, help on contact and no screen). convoy (haulers of one model, three of their slots tagged "marked" and
@@ -287,7 +288,7 @@
       "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
       "reinforcements": [
         { "pattern": "battery", "share": 0.3, "maxCopies": 1, "when": { "afterSeconds": 20 }, "at": "aroundSites", "order": "shell",
-          "notice": "They're setting up guns. Marked on your radar." },
+          "notice": "They're setting up guns. Marked on your map." },
         { "pattern": "wave", "share": 0.26, "when": { "afterSeconds": 70 }, "at": "waveArea", "order": "assault" },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 100 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." },

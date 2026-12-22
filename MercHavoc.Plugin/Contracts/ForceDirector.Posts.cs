@@ -300,10 +300,12 @@ internal sealed partial class ForceDirector
                 if (group.TryGetComponent<UnitGroup>(out var unitGroup) && (moved || unitGroup.AssignedSectorPoint != post.Point))
                     unitGroup.AssignSectorPoint(post.Point);
             GoalsRound(copy, post.Point.transform.position);
-            if (StaysPut(copy.Spawn.Order))
-                foreach (var vehicle in Vehicles(copy))
-                    if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
-                        HoldAt(vehicle, goal.position);
+            if (!StaysPut(copy.Spawn.Order))
+                return;
+            var guns = copy.Spawn.Order == ForceOrder.Shell ? Counted(ForceSpawn.GunTag).Select(g => g.Vehicle).ToList() : [];
+            foreach (var vehicle in Vehicles(copy))
+                if (_goals.TryGetValue(vehicle, out var goal) && goal != null)
+                    HoldAt(vehicle, goal.position, guns.Contains(vehicle));
         }
 
         // True for the orders whose copies aren't called away from their post.
@@ -318,12 +320,16 @@ internal sealed partial class ForceDirector
                     goal.position = at + (slot++ == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, 60f * slot) * Vector2.right * VehicleSpacing));
         }
 
-        // Has a vehicle hold where it stands once it is at its goal, until it is hit.
-        private void HoldAt(AiVehicle vehicle, Vector2 goal)
+        // Has a vehicle hold where it stands once it is at its goal, until it is hit; one that stays drives there and holds
+        // whatever it sees or takes.
+        private void HoldAt(AiVehicle vehicle, Vector2 goal, bool stays)
         {
             var hit = _hits.TryGetValue(vehicle, out var hits) && vehicle.HitsTaken > hits;
             _hits[vehicle] = vehicle.HitsTaken;
-            var order = hit ? AiOrder.Engage : Vector2.Distance(vehicle.Position, goal) <= HoldArrival ? AiOrder.Hold : vehicle.Order;
+            var order = hit && !stays ? AiOrder.Engage
+                : Vector2.Distance(vehicle.Position, goal) <= HoldArrival ? AiOrder.Hold
+                : stays ? AiOrder.Follow
+                : vehicle.Order;
             if (order != vehicle.Order)
                 vehicle.Command(order);
         }

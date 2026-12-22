@@ -9,9 +9,11 @@
 // Spawn fields: "squad", "count" (a number, or { "min", "max" } scaled from min at difficulty 1 to max at 10), "at"
 // (sectors, waveArea, nearObjective:<objective id>, nearExtraction, nearPlayer, ahead: between the player's unit and where it
 // delivers the cargo it carries, without cargo as sectors, or by pod as nearPlayer, sector:<name>, site: near the template's
-// site, points: at the contract's point, point:<name>: at that one of the template's points, objectives: each copy at a post near the objective the fewest copies hold; default sectors), "order" (defend, reinforce, hunt, guard: hold a post
+// site, points: at the contract's point, point:<name>: at that one of the template's points, objectives: each copy at a post near the objective the fewest copies hold, aroundSites: round the sites a protect
+// objective keeps, for pods beyond the turrets and guns at firing distance; default sectors), "order" (defend, reinforce, hunt, guard: hold a post
 // near an objective, hold: guard a post, with at site one there, without being called away (a guard or hold with at points stands on the point), patrol: walk a route
-// through posts near the objectives, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
+// through posts near the objectives, shell: hold ground 130 to 185 from the protect sites, at aroundSites, while the units tagged
+// "gun" drop a shell on one of the sites every 12 seconds, marked on the map until they are destroyed, convoy: drive the map's convoy route and escape at its end, escort: keep station around the
 // convoy's lead and hunt once the convoy is gone; default defend; convoy and escort spawns enter at the route's start, so
 // they take no "at", and take a "speed" factor, above 0 and at most 2, a "column", the name of the column they are in (escorts
 // keep to the convoy of theirs; default the unnamed one), and "onContact", what they do once a unit of their column sees the player's

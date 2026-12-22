@@ -16,7 +16,7 @@
 // leaves a recipe out while the mission type has another.
 // The unit catalogue makes up generated forces (force-recipes.json): each of "units" is one of the game's unit groups
 // ("group", its UnitGroupData asset name as `dump-enemies` lists it; "units", how many units it spawns, default 1) with
-// a "tier" (1 light or support, 2 medium, 3 heavy, 4 elite or boss), "roles" (scout, line, assault, fire-support, swarm,
+// a "tier" (1 light or support, 2 medium, 3 heavy, 4 elite or boss), "roles" (scout, line, assault, fire-support, gun: shells the sites of a defence, swarm,
 // transport, technical, boss), its "threat" cost against a force's budget, an optional "minDifficulty" (the lowest
 // contract difficulty it is fielded at, default 1) and "maxPerForce" (how many the start, or one reinforcement firing,
 // fields at most). A group of several that is rated above its units has a "unitTier", the tier of its heaviest unit, which
