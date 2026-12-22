@@ -34,7 +34,7 @@ public class BaseInstallationTests
         outcome.Should().BeEquivalentTo(new { Succeeded = true, Cost = 300 });
         outcome.Installation.Should().Be(new BaseInstallation("catapults", "three", new CalendarDate(1), new CalendarDate(7)));
         company.Base.InstallationIn("catapults").Should().Be(outcome.Installation);
-        company.Ledger.Entries[^1].Should().Be(new LedgerEntry(new CalendarDate(1), LedgerEntryKind.Base, -300, "Catapults: Three catapults"));
+        company.Ledger.Entries[^1].Should().Be(new LedgerEntry(new CalendarDate(1), LedgerEntryKind.Base, -300, "Upgrade: Three catapults"));
 
         company.Advance(5, Upkeep).Installed.Should().BeEmpty();
         company.SquadLimit.Should().Be(2);

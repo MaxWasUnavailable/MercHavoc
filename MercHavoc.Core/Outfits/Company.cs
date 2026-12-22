@@ -428,7 +428,7 @@ public sealed class Company
             return new InstallOutcome(section, entry, refusal, cost, null);
 
         if (cost > 0)
-            Ledger.Record(Date, LedgerEntryKind.Base, -cost, $"{section.Label}: {entry.Label}");
+            Ledger.Record(Date, LedgerEntryKind.Base, -cost, $"Upgrade: {entry.Label}");
         return new InstallOutcome(section, entry, InstallRefusal.None, cost, Base.Install(section, entry, Date));
     }
 
