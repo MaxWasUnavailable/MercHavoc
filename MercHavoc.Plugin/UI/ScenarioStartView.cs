@@ -1,3 +1,4 @@
+using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Damage.Core;
@@ -48,10 +49,12 @@ internal static class ScenarioStartView
         foreach (var gear in start.Gear)
             Counted(parts, parent, gear.IsRandom ? ScenarioStart.RandomItem : items.Name(gear.Item!), gear.Drawn, $"x{gear.Count}");
 
-        if (start.Damaged.Count > 0)
+        // A section the base doesn't have starts without its damage.
+        var damaged = start.Damaged.Where(damage => damage.Section == null || BaseContent.Catalog.Section(damage.Section) != null).ToList();
+        if (damaged.Count > 0)
             parts.Section(parent, "Damaged Base Sections");
-        foreach (var damage in start.Damaged)
-            Counted(parts, parent, damage.Section == null ? ScenarioStart.RandomSection : BaseContent.Label(damage.Section), damage.Drawn,
+        foreach (var damage in damaged)
+            Counted(parts, parent, damage.Section == null ? ScenarioStart.RandomSection : BaseContent.Catalog.Section(damage.Section)!.Label, damage.Drawn,
                 damage.Section == null ? $"x{damage.Count}" : "");
     }
 

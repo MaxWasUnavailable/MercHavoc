@@ -17,9 +17,6 @@ internal static class BaseContent
     /// <summary>The sections and their entries; none if the file couldn't be loaded.</summary>
     public static BaseCatalog Catalog { get; private set; } = BaseCatalog.Empty;
 
-    /// <summary>The name of the section <paramref name="id" /> for the player, or its id if the content doesn't have it.</summary>
-    public static string Label(string id) => Catalog.Section(id)?.Label ?? id;
-
     internal static void Initialize(ILogger logger, string path)
     {
         BaseFile file;
