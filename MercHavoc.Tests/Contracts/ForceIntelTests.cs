@@ -32,7 +32,7 @@ public class ForceIntelTests
     [TestCase(12, "7 to 12")]
     [TestCase(13, "13 or more")]
     public void Level1_GivesARoughStrengthAlone(int units, string strength) =>
-        Rows(Force([Spawn(units)], Wave(Spawn(3))), 1).Should().Equal($"Enemies {strength}");
+        Rows(Force([Spawn(units)], Wave(Spawn(3))), 1).Should().Equal($"Units {strength}");
 
     [TestCase(4, "Up to 4")]
     [TestCase(5, "5 to 6")]
@@ -43,7 +43,7 @@ public class ForceIntelTests
     [TestCase(13, "10 to 13")]
     [TestCase(14, "14 or more")]
     public void Level2_NarrowsTheStrengthAndAddsTheHeaviest(int units, string strength) =>
-        Rows(Force([Spawn(units)], Wave(Spawn(3))), 2).Should().Equal($"Enemies {strength}", "Heaviest Light");
+        Rows(Force([Spawn(units)], Wave(Spawn(3))), 2).Should().Equal($"Units {strength}", "Heaviest Light");
 
     [TestCase(4, "Up to 4")]
     [TestCase(5, "Up to 9")]
@@ -53,7 +53,7 @@ public class ForceIntelTests
     [TestCase(31, "Up to 60")]
     [TestCase(61, "Up to 90")]
     public void Level3_AddsTheReinforcementsAndTheirHeaviest(int units, string total) =>
-        Rows(Force([Spawn(5)], Wave(Spawn(units))), 3).Should().Equal("Enemies 5 to 6", "Heaviest Light", $"Reinforcements {total}", "Their Heaviest Light");
+        Rows(Force([Spawn(5)], Wave(Spawn(units))), 3).Should().Equal("Units 5 to 6", "Heaviest Light", $"Reinforcements {total}", "Their Heaviest Light");
 
     [Test]
     public void Reinforcements_CountEveryFiringAndRespawn()
@@ -71,20 +71,20 @@ public class ForceIntelTests
     [Test]
     public void GroupsOfSeveral_CountAllTheirUnits_AndWeighAsTheHeaviestOfThem() =>
         Rows(Force([Spawn(2, "Trio", "One")], Wave(Spawn(1, "Elite")), Wave(Spawn(1))), 3).Should()
-            .Equal("Enemies 7 to 9", "Heaviest Medium", "Reinforcements Up to 4", "Their Heaviest Elite");
+            .Equal("Units 7 to 9", "Heaviest Medium", "Reinforcements Up to 4", "Their Heaviest Elite");
 
     [Test]
     public void WithTheMapsOwnSpawning_OnlyAnUnknownStrengthIsShown()
     {
-        Rows(null, 3).Should().Equal("Enemies Unknown");
-        Rows(Force([Spawn(5)], Wave(Spawn(3))) with { Ambient = true }, 3).Should().Equal("Enemies Unknown");
+        Rows(null, 3).Should().Equal("Units Unknown");
+        Rows(Force([Spawn(5)], Wave(Spawn(3))) with { Ambient = true }, 3).Should().Equal("Units Unknown");
     }
 
     [Test]
     public void AUnitGroupTheCatalogueLacks_MakesItsCountUnknown()
     {
-        Rows(Force([Spawn(5)], Wave(Spawn(1, "Stranger"))), 3).Should().Equal("Enemies 5 to 6", "Heaviest Light", "Reinforcements Unknown");
-        Rows(Force([Spawn(1, "One", "Stranger")], Wave(Spawn(1))), 3).Should().Equal("Enemies Unknown", "Reinforcements Up to 4", "Their Heaviest Light");
+        Rows(Force([Spawn(5)], Wave(Spawn(1, "Stranger"))), 3).Should().Equal("Units 5 to 6", "Heaviest Light", "Reinforcements Unknown");
+        Rows(Force([Spawn(1, "One", "Stranger")], Wave(Spawn(1))), 3).Should().Equal("Units Unknown", "Reinforcements Up to 4", "Their Heaviest Light");
     }
 
     [Test]
@@ -130,7 +130,7 @@ public class ForceIntelTests
         var because = $"contract {contract.Id} ({contract.TemplateId}, {contract.Force!.Id}) reads {string.Join(", ", Texts(rows))} at level {level}";
         if (contract.Force.Ambient)
         {
-            Texts(rows).Should().Equal(["Enemies Unknown"], because);
+            Texts(rows).Should().Equal(["Units Unknown"], because);
             return;
         }
 
@@ -142,7 +142,7 @@ public class ForceIntelTests
         }
         else
         {
-            rows[0].Name.Should().Be("Enemies", because);
+            rows[0].Name.Should().Be("Units", because);
             Holds(rows[0].Value, start.Sum(u => u.Units)).Should().BeTrue(because);
         }
 

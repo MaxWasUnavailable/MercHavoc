@@ -15,15 +15,15 @@ public static class ForceIntel
     /// <summary>The highest level.</summary>
     public const int MaxLevel = 3;
 
-    private const string Enemies = "Enemies";
+    private const string Units = "Units";
     private const string Heaviest = "Heaviest";
     private const string Reinforcements = "Reinforcements";
     private const string TheirHeaviest = "Their Heaviest";
     private const string Unknown = "Unknown";
 
     // The highest count of each range; the last range is open.
-    private static readonly int[] RoughStrengths = [6, 12];
-    private static readonly int[] Strengths = [4, 6, 9, 13];
+    private static readonly int[] RoughCounts = [6, 12];
+    private static readonly int[] Counts = [4, 6, 9, 13];
 
     // The highest count of each range of reinforcements, which goes on in steps of the last.
     private static readonly int[] Totals = [4, 9, 15, 30];
@@ -43,13 +43,13 @@ public static class ForceIntel
         if (level <= 0)
             return [];
         if (contract.Force is not { Ambient: false } force)
-            return [new SheetRow(Enemies, Unknown)];
+            return [new SheetRow(Units, Unknown)];
 
         var duel = contract.Type == ContractTemplate.DuelType;
         var rows = new List<SheetRow>();
         if (!duel)
-            rows.Add(new SheetRow(Enemies, Known(force.Start, catalogue)
-                ? Range(force.Start.Sum(s => Size(s, catalogue)), level == 1 ? RoughStrengths : Strengths)
+            rows.Add(new SheetRow(Units, Known(force.Start, catalogue)
+                ? Range(force.Start.Sum(s => Size(s, catalogue)), level == 1 ? RoughCounts : Counts)
                 : Unknown));
         if (level >= 2)
             rows.AddRange(HeaviestOf(Heaviest, force.Start, catalogue));
