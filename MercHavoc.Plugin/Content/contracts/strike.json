@@ -95,18 +95,19 @@
         { "when": { "targetKind": "raiders" }, "text": "{target} moved into {map} a month ago and have been eating everyone's food since. {employer.short} {employer:wants|want} them gone." },
         { "when": { "targetKind": "raiders" }, "text": "The raiders took the only well in {map} and sell the water back to the people who dug it. Clear them out of the streets." }
       ]
+      "site": { "x": 300, "y": 235 },
     },
     {
       "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["raiders", "coalition"],
       "objectives": [
-        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 210 }
+        { "id": "hold", "kind": "reach", "label": "Hold the yard", "required": true, "place": "site", "radius": 45, "seconds": 150 }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
-        "{employer.short} {employer:is|are} giving up {map}, and it takes longer to pack an outpost than anyone thought. Keep {target.short} off the garrison until the last truck has left.",
-        "Forty people are still inside {map} with {target.short} on the way. Hold the outpost while they load up and leave.",
-        "The garrison of {map} has been ordered home, and {target.short} heard about it as soon as they did. Hold out there until the trucks are gone."
+        "{employer.short} {employer:is|are} giving up {map}, and it takes longer to pack an outpost than anyone thought. Get inside and hold the yard until the last truck has left.",
+        "Forty people are still inside {map} with {target.short} on the way. Get to the yard and hold it while they load up and leave.",
+        "The garrison of {map} has been ordered home, and {target.short} heard about it as soon as they did. Hold the yard until the trucks are gone."
       ]
     },
     {
@@ -157,17 +158,18 @@
         "{employer.short} {employer:has|have} a column crossing the ice beyond {map}, slow and badly strung out. Hold out on the rim and keep {target.short} busy until the last of it is across.",
         "{target.short} {target:has|have} drop pods waiting for anyone who crosses near {map}. Go in and hold out while they use them up on you, and {employer.short} can start the real crossing afterwards."
       ]
+      "site": { "x": 205, "y": 225 },
     },
     {
       "id": "gate-stand", "name": "Gate stand", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid gates", "type": "strike", "recipe": "waves",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
-        { "id": "hold", "kind": "survive", "label": "Hold out", "required": true, "seconds": 240 }
+        { "id": "hold", "kind": "reach", "label": "Hold the main gate", "required": true, "place": "site", "radius": 40, "seconds": 200 }
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
       "briefing": [
-        "{target} is coming out of the city through the {map}, and the trenches meant to stop it are half dug. Hold the gates until the digging is done.",
-        "People outside the {map} are still packing, and {target} has already started through. Hold the gates so they get a head start."
+        "{target} is coming out of the city through the {map}, and the trenches meant to stop it are half dug. Hold the main gate until the digging is done.",
+        "People outside the {map} are still packing, and {target} has already started through. Hold the main gate so they get a head start."
       ]
     },
     {

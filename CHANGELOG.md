@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enemy patrols, and guards where there are too few, split up to guard the required objectives. The number of enemies is the same.
 - When you pick up cargo, the enemy reacts at once: counterattacks and a garrison's heavy units come in between you and the exit instead of at the delivery.
 - Defences start sooner: the enemies on the map attack at once, the first wave comes after 40 seconds, and the heavy unit from difficulty 4 after 90. Relief stores and Checkpoint watch have one or two more turrets.
+- Rearguard and Gate stand count the time only in the outpost's yard and at the main gate, and are 150 and 200 seconds long.
 
 ### Fixed
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
