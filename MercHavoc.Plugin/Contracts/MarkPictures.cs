@@ -161,7 +161,12 @@ internal static class MarkPictures
     }
 
     /// <summary>The frame alone.</summary>
-    public static Sprite Frame() => _frame ??= Sprite("Field mark frame", Framed(new bool[FieldCells, FieldCells]), FieldCellsPerUnit);
+    public static Sprite Frame()
+    {
+        if (_frame == null)
+            _frame = Sprite("Field mark frame", Framed(new bool[FieldCells, FieldCells]), FieldCellsPerUnit);
+        return _frame;
+    }
 
     // The shape in the middle of a square of cells, by column and by row from the bottom.
     private static bool[,] Placed(string[] shape, int size)
