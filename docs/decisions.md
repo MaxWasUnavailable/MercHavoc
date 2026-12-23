@@ -162,7 +162,7 @@ Design decisions for the project, in the order they were made. The agreed overal
 
 | # | Decision | Notes |
 |---|---|---|
-| D105 | **An objective's marks show what to do there.** Shape and colour both show it, on the tac map, the radar and in the field: a blue shield to defend, a red crosshair to attack, a green pin to go to, a yellow case to pick up or use. A bonus has the same mark, dimmer. The mission's own objectives a contract keeps are marked the same way; extraction keeps the game's mark. Guns that shell a site have the attack mark and a line of their own in the tac map's list. | The game marks an objective by what it is (a crate, a ship, a radar) and by whether it is required, in blue or orange, so a site to hold and the guns that shell it looked alike. The game's strike target stays the attack mark in the field. |
+| D105 | **An objective's marks show what to do there.** Shape and colour both show it, on the tac map, the radar and in the field: a blue shield to defend, a red crosshair to attack, a green pin to go to, a yellow case to pick up or use. Each site to defend has its own mark until it is lost, and once a cargo is picked up its delivery point is marked as a place to go. A bonus has the same mark, dimmer. The mission's own objectives a contract keeps are marked the same way; extraction keeps the game's mark. Guns that shell a site have the attack mark and a line of their own in the tac map's list. | The game marks an objective by what it is (a crate, a ship, a radar) and by whether it is required, in blue or orange, so a site to hold and the guns that shell it looked alike. The game's strike target stays the attack mark in the field. |
 
 ## Open questions
 
