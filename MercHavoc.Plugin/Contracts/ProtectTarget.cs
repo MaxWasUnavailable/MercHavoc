@@ -27,7 +27,10 @@ namespace MercHavoc.Plugin.Contracts;
 ///     them (<see cref="SiteArtilleryPieces" />). Enemies spot, target and hit them as the player's unit, since the game's
 ///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
 ///     collider through the <c>HitHandler</c> above it. A site is lost as <see cref="HeldSite" /> says. The
-///     objective's objects, the target's <c>Target</c>, sit at the sites' centre for the tac map, radar and HUD markers, and a required one marks the guns that shell sites (<see cref="ForceDirector.Guns" />) as well, as targets with a line of their own in the tac map's list from when the first is there. Its check is fed the sites lost, whether the mission is completed
+///     objective's objects sit at the sites' centre. Each standing site has a mark on the tac map, radar and HUD: the first
+///     mark is the target's <c>Target</c>, each other a <see cref="MarkerTarget" />. A required objective marks the guns that
+///     shell sites (<see cref="ForceDirector.Guns" />) as well, as targets with a line of their own in the tac map's list from
+///     when the first is there. Its check is fed the sites lost, whether the mission is completed
 ///     (<see cref="MissionHandler._completed" />) and, when it waits for the area to be cleared, whether the area is safe
 ///     (<see cref="EnemyForce.AreaSafe" />, once a second) and what the force has fielded (<see cref="ForceDirector.Fielding" />).
 /// </summary>
@@ -47,7 +50,8 @@ internal sealed class ProtectTarget : ContractTarget
     private const float ClearedInterval = 1f;
 
     private readonly List<HeldSite> _sites = [];
-    private readonly List<GameObject> _gunMarks = [];
+    private GameObject[] _siteMarks = [];
+    private GameObject[] _gunMarks = [];
     private List<MarkerTarget> _gunMarkers = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
@@ -115,27 +119,56 @@ internal sealed class ProtectTarget : ContractTarget
         base.Setup(contract, objective, type, objects);
         _terms = objective.Spec!.Protect!;
         _difficulty = contract.Difficulty;
-        Target = objects;
-        if (!objective.Required || contract.Force == null)
-            return;
-        for (var i = 0; i < ForceDirector.MostCounted(contract.Force, ForceSpawn.GunTag); i++)
+        _siteMarks = Marks(objects, "Site mark", MostSites());
+        Target = _siteMarks[0];
+        if (objective.Required && contract.Force != null)
+            _gunMarks = Marks(objects, "Gun mark", ForceDirector.MostCounted(contract.Force, ForceSpawn.GunTag));
+        _gunMarkers = _gunMarks.Select(mark => MarkerTarget.For(mark, transform.parent, new MarkLook(ObjectiveTask.Attack, true, GunsLine))).ToList();
+        Markers = [.. _siteMarks.Skip(1).Select(mark => MarkerTarget.For(mark, transform.parent)), .. _gunMarkers];
+    }
+
+    private static GameObject[] Marks(GameObject objects, string name, int count)
+    {
+        var marks = new GameObject[count];
+        for (var i = 0; i < count; i++)
         {
-            var mark = new GameObject($"Gun mark {i + 1}");
-            mark.transform.SetParent(objects.transform, false);
-            mark.SetActive(false);
-            _gunMarks.Add(mark);
+            marks[i] = new GameObject($"{name} {i + 1}");
+            marks[i].transform.SetParent(objects.transform, false);
+            marks[i].SetActive(false);
         }
 
-        Markers = _gunMarkers = _gunMarks.Select(mark => MarkerTarget.For(mark, transform.parent, new MarkLook(ObjectiveTask.Attack, true, GunsLine))).ToList();
+        return marks;
+    }
+
+    // The most sites it can have, at least one. The structures it takes are among the targets of the objective it names.
+    private int MostSites()
+    {
+        var sites = _terms.Structures is { } id
+            ? ContractRun.Objectives().Where(o => o.MissionObjectiveData.name == id).Select(o => o.Targets?.Length ?? 0).FirstOrDefault()
+            : _terms.Sites;
+        return Math.Max(1, sites);
+    }
+
+    // Keeps a mark on each standing site. A hidden one is at the sites' centre, which the objective's place is without a
+    // standing site (ScenePlaces).
+    private void MarkSites()
+    {
+        for (var i = 0; i < _siteMarks.Length; i++)
+        {
+            var standing = i < _sites.Count && !_sites[i].IsLost;
+            _siteMarks[i].transform.position = standing ? _sites[i].Position : (Vector2)Objects.transform.position;
+            if (_siteMarks[i].activeSelf != standing)
+                _siteMarks[i].SetActive(standing);
+        }
     }
 
     // Keeps a mark on each living gun of the force's batteries.
     private void MarkGuns()
     {
-        if (_gunMarks.Count == 0)
+        if (_gunMarks.Length == 0)
             return;
         var guns = ForceDirector.Guns();
-        for (var i = 0; i < _gunMarks.Count; i++)
+        for (var i = 0; i < _gunMarks.Length; i++)
         {
             if (i < guns.Count)
                 _gunMarks[i].transform.position = guns[i].Position;
@@ -166,6 +199,7 @@ internal sealed class ProtectTarget : ContractTarget
         if (!_fixturesPlaced && (player != null || waited))
             PlaceFixtures(player);
 
+        MarkSites();
         var lost = _sites.Count(s => s.IsLost);
         if (lost > _lost)
         {

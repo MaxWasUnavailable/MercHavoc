@@ -14,12 +14,14 @@ namespace MercHavoc.Plugin.Contracts;
 ///     point (<see cref="ObjectiveSpec.DeliverTo" />, <see cref="ObjectivePlaces.PickCargo" />). The player's unit then
 ///     carries it: the place moves to the delivery point, picked beyond the delivery radius of the cargo where there is one
 ///     (<see cref="ObjectivePlaces.PickDelivery" />), and the check measures the distance from the player's unit to it. The
-///     cargo goes down with the unit, whose loss ends the contract.
+///     cargo, the target's <c>Target</c>, has the objective's marks until it is picked up; the delivery point is then marked
+///     as a place to go. The cargo goes down with the unit, whose loss ends the contract.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 internal sealed class RecoverTarget : PlacedTarget
 {
     private InteractionSpot _cargo = null!;
+    private GameObject _delivery = null!;
 
     /// <summary>True once the player's unit has picked up the cargo.</summary>
     public bool Carried { get; private set; }
@@ -35,6 +37,11 @@ internal sealed class RecoverTarget : PlacedTarget
     {
         base.Setup(contract, objective, type, objects);
         _cargo = new InteractionSpot(objects.transform, "Cargo", objective.Label, PickUp);
+        Target = _cargo.Object;
+        _delivery = new GameObject("Delivery");
+        _delivery.transform.SetParent(objects.transform, false);
+        _delivery.SetActive(false);
+        Markers = [MarkerTarget.For(_delivery, transform.parent, new MarkLook(ObjectiveTask.Move, objective.Required))];
     }
 
     /// <inheritdoc />
@@ -60,6 +67,7 @@ internal sealed class RecoverTarget : PlacedTarget
         var (point, where) = DeliveryPoint(cargo);
         Objects.transform.position = point;
         _cargo.Object.SetActive(false);
+        _delivery.SetActive(true);
         Carried = true;
         MercHavocPlugin.Log.Info($"Objective '{Objective.Id}': cargo picked up; deliver it to {where} " +
                                  $"({point.x:0}, {point.y:0}), offset ({point.x - cargo.x:0}, {point.y - cargo.y:0}) from the cargo");
