@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Text;
+using UI.TacMap;
 using UnityEngine;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -92,19 +93,34 @@ internal sealed class WorkTarget : PlacedTarget
 
 /// <summary>
 ///     A target that only marks its <c>Target</c> on the tac map, radar and HUD while that is active. It is one of its
-///     objective's <c>Targets</c> but not a selected one, so the objective's completion, failure and counter ignore it.
+///     objective's <c>Targets</c> but not a selected one, so the objective's completion, failure and counter ignore it. Its
+///     marks look like the objective's unless it has a look of its own.
 /// </summary>
 [Feature(ContractObjectives.FeatureName)]
 internal sealed class MarkerTarget : ObjectiveTarget
 {
-    /// <summary>A marker of <paramref name="marked" /> below <paramref name="parent" />.</summary>
-    public static MarkerTarget For(GameObject marked, Transform parent)
+    /// <summary>The look of its marks where it isn't the objective's (<see cref="ObjectiveMarks.Follow" />).</summary>
+    public MarkLook? Look { get; private set; }
+
+    /// <summary>Its marker on the tac map; null before the objective is active or without a look of its own.</summary>
+    public TacMapMarker? Map { get; set; }
+
+    /// <summary>A marker of <paramref name="marked" /> below <paramref name="parent" />, looking like its objective's marks or as <paramref name="look" />.</summary>
+    public static MarkerTarget For(GameObject marked, Transform parent, MarkLook? look = null)
     {
         var host = new GameObject($"Marker {marked.name}");
         host.transform.SetParent(parent, false);
         var marker = host.AddComponent<MarkerTarget>();
         marker.Target = marked;
+        marker.Look = look;
         return marker;
+    }
+
+    /// <summary>Puts the line of its look into the tac map's list, which keeps one line per name.</summary>
+    public void List()
+    {
+        if (Map != null && Look is { Line: not null } look)
+            Map.Type = look.Required ? TacMapMarker.MarkerType.MainObjective : TacMapMarker.MarkerType.SideObjective;
     }
 
     // Replace ObjectiveTarget's, which would switch the marked object on and off with this one.

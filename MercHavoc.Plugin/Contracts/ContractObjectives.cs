@@ -15,18 +15,17 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The objectives the game mode adds to a contract's mission (<see cref="ContractObjective.Spec" />), played through the
 ///     game's own objective flow, so the HUD, tac map, objective groups, extraction, mission completion and failure treat
 ///     them as the mission's own. Each is a runtime <c>MissionObjectiveData</c> named by the objective's id, with a copy of
-///     one of the mission's <c>ObjectiveTypeData</c> named by the objective's HUD label (<see cref="Create" />), which
-///     <see cref="MissionOverride" /> puts in the objective group of its stage. Once the mission scene is loaded, before
-///     its <c>MissionHandler</c> starts, <see cref="Inject" /> adds a <c>MissionObjective</c> under the handler for each,
-///     with a <see cref="ContractTarget" />, an object shown while the objective is active (a reach objective's place) and
-///     a tac map marker. A required objective's <c>OnFailed</c> fails the mission (<c>PlayerExitHandler.FailMission</c>), as
+///     one of the mission's <c>ObjectiveTypeData</c> named by the objective's HUD label, with the marks of its task
+///     (<see cref="Create" />), which <see cref="MissionOverride" /> puts in the objective group of its stage. Once the
+///     mission scene is loaded, before its <c>MissionHandler</c> starts, <see cref="Inject" /> adds a
+///     <c>MissionObjective</c> under the handler for each, with a <see cref="ContractTarget" />, an object shown while the
+///     objective is active (a reach objective's place) and a tac map marker. A required objective's <c>OnFailed</c> fails the mission (<c>PlayerExitHandler.FailMission</c>), as
 ///     the scenes wire their own.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._objectives))]
 [RequiresMember(typeof(MissionHandler), nameof(MissionHandler._active))]
 [RequiresMember(typeof(MissionObjective), nameof(MissionObjective._objectiveObjects))]
-[RequiresMember(typeof(ObjectiveTacMapMarker), nameof(ObjectiveTacMapMarker._HudIndicatorPrefab))]
 [RequiresMember(typeof(PlayerExitHandler), nameof(PlayerExitHandler.FailMission))]
 internal static class ContractObjectives
 {
@@ -37,15 +36,16 @@ internal static class ContractObjectives
     public static bool Available => Features.IsEnabled(typeof(ContractObjectives));
 
     /// <summary>
-    ///     The game's objective data for <paramref name="objective" />: Main when required, else Secondary, looking like
-    ///     <paramref name="look" /> (colour, icons, radar marker) where given.
+    ///     The game's objective data for <paramref name="objective" />: Main when required, else Secondary, with a copy of
+    ///     <paramref name="look" /> where given, marked as <paramref name="task" /> (<see cref="ObjectiveMarks" />).
     /// </summary>
-    public static MissionObjectiveData Create(ContractObjective objective, ObjectiveTypeData? look)
+    public static MissionObjectiveData Create(ContractObjective objective, ObjectiveTask? task, ObjectiveTypeData? look)
     {
         var type = look != null ? Object.Instantiate(look) : ScriptableObject.CreateInstance<ObjectiveTypeData>();
         type.name = objective.Id;
         type.Name = ObjectiveCheck.For(objective).Label;
         type.LocalizedNameString = new LocalizedString();
+        ObjectiveMarks.Dress(type, task, objective.Required);
         var data = ScriptableObject.CreateInstance<MissionObjectiveData>();
         data.name = objective.Id;
         data.ObjectiveTypeData = type;
@@ -70,9 +70,7 @@ internal static class ContractObjectives
     {
         if (handler._active)
             throw new InvalidOperationException($"Mission handler '{handler.name}' started before the objectives were added.");
-        var indicator = Object.FindObjectsByType<ObjectiveTacMapMarker>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .Select(m => m._HudIndicatorPrefab)
-            .FirstOrDefault(p => p != null);
+        var indicator = ObjectiveMarks.IndicatorPrefab();
 
         foreach (var objectiveData in data)
         {
@@ -110,6 +108,7 @@ internal static class ContractObjectives
         root.SetActive(true);
         // After the objective's Awake, which selects the targets it counts.
         missionObjective.Targets = [target, .. target.Markers];
+        ObjectiveMarks.Follow(missionObjective);
         return missionObjective;
     }
 }

@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hull repairs cost a quarter less.
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.
+- Objective marks on the map, on the radar and in the field show what to do: defend, attack, go there, or pick up and use. Bonus marks are dimmer.
 - In duels both sides start out of sight of each other, and the opposing squad waits a few seconds before it comes for you. The corner it starts in is marked on the radar and map.
 - Enemy guards stand at a contract's required objectives before its bonus ones, where they can see them.
 - Enemy patrols, and guards where there are too few, split up to guard the required objectives. The number of enemies is the same.

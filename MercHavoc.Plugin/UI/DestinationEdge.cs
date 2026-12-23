@@ -8,7 +8,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     The escort's destinations off the screen, drawn by the squad strip: each its radar mark (the green diamond) pinned
+///     The escort's destinations off the screen, drawn by the squad strip: each its tac map mark (the green pin) pinned
 ///     inside the screen's edge on the way from the screen's centre to it (<see cref="EdgePin" />), with the meters the lead
 ///     of its units has to go below it, or above it at the bottom edge, over a dark shadow. The mark slides along the edge
 ///     clear of the HUD's panels (<see cref="HudPanels" />), the squad strip and the contract tab, and its label stays on the
@@ -17,8 +17,9 @@ namespace MercHavoc.Plugin.UI;
 internal sealed class DestinationEdge
 {
     private const float Inset = 32f;
-    private const float MarkSize = 20f;
-    private const float Rim = 2f;
+
+    // The mark's texture with its clear margin; 2 pixels a cell at 1440p.
+    private const float MarkSize = 24f;
 
     // Twice the inset, so at a side edge the label stays on the screen centred under the mark; longer text overflows it evenly.
     private const float LabelWidth = 2 * Inset;
@@ -37,24 +38,19 @@ internal sealed class DestinationEdge
     public void Clear() => _destinations.Clear();
 
     /// <summary>
-    ///     Marks the destination at <paramref name="world" /> with <paramref name="sprite" />, its lead
-    ///     <paramref name="meters" /> from home; once per place. Reads where the HUD's panels are.
+    ///     Marks the destination at <paramref name="world" />, its lead <paramref name="meters" /> from home; once per
+    ///     place. Reads where the HUD's panels are.
     /// </summary>
-    public void Add(Vector2 world, Sprite sprite, int meters)
+    public void Add(Vector2 world, int meters)
     {
         if (_destinations.Count == 0)
             _panels.Read();
         foreach (var destination in _destinations)
             if (destination.World == world)
                 return;
-        if (sprite.packed && sprite.packingMode == SpritePackingMode.Tight)
-            return;
         if (!_distances.TryGetValue(meters, out var distance))
             _distances[meters] = distance = EscortReadout.Distance(meters);
-        var texture = sprite.texture;
-        var area = sprite.textureRect;
-        _destinations.Add(new Destination(world, texture,
-            new Rect(area.x / texture.width, area.y / texture.height, area.width / texture.width, area.height / texture.height), distance));
+        _destinations.Add(new Destination(world, distance));
     }
 
     /// <summary>
@@ -78,41 +74,39 @@ internal sealed class DestinationEdge
         const float height = MenuStyle.ReferenceHeight;
         var scale = Screen.height / height;
         var line = (float)SquadStripLayout.LineHeight;
+        var color = ObjectiveMarks.Color(ObjectiveTask.Move, true);
         foreach (var destination in _destinations)
         {
-            if (destination.Texture == null)
-                continue;
             var screen = camera.WorldToScreenPoint(destination.World);
             if (EdgePin.Of(screenWidth, height, Inset, screen.x / scale, (Screen.height - screen.y) / scale) is not { } pinned)
                 continue;
 
-            var labelY = pinned.Side == ScreenSide.Bottom ? -MarkSize / 2 - Rim - line : MarkSize / 2 + Rim;
-            var footprint = new ScreenBox(-LabelWidth / 2 - Clearance, Mathf.Min(labelY, -MarkSize / 2 - Rim) - Clearance, LabelWidth + 2 * Clearance,
-                MarkSize + 2 * Rim + line + 2 * Clearance);
+            var labelY = pinned.Side == ScreenSide.Bottom ? -MarkSize / 2 - line : MarkSize / 2;
+            var footprint = new ScreenBox(-LabelWidth / 2 - Clearance, Mathf.Min(labelY, -MarkSize / 2) - Clearance, LabelWidth + 2 * Clearance,
+                MarkSize + line + 2 * Clearance);
             var pin = pinned.ClearOf(_keepOut, footprint, screenWidth, height, Inset);
             float x = (float)pin.X, y = (float)pin.Y;
-            Mark(new Rect(x - MarkSize / 2 - Rim, y - MarkSize / 2 - Rim, MarkSize + 2 * Rim, MarkSize + 2 * Rim), destination, HudPaint.Outline);
-            Mark(new Rect(x - MarkSize / 2, y - MarkSize / 2, MarkSize, MarkSize), destination, EscortGroup.DestinationColor);
+            var at = new Rect(x - MarkSize / 2, y - MarkSize / 2, MarkSize, MarkSize);
+            Mark(at, MarkPictures.MapRim(ObjectiveTask.Move), HudPaint.Outline);
+            Mark(at, MarkPictures.Map(ObjectiveTask.Move), color);
             var label = new ScreenBox(x - LabelWidth / 2, y + labelY, LabelWidth, line).Inside(screenWidth, height);
             float labelX = (float)label.X, labelTop = (float)label.Y;
             HudPaint.Label(new Rect(labelX + Shadow, labelTop + Shadow, LabelWidth, line), destination.Distance, style.HudButton, HudPaint.Outline);
-            HudPaint.Label(new Rect(labelX, labelTop, LabelWidth, line), destination.Distance, style.HudButton, EscortGroup.DestinationColor);
+            HudPaint.Label(new Rect(labelX, labelTop, LabelWidth, line), destination.Distance, style.HudButton, color);
         }
     }
 
-    private static void Mark(Rect rect, Destination destination, Color color)
+    private static void Mark(Rect rect, Texture2D texture, Color color)
     {
         var previous = GUI.color;
         GUI.color = color;
-        GUI.DrawTextureWithTexCoords(rect, destination.Texture, destination.Coords);
+        GUI.DrawTexture(rect, texture);
         GUI.color = previous;
     }
 
-    private readonly struct Destination(Vector2 world, Texture2D texture, Rect coords, string distance)
+    private readonly struct Destination(Vector2 world, string distance)
     {
         public readonly Vector2 World = world;
-        public readonly Texture2D Texture = texture;
-        public readonly Rect Coords = coords;
         public readonly string Distance = distance;
     }
 }

@@ -17,7 +17,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | places | template <n> <id> [<twist>] | turn <n> | " +
+        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | types | places | template <n> <id> [<twist>] | turn <n> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
@@ -74,6 +74,8 @@ internal static class ContractCommand
                 return MissionSurvey.Missions();
             case "scene":
                 return MissionSurvey.Scene();
+            case "types":
+                return MissionSurvey.ObjectiveTypes();
             case "places":
                 return MissionSurvey.Places();
             default:

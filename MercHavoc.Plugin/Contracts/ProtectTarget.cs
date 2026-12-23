@@ -27,7 +27,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     them (<see cref="SiteArtilleryPieces" />). Enemies spot, target and hit them as the player's unit, since the game's
 ///     perception (<c>UnitDetector</c>), targeting and fire go by layer (6, the player's side) and projectiles damage a
 ///     collider through the <c>HitHandler</c> above it. A site is lost as <see cref="HeldSite" /> says. The
-///     objective's objects, the target's <c>Target</c>, sit at the sites' centre for the tac map, radar and HUD markers, and a required one marks the guns that shell sites (<see cref="ForceDirector.Guns" />) as well. Its check is fed the sites lost, whether the mission is completed
+///     objective's objects, the target's <c>Target</c>, sit at the sites' centre for the tac map, radar and HUD markers, and a required one marks the guns that shell sites (<see cref="ForceDirector.Guns" />) as well, as targets with a line of their own in the tac map's list from when the first is there. Its check is fed the sites lost, whether the mission is completed
 ///     (<see cref="MissionHandler._completed" />) and, when it waits for the area to be cleared, whether the area is safe
 ///     (<see cref="EnemyForce.AreaSafe" />, once a second) and what the force has fielded (<see cref="ForceDirector.Fielding" />).
 /// </summary>
@@ -41,11 +41,14 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
 internal sealed class ProtectTarget : ContractTarget
 {
+    private const string GunsLine = "Destroy the guns";
+
     // Seconds between checks of whether the area is safe.
     private const float ClearedInterval = 1f;
 
     private readonly List<HeldSite> _sites = [];
     private readonly List<GameObject> _gunMarks = [];
+    private List<MarkerTarget> _gunMarkers = [];
     private ProtectTerms _terms = null!;
     private bool _placed;
     private bool _fixturesPlaced;
@@ -123,7 +126,7 @@ internal sealed class ProtectTarget : ContractTarget
             _gunMarks.Add(mark);
         }
 
-        Markers = _gunMarks.Select(mark => MarkerTarget.For(mark, transform.parent)).ToList();
+        Markers = _gunMarkers = _gunMarks.Select(mark => MarkerTarget.For(mark, transform.parent, new MarkLook(ObjectiveTask.Attack, true, GunsLine))).ToList();
     }
 
     // Keeps a mark on each living gun of the force's batteries.
@@ -136,8 +139,10 @@ internal sealed class ProtectTarget : ContractTarget
         {
             if (i < guns.Count)
                 _gunMarks[i].transform.position = guns[i].Position;
-            if (_gunMarks[i].activeSelf != i < guns.Count)
-                _gunMarks[i].SetActive(i < guns.Count);
+            if (_gunMarks[i].activeSelf == i < guns.Count)
+                continue;
+            _gunMarks[i].SetActive(i < guns.Count);
+            _gunMarkers[i].List();
         }
     }
 

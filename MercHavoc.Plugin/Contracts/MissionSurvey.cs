@@ -85,6 +85,14 @@ internal static class MissionSurvey
         return string.Join("\n", lines);
     }
 
+    /// <summary>The loaded objective types with what their marks on the tac map, the radar and in the field look like.</summary>
+    public static string ObjectiveTypes() => string.Join("\n", Resources.FindObjectsOfTypeAll<ObjectiveTypeData>().OrderBy(t => t.name).Select(t =>
+        $"{t.name} '{t.Name}' | map {Name(t.Texture)} {Hex(t.Color)} | field {Name(t.IndicatorSprite)} {Hex(t.IndicatorColor)} | radar " +
+        (t.RadarMarkerData == null ? "none" : $"{t.RadarMarkerData.name}: {Name(t.RadarMarkerData.MarkerSprite)} {Hex(t.RadarMarkerData.MarkerColor)} " +
+                                              $"size {t.RadarMarkerData.Size}{(t.RadarMarkerData.AlwaysDisplay ? ", always shown" : "")}")));
+
+    private static string Hex(Color color) => $"#{ColorUtility.ToHtmlStringRGBA(color)}";
+
     /// <summary>The loaded scene's mission handlers and their objectives with target kinds and failure wiring.</summary>
     public static string Scene()
     {

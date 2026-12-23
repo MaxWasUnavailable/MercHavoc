@@ -204,9 +204,8 @@ internal sealed class SquadPanel : MonoBehaviour
             }
 
             nearest = Mathf.Min(nearest, lead);
-            var sprite = group.DestinationSprite;
-            if (lead < float.MaxValue && sprite != null && group.Move != EscortMove.Stranded)
-                _edge.Add(group.Destination, sprite, Meters(lead));
+            if (lead < float.MaxValue && group.Move != EscortMove.Stranded)
+                _edge.Add(group.Destination, Meters(lead));
         }
 
         if (left == 0)

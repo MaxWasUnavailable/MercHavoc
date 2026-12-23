@@ -30,8 +30,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     drive it to its other end, their goals moved to their route points and their speed set ten times a second as
 ///     <see cref="EscortColumn" /> says.
 ///     A unit lost shows a notice naming it. The first undecided objective counting the units marks them
-///     (<see cref="Marks" />), and while one is on its way the destination is a green diamond on the tac map and the radar,
-///     kept at the radar's edge while out of its range. They stand down when the mission fails or is finished, the main
+///     (<see cref="Marks" />), and while one is on its way the destination has the mark of a place to go on the tac map, on the radar,
+///     kept at its edge while out of its range, and in the field. They stand down when the mission fails or is finished, the main
 ///     unit is lost or the contract's run ends otherwise; once the mission is completed, units a bonus objective still
 ///     counts walk on. Groups are kept by the id of the objective that fields them; an escort objective for another's units
 ///     reads that objective's group.
@@ -51,9 +51,6 @@ internal sealed class EscortGroup : MonoBehaviour
     // Seconds of its top speed a vehicle coasts on after backing off.
     private const float BackOffCoast = 0.2f;
 
-    /// <summary>The colour of the destination's marks.</summary>
-    public static readonly Color DestinationColor = new(0.44f, 0.83f, 0.44f);
-
     private static readonly Dictionary<string, EscortGroup> Groups = new();
     private static bool _subscribed;
 
@@ -65,7 +62,7 @@ internal sealed class EscortGroup : MonoBehaviour
     private Vector2 _destination;
     private TacMapMarker? _mapMarker;
     private GameObject? _radarMark;
-    private TacRadarMarkerData? _radarData;
+    private GameObject? _fieldMark;
     private ObjectiveTarget? _strandedAt;
     private bool _stranded;
     private readonly StrandedWaves _waves = new();
@@ -105,9 +102,6 @@ internal sealed class EscortGroup : MonoBehaviour
 
     /// <summary>Where the units are bound.</summary>
     public Vector2 Destination => _destination;
-
-    /// <summary>The destination's mark on the radar, or null without one.</summary>
-    public Sprite? DestinationSprite => _radarData != null ? _radarData.MarkerSprite : null;
 
     /// <summary>True once the group has stood down with the mission.</summary>
     public bool StoodDown => !enabled;
@@ -203,11 +197,10 @@ internal sealed class EscortGroup : MonoBehaviour
     /// <summary>
     ///     Spawns the units of <paramref name="objective" /> as its terms field them at <paramref name="difficulty" />
     ///     beside <paramref name="near" /> and has them walk to
-    ///     <paramref name="destination" />, marked with the icons of <paramref name="look" /> (the objective's type). Units
-    ///     stranded at <paramref name="strandedAt" /> hold until its objective is completed. Units that can't be spawned are
-    ///     logged and count as lost.
+    ///     <paramref name="destination" />. Units stranded at <paramref name="strandedAt" /> hold until its objective is completed.
+    ///     Units that can't be spawned are logged and count as lost.
     /// </summary>
-    public static EscortGroup Field(ContractObjective objective, int difficulty, ObjectiveTypeData look, Vector2 near, Vector2? destination,
+    public static EscortGroup Field(ContractObjective objective, int difficulty, Vector2 near, Vector2? destination,
         ObjectiveTarget? strandedAt = null)
     {
         Subscribe();
@@ -235,7 +228,7 @@ internal sealed class EscortGroup : MonoBehaviour
         group._destination = to;
         if (group._stranded && EscortWalk.IsHome(ScenePlaces.ToVector(near), ScenePlaces.ToVector(to)))
             MercHavocPlugin.Log.Warn($"Objective '{objective.Id}': the units are stranded {Vector2.Distance(near, to):0} from their destination, so they are home once released");
-        group.MarkDestination(look);
+        group.MarkDestination();
         try
         {
             if (route != null)
@@ -399,32 +392,23 @@ internal sealed class EscortGroup : MonoBehaviour
         return nearest;
     }
 
-    // The destination's tac map marker and radar marker, hidden until a unit is on its way.
-    private void MarkDestination(ObjectiveTypeData look)
+    // The destination's marks on the tac map, the radar and in the field, hidden until a unit is on its way.
+    private void MarkDestination()
     {
         var mark = new GameObject("Destination");
         mark.transform.SetParent(transform, false);
         mark.transform.position = _destination;
-        if (look.Texture != null)
-        {
-            _mapMarker = mark.AddComponent<TacMapMarker>();
-            _mapMarker.MarkerName = look.Name;
-            _mapMarker.LocalizedName = look.LocalizedNameString;
-            _mapMarker.MarkerTexture = look.Texture;
-            _mapMarker.MarkerColor = DestinationColor;
-            _mapMarker.Type = TacMapMarker.MarkerType.MainObjective;
-            _mapMarker.Enabled = false;
-        }
-
-        if (look.RadarMarkerData == null)
-            return;
-        _radarData = Instantiate(look.RadarMarkerData);
-        _radarData.MarkerColor = DestinationColor;
-        _radarData.AlwaysDisplay = true;
+        _mapMarker = mark.AddComponent<TacMapMarker>();
+        _mapMarker.MarkerTexture = MarkPictures.Map(ObjectiveTask.Move);
+        _mapMarker.MarkerColor = ObjectiveMarks.Color(ObjectiveTask.Move, true);
+        _mapMarker.Enabled = false;
         _radarMark = new GameObject("Radar");
         _radarMark.SetActive(false);
         _radarMark.transform.SetParent(mark.transform, false);
-        _radarMark.AddComponent<TacRadarMarker>().MarkerData = _radarData;
+        _radarMark.AddComponent<TacRadarMarker>().MarkerData = ObjectiveMarks.Radar(ObjectiveTask.Move, true);
+        _fieldMark = ObjectiveMarks.Field(mark.transform, ObjectiveTask.Move, true);
+        if (_fieldMark != null)
+            _fieldMark.SetActive(false);
     }
 
     private void ShowDestination(bool shown)
@@ -433,12 +417,8 @@ internal sealed class EscortGroup : MonoBehaviour
             _mapMarker.Enabled = shown;
         if (_radarMark != null && _radarMark.activeSelf != shown)
             _radarMark.SetActive(shown);
-    }
-
-    private void OnDestroy()
-    {
-        if (_radarData != null)
-            Destroy(_radarData);
+        if (_fieldMark != null && _fieldMark.activeSelf != shown)
+            _fieldMark.SetActive(shown);
     }
 
     private void Update()

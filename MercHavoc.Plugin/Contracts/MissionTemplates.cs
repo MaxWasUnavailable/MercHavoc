@@ -138,9 +138,10 @@ internal static class MissionTemplates
 ///     A contract's terms written onto its template mission's <c>MissionData</c>: difficulty, spawn and point limit
 ///     modifiers, enemy type, and the objective groups. The groups are the stages of a staged contract; otherwise the
 ///     mission's own narrowed to the contract's objectives (empty groups dropped), with the objectives the game mode adds
-///     (<see cref="ContractObjectives" />) in the first group, or in a group of their own when none is left. The objective
+///     (<see cref="ContractObjectives" />) in the first group, or in a group of their own when none is left. The mission's own
+///     objectives have a copy of their type with the marks of their task (<see cref="ObjectiveMarks" />). The objective
 ///     groups are replaced with new lists rather than edited, and <see cref="Restore" /> puts every overridden value back and
-///     destroys the added objectives' data.
+///     destroys the added objectives' data and the copies.
 /// </summary>
 internal sealed class MissionOverride
 {
@@ -150,6 +151,7 @@ internal sealed class MissionOverride
     private readonly float _pointLimitModifier;
     private readonly EnemyTypeData _enemyType;
     private readonly List<MissionData.ObjectivesGroup> _objectiveGroups;
+    private readonly List<(MissionObjectiveData Objective, ObjectiveTypeData Type)> _marked = [];
 
     private MissionOverride(MissionData mission)
     {
@@ -236,16 +238,39 @@ internal sealed class MissionOverride
         foreach (var data in Added)
             ContractObjectives.Destroy(data);
         Added = [];
+        foreach (var (objective, type) in _marked)
+        {
+            Object.Destroy(objective.ObjectiveTypeData);
+            objective.ObjectiveTypeData = type;
+        }
+
+        _marked.Clear();
     }
 
-    // Creates the data of the objectives the game mode adds, looking like the mission's objectives of their type.
+    // Creates the data of the objectives the game mode adds from the mission's types, and marks the mission's own the
+    // contract keeps by their task.
     private void CreateObjectives(Contract contract)
     {
         var types = _objectiveGroups.SelectMany(g => g.Objectives ?? []).Where(o => o != null && o.ObjectiveTypeData != null).ToList();
         var created = new List<MissionObjectiveData>();
         Added = created;
+        var typeNames = types.GroupBy(o => o.name).ToDictionary(g => g.Key, g => g.First().ObjectiveTypeData.Name);
+        var tasks = contract.Objectives.ToDictionary(o => o.Id, o => ObjectiveTasks.Of(o, id => typeNames.TryGetValue(id, out var name) ? name : null));
         foreach (var objective in contract.Objectives.Where(o => o.Spec != null))
-            created.Add(ContractObjectives.Create(objective, Look(types, objective.Required)));
+            created.Add(ContractObjectives.Create(objective, tasks[objective.Id], Look(types, objective.Required)));
+        foreach (var objective in contract.Objectives.Where(o => o.Spec == null))
+        foreach (var data in types.Where(o => o.name == objective.Id).Distinct())
+            Mark(data, tasks[objective.Id], objective.Required);
+    }
+
+    private void Mark(MissionObjectiveData objective, ObjectiveTask? task, bool required)
+    {
+        var type = objective.ObjectiveTypeData;
+        var copy = Object.Instantiate(type);
+        copy.name = type.name;
+        ObjectiveMarks.Dress(copy, task, required);
+        _marked.Add((objective, type));
+        objective.ObjectiveTypeData = copy;
     }
 
     private static ObjectiveTypeData? Look(IReadOnlyList<MissionObjectiveData> objectives, bool required)

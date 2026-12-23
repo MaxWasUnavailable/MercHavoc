@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.Contracts;
 ///     The site of a contract (<see cref="Contract.Site" />) in its mission, on walkable ground of the map as it is played, and
 ///     the mission's escort brought to it (<see cref="ContractObjective.ToSite" />): the escort's path
 ///     (<see cref="EscortController._escortPoints" />) is led to the site (<see cref="EscortRoute" />), which its objective
-///     marks beside the escorted unit until it is decided.
+///     marks as a place to go beside the escorted unit until it is decided.
 /// </summary>
 /// <remarks>
 ///     The controller reads its path in its <c>Start</c>, which comes with the objective's activation. The game's
@@ -133,8 +133,9 @@ internal sealed class SceneSite(Contract contract, ILogger logger)
         controller._escortPoints = [.. path.Take(route.Count - 1), point];
         _objective = objective;
         _escort = target;
-        _marker = MarkerTarget.For(point.gameObject, objective.transform);
+        _marker = MarkerTarget.For(point.gameObject, objective.transform, new MarkLook(ObjectiveTask.Move, true));
         objective.Targets = [.. objective.Targets, _marker];
+        ObjectiveMarks.Follow(objective);
         logger.Info($"Contract '{contract.Name}': escort '{objective.MissionObjectiveData.name}' drives from ({start.x:0}, {start.y:0}) by " +
                     string.Join(", ", route.Select(p => $"({p.X:0}, {p.Y:0})")));
         if (!InReach(target.Target, site, controller._pointReachedDistance))
