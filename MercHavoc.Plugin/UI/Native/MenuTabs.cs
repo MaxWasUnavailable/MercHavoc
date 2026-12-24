@@ -167,7 +167,7 @@ internal static class MenuTabs
         if (mode != LoadSceneMode.Single)
             return;
 
-        // The templates outlast the menu, for the widgets of later scenes; installing resolves them anew.
+        // The templates outlast the menu, for the widgets of later scenes and visits; installing makes them again when they no longer fit.
         _toggles = null;
         Roots.Clear();
         _status = "not installed";

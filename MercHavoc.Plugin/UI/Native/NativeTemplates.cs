@@ -3,6 +3,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native;
@@ -13,7 +14,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     the escape menu's settings (<see cref="SettingsPanel" />). Each is
 ///     found by component type where one marks it, else by its name under a typed parent. Scene parts are kept as
 ///     inactive copies that outlast their scene, each in a holder the size of its parent, so the widgets also work in the
-///     scenes loaded after the menu (a mission's end screen) until the templates are resolved again or cleared.
+///     scenes loaded after the menu (a mission's end screen) and on later visits, until they are made again or cleared.
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
 [RequiresMember(typeof(UnlockInformationPanelHandler), nameof(UnlockInformationPanelHandler._itemDescriptionText))]
@@ -22,9 +23,13 @@ internal sealed class NativeTemplates
 {
     private static readonly List<GameObject> Kept = [];
     private static Transform? _keptRoot;
+    private static (int Width, int Height, string? Language) _madeFor;
+
+    private readonly IReadOnlyCollection<GameObject> _parts;
 
     private NativeTemplates(IReadOnlyDictionary<string, GameObject> parts, GridLayoutGroup tileGrid)
     {
+        _parts = parts.Values.ToList();
         Button = parts[nameof(Button)];
         FilterButton = parts[nameof(FilterButton)];
         Dropdown = parts[nameof(Dropdown)];
@@ -82,6 +87,9 @@ internal sealed class NativeTemplates
     /// <summary>The item list's tile grid, for its cell size and spacing.</summary>
     public GridLayoutGroup TileGrid { get; }
 
+    // False once Unity has destroyed a copy or unloaded a prefab.
+    private bool IsWhole => TileGrid != null && _parts.All(part => part != null);
+
     /// <summary>Forgets the templates and destroys the copies kept of their scene parts.</summary>
     public static void Clear()
     {
@@ -94,11 +102,18 @@ internal sealed class NativeTemplates
 
     /// <summary>
     ///     Finds the templates among <paramref name="transforms" /> (a scene's objects, inactive ones included) and makes
-    ///     them <see cref="Current" />; returns the names of the missing ones, empty when all were found.
+    ///     them <see cref="Current" />; returns the names of the missing ones, empty when all were found. The templates of an
+    ///     earlier visit are kept while they are whole and the screen's size and the language are the ones they were made
+    ///     for, as making them copies tens of thousands of components.
     /// </summary>
     public static IReadOnlyList<string> Resolve(IReadOnlyList<Transform> transforms)
     {
+        var wanted = (Screen.width, Screen.height, LocalizationSettings.SelectedLocale == null ? null : LocalizationSettings.SelectedLocale.Identifier.Code);
+        if (Current is { IsWhole: true } && _madeFor == wanted)
+            return [];
+
         Clear();
+        _madeFor = wanted;
         var list = transforms.Select(t => t.GetComponent<WorkshopNodeListBuilder>()).FirstOrDefault(c => c != null);
         var card = list == null || list.transform.parent == null
             ? null
