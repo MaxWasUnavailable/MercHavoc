@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A convoy contract against the raiders, the Coalition or the Militia: Supply trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 
 ### Changed
+- Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
 - Hull repairs cost a quarter less.
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
