@@ -20,6 +20,7 @@ public sealed class FixesPlugin : BaseUnityPlugin
         ILogger logger = new BepInExLoggerAdapter(Logger);
         Patcher.ApplyPatches(typeof(FixesPlugin).Assembly, new Harmony(MyPluginInfo.PLUGIN_GUID), logger);
         SubEmitterCollisionFix.Start(logger);
+        LoadingWaitFix.Start(logger);
         logger.Info($"{MyPluginInfo.PLUGIN_NAME} loaded");
     }
 }
