@@ -21,22 +21,41 @@ internal static class MissionTemplates
     // The name of the game's objective type of every escort.
     private const string EscortType = "Escort Tortoise";
 
+    private static MissionDataManager? _manager;
+
+    // Kept while the outfit's session has it: finding it searches every loaded object.
+    private static MissionDataManager? Manager
+    {
+        get
+        {
+            if (_manager == null || !_manager.gameObject.activeInHierarchy)
+                _manager = Object.FindAnyObjectByType<MissionDataManager>();
+            return _manager;
+        }
+    }
+
     /// <summary>The game's mission with asset name <paramref name="name" />, or null if missions aren't loaded or there is none.</summary>
     public static MissionData? Find(string name)
     {
-        var manager = Object.FindAnyObjectByType<MissionDataManager>();
+        var manager = Manager;
         return manager == null ? null : manager._missionData.Missions.FirstOrDefault(m => m != null && m.name == name);
     }
 
     /// <summary>True once the game's missions are loaded.</summary>
-    public static bool Loaded => Object.FindAnyObjectByType<MissionDataManager>() != null;
+    public static bool Loaded => Manager != null;
 
     /// <summary>The enemy type asset named <paramref name="name" />, or null.</summary>
     public static EnemyTypeData? FindEnemyType(string name) =>
         Resources.FindObjectsOfTypeAll<EnemyTypeData>().FirstOrDefault(e => e.name == name);
 
-    /// <summary>The problems of <paramref name="template" /> against the game's missions and enemy types.</summary>
-    public static IReadOnlyList<string> Problems(ContractTemplate template, ContractContent content)
+    /// <summary>
+    ///     The names of the enemy type assets loaded now, for checking templates (<see cref="Problems(ContractTemplate, ContractContent, ISet{string})" />).
+    ///     Reading them searches every loaded object, so a board reads them once; which are loaded differs between boards.
+    /// </summary>
+    public static ISet<string> EnemyTypeNames() => new HashSet<string>(Resources.FindObjectsOfTypeAll<EnemyTypeData>().Select(e => e.name));
+
+    /// <summary>The problems of <paramref name="template" /> against the game's missions and the loaded <paramref name="enemyTypes" />.</summary>
+    public static IReadOnlyList<string> Problems(ContractTemplate template, ContractContent content, ISet<string> enemyTypes)
     {
         var mission = Find(template.Mission);
         if (mission == null)
@@ -47,7 +66,7 @@ internal static class MissionTemplates
         problems.AddRange(template.Targets
             .Where(t => t != template.Native)
             .Select(content.Faction)
-            .Where(f => f?.EnemyType != null && FindEnemyType(f.EnemyType) == null)
+            .Where(f => f?.EnemyType != null && !enemyTypes.Contains(f.EnemyType))
             .Select(f => $"enemy type '{f!.EnemyType}' not found"));
         return problems;
     }

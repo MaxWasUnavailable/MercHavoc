@@ -190,7 +190,7 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
         var content = Installed();
         var template = content.Template(templateId) ?? throw new InvalidOperationException($"There is no template '{templateId}'.");
-        var problems = MissionTemplates.Problems(template, content);
+        var problems = MissionTemplates.Problems(template, content, MissionTemplates.EnemyTypeNames());
         if (problems.Count > 0)
             throw new InvalidOperationException($"Template '{templateId}' can't be played: {string.Join("; ", problems)}.");
         var twist = twistId == null
@@ -468,9 +468,10 @@ internal static class OutfitContracts
             throw new InvalidOperationException("The game's missions are not loaded yet; open the main game menu first.");
 
         var usable = new List<ContractTemplate>();
+        var enemyTypes = MissionTemplates.EnemyTypeNames();
         foreach (var template in content.Templates)
         {
-            var problems = MissionTemplates.Problems(template, content);
+            var problems = MissionTemplates.Problems(template, content, enemyTypes);
             if (problems.Count == 0)
                 usable.Add(template);
             else
