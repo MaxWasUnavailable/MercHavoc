@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace MercHavoc.Common.Driving;
 
 /// <summary>
-///     Which of the opponents its members see a squad faces: the one it faces already, and the nearest when it faces none. It
+///     Which of the opponents its members see a squad faces, or its engaging members stand round: the one it faces already, and the nearest when it faces none. It
 ///     takes another one when that is nearer than <see cref="Nearer" /> of the way to the one it faces, or when no member has
 ///     seen that one for <see cref="Memory" /> seconds.
 /// </summary>

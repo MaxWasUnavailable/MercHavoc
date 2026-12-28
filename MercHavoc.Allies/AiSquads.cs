@@ -46,6 +46,7 @@ internal sealed class AiSquad
     private AiVehicle? _probe;
     private Collider2D? _threat;
     private readonly FacedOpponent<Collider2D> _faced = new();
+    private readonly FacedOpponent<Collider2D> _engaged = new();
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
     private float _nextLay;
     private int _frame = -1;
@@ -216,6 +217,7 @@ internal sealed class AiSquad
         else if (_threat != null || Positions.Count > 0)
         {
             Positions.Clear();
+            _engaged.Forget();
             _threat = null;
             Lane = null;
         }
@@ -232,9 +234,14 @@ internal sealed class AiSquad
         foreach (var member in Active)
             if (member.IsEngaged && member.EngageTarget is { } target)
                 _seen.Add((target, ((Vector2)target.bounds.center - leader).magnitude));
-        if (_faced.Current == null || !_faced.Current.isActiveAndEnabled)
-            _faced.Forget();
-        return _faced.Choose(Time.time, _seen);
+        return Choose(_faced);
+    }
+
+    private Collider2D? Choose(FacedOpponent<Collider2D> kept)
+    {
+        if (kept.Current == null || !kept.Current.isActiveAndEnabled)
+            kept.Forget();
+        return kept.Choose(Time.time, _seen);
     }
 
     // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the
@@ -277,12 +284,13 @@ internal sealed class AiSquad
     private static bool KeepsPlace(AiVehicle member) =>
         member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null;
 
-    // Lays the engaging members' arc round the opponent nearest the leader that one of them has.
+    // Lays the engaging members' arc round the opponent nearest the leader that one of them has, kept as the one the
+    // formation faces is (Common's FacedOpponent), so that opponents about as near don't have the members change sides.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
         _engaging.Clear();
-        _threat = null;
+        _seen.Clear();
         _probe = null;
         var engageDistance = 0f;
         var reach = 0f;
@@ -293,13 +301,14 @@ internal sealed class AiSquad
             _engaging.Add((member.Index, AiSquads.Numeric(member.Position)));
             engageDistance += member.Behaviour.Tuning.EngageDistance;
             reach = Mathf.Max(reach, member.Reach);
-            if (_threat == null || ((Vector2)target.bounds.center - leader).sqrMagnitude < ((Vector2)_threat.bounds.center - leader).sqrMagnitude)
-            {
-                _threat = target;
+            _seen.Add((target, ((Vector2)target.bounds.center - leader).magnitude));
+            if (_probe == null)
                 _probe = member;
-            }
         }
 
+        if (_engaging.Count == 0)
+            _engaged.Forget();
+        _threat = _engaging.Count == 0 ? null : Choose(_engaged);
         if (_threat == null)
         {
             Positions.Clear();
