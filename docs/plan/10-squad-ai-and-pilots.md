@@ -189,14 +189,16 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - A tank is wide enough that levels 2 to 4 hit it alike with lasers at 36.
 
 ### Piloting
-`AiVehicle.Piloting` takes a `PilotingLevel` (Common, `Piloting/`): what a vehicle does where it stands in a fight. Without one, as spawned, and at level 1 it stands still. `Footwork` moves it about the place its order gives it; no order or stance changes, and it goes no further than 3 (`Sidestep.Reach`) from that place by itself. A vehicle that stands further than 5 from its place, such as a squad member that stays where it stopped, keeps to where it stands.
+`AiVehicle.Piloting` takes a `PilotingLevel` (Common, `Piloting/`): what a vehicle does where it stands in a fight. Without one, as spawned, and at level 1 it stands still. Each level also does what those below it do. `Footwork` moves it about the place its order gives it; no order or stance changes, and it goes no further than 3 (`Sidestep.Reach`) from that place by itself. A vehicle that stands further than 5 from its place, such as a squad member that stays where it stopped, keeps to where it stands.
 
+- **Under fire** (`UnderFire`): a vehicle steps about only within 4 s of a hit or of a shot coming at it, one that would pass within 1 of its hull in the next 1.2 s. `IncomingShots` looks for shots every 0.1 s, once for all vehicles; missiles that steer and rounds that are there at once are left out and count once they hit. Otherwise it stands where it is.
 - **Sidestep** (from level 2): with an opponent in sight, steps of 2.4 to either side of its place, across the line to the opponent, with 0.6 to 1.6 s of rest between them. Vehicles side by side don't step together. While it keeps to its place, being pushed up to 5 off it by hits doesn't send it on its way there; past 3 it steps back without a rest.
-- **Turning the undamaged side to the opponent** (level 3) isn't carried out: level 3 does what level 2 does.
-- **Dodge** (level 4): out of the way of shots at up to 100 a second (`Dodge.Fastest`) that would pass within 1 of its hull in the next 1.2 s, to the side of the shot's way it is on. `IncomingShots` looks for them every 0.1 s, once for all vehicles; missiles that steer are left out.
+- **The better arm in front** (from level 3, a walker with an arm on either side; `GoodSide`, `ArmShield`): once one arm has 15% more of its structure left than the other, the turrets that carry both, body and torso, turn 30° off the opponent, so that the better arm takes shots meant for the other one and the hull. The weapons turn back to the opponent on the mounts between, and the body turns no further than all of them can. It changes over when the other arm is 15% better, and faces its opponent once the arm in front is below 65% or with an arm gone. The game mode tells the driver of the arms: the weapon sections with a hitbox of their own (`PilotDriving.KnowArms`).
+- **Rolling** (from level 3, any other vehicle; `Sidestep.Rolls`): the steps follow each other without a rest, and go straight ahead and back along the hull once it stands within 45° of across the line to the opponent, so that it doesn't turn under the guns.
+- **Dodge** (level 4): out of the way of shots at up to 100 a second (`Dodge.Fastest`) that come at it, to the side of the shot's way it is on.
 - **Where it doesn't go** (`AiVehicle.StepAbout`): where its hull doesn't fit, its target is out of sight, it would come within the room of another vehicle of its side, or the leader's line of fire (`AiSquad.LineOfFire`) is. It stands while it gives way, stands short of its place, keeps to cover, falls back or belongs to the rear block. Others don't give way to a vehicle that steps about, and take its place as held.
 
-`merc-gunnery duels <shooter variant> <target variant> <x> <y> <distance> <gunnery> <seconds> <passes> <level> ...` measures it: the target holds its place and fires back, with a level of piloting (0 for none) per lane.
+`merc-gunnery duels <shooter> <target variant> <x> <y> <distance> <gunnery> <seconds> <passes> <level> ... [arms:<left>:<right>]` measures it, after `pathing bench clear`: the target holds its place and fires back, with a level of piloting (0 for none) per lane. A shooter is a variant, or `hive:<unit group>` for a copy of a loaded HIVE group kept on its spot. With `arms:` the target has weapon sections, its arms with those parts of their structure to start with. `pathing bench followroute ... piloting:<level>` gives the members of a walk a level.
 
 *(In game, Practise Area, `merc-gunnery duels <shooter> <target> 40 100 36 0 20 2 0 2 4 0 2 4 0 2 4`, damage taken with the error of the mean, and damage dealt:)*
 
@@ -209,10 +211,25 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | Rockets, gunnery 4 on both sides, Badger E-4 (3 lanes a level) | 198 ±2 | 167 ±14 | 245 ±38 | 1487 | 1448 | 1091 |
 | Lasers (Badger E-4), Badger E-4 (3 lanes a level) | 211 ±0 | 217 ±2 | 216 ±1 | 1482 | 1483 | 1553 |
 
-- Stepping aside is worth most in a walker, about a third in a wheeled or tracked vehicle, and nothing against lasers.
-- Level 4 is no better than level 2 against any of them. HIVE's slower shots aren't measured.
-- In the walks of `tools/pathing-bench/foes.txt` with `piloting:4`, members among three foes drive 41 to 287 a minute while the player stands, against 8 to 51 with `piloting:1`, with as many brakes and as long in the player's line of fire (two runs each).
-- The dealt damage varies by a third between lanes; only the tank's loss of about a quarter stands out.
+*(Cars and tanks with bolts, 12 lanes a level, `0 2 3`:)*
+
+| Target | Taken without | 2 | 3 | Dealt without | 2 | 3 |
+|---|---|---|---|---|---|---|
+| Scout Car S-1 | 545 ±11 | 416 ±21 | 300 ±17 | 1680 | 1736 | 1638 |
+| T.U.V. R-1 | 548 ±11 | 443 ±23 | 415 ±25 | 2257 | 2260 | 2169 |
+
+*(Badger E-4 with `arms:0.6:1`, 20 s; the arms' structure at the end, left and right, and how many were lost:)*
+
+| Shooter | Hull damage at 2 | 3 | Arms at 2 | 3 |
+|---|---|---|---|---|
+| Lasers (6 lanes a level) | 209 ±1 | 181 ±1 | 0.54, 0.90 | 0.55, 0.59 |
+| Bolts (9 lanes a level) | 229 ±7 | 183 ±6 | 0.00, 0.43; lost 9 and 0 | 0.03, 0.07; lost 6 and 5 |
+
+- Stepping aside is worth most in a walker, about a quarter in a car and a fifth in a tank, and nothing against lasers. It costs none of them fire that stands out from the spread between lanes.
+- Rolling saves a car another quarter to an eighth of the damage; a tank gains no more than the spread. A car is pushed further off its place by hits than a tank or a walker: 2.8 on average without piloting, 3.9 at level 2, 4.8 at level 3, and for moments more than 10.
+- With the better arm in front the hull takes 13 to 20% less and the damaged arm lasts longer, at the good arm's cost, which against 20 s of bolts is lost as well in half of the lanes.
+- Level 4 is no better than level 2 against vehicles' shots. Against the grenades of a HIVE Rivet at 30, a Badger takes 132 ±16 without, 79 ±17 at 2 and 56 ±12 at 4 (6 lanes a level).
+- In walks near foes (`foes.txt`'s routes with 8 s stops, three runs each) members at level 2 and 4 drive 53 a minute with one foe and 120 to 203 with three while the player stands, against 7 and 16 at level 1. The foes there hit them most of that time; without a hit in the last 4 s it is 1 to 4 with one foe and 7 to 16 with three, against 2 and 4.
 
 ### Death
 On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla death effects; the guards refuse that component's own subscription to `PlayerHealthManager.OnPlayerDeath`), stops, disables its weapons and the colliders on its side's layer so the other side stops targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the vehicle, and an enemy-side vehicle's projectile templates when the wreck is destroyed. `PlayerHealthManager.OnPlayerDeath` is raised only by `PlayerHealthManager.UpdateHealth` at 0 health, fed only by `PlayerHealthHandler.OnHealthUpdate`, which only a `PlayerHealthHandler` raises from its own `HealthHandler`; an AI vehicle has none, so its death can't reach the player's death flow. *(In game, Depot contract: six enemy-side Badgers and Buster H-1s destroyed while the player lived, five by direct damage and one by squadmate fire, raised `OnPlayerDeath` no times; it was raised once, by the player's own vehicle at 0 health. The wrecks' layer-9 colliders were off, and removing the vehicles removed their templates.)*
