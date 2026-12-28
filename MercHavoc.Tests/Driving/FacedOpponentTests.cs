@@ -8,7 +8,9 @@ public class FacedOpponentTests
     private const string First = "first";
     private const string Second = "second";
 
-    private readonly FacedOpponent<string> _faced = new();
+    private const float Memory = 4f;
+
+    private readonly FacedOpponent<string> _faced = new(Memory);
 
     [SetUp]
     public void SetUp() => _faced.Forget();
@@ -27,9 +29,19 @@ public class FacedOpponentTests
     {
         _faced.Choose(0f, [(First, 40f)]);
 
-        _faced.Choose(FacedOpponent<string>.Memory - 0.1f, [(Second, 20f)]).Should().Be(First);
-        _faced.Choose(FacedOpponent<string>.Memory, [(Second, 20f)]).Should().Be(Second);
-        _faced.Choose(2f * FacedOpponent<string>.Memory, []).Should().BeNull();
+        _faced.Choose(Memory - 0.1f, [(Second, 20f)]).Should().Be(First);
+        _faced.Choose(Memory, [(Second, 20f)]).Should().Be(Second);
+        _faced.Choose(2f * Memory, []).Should().BeNull();
+    }
+
+    [Test]
+    public void Choose_WithoutAMemoryDropsOneOutOfSightAtOnce()
+    {
+        var engaged = new FacedOpponent<string>(memory: 0f);
+        engaged.Choose(0f, [(First, 40f)]);
+
+        engaged.Choose(0f, [(Second, 60f)]).Should().Be(Second);
+        engaged.Choose(0.5f, []).Should().BeNull();
     }
 
     [Test]

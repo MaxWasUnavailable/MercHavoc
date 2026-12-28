@@ -3,15 +3,12 @@ using System.Collections.Generic;
 namespace MercHavoc.Common.Driving;
 
 /// <summary>
-///     Which of the opponents its members see a squad faces, or its engaging members stand round: the one it faces already, and the nearest when it faces none. It
-///     takes another one when that is nearer than <see cref="Nearer" /> of the way to the one it faces, or when no member has
-///     seen that one for <see cref="Memory" /> seconds.
+///     Which of the opponents its members see a squad faces, or its engaging members stand round: the one it faces already,
+///     and the nearest when it faces none. It takes another one when that is nearer than <see cref="Nearer" /> of the way to
+///     the one it faces, or when no member has seen that one for the <paramref name="memory" />, in seconds.
 /// </summary>
-public sealed class FacedOpponent<T> where T : class
+public sealed class FacedOpponent<T>(float memory = 4f) where T : class
 {
-    /// <summary>How long a squad goes on facing an opponent that no member sees, in seconds.</summary>
-    public const float Memory = 4f;
-
     /// <summary>The part of the distance to the one it faces within which another opponent takes its place.</summary>
     public const float Nearer = 0.85f;
 
@@ -39,7 +36,7 @@ public sealed class FacedOpponent<T> where T : class
             least = distance;
         }
 
-        if (faced == null ? Current != null && time - _seenAt < Memory : least >= Nearer * faced)
+        if (faced == null ? Current != null && time - _seenAt < memory : least >= Nearer * faced)
         {
             if (faced != null)
                 _seenAt = time;

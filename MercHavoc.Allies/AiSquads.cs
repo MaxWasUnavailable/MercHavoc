@@ -46,7 +46,7 @@ internal sealed class AiSquad
     private AiVehicle? _probe;
     private Collider2D? _threat;
     private readonly FacedOpponent<Collider2D> _faced = new();
-    private readonly FacedOpponent<Collider2D> _engaged = new();
+    private readonly FacedOpponent<Collider2D> _engaged = new(memory: 0f);
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
     private float _nextLay;
     private int _frame = -1;
@@ -284,8 +284,9 @@ internal sealed class AiSquad
     private static bool KeepsPlace(AiVehicle member) =>
         member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null;
 
-    // Lays the engaging members' arc round the opponent nearest the leader that one of them has, kept as the one the
-    // formation faces is (Common's FacedOpponent), so that opponents about as near don't have the members change sides.
+    // Lays the engaging members' arc round the opponent nearest the leader that one of them has, kept while one of them has it
+    // as the one the formation faces is (Common's FacedOpponent), so that opponents about as near don't have the members change
+    // sides.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
