@@ -195,7 +195,8 @@ internal sealed class OrderWheel : MonoBehaviour
             return;
         var item = open.On;
         Close();
-        if (item is { } picked && open.Allows(picked))
+        // A position being turned keeps its shape also when one unit is left to take it.
+        if (item is { } picked && open.Allows(open.Turning ? WheelItem.Of(SquadOrder.TakePosition) : picked))
             Give(open, picked);
     }
 
