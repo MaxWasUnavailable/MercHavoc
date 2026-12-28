@@ -5,21 +5,24 @@ using System.Linq;
 using System.Text;
 using MercHavoc.Common.Commands;
 using ManagerData;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Units;
 using UnityEngine;
 
 namespace MercHavoc.Allies.Commands;
 
 /// <summary>
-///     Measures how a squad on Engage keeps out of the player's line of fire, for `pathing bench fight`: the player stands at
-///     a point aiming at the first of a few foes that hold a point, invulnerable and dealing next to no damage, and a squad
-///     spawned beside the player is ordered to engage. Per member it counts the seconds its centre is within its reach and
-///     a margin of the player's fire cone (`Cone` degrees either side of the line from the player to the aim), past the
-///     player's hull and short of the aim.
+///     Measures how a squad fights on an order and in a stance, for `pathing bench fight`: the player stands at a point aiming
+///     at the first of a few foes that hold a point, invulnerable, and a squad spawned beside the player is given the order
+///     (Engage without one) and the stance. The foes deal next to no damage and can't hurt the squad, unless the run names the
+///     factor on their damage. Per member it counts the seconds its centre is within its reach and a margin of the player's
+///     fire cone (`Cone` degrees either side of the line from the player to the aim), past the player's hull and short of the
+///     aim, and once the order is given its mean distance from the nearest foe and from the player, the seconds it has a foe
+///     in sight, its shots, the health and armor it lost and when it was destroyed.
 /// </summary>
 internal sealed class FightBench : MonoBehaviour
 {
-    public const string Usage = "fight <chassis> <n> <px> <py> <fx> <fy> <foe chassis> <foes> <seconds>";
+    public const string Usage = "fight <chassis> <n> <px> <py> <fx> <fy> <foe chassis> <foes> <seconds> [order] [stance|none] [foe damage factor]";
 
     private const float LaneMargin = 1f;
     private const float Cone = 6f;
@@ -39,6 +42,9 @@ internal sealed class FightBench : MonoBehaviour
     private float _started;
     private float _seconds;
     private float _nextClear;
+    private AiOrder _order = AiOrder.Engage;
+    private Stance? _stance;
+    private bool _given;
 
     /// <summary>True while a fight bench runs.</summary>
     public static bool Running => _instance != null;
@@ -53,11 +59,18 @@ internal sealed class FightBench : MonoBehaviour
         var foeChassis = args[7].Replace('_', ' ');
         SideCommand.FindVehicle(chassis);
         SideCommand.FindVehicle(foeChassis);
+        var order = AiOrder.Engage;
+        if (args.Count > 10 && !Enum.TryParse(args[10], true, out order))
+            throw new CommandException($"Usage: pathing bench {Usage}");
+        var stance = args.Count > 11 ? SideCommand.StanceNamed(args[11]) : null;
+        float? foeDamage = args.Count > 12 ? Float(args[12]) : null;
         var host = new GameObject("MercHavoc fight bench") { hideFlags = HideFlags.HideAndDontSave };
         _instance = host.AddComponent<FightBench>();
+        _instance._order = order;
+        _instance._stance = stance;
         _instance.Begin(chassis, Int(args[2]), new Vector2(Float(args[3]), Float(args[4])), new Vector2(Float(args[5]), Float(args[6])),
-            foeChassis, Int(args[8]), Float(args[9]));
-        return $"{chassis} engaging {foeChassis}";
+            foeChassis, Int(args[8]), Float(args[9]), foeDamage);
+        return $"{chassis} on {order} against {foeChassis}";
     }
 
     /// <summary>The report of the running bench.</summary>
@@ -75,9 +88,9 @@ internal sealed class FightBench : MonoBehaviour
         _instance = null;
     }
 
-    private void Begin(string chassis, int count, Vector2 at, Vector2 foesAt, string foeChassis, int foes, float seconds)
+    private void Begin(string chassis, int count, Vector2 at, Vector2 foesAt, string foeChassis, int foes, float seconds, float? foeDamage)
     {
-        _mode = $"fight {chassis} x{count} against {foeChassis} x{foes}";
+        _mode = $"fight {chassis} x{count} on {_order} ({_stance?.ToString() ?? "no stance"}) against {foeChassis} x{foes}{(foeDamage is { } dealt ? $" dealing x{dealt:0.##}" : "")}";
         _seconds = seconds;
         _started = Time.time;
         _at = at;
@@ -87,14 +100,14 @@ internal sealed class FightBench : MonoBehaviour
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
         var across = Vector2.Perpendicular((foesAt - at).normalized);
         for (var i = 0; i < foes; i++)
-            _foes.Add(SpawnFoe(foeChassis, foesAt + across * FoeSpacing * (i - (foes - 1) / 2f)));
+            _foes.Add(SpawnFoe(foeChassis, foesAt + across * FoeSpacing * (i - (foes - 1) / 2f), foeDamage ?? FoeDamage));
 
         var back = -(foesAt - at).normalized;
         for (var i = 0; i < count; i++)
         {
             var spot = at + back * 6f + across * (10f * i - 5f * (count - 1));
             var member = AiVehicles.Spawn(Loadout(chassis), AiVehicles.FreeSpotNear(spot), UnitSide.Player, _player.transform, $"bench {chassis}");
-            member.Health.ToggleInvulnerable(true);
+            member.Health.ToggleInvulnerable(foeDamage == null);
             _members.Add(new Member(member));
         }
     }
@@ -134,16 +147,38 @@ internal sealed class FightBench : MonoBehaviour
         PlayerAim.Pin(aim.Position);
         if (Done || Time.time - _started < StartDelay)
             return;
-        if (_members.All(m => m.Vehicle != null && m.Vehicle.Order == AiOrder.Engage) is false)
-            foreach (var member in _members.Where(m => m.Vehicle != null && m.Vehicle.Order != AiOrder.Engage))
-                member.Vehicle.Command(AiOrder.Engage);
+        if (!_given)
+        {
+            _given = true;
+            foreach (var member in _members.Where(m => m.Vehicle != null))
+            {
+                member.Vehicle.Stance = _stance;
+                member.Vehicle.Command(_order);
+            }
+        }
 
         var from = _player.position;
         var to = aim.Position;
         var playerReach = PlayerHull.Passer()?.Reach ?? 1f;
-        foreach (var member in _members.Where(m => m.Vehicle != null && !m.Vehicle.IsDestroyed))
+        foreach (var member in _members.Where(m => m.Vehicle != null))
         {
+            var status = member.Vehicle.Status;
+            member.Lost = status.MaxHealth + status.MaxArmor - status.Health - status.Armor;
+            member.Shots = member.Vehicle.Shots;
+            if (member.Vehicle.IsDestroyed)
+            {
+                member.DestroyedAt ??= Time.time - _started;
+                continue;
+            }
+
             var p = member.Vehicle.Position;
+            var nearest = _foes.Where(f => f != null).Min(f => (f.Position - p).magnitude);
+            member.Time += Time.deltaTime;
+            member.FromFoe += nearest * Time.deltaTime;
+            member.FromPlayer += (from - p).magnitude * Time.deltaTime;
+            member.Nearest = Mathf.Min(member.Nearest, nearest);
+            if (member.Vehicle.IsEngaged)
+                member.Engaged += Time.deltaTime;
             var line = to - from;
             var along = Vector2.Dot(p - from, line.normalized);
             var off = Mathf.Abs(Vector2.Dot(p - from, Vector2.Perpendicular(line.normalized)));
@@ -173,8 +208,16 @@ internal sealed class FightBench : MonoBehaviour
     {
         var report = new StringBuilder($"mode {_mode}, {(Time.time - _started) / 60f:0.0} min, player at {_at.x:0},{_at.y:0}, cone {Cone:0}, done {Done}\n");
         foreach (var m in _members)
+        {
             report.Append(FormattableString.Invariant(
-                $"[{(m.Vehicle == null ? -1 : m.Vehicle.Index)}] lane {m.Lane:0.0}s, end off {m.EndOff:0.0} distance {m.EndDistance:0.0}, min gap {m.MinGap:0.0}, by player {m.PlayerNear:0.0}s, strikes {m.Strikes}, {(m.Vehicle == null ? "gone" : m.Vehicle.State)}\n"));
+                $"[{(m.Vehicle == null ? -1 : m.Vehicle.Index)}] lane {m.Lane:0.0}s, end off {m.EndOff:0.0} distance {m.EndDistance:0.0}, min gap {m.MinGap:0.0}, by player {m.PlayerNear:0.0}s, strikes {m.Strikes}, {(m.Vehicle == null ? "gone" : $"{m.Vehicle.State} {m.Vehicle.Footing}")}, "));
+            report.Append(FormattableString.Invariant(
+                $"mean from foe {m.FromFoe / Mathf.Max(m.Time, 0.01f):0.0} (nearest {m.Nearest:0.0}) player {m.FromPlayer / Mathf.Max(m.Time, 0.01f):0.0}, engaged {m.Engaged:0.0}s, shots {m.Shots}, lost {m.Lost:0}{(m.DestroyedAt is { } at ? $", destroyed at {at:0.0}s" : "")}\n"));
+        }
+
+        var time = Mathf.Max(_members.Sum(m => m.Time), 0.01f);
+        report.Append(FormattableString.Invariant(
+            $"squad: from foe {_members.Sum(m => m.FromFoe) / time:0.0}, from player {_members.Sum(m => m.FromPlayer) / time:0.0}, engaged {_members.Sum(m => m.Engaged):0.0}s, shots {_members.Sum(m => m.Shots)}, lost {_members.Sum(m => m.Lost):0}, destroyed {_members.Count(m => m.DestroyedAt != null)}\n"));
         report.Append(FormattableString.Invariant($"fight lane total {_members.Sum(m => m.Lane):0.0}s"));
         return report.ToString();
     }
@@ -192,5 +235,13 @@ internal sealed class FightBench : MonoBehaviour
         public int Strikes;
         public float EndOff;
         public float EndDistance;
+        public float Time;
+        public float FromFoe;
+        public float Nearest = 999f;
+        public float FromPlayer;
+        public float Engaged;
+        public int Shots;
+        public float Lost;
+        public float? DestroyedAt;
     }
 }

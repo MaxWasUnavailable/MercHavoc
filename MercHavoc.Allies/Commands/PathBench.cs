@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using AI.Units;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using Pathfinding;
@@ -581,7 +582,7 @@ internal sealed class PathBench : MonoBehaviour
 
         runner.Goal!.position = target.Value;
         runner.LegStart = Time.time;
-        var top = Mathf.Max(runner.Vehicle.TopSpeed * Mathf.Min(runner.Vehicle.Behaviour.Tuning.Speed, 1f), 2f);
+        var top = Mathf.Max(runner.Vehicle.TopSpeed * Mathf.Min(runner.Vehicle.Tuning.Speed, 1f), 2f);
         runner.LegLimit = 15f + 2.5f * length / top;
         runner.PathTotal += length;
         runner.Active = true;

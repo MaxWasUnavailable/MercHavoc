@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;

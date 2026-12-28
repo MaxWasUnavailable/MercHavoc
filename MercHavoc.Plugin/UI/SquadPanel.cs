@@ -7,6 +7,7 @@ using ManagerData;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gui;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Squads;

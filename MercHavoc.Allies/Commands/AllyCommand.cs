@@ -4,6 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using MercHavoc.Allies.Isolation;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -21,13 +22,13 @@ internal sealed class AllyCommand : SideCommand
 
     public override string Usage =>
         $"{SharedUsage} | toggle <index> | listeners | input-test [frames] | teleport <index> (<dx> <dy> [exact] | trigger) | " +
-        "player-warp (<dx> <dy> | enemy [distance]) | aim (<x> <y> | off)";
+        "player-warp (<dx> <dy> | enemy [distance]) | aim (<x> <y> | off) | stance <aggressive|defensive|evasive|none> [index]";
 
     public override string Description =>
         "Spawns a player-side AI vehicle with a copy of the player's loadout (on another chassis if named), lists, orders, damages, " +
         "disables or enables player-side AI vehicles, shows their player-event subscriptions, raises the player's input to check it " +
         "moves only the player, moves a vehicle (to a free spot, exactly, or into a mission trigger) or the player, pins the player's aim at a " +
-        "point for the squads' fire lane (or releases it), and removes the player-side AI vehicles.";
+        "point for the squads' fire lane (or releases it), sets the vehicles' stance, and removes the player-side AI vehicles.";
 
     protected override Vector2 DefaultOffset => Vector2.zero;
 
@@ -47,6 +48,15 @@ internal sealed class AllyCommand : SideCommand
             }
             case "listeners":
                 return Listeners();
+            case "stance":
+            {
+                if (args.Count < 2)
+                    throw new CommandException($"Usage: {Name} stance <aggressive|defensive|evasive|none> [index]");
+                var stance = StanceNamed(args[1]);
+                foreach (var vehicle in Select(args, 2))
+                    vehicle.Stance = stance;
+                return Status();
+            }
             case "input-test":
             {
                 var frames = args.Count > 1 ? Int(args[1]) : 120;

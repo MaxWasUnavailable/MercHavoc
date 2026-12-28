@@ -50,6 +50,14 @@ public class OrderAddressingTests
     }
 
     [Test]
+    public void TakesStance_LeavesOutTheEscort()
+    {
+        Addressee.All.TakesStance.Should().BeTrue();
+        Addressee.Squadmate(4).TakesStance.Should().BeTrue();
+        Addressee.Escort.TakesStance.Should().BeFalse();
+    }
+
+    [Test]
     public void TakesOrder_LetsAStrandedEscortTakeNone()
     {
         Addressee.Escort.TakesOrder(SquadOrder.Follow, escortStranded: true).Should().BeFalse();

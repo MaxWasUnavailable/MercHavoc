@@ -10,11 +10,12 @@ namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The <c>merc squad</c> subcommand: the squad deployed on the running contract, or the one last deployed, with the
-///     squadmates in the field; <c>order</c> gives the squadmates or the escorted units an order.
+///     squadmates in the field; <c>order</c> gives the squadmates or the escorted units an order and <c>stance</c> the
+///     squadmates a stance.
 /// </summary>
 internal static class SquadCommand
 {
-    public const string Usage = "squad [order <follow|engage|hold|next> [unit-id|escort]]";
+    public const string Usage = "squad [order <follow|engage|hold|next> [unit-id|escort] | stance <aggressive|defensive|evasive|none> [unit-id]]";
 
     public static string Execute(IReadOnlyList<string> args)
     {
@@ -25,6 +26,8 @@ internal static class SquadCommand
         var action = args.Count > 1 ? args[1].ToLowerInvariant() : "";
         if (action == "order" && args.Count >= 3)
             return SquadOrders.Give(args[2], args.Count > 3 ? args[3] : null);
+        if (action == "stance" && args.Count >= 3)
+            return SquadOrders.GiveStance(args[2], args.Count > 3 ? args[3] : null);
         if (action != "")
             throw new CommandException($"Usage: merc {Usage}");
 

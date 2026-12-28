@@ -6,6 +6,7 @@ using Combat;
 using DataManager;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Factions;

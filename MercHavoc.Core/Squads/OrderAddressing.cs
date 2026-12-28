@@ -43,6 +43,9 @@ public readonly record struct Addressee
     /// </summary>
     public bool TakesOrder(SquadOrder order, bool escortStranded = false) => !IsEscort || (!escortStranded && order != SquadOrder.Engage);
 
+    /// <summary>True when this addressee takes a stance: squadmates do, the escorted units don't.</summary>
+    public bool TakesStance => !IsEscort;
+
     /// <inheritdoc />
     public override string ToString() => IsEscort ? "escort" : UnitId is { } id ? $"#{id}" : "all";
 }
