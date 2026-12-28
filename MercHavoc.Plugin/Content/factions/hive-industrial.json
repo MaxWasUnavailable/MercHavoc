@@ -29,7 +29,15 @@
 // "enemyType": its forces replace the map's own spawning, so it isn't fought with ambient recipes or without a force.
 // "drawsModdedUnits": true also fields the units derived for installed modded chassis while the [Content]
 // UseModdedUnits setting is on. "vehicleDamage" is the factor on the damage its variant units deal (default 0.14):
-// they fire the player's own weapons, which would otherwise kill a unit in seconds. HIVE units keep the game's damage.
+// they fire the player's own weapons, which would otherwise kill a unit in seconds. "weaponDamage" has the factors on the
+// damage of the weapons its unit groups carry, by the start of the weapon object's name (the longest that fits counts); a
+// weapon not listed keeps the game's damage. "unitHealth" (default 1) is the factor on the health and armor of its unit
+// groups. Units with the role boss keep the game's damage and health.
+// "forceSize" (0.5 to 3, default 1) is the factor on the size of its generated forces: on their threat budget and on the
+// caps on a start's units ("maxStartUnits" of a difficulty band), its squads and a firing's units (force-recipes.json);
+// a recipe with "startUnits" keeps them.
+// "vehicleDamage" and "forceSize" are a number, or numbers by difficulty ({ "1": 1.5, "10": 2 }): on a straight line
+// between two difficulties, and the nearest one's outside them.
 // "fightingDistance" (5 to 60, default 36) is how near its variant units come to an opponent in sight before they stop and
 // fire; a variant unit can set its own. A unit fights no further out than 0.85 of the reach at which weapons with half of
 // its damage still hit.
@@ -49,6 +57,11 @@
     "militia": "hostile", "uee": "hostile", "coalition": "hostile", "holdouts": "hostile", "haulers": "hostile"
   },
   "recipes": { "rolling": 3 },
+  "forceSize": { "1": 1.5, "10": 2 },
+  "weaponDamage": {
+    "UnitWeapon_Industrial_SlagThrower_Small": 5, "UnitWeapon_Industrial_RapidSlagThrower": 4, "UnitWeapon_Industrial_RPG": 3,
+    "UnitWeapon_Industrial_MRL-green": 3, "UnitWeapon_Industrial_Cannon_Small": 2
+  },
   "units": [
     { "id": "lifter", "group": "Industrial_Defense_Lifter", "tier": 1, "roles": ["line"], "threat": 6 },
     { "id": "lifter-rk", "group": "Industrial_Defense_Lifter-RK", "tier": 1, "roles": ["fire-support", "gun"], "threat": 8 },

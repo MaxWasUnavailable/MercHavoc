@@ -1,7 +1,7 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "coalition", "name": "Free Systems Coalition", "short": "the Coalition", "kind": "insurgent", "drawsModdedUnits": true, "vehicleDamage": 0.14, "fightingDistance": 48,
+  "id": "coalition", "name": "Free Systems Coalition", "short": "the Coalition", "kind": "insurgent", "drawsModdedUnits": true, "vehicleDamage": { "5": 0.12, "8": 0.14 }, "fightingDistance": 48,
   "employment": { "payMultiplier": 1.2, "standingGain": 3 },
   "market": {
     "exclusiveFromTier": 3,

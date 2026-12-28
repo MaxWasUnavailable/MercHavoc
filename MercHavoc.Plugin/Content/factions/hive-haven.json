@@ -9,6 +9,9 @@
     "militia": "hostile", "uee": "hostile", "coalition": "hostile", "holdouts": "hostile", "haulers": "hostile"
   },
   "recipes": { "picketed": 3 },
+  "forceSize": { "1": 1.8, "10": 2.3 },
+  "unitHealth": 1.5,
+  "weaponDamage": { "HavenPortableBreacher": 14, "HavenMissileLauncher": 3, "HavenBeamCannon": 3, "HavenAutoCannon": 2 },
   "units": [
     { "id": "constable", "group": "Haven_Defense_Constable", "tier": 1, "roles": ["line"], "threat": 9 },
     { "id": "fast-response", "group": "Haven_Attack_FastResponse", "tier": 1, "roles": ["scout", "fire-support"], "threat": 11, "minDifficulty": 3 },

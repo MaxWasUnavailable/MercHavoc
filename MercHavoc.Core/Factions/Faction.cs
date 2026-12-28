@@ -90,8 +90,11 @@ public sealed record CatalogueSquad(string Id, IReadOnlyList<string> Tags, IRead
 /// <summary>The roles of catalogue units and squad pattern slots.</summary>
 public static class UnitRoles
 {
+    /// <summary>The role of a unit fielded as a boss.</summary>
+    public const string Boss = "boss";
+
     /// <summary>Every role.</summary>
-    public static readonly IReadOnlyList<string> All = ["scout", "line", "assault", "fire-support", "gun", "swarm", "transport", "technical", "boss"];
+    public static readonly IReadOnlyList<string> All = ["scout", "line", "assault", "fire-support", "gun", "swarm", "transport", "technical", Boss];
 }
 
 /// <summary>
@@ -131,10 +134,26 @@ public sealed record Faction(
     public bool DrawsModdedUnits { get; init; }
 
     /// <summary>
-    ///     The factor on the damage its variant units deal: the weapons of the player-catalogue vehicles it fields on the
-    ///     enemy side, which hit as hard as the player's own.
+    ///     The factor on the damage its variant units deal, by difficulty: the weapons of the player-catalogue vehicles it
+    ///     fields on the enemy side, which hit as hard as the player's own.
     /// </summary>
-    public double VehicleDamage { get; init; } = DefaultVehicleDamage;
+    public ByDifficulty VehicleDamage { get; init; } = DefaultVehicleDamage;
+
+    /// <summary>
+    ///     The factor on the size of its generated forces, by difficulty: on the threat they spend, and on the caps on a
+    ///     start's units in a difficulty band, on its squads and on a reinforcement firing's units. A force of an exact size,
+    ///     as duels have, keeps it.
+    /// </summary>
+    public ByDifficulty ForceSize { get; init; } = 1;
+
+    /// <summary>
+    ///     The factors on the damage of the weapons its unit groups carry, by the start of the weapon's object name
+    ///     (<see cref="WeaponDamageOf" />).
+    /// </summary>
+    public IReadOnlyDictionary<string, double> WeaponDamage { get; init; } = new Dictionary<string, double>();
+
+    /// <summary>The factor on the health and armor of its unit groups (<see cref="UnitHealthOf" />).</summary>
+    public double UnitHealth { get; init; } = 1;
 
     /// <summary>The distance its variant units fight at, as far as their weapons allow (<see cref="Factions.FightingDistance" />).</summary>
     public double FightingDistance { get; init; } = Factions.FightingDistance.Default;
@@ -250,6 +269,22 @@ public sealed record Faction(
     /// <summary>The distance its units of the variant <paramref name="variant" /> fight at: their catalogue entry's, else the faction's.</summary>
     public double FightingDistanceOf(string variant) =>
         Units.FirstOrDefault(unit => string.Equals(unit.Variant, variant, StringComparison.OrdinalIgnoreCase))?.FightingDistance ?? FightingDistance;
+
+    /// <summary>
+    ///     The factor on the damage the weapon object <paramref name="weapon" /> deals on its unit group
+    ///     <paramref name="group" />: that of the longest name in <see cref="WeaponDamage" /> it starts with. A weapon
+    ///     without one, and every weapon of a boss, keeps the game's damage.
+    /// </summary>
+    public double WeaponDamageOf(string group, string weapon) =>
+        IsBoss(group)
+            ? 1
+            : WeaponDamage.Where(factor => weapon.StartsWith(factor.Key, StringComparison.Ordinal))
+                .OrderByDescending(factor => factor.Key.Length).Select(factor => factor.Value).DefaultIfEmpty(1).First();
+
+    /// <summary>The factor on the health and armor of its unit group <paramref name="group" />; a boss keeps the game's.</summary>
+    public double UnitHealthOf(string group) => IsBoss(group) ? 1 : UnitHealth;
+
+    private bool IsBoss(string group) => Units.Any(unit => unit.Group == group && unit.Roles.Contains(UnitRoles.Boss));
 
     /// <summary>The factor on the weight of the recipe with <paramref name="id" /> when it is fought.</summary>
     public double RecipeFactor(string id) => RecipeFactors.TryGetValue(id, out var factor) ? factor : 1;

@@ -21,7 +21,9 @@ namespace MercHavoc.Core.Forces;
 ///     roles, with the slots that are the same as it. It is copied as often as its share buys, within the guardrails. A
 ///     draw whose start the faction can't fill, that fields fewer than the minimum units or no target, or that can't fill a
 ///     reinforcement it requires (<see cref="RecipeSpawn.Required" />), is drawn again, up to 20 times, then gives no
-///     force; a reinforcement that isn't required and can't be filled is left out.
+///     force; a reinforcement that isn't required and can't be filled is left out. The faction's force size
+///     (<see cref="Faction.ForceSize" />) scales the budget, the band's start unit cap and the caps on start squads and on a
+///     firing's units, unless the recipe fields an exact number of units; the most units any start may field stay as they are.
 /// </summary>
 public sealed class ForceGenerator(ForceRecipes recipes)
 {
@@ -43,7 +45,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     /// </summary>
         public ContractForce? Generate(ForceRecipe recipe, Faction faction, int difficulty, SeededRandom random, bool named = false)
     {
-        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named);
+        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named, recipe.StartUnits == null ? faction.ForceSize.At(difficulty) : 1);
         var start = recipe.Start.Where(s => Applies(s, difficulty, random)).ToList();
         var reinforcements = recipe.Reinforcements.Where(r => Applies(r.Spawn, difficulty, random)).ToList();
         var uncapped = new Uncapped();
@@ -79,7 +81,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     /// </summary>
     public ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Faction faction, int difficulty, SeededRandom random) =>
         Applies(reinforcement.Spawn, difficulty, random)
-            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random, false))
+            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random, false, faction.ForceSize.At(difficulty)))
             : null;
 
     // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails. Under the
@@ -88,9 +90,9 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     private ContractForce? Draw(ForceRecipe recipe, IReadOnlyList<RecipeSpawn> spawns, IReadOnlyList<RecipeReinforcement> reinforcements, Context context,
         Uncapped uncapped)
     {
-        var budget = Recipes.Budget.At(context.Difficulty);
+        var budget = context.Scaled(Recipes.Budget.At(context.Difficulty));
         var limits = Recipes.Guardrails;
-        var bandCap = recipe.StartUnits == null ? context.Band.MaxStartUnits : null;
+        int? bandCap = recipe.StartUnits == null && context.Band.MaxStartUnits is { } cap ? context.Scaled(cap) : null;
         var maxUnits = Math.Min(recipe.StartUnits ?? bandCap ?? limits.MaxStartUnits, limits.MaxStartUnits);
         var capped = bandCap != null || context.VariantCapped;
         if (capped && uncapped.Threat == null &&
@@ -123,8 +125,8 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     // The reinforcement as its share fills it per firing; null when the faction can't.
     private ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Context context)
     {
-        var share = Recipes.Budget.At(context.Difficulty) * reinforcement.Spawn.Share;
-        var maxUnits = Recipes.Guardrails.MaxFiringUnits;
+        var share = context.Scaled(Recipes.Budget.At(context.Difficulty)) * reinforcement.Spawn.Share;
+        var maxUnits = context.Scaled(Recipes.Guardrails.MaxFiringUnits);
         var firing = new Dictionary<string, int>();
         var squad = Fill(reinforcement.Spawn, share, maxUnits, firing, context);
         var copies = squad == null ? 0 : Copies(squad, share, firing, int.MaxValue, maxUnits, reinforcement.Spawn);
@@ -146,6 +148,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     private List<(RecipeSpawn Spawn, Squad Squad, int Copies)>? Start(IReadOnlyList<RecipeSpawn> spawns, int budget, int maxUnits, Context context)
     {
         var limits = Recipes.Guardrails;
+        var maxSquads = context.Scaled(limits.MaxStartSquads);
         var used = new Dictionary<string, int>();
         var filled = new List<(RecipeSpawn Spawn, Squad Squad)>();
         foreach (var spawn in spawns)
@@ -165,7 +168,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         {
             var later = filled.Skip(index + 1).ToList();
             Count(used, squad, -1);
-            var copies = Copies(squad, budget * spawn.Share, used, limits.MaxStartSquads - squads - later.Count,
+            var copies = Copies(squad, budget * spawn.Share, used, maxSquads - squads - later.Count,
                 Math.Min(maxUnits, limits.MaxStartUnits) - units - later.Sum(l => l.Squad.UnitCount), spawn);
             if (copies == 0)
             {
@@ -393,9 +396,12 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return whole + (scaled > whole && random.Chance(scaled - whole) ? 1 : 0);
     }
 
-    // Named: the contract's template names the recipe.
-    private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random, bool Named)
+    // Named: the contract's template names the recipe. Size: the faction's force size, 1 for a force of an exact size.
+    private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random, bool Named, double Size)
     {
+        // The budget or a cap on units or squads at the force's size.
+        public int Scaled(int amount) => (int)Math.Round(amount * Size, MidpointRounding.AwayFromZero);
+
         // True when the band's variant ceiling holds against the faction.
         public bool VariantCapped => Faction.FieldsVariants && Band.VariantCeiling != null;
 

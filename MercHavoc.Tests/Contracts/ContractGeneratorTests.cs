@@ -658,9 +658,11 @@ public class ContractGeneratorTests
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
             var force = contract.Force!;
             force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Should().OnlyContain(g => catalogue.ContainsKey(g));
-            force.Origin!.StartThreat.Should().BeLessThanOrEqualTo(recipes.Budget.At(contract.Difficulty));
+            var exactSize = recipes.Recipe(force.Origin!.Recipe)!.StartUnits;
+            var budget = recipes.Budget.At(contract.Difficulty);
+            force.Origin.StartThreat.Should().BeLessThanOrEqualTo(exactSize != null ? budget : Sized(budget, contracts.Faction(contract.TargetId)!, contract.Difficulty));
             force.Origin.StartUnits.Should().BeLessThanOrEqualTo(recipes.Guardrails.MaxStartUnits);
-            if (recipes.Recipe(force.Origin.Recipe)!.StartUnits is { } exact)
+            if (exactSize is { } exact)
                 force.Origin.StartUnits.Should().Be(exact);
             else if (!force.Ambient)
                 force.Origin.StartUnits.Should().BeGreaterThanOrEqualTo(recipes.Guardrails.MinStartUnits);
@@ -895,7 +897,7 @@ public class ContractGeneratorTests
         int Highest(Contract c) => c.Force!.Start.Concat(c.Force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups)
             .Max(g => contracts.Faction(c.TargetId)!.Units.Single(u => u.Group == g).Tier);
 
-        board.Should().OnlyContain(c => c.Force!.Origin!.StartUnits <= 5 + c.Difficulty);
+        board.Should().OnlyContain(c => c.Force!.Origin!.StartUnits <= Sized(5 + c.Difficulty, contracts.Faction(c.TargetId)!, c.Difficulty));
         board.Where(c => c.Difficulty == 1 && contracts.Faction(c.TargetId)!.FieldsVariants && c.TemplateId != "raider-captain")
             .Select(Highest).Should().NotBeEmpty().And.OnlyContain(tier => tier == 1);
         board.Where(c => c.TemplateId == "raider-captain" && c.Difficulty == 1).Select(Highest).Should().Contain(2);
@@ -991,6 +993,30 @@ public class ContractGeneratorTests
             Units(faction).Should().BeGreaterThan(Units(without), $"{faction.Id} fields more units with its budget variants");
         }
     }
+
+    [Test]
+    public void ShippedContent_FieldsAGarrisonWithinTheCapsOnEveryDraw()
+    {
+        var (contracts, _, recipes, _) = Shipped();
+        var forces = new ForceGenerator(recipes);
+        var garrison = recipes.Recipe("garrison")!;
+
+        foreach (var faction in contracts.Factions.Where(f => f.Units.Count > 0))
+        foreach (var difficulty in Enumerable.Range(1, 10))
+        foreach (var seed in Enumerable.Range(0, 100))
+        {
+            var because = $"of {faction.Id} at difficulty {difficulty}, seed {seed}";
+            var force = forces.Generate(garrison, faction, difficulty, new SeededRandom(seed));
+            force.Should().NotBeNull(because);
+            force!.Origin!.StartThreat.Should().BeLessThanOrEqualTo(Sized(recipes.Budget.At(difficulty), faction, difficulty), because);
+            force.Origin.StartSquads.Should().BeLessThanOrEqualTo(Sized(recipes.Guardrails.MaxStartSquads, faction, difficulty), because);
+            force.Origin.StartUnits.Should().BeInRange(recipes.Guardrails.MinStartUnits,
+                System.Math.Min(recipes.Guardrails.MaxStartUnits, Sized(recipes.Band(difficulty).MaxStartUnits ?? recipes.Guardrails.MaxStartUnits, faction, difficulty)), because);
+        }
+    }
+
+    // A budget or cap at the size of the faction's forces.
+    private static int Sized(int amount, Faction faction, int difficulty) => (int)System.Math.Round(amount * faction.ForceSize.At(difficulty), System.MidpointRounding.AwayFromZero);
 
     // The recipes of 400 town sweeps, naming a recipe or none, against the industrial faction with the recipe factors.
     private static List<string> Sweeps(string factors, string? recipe = null)

@@ -17,8 +17,10 @@ namespace MercHavoc.Core.Factions;
 ///     <c>squads</c> with tags, an employer's <c>market</c> stock (<c>exclusiveFromTier</c>, the lowest tier of its
 ///     catalogue variants sold only there, and <c>offers</c>, further market listing keys), <c>drawsModdedUnits</c>, <c>vehicleDamage</c>, the factor on the damage its variant units deal
 ///     (<see cref="Faction.DefaultVehicleDamage" /> when left out), <c>fightingDistance</c>, the distance they fight at
-///     (<see cref="FightingDistance.Default" /> when left out), and <c>recipes</c>, a factor from 0 to <see cref="MaxRecipeFactor" />
-///     per force recipe id on its weight against the faction. Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
+///     (<see cref="FightingDistance.Default" /> when left out), <c>forceSize</c>, the factor on the size of its generated
+///     forces, <c>weaponDamage</c>, factors on the damage of its unit groups' weapons by the start of their object names,
+///     <c>unitHealth</c>, the factor on the health and armor of its unit groups, and <c>recipes</c>, a factor from 0 to <see cref="MaxRecipeFactor" />
+///     per force recipe id on its weight against the faction. <c>vehicleDamage</c> and <c>forceSize</c> can differ by difficulty (<see cref="ByDifficulty" />). Comments are allowed and unknown fields are errors. Faction ids are unique across the files and relations name known factions;
 ///     variant ids are checked against the variants given, recipe ids when the recipes are parsed, import ids by the game mode,
 ///     unit group names by the game mode in a mission.
 /// </summary>
@@ -29,6 +31,16 @@ public sealed class FactionFile
 
     /// <summary>The highest factor on a recipe's weight.</summary>
     public const double MaxRecipeFactor = 100;
+
+    /// <summary>The lowest factor on the size of a faction's forces.</summary>
+    public const double MinForceSize = 0.5;
+
+    /// <summary>The highest factor on the size of a faction's forces.</summary>
+    public const double MaxForceSize = 3;
+
+    // The range of the factors on damage and health.
+    private const double MinFactor = 0.01;
+    private const double MaxFactor = 100;
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
@@ -101,8 +113,15 @@ public sealed class FactionFile
             problems.Add("the name is missing");
         if (file.Short != null && string.IsNullOrWhiteSpace(file.Short))
             problems.Add("the short name is blank");
-        if (file.VehicleDamage is <= 0)
-            problems.Add("vehicleDamage must be positive");
+        if (file.VehicleDamage?.Problem("vehicleDamage", MinFactor, MaxFactor) is { } damageProblem)
+            problems.Add(damageProblem);
+        if (file.ForceSize?.Problem("forceSize", MinForceSize, MaxForceSize) is { } sizeProblem)
+            problems.Add(sizeProblem);
+        var weaponDamage = file.WeaponDamage ?? new Dictionary<string, double>();
+        problems.AddRange(weaponDamage.Keys.Where(string.IsNullOrWhiteSpace).Select(_ => "weaponDamage: a weapon name is blank"));
+        problems.AddRange(weaponDamage.Where(w => !IsFactor(w.Value)).Select(w => $"weaponDamage: the factor of '{w.Key}' must be {FactorRange}"));
+        if (!IsFactor(file.UnitHealth))
+            problems.Add($"unitHealth must be {FactorRange}");
         CheckDistance(file.FightingDistance, "", problems);
 
         FactionEmployment? employment = null;
@@ -167,6 +186,9 @@ public sealed class FactionFile
         {
             DrawsModdedUnits = file.DrawsModdedUnits,
             VehicleDamage = file.VehicleDamage ?? Faction.DefaultVehicleDamage,
+            ForceSize = file.ForceSize ?? 1,
+            WeaponDamage = weaponDamage,
+            UnitHealth = file.UnitHealth,
             FightingDistance = file.FightingDistance ?? FightingDistance.Default,
             RecipeFactors = factors,
             Plural = file.Plural,
@@ -217,6 +239,10 @@ public sealed class FactionFile
         };
     }
 
+    private static bool IsFactor(double value) => value is >= MinFactor and <= MaxFactor;
+
+    private static string FactorRange => FormattableString.Invariant($"from {MinFactor} to {MaxFactor}");
+
     private static void CheckDistance(double? distance, string where, List<string> problems)
     {
         if (distance is < FightingDistance.Shortest or > FightingDistance.Longest)
@@ -246,7 +272,10 @@ public sealed class FactionFile
         public string? Short { get; set; }
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
-        public double? VehicleDamage { get; set; }
+        public ByDifficulty? VehicleDamage { get; set; }
+        public ByDifficulty? ForceSize { get; set; }
+        public Dictionary<string, double>? WeaponDamage { get; set; }
+        public double UnitHealth { get; set; } = 1;
         public double? FightingDistance { get; set; }
         public EmploymentDto? Employment { get; set; }
         public OppositionDto? Opposition { get; set; }
