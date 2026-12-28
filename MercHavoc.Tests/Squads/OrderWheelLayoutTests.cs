@@ -85,6 +85,16 @@ public class OrderWheelLayoutTests
         pointer.At(500, 500).Should().BeNull();
     }
 
+    [Test]
+    public void Pointer_PicksFurtherOutOnlyOnceItHasBeenOnTheWheel()
+    {
+        var pointer = new WheelPointer(500, 500, 900, 100);
+
+        pointer.At(880, 120).Should().BeNull();
+        pointer.At(500, 380).Should().Be(WheelItem.Of(SquadOrder.Engage));
+        pointer.At(520, 100).Should().Be(WheelItem.Of(SquadOrder.Engage));
+    }
+
     private static (double X, double Y) Place(double x, double y, params ScreenBox[] keepOut) =>
         OrderWheelLayout.Place(x, y, Footer, Width, Height, keepOut);
 

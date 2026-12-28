@@ -129,8 +129,8 @@ public static class OrderWheelLayout
 
 /// <summary>
 ///     The pointer over an open order wheel whose centre is at (<paramref name="centreX" />, <paramref name="centreY" />), first
-///     seen at (<paramref name="startX" />, <paramref name="startY" />). It picks nothing until it has moved, as a wheel placed
-///     off its spot opens with the pointer over a slice.
+///     seen at (<paramref name="startX" />, <paramref name="startY" />). A wheel placed off its spot opens with the pointer over
+///     a slice or outside, so it picks nothing until it has moved and has been on the wheel.
 /// </summary>
 public sealed class WheelPointer(double centreX, double centreY, double startX, double startY)
 {
@@ -138,11 +138,13 @@ public sealed class WheelPointer(double centreX, double centreY, double startX, 
     public const double Threshold = 10;
 
     private bool _moved;
+    private bool _entered;
 
     /// <summary>The item the pointer at (<paramref name="x" />, <paramref name="y" />) is on; null for none.</summary>
     public WheelItem? At(double x, double y)
     {
         _moved |= Math.Pow(x - startX, 2) + Math.Pow(y - startY, 2) >= Threshold * Threshold;
-        return _moved ? OrderWheelLayout.At(x - centreX, y - centreY) : null;
+        _entered |= Math.Pow(x - centreX, 2) + Math.Pow(y - centreY, 2) <= OrderWheelLayout.Radius * OrderWheelLayout.Radius;
+        return _moved && _entered ? OrderWheelLayout.At(x - centreX, y - centreY) : null;
     }
 }
