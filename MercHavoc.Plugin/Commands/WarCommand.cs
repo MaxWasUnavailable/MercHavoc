@@ -62,7 +62,7 @@ internal static class WarCommand
         var segments = Number(args[4], 1, SectorContest.Segments);
         var state = war.Of(sector);
         if (state.Contest is not { } contest || (side != state.Holder && side != contest.By))
-            throw new CommandException($"{side.Label} has no front in {sector.Name}: {OutfitWar.Describe(state)}");
+            throw new CommandException($"{side.Label} has no front in {sector.Name}, held by {OutfitWar.Describe(state)}");
         return new FrontMove(sector.Id, side.Id, segments);
     }
 
