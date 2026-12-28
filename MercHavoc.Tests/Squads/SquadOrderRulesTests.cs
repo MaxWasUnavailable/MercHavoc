@@ -28,6 +28,16 @@ public class SquadOrderRulesTests
     }
 
     [Test]
+    public void Allows_ShapesOnlyToSeveralUnitsOnGroundTheyCanStandOn([Values] SquadShape shape)
+    {
+        var item = WheelItem.Of(shape);
+
+        SquadOrderRules.Allows(item, Anything).Should().BeFalse();
+        SquadOrderRules.Allows(item, Anything with { Several = true }).Should().BeTrue();
+        SquadOrderRules.Allows(item, Anything with { Several = true, Ground = false }).Should().BeFalse();
+    }
+
+    [Test]
     public void Allows_OnlyOrdersUnitsCarryOut()
     {
         Allowed(new OrderSituation(Addressee.All) { Enemy = true, Ward = true, Ground = true }).Should().BeEquivalentTo(SquadOrderRules.CarriedOut);

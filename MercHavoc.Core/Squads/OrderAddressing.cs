@@ -28,6 +28,22 @@ public enum SquadOrder
     Guard
 }
 
+/// <summary>The shape squadmates take a position in.</summary>
+public enum SquadShape
+{
+    /// <summary>An arc round the spot.</summary>
+    Arc,
+
+    /// <summary>Side by side.</summary>
+    Line,
+
+    /// <summary>One in front, the others back to either side.</summary>
+    Wedge,
+
+    /// <summary>One behind another.</summary>
+    Column
+}
+
 /// <summary>A stance the player gives squadmates.</summary>
 public enum SquadStance
 {
@@ -94,6 +110,13 @@ public static class OrderAddressing
             return escortOnWay ? current : Addressee.All;
         return current.UnitId is { } id && !standing.Contains(id) ? Addressee.All : current;
     }
+
+    /// <summary>
+    ///     True while <paramref name="addressee" /> can take orders; false once orders to it would go to others
+    ///     (<see cref="Resolve" />).
+    /// </summary>
+    public static bool Stands(Addressee addressee, IReadOnlyCollection<int> standing, bool escortOnWay) =>
+        Resolve(addressee, standing, escortOnWay) == addressee;
 
     /// <summary>The addressee after <paramref name="current" /> in the cycle.</summary>
     public static Addressee Next(Addressee current, IReadOnlyList<int> standing, bool escortOnWay)

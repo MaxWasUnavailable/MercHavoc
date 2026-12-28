@@ -34,6 +34,16 @@ public class OrderAddressingTests
     }
 
     [Test]
+    public void Stands_IsFalseOnceOrdersWouldGoToOthers()
+    {
+        OrderAddressing.Stands(Addressee.Squadmate(Squad[0]), Squad, true).Should().BeTrue();
+        OrderAddressing.Stands(Addressee.Squadmate(5), Squad, true).Should().BeFalse();
+        OrderAddressing.Stands(Addressee.Escort, Squad, false).Should().BeFalse();
+        OrderAddressing.Stands(Addressee.All, Squad, true).Should().BeTrue();
+        OrderAddressing.Stands(Addressee.All, [], true).Should().BeFalse();
+    }
+
+    [Test]
     public void Resolve_AddressesTheEscort_WhenNoSquadmateStands()
     {
         OrderAddressing.Resolve(Addressee.All, [], true).Should().Be(Addressee.Escort);

@@ -19,6 +19,9 @@ public sealed record OrderSituation(Addressee Addressed)
     /// <summary>True if a unit can stand at the spot.</summary>
     public bool Ground { get; init; }
 
+    /// <summary>True if the orders go to two or more units, which take a position in a shape.</summary>
+    public bool Several { get; init; }
+
     /// <summary>The orders that can be given at all.</summary>
     public IReadOnlyCollection<SquadOrder> CarriedOut { get; init; } = SquadOrderRules.CarriedOut;
 }
@@ -27,10 +30,13 @@ public sealed record OrderSituation(Addressee Addressed)
 public static class SquadOrderRules
 {
     /// <summary>The orders units carry out. The others can't be given: the order wheel shows them greyed out.</summary>
-    public static IReadOnlyCollection<SquadOrder> CarriedOut { get; } = [SquadOrder.Follow, SquadOrder.Engage, SquadOrder.Hold];
+    public static IReadOnlyCollection<SquadOrder> CarriedOut { get; } = [SquadOrder.Follow, SquadOrder.Engage, SquadOrder.Hold, SquadOrder.TakePosition];
 
     /// <summary>The stance a squadmate deploys in; null to carry out its orders as they are.</summary>
     public static SquadStance? StartingStance => null;
+
+    /// <summary>The shape a position is taken in until the player picks one.</summary>
+    public static SquadShape StartingShape => SquadShape.Line;
 
     /// <summary>
     ///     True if <paramref name="item" /> can be given in <paramref name="situation" />: its addressee takes it, the order is
@@ -40,7 +46,7 @@ public static class SquadOrderRules
     {
         if (item.Order is not { } order)
             return situation.Addressed.TakesStance;
-        return situation.CarriedOut.Contains(order) && situation.Addressed.TakesOrder(order, situation.EscortStranded) && order switch
+        return (item.Shape == null || situation.Several) && situation.CarriedOut.Contains(order) && situation.Addressed.TakesOrder(order, situation.EscortStranded) && order switch
         {
             SquadOrder.TakePosition => situation.Ground,
             SquadOrder.Flank or SquadOrder.FocusFire => situation.Enemy,

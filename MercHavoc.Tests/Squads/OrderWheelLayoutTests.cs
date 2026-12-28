@@ -53,7 +53,7 @@ public class OrderWheelLayoutTests
         var (right, bottom) = Place(Width, Height);
 
         left.Should().BeGreaterThanOrEqualTo(OrderWheelLayout.Radius);
-        top.Should().BeGreaterThanOrEqualTo(OrderWheelLayout.Radius);
+        top.Should().BeGreaterThanOrEqualTo(OrderWheelLayout.ShapeRadius, "the shapes lie above it");
         right.Should().BeLessThanOrEqualTo(Width - OrderWheelLayout.Radius);
         bottom.Should().BeLessThanOrEqualTo(Height - OrderWheelLayout.Radius - Footer);
     }
@@ -66,12 +66,47 @@ public class OrderWheelLayoutTests
         var (x, y) = Place(960, 180, tab);
 
         x.Should().Be(960);
-        (y - OrderWheelLayout.Radius).Should().BeGreaterThanOrEqualTo(tab.Bottom);
-        y.Should().BeLessThan(tab.Bottom + OrderWheelLayout.Radius + 20);
+        (y - OrderWheelLayout.ShapeRadius).Should().BeGreaterThanOrEqualTo(tab.Bottom);
+        y.Should().BeLessThan(tab.Bottom + OrderWheelLayout.ShapeRadius + 20);
     }
 
     [Test]
     public void Place_OnlyKeepsToTheScreen_WhenNoPlaceIsClear() => Place(900, 500, new ScreenBox(0, 0, Width, Height)).Should().Be((900, 500));
+
+    [Test]
+    public void Shapes_AreUnderTheirOwnLabelsBeyondTakePosition()
+    {
+        OrderWheelLayout.Shapes.Select(slice => slice.Item.Shape).Should().Equal(SquadShape.Arc, SquadShape.Line, SquadShape.Wedge, SquadShape.Column);
+        OrderWheelLayout.Shapes.Should().OnlyContain(slice => OrderWheelLayout.ShapeAt(slice.LabelX, slice.LabelY) == slice.Item);
+    }
+
+    [Test]
+    public void Pointer_PicksAShapeOnlyGoingOutFromTakePosition([Values] SquadShape shape)
+    {
+        var slice = OrderWheelLayout.Shapes.Single(s => s.Item.Shape == shape);
+        var position = OrderWheelLayout.Slices.Single(s => s.Item == WheelItem.Of(SquadOrder.TakePosition));
+        var pointer = new WheelPointer(0, 0, 0, 0);
+        WheelItem? On(WheelSlice at, bool shapes = true) => pointer.At(at.LabelX, at.LabelY, shapes);
+
+        pointer.At(-150, 60, true).Should().Be(WheelItem.Of(SquadOrder.Guard));
+        On(position).Should().Be(WheelItem.Of(SquadOrder.TakePosition));
+        On(slice).Should().Be(slice.Item);
+        On(slice).Should().Be(slice.Item);
+        On(slice, shapes: false)?.Shape.Should().BeNull();
+    }
+
+    [Test]
+    public void Drag_FacesThePointerFromTheSpotOnceDragged()
+    {
+        var drag = new FacingDrag(500, 500, 450, 380);
+
+        drag.Move(453, 380);
+        drag.Facing.Should().BeNull();
+        drag.Move(600, 400);
+        drag.Facing.Should().Be((100d, 100d));
+        drag.Move(502, 500);
+        drag.Facing.Should().Be((100d, 100d), "the pointer is on the spot");
+    }
 
     [Test]
     public void Pointer_PicksNothingUntilItHasMoved()

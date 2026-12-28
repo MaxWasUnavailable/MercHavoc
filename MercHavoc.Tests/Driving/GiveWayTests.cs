@@ -215,6 +215,26 @@ public class GiveWayTests
         Step(East, new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.Wait);
     }
 
+    [TestCase(0f)]
+    [TestCase(GiveWay.Clearance)]
+    public void Step_BrakesOnlyShortOfTheClearance_ForAMarginNoWiderThanIt(float margin)
+    {
+        var velocity = new Vector2(10f, 0f);
+
+        Step(East, new Passer(new Vector2(10f, 3.7f), Vector2.Zero, Truck, margin), velocity: velocity).Should().Be(new GiveWayStep(-East, Yield.Wait, true));
+        Step(East, new Passer(new Vector2(10f, 4.55f), Vector2.Zero, Truck, margin), velocity: velocity).Should().Be(new GiveWayStep(East, Yield.None, true));
+    }
+
+    [Test]
+    public void Step_DoesNotBrakeAtACreep()
+    {
+        var near = new Passer(new Vector2(4.2f, 0f), Vector2.Zero, Truck, first: false);
+        var across = new Vector2(0f, 1f);
+
+        Step(across, near, velocity: new Vector2(GiveWay.Moving, 0f)).Yield.Should().Be(Yield.Wait);
+        Step(across, near, velocity: new Vector2(GiveWay.Moving - 0.1f, 0f)).Should().Be(new GiveWayStep(across, Yield.None, true));
+    }
+
     [Test]
     public void Step_DoesNotPressOnIntoOneThatDoesNotGoFirstAndDrivesRoundItOnItsRight()
     {

@@ -72,7 +72,8 @@ public readonly struct GiveWayStep(Vector2 move, Yield yield, bool patient)
 ///     (<see cref="Margin" /> unless the passer has its own) clear of theirs. The room it keeps from one is their two reaches
 ///     and the margin. When its own motion would take it within the room of one that goes first within
 ///     <see cref="Lookahead" /> seconds, or within <see cref="Clearance" /> of the hull of one that doesn't, it brakes: it
-///     steers against its motion, which the game's tank and wheeled controllers take as reversing. It brakes at full
+///     steers against its motion, which the game's tank and wheeled controllers take as reversing. Slower than
+///     <see cref="Moving" /> it doesn't brake. It brakes at full
 ///     where it would come within <see cref="Clearance" /> of the hull, and less the nearer the edge of the room it would
 ///     pass one that goes first; of several that call for a brake, the hardest counts. It doesn't press on to
 ///     within <see cref="Clearance" /> of the hull of one that doesn't go first: it keeps only the part of its move that
@@ -217,7 +218,8 @@ public sealed class GiveWay
 
     // How hard the vehicle brakes for the passer, from 0 to 1, while its motion carries it toward the passer, closing on it: at
     // full when that takes it within the clearance of the passer's hull before the lookahead is up, and for one that goes
-    // first less the further out in the room it takes it.
+    // first less the further out in the room it takes it, if its margin is wider than the clearance. Not at a creep, whose
+    // direction says little.
     private static float Braking(Vector2 position, Vector2 velocity, Passer passer, float hulls)
     {
         var to = passer.Position - position;
@@ -228,7 +230,7 @@ public sealed class GiveWay
         var nearest = (to - closing * Math.Min(toward / closing.LengthSquared(), Lookahead)).Length() - hulls;
         if (nearest < Clearance)
             return 1f;
-        return passer.First ? Math.Max((passer.Margin - nearest) / (passer.Margin - Clearance), 0f) : 0f;
+        return passer.First && nearest < passer.Margin ? (passer.Margin - nearest) / (passer.Margin - Clearance) : 0f;
     }
 
     // The part of the move that passes the passer, while the vehicle closes on it within the room; away from a standing
