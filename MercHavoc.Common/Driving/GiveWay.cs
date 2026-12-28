@@ -72,7 +72,9 @@ public readonly struct GiveWayStep(Vector2 move, Yield yield, bool patient)
 ///     (<see cref="Margin" /> unless the passer has its own) clear of theirs. The room it keeps from one is their two reaches
 ///     and the margin. When its own motion would take it within the room of one that goes first within
 ///     <see cref="Lookahead" /> seconds, or within <see cref="Clearance" /> of the hull of one that doesn't, it brakes: it
-///     steers against its motion, which the game's tank and wheeled controllers take as reversing. It doesn't press on to
+///     steers against its motion, which the game's tank and wheeled controllers take as reversing, the harder the faster it
+///     closes on that one than would take it to the edge of the room in <see cref="Lookahead" /> seconds. So it eases up to
+///     the room, and within it creeps at up to <see cref="Moving" />. It doesn't press on to
 ///     within <see cref="Clearance" /> of the hull of one that doesn't go first: it keeps only the part of its move that
 ///     passes it, and drives round it on its right when that one stands straight in its way. Of those that go first: when
 ///     one drives at it, faster than <see cref="Moving" />, with its way passing the vehicle within that room and the vehicle
@@ -80,7 +82,7 @@ public readonly struct GiveWayStep(Vector2 move, Yield yield, bool patient)
 ///     way, across it to the side it is on, or to its left when it is straight in its way, so that the two pass on their
 ///     right; and it keeps only the part of its move that passes each one in front of it that is within the room and what
 ///     the vehicle closes on it in <see cref="BrakeTime" /> seconds: it waits behind one that is moving, unless that one moves
-///     on away from it and it is no deeper than <see cref="Depth" /> within the room, and drives round one that
+///     on away from it, which it follows, falling back while it is within the room, and drives round one that
 ///     stands, on its side of it or on its right when it is straight ahead, turning away from it the further it is within
 ///     the room, until it drives straight away at the margin from its hull. Deeper than <see cref="Depth" /> within the room
 ///     of one that stands, it backs away whatever its move, also when it was standing still. Moving off a way is patient for
@@ -112,6 +114,9 @@ public sealed class GiveWay
     // A part of the move this small after giving way is a wait.
     private const float Slight = 0.2f;
 
+    // How hard a vehicle driving round another brakes for it to count as waiting.
+    private const float Hard = 0.5f;
+
     // The cosine of the angle off a way within which a passer within its room blocks it.
     private const float Spread = 0.5f;
 
@@ -141,6 +146,7 @@ public sealed class GiveWay
     {
         var near = passers.ToList();
         var yield = Yield.None;
+        var braking = 0f;
         foreach (var passer in near)
         {
             var hulls = reach + passer.Reach;
@@ -152,13 +158,7 @@ public sealed class GiveWay
                 break;
             }
 
-            if (Brake(position, velocity, passer, passer.First ? room : hulls + Clearance) is { } brake)
-            {
-                move = brake;
-                yield = Yield.Wait;
-                break;
-            }
-
+            braking = Math.Max(braking, Braking(position, velocity, passer, passer.First ? room : hulls + Clearance));
             if (passer.First && Past(position, velocity, move, passer, room, Open) is { } past)
             {
                 move = past.Move;
@@ -169,6 +169,13 @@ public sealed class GiveWay
                 move = pass;
                 yield = pass.Length() == 0f ? Yield.Wait : Yield.Around;
             }
+        }
+
+        if (braking > 0f && yield != Yield.Aside)
+        {
+            move = move * (1f - braking) - Vector2.Normalize(velocity) * braking;
+            if (yield == Yield.None || braking >= Hard)
+                yield = Yield.Wait;
         }
 
         if (yield == Yield.None)
@@ -211,25 +218,30 @@ public sealed class GiveWay
         return clear(side) ? side : clear(-side) ? -side : clear(way) ? way : null;
     }
 
-    // Against the vehicle's motion, while that motion carries it toward the passer, closing on it, and within the room of it
-    // before the lookahead is up; null otherwise.
-    private static Vector2? Brake(Vector2 position, Vector2 velocity, Passer passer, float room)
+    // How hard the vehicle brakes for the passer, from 0 to 1, while its motion carries it toward the passer and within the
+    // room of it before the lookahead is up: the part of its speed by which it closes on it too fast. Within the room of one
+    // that moves on ahead it falls back, so it follows at an even distance.
+    private static float Braking(Vector2 position, Vector2 velocity, Passer passer, float room)
     {
-        var speed = velocity.Length();
         var to = passer.Position - position;
-        if (speed < Moving || Vector2.Dot(velocity, to) <= 0f)
-            return null;
         var closing = velocity - passer.Velocity;
-        var rate = closing.LengthSquared();
-        if (Vector2.Dot(to, closing) <= 0f)
-            return null;
-        var time = Math.Min(Vector2.Dot(to, closing) / rate, Lookahead);
-        return (to - closing * time).Length() < room ? -velocity / speed : null;
+        var toward = Vector2.Dot(to, closing);
+        if (Vector2.Dot(velocity, to) <= 0f)
+            return 0f;
+        var time = toward <= 0f ? 0f : Math.Min(toward / closing.LengthSquared(), Lookahead);
+        if ((to - closing * time).Length() >= room)
+            return 0f;
+        var distance = to.Length();
+        var left = distance - room;
+        var most = Moving + (left > 0f ? left / Lookahead : MovesOn(passer, to / distance) ? left / BrakeTime : 0f);
+        return Math.Clamp((toward / distance - most) / velocity.Length(), 0f, 1f);
     }
+
+    private static bool MovesOn(Passer passer, Vector2 toward) => Vector2.Dot(passer.Velocity, toward) >= Moving;
 
     // The part of the move that passes the passer, while the vehicle closes on it within the room; away from a standing
     // one that is deeper than the depth within the room, whatever the move; null otherwise, and for one that moves on away
-    // from the vehicle while the vehicle is no deeper than the depth (braking keeps it from closing in).
+    // from the vehicle (braking keeps it from closing in).
     private static (Vector2 Move, Yield Yield)? Past(Vector2 position, Vector2 velocity, Vector2 move, Passer passer, float room,
         Func<Vector2, bool> clear)
     {
@@ -248,7 +260,7 @@ public sealed class GiveWay
                 : null;
         if (distance >= room + closing * BrakeTime)
             return null;
-        if (!standing && Vector2.Dot(passer.Velocity, toward) >= Moving && distance >= room - Depth)
+        if (MovesOn(passer, toward))
             return null;
 
         var past = move - toward * into;
