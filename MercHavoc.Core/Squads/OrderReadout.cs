@@ -15,8 +15,8 @@ public static class OrderReadout
     /// <summary>The order's name.</summary>
     public static string Name(SquadOrder order) => order switch
     {
-        SquadOrder.TakePosition => "Take position",
-        SquadOrder.FocusFire => "Focus fire",
+        SquadOrder.TakePosition => "Take Position",
+        SquadOrder.FocusFire => "Focus Fire",
         _ => order.ToString()
     };
 

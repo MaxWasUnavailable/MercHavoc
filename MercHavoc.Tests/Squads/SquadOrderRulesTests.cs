@@ -56,7 +56,7 @@ public class SquadOrderRulesTests
     [Test]
     public void Line_NamesTheOrderWithItsStance()
     {
-        OrderReadout.Line(SquadOrder.TakePosition, SquadStance.Defensive).Should().Be("Take position · Defensive");
+        OrderReadout.Line(SquadOrder.TakePosition, SquadStance.Defensive).Should().Be("Take Position · Defensive");
         OrderReadout.Line(SquadOrder.Follow, null).Should().Be("Follow");
     }
 

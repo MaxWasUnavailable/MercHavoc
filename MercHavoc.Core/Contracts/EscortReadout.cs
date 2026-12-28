@@ -34,7 +34,7 @@ public static class EscortReadout
     ///     those lost, and the <paramref name="meters" /> the lead still has to go (left out for null).
     /// </summary>
     public static string Line(EscortMove move, int home, int count, int lost, int? meters) =>
-        $"{move} · Home {home}/{count}  Lost {lost}" + (meters is { } m ? $" · {Distance(m)}" : "");
+        $"{move} · Home {home} of {count}  Lost {lost}" + (meters is { } m ? $" · {Distance(m)}" : "");
 
     /// <summary>A distance of <paramref name="meters" />, as the HUD shows it.</summary>
     public static string Distance(int meters) => $"{meters}m";

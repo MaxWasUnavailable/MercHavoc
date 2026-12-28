@@ -301,7 +301,7 @@ There are two or three fronts at any time. An outfit that keeps helping one side
 
 ## Where pilots and orders meet the map
 - **Pilots** ([10](10-squad-ai-and-pilots.md)): days on the road are days of recovery, as they are for repairs, and the squad selection on arrival is where they are assigned. Hiring could follow the sector, as the market does. An encounter could have an effect kind for a pilot; it still names nobody.
-- **Squad orders** ([10](10-squad-ai-and-pilots.md)): allies aren't addressed by the wheel. Once Take position exists, their push can use it in place of the leader that moves ahead, and Guard could take an allied group as its target.
+- **Squad orders** ([10](10-squad-ai-and-pilots.md)): allies aren't addressed by the wheel. Once Take Position exists, their push can use it in place of the leader that moves ahead, and Guard could take an allied group as its target.
 
 ## Steps
 Each is a change of its own.

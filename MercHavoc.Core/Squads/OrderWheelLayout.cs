@@ -50,15 +50,15 @@ public sealed record WheelSlice(WheelItem Item, double From, double Sweep, doubl
 /// <summary>
 ///     The order wheel, in pixels of the reference screen from its centre: the seven orders in equal slices of the outer ring
 ///     and the three stances in the inner one. The orders stand in groups over the stance they go with: Follow and Take
-///     position over Evasive, Engage, Flank and Focus fire over Aggressive, Hold and Guard over Defensive. Take position and
-///     Engage meet at the top. Nothing is picked in the hub. Beyond Take position lie the four shapes of a position.
+///     position over Evasive, Engage, Flank and Focus Fire over Aggressive, Hold and Guard over Defensive. Take Position and
+///     Engage meet at the top. Nothing is picked in the hub. Beyond Take Position lie the four shapes of a position.
 /// </summary>
 public static class OrderWheelLayout
 {
     /// <summary>The wheel's radius.</summary>
     public const double Radius = 178;
 
-    /// <summary>The outer radius of the shapes beyond Take position.</summary>
+    /// <summary>The outer radius of the shapes beyond Take Position.</summary>
     public const double ShapeRadius = 228;
 
     /// <summary>The radius between the stances and the orders.</summary>
@@ -85,7 +85,7 @@ public static class OrderWheelLayout
         Slice(WheelItem.Of(SquadStance.Evasive), 240, 120, HubRadius, RingRadius, StanceLabelRadius, 308)
     ];
 
-    /// <summary>The shapes of a position, beyond Take position while the pointer is on it or on them (<see cref="WheelPointer" />).</summary>
+    /// <summary>The shapes of a position, beyond Take Position while the pointer is on it or on them (<see cref="WheelPointer" />).</summary>
     public static IReadOnlyList<WheelSlice> Shapes { get; } = ShapeSlices().ToList();
 
     /// <summary>Where one group of orders ends and the next begins, in degrees clockwise from the top.</summary>
@@ -164,7 +164,7 @@ public static class OrderWheelLayout
 ///     The pointer over an open order wheel whose centre is at (<paramref name="centreX" />, <paramref name="centreY" />), first
 ///     seen at (<paramref name="startX" />, <paramref name="startY" />). A wheel placed off its spot opens with the pointer over
 ///     a slice or outside, so it picks nothing until it has moved and has been on the wheel. The shapes of a position are picked
-///     beyond Take position, going out from it or from one shape to another.
+///     beyond Take Position, going out from it or from one shape to another.
 /// </summary>
 public sealed class WheelPointer(double centreX, double centreY, double startX, double startY)
 {

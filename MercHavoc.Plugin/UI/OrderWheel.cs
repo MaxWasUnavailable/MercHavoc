@@ -24,7 +24,7 @@ namespace MercHavoc.Plugin.UI;
 ///     The order wheel (<see cref="OrderWheelLayout" />): it opens at the pointer while the wheel key is held
 ///     (<see cref="SquadKeys.Wheel" />), the pointer picks an order or a stance, and letting go of the key gives it at the spot
 ///     the wheel was opened at to whom orders go to (<see cref="SquadOrders.Addressed" />); letting go in the hub or on what
-///     can't be given gives nothing. Going out from Take position picks the shape it is taken in, kept until another is picked;
+///     can't be given gives nothing. Going out from Take Position picks the shape it is taken in, kept until another is picked;
 ///     a left button pressed on either turns the position to the pointer until it is let go, which gives it. Time is slowed meanwhile (<see cref="SlowedTime" />), and the player's weapons don't
 ///     fire and keep their aim.
 ///     It opens only in a contract's mission with someone to order, while the main unit is under control and no menu or tac
