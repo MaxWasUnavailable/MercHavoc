@@ -235,11 +235,11 @@ public class SquadPositionsTests
         var positions = new SquadPositions();
 
         positions.Lay(new SquadPost(new Vector2(50f, 0f), Vector2.UnitX, PositionShape.Column, Spacing),
-            Members((1, new Vector2(-10f, 3f)), (2, new Vector2(10f, 8f)), (3, new Vector2(0f, -3f))), Anywhere);
+            Members((1, new Vector2(10f, 0f)), (2, new Vector2(-10f, 20f)), (3, Vector2.Zero)), Anywhere);
 
-        positions.TryGet(2, out var head);
+        positions.TryGet(1, out var head);
         positions.TryGet(3, out var middle);
-        positions.TryGet(1, out var tail);
+        positions.TryGet(2, out var tail);
         (head.X, middle.X, tail.X).Should().Be((50f, 38f, 26f));
     }
 
