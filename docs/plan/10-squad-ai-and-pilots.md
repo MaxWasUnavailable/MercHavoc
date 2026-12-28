@@ -185,6 +185,11 @@ A pilot has one. `HabitBook` holds them; content names a habit and picks an effe
 - **Founding pilots:** a scenario's `pilots` lists their skills, 1 where left out, so `{ "gunnery": 3 }` is 3/1/1. Name, face and habit are drawn from the founding seed (`Company.Found`).
 - **Seats:** a `Squad` has the pilot of each squadmate by unit id, one pilot in one unit; units and pilots that left the outfit are dropped when it is read.
 
+### Pilots page and commands
+The Hub's Pilots page ([11](11-ui.md), Hub tab) hires, dismisses, renames and improves pilots through `OutfitPilots`, which saves the company after each.
+
+`merc pilots` lists the pilots, the candidates and the lost. `hire <number>`, `dismiss <id>`, `improve <id> <skill>` and `rename <id> [<callsign>]` do what the page does. For testing, `add [<gunnery> <piloting> <tactics>]` adds a pilot for free, `points <id> [<count>]` gives skill points, `lose <id>` moves a pilot to the lost and `seat <id> <unit-id>` puts one in a unit of the squad last deployed.
+
 ### Content
 `Content/pilots/`, loaded by `PilotContent` into a `PilotBook`; problems are logged with file and line, and with any of them outfits find no pilots.
 
