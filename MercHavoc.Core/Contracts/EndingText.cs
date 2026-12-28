@@ -14,15 +14,22 @@ public static class EndingText
         _ => ending.ToString()
     };
 
-    /// <summary>
-    ///     "completed", "abandoned", or "failed, " and the ending ("failed, time ran out"); an abandonment by the escape
-    ///     menu's Exit says why (<paramref name="exitReason" />: "abandoned: enemies still arriving").
-    /// </summary>
-    public static string Outcome(ContractEnding ending, ExitReason? exitReason = null) => ending switch
+    /// <summary>"completed", "abandoned", or "failed, " and the ending ("failed, time ran out").</summary>
+    public static string Outcome(ContractEnding ending) => ending switch
     {
-        ContractEnding.Withdrawn when exitReason is { } reason => $"{Ending(ending)}: {Reason(reason)}",
         ContractEnding.Completed or ContractEnding.Withdrawn => Ending(ending),
         _ => $"failed, {Ending(ending)}"
+    };
+
+    /// <summary>
+    ///     Why the contract failed ("time ran out") or the escape menu's Exit abandoned it (<paramref name="exitReason" />:
+    ///     "enemies still arriving"); null for an ending without a reason.
+    /// </summary>
+    public static string? Reason(ContractEnding ending, ExitReason? exitReason) => ending switch
+    {
+        ContractEnding.Completed => null,
+        ContractEnding.Withdrawn => exitReason is { } reason ? Reason(reason) : null,
+        _ => Ending(ending)
     };
 
     private static string Reason(ExitReason reason) => reason switch

@@ -13,12 +13,21 @@ public class EndingTextTests
         EndingText.Outcome(ending).Should().Be(outcome);
     }
 
-    [TestCase(ExitReason.EnemiesStillArriving, "abandoned: enemies still arriving")]
-    [TestCase(ExitReason.ObjectivesNotDone, "abandoned: objectives not done")]
-    [TestCase(ExitReason.EnemiesRemain, "abandoned: enemies remain")]
-    [TestCase(ExitReason.ExtractionRequired, "abandoned: extraction required")]
-    public void Outcome_SaysWhyAnExitAbandoned(ExitReason reason, string outcome)
+    [TestCase(ExitReason.EnemiesStillArriving, "enemies still arriving")]
+    [TestCase(ExitReason.ObjectivesNotDone, "objectives not done")]
+    [TestCase(ExitReason.EnemiesRemain, "enemies remain")]
+    [TestCase(ExitReason.ExtractionRequired, "extraction required")]
+    public void Reason_SaysWhyAnExitAbandoned(ExitReason exitReason, string reason)
     {
-        EndingText.Outcome(ContractEnding.Withdrawn, reason).Should().Be(outcome);
+        EndingText.Reason(ContractEnding.Withdrawn, exitReason).Should().Be(reason);
+    }
+
+    [TestCase(ContractEnding.TimeLimitExpired, "time ran out")]
+    [TestCase(ContractEnding.UnitLost, "unit lost")]
+    [TestCase(ContractEnding.Completed, null)]
+    [TestCase(ContractEnding.Withdrawn, null)]
+    public void Reason_IsOnlyGivenWhereItSaysMoreThanTheOutcome(ContractEnding ending, string? reason)
+    {
+        EndingText.Reason(ending, null).Should().Be(reason);
     }
 }

@@ -288,10 +288,10 @@ public sealed class Company
 
     /// <summary>
     ///     Records the hull health the unit <paramref name="unitId" /> has left, a fraction of full, as its condition,
-    ///     rounded to a tenth of a percent and at least that.
+    ///     rounded down to a tenth of a percent and at least that.
     /// </summary>
     /// <exception cref="ArgumentException">The outfit has no such unit.</exception>
-    internal void RecordHull(int unitId, double hull) => Unit(unitId).Condition = Math.Min(1, Math.Max(0.001, Math.Round(hull, 3)));
+    internal void RecordHull(int unitId, double hull) => Unit(unitId).Condition = Math.Min(1, Math.Max(0.001, Percentages.ToTenth(hull)));
 
     /// <summary>
     ///     Records the condition of the weapon sections of the unit <paramref name="unitId" />, replacing what it had. A

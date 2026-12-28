@@ -10,6 +10,7 @@ using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
+using MercHavoc.Damage.Core;
 using MercHavoc.Core.Variants;
 using Newtonsoft.Json;
 
@@ -114,6 +115,18 @@ public class DebriefingTests
         Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: 0.42f, squadmateHealth: 0.7), Rules());
 
         company.Units.Select(unit => unit.Condition).Should().Equal(0.42, 0.7, 1);
+    }
+
+    [TestCase(0.7f)]
+    [TestCase(0.6996f)]
+    [TestCase(0.9996f)]
+    public void Resolve_LeavesAUnitAtThePercentageItsHullReadInTheMission(float hull)
+    {
+        var company = Company.Found(Scenario, BaseFixtures.Catalog);
+
+        Debriefing.Resolve(company, Record(ContractEnding.Completed), Outcome(mainHull: hull), Rules());
+
+        company.Unit(1).ConditionPercent.Should().Be(Percentages.WholeOf(hull));
     }
 
     [Test]

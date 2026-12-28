@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 
 /// <summary>
 ///     The contract's debrief on its mission end screen, in two panes that scroll when full. Left: the contract and its
-///     employer, the outcome (with why the escape menu's Exit abandoned it), each objective as the mission HUD names it (by stage, required ones first, bonus ones marked) with its result
+///     employer, why it failed or the escape menu's Exit abandoned it, each objective as the mission HUD names it (by stage, required ones first, bonus ones marked) with its result
 ///     and the pieces of a share (<see cref="ObjectiveLabels.WithPieces" />) and beyond it, the pay with the part earned by bonus objectives, the changes in standing and notoriety, and the enemies destroyed. Right: each deployed
 ///     unit's fate, then the hull left of a unit that came back, its damaged sections by their player-facing names, and
 ///     the items it lost, with the chassis picture of a unit that came back tinted by its damage beside them.
@@ -36,7 +36,8 @@ internal static class MissionDebrief
     {
         NativeWidgets.Header(pane, $"{record.Name} for {record.EmployerName}");
         var list = NativeWidgets.ScrollList(pane);
-        NativeWidgets.Label(list, $"Outcome: {MercText.Outcome(record.Ending, run.ExitReason)}", record.Success ? null : NativeWidgets.RefusalColor);
+        if (EndingText.Reason(record.Ending, run.ExitReason) is { } reason)
+            NativeWidgets.Label(list, Formats.Capitalised(reason), NativeWidgets.RefusalColor);
 
         NativeWidgets.SubHeader(list, "Objectives");
         var met = MissionTemplates.HudObjectives(run.Contract).Where(o => !o.Hidden || State(o) != MissionObjective.ObjectiveState.inactive).ToList();

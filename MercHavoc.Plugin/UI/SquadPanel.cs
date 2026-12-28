@@ -416,6 +416,8 @@ internal sealed class SquadPanel : MonoBehaviour
         var line = Line(text, ref y);
         var hullText = $"Hull {Percentages.Whole(hull)}";
         _cache.Text(line, hullText, style.HudText, SectionHud.ColorOf(DamageShades.Of(hull)));
+        if (status.MaxArmor <= 0f)
+            return;
         var armorX = HullWidth(style, hullText);
         _cache.Text(new Rect(line.x + armorX, line.y, line.width - armorX, line.height), $"Armor {Percentages.Whole(status.ArmorFraction)}", style.HudText,
             MenuStyle.MutedColor);

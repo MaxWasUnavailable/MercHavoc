@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lengthening the market's restock interval in the outfit's settings no longer brings back an earlier stock.
 - The end of a contract lists the pay, the bonus and the total, in place of a pay that already had the bonus in it.
 - Cargo to recover no longer lies next to its delivery point, and picking it up no longer fails the contract.
+- A unit's hull reads the same percentage in a mission, on the end screen and in the Unit Bay. It could be one lower in the mission.
+- The squad strip no longer shows armor for a unit that has none.
+- An open tactical map no longer shows through the end screen.
+- The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
 
 ## [0.9.0] - 2026-12-22
 

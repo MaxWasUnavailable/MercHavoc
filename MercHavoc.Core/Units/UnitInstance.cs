@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Damage.Core;
 
 namespace MercHavoc.Core.Units;
 
@@ -59,7 +60,7 @@ public sealed class UnitInstance
     public double Condition { get; internal set; }
 
     /// <summary>The condition in whole percent, rounded down, so a hull below full condition never shows as 100.</summary>
-    public int ConditionPercent => (int)Math.Floor(Condition * 100 + 1e-9);
+    public int ConditionPercent => Percentages.WholeOf(Condition);
 
     /// <summary>True if the condition is below <see cref="LowCondition" />.</summary>
     public bool HasLowCondition => Condition < LowCondition;

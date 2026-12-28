@@ -9,6 +9,7 @@ using MercHavoc.Damage;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
+using UI.TacMap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -22,10 +23,10 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 ///     screen shows for a contract's mission, the run is concluded (<see cref="ContractRun.Conclude" />) and what it
 ///     settles with is shown in place of the vanilla Rewards list (<see cref="MissionDebrief" />): the pay and standing
 ///     the book would settle (<see cref="ContractBook.Preview" />) and the units' fates the debrief would resolve
-///     (<see cref="Debriefing.Preview" />), by the same rules. The banner names the contract's outcome, the replay button
-///     is hidden so "Return to Base" is the one way out, and the HUD over the screen (the game's mission HUD, the paper
-///     doll, and the squad panel, which hides once the squadmates stand down) is hidden. Without a contract running the
-///     screen stays the game's.
+///     (<see cref="Debriefing.Preview" />), by the same rules. The banner names the contract's outcome, a failure in red, the
+///     replay button is hidden so "Return to Base" is the one way out, and the HUD over the screen (the game's mission
+///     HUD and tactical map, the paper doll, and the squad panel, which hides once the squadmates stand down) is hidden. Without
+///     a contract running the screen stays the game's.
 /// </summary>
 /// <remarks>
 ///     The widgets come from the templates the main game menu resolved (<see cref="NativeTemplates" />); without them,
@@ -33,6 +34,7 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(RewardPanelHandler), nameof(RewardPanelHandler._titleText))]
+[RequiresMember(typeof(TacMapHandler), nameof(TacMapHandler.EnableMap))]
 internal static class MissionEndScreen
 {
     /// <summary>The self-check feature of the mission end debrief.</summary>
@@ -125,15 +127,21 @@ internal static class MissionEndScreen
         rewards!.gameObject.SetActive(false);
         HideColumnLines(area.parent);
         if (panel._titleText != null)
-            NativeWidgets.Relabel(panel._titleText, Banner(record.Ending));
+        {
+            var (banner, color) = Banner(record.Ending);
+            NativeWidgets.Relabel(panel._titleText, banner);
+            panel._titleText.color = color ?? panel._titleText.color;
+        }
+
         HideReplayButtons(panel);
     }
 
-    private static string Banner(ContractEnding ending) => ending switch
+    // The banner's text, and its colour where it isn't the game's.
+    private static (string Text, Color? Color) Banner(ContractEnding ending) => ending switch
     {
-        ContractEnding.Completed => "Contract Completed",
-        ContractEnding.Withdrawn => "Contract Abandoned",
-        _ => "Contract Failed"
+        ContractEnding.Completed => ("Contract Completed", null),
+        ContractEnding.Withdrawn => ("Contract Abandoned", null),
+        _ => ("Contract Failed", NativeWidgets.RefusalColor)
     };
 
     // The panel background's lines mark the vanilla list's resource columns; the debrief has none.
@@ -176,10 +184,17 @@ internal static class MissionEndScreen
         }
     }
 
-    // The overlays drawn over the end screen: the section paper doll and the game's mission HUD.
+    // The overlays drawn over the end screen: the section paper doll, the game's mission HUD and its tactical map, whose
+    // key does nothing while its handler is disabled.
     private static void HideOverlays(RewardPanelHandler panel)
     {
         SectionDamage.PaperDollHidden = true;
+        foreach (var map in Object.FindObjectsByType<TacMapHandler>(FindObjectsSortMode.None))
+        {
+            map.EnableMap(false);
+            map.enabled = false;
+        }
+
         var canvas = panel.transform.parent;
         foreach (var name in HudNames)
         {
