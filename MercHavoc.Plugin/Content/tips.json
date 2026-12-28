@@ -48,7 +48,7 @@
     "When an arm is destroyed, its weapons are out for the rest of the mission and hits on that side go straight to the hull. Turn your other side to the enemy.",
     "Weapons on a destroyed arm or turret can be lost for good, even if the unit makes it home. The chance is {sectionItemLoss} for each weapon that isn't locked.",
     "A shield covers a unit's arms and turrets as well as its hull. Get out of the line of fire for a few seconds and it starts to refill.",
-    "A damaged unit can deploy without repairs, unless it's a wreck. It starts the mission with the health it came home with, and a destroyed arm is still missing.",
+    "A damaged unit can deploy without repairs, unless it's a wreck. It starts the mission with the hull it came home with, and a destroyed arm is still missing.",
     "A refit takes {refitDays} however many items you change, so make all your changes to a unit at once.",
 
     // Losses and salvage
