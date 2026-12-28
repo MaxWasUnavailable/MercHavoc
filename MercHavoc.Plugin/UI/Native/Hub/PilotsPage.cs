@@ -62,7 +62,11 @@ internal sealed class PilotsPage : IHubPage
         OutfitMarket.Stocked(out _);
         var roster = company.Pilots;
         if (context.Entered)
+        {
             _view = roster.Pilots.Count > 0 ? View.Roster : View.Hire;
+            _selected = null;
+        }
+
         if (_view == View.Lost && roster.Lost.Count == 0)
             _view = View.Roster;
 
