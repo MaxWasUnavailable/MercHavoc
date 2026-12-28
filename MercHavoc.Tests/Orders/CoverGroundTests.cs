@@ -58,7 +58,8 @@ public class CoverGroundTests
         var search = new CoverSearch(Place, 0f, Leash, Place, Threat);
         var first = ground.Cover(search, Range, null, Anywhere, Anywhere);
 
-        ground.Cover(search with { From = first!.Value, Threat = new Vector2(0f, 3f) }, Range, null, Anywhere, Anywhere).Should().Be(first);
+        new CoverGround().Cover(search, Range - 4f, null, Anywhere, Anywhere).Should().NotBe(first, "another spot is a little better");
+        ground.Cover(search, Range - 4f, null, Anywhere, Anywhere).Should().Be(first);
         ground.Cover(search with { Threat = new Vector2(80f, 0f) }, Range, null, Anywhere, Anywhere).Should().NotBe(first);
     }
 
