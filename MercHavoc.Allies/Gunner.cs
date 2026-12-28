@@ -18,6 +18,7 @@ internal sealed class Gunner
     private readonly int _firstGun;
     private readonly (MountedWeapon Weapon, Transform Aim)[] _aims;
     private readonly Reaction _reaction = new();
+    private readonly TargetMotion _motion = new();
     private readonly List<TurretGun> _guns = [];
     private readonly List<Transform> _gunAims = [];
 
@@ -44,12 +45,13 @@ internal sealed class Gunner
     public Vector2 PointAt(Vector2 from, Collider2D target) => Drift(_firstGun + GunsPerVehicle - 1, from, target.bounds.center);
 
     /// <summary>Takes note that <paramref name="target" /> is the target and in sight.</summary>
-    public void See(Collider2D target) =>
-        _reaction.See(target.attachedRigidbody != null ? target.attachedRigidbody.GetInstanceID() : target.transform.root.GetInstanceID(), Time.time);
+    public void See(Collider2D target) => _reaction.See(Moving(target).GetInstanceID(), Time.time);
 
-    /// <summary>Aims every weapon at <paramref name="target" />.</summary>
+    /// <summary>Aims every weapon at <paramref name="target" />, as it moves since the last frame.</summary>
     public void AimAt(Collider2D target)
     {
+        var moving = Moving(target);
+        _motion.See(moving.GetInstanceID(), AiSquads.Numeric(moving.position), Time.time);
         for (var i = 0; i < _aims.Length; i++)
         {
             var (weapon, aim) = _aims[i];
@@ -83,11 +85,13 @@ internal sealed class Gunner
     public Vector2 Ahead(MountedWeapon weapon, Collider2D target)
     {
         var center = (Vector2)target.bounds.center;
-        if (Skill.Lead <= 0f || target.attachedRigidbody == null)
-            return center;
-        return AiSquads.Unity(Common.Gunnery.AimAhead.Of(AiSquads.Numeric(weapon.Handler.transform.position), AiSquads.Numeric(center),
-            AiSquads.Numeric(target.attachedRigidbody.linearVelocity), Skill.Lead, weapon.FlightTime));
+        return Skill.Lead <= 0f
+            ? center
+            : AiSquads.Unity(AimAhead.Of(AiSquads.Numeric(weapon.Handler.transform.position), AiSquads.Numeric(center), _motion.Velocity, Skill.Lead, weapon.FlightTime));
     }
+
+    // The part of the target that moves as a whole, which stands for it whichever of its hitboxes is aimed at.
+    private static Transform Moving(Collider2D target) => target.attachedRigidbody != null ? target.attachedRigidbody.transform : target.transform.root;
 
     private Vector2 Drift(int gun, Vector2 from, Vector2 to) =>
         from + (Vector2)(Quaternion.Euler(0f, 0f, Skill.Wander * AimWander.At(gun, Time.time)) * (to - from));

@@ -43,8 +43,10 @@ internal sealed class GunneryBench : MonoBehaviour
 {
     private const float LaneSpacing = 24f;
 
-    // Clear ground kept round a lane, and how many strips of a row and rows of strips are looked at for lanes.
+    // Clear ground kept round a lane, beside a sway of at least so much so that runs with less use the same strips, and how
+    // many strips of a row and rows of strips are looked at for lanes.
     private const float LaneMargin = 5f;
+    private const float LeastSway = 8f;
     private const int StripsPerRow = 12;
     private const int Rows = 8;
     private const int TerrainLayer = 0;
@@ -83,7 +85,7 @@ internal sealed class GunneryBench : MonoBehaviour
     // Where the shooters stand: the strips clear of terrain, to the right of the first and in rows above it.
     private static List<Vector2> Strips(GunneryRun run)
     {
-        var size = new Vector2(2f * (run.Sway + LaneMargin), run.Distance + 2f * LaneMargin);
+        var size = new Vector2(2f * (Mathf.Max(run.Sway, LeastSway) + LaneMargin),run.Distance + 2f * LaneMargin);
         var ahead = new Vector2(0f, run.Distance);
         return Enumerable.Range(0, Rows)
             .SelectMany(row => Enumerable.Range(0, StripsPerRow).Select(strip => run.At + new Vector2(LaneSpacing * strip, row * (run.Distance + 2f * LaneSpacing))))
