@@ -14,7 +14,8 @@ namespace MercHavoc.Core.Worlds;
 /// </summary>
 public sealed class War
 {
-    private const int DaysPerWeek = 7;
+    /// <summary>The days between two of its weekly steps.</summary>
+    public const int DaysPerWeek = 7;
 
     private readonly Dictionary<string, SectorState> _states;
 
@@ -116,6 +117,7 @@ public sealed class War
     private void PassWeek(ICollection<WarEvent> events)
     {
         Week++;
+        var before = events.Count;
         var today = new CalendarDate(1 + Week * DaysPerWeek);
         var random = SeededRandom.From($"{Seed}/war/{Week}");
         var fronts = Sectors.Where(s => s.Contest != null).ToList();
@@ -132,6 +134,11 @@ public sealed class War
         var open = Sectors.Count(s => s.Contest != null);
         if (open < World.War.MinFronts || (open < World.War.MaxFronts && random.Chance(0.5)))
             Open(random, today, events);
+        if (events.Count > before)
+            return;
+
+        var calm = random.Pick(Sectors.Where(s => s.Contest == null).ToList());
+        events.Add(new WarEvent(WarEventKind.Quiet, today, calm.Sector, calm.Holder, null));
     }
 
     // Moves a front for the holder, or for the attacker when segments is below 0, and ends it at either end.

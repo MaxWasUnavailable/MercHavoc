@@ -45,15 +45,19 @@ public static class BriefingText
 
     /// <summary>
     ///     True if <paramref name="name" />, as written between braces, is one of <paramref name="placeholders" /> or a form
-    ///     agreeing with a faction placeholder.
+    ///     agreeing with one of <paramref name="agreeing" /> (default <see cref="Agreeing" />).
     /// </summary>
-    public static bool IsKnown(string name, IReadOnlyCollection<string> placeholders) => placeholders.Contains(name) || Form(name) != null;
+    public static bool IsKnown(string name, IReadOnlyCollection<string> placeholders, IReadOnlyCollection<string>? agreeing = null) =>
+        placeholders.Contains(name) || Form(name, agreeing ?? Agreeing) != null;
 
-    /// <summary>The problems of <paramref name="text" />, which can use <paramref name="placeholders" /> and forms.</summary>
-    public static IEnumerable<string> Problems(string text, IReadOnlyCollection<string> placeholders) =>
+    /// <summary>
+    ///     The problems of <paramref name="text" />, which can use <paramref name="placeholders" /> and forms agreeing with
+    ///     <paramref name="agreeing" /> (default <see cref="Agreeing" />).
+    /// </summary>
+    public static IEnumerable<string> Problems(string text, IReadOnlyCollection<string> placeholders, IReadOnlyCollection<string>? agreeing = null) =>
         Names(text) is { } names
-            ? names.Where(n => !IsKnown(n, placeholders)).Distinct().Select(n => n.Contains(':')
-                ? $"{{{n}}} isn't a form: write {{employer:singular|plural}} or {{target:singular|plural}}"
+            ? names.Where(n => !IsKnown(n, placeholders, agreeing)).Distinct().Select(n => n.Contains(':')
+                ? $"{{{n}}} isn't a form: write {string.Join(" or ", (agreeing ?? Agreeing).Select(a => $"{{{a}:singular|plural}}"))}"
                 : $"unknown placeholder {{{n}}}")
             : ["a brace isn't matched; braces only enclose placeholders"];
 
@@ -142,10 +146,11 @@ public static class BriefingText
     ///     <paramref name="text" /> with its placeholders filled from <paramref name="values" /> and its forms agreeing
     ///     with the placeholders in <paramref name="plural" /> as plurals and with the others as singulars, or null if it is
     ///     malformed or a placeholder has no value (unknown, null or empty). The values of <paramref name="phrases" />
-    ///     (default <see cref="Phrases" />) are capitalised at the start of a sentence.
+    ///     (default <see cref="Phrases" />) are capitalised at the start of a sentence. Forms can agree with
+    ///     <paramref name="agreeing" /> (default <see cref="Agreeing" />).
     /// </summary>
     public static string? Fill(string text, IReadOnlyDictionary<string, string?> values, IReadOnlyCollection<string>? plural = null,
-        IReadOnlyCollection<string>? phrases = null)
+        IReadOnlyCollection<string>? phrases = null, IReadOnlyCollection<string>? agreeing = null)
     {
         if (Names(text) == null)
             return null;
@@ -157,7 +162,7 @@ public static class BriefingText
             var end = text.IndexOf('}', start);
             var name = text.Substring(start + 1, end - start - 1);
             string? value;
-            if (Form(name) is { } form)
+            if (Form(name, agreeing ?? Agreeing) is { } form)
                 value = plural?.Contains(form.Placeholder) == true ? form.Plural : form.Singular;
             else if (!values.TryGetValue(name, out value) || string.IsNullOrEmpty(value))
                 return null;
@@ -170,15 +175,15 @@ public static class BriefingText
         return filled.Append(text, position, text.Length - position).ToString();
     }
 
-    // The form written between braces as name, such as "target:has|have"; null if it isn't one.
-    private static AgreeingForm? Form(string name)
+    // The form written between braces as name, such as "target:has|have", which agrees with one of agreeing; null if it isn't one.
+    private static AgreeingForm? Form(string name, IReadOnlyCollection<string> agreeing)
     {
         var colon = name.IndexOf(':');
         if (colon < 0)
             return null;
         var placeholder = name.Substring(0, colon);
         var forms = name.Substring(colon + 1).Split('|');
-        return Agreeing.Contains(placeholder) && forms.Length == 2 ? new AgreeingForm(placeholder, forms[0], forms[1]) : null;
+        return agreeing.Contains(placeholder) && forms.Length == 2 ? new AgreeingForm(placeholder, forms[0], forms[1]) : null;
     }
 
     private sealed record AgreeingForm(string Placeholder, string Singular, string Plural);

@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.Contracts;
 /// <summary>
 ///     The contract content shipped as data next to the plugin, read once at startup: the factions in
 ///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the strategic map in
-///     <see cref="WorldFileName" />, the board, pay and enemy scaling
+///     <see cref="WorldFileName" />, the lines of the war's news in <see cref="NewsFileName" />, the board, pay and enemy scaling
 ///     in <see cref="FileName" />, the templates in <see cref="TemplatesFolderName" /> with the word lists of
 ///     <see cref="WordsFileName" />, the briefings in <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" />, the force
 ///     recipes in <see cref="RecipesFileName" /> and the twists in <see cref="TwistsFileName" />.
@@ -28,6 +28,9 @@ internal static class ContractRules
 
     /// <summary>The strategic map's file name.</summary>
     public const string WorldFileName = "world.json";
+
+    /// <summary>The news file's name.</summary>
+    public const string NewsFileName = "news.json";
 
     /// <summary>The template folder's name; every <c>*.json</c> file in it holds templates.</summary>
     public const string TemplatesFolderName = "contracts";
@@ -59,6 +62,9 @@ internal static class ContractRules
     /// <summary>The strategic map, or null if it or the reputation content couldn't be loaded; contracts are then unavailable.</summary>
     public static World? World { get; private set; }
 
+    /// <summary>The lines of the war's news, or null if they or the strategic map couldn't be loaded; there is then no news.</summary>
+    public static NewsContent? News { get; private set; }
+
     /// <summary>
     ///     The contract content, with the templates that have no problems; null if its settings, the strategic map or the
     ///     reputation content couldn't be loaded.
@@ -88,6 +94,7 @@ internal static class ContractRules
 
         Reputation = reputation;
         World = LoadWorld(logger, Path.Combine(folder, WorldFileName), factions);
+        News = World == null ? null : LoadNews(logger, Path.Combine(folder, NewsFileName), World);
         if (World is not { } world || Read(logger, Path.Combine(folder, FileName)) is not { } json ||
             ContentFolder.Read(Path.Combine(folder, TemplatesFolderName), "contract templates", logger) is not { } templates)
         {
@@ -181,6 +188,24 @@ internal static class ContractRules
         if (file.World is { } world)
             logger.Info($"Loaded the strategic map: {world.Sectors.Count} sector(s), {world.Sectors.Sum(s => s.Places.Count)} map(s), {world.Legs.Count} leg(s)");
         return file.World;
+    }
+
+    private static NewsContent? LoadNews(ILogger logger, string path, World world)
+    {
+        if (Read(logger, path) is not { } json)
+        {
+            logger.Error("The war has no news");
+            return null;
+        }
+
+        var file = NewsFile.Parse(json, world);
+        foreach (var error in file.Errors)
+            logger.Error($"{NewsFileName}: {error}");
+        if (file.Content is { } content)
+            logger.Info($"Loaded the news: {content.Lines.Sum(kind => kind.Value.Count)} line(s)");
+        else
+            logger.Error($"{NewsFileName} has problems; the war has no news");
+        return file.Content;
     }
 
     // Returns the problems of templates with their recipes.

@@ -23,6 +23,7 @@
         <None Include="..\MercHavoc.Plugin\Content\scenarios.json" Link="Content\scenarios.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\contracts.json" Link="Content\contracts.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\world.json" Link="Content\world.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\MercHavoc.Plugin\Content\news.json" Link="Content\news.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\words.json" Link="Content\words.json" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\contracts\*.json" LinkBase="Content\contracts" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\MercHavoc.Plugin\Content\map-shells.json" Link="Content\map-shells.json" CopyToOutputDirectory="PreserveNewest"/>

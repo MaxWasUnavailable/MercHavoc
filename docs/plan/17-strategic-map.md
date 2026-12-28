@@ -153,7 +153,7 @@ A contract helps the employer's side when that is one of the two, else the one t
 
 Fronts are between factions hostile to each other: the Militia and the UEE fight HIVE and the Coalition, not each other, and HIVE and the Coalition fight as well. HIVE is one holder; the strain fielded is the one the map has.
 
-**What happened** comes back as data (`WarEvent`: a front opened, a sector taken or held, a contract completed in a contested sector, with its day, sector and both sides) from `War.PassTo`, `War.Push` and `ContractBook.CountIn`; the log has a line for each.
+**What happened** comes back as data (`WarEvent`: a front opened, a sector taken or held, a contract completed in a contested sector, with its day, sector and both sides, or a week without a change) from `War.PassTo`, `War.Push` and `ContractBook.CountIn`; the log has a line for each.
 
 **Debug:** `merc war` lists the week and who holds and attacks each sector. `merc war push <sector> <holder> <segments>` moves a front, `merc war set <sector> <holder> [<attacker> <front>]` sets a sector, and `merc war weeks <n>` lets weeks pass without the calendar, which the war then waits for. `dump-state` shows `outfit-war`.
 
@@ -169,15 +169,22 @@ The market ([09](09-market.md), By sector) sells what the sector the outfit stan
 - **The map doesn't show any of it.** What a sector sells is seen in its market.
 
 ## News
-One line per event, newest first, with its day: a front that opens, a sector taken, an attack beaten off, a contract the outfit did in a contested sector, and one line of colour in a week without any of these. The panel under the offers shows four. 40 are kept with the war, as text, so they never change. The lines are content (`Content/news.json`), with `{sector}`, `{holder}`, `{attacker}`, `{outfit}` and `{contract}` and the forms of briefings (D64).
+One line per event, newest first, with its day: a front that opens, a sector taken, an attack beaten off, a contract the outfit completed in a contested sector, and one line of colour in a week without any of these (`WarEventKind.Quiet`, about a sector nobody attacks). The panel under the offers shows four (`OutfitWar.NewsLines`, `News.Shown`). 40 are kept with the war, as text, so they never change.
+
+The lines are content (`Content/news.json`, `NewsFile`), written as headlines of at most 60 characters: names without an article, no full stop. They have `{sector}`, `{holder}`, `{attacker}`, `{outfit}` and `{contract}` and the forms of briefings (D64). `when` asks for a `sector`, `biome`, `holder` or `attacker`, and all lines that fit are equal, with or without one.
 
 ```jsonc
-{ "taken":   [ "{attacker} took {sector}", "{holder} pulled out of {sector}" ],
-  "opened":  [ "Fighting in {sector}" ],
+{ "opened":  [ "{attacker} moved into {sector} overnight" ],
+  "taken":   [ "{attacker} took {sector} from {holder}", "{holder} pulled out of {sector}" ],
   "held":    [ "{holder} still {holder:holds|hold} {sector}" ],
-  "contract":[ "{outfit}: {contract} done" ],
+  "contract":[ "{contract} job wrapped up in {sector}" ],
   "quiet":   [ { "when": { "holder": "hive" }, "text": "No radio from {sector} for three days" } ] }
 ```
+
+- **Which line:** drawn from the war's seed, the day, the kind and the sector, so the news is the same after a reload, for weeks caught up late and for a war fought again. The three lines that kind of event had last are left out while others fit, so none comes twice in a row and the four on show differ.
+- **Length:** a line that gets longer than 60 with the names filled in isn't picked. Only `{outfit}` brings that about, since an outfit's name can have 40; each kind needs two lines without it and without a `when`.
+- **At the start** there is none: the two fronts of the founding day are no events. The first line comes on day 8, or with a contract in a contested sector before that.
+- **Debug:** `merc war news` lists the four on show, `merc war news all` every line kept.
 
 ## Encounters
 Radiant events: a short text and two or three choices. They come up at random, look at where the outfit is and what it did before, and never tell a story of their own. No person has a name in them, and what is remembered is general: the outfit helped the haulers, or crossed the raiders.
@@ -290,10 +297,11 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 | `War.json` (new) | what is the world's: seed, week, holders, contests and fronts, rest times, news, and the id of the last contract counted |
 | `Contracts.json` | as today, the day the board was posted, and `Launched` on the accepted contract |
 
-- **The war stands apart:** `War` knows no outfit. It is given the day and what a contract moved (`War.Push(today, move, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
+- **The war stands apart:** `War` knows no outfit; its name is only in the text of the news. The war is given the day and what a contract moved (`War.Push(today, move, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
 - **An accepted contract is abandoned only when it was launched.** `Launched` is saved before the mission's scene loads; `Reconcile` settles a launched contract without a mission as today and leaves an accepted one alone.
 - **Order of writing:** the contract's settlement first, as today, then the war with the contract's id, then the outfit. A settled contract keeps what it moved and its day (`ContractRecord.Front`), so after a crash in between the war counts what it lacks, once (`ContractBook.CountIn`).
-- **A lost war is fought again:** without `War.json`, or with one that can't be read, the war starts on the founding day and counts the settled contracts on their days, which gives the same war. Only what the debug commands changed is gone.
+- **A lost war is fought again:** without `War.json`, or with one whose content can't be used, the war starts on the founding day and counts the settled contracts on their days, which gives the same war and news. Only what the debug commands changed is gone.
+- **A `War.json` that can't be opened is left alone** and tried again the next time the war is needed. There is no war until then, and a contract settled meanwhile moves no front.
 - **Broken content:** without a readable `world.json` there are no contracts, as without `contracts.json`; without encounters or news there are none.
 
 ## Simulated

@@ -8,30 +8,38 @@ using MercHavoc.Plugin.Worlds;
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The <c>merc war</c> subcommand: the week, and who holds and attacks each sector. For testing, without days passing:
-///     <c>push</c> moves a front for one of its sides as a contract would, <c>set</c> gives a sector a holder and an attacker
-///     whatever the rules say, and <c>weeks</c> lets weeks pass, after which the war waits for the calendar to follow.
+///     The <c>merc war</c> subcommand: the week, and who holds and attacks each sector. <c>news</c> lists the lines the
+///     strategic map shows, or all that are kept. For testing, without days passing: <c>push</c> moves a front for one of its
+///     sides as a contract would, <c>set</c> gives a sector a holder and an attacker whatever the rules say, and <c>weeks</c>
+///     lets weeks pass, after which the war waits for the calendar to follow.
 /// </summary>
 internal static class WarCommand
 {
-    public const string Usage = "war [push <sector> <holder> <segments> | set <sector> <holder> [<attacker> <front>] | weeks <n>]";
+    public const string Usage = "war [news [all] | push <sector> <holder> <segments> | set <sector> <holder> [<attacker> <front>] | weeks <n>]";
 
     public static string Execute(IReadOnlyList<string> args)
     {
-        var events = new List<WarEvent>();
+        IReadOnlyList<WarEvent> events = [];
         switch (args.Count > 1 ? args[1].ToLowerInvariant() : "")
         {
             case "" when args.Count == 1:
                 break;
+            case "news" when args.Count == 2:
+                return Print(OutfitWar.NewsLines.Take(News.Shown));
+            case "news" when args.Count == 3 && args[2].ToLowerInvariant() == "all":
+                return Print(OutfitWar.NewsLines);
             case "push" when args.Count == 5:
-                OutfitWar.Change(war => events.AddRange(war.Shift(Today(war),
-                    new FrontMove(FindSector(war, args[2]).Id, FindHolder(war, args[3]).Id, Number(args[4], 1, SectorContest.Segments)))));
+                events = OutfitWar.Change(war => war.Shift(Today(war), Move(war, args)));
                 break;
             case "set" when args.Count is 4 or 6:
-                OutfitWar.Change(war => war.Set(State(war, args)));
+                OutfitWar.Change(war =>
+                {
+                    war.Set(State(war, args));
+                    return [];
+                });
                 break;
             case "weeks" when args.Count == 3:
-                OutfitWar.Change(war => events.AddRange(war.PassTo(new CalendarDate(Today(war).Day + 7 * Number(args[2], 1, 520)))));
+                events = OutfitWar.Change(war => war.PassTo(new CalendarDate(Today(war).Day + War.DaysPerWeek * Number(args[2], 1, 520))));
                 break;
             default:
                 throw new CommandException($"Usage: merc {Usage}");
@@ -43,6 +51,20 @@ internal static class WarCommand
     private static IEnumerable<string> List(War war) =>
         war.Sectors.Select(s => $"  {s.Sector.Id} | {OutfitWar.Describe(s)}{(s.RestUntil > war.Week ? $", no attack before week {s.RestUntil}" : "")}")
             .Prepend($"Week {war.Week}, last contract counted {war.LastContract ?? "none"}");
+
+    private static string Print(IEnumerable<NewsLine> news) =>
+        string.Join("\n", news.Select(line => $"  {line.Day.Day} | {line.Text}").DefaultIfEmpty("No news"));
+
+    private static FrontMove Move(War war, IReadOnlyList<string> args)
+    {
+        var sector = FindSector(war, args[2]);
+        var side = FindHolder(war, args[3]);
+        var segments = Number(args[4], 1, SectorContest.Segments);
+        var state = war.Of(sector);
+        if (state.Contest is not { } contest || (side != state.Holder && side != contest.By))
+            throw new CommandException($"{side.Label} has no front in {sector.Name}: {OutfitWar.Describe(state)}");
+        return new FrontMove(sector.Id, side.Id, segments);
+    }
 
     private static SectorState State(War war, IReadOnlyList<string> args)
     {
@@ -57,7 +79,7 @@ internal static class WarCommand
     }
 
     // The first day of the war's week, which can be ahead of the calendar's.
-    private static CalendarDate Today(War war) => new(1 + 7 * war.Week);
+    private static CalendarDate Today(War war) => new(1 + War.DaysPerWeek * war.Week);
 
     private static Sector FindSector(War war, string id) => war.World.Sector(id.ToLowerInvariant()) ?? throw new CommandException($"No sector '{id}'");
 

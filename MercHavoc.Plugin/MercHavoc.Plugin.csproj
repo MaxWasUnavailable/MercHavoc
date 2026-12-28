@@ -42,6 +42,7 @@
         <ModContent Include="Content\map-shells.json"/>
         <ModContent Include="Content\maps\*.json;Content\maps\_format.md" Subfolder="maps\"/>
         <ModContent Include="Content\world.json"/>
+        <ModContent Include="Content\news.json"/>
         <ModContent Include="Content\words.json"/>
         <ModContent Include="Content\reputation.json"/>
         <ModContent Include="Content\briefings.json"/>

@@ -15,7 +15,10 @@ public enum WarEventKind
     Held,
 
     /// <summary>A contract was completed in a contested sector, whether it moved the front or not.</summary>
-    Contract
+    Contract,
+
+    /// <summary>A week passed without a front that opened or ended by itself, whatever contracts did in it. The sector is one nobody attacks.</summary>
+    Quiet
 }
 
 /// <summary>Something that happened in the war.</summary>
@@ -23,9 +26,9 @@ public enum WarEventKind
 /// <param name="Day">When.</param>
 /// <param name="Sector">Where.</param>
 /// <param name="Holder">Who held the sector up to then.</param>
-/// <param name="Attacker">Who attacked it.</param>
+/// <param name="Attacker">Who attacked it; null for <see cref="WarEventKind.Quiet" />.</param>
 /// <param name="ContractId">The contract's id, for <see cref="WarEventKind.Contract" />.</param>
-public sealed record WarEvent(WarEventKind Kind, CalendarDate Day, Sector Sector, Holder Holder, Holder Attacker, string? ContractId = null);
+public sealed record WarEvent(WarEventKind Kind, CalendarDate Day, Sector Sector, Holder Holder, Holder? Attacker,string? ContractId = null);
 
 /// <summary>What a contract does to the front of the contested sector it is fought in.</summary>
 /// <param name="Sector">The sector's id.</param>

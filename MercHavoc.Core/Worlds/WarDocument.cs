@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Outfits;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -8,10 +9,14 @@ namespace MercHavoc.Core.Worlds;
 
 /// <summary>The result of reading a war document.</summary>
 /// <param name="War">The war: the stored one, or the one of the founding day when there is no document or it can't be used.</param>
+/// <param name="News">Its news; none for the war of the founding day.</param>
 /// <param name="Problem">Why the document can't be used, for the log; null when it can or there is none.</param>
-public sealed record WarRead(War War, string? Problem);
+public sealed record WarRead(War War, News News, string? Problem);
 
-/// <summary>A <see cref="War" /> as stored in <see cref="FileName" /> in the slot's folder. It holds nothing of the outfit's.</summary>
+/// <summary>
+///     A <see cref="War" /> with its <see cref="Worlds.News" /> as stored in <see cref="FileName" /> in the slot's folder. What it
+///     holds of the outfit is in the text of the news.
+/// </summary>
 public sealed class WarDocument
 {
     /// <summary>The document's file name in a slot.</summary>
@@ -35,23 +40,31 @@ public sealed class WarDocument
     /// <summary>The sectors.</summary>
     public List<WarSectorDocument> Sectors { get; set; } = [];
 
-    /// <summary>The document that stores <paramref name="war" />.</summary>
-    public static WarDocument From(War war) => new()
+    /// <summary>The lines of the news, newest first.</summary>
+    public List<NewsLineDocument> News { get; set; } = [];
+
+    /// <summary>The lines of the news content each kind of event has had, the last one first (<see cref="Worlds.News.Used" />).</summary>
+    public Dictionary<WarEventKind, List<string>> UsedNews { get; set; } = [];
+
+    /// <summary>The document that stores <paramref name="war" /> and its <paramref name="news" />.</summary>
+    public static WarDocument From(War war, News news) => new()
     {
         Seed = war.Seed,
         Week = war.Week,
         LastContract = war.LastContract,
         Sectors = war.Sectors.Select(s => new WarSectorDocument
-            { Id = s.Sector.Id, Holder = s.Holder.Id, Attacker = s.Contest?.By.Id, Front = s.Contest?.Front, RestUntil = s.RestUntil }).ToList()
+            { Id = s.Sector.Id, Holder = s.Holder.Id, Attacker = s.Contest?.By.Id, Front = s.Contest?.Front, RestUntil = s.RestUntil }).ToList(),
+        News = news.Lines.Select(line => new NewsLineDocument { Day = line.Day.Day, Text = line.Text }).ToList(),
+        UsedNews = news.Used.ToDictionary(kind => kind.Key, kind => kind.Value.ToList())
     };
 
     /// <summary>
     ///     Reads a war over <paramref name="world" /> from the JSON of a war document; null JSON means there is none. Without
-    ///     one it is the war of the founding day, drawn from <paramref name="foundingSeed" />.
+    ///     one it is the war of the founding day, drawn from <paramref name="foundingSeed" />, without news.
     /// </summary>
     public static WarRead Read(string? json, World world, long foundingSeed)
     {
-        WarRead Founded(string? problem) => new(War.New(world, foundingSeed), problem);
+        WarRead Founded(string? problem) => new(War.New(world, foundingSeed), Worlds.News.None(), problem);
         if (json == null)
             return Founded(null);
 
@@ -70,13 +83,17 @@ public sealed class WarDocument
             var states = world.Sectors.Select(sector => ToState(sector, stored.Sectors?.FirstOrDefault(s => s?.Id == sector.Id), world)).ToList();
             return states.IndexOf(null) is var broken && broken >= 0
                 ? Founded($"It has no state that '{world.Sectors[broken].Id}' can have")
-                : new WarRead(new War(world, stored.Seed, stored.Week, states.Select(s => s!), stored.LastContract), null);
+                : new WarRead(new War(world, stored.Seed, stored.Week, states.Select(s => s!), stored.LastContract), ToNews(stored), null);
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException or OverflowException)
         {
             return Founded(e.Message);
         }
     }
+
+    private static News ToNews(WarDocument stored) => new(
+        (stored.News ?? []).Where(line => !string.IsNullOrEmpty(line?.Text)).Select(line => new NewsLine(new CalendarDate(line.Day), line.Text)),
+        (stored.UsedNews ?? []).ToDictionary(kind => kind.Key, kind => (IReadOnlyList<string>)(kind.Value ?? [])));
 
     // Null for a state the sector can't have.
     private static SectorState? ToState(Sector sector, WarSectorDocument? stored, World world)
@@ -89,6 +106,16 @@ public sealed class WarDocument
             ? new SectorState(sector, holder, new SectorContest(attacker, stored.Front.Value), stored.RestUntil)
             : null;
     }
+}
+
+/// <summary>A stored <see cref="NewsLine" />.</summary>
+public sealed class NewsLineDocument
+{
+    /// <summary>The day it is from.</summary>
+    public int Day { get; set; }
+
+    /// <summary>What it says.</summary>
+    public string Text { get; set; } = "";
 }
 
 /// <summary>A stored <see cref="SectorState" />.</summary>

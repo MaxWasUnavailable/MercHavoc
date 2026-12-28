@@ -198,7 +198,7 @@ public class WarTests
         return sector;
     }
 
-    private static string Json(War war) => JsonConvert.SerializeObject(WarDocument.From(war));
+    private static string Json(War war) => JsonConvert.SerializeObject(WarDocument.From(war, News.None()));
 
     private static War Reload(War war)
     {

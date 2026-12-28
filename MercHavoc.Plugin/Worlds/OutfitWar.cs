@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
@@ -15,8 +14,9 @@ namespace MercHavoc.Plugin.Worlds;
 /// <summary>
 ///     The war over the sectors around the outfit being played (<see cref="WarDocument.FileName" /> in its slot), drawn from
 ///     its founding seed. It is caught up on whenever the outfit's contracts are used (<see cref="CatchUp" />) and written
-///     when that changed it. Without a document, or with one that can't be used, it is fought again from the founding day,
-///     with the settled contracts counted on their days.
+///     with its news when that changed it. Without a document, or with one that can't be used, it is fought again from the
+///     founding day, with the settled contracts counted on their days, which gives the same news as well. A document that
+///     can't be opened is left alone and tried again the next time; there is no war until then.
 /// </summary>
 /// <remarks>
 ///     Members throw <see cref="InvalidOperationException" /> with a player-facing message without an outfit. A war that
@@ -27,6 +27,7 @@ internal static class OutfitWar
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
     private static War? _war;
+    private static News _news = News.None();
     private static Company? _warCompany;
 
     internal static void Initialize(ILogger logger, SlotStore store)
@@ -46,6 +47,9 @@ internal static class OutfitWar
         }
     }
 
+    /// <summary>The news up to today, newest first; the strategic map shows the first <see cref="News.Shown" />. Empty without a war.</summary>
+    public static IReadOnlyList<NewsLine> NewsLines => Current == null ? [] : _news.Lines;
+
     /// <summary>What completing <paramref name="contract" /> today moves: the side it helps and by how many segments; null for nothing.</summary>
     public static (Holder Side, int Segments)? WinOf(Contract contract) =>
         Current is { } war && MoveOf(contract, true) is { Side: { } side } move ? (war.World.Holder(side)!, move.Segments) : null;
@@ -64,15 +68,14 @@ internal static class OutfitWar
 
         try
         {
-            var war = Loaded ?? Load(world, company);
+            var loaded = Loaded != null;
+            if (!loaded)
+                Load(world, company);
+            var war = _war!;
             var before = (war.Week, war.LastContract);
             var events = book.CountIn(war).Concat(war.PassTo(company.Date)).ToList();
-            var changed = Loaded == null || before != (war.Week, war.LastContract);
-            _war = war;
-            _warCompany = company;
-            foreach (var happened in events)
-                _logger.Info($"War, {happened.Day}: {Describe(happened)}");
-            if (changed)
+            Tell(events, id => book.History.Last(record => record.ContractId == id).Name);
+            if (!loaded || before != (war.Week, war.LastContract))
                 Save();
         }
         catch (Exception e)
@@ -87,11 +90,16 @@ internal static class OutfitWar
             ? war.MoveOf(sector, contract.EmployerId, contract.TargetId, completed)
             : null;
 
-    /// <summary>Changes the war by <paramref name="change" /> and saves it, for testing.</summary>
-    public static void Change(Action<War> change)
+    /// <summary>
+    ///     Changes the war by <paramref name="change" />, which returns what happened, adds that to the news and saves both,
+    ///     for testing; returns what happened.
+    /// </summary>
+    public static IReadOnlyList<WarEvent> Change(Func<War, IReadOnlyList<WarEvent>> change)
     {
-        change(Current ?? throw new InvalidOperationException("The war is unavailable; see the log."));
+        var events = change(Current ?? throw new InvalidOperationException("The war is unavailable; see the log."));
+        Tell(events, _ => null);
         Save();
+        return events;
     }
 
     /// <summary>A state for the log and debug commands.</summary>
@@ -102,30 +110,36 @@ internal static class OutfitWar
     /// <summary>An event for the log and debug commands.</summary>
     public static string Describe(WarEvent happened) => happened.Kind switch
     {
-        WarEventKind.Opened => $"{happened.Attacker.Label} attacks {happened.Sector.Name}, held by {happened.Holder.Label}",
-        WarEventKind.Taken => $"{happened.Attacker.Label} took {happened.Sector.Name} from {happened.Holder.Label}",
-        WarEventKind.Held => $"{happened.Holder.Label} beat {happened.Attacker.Label} off in {happened.Sector.Name}",
+        WarEventKind.Opened => $"{happened.Attacker!.Label} attacks {happened.Sector.Name}, held by {happened.Holder.Label}",
+        WarEventKind.Taken => $"{happened.Attacker!.Label} took {happened.Sector.Name} from {happened.Holder.Label}",
+        WarEventKind.Held => $"{happened.Holder.Label} beat {happened.Attacker!.Label} off in {happened.Sector.Name}",
+        WarEventKind.Quiet => "no front opened or ended",
         _ => $"contract {happened.ContractId} completed in {happened.Sector.Name}"
     };
 
-    private static War Load(World world, Company company)
+    // Throws when the document is there but can't be opened, so that it isn't replaced.
+    private static void Load(World world, Company company)
     {
-        WarRead read;
-        try
-        {
-            read = WarDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, WarDocument.FileName), world, company.FoundingSeed);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            read = new WarRead(War.New(world, company.FoundingSeed), e.Message);
-        }
-
+        var read = WarDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, WarDocument.FileName), world, company.FoundingSeed);
         if (read.Problem != null)
             _logger.Warn($"{WarDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be used: {read.Problem}; the war is fought again from the founding day");
-        return read.War;
+        _war = read.War;
+        _news = read.News;
+        _warCompany = company;
     }
 
-    private static void Save() => _store.WriteDocument(ActiveOutfit.SlotId!, WarDocument.FileName, WarDocument.From(_war!));
+    // Logs what happened and adds it to the news; nameOf gives a contract's name by its id.
+    private static void Tell(IReadOnlyList<WarEvent> events, Func<string, string?> nameOf)
+    {
+        foreach (var happened in events)
+        {
+            _logger.Info($"War, {happened.Day}: {Describe(happened)}");
+            if (ContractRules.News is { } content)
+                _news.Add(happened, content, _war!.Seed, ActiveOutfit.Name!, happened.ContractId is { } id ? nameOf(id) : null);
+        }
+    }
+
+    private static void Save() => _store.WriteDocument(ActiveOutfit.SlotId!, WarDocument.FileName, WarDocument.From(_war!, _news));
 
     private static string Describe()
     {

@@ -16,15 +16,17 @@ internal sealed class BriefingLineDto
     /// <summary>
     ///     The line, whose text can use <paramref name="placeholders" /> and whose conditions the values of
     ///     <paramref name="known" /> (<see cref="BriefingCondition.Known(ContractContent)" />); null, with the problems added
-    ///     to <paramref name="errors" />, if it has any.
+    ///     to <paramref name="errors" />, if it has any. Its forms can agree with <paramref name="agreeing" /> (default
+    ///     <see cref="BriefingText.Agreeing" />).
     /// </summary>
-    public BriefingLine? ToLine(IReadOnlyDictionary<string, HashSet<string>?> known, IReadOnlyCollection<string> placeholders, List<string> errors)
+    public BriefingLine? ToLine(IReadOnlyDictionary<string, HashSet<string>?> known, IReadOnlyCollection<string> placeholders, List<string> errors,
+        IReadOnlyCollection<string>? agreeing = null)
     {
         var problems = new List<string>();
         if (Text == null)
             problems.Add("text is required");
         else
-            problems.AddRange(BriefingText.Problems(Text, placeholders));
+            problems.AddRange(BriefingText.Problems(Text, placeholders, agreeing));
 
         var when = Condition(When, known, problems);
         errors.AddRange(problems);
