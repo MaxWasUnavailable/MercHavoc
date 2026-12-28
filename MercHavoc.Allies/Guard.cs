@@ -133,8 +133,8 @@ internal sealed class Guard
                 _widest = all[i];
         }
 
-        if (Ward is { } ward)
-            See(ward);
+        if (Ward != null)
+            See(Ward);
     }
 
     private void See(AiVehicle vehicle)
@@ -158,8 +158,8 @@ internal sealed class Guard
         _way.Clear();
         if (keepsOff)
         {
-            if (Ward is { } vehicle)
-                vehicle.WayAhead(_way, WayAhead);
+            if (Ward != null)
+                Ward.WayAhead(_way, WayAhead);
             else
                 _way.AddRange([ward, ward + _lead.Heading * WayAhead]);
         }

@@ -41,6 +41,17 @@ public class WardScreenTests
         Places(ward).Should().Equal(before.Select(place => place + ward));
     }
 
+    [TestCase(10f, 8f, true)]
+    [TestCase(28f, 15f, true)]
+    [TestCase(10f, 10f, false)]
+    [TestCase(20f, 40f, false)]
+    public void TheWayOfTheWardIsItsLegsAndTheRoomRoundThem(float x, float y, bool onIt)
+    {
+        Vector2[] way = [Vector2.Zero, new(20, 0), new(20, 30)];
+
+        WardScreen.IsOnWay(new Vector2(x, y), way, 9f).Should().Be(onIt);
+    }
+
     [Test]
     public void MembersKeepOffTheWayOfTheWard()
     {

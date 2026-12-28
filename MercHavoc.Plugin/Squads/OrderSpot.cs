@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.Squads;
 /// <summary>An enemy, an escorted unit or a site as the target of an order.</summary>
 /// <param name="name">Its name, for the debug channel.</param>
 /// <param name="exists">Whether it is still there.</param>
-/// <param name="position">Where it is while it exists.</param>
+/// <param name="position">Where it is while it exists; asked only then.</param>
 /// <param name="reach">How far it reaches from there.</param>
 /// <param name="root">The object an enemy's hitboxes are under; null for an escorted unit or a site.</param>
 /// <param name="drives">True for an escorted unit.</param>
@@ -24,6 +24,8 @@ namespace MercHavoc.Plugin.Squads;
 internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> position, float reach, Transform? root = null, bool drives = false,
     AiVehicle? vehicle = null) : IOpponentTarget, IWardTarget
 {
+    private Vector2 _lastPosition = position();
+
     /// <inheritdoc />
     public bool Drives => drives;
 
@@ -36,8 +38,16 @@ internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> 
     /// <inheritdoc />
     public bool Exists => exists();
 
-    /// <inheritdoc />
-    public Numerics.Vector2 Position => new(position().x, position().y);
+    /// <summary>Where it is, or was last asked once it is gone.</summary>
+    public Numerics.Vector2 Position
+    {
+        get
+        {
+            if (exists())
+                _lastPosition = position();
+            return new Numerics.Vector2(_lastPosition.x, _lastPosition.y);
+        }
+    }
 
     /// <summary>How far it reaches from its position.</summary>
     public float Reach => reach;
