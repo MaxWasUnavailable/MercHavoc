@@ -7,6 +7,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Comms;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Squads;
 using MercHavoc.Damage;
 using MercHavoc.Damage.Core;
 using MercHavoc.Plugin.Contracts;
@@ -102,6 +103,7 @@ internal sealed class MissionComms : MonoBehaviour
         };
         AiVehicles.Destroyed += OnVehicleDestroyed;
         PlayerHealthManager.OnPlayerDeath += OnPlayerDeath;
+        SquadOrders.Given += OnOrderGiven;
 
         var host = new GameObject("MercHavoc.MissionComms") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
@@ -208,6 +210,15 @@ internal sealed class MissionComms : MonoBehaviour
         var squadmate = SquadDeployment.Deployed.FirstOrDefault(d => d.Ally == vehicle);
         if (squadmate.Ally != null)
             Note(CommsEvent.SquadmateLost, s => s with { Squadmate = ActiveOutfit.Company is { } company ? CommsNames.Unit(company.Unit(squadmate.UnitId), UnitVariants.Parsed) : null });
+    }
+
+    // One of those who took the order answers it.
+    private static void OnOrderGiven(WheelItem given, IReadOnlyList<(int UnitId, AiVehicle Ally)> by)
+    {
+        if (ActiveOutfit.Company is not { } company)
+            return;
+        var name = CommsNames.Unit(company.Unit(by[UnityEngine.Random.Range(0, by.Count)].UnitId), UnitVariants.Parsed);
+        Note(CommsEvent.AnswerTo(given), s => s with { Squadmate = name });
     }
 
     private static void OnPlayerDeath()

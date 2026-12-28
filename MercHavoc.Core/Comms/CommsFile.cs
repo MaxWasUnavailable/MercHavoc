@@ -241,14 +241,17 @@ public sealed class CommsFile
         private List<string> Problems(CommsMessage message, CommsEvent @event)
         {
             var problems = new List<string>();
-            if (!settings.Speakers.ContainsKey(message.Speaker))
+            var placeholders = CommsText.Placeholders.Concat(@event.Placeholders).ToList();
+            if (!settings.Speakers.TryGetValue(message.Speaker, out var speaker))
                 problems.Add($"unknown speaker '{message.Speaker}'");
+            else if (BriefingText.Problems(speaker.Name, placeholders).Any())
+                problems.Add($"speaker '{message.Speaker}' doesn't go with {@event.Name}");
             if (message.Text == "")
                 problems.Add("the text is missing");
             if (message.Text.Any(c => c is < ' ' or > '~' or '<'))
                 problems.Add("plain ASCII without '<' only");
 
-            var inBraces = BriefingText.Problems(message.Text, CommsText.Placeholders.Concat(@event.Placeholders).ToList());
+            var inBraces = BriefingText.Problems(message.Text, placeholders);
             problems.AddRange(inBraces.Select(p => p.StartsWith("unknown", StringComparison.Ordinal) ? $"{p} under {@event.Name}" : p));
             if (vocabulary.MaxLength(message.Text) is var length && length > @event.MaxLength)
                 problems.Add($"{length} characters with the longest values, at most {@event.MaxLength}");

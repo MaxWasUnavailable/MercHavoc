@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AI.Commanding;
+using MercHavoc.Allies;
+using MercHavoc.Common.Orders;
+using MercHavoc.Common.Units;
+using MercHavoc.Core.Squads;
+using MercHavoc.Plugin.Contracts;
+using UnityEngine;
+using Numerics = System.Numerics;
+
+namespace MercHavoc.Plugin.Squads;
+
+/// <summary>An enemy, an escorted unit or a site as the target of an order.</summary>
+/// <param name="name">Its name, for the debug channel.</param>
+/// <param name="exists">Whether it is still there.</param>
+/// <param name="position">Where it is while it exists.</param>
+/// <param name="reach">How far it reaches from there.</param>
+internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> position, float reach) : IOrderTarget
+{
+    /// <inheritdoc />
+    public bool Exists => exists();
+
+    /// <inheritdoc />
+    public Numerics.Vector2 Position => new(position().x, position().y);
+
+    /// <summary>How far it reaches from its position.</summary>
+    public float Reach => reach;
+
+    /// <inheritdoc />
+    public override string ToString() => name;
+}
+
+/// <summary>A spot in the mission that an order is given at, and what is there.</summary>
+internal sealed class OrderSpot
+{
+    // How far beside a unit the pointer may be.
+    private const float Slack = 1.5f;
+
+    /// <summary>The spot at <paramref name="at" /> with what is there now: of several units the nearest.</summary>
+    public OrderSpot(Vector2 at)
+    {
+        At = at;
+        Enemy = Nearest(at, EnemyUnits.Living().Select(Of));
+        Ward = Nearest(at, Wards());
+        Ground = GroundSpots.Walkable(at);
+    }
+
+    /// <summary>Where it is.</summary>
+    public Vector2 At { get; }
+
+    /// <summary>The living enemy at the spot, or null.</summary>
+    public OrderTarget? Enemy { get; }
+
+    /// <summary>The escorted unit on its way or the standing site at the spot, or null.</summary>
+    public OrderTarget? Ward { get; }
+
+    /// <summary>True if a unit can stand there.</summary>
+    public bool Ground { get; }
+
+    /// <summary>Every escorted unit on its way and every standing site to protect.</summary>
+    public static IEnumerable<OrderTarget> Wards() =>
+        EscortGroup.All.Where(group => !group.StoodDown).SelectMany(group => group.Units).Where(unit => !unit.Home && !unit.Lost)
+            .Select(unit => new OrderTarget(unit.Name, () => !unit.Home && !unit.Lost, () => unit.Position, unit.Vehicle.Reach))
+            .Concat(ProtectTarget.ShelledSites().Select(site => new OrderTarget(site.ToString(), () => !site.IsLost, () => site.Position, site.Reach)));
+
+    /// <summary><paramref name="enemy" /> as a target.</summary>
+    public static OrderTarget Of(EnemyUnit enemy) => new(enemy.Name, () => enemy.Alive, () => enemy.Position, Reach(enemy));
+
+    /// <summary>
+    ///     The order <paramref name="order" /> given here. A position is taken in a line that faces away from the player's unit.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">What the order is about isn't here.</exception>
+    public UnitOrder Give(SquadOrder order) => order switch
+    {
+        SquadOrder.Follow => UnitOrder.Follow,
+        SquadOrder.Engage => UnitOrder.Engage,
+        SquadOrder.Hold => UnitOrder.Hold,
+        SquadOrder.TakePosition => UnitOrder.TakePosition(new Numerics.Vector2(At.x, At.y), Facing(), PositionShape.Line),
+        SquadOrder.Flank => UnitOrder.Flank(Enemy ?? throw Missing(order)),
+        SquadOrder.FocusFire => UnitOrder.FocusFire(Enemy ?? throw Missing(order)),
+        _ => UnitOrder.Guard(Ward ?? throw Missing(order))
+    };
+
+    private static InvalidOperationException Missing(SquadOrder order) => new($"Nothing to {OrderReadout.Name(order).ToLowerInvariant()} at the spot");
+
+    private Numerics.Vector2 Facing()
+    {
+        var away = PlayerUnit.Position() is { } player ? At - player : Vector2.up;
+        return away.sqrMagnitude < 0.01f ? Numerics.Vector2.UnitY : new Numerics.Vector2(away.x, away.y);
+    }
+
+    private static OrderTarget? Nearest(Vector2 at, IEnumerable<OrderTarget> targets)
+    {
+        OrderTarget? nearest = null;
+        var least = float.MaxValue;
+        foreach (var target in targets)
+        {
+            var distance = (new Vector2(target.Position.X, target.Position.Y) - at).magnitude;
+            if (distance > target.Reach + Slack || distance >= least)
+                continue;
+            (nearest, least) = (target, distance);
+        }
+
+        return nearest;
+    }
+
+    private static float Reach(EnemyUnit enemy)
+    {
+        if (enemy.Vehicle is { } vehicle && vehicle != null)
+            return vehicle.Reach;
+        if (enemy.Core == null)
+            return 0f;
+        var unit = enemy.Core.GetComponentInParent<Unit>();
+        return HullReach.Of(unit != null ? unit.gameObject : enemy.Core.gameObject, enemy.Position, 1 << EnemyUnits.EnemyLayer);
+    }
+}

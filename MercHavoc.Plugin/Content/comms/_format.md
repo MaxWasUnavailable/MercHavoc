@@ -17,14 +17,15 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 - `# event` says when the lines under it can be said. The events are listed below.
 - `## key: value | value; key: value` limits the lines under it up to the next heading. Every key has to match, with one
   of its values. A new `# event` starts without conditions.
-- `- speaker: text` is a line. Speakers are in `comms.json`; `client` is the contact of the contract's employer.
+- `- speaker: text` is a line. Speakers are in `comms.json`; `client` is the contact of the contract's employer, `squad` the
+  squadmate who answers an order, only under the `order-` and `stance-` events.
 - Errors, so that no line gets lost: a row starting with `-` that isn't `- speaker: text` (no speaker, no space after the
   `-`), a `*` or `+` bullet, an indented row under a line that isn't an answer, any other heading (`###`, `#event`). A line
   of dashes (`---`) is a note. A line with an error is left out, and so are the lines under a heading with one: up to the next heading
   for conditions, up to the next `# event` for the others.
 - All lines that match are in the draw. Each key makes a line count once more, so specific lines come up more often.
 - A line is said at most once a mission, and lines not said yet come first. There is no limit on lines a mission.
-- At most 110 characters a message, 50 under `# failed` (the end screen follows). No accents or curly quotes, no `<`.
+- At most 110 characters a message, 50 under `# failed` (the end screen follows), 40 under the `order-` and `stance-` events. No accents or curly quotes, no `<`.
 - The tone is that of the briefings ("Writing them" in `../contracts/_format.md`), the rule on "they" and "them" included. A line
   is said aloud in the middle of a fight, about what is happening right then. No joke is told twice in the folder.
 - The box types 20 characters a second and stops half a second at every `.` `,` `!` `:`. An ellipsis costs a second and a half.
@@ -54,6 +55,12 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 - `escort-armor`: its armor is gone
 - `escort-half`: it is down to half
 - `escort-critical`: it is down to less than a quarter
+- `order-follow`, `order-engage`, `order-hold`, `order-take-position`, `order-flank`, `order-focus-fire`, `order-guard`: the
+  squad or one squadmate is given that order
+- `stance-aggressive`, `stance-defensive`, `stance-evasive`: the same for a stance
+
+The `order-` and `stance-` events are answers. Their lines come round again within a mission, never the same twice in a row
+while there is another. After an answer the squad is silent on orders for `apartSeconds` (12). Only the newest order is answered.
 
 ## The queue
 
@@ -89,7 +96,7 @@ urgency 0. Give what can't wait an urgency of 3, what is soon out of date 2, and
   is also after an abbreviation: "Sgt. {employer.short}" becomes "Sgt. The Militia"
 - `{unit}` the main unit, `{outfit}` the outfit. A unit is said by its variant's nickname, else its short designation ("Doorknocker",
   "Badger R-3"); a name the player gave it and the names of other units are said as they are.
-- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`); `{escorted}` escorted-lost, escorted-home ("Mule R-1 #2"); `{section}`
+- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`), also the one who answers under `order-` and `stance-`; `{escorted}` escorted-lost, escorted-home ("Mule R-1 #2"); `{section}`
   section-lost ("left arm", capitalised as the short names are); `{kill}` first-kill (an enemy vehicle of a variant is named as a unit is)
 - `{target:is|are}`: singular or plural, by the name. Works for employer and target.
 - A line with a placeholder that has no value (`{bonus}` without bonus objectives) stays out of the draw.

@@ -24,7 +24,8 @@ internal static class CommsFixtures
     public static readonly CommsVocabulary Vocabulary = new(Contracts, ReputationFixtures.Rules.Standing,
         ForceRecipeFixtures.Content(), null, [new string('x', 20)]);
 
-    private static readonly IReadOnlyDictionary<string, string> Thresholds = new Dictionary<string, string>
+    private static readonly IReadOnlyDictionary<string, string> Thresholds = new Dictionary<string, string>(
+        CommsEvent.All.Where(e => e.IsAnswer).ToDictionary(e => e.Name, _ => "\"apartSeconds\": 12"))
     {
         ["quiet"] = "\"afterSeconds\": 75", ["first-contact"] = "\"distance\": 80", ["hull-low"] = "\"below\": 50",
         ["hull-critical"] = "\"below\": 20", ["time-short"] = "\"seconds\": 120"
@@ -37,6 +38,7 @@ internal static class CommsFixtures
           "speakers": {
             "ops": { "name": "<Base> Ops", "color": "#102030" },
             "bay": { "name": "<Base> Bay", "color": "#203040" },
+            "squad": { "name": "<Squad> {squadmate}", "color": "#304050" },
             "client": { "name": "{employer}", "color": "#2A2A2A" }
           },
           "contacts": { "militia": { "name": "<Militia> Sgt.", "color": "#243A1C" } },

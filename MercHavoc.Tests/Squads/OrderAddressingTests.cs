@@ -41,12 +41,10 @@ public class OrderAddressingTests
     }
 
     [Test]
-    public void TakesOrder_LetsTheEscortFollowAndHoldOnly()
+    public void TakesOrder_LetsTheEscortFollowAndHoldOnly([Values] SquadOrder order)
     {
-        Addressee.Escort.TakesOrder(SquadOrder.Follow).Should().BeTrue();
-        Addressee.Escort.TakesOrder(SquadOrder.Hold).Should().BeTrue();
-        Addressee.Escort.TakesOrder(SquadOrder.Engage).Should().BeFalse();
-        Addressee.All.TakesOrder(SquadOrder.Engage).Should().BeTrue();
+        Addressee.Escort.TakesOrder(order).Should().Be(order is SquadOrder.Follow or SquadOrder.Hold);
+        Addressee.All.TakesOrder(order).Should().BeTrue();
     }
 
     [Test]

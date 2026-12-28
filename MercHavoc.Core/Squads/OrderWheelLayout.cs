@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MercHavoc.Core.Contracts;
+
+namespace MercHavoc.Core.Squads;
+
+/// <summary>What a slice of the order wheel gives: an order or a stance.</summary>
+public readonly record struct WheelItem
+{
+    /// <summary>The order, or null for a stance.</summary>
+    public SquadOrder? Order { get; private init; }
+
+    /// <summary>The stance, or null for an order.</summary>
+    public SquadStance? Stance { get; private init; }
+
+    /// <summary>The item that gives <paramref name="order" />.</summary>
+    public static WheelItem Of(SquadOrder order) => new() { Order = order };
+
+    /// <summary>The item that gives <paramref name="stance" />.</summary>
+    public static WheelItem Of(SquadStance stance) => new() { Stance = stance };
+
+    /// <summary>The item's name for the player.</summary>
+    public override string ToString() => Order is { } order ? OrderReadout.Name(order) : Stance is { } stance ? OrderReadout.Name(stance) : "";
+}
+
+/// <summary>A slice of a ring of the order wheel; angles are in degrees clockwise from the top.</summary>
+/// <param name="Item">What it gives.</param>
+/// <param name="From">Where it begins.</param>
+/// <param name="Sweep">How far it reaches round.</param>
+/// <param name="Inner">Its inner radius.</param>
+/// <param name="Outer">Its outer radius.</param>
+/// <param name="LabelX">The middle of its label, right of the wheel's centre.</param>
+/// <param name="LabelY">The middle of its label, below the wheel's centre.</param>
+public sealed record WheelSlice(WheelItem Item, double From, double Sweep, double Inner, double Outer, double LabelX, double LabelY)
+{
+    /// <summary>Its label, a line per word of an order.</summary>
+    public IReadOnlyList<string> Label { get; } = Item.ToString().Split(' ');
+
+    /// <summary>True if the direction <paramref name="degrees" /> lies in it.</summary>
+    public bool Holds(double degrees) => (degrees - From + 360) % 360 < Sweep;
+}
+
+/// <summary>
+///     The order wheel, in pixels of the reference screen from its centre: the seven orders in equal slices of the outer ring
+///     and the three stances in the inner one. The orders stand in groups over the stance they go with: Follow and Take
+///     position over Evasive, Engage, Flank and Focus fire over Aggressive, Hold and Guard over Defensive. Take position and
+///     Engage meet at the top. Nothing is picked in the hub.
+/// </summary>
+public static class OrderWheelLayout
+{
+    /// <summary>The wheel's radius.</summary>
+    public const double Radius = 160;
+
+    /// <summary>The radius between the stances and the orders.</summary>
+    public const double RingRadius = 96;
+
+    /// <summary>The radius of the hub.</summary>
+    public const double HubRadius = 26;
+
+    private const double StanceLabelRadius = 60;
+
+    private static readonly SquadOrder[] Clockwise =
+        [SquadOrder.Engage, SquadOrder.Flank, SquadOrder.FocusFire, SquadOrder.Hold, SquadOrder.Guard, SquadOrder.Follow, SquadOrder.TakePosition];
+
+    private static readonly double OrderSweep = 360.0 / Clockwise.Length;
+
+    /// <summary>The slices of both rings.</summary>
+    public static IReadOnlyList<WheelSlice> Slices { get; } =
+    [
+        ..Clockwise.Select((order, i) => Slice(WheelItem.Of(order), i * OrderSweep, OrderSweep, RingRadius, Radius, (RingRadius + Radius) / 2, (i + 0.5) * OrderSweep)),
+        // The labels at the top stand off the line between them, where the ring is wide enough for them.
+        Slice(WheelItem.Of(SquadStance.Aggressive), 0, 120, HubRadius, RingRadius, StanceLabelRadius, 51),
+        Slice(WheelItem.Of(SquadStance.Defensive), 120, 120, HubRadius, RingRadius, StanceLabelRadius, 180),
+        Slice(WheelItem.Of(SquadStance.Evasive), 240, 120, HubRadius, RingRadius, StanceLabelRadius, 309)
+    ];
+
+    /// <summary>Where one group of orders ends and the next begins, in degrees clockwise from the top.</summary>
+    public static IReadOnlyList<double> GroupEdges { get; } = [0, 3 * OrderSweep, 5 * OrderSweep];
+
+    /// <summary>
+    ///     The item at a point <paramref name="right" /> of the wheel's centre and <paramref name="down" /> from it: a stance in the
+    ///     inner ring, an order anywhere further out; null in the hub.
+    /// </summary>
+    public static WheelItem? At(double right, double down)
+    {
+        var distance = Math.Sqrt(right * right + down * down);
+        if (distance < HubRadius)
+            return null;
+        var degrees = (Math.Atan2(right, -down) * 180 / Math.PI + 360) % 360;
+        var ring = distance < RingRadius ? RingRadius : Radius;
+        return Slices.First(slice => slice.Outer == ring && slice.Holds(degrees)).Item;
+    }
+
+    /// <summary>
+    ///     Where the wheel's centre goes for the spot at (<paramref name="x" />, <paramref name="y" />) on a screen
+    ///     <paramref name="width" /> by <paramref name="height" />: the place nearest the spot that has the wheel and the line of
+    ///     text below it, <paramref name="footer" /> high, on the screen and clear of <paramref name="keepOut" />; only on the
+    ///     screen if no place is clear.
+    /// </summary>
+    public static (double X, double Y) Place(double x, double y, double footer, double width, double height, IReadOnlyList<ScreenBox> keepOut)
+    {
+        const double side = Radius + Margin;
+        var size = (Width: 2 * side, Height: 2 * side + footer);
+        ScreenBox Box(double left, double top) => new ScreenBox(left, top, size.Width, size.Height).Inside(width, height);
+
+        var wanted = Box(x - side, y - side);
+        double[] lefts = [wanted.X, ..keepOut.SelectMany(box => new[] { box.X - size.Width, box.Right })];
+        double[] tops = [wanted.Y, ..keepOut.SelectMany(box => new[] { box.Y - size.Height, box.Bottom })];
+        var clear = from left in lefts
+            from top in tops
+            let box = Box(left, top)
+            where !keepOut.Any(box.Overlaps)
+            orderby Math.Pow(box.X - wanted.X, 2) + Math.Pow(box.Y - wanted.Y, 2)
+            select box;
+        var place = clear.DefaultIfEmpty(wanted).First();
+        return (place.X + side, place.Y + side);
+    }
+
+    // The room kept round the wheel.
+    private const double Margin = 8;
+
+    private static WheelSlice Slice(WheelItem item, double from, double sweep, double inner, double outer, double labelRadius, double labelDegrees)
+    {
+        var angle = labelDegrees * Math.PI / 180;
+        return new WheelSlice(item, from, sweep, inner, outer, labelRadius * Math.Sin(angle), -labelRadius * Math.Cos(angle));
+    }
+}
+
+/// <summary>
+///     The pointer over an open order wheel whose centre is at (<paramref name="centreX" />, <paramref name="centreY" />), first
+///     seen at (<paramref name="startX" />, <paramref name="startY" />). It picks nothing until it has moved, as a wheel placed
+///     off its spot opens with the pointer over a slice.
+/// </summary>
+public sealed class WheelPointer(double centreX, double centreY, double startX, double startY)
+{
+    /// <summary>How far the pointer moves before it picks.</summary>
+    public const double Threshold = 10;
+
+    private bool _moved;
+
+    /// <summary>The item the pointer at (<paramref name="x" />, <paramref name="y" />) is on; null for none.</summary>
+    public WheelItem? At(double x, double y)
+    {
+        _moved |= Math.Pow(x - startX, 2) + Math.Pow(y - startY, 2) >= Threshold * Threshold;
+        return _moved ? OrderWheelLayout.At(x - centreX, y - centreY) : null;
+    }
+}

@@ -39,6 +39,9 @@ internal static class SquadKeys
     /// <summary>Addresses orders to the next squadmate, after the last one to the escort while a unit of it is on its way, then to all.</summary>
     public static InputAction AddressNext { get; private set; } = null!;
 
+    /// <summary>Opens the order wheel while held.</summary>
+    public static InputAction Wheel { get; private set; } = null!;
+
     /// <summary>The squad actions with the label of their row in the key rebinding page, in the page's order.</summary>
     public static IReadOnlyList<(InputAction Action, string Label)> Rows { get; private set; } = [];
 
@@ -56,7 +59,8 @@ internal static class SquadKeys
         Engage = Add(map, "Squad engage", "<Keyboard>/x", "98d00633-afef-461c-b6fd-775cabe76619");
         Hold = Add(map, "Squad hold", "<Keyboard>/c", "b4e509b5-ac35-4c77-9fef-18ac484f01d8");
         AddressNext = Add(map, "Squad address next", "<Keyboard>/v", "a97b5917-3e38-4846-96fa-15838620a9b0");
-        Rows = [(Follow, "Follow"), (Engage, "Engage"), (Hold, "Hold"), (AddressNext, "Address Next")];
+        Wheel = Add(map, "Squad order wheel", "<Keyboard>/f", "0d0c6b5e-6f0b-4b8e-9d5f-3b1a7c0f52e4");
+        Rows = [(Follow, "Follow"), (Engage, "Engage"), (Hold, "Hold"), (AddressNext, "Address Next"), (Wheel, "Order Wheel")];
         Asset = asset;
         Load();
         asset.Enable();

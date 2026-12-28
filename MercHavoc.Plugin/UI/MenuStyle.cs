@@ -22,6 +22,9 @@ internal sealed class MenuStyle
     /// <summary>Errors and losses.</summary>
     public static readonly Color ErrorColor = new(1f, 0.45f, 0.4f);
 
+    /// <summary>What can't be pressed or picked.</summary>
+    public static readonly Color DisabledColor = new(0.4f, 0.4f, 0.4f);
+
     private const int NoticeFontSize = 20;
     private const int HudFontSize = 16;
     private const string RegularFontAsset = "8bitOperatorPlus-Regular SDF";
@@ -47,7 +50,9 @@ internal sealed class MenuStyle
         };
         HudValue = new GUIStyle(HudText) { alignment = TextAnchor.MiddleRight };
         HudName = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize + 2 };
+        HudLabel = new GUIStyle(HudText) { alignment = TextAnchor.MiddleCenter };
         HudButton = new GUIStyle(HudText) { font = bold, alignment = TextAnchor.MiddleCenter };
+        HudCaption = new GUIStyle(HudName) { alignment = TextAnchor.MiddleCenter };
         HudClock = new GUIStyle(HudName) { fontSize = HudFontSize + 6 };
     }
 
@@ -66,8 +71,14 @@ internal sealed class MenuStyle
     /// <summary>A unit's or contract's name in the docked HUD.</summary>
     public GUIStyle HudName { get; }
 
+    /// <summary>A centred line of the docked HUD.</summary>
+    public GUIStyle HudLabel { get; }
+
     /// <summary>The centred label of a docked HUD button.</summary>
     public GUIStyle HudButton { get; }
+
+    /// <summary>A unit's name centred under a part of the HUD.</summary>
+    public GUIStyle HudCaption { get; }
 
     /// <summary>The contract's time left in the docked HUD.</summary>
     public GUIStyle HudClock { get; }

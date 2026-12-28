@@ -31,7 +31,7 @@ namespace MercHavoc.Plugin.UI;
 ///     and sections (<see cref="SectionHud" />, hosted here in place of the Damage plugin's own corner panel), then,
 ///     while squadmates are deployed, the game isn't paused and the mission hasn't ended for the player (the
 ///     squadmates stand down then), the "Squad" header with the "All" toggle, a card per squadmate with its
-///     picture, order and condition, or that it was destroyed, and the follow / engage / hold buttons. Pressing a
+///     picture, order with its stance, and condition, or that it was destroyed, and the follow / engage / hold buttons. Pressing a
 ///     squadmate's card addresses orders to it alone, pressing it again or "All" to all of them. While escorted units are
 ///     on their way (<see cref="EscortGroup" />), the escort's row shows a pip per unit (its shade, a blink while it takes
 ///     damage, home or lost) and whether they come or wait, how many are home and lost and the meters the lead has to go,
@@ -55,15 +55,14 @@ internal sealed class SquadPanel : MonoBehaviour
     private const string EscortTitle = "Escort";
     private static readonly Color Hover = new(1f, 1f, 1f, 0.14f);
 
-    // The text and frame of a button that can't be pressed.
-    private static readonly Color Disabled = new(0.4f, 0.4f, 0.4f);
-
     // The cells of a home pip's check and a lost pip's cross, on a grid of PipCell squares inside the pip's border.
     private static readonly Vector2[] CheckCells = [new(0, 1), new(1, 2), new(2, 1), new(3, 0)];
     private static readonly Vector2[] CrossCells = [new(0, 0), new(3, 0), new(1, 1), new(2, 1), new(1, 2), new(2, 2), new(0, 3), new(3, 3)];
 
     // The squad part's area on screen in GUI pixels (origin top left), empty while it isn't drawn.
     private static Rect _screenRect;
+    private static StripBox? _bounds;
+    private static int _drawnFrame = -2;
     private static bool _pressBegunOver;
     private static int _shootFramesSkipped;
 
@@ -109,6 +108,10 @@ internal sealed class SquadPanel : MonoBehaviour
     // Squadmates take orders while deployed, the game runs (a paused game is in a menu) and they haven't stood down; the
     // escorted units while any of them is on its way.
     private bool Active => Time.timeScale > 0f && (_escort.Count > 0 || SquadDeployment.Deployed.Any(d => !d.Ally.IsStoodDown));
+
+    /// <summary>The strip's area on the reference screen while it is drawn (this frame or the last), else null.</summary>
+    public static ScreenBox? Shown =>
+        _bounds is { } bounds && Time.frameCount - _drawnFrame <= 1 ? new ScreenBox(bounds.X, bounds.Y, bounds.Width, bounds.Height) : null;
 
     /// <summary>
     ///     True while the mouse pointer is over the squad part of the strip, or the left button was pressed there and is
@@ -261,6 +264,7 @@ internal sealed class SquadPanel : MonoBehaviour
         if (repaint)
         {
             _cache.Draw();
+            (_bounds, _drawnFrame) = (strip.Bounds, Time.frameCount);
             var scale = Screen.height / MenuStyle.ReferenceHeight;
             var top = strip.Header?.Y ?? strip.Escort?.Y ?? strip.Bounds.Bottom;
             _screenRect = new Rect((float)strip.Bounds.X * scale, (float)top * scale, (float)strip.Bounds.Width * scale,
@@ -411,7 +415,7 @@ internal sealed class SquadPanel : MonoBehaviour
             return;
         }
 
-        _cache.Text(Line(text, ref y), Formats.Capitalised(ally.State), style.HudText, MenuStyle.MutedColor);
+        _cache.Text(Line(text, ref y), OrderReadout.Line(OrderTerms.Of(ally.Given.Kind), OrderTerms.Of(ally.Stance)), style.HudText, MenuStyle.MutedColor);
         var status = ally.Status;
         var hull = vehicle != null ? SectionHud.Hull(vehicle) : status.HealthFraction;
         var line = Line(text, ref y);
@@ -456,7 +460,7 @@ internal sealed class SquadPanel : MonoBehaviour
     {
         if (Event.current.type == EventType.Repaint)
         {
-            var color = GUI.enabled ? Color.white : Disabled;
+            var color = GUI.enabled ? Color.white : MenuStyle.DisabledColor;
             if (selected)
                 HudPaint.Fill(rect, color);
             else if (GUI.enabled && rect.Contains(Event.current.mousePosition))

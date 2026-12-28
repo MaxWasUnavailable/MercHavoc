@@ -13,30 +13,59 @@ namespace MercHavoc.Plugin.Squads;
 ///     The player's orders to the deployed squadmates and the escorted units (<see cref="OrderAddressing" />): an order
 ///     goes to every squadmate still standing, to the one addressed, or to the escorted units on their way when they are
 ///     addressed, which follow or wait (<see cref="EscortGroup.OrderAll" />) and don't engage. A stance goes to squadmates the
-///     same way and never to the escorted units. The order panel and its keys, <c>merc squad order</c> and
-///     <c>merc squad stance</c>, give them here.
+///     same way and never to the escorted units, and stays when another order is given. The order wheel, the order panel, the
+///     squad keys and the debug channel give them here.
 /// </summary>
 internal static class SquadOrders
 {
+    private static readonly SquadOrder[] Every = (SquadOrder[])Enum.GetValues(typeof(SquadOrder));
     private static readonly List<int> StandingIds = [];
     private static Addressee _chosen;
+
+    /// <summary>Raised when squadmates take an order or a stance.</summary>
+    public static event Action<WheelItem, IReadOnlyList<(int UnitId, AiVehicle Ally)>>? Given;
+
+    /// <summary>True while a squadmate in the fight or an escorted unit on its way can be given orders.</summary>
+    public static bool AnyoneListens
+    {
+        get
+        {
+            foreach (var (_, ally) in SquadDeployment.Deployed)
+                if (!ally.IsDestroyed && !ally.IsStoodDown)
+                    return true;
+            return EscortGroup.AnyOnWay;
+        }
+    }
+
+    /// <summary>
+    ///     Set by the debug channel to have every order given, those units don't carry out yet too, which then act on what the
+    ///     order comes down to (<see cref="UnitOrder.Drive" />).
+    /// </summary>
+    public static bool GivesEvery { get; set; }
+
+    /// <summary>The orders that can be given (<see cref="SquadOrderRules.CarriedOut" />).</summary>
+    public static IReadOnlyCollection<SquadOrder> CarriedOut => GivesEvery ? Every : SquadOrderRules.CarriedOut;
 
     /// <summary>Whom orders go to now: the addressee chosen last while it can take orders (<see cref="OrderAddressing.Resolve" />).</summary>
     public static Addressee Addressed => OrderAddressing.Resolve(_chosen, Standing(), EscortGroup.AnyOnWay);
 
     /// <summary>Gives <paramref name="order" /> to the addressee; returns how many took it.</summary>
-    public static int Give(AiOrder order)
+    public static int Give(AiOrder order) => Give(UnitOrder.Of(order));
+
+    /// <summary>Gives <paramref name="order" /> to the addressee; returns how many took it.</summary>
+    public static int Give(UnitOrder order)
     {
         var addressed = Addressed;
-        if (!addressed.TakesOrder(ToSquadOrder(order), EscortGroup.AnyStranded))
+        var given = OrderTerms.Of(order.Kind);
+        if (!CarriedOut.Contains(given) || !addressed.TakesOrder(given, EscortGroup.AnyStranded))
             return 0;
         if (addressed.IsEscort)
-            return EscortGroup.OrderAll(order == AiOrder.Follow);
+            return EscortGroup.OrderAll(given == SquadOrder.Follow);
 
         var taking = Squadmates(addressed);
-        foreach (var ally in taking)
+        foreach (var (_, ally) in taking)
             ally.Command(order);
-        return taking.Count;
+        return Taken(WheelItem.Of(given), taking);
     }
 
     /// <summary>Has the addressee carry out its orders in <paramref name="stance" />, or as they are for null; returns how many took it.</summary>
@@ -47,9 +76,9 @@ internal static class SquadOrders
             return 0;
 
         var taking = Squadmates(addressed);
-        foreach (var ally in taking)
+        foreach (var (_, ally) in taking)
             ally.Stance = stance;
-        return taking.Count;
+        return OrderTerms.Of(stance) is { } given ? Taken(WheelItem.Of(given), taking) : taking.Count;
     }
 
     /// <summary>Addresses <paramref name="addressee" />; orders go to all of them while it can't take orders.</summary>
@@ -95,12 +124,20 @@ internal static class SquadOrders
         return Report();
     }
 
-    private static List<AiVehicle> Squadmates(Addressee addressed) =>
-        SquadDeployment.Deployed.Where(d => !d.Ally.IsDestroyed && (addressed.IsAll || d.UnitId == addressed.UnitId)).Select(d => d.Ally).ToList();
+    /// <summary>The squadmates still standing that orders to <paramref name="addressed" /> go to.</summary>
+    public static List<(int UnitId, AiVehicle Ally)> Squadmates(Addressee addressed) =>
+        SquadDeployment.Deployed.Where(d => !d.Ally.IsDestroyed && (addressed.IsAll || d.UnitId == addressed.UnitId)).ToList();
+
+    private static int Taken(WheelItem given, IReadOnlyList<(int UnitId, AiVehicle Ally)> by)
+    {
+        if (by.Count > 0)
+            Given?.Invoke(given, by);
+        return by.Count;
+    }
 
     private static string Report()
     {
-        var lines = SquadDeployment.Deployed.Select(d => $"#{d.UnitId} {d.Ally.State}, stance {d.Ally.Stance?.ToString() ?? "none"}").DefaultIfEmpty("No squadmates deployed");
+        var lines = SquadDeployment.Deployed.Select(d => $"#{d.UnitId} {OrderReadout.Name(OrderTerms.Of(d.Ally.Given.Kind))} ({d.Ally.State}), stance {d.Ally.Stance?.ToString() ?? "none"}").DefaultIfEmpty("No squadmates deployed");
         return $"Orders to {Addressed}\n{string.Join("\n", lines)}\nEscort: {EscortGroup.Status()}";
     }
 
@@ -112,13 +149,6 @@ internal static class SquadOrders
             ? Addressee.Squadmate(id)
             : throw new CommandException($"No standing squadmate #{addressee}");
     }
-
-    private static SquadOrder ToSquadOrder(AiOrder order) => order switch
-    {
-        AiOrder.Follow => SquadOrder.Follow,
-        AiOrder.Engage => SquadOrder.Engage,
-        _ => SquadOrder.Hold
-    };
 
     // The unit ids of the deployed squadmates that can take orders, in deployment order.
     private static List<int> Standing()

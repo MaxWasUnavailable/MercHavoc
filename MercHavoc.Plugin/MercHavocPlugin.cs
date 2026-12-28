@@ -130,6 +130,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         SquadKeyRows.Initialize(Log, Harmony);
         OutfitSettingsPage.Initialize(Log);
         SquadPanel.Create(Log, Config);
+        OrderWheel.Create(Log);
         MenuBranding.Create(Log, Path.Combine(contentFolder, ReleaseNotesScreen.FileName));
         SteamStatsManagerPatch.Initialize(Log, Harmony);
         DialogueHandlerPatch.Initialize(Harmony);

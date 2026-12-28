@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace MercHavoc.Core.Squads;
 
-/// <summary>An order the player gives through the squad keys and the order buttons.</summary>
+/// <summary>An order the player gives.</summary>
 public enum SquadOrder
 {
     /// <summary>Follow the player's unit.</summary>
@@ -13,7 +13,32 @@ public enum SquadOrder
     Engage,
 
     /// <summary>Stay where they are.</summary>
-    Hold
+    Hold,
+
+    /// <summary>Take a spot and hold it, facing a way.</summary>
+    TakePosition,
+
+    /// <summary>Attack an enemy from the side.</summary>
+    Flank,
+
+    /// <summary>Attack one enemy before any other.</summary>
+    FocusFire,
+
+    /// <summary>Stay with an escorted unit or a site and screen it.</summary>
+    Guard
+}
+
+/// <summary>A stance the player gives squadmates.</summary>
+public enum SquadStance
+{
+    /// <summary>Chase enemies and close in.</summary>
+    Aggressive,
+
+    /// <summary>Keep in place and return fire.</summary>
+    Defensive,
+
+    /// <summary>Fight from afar and fall back when hit hard.</summary>
+    Evasive
 }
 
 /// <summary>Whom the player's orders go to: every squadmate, one squadmate, or the escorted units.</summary>
@@ -39,9 +64,9 @@ public readonly record struct Addressee
 
     /// <summary>
     ///     True when <paramref name="order" /> applies to this addressee: squadmates take every order, the escorted units
-    ///     follow and hold but don't engage, and take none while they are stranded (<paramref name="escortStranded" />).
+    ///     follow and hold only, and take none while they are stranded (<paramref name="escortStranded" />).
     /// </summary>
-    public bool TakesOrder(SquadOrder order, bool escortStranded = false) => !IsEscort || (!escortStranded && order != SquadOrder.Engage);
+    public bool TakesOrder(SquadOrder order, bool escortStranded = false) => !IsEscort || (!escortStranded && order is SquadOrder.Follow or SquadOrder.Hold);
 
     /// <summary>True when this addressee takes a stance: squadmates do, the escorted units don't.</summary>
     public bool TakesStance => !IsEscort;
