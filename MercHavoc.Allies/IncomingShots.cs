@@ -8,9 +8,9 @@ using UnityEngine;
 namespace MercHavoc.Allies;
 
 /// <summary>
-///     The slow shots in flight that can hit a side (<see cref="Dodge.Fastest" />), looked for in the scene at most every
-///     <see cref="Interval" /> seconds, for all vehicles at once. Missiles that steer aren't among them: they follow a vehicle
-///     that dodges.
+///     The shots in flight that can hit a side, looked for in the scene at most every <see cref="Interval" /> seconds, for all
+///     vehicles at once. Missiles that steer aren't among them, since they follow a vehicle that dodges, nor are rounds that are
+///     there at once.
 /// </summary>
 [Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(GrenadeProjectileHandler), nameof(GrenadeProjectileHandler._currentSpeed))]
@@ -27,7 +27,7 @@ internal static class IncomingShots
     private static readonly List<IncomingShot> Enemy = [];
     private static float _looked = float.NegativeInfinity;
 
-    /// <summary>The slow shots that can hit the vehicles of <paramref name="side" />.</summary>
+    /// <summary>The shots that can hit the vehicles of <paramref name="side" />.</summary>
     public static IReadOnlyList<IncomingShot> At(UnitSide side)
     {
         if (Mathf.Abs(Time.time - _looked) >= Interval)
@@ -50,7 +50,7 @@ internal static class IncomingShots
 
     private static void Add(Component shot, float speed, LayerMask hits)
     {
-        if (speed is <= 0f or > Dodge.Fastest || shot.GetComponent<MissileGuidance>() != null || shot.GetComponent<PointerMissileGuidance>() != null)
+        if (speed <= 0f || shot.GetComponent<MissileGuidance>() != null || shot.GetComponent<PointerMissileGuidance>() != null)
             return;
         var at = new IncomingShot(AiSquads.Numeric(shot.transform.position), AiSquads.Numeric(shot.transform.right * speed));
         if ((hits & 1 << UnitSide.Player.Layer()) != 0)

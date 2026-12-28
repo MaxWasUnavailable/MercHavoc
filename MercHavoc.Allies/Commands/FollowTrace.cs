@@ -34,7 +34,7 @@ internal sealed class FollowTrace
     ///     Records a line at <paramref name="time" /> when one is due: the time, the player's position and velocity, 1 while it
     ///     is at a stop, the point it aims at, and per vehicle its position, velocity, the way it faces, its place (its own
     ///     position without one), what it keeps, its number in the squad, how it gives way, 1 while it backs off, its stuck
-    ///     strikes and the length of its drive input.
+    ///     strikes, the length of its drive input and the hits it has taken.
     /// </summary>
     public void Sample(float time, Rigidbody2D player, bool stopped, IEnumerable<AiVehicle> vehicles)
     {
@@ -51,7 +51,7 @@ internal sealed class FollowTrace
             var place = vehicle.HeldPosition?.PlaceOf(vehicle) ?? vehicle.SquadPlace ?? at;
             var facing = Mathf.Atan2(vehicle.Facing.y, vehicle.Facing.x) * Mathf.Rad2Deg;
             _lines.Append(FormattableString.Invariant(
-                $"|{at.x:0.00},{at.y:0.00},{vehicle.Velocity.x:0.0},{vehicle.Velocity.y:0.0},{facing:0},{place.x:0.0},{place.y:0.0},{(int)vehicle.SquadSpotKept},{vehicle.SquadNumber},{(int)vehicle.GivingWay},{(vehicle.IsBackingOff ? 1 : 0)},{vehicle.StuckStrikes},{vehicle.DriveInput:0.00}"));
+                $"|{at.x:0.00},{at.y:0.00},{vehicle.Velocity.x:0.0},{vehicle.Velocity.y:0.0},{facing:0},{place.x:0.0},{place.y:0.0},{(int)vehicle.SquadSpotKept},{vehicle.SquadNumber},{(int)vehicle.GivingWay},{(vehicle.IsBackingOff ? 1 : 0)},{vehicle.StuckStrikes},{vehicle.DriveInput:0.00},{vehicle.HitsTaken}"));
         }
     }
 

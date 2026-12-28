@@ -1456,6 +1456,7 @@ public sealed class AiVehicle : MonoBehaviour
     private void OnDamaged()
     {
         HitsTaken++;
+        _footwork?.Hit();
         AiVehicles.OnDamaged(this);
     }
 
