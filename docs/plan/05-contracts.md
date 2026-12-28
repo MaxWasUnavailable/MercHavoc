@@ -257,10 +257,10 @@ A rotating contract board replaces the vanilla campaign (D4). Each contract has 
 
   | Shipped | Weight | Pay | Mission types | Change |
   |---|---|---|---|---|
-  | `short-clock` "Short clock" | 3 | 1.25 | strike, installations, recovery, assassination | 6 to 8 minutes |
-  | `no-squad` "No squad" | 2 | 1.35 | the same, difficulty 3 to 6, but gate-guns | no squadmates |
-  | `small-squad` "Small squad" | 2 | 1.15 | the same, convoy, escort, difficulty 3 and up, but the holds of escorts and gate-guns | one squadmate |
-  | `side-job` "Side job" | 3 | 1 | the same, escort | a `work` objective of 5 s at the sectors |
+  | `short-clock` "Short Clock" | 3 | 1.25 | strike, installations, recovery, assassination | 6 to 8 minutes |
+  | `no-squad` "No Squad" | 2 | 1.35 | the same, difficulty 3 to 6, but gate-guns | no squadmates |
+  | `small-squad` "Small Squad" | 2 | 1.15 | the same, convoy, escort, difficulty 3 and up, but the holds of escorts and gate-guns | one squadmate |
+  | `side-job` "Side Job" | 3 | 1 | the same, escort | a `work` objective of 5 s at the sectors |
   | `alarm` | 3 | 1.1 | strike, installations, recovery, convoy | up to two `patrol` or `picket` copies over the sectors 10 s after first contact, hunting, share 0.35 |
   | `hot-exit` | 3 | 1.15 | strike, installations, recovery, assassination, convoy, defence | up to two `strike` or `patrol` copies near the extraction once it is available, hunting, share 0.5 |
   | `counter-drop` | 3 | 1.15 | strike, installations, recovery, assassination | one `patrol` or `picket` by pod near the player's unit at 40% losses, hunting, share 0.35 |
