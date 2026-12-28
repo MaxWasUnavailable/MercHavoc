@@ -6,8 +6,9 @@ using System.Numerics;
 namespace MercHavoc.Common.Driving;
 
 /// <summary>
-///     Which place of its squad's shape each member keeps, and whether the squad keeps its arc or files. Places go to
-///     members whenever the members change, the shape changes, or the leader's heading has turned <see cref="Turn" />
+///     Which place of its squad's shape each member keeps, and whether the squad files as one, as its rear block does
+///     (<see cref="Narrow" />; members of the squad itself each file for themselves, <see cref="NarrowWay" />). Places go to
+///     members whenever the members change, the shape changes, or the squad's heading has turned <see cref="Turn" />
 ///     degrees or more since the last assignment. A way to a place is measured round the room kept from the leader's hull
 ///     (<see cref="RoundWay" />). Up to <see cref="Exhaustive" /> members take, of all orders whose longest way is within
 ///     <see cref="Gain" /> of the least, the one with the least total travel, so on a turn they keep their order round the

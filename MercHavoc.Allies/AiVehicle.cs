@@ -42,7 +42,8 @@ public sealed class AiVehicle : MonoBehaviour
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
 
-    // The furthest from a standing leader, in follow distances, that a member others keep from its place stays; the nearest is SpreadSpacing.
+    // The furthest from a standing leader, in follow distances, that a member stays which others keep from its place; the
+    // nearest is SpreadSpacing.
     private const float StayReach = 2f;
 
     // How near the point it drives to a vehicle keeping its leader's pace stops.
@@ -953,8 +954,8 @@ public sealed class AiVehicle : MonoBehaviour
 
     // The member's slot in the squad's arc, or its place in the file (Common's NarrowWay), moved to stand spread from the
     // others (kept while the leader stands still); null when neither is in reach. Reach is checked every SpotInterval. A place
-    // is in reach when the vehicle's hull fits along the straight way from the leader to it and, snapped to the vehicle's grid, it is still half the follow
-    // distance from the leader (a place by a wall snaps toward it).
+    // is in reach when the vehicle's hull fits along the straight way from the leader to it and, snapped to the vehicle's
+    // grid, it is still half the follow distance from the leader (a place by a wall snaps toward it).
     private Vector2? SquadSpot(Vector2 leader, AiSquad squad, float distance)
     {
         var at = AiSquads.Numeric(leader);

@@ -10,8 +10,8 @@ namespace MercHavoc.Allies;
 
 /// <summary>
 ///     A squad: the player-side AI vehicles following one vehicle, what they read from their leader's movement
-///     (<see cref="SquadLead" />), the way they face (<see cref="SquadFront" />), the place each member keeps in the squad's arc or file (<see cref="SquadSlots" />),
-///     given to the members still in the fight by least travel, where the engaging members stand
+///     (<see cref="SquadLead" />), the way they face (<see cref="SquadFront" />), the place each member keeps in the
+///     squad's arc or file (<see cref="SquadSlots" />), given to the members still in the fight by least travel, where the engaging members stand
 ///     (<see cref="Positions" />), and the places of its rear block (<see cref="AiVehicle.Rear" />, Common's
 ///     <see cref="SquadRear" />), given to the following vehicles of the block by least travel as well (<see cref="RearSlots" />).
 /// </summary>
@@ -226,7 +226,7 @@ internal sealed class AiSquad
         _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, gap);
         if (threat is { } from)
             _rearDepth = Mathf.Max(_rearDepth, SquadRear.BeyondArc(Numerics.Vector2.Distance(_placeLeader, from), _arcRadius, gap));
-        if (Active.Any(member => member.SquadSpotKept == PlaceKept.File))
+        if (Active.Exists(member => member.SquadSpotKept == PlaceKept.File))
             RearSlots.Narrow(Time.time);
         RearSlots.Assign(Time.time, _rearPlaces, _rearHeading, _placeLeader, Room(RearDistance, Rear), _rearPlace);
 
