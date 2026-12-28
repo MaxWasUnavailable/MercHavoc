@@ -35,6 +35,13 @@ public static class SquadOrderRules
     /// <summary>The stance a squadmate deploys in; null to carry out its orders as they are.</summary>
     public static SquadStance? StartingStance => null;
 
+    /// <summary>
+    ///     The stance squadmates get when the player picks <paramref name="picked" />, <paramref name="had" /> being theirs now:
+    ///     that one, or none when all of them have it already.
+    /// </summary>
+    public static SquadStance? Picked(SquadStance picked, IReadOnlyCollection<SquadStance?> had) =>
+        had.Count > 0 && had.All(stance => stance == picked) ? null : picked;
+
     /// <summary>The shape a position is taken in until the player picks one.</summary>
     public static SquadShape StartingShape => SquadShape.Line;
 

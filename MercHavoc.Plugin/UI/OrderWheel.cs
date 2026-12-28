@@ -205,8 +205,8 @@ internal sealed class OrderWheel : MonoBehaviour
         Shape = item.Shape ?? Shape;
         if (item.Order is { } order)
             SquadOrders.Give(open.Position ?? open.Spot.Give(order, Shape));
-        else
-            SquadOrders.Give(OrderTerms.Of(item.Stance));
+        else if (item.Stance is { } stance)
+            SquadOrders.Pick(stance);
     }
 
     private bool CanOpen()

@@ -84,6 +84,13 @@ internal static class SquadOrders
         return OrderTerms.Of(stance) is { } given ? Taken(WheelItem.Of(given), taking) : taking.Count;
     }
 
+    /// <summary>
+    ///     Gives the addressee <paramref name="stance" />, or takes it away when all of them have it already
+    ///     (<see cref="SquadOrderRules.Picked" />); returns how many took it.
+    /// </summary>
+    public static int Pick(SquadStance stance) =>
+        Give(OrderTerms.Of(SquadOrderRules.Picked(stance, Squadmates(Addressed).Select(squadmate => OrderTerms.Of(squadmate.Ally.Stance)).ToList())));
+
     /// <summary>Addresses <paramref name="addressee" />; orders go to all of them while it can't take orders.</summary>
     public static void Address(Addressee addressee) => _chosen = addressee;
 

@@ -54,6 +54,18 @@ public class SquadOrderRulesTests
     }
 
     [Test]
+    public void Picked_GivesTheStance_OrClearsItWhenAllHaveIt()
+    {
+        const SquadStance evasive = SquadStance.Evasive;
+
+        SquadOrderRules.Picked(evasive, [null]).Should().Be(evasive);
+        SquadOrderRules.Picked(evasive, [evasive]).Should().BeNull();
+        SquadOrderRules.Picked(evasive, [evasive, evasive]).Should().BeNull();
+        SquadOrderRules.Picked(evasive, [evasive, null]).Should().Be(evasive);
+        SquadOrderRules.Picked(evasive, [evasive, SquadStance.Defensive]).Should().Be(evasive);
+    }
+
+    [Test]
     public void Line_NamesTheOrderWithItsStance()
     {
         OrderReadout.Line(SquadOrder.TakePosition, SquadStance.Defensive).Should().Be("Take Position · Defensive");
