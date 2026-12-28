@@ -229,6 +229,20 @@ public class SquadPositionsTests
         positions.TryGet(2, out _).Should().BeFalse();
     }
 
+    [Test]
+    public void Lay_KeepsTheMembersOfAColumnInTheOrderTheyAreIn()
+    {
+        var positions = new SquadPositions();
+
+        positions.Lay(new SquadPost(new Vector2(50f, 0f), Vector2.UnitX, PositionShape.Column, Spacing),
+            Members((1, new Vector2(-10f, 3f)), (2, new Vector2(10f, 8f)), (3, new Vector2(0f, -3f))), Anywhere);
+
+        positions.TryGet(2, out var head);
+        positions.TryGet(3, out var middle);
+        positions.TryGet(1, out var tail);
+        (head.X, middle.X, tail.X).Should().Be((50f, 38f, 26f));
+    }
+
     // The places of a post at the origin, its members coming from their own sides in a row, from left to right.
     private static IEnumerable<string> Places(PositionShape shape, Vector2 facing, int count)
     {

@@ -38,10 +38,14 @@ internal sealed class OrderSpot
     // How far beside a unit the pointer may be.
     private const float Slack = 1.5f;
 
+    // From the player's unit to the spot as it is made.
+    private readonly Numerics.Vector2 _away;
+
     /// <summary>The spot at <paramref name="at" /> with what is there now: of several units the nearest.</summary>
     public OrderSpot(Vector2 at)
     {
         At = at;
+        _away = Away();
         Enemy = Nearest(at, EnemyUnits.Living().Select(Of));
         Ward = Nearest(at, Wards());
         Ground = GroundSpots.Walkable(at);
@@ -70,7 +74,7 @@ internal sealed class OrderSpot
 
     /// <summary>
     ///     The order <paramref name="order" /> given here. A position is taken in <paramref name="shape" />, facing along
-    ///     <paramref name="facing" />, or away from the player's unit without one.
+    ///     <paramref name="facing" />, or without one away from where the player's unit was as the spot was made.
     /// </summary>
     /// <exception cref="InvalidOperationException">What the order is about isn't here.</exception>
     public UnitOrder Give(SquadOrder order, SquadShape shape, Vector2? facing = null) => order switch
@@ -79,7 +83,7 @@ internal sealed class OrderSpot
         SquadOrder.Engage => UnitOrder.Engage,
         SquadOrder.Hold => UnitOrder.Hold,
         SquadOrder.TakePosition => UnitOrder.TakePosition(new Numerics.Vector2(At.x, At.y),
-            facing is { } way ? new Numerics.Vector2(way.x, way.y) : Away(), OrderTerms.Of(shape)),
+            facing is { } way ? new Numerics.Vector2(way.x, way.y) : _away,OrderTerms.Of(shape)),
         SquadOrder.Flank => UnitOrder.Flank(Enemy ?? throw Missing(order)),
         SquadOrder.FocusFire => UnitOrder.FocusFire(Enemy ?? throw Missing(order)),
         _ => UnitOrder.Guard(Ward ?? throw Missing(order))

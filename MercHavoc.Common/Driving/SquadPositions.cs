@@ -89,7 +89,7 @@ public readonly record struct FireLane(Vector2 From, Vector2 To, float Width, fl
 
 /// <summary>
 ///     Where the members of a group stand: one spot each on a <see cref="SquadArc" /> or in a <see cref="SquadPost" />, given
-///     to them by least total travel (so their ways don't cross).
+///     to them by least total travel (so their ways don't cross), a column's in the order they are in along it.
 ///     An arc's spots are its middle first and then alternately either side, leaving out spots in the player's
 ///     <see cref="FireLane" /> and spots the caller can't use. They are kept until the members change, the anchor moves
 ///     <see cref="Shift" /> or more, the facing turns <see cref="Turn" /> degrees or more, or a kept spot falls in the lane or can
@@ -339,11 +339,17 @@ public sealed class SquadPositions
         }
     }
 
+    // Along a column the travel is about the same whoever takes which place; the squares of the ways are least when the
+    // members keep the order they are in, so one ahead doesn't go back past the others.
     private float Travel(IReadOnlyList<(int Id, Vector2 Position)> members)
     {
         var travel = 0f;
         for (var i = 0; i < Count; i++)
-            travel += Vector2.Distance(members[_order[i]].Position, _free[i]);
+        {
+            var way = Vector2.DistanceSquared(members[_order[i]].Position, _free[i]);
+            travel += _post is { Shape: PositionShape.Column } ? way : MathF.Sqrt(way);
+        }
+
         return travel;
     }
 
