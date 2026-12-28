@@ -13,7 +13,7 @@ public sealed class FacedOpponent<T> where T : class
     public const float Memory = 4f;
 
     /// <summary>The part of the distance to the one it faces within which another opponent takes its place.</summary>
-    public const float Nearer = 0.7f;
+    public const float Nearer = 0.85f;
 
     private float _seenAt;
 

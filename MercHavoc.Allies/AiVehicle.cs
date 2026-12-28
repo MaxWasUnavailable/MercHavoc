@@ -122,6 +122,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _aside;
     private bool _keepsPace;
     private readonly SquadStay _stay = new();
+    private readonly RoundTrip _round = new();
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -868,8 +869,8 @@ public sealed class AiVehicle : MonoBehaviour
             return place;
         var room = Reach + player.Reach + player.Margin;
         var (from, to, centre) = (AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(leader));
-        var via = AiSquads.Unity(RoundWay.Toward(from, to, centre, room));
-        if (via == place || !_navigator.InSight(position, via))
+        var via = AiSquads.Unity(_round.Toward(from, to, centre, room, point => _navigator.InSight(position, AiSquads.Unity(point))));
+        if (via == place)
             return place;
         var far = position + (via - position).normalized * RoundWay.Length(from, to, centre, room);
         return _navigator.InSight(position, far) ? far : via;

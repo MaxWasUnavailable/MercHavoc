@@ -8,7 +8,7 @@ namespace MercHavoc.Common.Driving;
 ///     round over the ground the leader covers: a leader that sidesteps or draws back a little leaves it facing as it does, one
 ///     that walks back past the weight turns it about at once, and one that stands never turns it. While the squad faces an
 ///     opponent, the formation keeps within <see cref="Slack" /> degrees of that one instead: it turns no further than to there,
-///     by up to <see cref="Rate" /> degrees a second.
+///     by up to <see cref="Rate" /> degrees a second, or at once when that one is behind it, so the members change places once.
 /// </summary>
 public sealed class SquadFront
 {
@@ -20,6 +20,9 @@ public sealed class SquadFront
 
     /// <summary>How fast the formation turns to an opponent, in degrees a second.</summary>
     public const float Rate = 45f;
+
+    // How far off an opponent is behind the formation, in degrees.
+    private const float Behind = 90f;
 
     private Vector2 _drawn;
     private float _time;
@@ -54,7 +57,9 @@ public sealed class SquadFront
     private void Turn(Vector2 toward, float most)
     {
         var off = MathF.Atan2(Facing.X * toward.Y - Facing.Y * toward.X, Vector2.Dot(Facing, toward)) * 180f / MathF.PI;
-        var over = MathF.Min(MathF.Abs(off) - Slack, most);
+        var over = MathF.Abs(off) - Slack;
+        if (MathF.Abs(off) <= Behind)
+            over = MathF.Min(over, most);
         if (over > 0f)
             Facing = Vector2.Normalize(Vector2.Transform(Facing, Matrix3x2.CreateRotation(MathF.Sign(off) * over * MathF.PI / 180f)));
     }

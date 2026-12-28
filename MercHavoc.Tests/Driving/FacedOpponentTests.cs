@@ -18,7 +18,7 @@ public class FacedOpponentTests
     {
         _faced.Choose(0f, [(Second, 50f), (First, 40f)]).Should().Be(First);
 
-        _faced.Choose(1f, [(First, 45f), (Second, 35f)]).Should().Be(First);
+        _faced.Choose(1f, [(First, 45f), (Second, 40f)]).Should().Be(First);
         _faced.Choose(2f, [(First, 45f), (Second, 30f)]).Should().Be(Second);
     }
 

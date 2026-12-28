@@ -53,11 +53,17 @@ public class SquadFrontTests
     [Test]
     public void Face_TurnsToAnOpponentNoFasterThanTheRate()
     {
-        Pass(1f, new Vector2(1f, -40f));
-        Off(-North).Should().BeApproximately(180f - SquadFront.Rate, 1f);
+        Pass(0.5f, new Vector2(40f, 1f));
 
-        Pass(5f, North * -40f);
-        Off(-North).Should().BeApproximately(SquadFront.Slack, 1f);
+        Off(North).Should().BeApproximately(0.5f * SquadFront.Rate, 1f);
+    }
+
+    [Test]
+    public void Face_TurnsAtOnceToAnOpponentBehindIt()
+    {
+        Pass(0.05f, new Vector2(1f, -40f));
+
+        Off(-North).Should().BeApproximately(SquadFront.Slack, 2f);
     }
 
     [Test]

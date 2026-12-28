@@ -117,6 +117,9 @@ public sealed class GiveWay
     // How hard a vehicle driving round another brakes for it to count as waiting.
     private const float Hard = 0.5f;
 
+    // The time in which a vehicle within the room of one that moves on ahead means to get out of it, in seconds.
+    private const float FallBack = 0.2f;
+
     // The cosine of the angle off a way within which a passer within its room blocks it.
     private const float Spread = 0.5f;
 
@@ -233,7 +236,7 @@ public sealed class GiveWay
             return 0f;
         var distance = to.Length();
         var left = distance - room;
-        var most = Moving + (left > 0f ? left / Lookahead : MovesOn(passer, to / distance) ? left / BrakeTime : 0f);
+        var most = Moving + (left > 0f ? left / Lookahead : MovesOn(passer, to / distance) ? left / FallBack : 0f);
         return Math.Clamp((toward / distance - most) / velocity.Length(), 0f, 1f);
     }
 
