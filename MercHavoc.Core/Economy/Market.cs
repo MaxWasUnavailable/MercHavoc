@@ -329,11 +329,11 @@ public sealed class Market
     /// <summary>
     ///     Scrip the market pays for <paramref name="unit" />: its chassis at its condition plus its working locked items,
     ///     which are sold with it; null if it doesn't trade the chassis. A locked item on a destroyed section and an
-    ///     untraded one add nothing.
+    ///     untraded one add nothing. The price is the same in every sector.
     /// </summary>
     public int? SellPrice(UnitInstance unit) => Find(unit.Chassis) is { Kind: ContentKind.Vehicle } chassis
         ? Math.Min(chassis.Price, Round(chassis.Price * _rules.SellFraction * unit.Condition)) +
-          unit.WorkingLockedItems.Sum(item => Find(item) is { } traded ? SellPrice(traded) : 0)
+          unit.WorkingLockedItems.Sum(item => Find(item) is { } traded ? SellPrice(traded, false) : 0)
         : null;
 
     /// <summary>
@@ -665,8 +665,8 @@ public sealed class Market
         return null;
     }
 
-    // The most any market pays for a unit of variant with its items: the chassis and each traded item at what they sell
-    // for in a contested sector.
+    // No market pays more than this for a unit of variant with its items: the chassis and each traded item at what they
+    // sell for on their own in a contested sector.
     private int Resale(Variant variant) =>
         (int)Math.Min(int.MaxValue, variant.Loadout.Items.Prepend(variant.Chassis).Select(Find).Sum(part => part == null ? 0L : SellPrice(part, true)));
 

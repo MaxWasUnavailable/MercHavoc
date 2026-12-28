@@ -129,6 +129,17 @@ public class SectorMarketTests
     }
 
     [Test]
+    public void AUnit_SellsForTheSameInAContestedSector_LockedWeaponsToo()
+    {
+        var market = Open(Rules(basics: []));
+        var fitted = UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Cannon)] };
+        var unit = new UnitInstance(1, "Badger", Mech, 1, fitted, changes: ChassisChanges.None with { Locked = fitted });
+
+        market.At(Pass with { Contested = true }).SellPrice(unit).Should().Be(market.At(Pass).SellPrice(unit),
+            "a destroyed locked weapon is restored for half its list price, so it can't sell for more than that");
+    }
+
+    [Test]
     public void NoSale_PaysMoreThanTheCheapestPurchase() =>
         CheckNoSalePaysMore(Open(Rules(basics: [Gun, "variant:s1"])), Places([Canyons, Pass, Wastes]), _ => PiecesPerSet);
 
