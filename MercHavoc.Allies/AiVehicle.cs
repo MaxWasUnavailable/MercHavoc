@@ -41,13 +41,13 @@ namespace MercHavoc.Allies;
 public sealed class AiVehicle : MonoBehaviour
 {
     private const int TerrainLayer = 0;
-    private const float Arrived = 3f;
+    private const float Arrived = PlaceReached.Near;
 
     // How near the point it drives to a vehicle keeping its leader's pace stops.
     private const float PaceArrived = 1f;
 
     /// <summary>How far a vehicle that stopped at its place lets it get before it drives again.</summary>
-    internal const float ResumeDistance = 5f;
+    internal const float ResumeDistance = PlaceReached.Far;
 
     // How far outside the room kept from the leader's vehicle a squad member drives round it.
     private const float Berth = 1.5f;
@@ -983,11 +983,18 @@ public sealed class AiVehicle : MonoBehaviour
         return _navigator.Fits(position, aside) ? _navigator.Nearest(aside) : null;
     }
 
-    // The point the vehicle holds, or the way to its place in a position, round the leader's vehicle when that is near.
-    private Vector2 HoldPoint(Vector2 position)
+    // The point the vehicle holds, or the way to its place in a position, round the leader's vehicle when that is near; null
+    // while it stands at its place in a position (Common's PlaceReached).
+    private Vector2? HoldPoint(Vector2 position)
     {
         var place = _navigator.Snap(HoldPosition);
-        return TakesPosition && Leader != null && ((Vector2)Leader.position - position).magnitude < RoundNear ? RoundLeader(position, place, Leader.position) : place;
+        if (!TakesPosition)
+            return place;
+        var way = place - position;
+        _settled = PlaceReached.Holds(way.magnitude, Vector2.SignedAngle(Facing, way), _settled, _mover is not P_WheeledMoveController);
+        if (_settled)
+            return null;
+        return Leader != null && ((Vector2)Leader.position - position).magnitude < RoundNear ? RoundLeader(position, place, Leader.position) : place;
     }
 
     // As far off as the place, the way round the room kept from the leader's vehicle to it, a berth outside it so a vehicle
