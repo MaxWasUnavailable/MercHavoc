@@ -8,6 +8,7 @@ using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Driving;
 using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Orders;
+using MercHavoc.Common.Piloting;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using UnityEngine;
@@ -114,7 +115,6 @@ public sealed class AiVehicle : MonoBehaviour
     private HealthHandler _health = null!;
     private MountedWeapon[] _weapons = [];
 
-
     // The gunner that aims the weapons, null without a gunnery, and the one the vehicle has had since it was first given one.
     private Gunner? _gunner;
     private Gunner? _ownGunner;
@@ -141,6 +141,8 @@ public sealed class AiVehicle : MonoBehaviour
     private int? _struckOutAt;
     private Yield _yield;
     private bool _arrived;
+    private Footwork? _footwork;
+    private bool _steps;
     private bool _held;
     private bool _unnoticed;
     private readonly List<AI.Units.UnitWeaponHandler> _mounted = [];
@@ -214,6 +216,16 @@ public sealed class AiVehicle : MonoBehaviour
             foreach (var weapon in _weapons)
                 weapon.GoOffAt(_gunner?.AimPointOf(weapon));
         }
+    }
+
+    /// <summary>
+    ///     What the vehicle does where it stands in a fight; null, as spawned, to stand still. It changes no order or stance: the
+    ///     vehicle stays within <see cref="Sidestep.Reach" /> of where they have it stand.
+    /// </summary>
+    public PilotingLevel? Piloting
+    {
+        get => _footwork?.Level;
+        set => _footwork = value is { } level ? new Footwork(this) { Level = level } : null;
     }
 
     /// <summary>False for a vehicle that is never told how to fight, such as an escorted one.</summary>
@@ -798,7 +810,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 Steer()
     {
         var hampered = _yield != Yield.None;
-        _arrived = _held = _keepsPace = _leavesFire = false;
+        _arrived = _held = _keepsPace = _leavesFire = _steps = false;
         _yield = Yield.None;
         if (Time.time < _backOffUntil)
             return _backOff;
@@ -822,15 +834,18 @@ public sealed class AiVehicle : MonoBehaviour
         }
 
         var passers = Passers();
-        var arrived = _keepsPace ? PaceArrived : Arrived;
+        var arrived = _keepsPace ? PaceArrived : _footwork is { HasPlace: true } ? PlaceReached.Far : Arrived;
         _held = goal != null && !_leavesFire && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : TakesPosition ? _navigator.Snap(HoldPosition) : goal.Value, position, passers);
         if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {
             _arrived = true;
             ClearStrikes();
-            return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
+            var step = StepAbout(position, goal, hampered, passers);
+            _steps = step != Vector2.zero;
+            return AiSquads.Unity(GiveWayTo(position, step, passers).Move);
         }
 
+        _footwork?.Leave();
         var next = _navigator.Next(position, goal.Value);
         if (next == null)
         {
@@ -852,18 +867,44 @@ public sealed class AiVehicle : MonoBehaviour
         if (_mover is P_WheeledMoveController || stationed && _mover is P_TankMoveController)
             move = TurnForward(move, stationed && (goal.Value - position).magnitude > ForwardTurn.Reversing);
         // A vehicle giving way isn't stuck, until it has given way for longer than its patience, nor is one keeping pace at a creep.
-        var step = GiveWayTo(position, move, passers);
-        if (step.Yield != Yield.None && step.Patient || _keepsPace && speed * top < GiveWay.Moving)
+        var way = GiveWayTo(position, move, passers);
+        if (way.Yield != Yield.None && way.Patient || _keepsPace && speed * top < GiveWay.Moving)
         {
             _stuck.Pause();
-            return AiSquads.Unity(step.Move);
+            return AiSquads.Unity(way.Move);
         }
 
         // A tank's turn counts as progress: it pivots in place (P_TankMoveController.HandleControllerMovement).
         if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
                 _mover is P_TankMoveController ? _body.rotation : null))
             BackOff(move);
-        return AiSquads.Unity(step.Move);
+        return AiSquads.Unity(way.Move);
+    }
+
+    // How the vehicle moves about its place while it stands in a fight (Footwork): none for one that yields to another, stands
+    // short of its place, keeps to cover or belongs to the rear block. It goes only where its hull fits and keeps its room from
+    // its side's vehicles, with its target in sight, and never through its leader's line of fire.
+    private Vector2 StepAbout(Vector2 position, Vector2? goal, bool hampered, List<Passer> passers)
+    {
+        if (_footwork == null)
+            return Vector2.zero;
+        if (!IsEngaged || _held || hampered || Rear || Footing is Footing.Cover or Footing.FallBack)
+        {
+            _footwork.Leave();
+            return Vector2.zero;
+        }
+
+        var target = _target!;
+        var lane = AiSquads.Of(this)?.LineOfFire;
+        var place = goal ?? (ActingOn == AiOrder.Hold ? _navigator.Snap(HoldPosition) : SquadPlace);
+        if (_footwork.Next(position, place, target.bounds.center, Open) is not { } to)
+            return Vector2.zero;
+        return (to - position).normalized * Throttle.Input(Tuning.Speed, squared: _mover is not P_WalkerMoveController);
+
+        bool Open(Vector2 point) =>
+            _navigator.Fits(position, point) && InSight(point, target) &&
+            passers.All(passer => (AiSquads.Unity(passer.Position) - point).magnitude >= Reach + passer.Reach + passer.Margin) &&
+            (lane is not { } line || !line.Holds(AiSquads.Numeric(point)) && !line.Holds(AiSquads.Numeric((position + point) / 2f)));
     }
 
     // A tank standing with nowhere to drive, give way or back off turns in place to bring its strongest narrow mount that
@@ -937,8 +978,8 @@ public sealed class AiVehicle : MonoBehaviour
         var passers = AiVehicles.OnSide(UnitSide.Player)
             .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
             .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach,
-                first: (other.Guard != null) == (Guard != null) ? GiveWay.GoesFirst(other.Index, other.InSquad, Index, InSquad) : Guard != null,
-                settled: other.IsArrived && !other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving && (Guard != null || other.Guard == null),
+                first: !other._steps && ((other.Guard != null) == (Guard != null) ? GiveWay.GoesFirst(other.Index, other.InSquad, Index, InSquad) : Guard != null),
+                settled: other.IsArrived && !other.IsGoalHeld && (other._steps || other.Velocity.magnitude < GiveWay.Moving) && (Guard != null || other.Guard == null),
                 held: other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving && (Guard != null || other.Guard == null)))
             .ToList();
         if (PlayerHull.Passer() is { } player)
