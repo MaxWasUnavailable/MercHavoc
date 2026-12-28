@@ -19,6 +19,9 @@ internal sealed class HeldPosition
     // How far from the ground a vehicle can stand on a point of it may be.
     private const float OnGround = 1f;
 
+    // The room between two hulls, in which neither holds the other's place (Common's GiveWay.Holds).
+    private const float Room = 2f * GiveWay.Margin;
+
     private readonly UnitOrder _order;
     private readonly SquadPositions _places = new();
     private readonly List<AiVehicle> _vehicles = [];
@@ -81,7 +84,7 @@ internal sealed class HeldPosition
 
         if (_widest == null)
             return;
-        spacing = Mathf.Max(spacing, 2f * _widest.Reach + GiveWay.Margin);
+        spacing = Mathf.Max(spacing, 2f * _widest.Reach + Room);
         _places.Lay(new SquadPost(_order.Point!.Value, _order.Facing!.Value, _order.Shape!.Value, spacing), _members, _usable);
     }
 
@@ -90,7 +93,7 @@ internal sealed class HeldPosition
         var point = AiSquads.Unity(at);
         foreach (var other in AiVehicles.OnSide(_widest!.Side))
             if (other.Order == AiOrder.Hold && !other.IsDestroyed && !other.IsStoodDown && !_vehicles.Contains(other) &&
-                (other.HoldPosition - point).magnitude < _widest.Reach + other.Reach + GiveWay.Margin)
+                (other.HoldPosition - point).magnitude < _widest.Reach + other.Reach + Room)
                 return false;
         return _widest.Navigation.Reaches(_widest.Position, point, OnGround);
     }

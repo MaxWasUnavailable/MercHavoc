@@ -52,6 +52,9 @@ public sealed class AiVehicle : MonoBehaviour
     // How far outside the room kept from the leader's vehicle a squad member drives round it.
     private const float Berth = 1.5f;
 
+    // How near the leader's vehicle is for a vehicle on its way to its place in a position to drive round it.
+    private const float RoundNear = 25f;
+
     private const float SpotInterval = 0.25f;
     private const float SpreadSpacing = 0.75f;
     private const float StuckWindow = 2f;
@@ -433,6 +436,7 @@ public sealed class AiVehicle : MonoBehaviour
         ClearStrikes();
         _settled = false;
         _stay.Reset();
+        _round.Forget();
         _struckOutAt = null;
         Decide();
     }
@@ -650,7 +654,10 @@ public sealed class AiVehicle : MonoBehaviour
 
     // The way the vehicle faces at its place in the position it holds; null on its way there and without one.
     private Vector2? PositionFacing =>
-        Given.Facing is { } facing && _arrived && ActingOn == AiOrder.Hold && Footing == Footing.Ordered ? AiSquads.Unity(facing) : null;
+        Given.Facing is { } facing && _arrived && TakesPosition ? AiSquads.Unity(facing) : null;
+
+    // True while the vehicle goes to its place in a position or stands there.
+    private bool TakesPosition => HeldPosition != null && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
 
     private void Perceive()
     {
@@ -713,7 +720,7 @@ public sealed class AiVehicle : MonoBehaviour
         var goal = StanceGoal(position) ?? ActingOn switch
         {
             AiOrder.Follow when Leader != null => FollowPoint(position, hampered),
-            AiOrder.Hold => _navigator.Snap(HoldPosition),
+            AiOrder.Hold => HoldPoint(position),
             AiOrder.Engage when _target != null => (SquadEngageSpot() ?? EngagePoint(position)) is { } point ? _navigator.Snap(point) : null,
             AiOrder.Engage when Leader != null => FollowPoint(position, hampered),
             _ => null
@@ -728,7 +735,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = Passers();
         var arrived = _keepsPace ? PaceArrived : Arrived;
-        _held = goal != null && !_leavesFire && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : goal.Value, position, passers);
+        _held = goal != null && !_leavesFire && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : TakesPosition ? _navigator.Snap(HoldPosition) : goal.Value, position, passers);
         if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {
             _arrived = true;
@@ -753,8 +760,9 @@ public sealed class AiVehicle : MonoBehaviour
 
         // An engine's force goes with the input of walkers and with its square for the others.
         var move = (next.Value - position).normalized * ease * Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
-        if (_mover is P_WheeledMoveController || _keepsPace && _mover is P_TankMoveController)
-            move = TurnForward(move, _keepsPace && (goal.Value - position).magnitude > ForwardTurn.Reversing);
+        var stationed = _keepsPace || TakesPosition;
+        if (_mover is P_WheeledMoveController || stationed && _mover is P_TankMoveController)
+            move = TurnForward(move, stationed && (goal.Value - position).magnitude > ForwardTurn.Reversing);
         // A vehicle giving way isn't stuck, until it has given way for longer than its patience, nor is one keeping pace at a creep.
         var step = GiveWayTo(position, move, passers);
         if (step.Yield != Yield.None && step.Patient || _keepsPace && speed * top < GiveWay.Moving)
@@ -816,11 +824,12 @@ public sealed class AiVehicle : MonoBehaviour
     private bool IsHeld(Vector2 place, Vector2 position, List<Passer> passers) =>
         GiveWay.Holds(AiSquads.Numeric(place), AiSquads.Numeric(position), Reach, Holders(place, passers));
 
-    // The vehicles that may hold the goal: all but the player's when the goal is the place of a member of the player's squad
-    // outside the room kept from the player's hull, so the member drives round the standing player to its place.
+    // The vehicles that may hold the goal: all but the player's when the goal is the place of a member of the player's squad,
+    // in formation or in a position, outside the room kept from the player's hull, so the member drives round the standing
+    // player to its place.
     private List<Passer> Holders(Vector2 goal, List<Passer> passers)
     {
-        if (SquadPlace != goal || Leader == null || Leader.GetComponent<Rigidbody2D>() != PlayerUnit.Body() || PlayerHull.Passer() is not { } player ||
+        if (SquadPlace != goal && !TakesPosition || Leader == null || Leader.GetComponent<Rigidbody2D>() != PlayerUnit.Body() || PlayerHull.Passer() is not { } player ||
             System.Numerics.Vector2.Distance(player.Position, AiSquads.Numeric(goal)) < Reach + player.Reach + player.Margin)
             return passers;
         _holders.Clear();
@@ -965,6 +974,13 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var aside = AiSquads.Unity(SquadStay.Aside(AiSquads.Numeric(position), lane, Tuning.FollowDistance));
         return _navigator.Fits(position, aside) ? _navigator.Nearest(aside) : null;
+    }
+
+    // The point the vehicle holds, or the way to its place in a position, round the leader's vehicle when that is near.
+    private Vector2 HoldPoint(Vector2 position)
+    {
+        var place = _navigator.Snap(HoldPosition);
+        return TakesPosition && Leader != null && ((Vector2)Leader.position - position).magnitude < RoundNear ? RoundLeader(position, place, Leader.position) : place;
     }
 
     // As far off as the place, the way round the room kept from the leader's vehicle to it, a berth outside it so a vehicle
