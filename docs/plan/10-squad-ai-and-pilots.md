@@ -174,8 +174,8 @@ A pilot has one. `HabitBook` holds them; content names a habit and picks an effe
 
 | Habit | Kind | Effect |
 |---|---|---|
-| Follows your fire | `followFire` | The pilot shoots at what the player shoots at |
-| Gets out | `bailOut` | The chance of being killed is multiplied by `killed`, 0.5 |
+| Follows Your Fire | `followFire` | The pilot shoots at what the player shoots at |
+| Gets Out | `bailOut` | The chance of being killed is multiplied by `killed`, 0.5 |
 
 ### Rules
 - **Skill points** (`Pilot.RecordContract`): each contract flown counts, and a completed one is a step to the next point, which takes `contractsPerPoint` (1) contracts per point the pilot has, unspent ones included. `Company.Improve` spends one on a skill; it is refused without a point and at level 4.

@@ -25,6 +25,7 @@ public class LabelCaseTests
     [TestCase("contracts")]
     [TestCase("factions")]
     [TestCase("item-variants")]
+    [TestCase("pilots")]
     [TestCase("traits")]
     [TestCase("variants")]
     [TestCase("base.json")]

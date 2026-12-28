@@ -27,7 +27,7 @@ public class PilotContentTests
         errors.Should().BeEmpty();
         book!.Rules.GunneryOf(PilotFixtures.Founding).Should().Be(new GunneryLevel(1, 0.4, 0.8));
         book.Rules.TextOf(PilotSkill.Piloting, 2).Should().Be("Sidesteps");
-        book.Rules.BaseCrew.Should().Be(new BaseCrew("Base crew", new PilotSkills(1, 1, 1)));
+        book.Rules.BaseCrew.Should().Be(new BaseCrew("Base Crew", new PilotSkills(1, 1, 1)));
         book.Names.Given.Should().HaveCount(36);
         book.Names.Family.Should().HaveCount(36);
     }

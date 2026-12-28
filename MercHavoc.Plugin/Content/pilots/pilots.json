@@ -33,7 +33,7 @@
       { "text": "Goes for the enemy's weak side" }
     ]
   },
-  "baseCrew": { "name": "Base crew", "gunnery": 1, "piloting": 1, "tactics": 1 },
+  "baseCrew": { "name": "Base Crew", "gunnery": 1, "piloting": 1, "tactics": 1 },
   "contractsPerPoint": 1,
   "killed": { "completed": 0.2, "failed": 0.4 },
   "hire": {
