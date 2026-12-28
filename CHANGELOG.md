@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
+- HIVE fields more units, whose light weapons hit harder, and human enemies hit less hard up to difficulty 7.
 - Hull repairs cost a quarter less.
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.
