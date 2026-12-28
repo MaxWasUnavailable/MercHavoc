@@ -1,8 +1,8 @@
-# Focus Fire against Engage over the same ground: three Badgers beside the standing player against four that hold a point side
-# by side, can be destroyed and deal 0.15 of their damage, on the open field of Crossing (42 ahead). The first foe, the one to
+# Focus Fire against Engage over the same ground: three Badgers beside the standing player against four Conqueror HBTs that hold
+# a point side by side, can be destroyed and deal 0.05 of their damage, on the open field of Crossing (42 ahead). The first foe, the one to
 # focus, stands at the end of their line. Run it with -KeepScene, a few times over, and compare "first foe destroyed at", what
 # was lost by then and "lost". The last two lines are Focus Fire in the stances that change it.
-M_Crossing | fight Badger 3 80 310 122 310 Badger 4 40 focusfire none 0.15 mortal | 60
-M_Crossing | fight Badger 3 80 310 122 310 Badger 4 40 engage none 0.15 mortal | 60
-M_Crossing | fight Badger 3 80 310 122 310 Badger 4 40 focusfire defensive 0.15 mortal | 60
-M_Crossing | fight Badger 3 80 310 122 310 Badger 4 40 focusfire evasive 0.15 mortal | 60
+M_Crossing | fight Badger 3 80 310 122 310 Conqueror_HBT 4 40 focusfire none 0.05 mortal | 60
+M_Crossing | fight Badger 3 80 310 122 310 Conqueror_HBT 4 40 engage none 0.05 mortal | 60
+M_Crossing | fight Badger 3 80 310 122 310 Conqueror_HBT 4 40 focusfire defensive 0.05 mortal | 60
+M_Crossing | fight Badger 3 80 310 122 310 Conqueror_HBT 4 40 focusfire evasive 0.05 mortal | 60
