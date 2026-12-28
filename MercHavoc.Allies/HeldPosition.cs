@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Driving;
 using MercHavoc.Common.Orders;
+using MercHavoc.Common.Units;
 using UnityEngine;
 using Numerics = System.Numerics;
 
@@ -11,7 +12,7 @@ namespace MercHavoc.Allies;
 /// <summary>
 ///     The places of the vehicles that take a position on one order (Common's <see cref="SquadPositions" /> and
 ///     <see cref="SquadPost" />): in its shape at its point, as far apart as they follow and as the widest of them needs. A place is
-///     on ground the widest can stand on and drive to, clear of where other vehicles of their side hold. When one of them is
+///     on ground the widest can stand on and drive to, clear of where other vehicles of their side hold and of where the player's vehicle is as the places are laid. When one of them is
 ///     destroyed or given another order, the rest close up.
 /// </summary>
 internal sealed class HeldPosition
@@ -95,6 +96,9 @@ internal sealed class HeldPosition
             if (other.Order == AiOrder.Hold && !other.IsDestroyed && !other.IsStoodDown && !_vehicles.Contains(other) &&
                 (other.HoldPosition - point).magnitude < _widest.Reach + other.Reach + Room)
                 return false;
+        if (_widest.Side == UnitSide.Player && PlayerHull.Passer() is { } player &&
+            Numerics.Vector2.Distance(player.Position, at) < _widest.Reach + player.Reach + player.Margin + GiveWay.Margin)
+            return false;
         return _widest.Navigation.Reaches(_widest.Position, point, OnGround);
     }
 }

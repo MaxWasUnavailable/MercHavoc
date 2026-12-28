@@ -12,11 +12,13 @@ internal sealed class MouseCommand : ICommand
 {
     public string Name => "mouse";
 
+    private static Coroutine? _holding;
+
     public string Usage => "<x> <y> [left|right] [frames]";
 
     public string Description =>
         "Puts the mouse pointer at a part of the screen's width and height, from its top left (0 to 1), through the Input System, as the " +
-        "physical mouse would, and holds a button there for a number of frames (default 3). The pointer stays there. The system's pointer isn't touched.";
+        "physical mouse would, and holds a button there for a number of frames (default 3). The pointer stays there. A second call while a button is held takes over from it, which drags. The system's pointer isn't touched.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -35,10 +37,15 @@ internal sealed class MouseCommand : ICommand
         if (!mouse.enabled)
             InputSystem.EnableDevice(mouse);
         var at = new Vector2(x * Screen.width, (1 - y) * Screen.height);
-        InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+        var drags = _holding != null && button != null;
+        if (_holding != null)
+            CommandChannel.Instance.StopCoroutine(_holding);
+        _holding = null;
+        if (!drags)
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
         if (button is not { } held)
             return $"Pointer at {at.x:0},{at.y:0}";
-        CommandChannel.Instance.StartCoroutine(Hold(mouse, at, held, frames));
+        _holding = CommandChannel.Instance.StartCoroutine(Hold(mouse, at, held, frames));
         return $"Holding the {held} button at {at.x:0},{at.y:0} for {frames} frames";
     }
 
@@ -54,5 +61,6 @@ internal sealed class MouseCommand : ICommand
         }
 
         InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+        _holding = null;
     }
 }

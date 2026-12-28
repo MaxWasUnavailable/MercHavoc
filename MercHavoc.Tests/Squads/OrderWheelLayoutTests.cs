@@ -111,12 +111,12 @@ public class OrderWheelLayoutTests
     [Test]
     public void Pointer_PicksNothingUntilItHasMoved()
     {
-        var pointer = new WheelPointer(500, 500, 500, 400);
+        var pointer = new WheelPointer(500, 500, 500, 390);
 
-        pointer.At(500, 400).Should().BeNull();
-        pointer.At(503, 400).Should().BeNull();
-        pointer.At(520, 380).Should().Be(WheelItem.Of(SquadOrder.Engage));
-        pointer.At(501, 400).Should().Be(WheelItem.Of(SquadOrder.Engage));
+        pointer.At(500, 390).Should().BeNull();
+        pointer.At(503, 390).Should().BeNull();
+        pointer.At(520, 370).Should().Be(WheelItem.Of(SquadOrder.Engage));
+        pointer.At(501, 390).Should().Be(WheelItem.Of(SquadOrder.Engage));
         pointer.At(500, 500).Should().BeNull();
     }
 

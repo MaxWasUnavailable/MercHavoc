@@ -67,6 +67,7 @@ public static class OrderWheelLayout
     /// <summary>The radius of the hub.</summary>
     public const double HubRadius = 26;
 
+    private const double OrderLabelRadius = 144;
     private const double StanceLabelRadius = 62;
 
     private static readonly SquadOrder[] Clockwise =
@@ -77,7 +78,7 @@ public static class OrderWheelLayout
     /// <summary>The slices of both rings.</summary>
     public static IReadOnlyList<WheelSlice> Slices { get; } =
     [
-        ..Clockwise.Select((order, i) => Slice(WheelItem.Of(order), i * OrderSweep, OrderSweep, RingRadius, Radius, (RingRadius + Radius) / 2, (i + 0.5) * OrderSweep)),
+        ..Clockwise.Select((order, i) => Slice(WheelItem.Of(order), i * OrderSweep, OrderSweep, RingRadius, Radius, OrderLabelRadius, (i + 0.5) * OrderSweep)),
         // The labels at the top stand off the line between them, where the ring is wide enough for them.
         Slice(WheelItem.Of(SquadStance.Aggressive), 0, 120, HubRadius, RingRadius, StanceLabelRadius, 52),
         Slice(WheelItem.Of(SquadStance.Defensive), 120, 120, HubRadius, RingRadius, StanceLabelRadius, 180),
