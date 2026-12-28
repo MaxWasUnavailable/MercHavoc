@@ -134,8 +134,8 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | Level (`GunnerySkill.Of`) | Wander, either side | Reaction | Lead |
 |---|---|---|---|
 | 1 | 3.6° | 1.0 s | none |
-| 2 | 2.2° | 0.7 s | 30% |
-| 3 | 1.3° | 0.4 s | 65% |
+| 2 | 1.8° | 0.7 s | 30% |
+| 3 | 1.2° | 0.4 s | 65% |
 | 4 | 0 | 0.2 s | all |
 
 - **An aim per weapon:** `Gunner` keeps an aim point for each weapon, and each `P_TurretHandler` and the walker's body turret (`_bodyTurret`) takes that of the weapon it is aimed for (`TurretGun`): the strongest it carries itself, or without one the strongest on the turrets mounted on it. So a unit with a laser and a cannon on turrets of their own leads only with the cannon. A weapon fires within the fire cone of its own aim.
@@ -145,7 +145,22 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - **Pointer:** missiles that steer go to the target's centre with the driver's wander, without lead.
 - Mounted turret modules aim by themselves and shoot the same at every level.
 
-MEASURED
+`merc-gunnery lanes <shooter variant> <target variant> <x> <y> <distance> <sway> <seconds> <passes> <level> ...` measures it in a mission: lanes on strips clear of terrain and of the player's unit, each with an enemy-side shooter on Hold (damage x0.14) and a target that the bench drives `sway` to either side of its place, or keeps there with 0. A level is 0 for a vehicle without gunnery, 1 to 4, or `<wander>:<reaction>:<lead>` to try values. The report has each level's mean damage with the deviation between lanes and the error of the mean.
+
+*(In game, Practise Area at the game's own speed, `merc-gunnery lanes <shooter> <target> 40 100 36 <sway> 20 <passes> 0 1 2 3 4 0 1 2 3 4 0 1 2 3 4`, damage with the error of the mean:)*
+
+| Shooter, target | Lanes a level | Without | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| Lasers (Badger E-4), Badger stands | 12 | 207 ±1 | 72 ±4 | 143 ±5 | 177 ±4 | 209 ±1 |
+| Lasers, Badger crosses 8 either side | 12 | 208 ±1 | 78 ±5 | 127 ±5 | 178 ±3 | 208 ±1 |
+| Bolts (HT C32 P-2), Badger stands | 12 | 546 ±9 | 243 ±20 | 349 ±14 | 489 ±22 | 553 ±14 |
+| Bolts, Badger crosses 8 either side | 12 | 84 ±4 | 150 ±8 | 179 ±8 | 301 ±9 | 462 ±14 |
+| Bolts, Badger sidesteps 3 either side | 6 | 100 ±10 | 179 ±13 | 233 ±15 | 231 ±26 | 298 ±17 |
+| Lasers, HT C32 crosses 8 either side | 6 | 234 ±2 | 188 ±5 | 225 ±1 | 226 ±2 | 237 ±1 |
+
+- Single lanes of one level differ by up to 28% (deviation), so neighbouring levels can look alike in a single short fight.
+- Level 4 deals no more than a vehicle without gunnery does to a target that stands: its gain is with shots that fly, at targets that move, which are missed four times in five without lead.
+- A tank is wide enough that levels 2 to 4 hit it alike with lasers at 36.
 
 ### Death
 On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla death effects; the guards refuse that component's own subscription to `PlayerHealthManager.OnPlayerDeath`), stops, disables its weapons and the colliders on its side's layer so the other side stops targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the vehicle, and an enemy-side vehicle's projectile templates when the wreck is destroyed. `PlayerHealthManager.OnPlayerDeath` is raised only by `PlayerHealthManager.UpdateHealth` at 0 health, fed only by `PlayerHealthHandler.OnHealthUpdate`, which only a `PlayerHealthHandler` raises from its own `HealthHandler`; an AI vehicle has none, so its death can't reach the player's death flow. *(In game, Depot contract: six enemy-side Badgers and Buster H-1s destroyed while the player lived, five by direct damage and one by squadmate fire, raised `OnPlayerDeath` no times; it was raised once, by the player's own vehicle at 0 health. The wrecks' layer-9 colliders were off, and removing the vehicles removed their templates.)*

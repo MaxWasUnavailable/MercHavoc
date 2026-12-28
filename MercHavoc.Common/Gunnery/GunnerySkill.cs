@@ -17,8 +17,8 @@ public sealed record GunnerySkill(float Wander, float Reaction, float Lead)
     private static readonly GunnerySkill[] Levels =
     [
         new(3.6f, 1f, 0f),
-        new(2.2f, 0.7f, 0.3f),
-        new(1.3f, 0.4f, 0.65f),
+        new(1.8f, 0.7f, 0.3f),
+        new(1.2f, 0.4f, 0.65f),
         new(0f, 0.2f, 1f)
     ];
 
