@@ -39,6 +39,12 @@ public sealed record MapLayout
     /// <summary>The rocks.</summary>
     public IReadOnlyList<MapRock> Rocks { get; init; } = [];
 
+    /// <summary>The water: no unit drives onto it, and shots and sight cross it.</summary>
+    public IReadOnlyList<MapWater> Water { get; init; } = [];
+
+    /// <summary>True when what the shell has painted on its ground, such as streets, goes and only the ground's texture stays.</summary>
+    public bool ClearGround { get; init; }
+
     /// <summary>Tracks, mud and painted lines on the ground.</summary>
     public IReadOnlyList<MapLine> Lines { get; init; } = [];
 
@@ -133,6 +139,40 @@ public sealed record MapRock
 
     /// <summary>How round it is between its points, from 0 (straight) to 1.</summary>
     public float Round { get; init; } = 1;
+}
+
+/// <summary>A stretch of water, straight from point to point.</summary>
+public sealed record MapWater
+{
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Its outline.</summary>
+    public IReadOnlyList<Vector2> Points { get; init; } = [];
+
+    /// <summary>True when <paramref name="place" /> is on it.</summary>
+    public bool Contains(Vector2 place)
+    {
+        var inside = false;
+        foreach (var (a, b) in Points.Select((p, i) => (p, Points[(i + 1) % Points.Count])))
+            if (a.Y > place.Y != b.Y > place.Y && place.X < a.X + (place.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X))
+                inside = !inside;
+        return inside;
+    }
+
+    /// <summary>Its outline moved <paramref name="distance" /> inwards.</summary>
+    public IReadOnlyList<Vector2> Inset(float distance)
+    {
+        var points = Points.Where((p, i) => p != Points[(i + 1) % Points.Count]).ToList();
+        var edges = points.Select((p, i) => Vector2.Normalize(points[(i + 1) % points.Count] - p)).ToList();
+        var area = points.Select((p, i) => p.X * points[(i + 1) % points.Count].Y - points[(i + 1) % points.Count].X * p.Y).Sum();
+        var normals = edges.Select(e => new Vector2(-e.Y, e.X) * Math.Sign(area)).ToList();
+        return points.Select((p, i) =>
+        {
+            Vector2 before = normals[(i + points.Count - 1) % points.Count], after = normals[i];
+            return p + (before + after) * (distance / Math.Max(1 + Vector2.Dot(before, after), 0.25f));
+        }).ToList();
+    }
 }
 
 /// <summary>A line on the ground.</summary>

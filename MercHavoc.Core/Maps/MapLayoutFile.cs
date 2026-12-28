@@ -60,7 +60,7 @@ public sealed class MapLayoutFile
             var problems = new List<string>();
             if (Read(json, problems) is { } layout)
             {
-                problems.AddRange(Check(layout, shells));
+                problems.AddRange(Check(layout, shells, json));
                 if (layouts.Any(l => l.Id == layout.Id))
                     problems.Add($"the id '{layout.Id}' is used twice");
                 if (problems.Count == 0)
@@ -85,7 +85,7 @@ public sealed class MapLayoutFile
         return null;
     }
 
-    private static IEnumerable<string> Check(MapLayout layout, IReadOnlyDictionary<string, MapShell> shells)
+    private static IEnumerable<string> Check(MapLayout layout, IReadOnlyDictionary<string, MapShell> shells, string json)
     {
         if (!ContentId.IsValid(layout.Id))
             yield return ContentId.Rule;
@@ -95,17 +95,20 @@ public sealed class MapLayoutFile
             yield return $"width and height must be from {MinSize} to {MaxSize}";
         if (!Colour.IsMatch(layout.Ground) || !Colour.IsMatch(layout.Road))
             yield return "ground and road must be colours as #RRGGBB";
-        foreach (var problem in CheckPieces(layout, shells).Concat(CheckParts(layout)).Concat(CheckPlaces(layout)).Concat(CheckSectors(layout)))
+        foreach (var problem in CheckPieces(layout, shells, json).Concat(CheckParts(layout, json)).Concat(CheckPlaces(layout, json)).Concat(CheckSectors(layout)))
             yield return problem;
     }
 
-    private static IEnumerable<string> CheckPieces(MapLayout layout, IReadOnlyDictionary<string, MapShell> shells)
+    // What a problem with a stretch of water calls it.
+    private static string Name(MapWater water, string json) => $"water '{water.Id}'{MapJson.LineOf(json, "water", water.Id, "id")}";
+
+    private static IEnumerable<string> CheckPieces(MapLayout layout, IReadOnlyDictionary<string, MapShell> shells, string json)
     {
         if (!shells.TryGetValue(layout.Shell, out var shell))
             return [$"unknown shell '{layout.Shell}'"];
 
         return layout.Pieces.Select(p => p.Name).Concat(layout.Buildings.Select(b => b.Template)).Distinct().Where(n => !shell.HasPiece(n))
-            .Select(n => $"the shell '{layout.Shell}' has no piece '{n}'")
+            .Select(n => $"the shell '{layout.Shell}' has no piece '{n}'{MapJson.LineOf(json, "", n, "name", "template")}")
             .Concat(layout.Lines.Select(l => l.Name).Distinct().Where(n => !shell.Lines.Contains(n)).Select(n => $"the shell '{layout.Shell}' has no line '{n}'"))
             .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => !shell.Tiles.Contains(n)).Select(n => $"the shell '{layout.Shell}' has no tile '{n}'"))
             .Concat(layout.Guns.Select(g => g.Name).Distinct().Where(n => !layout.Imports.ContainsKey(n)).Select(n => $"gun '{n}' isn't imported"))
@@ -113,8 +116,10 @@ public sealed class MapLayoutFile
             .Concat(layout.Imports.Where(i => i.Value == layout.Shell).Select(i => $"import '{i.Key}' is of the shell itself"));
     }
 
-    private static IEnumerable<string> CheckParts(MapLayout layout)
+    private static IEnumerable<string> CheckParts(MapLayout layout, string json)
     {
+        foreach (var water in layout.Water.Where(w => w.Points.Distinct().Count() < 3))
+            yield return $"{Name(water, json)} needs three points or more";
         foreach (var rock in layout.Rocks.Where(r => r.Points.Distinct().Count() < 3 || r.Round is < 0 or > 1))
             yield return $"rock '{rock.Id}' needs three points or more and a round from 0 to 1";
         foreach (var line in layout.Lines.Where(l => l.Points.Count < (l.Closed ? 3 : 2) || l.Width <= 0))
@@ -140,6 +145,7 @@ public sealed class MapLayoutFile
 
         var terrain = new MapExtent(new Vector2(-TerrainMargin), new Vector2(layout.Width + TerrainMargin, layout.Height + TerrainMargin));
         var parts = layout.Rocks.SelectMany(r => r.Points.Select(p => ($"rock '{r.Id}'", p)))
+            .Concat(layout.Water.SelectMany(w => w.Points.Where(p => !terrain.Contains(p)).Select(p => (Name(w, json), p))))
             .Concat(layout.Lines.SelectMany(l => l.Points.Select(p => ($"line '{l.Id}'", p))))
             .Concat(layout.Pieces.Select(p => ($"piece '{p.Id}'", p.At())))
             .Concat(layout.Buildings.Select(b => ($"building '{b.Id}'", b.At())));
@@ -147,7 +153,7 @@ public sealed class MapLayoutFile
             yield return FormattableString.Invariant($"{what} ({at.X}, {at.Y}) is off the map");
     }
 
-    private static IEnumerable<string> CheckPlaces(MapLayout layout)
+    private static IEnumerable<string> CheckPlaces(MapLayout layout, string json)
     {
         if (layout.Spawns.Count == 0 || layout.Exits.Count == 0)
             yield return "spawns and exits need a place each";
@@ -164,8 +170,12 @@ public sealed class MapLayoutFile
             .Concat(layout.Sectors.SelectMany(s => s.Defend.Select(p => ($"defend point of sector '{s.Name}'", p, MapExtent.SiteMargin))));
         var map = new MapExtent(Vector2.Zero, new Vector2(layout.Width, layout.Height));
         foreach (var (what, at, margin) in places)
+        {
             if (at != map.Clamp(at, margin))
                 yield return FormattableString.Invariant($"{what} ({at.X}, {at.Y}) must be on the map, {margin} or more from its edge");
+            foreach (var water in layout.Water.Where(w => w.Contains(at)))
+                yield return FormattableString.Invariant($"{what} ({at.X}, {at.Y}) is on {Name(water, json)}");
+        }
     }
 
     private static IEnumerable<string> CheckSectors(MapLayout layout)

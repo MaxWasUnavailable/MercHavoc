@@ -6,6 +6,7 @@ using AI.Commanding;
 using Cinemachine;
 using Destructible;
 using FunkyCode;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Maps;
 using Pathfinding;
@@ -41,12 +42,12 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         layout.Pieces.Select(p => p.Name).Concat(layout.Buildings.Select(b => b.Template)).Distinct().Where(n => shell.Find(n) == null).Select(n => $"piece '{n}'")
             .Concat(layout.Lines.Select(l => l.Name).Distinct().Where(n => shell.Line(n) == null).Select(n => $"line '{n}'"))
             .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => shell.Tile(n) == null).Select(n => $"tile '{n}'"))
-            .Concat(layout.Rocks.Count > 0 && shell.Rock == null ? ["a rock"] : [])
+            .Concat(layout.Rocks.Count + layout.Water.Count > 0 && shell.Rock == null ? ["a rock"] : [])
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
 
     /// <summary>
-    ///     Builds the terrain: size, rocks, ground lines, pieces, painted buildings and emplacements, but for those in the places
+    ///     Builds the terrain: size, rocks, water, ground lines, pieces, painted buildings and emplacements, but for those in the places
     ///     of <paramref name="guns" /> that work.
     /// </summary>
     public void BuildTerrain(IReadOnlyCollection<ContractSite> guns)
@@ -59,6 +60,13 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             shape.BakeCollider();
             if (!shape.autoUpdateCollider && shape.TryGetComponent<PolygonCollider2D>(out var polygon))
                 polygon.SetPath(0, Enumerable.Range(0, shape.spline.GetPointCount()).Select(i => (Vector2)shape.spline.GetPosition(i)).ToArray());
+        }
+
+        if (layout.Water.Count > 0)
+        {
+            var surface = new WaterSurface();
+            foreach (var water in layout.Water)
+                surface.Build(water, () => Draw(shell.Rock!, water.Id, water.Points, 0, true, null));
         }
 
         foreach (var line in layout.Lines)
@@ -157,9 +165,12 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             if (!ShellPieces.IsKept(group))
                 group.gameObject.SetActive(false);
             else
-                foreach (var mark in group.GetComponentsInChildren<Transform>(true).Where(t => GroundMarks.IsMatch(t.name)).ToList())
+                foreach (var mark in group.GetComponentsInChildren<Transform>(true).Where(t => GroundMarks.IsMatch(t.name) || (layout.ClearGround && IsPainted(t))).ToList())
                     mark.gameObject.SetActive(false);
     }
+
+    // Whether an object of the ground is painted on its texture, which is a sprite: streets are tilemaps and sprite shapes.
+    private static bool IsPainted(Transform ground) => ground.GetComponent<TilemapRenderer>() != null || ground.GetComponent<SpriteShapeRenderer>() != null;
 
     // Takes the A* grids, the camera's bounds and the map's borders from the shell's size to the layout's.
     private void Resize()
@@ -176,6 +187,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         {
             grid.center = new Vector3(layout.Width / 2f, layout.Height / 2f, 0);
             grid.SetDimensions(Mathf.CeilToInt(layout.Width / grid.nodeSize), Mathf.CeilToInt(layout.Height / grid.nodeSize), grid.nodeSize);
+            // The grids close where the water is, as the map is built and wherever they are updated later.
+            grid.collision.mask |= 1 << MapLayers.Water;
         }
 
         foreach (var border in shell.Root.Cast<Transform>().Where(ShellPieces.IsKept).SelectMany(g => g.GetComponentsInChildren<Transform>()).Where(t => t.name.StartsWith("MapBorder -", StringComparison.Ordinal)))

@@ -44,7 +44,20 @@ internal static class MapJson
         return null;
     }
 
-    private sealed class PointConverter : JsonConverter<Vector2>
+    /// <summary>
+    ///     Where <paramref name="json" /> first has <paramref name="value" /> in a field of one of the names
+    ///     <paramref name="fields" />, as " (line n)": in <paramref name="part" />, or anywhere when that is empty. Empty when it
+    ///     is nowhere.
+    /// </summary>
+    public static string LineOf(string json, string part, string value, params string[] fields)
+    {
+        var file = JObject.Parse(json, Loading);
+        var found = (part == "" ? file : file[part] as JContainer)?.Descendants().OfType<JProperty>()
+            .FirstOrDefault(p => fields.Contains(p.Name, StringComparer.OrdinalIgnoreCase) && p.Value.Type == JTokenType.String && (string?)p.Value == value);
+        return found is IJsonLineInfo line && line.HasLineInfo() ? $" (line {line.LineNumber})" : "";
+    }
+
+    private sealed class PointConverter: JsonConverter<Vector2>
     {
         public override Vector2 ReadJson(JsonReader reader, Type objectType, Vector2 existingValue, bool hasExistingValue, JsonSerializer serializer) =>
             JToken.Load(reader) is JArray { Count: 2 } point && point.All(c => c.Type is JTokenType.Integer or JTokenType.Float)

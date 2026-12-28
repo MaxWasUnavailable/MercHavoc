@@ -16,6 +16,8 @@ public class MapLayoutFileTests
         layout.Spawns.Should().Equal(new Vector2(30, 40));
         layout.Sectors[0].Should().BeEquivalentTo(new { Name = "Sector_Pit", Priority = 2, Connected = new[] { "Sector_Yard" } });
         layout.Targets["Obj_Cargo"].Should().ContainSingle().Which.Rotation.Should().Be(90);
+        layout.ClearGround.Should().BeTrue();
+        layout.Water.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Id = "dock", Points = new { Count = 4 } });
         layout.Pieces.Select(p => p.Id).Should().Equal("hut", "bridge", "big crate", "crate");
         layout.Pieces[3].At().Should().BeEquivalentTo(new { X = 100f, Y = 310f }, o => o.ComparingByMembers<Vector2>().Using<float>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01f)).WhenTypeIs<float>());
         layout.Pieces[3].Rotation.Should().Be(90);
@@ -43,6 +45,14 @@ public class MapLayoutFileTests
     [TestCase("\"#B88F52\"", "\"sand\"", "colours")]
     [TestCase("\"width\": 400", "\"width\": 900", "width and height")]
     [TestCase("[[100, 100], [120, 100], [120, 120], [110, 110], [100, 120]]", "[[100, 100], [120, 100], [120, 100]]", "rock 'rock'")]
+    [TestCase("[[300, 10], [340, 10], [340, 30], [300, 30]]", "[[300, 10], [340, 10], [340, 10]]", "water 'dock' (line 16) needs three points or more")]
+    [TestCase("[340, 10], [340, 30]", "[440, 10], [440, 30]", "water 'dock' (line 16) (440, 10) is off the map")]
+    [TestCase("\"spawns\": [[30, 40]]", "\"spawns\": [[320, 20]]", "spawn (320, 20) is on water 'dock' (line 16)")]
+    [TestCase("[380, 200]]", "[320, 25]]", "convoy point (320, 25) is on water 'dock'")]
+    [TestCase("\"id\": \"dock\", ", "\"id\": \"dock\", \"round\": 1, ", "round")]
+    [TestCase("\"clearGround\": true", "\"clearGround\": \"streets\"", "clearGround")]
+    [TestCase("\"id\": \"hut\", \"name\": \"Hut\"", "\"id\": \"hut\", \"name\": \"Hut 2\"", "no piece 'Hut 2' (line 23)")]
+    [TestCase("\"template\": \"Hut\", \"x\": 0", "\"template\": \"Shed\", \"x\": 0", "no piece 'Shed' (line 33)")]
     [TestCase("[100, 100], [120, 100]", "[100, 100, 5], [120, 100]", "must be a point")]
     [TestCase("\"name\": \"Quarry\"", "\"name\": null", "'name' is null")]
     [TestCase("\"name\": \"Quarry\"", "\"title\": \"Quarry\"", "title")]
@@ -100,6 +110,16 @@ public class MapLayoutFileTests
     [Test]
     public void Tile_IsNothingBeyondAShortRow() =>
         MapFixtures.Parse(MapFixtures.Json.Replace("\"# #\"", "\"#\"")).Layouts[0].Buildings[1].Tile("wall", 5, 1).Should().BeNull();
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Inset_MovesTheOutlineOfWaterInwardsWhicheverWayItRuns(bool reversed)
+    {
+        Vector2[] outline = [new(0, 0), new(20, 0), new(20, 10), new(10, 10), new(10, 20), new(0, 20)];
+        Vector2[] inset = [new(1, 1), new(19, 1), new(19, 9), new(9, 9), new(9, 19), new(1, 19)];
+
+        new MapWater { Points = reversed ? outline.Reverse().ToList() : outline }.Inset(1).Should().Equal(reversed ? inset.Reverse() : inset);
+    }
 
     [Test]
     public void Shipped_HasNoProblems() => MapFixtures.Shipped().Layouts.Should().NotBeEmpty();

@@ -8,7 +8,7 @@ namespace MercHavoc.Core.Maps;
 
 /// <summary>
 ///     The picture of a layout (<see cref="MapLayout" />) for the tac map and the contract board, a pixel a unit: ground, roads,
-///     floors, and what is solid.
+///     floors, water, and what is solid.
 /// </summary>
 public static class MapPicture
 {
@@ -24,6 +24,7 @@ public static class MapPicture
     private static readonly (byte R, byte G, byte B) Floor = (128, 120, 112);
     private static readonly (byte R, byte G, byte B) Solid = (38, 34, 34);
     private static readonly (byte R, byte G, byte B) Rock = (12, 10, 10);
+    private static readonly (byte R, byte G, byte B) Water = (42, 74, 96);
 
     /// <summary>The pixels of <paramref name="layout" /> on <paramref name="shell" /> as RGBA bytes, in rows from the bottom left.</summary>
     public static byte[] Draw(MapLayout layout, MapShell shell)
@@ -39,6 +40,8 @@ public static class MapPicture
 
         foreach (var building in layout.Buildings)
             picture.Paint(building, "floor", Floor);
+        foreach (var water in layout.Water)
+            picture.Polygon(water.Points, Water);
         foreach (var building in layout.Buildings)
         {
             picture.Paint(building, "wall", Solid);

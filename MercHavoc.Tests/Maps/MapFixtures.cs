@@ -39,6 +39,8 @@ internal static class MapFixtures
           "imports": { "Pylon": "M_Path" },
           "guns": [ { "id": "gun", "name": "Pylon", "x": 250, "y": 50 } ],
           "rocks": [ { "id": "rock", "points": [[100, 100], [120, 100], [120, 120], [110, 110], [100, 120]] } ],
+          "water": [ { "id": "dock", "points": [[300, 10], [340, 10], [340, 30], [300, 30]] } ],
+          "clearGround": true,
           "lines": [
             { "id": "road", "name": "Track", "points": [[20, 160], [380, 160]], "road": true },
             { "id": "track", "name": "Track", "points": [[20, 180], [380, 180]] }

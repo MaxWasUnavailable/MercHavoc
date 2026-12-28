@@ -1,4 +1,5 @@
 using System.Linq;
+using MercHavoc.Common.Units;
 using Pathfinding;
 using UnityEngine;
 using Numerics = System.Numerics;
@@ -98,8 +99,8 @@ internal static class GroundSpots
     }
 
     /// <summary>
-    ///     True when <paramref name="spot" /> is walkable and no collider on <paramref name="layers" /> and no site gun, cold or
-    ///     not, lies within <paramref name="clearance" /> of it.
+    ///     True when <paramref name="spot" /> is walkable and no collider on <paramref name="layers" />, no water and no site gun,
+    ///     cold or not, lies within <paramref name="clearance" /> of it.
     /// </summary>
     public static bool Clear(Vector2 spot, float clearance, int layers = Blocking) => Refusal(spot, clearance, layers) == null;
 
@@ -113,7 +114,7 @@ internal static class GroundSpots
             return "off the map";
         if (!Walkable(spot))
             return "not walkable";
-        var hit = Physics2D.OverlapCircle(spot, clearance, layers);
+        var hit = Physics2D.OverlapCircle(spot, clearance, layers | (1 << MapLayers.Water));
         if (hit != null)
             return $"blocked by {BaseName(hit.name)}";
         return SiteGuns.Spots().All(gun => Vector2.Distance(gun, spot) >= clearance + SiteGuns.BodyRadius) ? null : "near a site gun";

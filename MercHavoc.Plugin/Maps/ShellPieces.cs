@@ -96,7 +96,7 @@ internal sealed class ShellPieces
     private void AddBuildings()
     {
         var buildings = Root.GetComponentsInChildren<DestructibleTilemap>(true).Select(d => Outermost(d.transform)).Distinct()
-            .OrderBy(PathOf, StringComparer.Ordinal).ThenBy(t => t.position.x).ThenBy(t => t.position.y);
+            .OrderBy(t => IsGroup(t.parent)).ThenBy(PathOf, StringComparer.Ordinal).ThenBy(t => t.position.x).ThenBy(t => t.position.y);
         foreach (var building in buildings)
             Add(building);
     }
@@ -161,11 +161,14 @@ internal sealed class ShellPieces
     {
         var found = transform;
         for (var t = transform; t != null; t = t.parent)
-            if (t.name != "Buildings" && (t.name.Contains("Building") || t.name.StartsWith("Destructible_", StringComparison.Ordinal) ||
+            if (t.name != "Buildings" && !IsGroup(t) && (t.name.Contains("Building") || t.name.StartsWith("Destructible_", StringComparison.Ordinal) ||
                                           t.name.StartsWith("Industrial_Wall", StringComparison.Ordinal) || t.name.StartsWith("City_", StringComparison.Ordinal)))
                 found = t;
         return found;
     }
+
+    // A block of buildings within the scene's own group of them, such as "Buildings_12" or "AngledBuildings".
+    private static bool IsGroup(Transform? t) => t != null && t.name != "Buildings" && Number.Replace(t.name, "").EndsWith("Buildings", StringComparison.Ordinal);
 
     private static Transform? Prop(Transform t)
     {
