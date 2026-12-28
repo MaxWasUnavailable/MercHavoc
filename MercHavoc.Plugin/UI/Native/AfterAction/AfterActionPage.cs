@@ -120,7 +120,7 @@ internal sealed class AfterActionPage
             }
             else
             {
-                StatTable.Rows(StatTable.Create(list), RepairRows.Of(repair.Quote));
+                StatTable.Rows(StatTable.Create(list), [.. RepairRows.Of(repair.Quote), RepairRows.Total(repair.Quote, company.Funds)]);
                 var unitId = repair.Unit.Id;
                 NativeWidgets.Layout(NativeWidgets.Button(NativeWidgets.Row(list, expandWidth: false),
                         $"Repair for {MercText.Scrip(repair.Quote.Cost)}, {MercText.Days(repair.Quote.Days)}",
