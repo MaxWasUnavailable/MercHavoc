@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates on Follow keep your pace: they speed up only to catch up with their places.
 - While you stand, squadmates stay at their places instead of driving about near them.
 - On Follow, squadmates keep to your sides, out of your line of fire, and the squad faces the enemies it sees.
+- Squadmates slow down smoothly for each other and for you, and drive round you to a place on your other side.
 - Where walls leave no room, only the squadmates without room line up behind you, not the whole squad.
 - Squadmates' tanks and wheeled vehicles turn round for places further behind them, instead of reversing all the way.
 - Mill Cleanup and Zwinger Artillery no longer pay a bonus for a second Elimination that was done together with the main one.

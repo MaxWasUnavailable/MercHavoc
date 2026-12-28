@@ -1,0 +1,4 @@
+# A mixed squad behind the player walking about in sight of foes that hold their points and hurt the members by a tenth of their
+# damage: one foe with short stops, and three foes on two sides with longer ones. Run it with -KeepScene, a few times over.
+M_Respite | followroute Scout_Car+Raider-LT+Badger 3 260 301 290 301 290 270 260 270 260 301 285 285 250 285 stop:4 walk:7.3 foe:300,250 hurt:0.1 | 60
+M_Respite | followroute Scout_Car+Raider-LT+Badger 3 260 301 290 301 290 270 260 270 260 301 285 285 250 285 stop:8 walk:7.3 foe:300,250+325,270+235,340 hurt:0.1 | 100

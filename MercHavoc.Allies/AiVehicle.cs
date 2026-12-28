@@ -48,6 +48,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>How far a vehicle that stopped at its place lets it get before it drives again.</summary>
     internal const float ResumeDistance = 5f;
 
+    // How far outside the room kept from the leader's vehicle a squad member drives round it.
+    private const float Berth = 1.5f;
+
     private const float SpotInterval = 0.25f;
     private const float SpreadSpacing = 0.75f;
     private const float StuckWindow = 2f;
@@ -861,13 +864,14 @@ public sealed class AiVehicle : MonoBehaviour
         return true;
     }
 
-    // As far off as the place, the way round the room kept from the leader's vehicle to it: the place itself where that room
-    // isn't in the way.
+    // As far off as the place, the way round the room kept from the leader's vehicle to it, a berth outside it so a vehicle
+    // that faces the leader backs away as it turns: the place itself where that room isn't in the way.
     private Vector2 RoundLeader(Vector2 position, Vector2 place, Vector2 leader)
     {
         if (PlayerHull.Passer() is not { } player || PlayerUnit.Body()!.transform != Leader)
             return place;
-        var room = Reach + player.Reach + player.Margin;
+        var kept = Reach + player.Reach + player.Margin;
+        var room = Mathf.Min(kept + Berth, Mathf.Max(kept, (place - leader).magnitude - 0.5f));
         var (from, to, centre) = (AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(leader));
         var via = AiSquads.Unity(_round.Toward(from, to, centre, room, point => _navigator.InSight(position, AiSquads.Unity(point))));
         if (via == place)
