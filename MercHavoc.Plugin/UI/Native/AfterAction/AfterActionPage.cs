@@ -186,7 +186,7 @@ internal sealed class AfterActionPage
             NativeWidgets.Clear(assembly);
             var kinds = OutfitDebrief.Rules?.Salvage is { } rules ? _picks.Assembly(context.Company, rules).ToList() : [];
             foreach (var chassis in kinds)
-                NativeWidgets.Label(assembly, $"{builds.NameOf(chassis.Piece)} {Formats.Share(chassis.Total, chassis.Needed)}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
+                NativeWidgets.Label(assembly, $"{builds.NameOf(chassis.Piece)}: {Formats.Share(chassis.Total, chassis.Needed)}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
             assembly.gameObject.SetActive(kinds.Count > 0);
         }
     }

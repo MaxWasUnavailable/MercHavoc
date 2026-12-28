@@ -147,7 +147,7 @@ public class ObjectiveShareTests
         var sheet = ContractSheet.Of(contract, ObjectiveSummary.Lines(contract.Objectives), ReputationFixtures.Reputation(), 4, []);
 
         sheet.Single(s => s.Kind == SheetSectionKind.Objectives).Rows.Should().Equal(
-            new SheetRow("Objective", "Destroy Cargo (5\u00A0of\u00A08)"), new SheetRow("Bonus", "Destroy the rest ×3"));
+            new SheetRow("Objective", "Destroy Cargo (5\u00A0of\u00A08)"), new SheetRow("Bonus", "Destroy the rest\u00A0×3"));
         sheet.Single(s => s.Kind == SheetSectionKind.Completed).Rows.Take(2).Should().Equal(
             new SheetRow("Pay", "3,200 Scrip"), new SheetRow("Per Extra Piece", "+350 Scrip"));
         sheet.SelectMany(s => s.Rows).Should().NotContain(r => r.Name == "Per Bonus");

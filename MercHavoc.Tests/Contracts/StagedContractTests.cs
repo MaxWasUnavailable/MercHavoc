@@ -157,7 +157,7 @@ public class StagedContractTests
         ];
 
         ObjectiveSummary.Lines(objectives).Should().Equal(
-            new ObjectiveLine("Destroy Target ×2", true), new ObjectiveLine("Destroy Target", true, 2), new ObjectiveLine("Elimination", false, 2));
+            new ObjectiveLine("Destroy Target\u00A0×2", true), new ObjectiveLine("Destroy Target", true, 2), new ObjectiveLine("Elimination", false, 2));
     }
 
     [Test]

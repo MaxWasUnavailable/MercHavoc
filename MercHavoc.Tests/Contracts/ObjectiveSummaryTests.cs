@@ -19,8 +19,8 @@ public class ObjectiveSummaryTests
         ];
 
         ObjectiveSummary.Lines(objectives).Should().Equal(
-            new ObjectiveLine("Destroy Target ×2", true),
-            new ObjectiveLine("Elimination ×2", false),
+            new ObjectiveLine("Destroy Target\u00A0×2", true),
+            new ObjectiveLine("Elimination\u00A0×2", false),
             new ObjectiveLine("Destroy Target", false),
             new ObjectiveLine("Escort", true));
     }
