@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Pilots;
 
 /// <summary>
-///     A pilot content file read as JSON, which names problems by their line. Comments are allowed and unknown fields are
+///     A content file read as JSON, which names problems by their line. Comments are allowed and unknown fields are
 ///     errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 internal sealed class ContentLines
@@ -95,7 +95,7 @@ internal sealed class ContentLines
     }
 }
 
-/// <summary>What the JSON of every pilot content file has. Field names match case-insensitively.</summary>
+/// <summary>What the JSON of every content file read as <see cref="ContentLines" /> has. Field names match case-insensitively.</summary>
 internal abstract class ContentDto
 {
     public int SchemaVersion { get; set; }

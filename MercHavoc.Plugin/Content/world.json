@@ -1,0 +1,129 @@
+// The strategic map: its sectors, who holds them as an outfit is founded, where the maps lie and the legs between sectors.
+// Points are [x, y] in the map's own units, from the bottom left corner of the map: 1310 wide up to the offer list, 980 high.
+// "start" is the sector a new outfit stands in.
+//
+// A sector:
+// "biome" is forest, desert, snow or city.
+// "holder" names who holds it: what factions have as "holds" in their files. Each holder has one "home": true, a sector
+// that never changes hands. "contest" is an attack on it: "by" whom, and how many of the front's 10 segments are in the
+// holder's hands (1 to 9). Only holders hostile to each other contest a sector.
+// "areas" has one point inside each area of the map's outlines that belongs to the sector.
+// "label" is the centre of its name, "stand" where the outfit's walker stands in it.
+// "places" are the maps played there, by "map", the name contracts know a map by, or "layout", the id of a hand-made map
+// in maps/. "at" is where the map lies; a pin needs about 155 by 60 above it. A map lies in one place, and a contract on a
+// map without one is left out.
+//
+// A leg joins two sectors: "days" on the way, and "way", the points between the two stands, from the first to the second.
+{
+  "schemaVersion": 1,
+  "start": "canyons",
+  "sectors": [
+    {
+      "id": "militia-hq", "name": "Militia HQ", "biome": "forest", "holder": "militia", "home": true,
+      "areas": [[81, 668], [263, 552]], "label": [100, 545], "stand": [90, 620],
+      "places": [{ "map": "Arena", "at": [81, 450] }]
+    },
+    {
+      "id": "canyons", "name": "Canyons", "biome": "forest", "holder": "militia",
+      "areas": [[226, 355], [52, 278]], "label": [215, 386], "stand": [225, 268],
+      "places": [
+        { "map": "Small Town", "at": [80, 300] },
+        { "map": "Canyon Checkpoint", "at": [222, 430] },
+        { "map": "Forest Canyon", "at": [80, 228] }
+      ]
+    },
+    {
+      "id": "outskirts", "name": "Outskirts", "biome": "forest", "holder": "militia",
+      "areas": [[382, 470], [460, 312]], "label": [377, 467], "stand": [385, 375],
+      "places": [
+        { "map": "PMO OS-4", "at": [400, 500] },
+        { "map": "Outskirt Path", "at": [500, 330] }
+      ]
+    },
+    {
+      "id": "foundry-belt", "name": "Foundry Belt", "biome": "forest", "holder": "militia", "contest": { "by": "hive", "front": 5 },
+      "areas": [[662, 393], [768, 342]], "label": [640, 500], "stand": [690, 310],
+      "places": [
+        { "map": "Forest Factory", "at": [598, 400] },
+        { "map": "Mill", "at": [755, 395] }
+      ]
+    },
+    {
+      "id": "open-dunes", "name": "Open Dunes", "biome": "desert", "holder": "militia", "contest": { "by": "coalition", "front": 5 },
+      "areas": [[328, 228], [319, 102]], "label": [351, 142], "stand": [455, 35],
+      "places": [
+        { "map": "Sandy Road", "at": [350, 284] },
+        { "map": "Dune Gateway", "at": [335, 215] },
+        { "map": "Dune Compound", "at": [430, 150] },
+        { "map": "Depot", "at": [335, 20] },
+        { "map": "Lost Field", "at": [232, 58] },
+        { "map": "DEMO Compound", "at": [130, 18] }
+      ]
+    },
+    {
+      "id": "fortress-pass", "name": "Fortress Pass", "biome": "desert", "holder": "coalition",
+      "areas": [[575, 92]], "label": [558, 80], "stand": [600, 120],
+      "places": [
+        { "map": "Barbican", "at": [590, 170] },
+        { "map": "Crossing", "at": [667, 133] },
+        { "map": "Respite", "at": [510, 111] },
+        { "map": "Zwinger", "at": [650, 73] }
+      ]
+    },
+    {
+      "id": "southern-district", "name": "Southern District", "biome": "city", "holder": "uee",
+      "areas": [[772, 100], [933, 162]], "label": [820, 195], "stand": [935, 155],
+      "places": [
+        { "map": "Grid Gates", "at": [790, 30] },
+        { "map": "Grid Blocks", "at": [790, 95] }
+      ]
+    },
+    {
+      "id": "frozen-wastes", "name": "Frozen Wastes", "biome": "snow", "holder": "hive",
+      "areas": [[590, 735], [513, 827], [490, 702], [407, 702], [330, 902], [682, 715]], "label": [486, 739], "stand": [600, 770],
+      "places": [
+        { "map": "Frozen Wastes", "at": [560, 850] },
+        { "map": "Ice Circle", "at": [450, 800] }
+      ]
+    },
+    {
+      "id": "far-shore", "name": "Far Shore", "biome": "forest", "holder": "hive",
+      "areas": [[882, 402], [785, 510], [969, 300]], "label": [890, 490], "stand": [890, 325],
+      "places": [{ "layout": "holloway", "at": [900, 400] }]
+    },
+    {
+      "id": "copper-flats", "name": "Copper Flats", "biome": "desert", "holder": "coalition", "home": true,
+      "areas": [[1100, 178], [928, 45], [1105, 30], [1239, 70], [1240, 195]], "label": [1109, 169], "stand": [1110, 75],
+      "places": [{ "layout": "weighbridge", "at": [950, 60] }]
+    },
+    {
+      "id": "grand-harbour", "name": "Grand Harbour", "biome": "city", "holder": "uee", "home": true,
+      "areas": [[1029, 465], [1197, 480], [991, 510]], "label": [1197, 490], "stand": [1080, 395]
+    },
+    {
+      "id": "white-shelf", "name": "White Shelf", "biome": "snow", "holder": "hive", "home": true,
+      "areas": [[1105, 865], [941, 840], [1138, 775], [972, 752], [841, 840], [826, 715]], "label": [1105, 935], "stand": [1150, 780],
+      "places": [{ "layout": "cold-fork", "at": [1000, 830] }]
+    }
+  ],
+  "legs": [
+    { "between": ["militia-hq", "canyons"], "days": 1, "way": [[182, 565], [196, 490], [150, 350]] },
+    { "between": ["canyons", "outskirts"], "days": 1, "way": [[290, 340], [345, 365]] },
+    { "between": ["canyons", "open-dunes"], "days": 1, "way": [[262, 262], [300, 255], [330, 190], [420, 120]] },
+    { "between": ["outskirts", "open-dunes"], "days": 1, "way": [[360, 320], [350, 280], [365, 190], [430, 110]] },
+    { "between": ["outskirts", "foundry-belt"], "days": 1, "way": [[480, 340], [560, 320], [620, 330]] },
+    { "between": ["open-dunes", "fortress-pass"], "days": 1, "way": [[500, 90], [560, 115]] },
+    { "between": ["fortress-pass", "southern-district"], "days": 1, "way": [[660, 100], [720, 130], [800, 150], [880, 160]] },
+    { "between": ["foundry-belt", "southern-district"], "days": 1, "way": [[745, 280], [770, 220], [830, 165]] },
+    { "between": ["foundry-belt", "far-shore"], "days": 1, "way": [[760, 330], [815, 345]] },
+    { "between": ["southern-district", "copper-flats"], "days": 1, "way": [[985, 165], [1030, 160], [1080, 110]] },
+    // Over a bridge.
+    { "between": ["far-shore", "grand-harbour"], "days": 1, "way": [[940, 350], [985, 345], [1040, 395]] },
+    // Over water.
+    { "between": ["militia-hq", "frozen-wastes"], "days": 2, "way": [[130, 690], [230, 735], [340, 755]] },
+    { "between": ["outskirts", "frozen-wastes"], "days": 2, "way": [[470, 510], [520, 600], [600, 680]] },
+    { "between": ["copper-flats", "grand-harbour"], "days": 2, "way": [[1130, 130], [1145, 230], [1130, 310]] },
+    { "between": ["frozen-wastes", "white-shelf"], "days": 2, "way": [[640, 760], [780, 775], [880, 778], [1000, 765]] },
+    { "between": ["grand-harbour", "white-shelf"], "days": 2, "way": [[1080, 480], [1060, 560], [1090, 680], [1130, 730]] }
+  ]
+}

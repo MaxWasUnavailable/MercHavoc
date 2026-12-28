@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "checkpoint-strike", "name": "Checkpoint Strike", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "installations",
+      "id": "checkpoint-strike", "name": "Checkpoint Strike", "mission": "OS_CanyonCheckpoint", "map": "Canyon Checkpoint", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CanyonCheckpoint_SAM", "label": "Destroy SAM", "required": true },
@@ -16,7 +16,7 @@
       ]
     },
     {
-      "id": "grounded-ships", "name": "Grounded Ships", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "installations",
+      "id": "grounded-ships", "name": "Grounded Ships", "mission": "OS_StrandedShips", "map": "Forest Factory", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS01-OBJ01-Ships", "label": "Destroy Ship", "required": true },
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "id": "road-sabotage", "name": "Road Sabotage", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "installations",
+      "id": "road-sabotage", "name": "Road Sabotage", "mission": "SD_SandySabotage", "map": "Sandy Road", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "id": "frozen-outpost-raid", "name": "Frozen Outpost Raid", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "installations",
+      "id": "frozen-outpost-raid", "name": "Frozen Outpost Raid", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "id": "mill-artillery", "name": "Mill Artillery", "mission": "OS_ArtilleryTown", "region": "Outskirts", "map": "Mill", "type": "installations",
+      "id": "mill-artillery", "name": "Mill Artillery", "mission": "OS_ArtilleryTown", "map": "Mill", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS01-OBJ01-Artillery", "label": "Destroy Artillery", "required": true },
@@ -70,7 +70,7 @@
       ]
     },
     {
-      "id": "depot-demolition", "name": "Depot Demolition", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "installations",
+      "id": "depot-demolition", "name": "Depot Demolition", "mission": "SD_DuneDepot", "map": "Depot", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "hive-broker", "coalition"], "targets": ["hive-industrial", "hive-haven", "uee", "militia"],
       "objectives": [
         { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false },
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "gateway-raid", "name": "Gateway Raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "installations",
+      "id": "gateway-raid", "name": "Gateway Raid", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_DuneGateway_Radar", "label": "Destroy Radar", "required": true },
@@ -98,7 +98,7 @@
       ]
     },
     {
-      "id": "barbican-assault", "name": "Barbican Assault", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "installations",
+      "id": "barbican-assault", "name": "Barbican Assault", "mission": "FP_Barbican", "map": "Barbican", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Barbican_Artillery", "label": "Destroy Artillery", "required": false },
@@ -113,7 +113,7 @@
       ]
     },
     {
-      "id": "field-sabotage", "name": "Field Sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "installations",
+      "id": "field-sabotage", "name": "Field Sabotage", "mission": "SD_FieldSabotage", "map": "Lost Field", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true, "count": 15, "need": 9 },
@@ -129,7 +129,7 @@
       ]
     },
     {
-      "id": "signal-jam", "name": "Signal Jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid Blocks", "type": "installations",
+      "id": "signal-jam", "name": "Signal Jam", "mission": "MC_SignalJam", "map": "Grid Blocks", "type": "installations",
       "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },
@@ -145,7 +145,7 @@
       ]
     },
     {
-      "id": "outpost-offensive", "name": "Outpost Offensive", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "installations",
+      "id": "outpost-offensive", "name": "Outpost Offensive", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "installations",
       "native": "hive-industrial", "employers": ["uee", "coalition", "hive-broker"], "targets": ["hive-industrial", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
@@ -160,7 +160,7 @@
       ]
     },
     {
-      "id": "pass-breakthrough", "name": "Pass Breakthrough", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "installations",
+      "id": "pass-breakthrough", "name": "Pass Breakthrough", "mission": "FP_Barbican", "map": "Barbican", "type": "installations",
       "native": "hive-industrial", "employers": ["haulers", "holdouts", "militia", "uee"], "targets": ["hive-industrial", "raiders", "coalition"],
       "objectives": [
         { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false },
@@ -173,7 +173,7 @@
       ]
     },
     {
-      "id": "canyon-cargo", "name": "Canyon Cargo", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "installations",
+      "id": "canyon-cargo", "name": "Canyon Cargo", "mission": "OS_CanyonCargo", "map": "Forest Canyon", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia", "uee"],
       "objectives": [
         { "id": "Obj_CanyonCargo_Cargo", "label": "Destroy Cargo", "required": true }
@@ -185,7 +185,7 @@
       ]
     },
     {
-      "id": "path-blockade", "name": "Path Blockade", "mission": "OS_Distraction2", "region": "Outskirts", "map": "Outskirt Path", "type": "installations",
+      "id": "path-blockade", "name": "Path Blockade", "mission": "OS_Distraction2", "map": "Outskirt Path", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition", "uee"], "targets": ["militia", "uee", "coalition"],
       "objectives": [
         { "id": "OBJ_Distraction2_Ordnance", "label": "Destroy Ordnance", "required": true },
@@ -198,7 +198,7 @@
       ]
     },
     {
-      "id": "battery-run", "name": "Battery Run", "mission": "OS_Distraction2", "region": "Outskirts", "map": "Outskirt Path", "type": "installations", "recipe": "dug-in",
+      "id": "battery-run", "name": "Battery Run", "mission": "OS_Distraction2", "map": "Outskirt Path", "type": "installations", "recipe": "dug-in",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ_Distraction2_Artillery", "label": "Destroy Artillery", "required": true },
@@ -211,7 +211,7 @@
       ]
     },
     {
-      "id": "crossing-ordnance", "name": "Crossing Ordnance", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "installations", "recipe": "last-ring",
+      "id": "crossing-ordnance", "name": "Crossing Ordnance", "mission": "FP_Crossing", "map": "Crossing", "type": "installations", "recipe": "last-ring",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "hive-broker"],
       "targets": ["hive-industrial", "hive-haven", "coalition", "militia", "uee", "raiders"],
       "objectives": [
@@ -225,7 +225,7 @@
       ]
     },
     {
-      "id": "gate-guns", "name": "Gate Guns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "installations",
+      "id": "gate-guns", "name": "Gate Guns", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "installations",
       "native": "hive-industrial", "employers": ["haulers", "militia", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"], "recipe": "gate",
       "site": { "x": 290, "y": 200 },
       "objectives": [
@@ -241,7 +241,7 @@
       ]
     },
     {
-      "id": "crusher-stop", "name": "Crusher Stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "installations",
+      "id": "crusher-stop", "name": "Crusher Stop", "mission": "SD_SandySabotage", "layout": "weighbridge", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },

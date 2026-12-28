@@ -9,6 +9,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Maps;
+using MercHavoc.Tests.Worlds;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
@@ -27,7 +28,7 @@ internal static class ContractFixtures
           "enemies": { "spawnModifierPerDifficulty": 0.1, "pointLimitModifierPerDifficulty": 0.05 },
           "templates": [
             {
-              "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "strike",
+              "id": "gateway-raid", "name": "Gateway raid", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "strike",
               "native": "industrial", "employers": ["militia", "broker"], "targets": ["industrial", "haven"],
               "objectives": [
                 { "id": "Obj_Radar", "label": "Destroy Radar", "required": true },
@@ -39,7 +40,7 @@ internal static class ContractFixtures
               "forces": ["haven-garrison", "industrial-waves", "industrial-patrol"]
             },
             {
-              "id": "town-sweep", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+              "id": "town-sweep", "name": "Town sweep", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [
                 { "id": "Obj_Elimination", "label": "Elimination", "required": true },
@@ -55,7 +56,7 @@ internal static class ContractFixtures
     public static readonly string WithObjectiveKinds = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "hold-the-town", "name": "Hold the town", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+              "id": "hold-the-town", "name": "Hold the town", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "defence",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [
                 { "id": "Obj_Elimination", "label": "Elimination", "required": false },
@@ -73,7 +74,7 @@ internal static class ContractFixtures
     public static readonly string WithDestroy = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "foreman-hit", "name": "Foreman hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "assassination",
+              "id": "foreman-hit", "name": "Foreman hit", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "assassination",
               "native": "industrial", "employers": ["broker"], "targets": ["haven"],
               "objectives": [
                 { "id": "Obj_Radar", "label": "Destroy Radar", "required": false },
@@ -88,7 +89,7 @@ internal static class ContractFixtures
     public static readonly string OnLayout = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "quarry-hold", "name": "Quarry hold", "mission": "CA_TownTurmoil", "region": "Canyons", "layout": "quarry", "type": "defence",
+              "id": "quarry-hold", "name": "Quarry hold", "mission": "CA_TownTurmoil", "layout": "quarry", "type": "defence",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [
                 { "id": "Obj_Cargo", "label": "Destroy Cargo", "required": false },
@@ -105,7 +106,7 @@ internal static class ContractFixtures
     public static readonly string WithRaiders = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "raider-sweep", "name": "Raider sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+              "id": "raider-sweep", "name": "Raider sweep", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",
               "native": "industrial", "employers": ["militia"], "targets": ["raiders", "industrial"],
               "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
               "difficulty": { "min": 1, "max": 5 }, "days": 2, "basePay": 2500
@@ -119,13 +120,13 @@ internal static class ContractFixtures
     public static readonly string WithDuels = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "arena-1v1", "name": "Arena 1v1", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "duel", "recipe": "duel-1",
+              "id": "arena-1v1", "name": "Arena 1v1", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "duel", "recipe": "duel-1",
               "native": "industrial", "employers": ["militia", "broker"], "targets": ["industrial", "haven"],
               "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
               "difficulty": { "min": 1, "max": 5 }, "days": 1, "basePay": 2000, "maxSquadmates": 0
             },
             {
-              "id": "arena-2v2", "name": "Arena 2v2", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "duel", "recipe": "duel-2",
+              "id": "arena-2v2", "name": "Arena 2v2", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "duel", "recipe": "duel-2",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
               "difficulty": { "min": 1, "max": 5 }, "days": 1, "basePay": 3000, "maxSquadmates": 1
@@ -139,7 +140,7 @@ internal static class ContractFixtures
     public static readonly string WithBriefing = Json.Replace("\"templates\": [", """
         "templates": [
             {
-              "id": "town-drop", "name": "Town drop", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery",
+              "id": "town-drop", "name": "Town drop", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "recovery",
               "native": "industrial", "employers": ["broker"], "targets": ["haven", "industrial"],
               "vars": { "goods": ["fuel drums", "shell crates", "engine blocks"], "clerk": "@clerks", "gate": "north gate" },
               "objectives": [
@@ -165,7 +166,7 @@ internal static class ContractFixtures
         var templates = new JObject { ["schemaVersion"] = ContractFile.TemplatesSchemaVersion, ["templates"] = settings["templates"] };
         settings.Remove("templates");
         return ContractFile.Parse(("contracts.json", settings.ToString()), [("templates.json", templates.ToString())], factions ?? FactionFixtures.Factions(), Words,
-            [layout ?? MapFixtures.Layout()]);
+            [layout ?? MapFixtures.Layout()], WorldFixtures.World());
     }
 
     public static ContractContent Content()
@@ -181,7 +182,7 @@ internal static class ContractFixtures
         var words = WordFile.Parse(File.ReadAllText(ContentPath("words.json")));
         words.Errors.Should().BeEmpty();
         var file = ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))), FactionFixtures.FilesIn(ContentPath("contracts")),
-            FactionFixtures.ShippedFactions(), words.Lists, MapFixtures.Shipped().Layouts);
+            FactionFixtures.ShippedFactions(), words.Lists, MapFixtures.Shipped().Layouts, WorldFixtures.Shipped());
         file.Errors.Should().BeEmpty();
         return file;
     }

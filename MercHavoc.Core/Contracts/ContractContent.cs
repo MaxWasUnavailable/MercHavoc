@@ -33,7 +33,7 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required, Obj
 /// <param name="Id">Content id.</param>
 /// <param name="Name">Contract name for the player.</param>
 /// <param name="Mission">The game's mission asset name the contract is played on.</param>
-/// <param name="Region">The strategic-map region.</param>
+/// <param name="Region">The name of the sector its map lies in (<see cref="Worlds.World.SectorOf" />).</param>
 /// <param name="Map">The map's name.</param>
 /// <param name="Native">Id of the faction whose units the map fields by itself.</param>
 /// <param name="Employers">Ids of the employer factions that post it.</param>

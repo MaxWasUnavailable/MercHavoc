@@ -20,7 +20,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new [scenario=<id>] [<setting>=<value>...] <name> | settings [set <setting> <value>] | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {WorldCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default or the named starting scenario and settings, as New Game does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
@@ -36,7 +36,8 @@ internal sealed class MercCommand : ICommand
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
         "lists the item variants with their problems, " +
         "lists the installed modded chassis with their derived tier, roles, threat, price and stock build, " +
-        "returns to the title screen, lists or sets the outfit's notoriety and standings (setting posts a new board), or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
+        "returns to the title screen, lists or sets the outfit's notoriety and standings (setting posts a new board), " +
+        "lists the strategic map's sectors with the days to them, shows the way to one or puts the outfit in one for testing, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
         "the contract board, accepts a contract (opening its squad selection), reports reputation and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
         "the game mode adds, and describes the game's missions and the loaded scene's places for authoring templates.";
@@ -112,6 +113,8 @@ internal sealed class MercCommand : ICommand
                     return TabCommand.Execute(args);
                 case "reputation":
                     return ReputationCommand.Execute(args);
+                case "world":
+                    return WorldCommand.Execute(args);
                 case "contract":
                     return ContractCommand.Execute(args.Skip(1).ToList());
                 default:

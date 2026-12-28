@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "mill-cleanup", "name": "Mill Cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "strike",
+      "id": "mill-cleanup", "name": "Mill Cleanup", "mission": "OS_Cleanup", "map": "Mill", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "OBJ01-Elimination", "label": "Elimination", "required": true }
@@ -17,7 +17,7 @@
       ]
     },
     {
-      "id": "outskirt-diversion", "name": "Outskirt Diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path", "type": "strike",
+      "id": "outskirt-diversion", "name": "Outskirt Diversion", "mission": "OS_Distraction", "map": "Outskirt Path", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ_Distraction_Artillery", "label": "Destroy Artillery", "required": true },
@@ -32,7 +32,7 @@
       ]
     },
     {
-      "id": "compound-strike", "name": "Compound Strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "id": "compound-strike", "name": "Compound Strike", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
@@ -49,7 +49,7 @@
       ]
     },
     {
-      "id": "zwinger-artillery", "name": "Zwinger Artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "id": "zwinger-artillery", "name": "Zwinger Artillery", "mission": "FP_Haven", "map": "Zwinger", "type": "strike",
       "native": "hive-haven", "employers": ["militia", "hive-broker"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Haven_Artillery", "label": "Destroy Artillery", "required": true },
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "id": "compound-siege", "name": "Compound Siege", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "id": "compound-siege", "name": "Compound Siege", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "coalition", "hive-broker"], "targets": ["hive-industrial", "raiders", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
@@ -81,7 +81,7 @@
       ]
     },
     {
-      "id": "town-clearance", "name": "Town Clearance", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+      "id": "town-clearance", "name": "Town Clearance", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",
       "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
       "objectives": [
         { "id": "Obj_TownTurmoil_Elimination", "label": "Elimination", "required": true }
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
+      "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["raiders", "coalition"],
       "site": { "x": 300, "y": 235 },
       "objectives": [
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "id": "grid-sweep", "name": "Grid Sweep", "mission": "MC_Sweep", "region": "Megacity", "map": "Grid Blocks", "type": "strike",
+      "id": "grid-sweep", "name": "Grid Sweep", "mission": "MC_Sweep", "map": "Grid Blocks", "type": "strike",
       "native": "hive-haven", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "Obj_Sweep_Elimination 1", "label": "Elimination", "required": true }
@@ -121,7 +121,7 @@
       ]
     },
     {
-      "id": "zwinger-seizure", "name": "Zwinger Seizure", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "id": "zwinger-seizure", "name": "Zwinger Seizure", "mission": "FP_Zwinger-FieldTest", "map": "Zwinger", "type": "strike",
       "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["uee", "coalition"],
       "objectives": [
         { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
@@ -134,7 +134,7 @@
       ]
     },
     {
-      "id": "canyon-stand", "name": "Canyon Stand", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "strike", "recipe": "drops",
+      "id": "canyon-stand", "name": "Canyon Stand", "mission": "OS_CanyonCargo", "map": "Forest Canyon", "type": "strike", "recipe": "drops",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "hold", "kind": "survive", "label": "Hold Out", "required": true, "seconds": 180 }
@@ -146,7 +146,7 @@
       ]
     },
     {
-      "id": "rim-watch", "name": "Rim Watch", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "strike", "recipe": "drops",
+      "id": "rim-watch", "name": "Rim Watch", "mission": "FW_Collection", "map": "Ice Circle", "type": "strike", "recipe": "drops",
       "native": "hive-industrial", "employers": ["coalition", "uee"], "targets": ["uee", "militia", "coalition", "raiders"],
       "objectives": [
         { "id": "hold", "kind": "survive", "label": "Hold Out", "required": true, "seconds": 240 }
@@ -158,7 +158,7 @@
       ]
     },
     {
-      "id": "gate-stand", "name": "Gate Stand", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid Gates", "type": "strike", "recipe": "waves",
+      "id": "gate-stand", "name": "Gate Stand", "mission": "MC_CityGates", "map": "Grid Gates", "type": "strike", "recipe": "waves",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "site": { "x": 205, "y": 225 },
       "objectives": [
@@ -171,7 +171,7 @@
       ]
     },
     {
-      "id": "pit-night", "name": "Pit Night", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "strike", "recipe": "pit",
+      "id": "pit-night", "name": "Pit Night", "mission": "MHQ_Arena_Industrial", "map": "Arena", "type": "strike", "recipe": "pit",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "hold", "kind": "survive", "label": "Hold Out", "required": true, "seconds": 240 }

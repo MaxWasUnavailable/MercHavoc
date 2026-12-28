@@ -154,6 +154,12 @@ public sealed record Faction(
     /// </summary>
     public string Label => Short?.StartsWith(Article, StringComparison.Ordinal) == true ? Formats.Capitalised(Short.Substring(Article.Length)) : Name;
 
+    /// <summary>
+    ///     The side it holds sectors of the strategic map as (<see cref="Worlds.Holder" />), which factions can share; null if it
+    ///     holds none.
+    /// </summary>
+    public string? Holds { get; init; }
+
     /// <summary>Its market stock, sold to an outfit in its favour; null if it has none.</summary>
     public FactionMarket? Market { get; init; }
 

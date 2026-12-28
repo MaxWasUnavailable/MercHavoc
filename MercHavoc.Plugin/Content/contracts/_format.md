@@ -36,7 +36,7 @@ A contract's briefing is one of its template's lines and nothing else. The lines
 ```
 
 - `when` limits a line to contracts that match every condition it lists: a text, or a list of texts of which one must match. `difficulty` is `{ "min": n, "max": n }`, either one optional.
-- **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region`, `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
+- **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region` (the name of the map's sector, `world.json`), `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
 - Of the lines that match, the ones with the most conditions are used, one picked per contract.
 - At least one line has no `when`, `{timeLimit}` or `{bonus}`. It shows only on contracts that no line with a `when` matches, so there has to be such a contract.
 - Every contract of the shipped templates has at least two lines to pick from, for any employer, target and difficulty it can have. A line with a `when` hides those with fewer conditions, so conditioned lines come in twos as well.
@@ -61,6 +61,8 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ```
 
 ## Mission and objectives
+
+The template's `map`, or its `layout`, needs a place in a sector of `../world.json`; without one the template is left out.
 
 - `layout` (optional) is the id of a hand-made map (`../maps/_format.md`), in place of `map`. The mission must be one of its shell's scene, and the mission's own objectives among the layout's `targets`.
 - `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required; with stages, all of them. A required one of the mission with many targets can ask for a part of them (A share, below).

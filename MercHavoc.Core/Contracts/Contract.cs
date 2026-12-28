@@ -80,7 +80,7 @@ public sealed record ContractStakes(int StandingGain, int StandingLoss, int Noto
 /// <param name="TargetId">The target faction's content id.</param>
 /// <param name="TargetName">The target faction's name.</param>
 /// <param name="Mission">The game's mission asset name.</param>
-/// <param name="Region">The strategic-map region.</param>
+/// <param name="Region">The name of the sector its map lies in, as posted.</param>
 /// <param name="Map">The map's name.</param>
 /// <param name="Objectives">The objectives, by stage and within one in the mission's order.</param>
 /// <param name="Difficulty">Difficulty from 1 to 10; also the mission's difficulty in the game.</param>

@@ -7,6 +7,7 @@ using MercHavoc.Tests.Comms;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
 using MercHavoc.Tests.Maps;
+using MercHavoc.Tests.Worlds;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
@@ -612,7 +613,7 @@ public class ContractFileTests
     {
         var settings = JObject.Parse(ContractFixtures.Json);
         settings.Remove("templates");
-        return ContractFile.Parse(("contracts.json", settings.ToString()), templates, FactionFixtures.Factions(), ContractFixtures.Words, []);
+        return ContractFile.Parse(("contracts.json", settings.ToString()), templates, FactionFixtures.Factions(), ContractFixtures.Words, [], WorldFixtures.World());
     }
 
     // The first template is on line 2, and each starts a line.
@@ -621,7 +622,7 @@ public class ContractFileTests
     // Six lines.
     private static string Template(string id) => $$"""
         {
-          "id": "{{id}}", "name": "Town sweep", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+          "id": "{{id}}", "name": "Town sweep", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",
           "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
           "objectives": [ { "id": "Obj_Elimination", "label": "Elimination", "required": true } ],
           "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 2000

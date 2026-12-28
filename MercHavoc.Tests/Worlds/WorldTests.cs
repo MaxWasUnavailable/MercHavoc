@@ -1,0 +1,85 @@
+using System.Linq;
+using FluentAssertions;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Worlds;
+using Newtonsoft.Json;
+
+namespace MercHavoc.Tests.Worlds;
+
+public class WorldTests
+{
+    private static readonly World World = WorldFixtures.World();
+
+    private static Sector Sector(string id) => World.Sector(id)!;
+
+    [Test]
+    public void Way_IsTheShortestWithItsPointsAndDayMarks()
+    {
+        var way = World.Way(Sector("canyons"), Sector("frozen-wastes"));
+
+        way.Days.Should().Be(4).And.Be(World.Days(Sector("canyons"), Sector("frozen-wastes")));
+        way.Sectors.Select(s => s.Id).Should().Equal("canyons", "open-dunes", "fortress-pass", "frozen-wastes");
+        way.Points.Should().Equal(new MapPoint(0, 0), new MapPoint(50, 0), new MapPoint(100, 0), new MapPoint(200, 0), new MapPoint(300, 0), new MapPoint(300, 100));
+        way.Marks.Should().Equal(new MapPoint(100, 0), new MapPoint(200, 0), new MapPoint(300, 0), new MapPoint(300, 100));
+        way.At(0).Should().Be(new MapPoint(0, 0));
+        way.At(1.5).Should().Be(new MapPoint(150, 0));
+        way.At(9).Should().Be(new MapPoint(300, 100));
+    }
+
+    [Test]
+    public void Way_EndsAtAPlace()
+    {
+        var way = World.Way(Sector("frozen-wastes"), Sector("fortress-pass"), World.PlaceOf("Crossing", null)!.At);
+
+        way.Points.Should().Equal(new MapPoint(300, 100), new MapPoint(300, 0), new MapPoint(200, 50));
+        way.Marks.Should().HaveCount(2).And.EndWith(new MapPoint(200, 50));
+    }
+
+    [Test]
+    public void Way_WithinASectorTakesNoDays()
+    {
+        var way = World.Way(Sector("canyons"), Sector("canyons"), new MapPoint(5, 5));
+
+        way.Days.Should().Be(0);
+        way.Sectors.Should().ContainSingle();
+        way.Points.Should().Equal(new MapPoint(0, 0), new MapPoint(5, 5));
+        way.Marks.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Way_BackIsTheSameWay()
+    {
+        var shipped = WorldFixtures.Shipped();
+        foreach (var from in shipped.Sectors)
+        foreach (var to in shipped.Sectors)
+        {
+            var there = shipped.Way(from, to);
+            there.Days.Should().Be(shipped.Days(from, to));
+            if (from != to)
+                shipped.Way(to, from).Points.Reverse().Should().Equal(there.Points);
+        }
+    }
+
+    [Test]
+    public void Document_KeepsTheSector()
+    {
+        var json = JsonConvert.SerializeObject(WorldDocument.From(Sector("open-dunes")));
+
+        WorldDocument.Read(json, World).Should().Be(new WorldRead(Sector("open-dunes"), null));
+    }
+
+    [Test]
+    public void Document_WithoutOneTheOutfitStandsInTheStart() => WorldDocument.Read(null, World).Should().Be(new WorldRead(World.Start, null));
+
+    [TestCase("nonsense")]
+    [TestCase("[]")]
+    [TestCase("""{ "SchemaVersion": 2, "Sector": "open-dunes" }""")]
+    [TestCase("""{ "SchemaVersion": 1, "Sector": "moon" }""")]
+    public void Document_ThatCantBeUsedSaysWhyAndGivesTheStart(string json)
+    {
+        var read = WorldDocument.Read(json, World);
+
+        read.Sector.Should().BeSameAs(World.Start);
+        read.Problem.Should().NotBeNullOrEmpty();
+    }
+}

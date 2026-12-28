@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Maps;
+using MercHavoc.Core.Worlds;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -13,8 +14,8 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling,
 ///     and template files, each with a <c>schemaVersion</c> and <c>templates</c>, read against the factions of the faction
-///     files (<see cref="FactionFile" />), the shared word lists (<see cref="WordFile" />) and the hand-made maps
-///     (<see cref="MapLayoutFile" />). Comments are allowed and unknown fields are errors. Template ids are unique across the
+///     files (<see cref="FactionFile" />), the shared word lists (<see cref="WordFile" />), the hand-made maps
+///     (<see cref="MapLayoutFile" />) and the strategic map (<see cref="WorldFile" />), which gives a template its sector. Comments are allowed and unknown fields are errors. Template ids are unique across the
 ///     files. References between entries are checked here, except force recipes (<see cref="Forces.ForceRecipeFile" />);
 ///     references to game assets are checked by the game mode.
 /// </summary>
@@ -64,11 +65,11 @@ public sealed class ContractFile
 
     /// <summary>
     ///     Parses the <paramref name="settings" /> file and the template files <paramref name="templates" />, as (name, JSON)
-    ///     pairs in the order given, against <paramref name="factions" />, the word lists <paramref name="words" /> and the maps
-    ///     <paramref name="layouts" />. Problems are reported in <see cref="Errors" />, never thrown.
+    ///     pairs in the order given, against <paramref name="factions" />, the word lists <paramref name="words" />, the maps
+    ///     <paramref name="layouts" /> and the <paramref name="world" />, in which every template's map has a place. Problems are reported in <see cref="Errors" />, never thrown.
     /// </summary>
     public static ContractFile Parse((string Source, string Json) settings, IEnumerable<(string Source, string Json)> templates,
-        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts)
+        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, World world)
     {
         var errors = new List<string>();
         var parsed = ParseSettings(settings.Json, errors);
@@ -86,7 +87,7 @@ public sealed class ContractFile
             foreach (var entry in entries)
             {
                 var problems = new List<string>();
-                var template = ParseTemplate(entry, factions, words, layouts, problems) with { Source = $"{source}:{LineOf(entry)}" };
+                var template = ParseTemplate(entry, factions, words, layouts, world, problems) with { Source = $"{source}:{LineOf(entry)}" };
                 if (sources.TryGetValue(template.Id, out var first))
                     problems.Add($"its id is used twice, first in {first}");
                 else if (template.Id != "")
@@ -143,7 +144,7 @@ public sealed class ContractFile
 
     // The template of an entry; one with no more than its id, with the problem added, when its fields can't be read.
     private static ContractTemplate ParseTemplate(JToken entry, IReadOnlyList<Faction> factions,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, List<string> errors)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, World world, List<string> errors)
     {
         try
         {
@@ -151,6 +152,7 @@ public sealed class ContractFile
             var template = ToTemplate(fields, words, errors);
             if (template.Layout != null)
                 template = OnLayout(template, layouts, errors);
+            template = InWorld(template, world, errors);
             template = template with { Briefing = Briefing(fields, template, factions, errors) };
             errors.AddRange(Check(template, factions));
             return template;
@@ -191,6 +193,17 @@ public sealed class ContractFile
         if (template.Type == ContractTemplate.ConvoyType && layout.Convoys.Count == 0)
             errors.Add($"the layout '{layout.Id}' has no convoys");
         return template with { Map = layout.Name };
+    }
+
+    // The template with the sector its map lies in; one on a layout there isn't has no map to look up.
+    private static ContractTemplate InWorld(ContractTemplate template, World world, List<string> errors)
+    {
+        if (template.Layout != null && template.Map == "")
+            return template;
+        if (world.SectorOf(template.Map, template.Layout) is { } sector)
+            return template with { Region = sector.Name };
+        errors.Add($"its {(template.Layout == null ? $"map '{template.Map}'" : $"layout '{template.Layout}'")} has no place on the strategic map");
+        return template;
     }
 
     private static TemplateDto Fields(JToken entry)
@@ -494,7 +507,7 @@ public sealed class ContractFile
         if (t.Points is { } points && (points.Count is 0 or > ContractPoint.MaxPoints || points.Contains(null)))
             errors.Add($"points must be 1 to {ContractPoint.MaxPoints} points, each a name, an x and a y");
         return new ContractTemplate(
-            t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
+            t.Id, t.Name, t.Mission, "", t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
             WithShares(WithEscortedUnits(objectives.Select(o => ToOption(o, ids, errors)).ToList())),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
@@ -942,9 +955,6 @@ public sealed class ContractFile
 
         [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Mission { get; set; } = "";
-
-        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
-        public string Region { get; set; } = "";
 
         [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Map { get; set; } = "";

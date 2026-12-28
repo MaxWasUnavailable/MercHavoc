@@ -10,7 +10,7 @@ namespace MercHavoc.Tests.Text;
 public class LabelCaseTests
 {
     // The content files' fields that hold labels.
-    private static readonly HashSet<string> LabelFields = ["name", "label", "deliverLabel", "prompt", "map", "region", "designation", "nickname"];
+    private static readonly HashSet<string> LabelFields = ["name", "label", "deliverLabel", "prompt", "map", "designation", "nickname"];
 
     [TestCase("recharge delay", "Recharge Delay")]
     [TestCase("Pair on the ice", "Pair on the Ice")]
@@ -34,6 +34,7 @@ public class LabelCaseTests
     [TestCase("scenarios.json")]
     [TestCase("settings.json")]
     [TestCase("twists.json")]
+    [TestCase("world.json")]
     public void ShippedLabels_HaveTheirCapitals(string content)
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", content);

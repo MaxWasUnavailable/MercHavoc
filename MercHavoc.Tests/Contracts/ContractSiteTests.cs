@@ -13,7 +13,7 @@ public class ContractSiteTests
     private static readonly string Json = ContractFixtures.Json.Replace("\"templates\": [", $$"""
         "templates": [
             {
-              "id": "west-yard", "name": "West yard", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
+              "id": "west-yard", "name": "West yard", "mission": "FP_Crossing-Escort", "map": "Crossing", "type": "escort",
               "native": "industrial", "employers": ["broker"], "targets": ["haven"], {{Site}}
               "objectives": [
                 { "id": "Obj_Escort", "label": "Bring the Tortoise in", "required": true, "escortTo": "site" },

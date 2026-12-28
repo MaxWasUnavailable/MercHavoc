@@ -7,6 +7,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.Scenarios;
 
@@ -14,7 +15,8 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The contract content shipped as data next to the plugin, read once at startup: the factions in
-///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the board, pay and enemy scaling
+///     <see cref="FactionsFolderName" />, the reputation in <see cref="ReputationFileName" />, the strategic map in
+///     <see cref="WorldFileName" />, the board, pay and enemy scaling
 ///     in <see cref="FileName" />, the templates in <see cref="TemplatesFolderName" /> with the word lists of
 ///     <see cref="WordsFileName" />, the briefings in <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" />, the force
 ///     recipes in <see cref="RecipesFileName" /> and the twists in <see cref="TwistsFileName" />.
@@ -23,6 +25,9 @@ internal static class ContractRules
 {
     /// <summary>The contract content file's name.</summary>
     public const string FileName = "contracts.json";
+
+    /// <summary>The strategic map's file name.</summary>
+    public const string WorldFileName = "world.json";
 
     /// <summary>The template folder's name; every <c>*.json</c> file in it holds templates.</summary>
     public const string TemplatesFolderName = "contracts";
@@ -51,9 +56,12 @@ internal static class ContractRules
     /// <summary>The reputation content, or null if it or the factions couldn't be loaded; contracts are then unavailable.</summary>
     public static ReputationRules? Reputation { get; private set; }
 
+    /// <summary>The strategic map, or null if it or the reputation content couldn't be loaded; contracts are then unavailable.</summary>
+    public static World? World { get; private set; }
+
     /// <summary>
-    ///     The contract content, with the templates that have no problems; null if its settings or the reputation content
-    ///     couldn't be loaded.
+    ///     The contract content, with the templates that have no problems; null if its settings, the strategic map or the
+    ///     reputation content couldn't be loaded.
     /// </summary>
     public static ContractContent? Content { get; private set; }
 
@@ -79,7 +87,8 @@ internal static class ContractRules
         }
 
         Reputation = reputation;
-        if (Read(logger, Path.Combine(folder, FileName)) is not { } json ||
+        World = LoadWorld(logger, Path.Combine(folder, WorldFileName), factions);
+        if (World is not { } world || Read(logger, Path.Combine(folder, FileName)) is not { } json ||
             ContentFolder.Read(Path.Combine(folder, TemplatesFolderName), "contract templates", logger) is not { } templates)
         {
             logger.Error("No contracts are offered");
@@ -87,7 +96,7 @@ internal static class ContractRules
         }
 
         var file = ContractFile.Parse((FileName, json), templates.Select(t => ($"{TemplatesFolderName}/{t.Source}", t.Text)), factions,
-            LoadWords(logger, Path.Combine(folder, WordsFileName)), MapLayouts.All);
+            LoadWords(logger, Path.Combine(folder, WordsFileName)), MapLayouts.All, world);
         foreach (var error in file.Errors)
             logger.Error(error);
         if (file.Content is not { } content)
@@ -159,6 +168,19 @@ internal static class ContractRules
             logger.Info($"Loaded reputation content: {rules.Notoriety.Ceilings.Count} ceiling(s), {rules.Standing.Bands.Count} standing band(s), " +
                         $"{factions.Count(f => f.Opposition != null)} faction(s) keeping standing as opposition");
         return file.Rules;
+    }
+
+    private static World? LoadWorld(ILogger logger, string path, IReadOnlyList<Faction> factions)
+    {
+        if (Read(logger, path) is not { } json)
+            return null;
+
+        var file = WorldFile.Parse(json, factions, MapLayouts.All);
+        foreach (var error in file.Errors)
+            logger.Error($"{WorldFileName}: {error}");
+        if (file.World is { } world)
+            logger.Info($"Loaded the strategic map: {world.Sectors.Count} sector(s), {world.Sectors.Sum(s => s.Places.Count)} map(s), {world.Legs.Count} leg(s)");
+        return file.World;
     }
 
     // Returns the problems of templates with their recipes.

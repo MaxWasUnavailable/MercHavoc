@@ -18,7 +18,7 @@ public class StagedContractTests
     private static string Json(string objectives = Objectives) => ContractFixtures.Json.Replace("\"templates\": [", $$"""
         "templates": [
             {
-              "id": "burn-and-run", "name": "Burn and run", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "installations",
+              "id": "burn-and-run", "name": "Burn and run", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "installations",
               "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
               "objectives": [ {{objectives}} ],
               "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 2500
@@ -184,7 +184,7 @@ public class StagedContractTests
         var contracts = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"templates\": [", """
             "templates": [
                 {
-                  "id": "hold-on", "name": "Hold on", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+                  "id": "hold-on", "name": "Hold on", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "defence",
                   "native": "industrial", "employers": ["broker"], "targets": ["haven"],
                   "objectives": [
                     { "id": "Obj_Radar", "label": "Destroy Radar", "required": true },
@@ -213,7 +213,7 @@ public class StagedContractTests
         var contracts = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"templates\": [", """
             "templates": [
                 {
-                  "id": "yard-hit", "name": "Yard hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+                  "id": "yard-hit", "name": "Yard hit", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",
                   "native": "industrial", "employers": ["broker"], "targets": ["haven"],
                   "objectives": [
                     { "id": "Obj_Radar", "label": "Destroy Radar", "required": true },

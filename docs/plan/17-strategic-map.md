@@ -60,20 +60,23 @@ Two can be made side by side. The names are working titles.
   "start": "canyons",
   "sectors": [
     { "id": "open-dunes", "name": "Open Dunes", "biome": "desert", "holder": "militia", "contest": { "by": "coalition", "front": 5 },
-      "areas": [ [328, 228], [319, 102] ], "label": [351, 142],
-      "places": [ { "map": "Dune Compound", "at": [430, 150] }, { "map": "Lost Field", "at": [250, 60] } ] },
+      "areas": [ [328, 228], [319, 102] ], "label": [351, 142], "stand": [455, 35],
+      "places": [ { "map": "Dune Compound", "at": [430, 150] }, { "map": "Lost Field", "at": [232, 58] } ] },
     { "id": "copper-flats", "name": "Copper Flats", "biome": "desert", "holder": "coalition", "home": true,
-      "areas": [ [1100, 178], [928, 45], [1105, 30], [1239, 70], [1240, 195] ], "label": [1109, 169],
+      "areas": [ [1100, 178], [928, 45], [1105, 30], [1239, 70], [1240, 195] ], "label": [1109, 169], "stand": [1110, 75],
       "places": [ { "layout": "weighbridge", "at": [950, 60] } ] }
   ],
-  "legs": [ { "between": ["canyons", "open-dunes"], "days": 1, "way": [ [250, 330], [330, 280] ] } ]
+  "legs": [ { "between": ["canyons", "open-dunes"], "days": 1, "way": [ [262, 262], [300, 255], [330, 190], [420, 120] ] } ]
 }
 ```
 
 - **`areas`** names a point inside each area; the outline is read from the map's lines as it loads (`MapAreas` in Core, tested on made-up lines). So the fills follow the game's outlines exactly and no asset data is in the repository. A point in no area leaves that area dark, with a line in the log.
-- **`places`** puts each map where its pin stands. The game's own `MapLocation`s lie within 45 units of each other in the Open Dunes, and a pin with employer, difficulty and pay is about 150 wide.
-- **A template's region is its map's sector.** Its `region` field goes; briefings, comms and twists test the sector under the same key.
-- Checks: every map of a template has one place, every sector is reached by legs, four homes, holders are factions with `holds: true`, contests are between hostile factions.
+- **`holder`** is a side that holds sectors: what factions have as `holds` in their files. The two HIVE factions share `hive`, the others have a side of their own (`Holder` in Core).
+- **`stand`** is where the walker stands in the sector, and where its legs begin and end. A leg's `way` has the points between the two stands. `World.Way` joins the legs to one line that ends at the stand or at a map's place, with a mark where each day ends; `Way.At` gives the point after any part of a day.
+- **`places`** puts each map where its pin stands, by its name in contracts (`map`) or the id of a hand-made one (`layout`). The game's own `MapLocation`s lie within 45 units of each other in the Open Dunes, and a pin with employer, difficulty and pay is about 150 wide.
+- **A template's region is its map's sector** (`World.SectorOf`). Briefings, comms and twists test the sector's name as `region`, and `{region}` is that name. A posted contract keeps the name it was posted with; its sector is looked up by its map.
+- Checks: no map in two places, every sector is reached by legs, one home for each holder, contests only between hostile holders and never of a home. A problem in the file means no contracts; a template whose map has no place is left out, as is the place of a layout there isn't.
+- **Debug:** `merc world` lists the sectors with the days to them, `merc world way <sector>` shows the way there, and `merc world move <sector>` puts the outfit in one without days passing. `dump-state` shows `outfit-sector`.
 
 ### Colours
 A held sector is filled with its holder's colour, dark; the outline keeps its own. A contested one has stripes in a brighter version of both colours with a dark gap between them, which keeps Militia blue and Coalition magenta apart *[game]*.
@@ -258,7 +261,7 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 ## Save
 | Document | Holds |
 |---|---|
-| `World.json` (new) | what is the outfit's: the sector it stands in, the trip (contract, way, days left), flags with their days, encounters met with their days, the one waiting for a choice |
+| `World.json` (new) | what is the outfit's (without the document it stands in the Canyons): the sector it stands in, the trip (contract, way, days left), flags with their days, encounters met with their days, the one waiting for a choice |
 | `War.json` (new) | what is the world's: seed, week, holders, contests and fronts, rest times, news, and the id of the last contract counted |
 | `Contracts.json` | as today, and `Launched` on the accepted contract |
 

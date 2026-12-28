@@ -28,7 +28,7 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
 
     /// <summary>
     ///     A contract's values per condition key: its template and mission type, employer and target ids and their kinds,
-    ///     its region and map, and the labels of its main objectives. Kinds come from <paramref name="content" />.
+    ///     the sector (<c>region</c>) and name of its map, and the labels of its main objectives. Kinds come from <paramref name="content" />.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> Facts(Contract contract, ContractContent content) =>
         new Dictionary<string, IReadOnlyList<string>>

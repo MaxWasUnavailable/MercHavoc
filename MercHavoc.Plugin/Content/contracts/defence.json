@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "road-depot-defence", "name": "Road Depot Defence", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "defence",
+      "id": "road-depot-defence", "name": "Road Depot Defence", "mission": "SD_SandySabotage", "map": "Sandy Road", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "id": "relief-stores", "name": "Relief Stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+      "id": "relief-stores", "name": "Relief Stores", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "defence",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "id": "shelter-defence", "name": "Shelter Defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
+      "id": "shelter-defence", "name": "Shelter Defence", "mission": "FP_Respite-Holdout", "map": "Respite", "type": "defence",
       "native": "hive-industrial", "employers": ["holdouts", "coalition"], "targets": ["raiders", "militia", "uee"],
       "objectives": [
         { "id": "shelters", "kind": "protect", "label": "Hold the Shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
@@ -48,7 +48,7 @@
       ]
     },
     {
-      "id": "checkpoint-watch", "name": "Checkpoint Watch", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "defence",
+      "id": "checkpoint-watch", "name": "Checkpoint Watch", "mission": "OS_CanyonCheckpoint", "map": "Canyon Checkpoint", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "hive-industrial"],
       "objectives": [
         { "id": "shipment", "kind": "protect", "label": "Protect the Shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "id": "mill-watch", "name": "Grain Stores", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "defence",
+      "id": "mill-watch", "name": "Grain Stores", "mission": "OS_Cleanup", "map": "Mill", "type": "defence",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "grain", "kind": "protect", "label": "Protect the Grain Stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 240,
@@ -74,7 +74,7 @@
       ]
     },
     {
-      "id": "airstrip-guard", "name": "Airstrip Guard", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "defence",
+      "id": "airstrip-guard", "name": "Airstrip Guard", "mission": "SD_FieldSabotage", "map": "Lost Field", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial", "raiders"],
       "objectives": [
         { "id": "fuel", "kind": "protect", "label": "Protect the Fuel", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 240,
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "id": "pass-watch", "name": "Pump House", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "defence",
+      "id": "pass-watch", "name": "Pump House", "mission": "FP_Barbican", "map": "Barbican", "type": "defence",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "coalition", "raiders"],
       "objectives": [
         { "id": "pump", "kind": "protect", "label": "Protect the Pump", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 300,
@@ -100,7 +100,7 @@
       ]
     },
     {
-      "id": "outpost-relief", "name": "Cold Outpost", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "id": "outpost-relief", "name": "Cold Outpost", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"],
       "objectives": [
         { "id": "heaters", "kind": "protect", "label": "Protect the Heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
@@ -113,7 +113,7 @@
       ]
     },
     {
-      "id": "burn-the-stores", "name": "Burn the Stores", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "id": "burn-the-stores", "name": "Burn the Stores", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"], "recipe": "overrun",
       "site": { "x": 225, "y": 66 },
       "objectives": [
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "id": "fuel-stop", "name": "Fuel Stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "defence",
+      "id": "fuel-stop", "name": "Fuel Stop", "mission": "SD_SandySabotage", "layout": "weighbridge", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "tanks", "kind": "protect", "label": "Protect the Fuel Tanks", "required": true, "sites": 3, "lose": 2, "until": 300,
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "id": "camp-stores", "name": "Camp Stores", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "defence",
+      "id": "camp-stores", "name": "Camp Stores", "mission": "FW_Guardnt", "layout": "cold-fork", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "lose": 2, "until": 300,
@@ -156,7 +156,7 @@
       ]
     },
     {
-      "id": "yard-stores", "name": "Yard Stores", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "defence",
+      "id": "yard-stores", "name": "Yard Stores", "mission": "OS_MilitiaOutpost", "layout": "holloway", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,

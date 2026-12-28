@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "convoy-escort", "name": "Convoy Escort", "mission": "OS_Convoy", "region": "Outskirts", "map": "Forest Factory", "type": "escort",
+      "id": "convoy-escort", "name": "Convoy Escort", "mission": "OS_Convoy", "map": "Forest Factory", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true },
@@ -16,7 +16,7 @@
       ]
     },
     {
-      "id": "crossing-escort", "name": "Crossing Escort", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
+      "id": "crossing-escort", "name": "Crossing Escort", "mission": "FP_Crossing-Escort", "map": "Crossing", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true },
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "id": "respite-escort", "name": "Respite Escort", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite", "type": "escort",
+      "id": "respite-escort", "name": "Respite Escort", "mission": "FP_Respite-Escort", "map": "Respite", "type": "escort",
       "native": "hive-haven", "employers": ["haulers", "holdouts"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true },
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "id": "gateway-column", "name": "Gateway Column", "mission": "SD_Escort", "region": "Open Dunes", "map": "Dune Gateway", "type": "escort",
+      "id": "gateway-column", "name": "Gateway Column", "mission": "SD_Escort", "map": "Dune Gateway", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 434, "y": 186 },
       "objectives": [
@@ -58,7 +58,7 @@
       ]
     },
     {
-      "id": "gateway-haul", "name": "Gateway Haul", "mission": "SD_Escort", "region": "Open Dunes", "map": "Dune Gateway", "type": "escort",
+      "id": "gateway-haul", "name": "Gateway Haul", "mission": "SD_Escort", "map": "Dune Gateway", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "uee", "militia"], "targets": ["raiders", "coalition"], "recipe": "gauntlet",
       "site": { "x": 434, "y": 186 },
       "objectives": [
@@ -74,7 +74,7 @@
       ]
     },
     {
-      "id": "outpost-tortoise", "name": "Outpost Tortoise", "mission": "OS_MilitiaEscort", "region": "Outskirts", "map": "PMO OS-4", "type": "escort",
+      "id": "outpost-tortoise", "name": "Outpost Tortoise", "mission": "OS_MilitiaEscort", "map": "PMO OS-4", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }
@@ -86,7 +86,7 @@
       ]
     },
     {
-      "id": "gridlock", "name": "Gridlock", "mission": "MC_Gridlock", "region": "Megacity", "map": "Grid Gates", "type": "escort",
+      "id": "gridlock", "name": "Gridlock", "mission": "MC_Gridlock", "map": "Grid Gates", "type": "escort",
       "native": "hive-haven", "employers": ["uee", "haulers"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_CityGates_Escort", "label": "Escort Tortoise", "required": true }
@@ -98,7 +98,7 @@
       ]
     },
     {
-      "id": "gun-yard", "name": "Gun Yard", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
+      "id": "gun-yard", "name": "Gun Yard", "mission": "FP_Crossing-Escort", "map": "Crossing", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "raiders", "coalition"], "recipe": "relay",
       "site": { "x": 313, "y": 287 },
       "objectives": [
@@ -114,7 +114,7 @@
       ]
     },
     {
-      "id": "one-door", "name": "One Door", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
+      "id": "one-door", "name": "One Door", "mission": "FP_FOB", "map": "Barbican", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven", "coalition", "militia", "uee"], "recipe": "relay",
       "site": { "x": 535, "y": 160 },
       "objectives": [
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "id": "four-roads", "name": "Four Roads", "mission": "FP_Respite-Escort", "region": "Fortress Pass", "map": "Respite", "type": "escort",
+      "id": "four-roads", "name": "Four Roads", "mission": "FP_Respite-Escort", "map": "Respite", "type": "escort",
       "native": "hive-haven", "employers": ["holdouts", "haulers", "coalition"], "targets": ["hive-haven", "raiders", "militia"], "recipe": "crossroads",
       "site": { "x": 405, "y": 255 },
       "objectives": [
@@ -145,7 +145,7 @@
       ]
     },
     {
-      "id": "gun-yard-run", "name": "Holloway Lane", "mission": "OS_MilitiaEscort", "region": "Outskirts", "layout": "holloway", "type": "escort",
+      "id": "gun-yard-run", "name": "Holloway Lane", "mission": "OS_MilitiaEscort", "layout": "holloway", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }
@@ -157,7 +157,7 @@
       ]
     },
     {
-      "id": "fork-run", "name": "Fork Run", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "escort",
+      "id": "fork-run", "name": "Fork Run", "mission": "FW_Guardnt", "layout": "cold-fork", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 297, "y": 183 },
       "objectives": [
@@ -171,7 +171,7 @@
       ]
     },
     {
-      "id": "checkpoint-walk", "name": "Checkpoint Walk", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "escort",
+      "id": "checkpoint-walk", "name": "Checkpoint Walk", "mission": "OS_CanyonCheckpoint", "map": "Canyon Checkpoint", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 290, "y": 92 },
       "objectives": [
@@ -185,7 +185,7 @@
       ]
     },
     {
-      "id": "field-walk", "name": "Field Walk", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "escort",
+      "id": "field-walk", "name": "Field Walk", "mission": "SD_FieldSabotage", "map": "Lost Field", "type": "escort",
       "native": "hive-industrial", "employers": ["haulers", "holdouts"], "targets": ["raiders", "hive-industrial"], "recipe": "road-block",
       "site": { "x": 370, "y": 200 },
       "objectives": [
@@ -199,7 +199,7 @@
       ]
     },
     {
-      "id": "depot-walk", "name": "Depot Walk", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "escort",
+      "id": "depot-walk", "name": "Depot Walk", "mission": "SD_DuneDepot", "map": "Depot", "type": "escort",
       "native": "hive-industrial", "employers": ["coalition", "militia"], "targets": ["raiders", "uee", "coalition", "militia"], "recipe": "road-block",
       "site": { "x": 240, "y": 230 },
       "objectives": [
@@ -213,7 +213,7 @@
       ]
     },
     {
-      "id": "pass-walk", "name": "Pass Walk", "mission": "FP_FOB", "region": "Fortress Pass", "map": "Barbican", "type": "escort",
+      "id": "pass-walk", "name": "Pass Walk", "mission": "FP_FOB", "map": "Barbican", "type": "escort",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders", "hive-industrial", "hive-haven"], "recipe": "road-block",
       "site": { "x": 360, "y": 175 },
       "objectives": [
@@ -227,7 +227,7 @@
       ]
     },
     {
-      "id": "town-tow", "name": "Town Tow", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "escort",
+      "id": "town-tow", "name": "Town Tow", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "escort",
       "native": "hive-industrial", "employers": ["holdouts", "haulers"], "targets": ["raiders", "hive-industrial"], "recipe": "cut-off",
       "site": { "x": 300, "y": 170 },
       "objectives": [
@@ -242,7 +242,7 @@
       ]
     },
     {
-      "id": "circle-thaw", "name": "Circle Thaw", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "escort",
+      "id": "circle-thaw", "name": "Circle Thaw", "mission": "FW_Collection", "map": "Ice Circle", "type": "escort",
       "native": "hive-industrial", "employers": ["uee", "militia"], "targets": ["coalition", "hive-industrial", "raiders"], "recipe": "cut-off",
       "site": { "x": 420, "y": 180 },
       "objectives": [
@@ -257,7 +257,7 @@
       ]
     },
     {
-      "id": "zwinger-strays", "name": "Zwinger Strays", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "escort",
+      "id": "zwinger-strays", "name": "Zwinger Strays", "mission": "FP_Zwinger-FieldTest", "map": "Zwinger", "type": "escort",
       "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["hive-haven", "uee", "coalition"], "recipe": "cut-off",
       "site": { "x": 300, "y": 300 },
       "objectives": [

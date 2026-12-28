@@ -9,7 +9,7 @@ namespace MercHavoc.Core.Factions;
 
 /// <summary>
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
-///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>short</c> (how people say the name), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
+///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>short</c> (how people say the name), <c>kind</c> and <c>enemyType</c>, <c>holds</c> (the side it holds sectors as), its <c>employment</c> terms if it hires the outfit, its
 ///     <c>opposition</c> terms if it keeps standing as the opposing force, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c>, a <c>variant</c> or an <c>import</c>, with a tier, roles and a threat cost, which a variant
@@ -101,6 +101,8 @@ public sealed class FactionFile
             problems.Add("the name is missing");
         if (file.Short != null && string.IsNullOrWhiteSpace(file.Short))
             problems.Add("the short name is blank");
+        if (file.Holds != null && !ContentId.IsValid(file.Holds))
+            problems.Add($"holds: {ContentId.Rule}");
         if (file.VehicleDamage is <= 0)
             problems.Add("vehicleDamage must be positive");
         CheckDistance(file.FightingDistance, "", problems);
@@ -171,6 +173,7 @@ public sealed class FactionFile
             RecipeFactors = factors,
             Plural = file.Plural,
             Short = file.Short,
+            Holds = file.Holds,
             Opposition = opposition,
             Market = market
         };
@@ -244,6 +247,7 @@ public sealed class FactionFile
         public string Kind { get; set; } = "";
         public bool Plural { get; set; }
         public string? Short { get; set; }
+        public string? Holds { get; set; }
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
         public double? VehicleDamage { get; set; }

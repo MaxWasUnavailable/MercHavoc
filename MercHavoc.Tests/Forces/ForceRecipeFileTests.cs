@@ -368,7 +368,7 @@ public class ForceRecipeFileTests
     private static string HitTemplate(string? tag, string? recipe = "hit") => ContractFixtures.Json.Replace("\"templates\": [", $$"""
         "templates": [
             {
-              "id": "hit", "name": "Hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",{{(recipe == null ? "" : $" \"recipe\": \"{recipe}\",")}}
+              "id": "hit", "name": "Hit", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",{{(recipe == null ? "" : $" \"recipe\": \"{recipe}\",")}}
               "native": "industrial", "employers": ["broker"], "targets": ["haven"],
               "objectives": [
                 { "id": "Obj_Radar", "label": "Destroy Radar", "required": false }, //1
