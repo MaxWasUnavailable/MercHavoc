@@ -96,6 +96,7 @@ public class MapLayoutFileTests
     [TestCase("{")]
     [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Hut": [10] } } } }""")]
     [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Hut": [10, -10] } } } }""")]
+    [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Gate": [10, 5, 10] } } } }""")]
     [TestCase("""{ "schemaVersion": 99999999999999999999999, "shells": {} }""")]
     [TestCase("""{ "schemaVersion": 2, "shells": {} }""")]
     public void ParseShells_ReportsProblems(string json) => MapShellFile.Parse(json).Should().BeEquivalentTo(new { Shells = new { Count = 0 }, Errors = new { Count = 1 } });

@@ -42,7 +42,7 @@ Every spawn needs a sector spawn 175 or more away, which is how near to the play
 
 ## Writing one
 
-1. **Pick the shell.** In a mission on it, `layout pieces` (debug channel) lists its pieces with the size of their solid parts, its lines and its tiles. Add what the layout uses to `../map-shells.json`; a piece that stands low or isn't solid has `[]`.
+1. **Pick the shell.** In a mission on it, `layout pieces` (debug channel) lists its pieces with the size of their solid parts, its lines and its tiles. Add what the layout uses to `../map-shells.json`; a piece that stands low or isn't solid has `[]`, and a gate has the width of its opening as a third number, which the picture leaves open.
 2. **Draw the plan to scale** before placing anything: areas and what each is for, lanes, cover, start, extraction, sectors, objective places. Things worth measuring: no long straight views (the game's maps average 50 to 90 units), two ways or more into every place, 30 free units where a fight is meant to be, 175 units between defence sites and the enemies' entries.
 3. **Write the rocks and roads first**, then the compounds, then the dressing. Rocks alone make most of the map.
 4. **Build it**: give it a place in a sector (`../world.json`), put a template on it, `merc contract template 0 <id>`, accept and deploy. `layout reach` checks that every place can be reached on the small, medium and large units' grids; `layout shot <name>` saves a picture of the whole map.

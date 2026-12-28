@@ -7,8 +7,8 @@ namespace MercHavoc.Core.Maps;
 public sealed record MapShell
 {
     /// <summary>
-    ///     The objects a layout can place copies of, by name, with the width and height of their solid parts; empty for an object
-    ///     that isn't solid.
+    ///     The objects a layout can place copies of, by name, with the width and height of their solid parts, and for a gate
+    ///     the width of the opening in its middle; empty for an object that isn't solid.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<float>> Pieces { get; init; } = new Dictionary<string, IReadOnlyList<float>>();
 
@@ -56,9 +56,9 @@ public sealed class MapShellFile
             return Failed($"unsupported shell file schemaVersion {file.SchemaVersion}; expected {CurrentSchemaVersion}");
 
         var errors = (from shell in file.Shells
-            from piece in shell.Value.Pieces.Select(p => (p.Key, Fits: p.Value.Count is 0 or 2 && p.Value.All(IsSize))).Concat(shell.Value.Roads.Select(r => (r.Key, Fits: r.Value.Count == 2 && r.Value.All(IsSize))))
+            from piece in shell.Value.Pieces.Select(p => (p.Key, Fits: p.Value.Count is 0 or 2 or 3 && p.Value.All(IsSize) && (p.Value.Count < 3 || p.Value[2] < p.Value[0]))).Concat(shell.Value.Roads.Select(r => (r.Key, Fits: r.Value.Count == 2 && r.Value.All(IsSize))))
             where !piece.Fits
-            select $"shell '{shell.Key}': piece '{piece.Key}' needs a width and a height").ToArray();
+            select $"shell '{shell.Key}': piece '{piece.Key}' needs a width and a height, and a gate an opening narrower than it").ToArray();
         return errors.Length > 0 ? Failed(errors) : new MapShellFile(file.Shells, []);
     }
 

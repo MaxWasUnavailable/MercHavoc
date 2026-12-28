@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FluentAssertions;
 using MercHavoc.Core.Maps;
 
@@ -37,5 +38,21 @@ public class MapPictureTests
         var i = (y * 400 + x) * 4;
         $"{pixels[i]:X2}{pixels[i + 1]:X2}{pixels[i + 2]:X2}".Should().Be(colour);
         pixels[i + 3].Should().Be(255);
+    }
+
+    // A gate of 35 by 12 with an opening of 12, turned a quarter.
+    [TestCase(200, 172, Solid)]
+    [TestCase(200, 178, Ground)]
+    [TestCase(200, 188, Ground)]
+    [TestCase(200, 194, Solid)]
+    public void Draw_ShowsAGateOpen(int x, int y, string colour)
+    {
+        var shell = MapFixtures.Shell() with { Pieces = new Dictionary<string, IReadOnlyList<float>> { ["Gate"] = [35, 12, 12] } };
+        var layout = new MapLayout { Width = 400, Height = 350, Ground = "#" + Ground, Road = "#" + Road, Pieces = [new MapPiece { Name = "Gate", X = 200, Y = 183.5f, Rotation = 90 }] };
+
+        var pixels = MapPicture.Draw(layout, shell);
+
+        var i = (y * 400 + x) * 4;
+        $"{pixels[i]:X2}{pixels[i + 1]:X2}{pixels[i + 2]:X2}".Should().Be(colour);
     }
 }

@@ -49,8 +49,8 @@ public static class MapPicture
         }
 
         foreach (var piece in layout.Pieces)
-            if (shell.Pieces.TryGetValue(piece.Name, out var size) && size.Count == 2)
-                picture.Box(piece, size[0] * piece.Scale, size[1] * piece.Scale, Solid);
+            if (shell.Pieces.TryGetValue(piece.Name, out var size) && size.Count >= 2)
+                picture.Box(piece, size[0] * piece.Scale, size[1] * piece.Scale, Solid, size.Count > 2 ? size[2] * piece.Scale : 0);
         foreach (var gun in layout.Guns)
             picture.Box(gun, GunSize, GunSize, Solid);
         foreach (var rock in layout.Rocks)
@@ -75,8 +75,12 @@ public static class MapPicture
                 Set(x, y, colour);
         }
 
-        public void Box(MapPlace place, float w, float h, (byte, byte, byte) colour) =>
-            Cells(w, h, (x, y) => Set(place.Place(new Vector2(x - w / 2, y - h / 2)), colour));
+        public void Box(MapPlace place, float w, float h, (byte, byte, byte) colour, float opening = 0) =>
+            Cells(w, h, (x, y) =>
+            {
+                if (Math.Abs(x - w / 2) >= opening / 2)
+                    Set(place.Place(new Vector2(x - w / 2, y - h / 2)), colour);
+            });
 
         public void Paint(MapBuilding building, string kind, (byte, byte, byte) colour)
         {
