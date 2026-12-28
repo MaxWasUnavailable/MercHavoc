@@ -5,7 +5,7 @@
 ## Goal
 The outfit lives on a walker or land crawler large enough to carry its units, stock and workshops (D24, D27). Its sections hold upgrades that cost Scrip, take days to install and raise the monthly upkeep (D101). The Hub's Base page shows it as a drawing whose sections are clicked. Upkeep is the only limit on having everything.
 
-Not in the first version: moving on the map, crew, defending the base, storage limits, a power limit.
+Moving on the map is [17](17-strategic-map.md). Not in the first version: crew, defending the base, storage limits, a power limit.
 
 ## Game facts
 - **Support items** (`EquipmentItemData` of the types Artillery, Turret and Drone, size Portable) point at a prefab with a `PlayerSupportHandler` and a `Support.PlayerStrikeHandler`. Every mission scene has four `P_SupportSpawner` objects (`SupportMount1` to `4`, `_supportMountId` 0 to 3) outside the vehicle. On `P_VehicleSpawner.OnPlayerLoadoutSpawned` each instantiates `PlayerLoadoutData.SelectedSupportItems[id].ItemPrefab` if there is one, so the chassis doesn't matter. *(asset files: 31 mission scenes)*

@@ -1,0 +1,323 @@
+# 17 — Strategic map: travel, sectors, encounters and the front
+
+**Size:** L · **Phase:** P2 · feeds [05](05-contracts.md) (board), [07](07-reputation.md), [09](09-market.md), [11](11-ui.md) (Contract board), [16](16-base.md) (the walker)
+
+Marks: *[game]* tried in the running game, *[code]* read from the decompiled code, *[sim]* from the simulations below. Everything else is design.
+
+## Goal
+The Strategic Map is the map of a mercenary company: where the outfit is, who pays, and whether the trip is worth it. The outfit's walker (D101) stands on it and travels to its jobs, four factions hold sectors and fight over some of them, the world reports what happens, small events come up on the way, and at a front the outfit fights beside an employer's own troops.
+
+Not part of it: fuel, territory of the outfit's own, a story with named characters, moving the walker without a contract.
+
+## Game facts
+- **Outlines** *[game]*: the outlines are `UILineRenderer`s (UnityUIExtensions) under the object `LineRenderers`, next to the crosshair (`SelectedLocationLineRenderers`), in the groups `Outskirts`, `Desert`, `NorthPole` and `EndGame`. Each has its corners in `Points`, plain lists in one common space: the crosshair's, whose bottom-left corner is the origin of `MapData.MapLocation`, with x as it is and y 450 lower. Coasts are 1.5 or 2 thick, borders between provinces 0.75. All use the material `WorldMapOutlineMaterial-Subtle`.
+- **They can be filled** *[game]*: joined where a line's end stops within 7 units of another, the lines enclose 39 areas besides the open sea. A `MaskableGraphic` per area with the polygon as its mesh, first among the children of `LineRenderers`, draws under the lines, with the menu's glow and grain on it. Stripes are the same mesh with a repeating texture. 36 areas took 16 ms to make, once.
+- **Regions** *[game]*: the map has region notes (`LocationNote`), all active; seven have missions. The sectors beyond those seven have names of the mod's own.
+- **Maps:** the map uses maps the base game plays and the mod's own hand-made ones.
+- **An accepted contract without a running mission counts as abandoned** *[code]*: `OutfitContracts.Reconcile` settles it as `Withdrawn`. Travel puts days between the two, so that rule changes (Save, below).
+- **Days** pass in `Company.Advance(days, upkeep)`, which resolves jobs, installations, upkeep and restocks in order. A contract's `days` pass after its mission, in `ContractBook.ApplyLastTo`.
+
+## Sectors
+Twelve: the seven regions the game plays, and five outer ones with names of the mod's own. A sector covers all the provinces the game draws in its area. The two bays and the lake between the green and the yellow coast stay dark.
+
+| Sector | Holder at the start | Maps |
+|---|---|---|
+| Militia HQ | Militia, home | Arena |
+| Canyons | Militia | Small Town, Canyon Checkpoint, Forest Canyon |
+| Outskirts | Militia | PMO OS-4, Outskirt Path |
+| **Foundry Belt** | Militia, attacked by HIVE | Forest Factory, Mill; forest front line |
+| Open Dunes | Militia, attacked by the Coalition | Sandy Road, Dune Gateway, Dune Compound, Depot, Lost Field, DEMO Compound |
+| Fortress Pass | Coalition | Barbican, Crossing, Respite, Zwinger |
+| Southern District | UEE | Grid gates, Grid blocks |
+| Frozen Wastes | HIVE | Frozen Wastes, Ice Circle |
+| **Far Shore** | HIVE | Holloway; coast town |
+| **Copper Flats** | Coalition, home | Weighbridge; open mine |
+| **Grand Harbour** | UEE, home | walled quarter |
+| **White Shelf** | HIVE, home | Cold Fork; ice station |
+
+The five in bold are the outer sectors. Three get the hand-made maps that exist, which move there, and the Foundry Belt two maps from the Outskirts; each gets one new hand-made map (below), and about four templates a map. A sector without a template to offer is still shown, held and fought over; it opens when the first template names a map in it, without a rule of its own.
+
+### Hand-made maps
+Six new ones, all in the same version, two of them made for frontline contracts. Each is built from the pieces of a map the base game plays and drawn to scale before it is built. In this order:
+
+| # | Map | Sector | Shell | What it is |
+|---|---|---|---|---|
+| 1 | Desert front line | Open Dunes, Fortress Pass | Dune Compound or Sandy Road | an assembly area, 200 units of open ground with wrecks and craters as cover, a compound with two gates and a second way in |
+| 2 | Forest front line | Foundry Belt | Forest Factory | trenches of felled ground, a works yard behind a wall, a rail cut as the second way in |
+| 3 | Walled quarter | Grand Harbour | Grid blocks | wide avenues, squares, a walled centre |
+| 4 | Ice station | White Shelf | Frozen Wastes | a closed base with halls and a landing field |
+| 5 | Open mine | Copper Flats | a desert map | terraces, haul roads, sheds at the rim |
+| 6 | Coast town | Far Shore | Small Town | streets that end at the water, one bridge |
+
+Two can be made side by side. The names are working titles.
+
+### Content
+`Content/world.json`: sectors, legs and the rules of the war.
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "start": "canyons",
+  "sectors": [
+    { "id": "open-dunes", "name": "Open Dunes", "biome": "desert", "holder": "militia", "contest": { "by": "coalition", "front": 5 },
+      "areas": [ [328, 228], [319, 102] ], "label": [351, 142],
+      "places": [ { "map": "Dune Compound", "at": [430, 150] }, { "map": "Lost Field", "at": [250, 60] } ] },
+    { "id": "copper-flats", "name": "Copper Flats", "biome": "desert", "holder": "coalition", "home": true,
+      "areas": [ [1100, 178], [928, 45], [1105, 30], [1239, 70], [1240, 195] ], "label": [1109, 169],
+      "places": [ { "layout": "weighbridge", "at": [950, 60] } ] }
+  ],
+  "legs": [ { "between": ["canyons", "open-dunes"], "days": 1, "way": [ [250, 330], [330, 280] ] } ]
+}
+```
+
+- **`areas`** names a point inside each area; the outline is read from the map's lines as it loads (`MapAreas` in Core, tested on made-up lines). So the fills follow the game's outlines exactly and no asset data is in the repository. A point in no area leaves that area dark, with a line in the log.
+- **`places`** puts each map where its pin stands. The game's own `MapLocation`s lie within 45 units of each other in the Open Dunes, and a pin with employer, difficulty and pay is about 150 wide.
+- **A template's region is its map's sector.** Its `region` field goes; briefings, comms and twists test the sector under the same key.
+- Checks: every map of a template has one place, every sector is reached by legs, four homes, holders are factions with `holds: true`, contests are between hostile factions.
+
+### Colours
+A held sector is filled with its holder's colour, dark; the outline keeps its own. A contested one has stripes in a brighter version of both colours with a dark gap between them, which keeps Militia blue and Coalition magenta apart *[game]*.
+
+| | Fill | Stripe |
+|---|---|---|
+| Militia | `#1B3F8C` | `#2A62D8` |
+| HIVE | `#7A1A1A` | `#C02828` |
+| Coalition | `#8A2A84` | `#E048C0` |
+| UEE | `#5A6478` | `#8E9BB4` |
+
+Fills are 60 to 70% opaque, stripes 11 units wide with a gap of 3. The colours belong to the faction files (`colour`, `stripe`).
+
+## Travel
+- **Distance is in days between sectors**: the shortest way over the legs, 0 within a sector. A leg over land is one day, one over water two, but for the bridge from the Far Shore to the Grand Harbour.
+
+  | Days | HQ | Can. | Out. | Dun. | Fou. | For. | Sou. | Far | Cop. | Fro. | Gra. | Whi. |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | Canyons | 1 | 0 | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 3 | 4 | 5 |
+  | Outskirts | 2 | 1 | 0 | 1 | 1 | 2 | 2 | 2 | 3 | 2 | 3 | 4 |
+  | Grand Harbour | 5 | 4 | 3 | 4 | 2 | 4 | 3 | 1 | 2 | 4 | 0 | 2 |
+
+- **A new outfit starts in the Canyons.** Ten of the 14 templates from difficulty 1 are played there, and a start in the Outskirts or at Militia HQ is worth the same *[sim]*.
+- **A contract's days are its work alone**: each template's `days` is one lower than with the way there in it, at least 1 (1 to 5, 2.5 on average). The board's row shows the total ("6 days"); opened, it shows travel, work, the day it is done and the pay per day.
+- **Order of things:** Details, Accept, the trip, the squad selection, the mission, the work days. The squad is chosen on arrival, so a unit that is ready by then can go, and **repairs run on the way**. That is what makes distance a choice: with a worn squad a far job costs nothing extra, with a fresh one it costs days.
+- **The trip** (`Journey` in Core): days pass one at a time through `Company.Advance`; the walker moves along the way in about half a second a day. It stops for an encounter, and for a repair or refit that is done while a unit still waits for the berth. "Go On" continues. Before accepting, an upkeep on the way that the funds don't cover is asked about as Wait asks (`Company.BankruptingUpkeep`).
+- **On arrival** the contract waits as long as the outfit wants to; Wait passes days there as anywhere. Deploy opens the squad selection. Giving up, on the way or there, is a failed contract, and the walker stays where it is.
+- **After the contract** the walker stays at the sector it was fought in, and the next board is drawn from there.
+- **Pay doesn't change with distance** by itself (below, Simulated). A contested sector pays more, and that is the reason to go somewhere.
+
+## Board
+- **Seven offers**: three within a day, three at 2 or 3 days, one farther. A ring without enough templates passes its places on to the next one. The limits of D63 hold over the whole board, and from ceiling 4 the easy slot is one of the first ring. `ContractGenerator.GenerateBoard` takes the distance of a template and, per ring, draws as it does today.
+- **Who posts:** an employer's weight is times 3 in a sector it holds, times 2 in one it attacks. **Against whom:** a target's weight is times 3 where it holds or attacks the sector. Neither leaves anybody out, so Haulers and Holdouts post everywhere and the raiders, who hold nothing, turn up anywhere.
+- **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two.
+- **Nothing expires by distance:** a far offer only takes longer, and the row says so. The board is renewed after a contract, and once it is 7 days old while none is accepted, so it never shows a front from last month. A renewal by waiting costs a week's upkeep. A posted offer stays as posted when a front moves, as with standing (D58).
+- **Comms** (follow-up): an effect `offers` on the array's levels, one more offer at 2 or 3 days each.
+- **Thin places** *(shipped templates within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 29 / 9 / 5, Outskirts 31 / 11 / 1, Open Dunes 27 / 15 / 1, Frozen Wastes 2 / 35 / 6, Grand Harbour 1 / 12 / 30, White Shelf 1 / 3 / 39. An outfit with little notoriety that ends up in the north finds one job nearby, so the outer sectors' templates need two each from difficulty 1 or 2.
+
+## The war
+`War` in Core: a holder for each sector and, where it is contested, an attacker and the front, 1 to 9 of 10 segments in the holder's hands. It moves once a week (day 8, 15 and so on), caught up on whenever days have passed, like the market's restock, from a sequence seeded by the founding seed and the week.
+
+1. **Fronts move** by -2 to 2 segments (weights 25, 15, 20, 15, 25). The side with fewer sectors has the better odds: 5 points of weight for each sector between them.
+2. **At 0 the attacker holds the sector, at 10 the attack is over.** Either way nobody attacks it for four weeks.
+3. **A new front opens** while there are fewer than two, and at even odds while there are two: a sector next to one of an enemy's, picked more often the larger its holder and the smaller the attacker. It starts at 6.
+4. **Limits:** four homes never change hands (Militia HQ, Grand Harbour, Copper Flats, White Shelf), and nobody holds or attacks for more than five sectors. So all four stay in the war and no one can win it.
+
+**What the outfit does** counts at once, once a contract:
+
+| Contract in a contested sector | Won | Failed |
+|---|---|---|
+| Frontline | 2 segments for the employer | 1 against |
+| Another one, for or against one of the two sides | 1 for the side it helped | – |
+
+Fronts are between factions hostile to each other: the Militia and the UEE fight HIVE and the Coalition, not each other. HIVE is one holder; the strain fielded is the one the map has.
+
+**What a holder changes:** who posts and against whom (Board), the market (below), and what encounters say. **What a contested sector changes:** 10% more pay on its contracts, 25% on frontline ones.
+
+**Market:** in a sector held by an employer with stock of its own (Militia, UEE, Coalition) that faction's shelf opens one band earlier: shown from Friendly, sold from Trusted, at its usual discount. It reads the place when the page is shown, as it reads standing (`Market.FactionShelves`). Everything else is sold everywhere, since a walker far from home has to be able to rebuild.
+
+## News
+One line per event, newest first, with its day: a front that opens, a sector taken, an attack beaten off, a contract the outfit did in a contested sector, and one line of colour in a week without any of these. The panel under the offers shows four. 40 are kept with the war, as text, so they never change. The lines are content (`Content/news.json`), with `{sector}`, `{holder}`, `{attacker}`, `{outfit}` and `{contract}` and the forms of briefings (D64).
+
+```jsonc
+{ "taken":   [ "{attacker} took {sector}", "{holder} pulled out of {sector}" ],
+  "opened":  [ "Fighting in {sector}" ],
+  "held":    [ "{holder} still {holder:holds|hold} {sector}" ],
+  "contract":[ "{outfit}: {contract} done" ],
+  "quiet":   [ { "when": { "holder": "hive" }, "text": "No radio from {sector} for three days" } ] }
+```
+
+## Encounters
+Radiant events: a short text and two or three choices. They come up at random, look at where the outfit is and what it did before, and never tell a story of their own. No person has a name in them, and what is remembered is general: the outfit helped the haulers, or crossed the raiders.
+
+- **When:** on a day of travel (25%), a day waited (4%) or an arrival (10%), at least 3 days after the last. That is two or three a month. Each encounter comes back after 60 days at the earliest.
+- **The same after a reload:** the roll, the pick and the outcome come from sequences seeded by the founding seed and the day. One that has come up is saved before it is shown, and shows again until a choice is made.
+- **It interrupts:** the days stop at that day, whatever let them pass, and the encounter's window opens over the map or the Timeline. The rest of the trip goes on after it. It never comes up in a mission or in a contract's work days.
+- **The window** has the contract window's title line (who, where, travel day), the text and the choices as rows. Nothing beside a choice says what it costs or brings; its wording may hint at a risk. A choice whose condition doesn't hold isn't shown. After the pick the same window shows the outcome's sentence and, below it, what changed, as the debrief lists it, and closes with Go On.
+
+### Format
+Every file in `Content/encounters/` is read, `_format.md` there is the guide for authors, and a problem leaves out that encounter with a line in the log, as with contract templates (D64).
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "flags": { "helped-haulers": "The outfit helped a hauler convoy", "robbed-haulers": "It took what they couldn't carry", "crossed-raiders": "It broke a raider road block" },
+  "encounters": [
+    {
+      "id": "trucks-on-the-road", "title": "Trucks on the road", "with": "haulers",
+      "at": "travel", "weight": 3,
+      "when": { "biome": ["forest", "desert"], "standing": { "haulers": { "min": -19 } } },
+      "text": [
+        "Four hauler trucks stand on the road with their hoods up. Raiders came by last night and shot the radiators. The next stop is a day away and nobody wants to walk it with the load left behind.",
+        { "when": { "contested": "yes" }, "text": "Four hauler trucks stand on the road with their hoods up. They drove into the shelling over {sector} and got this far on what was left of the radiators." }
+      ],
+      "choices": [
+        { "text": "Tow them to the next stop", "outcomes": [
+          { "text": "It takes the whole day. The drivers unload by lamplight and put a crate aside for the workshop.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "haulers", "change": 4 }, { "kind": "flag", "set": "helped-haulers" } ] } ] },
+        { "text": "Leave them water and spare hoses", "outcomes": [
+          { "text": "Two of the four are running again before the walker is out of sight.", "effects": [ { "kind": "standing", "faction": "haulers", "change": 1 } ] } ] },
+        { "text": "Help yourselves to the load", "outcomes": [
+          { "text": "They watch and write down the name on the hull.",
+            "effects": [ { "kind": "scrip", "amount": 1500 }, { "kind": "standing", "faction": "haulers", "change": -8 }, { "kind": "flag", "set": "robbed-haulers" } ] } ] }
+      ]
+    },
+    {
+      "id": "hauler-yard", "title": "Hauler yard", "with": "haulers",
+      "at": ["travel", "arrival"], "weight": 6,
+      "when": { "flags": ["helped-haulers"], "notFlags": ["robbed-haulers"] },
+      "text": [ "There is a hauler yard at the side of the road, with a crane and a welding shop. Word about the tow got here first, and the gate is already open." ],
+      "choices": [
+        { "text": "Let their welders at the worst unit", "when": { "damaged": "yes" }, "outcomes": [
+          { "text": "They are quick, and the seams are better than ours.", "effects": [ { "kind": "repair", "hull": 0.2 }, { "kind": "flag", "clear": "helped-haulers" } ] } ] },
+        { "text": "Ask if anybody needs an escort", "outcomes": [
+          { "text": "A dispatcher writes down two names and a time.", "effects": [ { "kind": "offer", "employer": "haulers" }, { "kind": "flag", "clear": "helped-haulers" } ] } ] },
+        { "text": "Wave and drive on", "outcomes": [ { "text": "Somebody waves back from the crane." } ] }
+      ]
+    },
+    {
+      "id": "raider-toll", "title": "Road block", "with": "raiders",
+      "at": "travel", "weight": 3,
+      "when": { "biome": "desert" },
+      "text": [
+        "Two armed cars are parked across the road and a third is up on the rocks. The raiders want 1,500 Scrip to move them.",
+        { "when": { "flags": ["crossed-raiders"] }, "text": "Two armed cars are parked across the road. These raiders have heard about the walker that doesn't pay, and there are guns up on the rocks this time." }
+      ],
+      "choices": [
+        { "text": "Pay the 1,500", "when": { "scrip": { "min": 1500 } }, "outcomes": [
+          { "text": "They count it twice and move the cars.", "effects": [ { "kind": "scrip", "amount": -1500 }, { "kind": "flag", "clear": "crossed-raiders" } ] } ] },
+        { "text": "Drive through them", "outcomes": [
+          { "weight": 3, "text": "The cars fold up under the front legs. Nobody on the rocks fires.",
+            "effects": [ { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] },
+          { "weight": 2, "text": "The rocks had rockets on them. The unit on the outer catapult took two.",
+            "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] } ] },
+        { "text": "Take the long way round", "outcomes": [ { "text": "It adds a day, most of it through loose sand.", "effects": [ { "kind": "days", "days": 1 } ] } ] }
+      ]
+    }
+  ]
+}
+```
+
+- **Conditions** are those of briefing lines (`BriefingCondition`), which become `FactCondition` with the facts given from outside: `sector`, `biome`, `holder`, `contested`, `home`, and for the contract under way `employer`, `target`, `type` and `difficulty`; `damaged` (a unit below full hull); the ranges `day`, `scrip`, `ceiling` and `standing` by faction; `flags` and `notFlags`. A condition on the contract doesn't hold without one.
+- **Placeholders** are those of briefings that have a value, and `{sector}`.
+- **Effects** are a fixed catalog, as with the base (D101): `days` (0 to 2 more on the trip, or passed at once), `scrip` (never below 0), `standing`, `repair` and `damage` (hull of the worst or of a random fit unit, never below 40%), `stock` (an item or a chassis piece), `offer` (one more on the board, within a day), `front` (one segment here), `flag`. Each has a one-line text for the player made in Core.
+- **Flags** are declared with a sentence, kept with the day they were set, and an undeclared one is an error, so none is set that nothing can read. A flag can have `days` after which it lapses.
+- **Checks:** at least one choice without a condition, texts of at most 45 words (choices 40 letters), a chance of every outcome, known ids. The writing rules are those of `contracts/_format.md`, and three more: nobody has a name, a choice says what the outfit does and not what it gets, and an outcome is one or two sentences.
+- **Balance:** over all choices and outcomes an encounter is worth about nothing, and at most about 2,000 Scrip or two days either way.
+- **Size of the first set:** 20 to 25, eight of them read a flag. With a rest of 60 days an outfit sees few of them twice in its first half year.
+
+## Frontline contracts
+In a contested sector the outfit helps one side's own troops against the other. The type `frontline` is a ninth mission type, with a chip of its own on pin and row.
+
+**From start to end** (attack on a compound, 8 to 10 minutes):
+1. **Assembly.** The squad lands at the assembly point, 200 to 260 from the gate. Two to four allied vehicles stand there, engines on. They set off after 20 seconds or when the player's unit does.
+2. **The gate** (stage 1): destroy the guns at the gate (a `destroy` objective on the recipe's `gate` tag). The allies come along and fight what they meet; they don't win it alone.
+3. **The yard** (stage 2): hold the yard for 60 seconds without an enemy in it (`reach` with `seconds` and `clear`). The allies drive in.
+4. **The counterattack** (stage 3): stay for 90 seconds (`survive`) while two or three squads come from the holder's side of the map.
+5. **Relieved:** the allies stay and the outfit leaves by the extraction.
+
+A bonus objective is to bring at least half of the allies through. Their loss fails nothing else. A defence is the same the other way round: the allies hold the compound (`protect` with their sites), and the squad lands beside them.
+
+**Who fights:** the employer is one of the two sides, a human one, and the target the other. HIVE hires nobody, so against HIVE the job is always for its opponent.
+
+**Allies** (`AllyGroup`, `Content/contracts`: `"allies": { "share": 0.5, "count": [2, 4], "way": ["assembly", "gate", "yard"] }`, the names being points of the map, D102):
+- They are variants from the employer's own catalogue, bought by the recipe rules (`ForceGenerator`) for half the contract's budget, and spawned as escorted units are (`EscortGroup.SpawnUnit`: `AiVehicles.Spawn` on `UnitSide.Player`, with their weapons).
+- **They push on their own:** their order is `Engage` and their leader is an object that goes from point to point, moves while they are near and none is fighting, and waits for the stage at a point that belongs to one.
+- They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 30% larger than the difficulty's.
+- They are no squadmates: no order row, no repair, no loss for the outfit. They have a marker and a name on the tac map, are left out of squad orders, and their fire and fall raise the comms lines of escorts.
+- With more units on the map than any contract today, the living cap (`LivingCap`) counts allies too, and a frontline contract has to pass the profile (D90).
+
+**Tried** *[game]*: on Dune Compound, in a contract of difficulty 5 against HIVE Industrial with the player's unit idle, three Militia vehicles (a Raider-LT and two Badgers) under these orders drove from the assembly point through the south compound into the middle one in 80 seconds, none stuck. With their weapons' full damage they destroyed two of the three squads and lost 26 of 1,436 hull between them. So at full damage the allies win the contract alone; the damage factor and the larger budget above are starting values that haven't been tried.
+
+**Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
+
+## Save
+| Document | Holds |
+|---|---|
+| `World.json` (new) | what is the outfit's: the sector it stands in, the trip (contract, way, days left), flags with their days, encounters met with their days, the one waiting for a choice |
+| `War.json` (new) | what is the world's: seed, week, holders, contests and fronts, rest times, news, and the id of the last contract counted |
+| `Contracts.json` | as today, and `Launched` on the accepted contract |
+
+- **The war stands apart:** `War` knows no outfit. It is given the week and what a contract moved (`War.Push(sector, faction, segments, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
+- **An accepted contract is abandoned only when it was launched.** `Launched` is saved before the mission's scene loads; `Reconcile` settles a launched contract without a mission as today and leaves an accepted one alone.
+- **Order of writing:** the contract's settlement first, as today, then the war with the contract's id, then the outfit. After a crash in between, the war catches up from the last settled contract, once.
+- **Broken content:** without a readable `world.json` there are no contracts, as without `contracts.json`; without encounters or news there are none.
+
+## Simulated
+*(The simulation of the base's prices ([16](16-base.md), The first two months) with places, trips and boards as above: 3,000 seeds a row, squad of 2 and one berth, no section repaired. The outfit picks the best pay per day, counting the days its repairs take anyway, and goes on repairing on the way. The Foundry Belt and the Open Dunes are contested throughout. Encounters come on 25% of the travel days and cost a day, cost 1,000 or bring 1,200. Means.)*
+
+**Scraping By, from the Canyons:**
+
+| | Contracts in month 1 / 1 and 2 | Days of month 1: travel / work / waited | Pay in 60 days | Funds on day 31 after the upkeep | Bankrupt in month 1 / by the end of 2 | Can pay the second berth in month 1 / 2 |
+|---|---|---|---|---|---|---|
+| No travel, 5 offers | 2.8 / 5.3 | 0 / 7.5 / 22.5 | 51,600 | 14,900 | 8 / 14% | 6 / 34% |
+| Travel, work as before | 2.7 / 5.1 | 6.5 / 7.6 / 15.9 | – | 15,700 | 9 / 14% | 7 / 37% |
+| Travel, work a day shorter | 3.0 / 5.6 | 7.0 / 5.5 / 17.5 | 57,300 | 16,900 | 8 / 12% | 14 / 45% |
+| **and contested sectors at +10%** | 3.0 / 5.6 | 6.5 / 5.5 / 17.4 | 59,600 | 18,200 | 7 / 11% | 16 / 50% |
+| at +20% | 3.0 / 5.6 | 6.1 / 5.4 / 18.0 | 62,900 | 20,000 | 7 / 10% | 20 / 55% |
+
+**Sight Unseen** has the same shape: 13% bankrupt by the end of month 2 instead of 16%, 58,300 pay instead of 50,900, and 43% that can pay the second berth instead of 28%.
+
+- **Travel costs a new outfit almost nothing**, because it waits 22 of its first 30 days for its one berth and now spends six of them on the road. If repairs stood still on the way it would lose half a contract in the first month.
+- **About half the jobs are at most a day away, 44% are 2 or 3 and 9% farther**, 1.9 days a trip. The outfit sees 3.7 sectors in its first two months.
+- **Pay for distance is left out.** With 5% a day a quarter of the jobs are at most a day away, with 10% one in seven: the farthest one is then nearly always the best.
+- **The start is a little kinder**, by about 15% of pay. Most of it comes from the shorter work and the wider choice.
+- **An established outfit** (ceiling 6, four berths) does 7.6 contracts in 60 days instead of 6.8 and earns 119,500 instead of 103,100. It travels 1.5 days a trip, 56% of its jobs are at most a day away, and it takes nearly none at 4 days or more: with fewer repairs to wait for, distance costs it what it should.
+
+**The fronts** *(3,000 wars of two years by the rules above)*:
+
+| | Sectors changing hands: first two months / a month later on | Sectors held after a year: Militia / HIVE / Coalition / UEE | Most ever held |
+|---|---|---|---|
+| Nobody helps | 1.3 / 0.6 | 3.1 / 3.0 / 3.1 / 2.9 | 5 |
+| The outfit pushes a segment a week for the Militia | 0.2 / 0.2 | 4.9 / 2.2 / 2.5 / 2.4 | 5 |
+| for the Coalition | 1.9 / 0.4 | 2.5 / 2.4 / 4.8 / 2.3 | 5 |
+| for the UEE | 1.7 / 0.5 | 2.8 / 2.5 / 2.3 / 4.4 | 5 |
+
+There are two or three fronts at any time. An outfit that keeps helping one side brings it to the limit within a year and keeps it there; nobody ever falls below its home.
+
+## Where pilots and orders meet the map
+- **Pilots** ([10](10-squad-ai-and-pilots.md)): days on the road are days of recovery, as they are for repairs, and the squad selection on arrival is where they are assigned. Hiring could follow the sector, as the market does. An encounter could have an effect kind for a pilot; it still names nobody.
+- **Squad orders** ([10](10-squad-ai-and-pilots.md)): allies aren't addressed by the wheel. Once Take position exists, their push can use it in place of the leader that moves ahead, and Guard could take an allied group as its target.
+
+## Steps
+Each is a change of its own.
+
+| # | Step | Needs | Size |
+|---|---|---|---|
+| 1 | **World content and Core model:** `world.json`, `WorldFile`, sectors, legs, ways and distances; a template's region from its map; `World.json` with the outfit's place | – | M |
+| 2 | **Areas and fills:** `MapAreas` in Core, the filled graphics, labels with emblems, the key | 1 | M |
+| 3 | **Board by distance:** rings, seven offers, renewal after 7 days, work days a day shorter | 1 | M |
+| 4 | **Offer list and pins:** the list on the right with sorting, the opened row, pins with employer, difficulty and pay, the way there | 1, 3 | L |
+| 5 | **Travel:** accept, trip, arrival, squad selection there, `Launched`, giving up, the walker on the map | 1, 4 | L |
+| 6 | **The war:** `War`, `War.json`, the weekly step, contracts that move fronts, holder's weights on the board, contested pay | 1, 3 | M |
+| 7 | **News and the market's shelf by place** | 6 | S |
+| 8 | **Encounters:** format, checks, conditions, effects, rolls, save, a debug command | 1, 5 | L |
+| 9 | **The encounter window**, with the three encounters above | 8 | M |
+| 10 | **Writing the first 20 to 25 encounters** | 8 | M |
+| 11 | **Outer sectors:** the hand-made maps that exist in their new places, with contracts there | 1 | M |
+| 12 | **Frontline contracts:** allies that push, the type and its recipe, Dune Compound as the first | 6 | L |
+| 13 | **Frontline contracts on the other maps** | 12 | M |
+| 14 | **The two front line maps** with their contracts | 12 | M each |
+| 15 | **The four other hand-made maps** with their contracts | 1 | M each |
+
+1 comes first. After it 2, 3, 11 and 15 run side by side; 12 can start with a debug command that attaches allies before 6 is done. The version is complete with all of them.
+
+## Verification
+Core: areas from made-up lines (a line ending short, an area at the frame, an island); distances and ways; the board's rings where one is empty; the same board, war week, encounter and outcome after a reload; fronts at 0 and 10, homes and the limit of five over many seeds; a week caught up late; a contract counted once; flags, conditions and every effect at its bounds; the shipped files parse and every contestable sector has a frontline map. In game: the fills at 1920x1080 and 2560x1440, a trip with a repair that ends on the way, closing the game on the road and with an encounter open, a mission ended by closing the game (abandoned), a frontline contract at difficulties 2, 5 and 8 with the player's unit idle and fighting, and its profile.
