@@ -149,7 +149,56 @@ On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDe
 - **Escorted units** (D91): the player-side vehicles of an escort objective ([05](05-contracts.md), Escort) aren't squadmates. They follow the player's unit as its squad's rear block (above), so `SquadDeployment`'s report doesn't reach them; the squad strip shows them as one escort row and the squad keys address them as one ([11](11-ui.md)), and they give way as any player-side vehicle does, to squadmates too.
 
 ## Pilots
-`Pilot { Name, Skills (gunnery → aim error/spread, piloting → speed/turn, tactics → AI aggression/retreat), Injuries, XP, Wage }`, driving an `IAiBehaviour`. Injuries come from core/cockpit section hits and totaling, with a death chance on totaled units.
+Decisions D113 to D120. A squadmate's seat has a pilot in it, or the base crew; the main unit has none, and neither do escorted units and fixtures. The rules and the save are in Core (`Pilots/`); the driver doesn't read them.
+
+### Model
+- **`Pilot`:** a number in the outfit that is never reused, a `PilotProfile` (given and family name, the number its face is drawn from, the habit's id and the `PilotSkills`), the callsign the player gave, the day it joined, the contracts flown, the ones completed since the last skill point, and the skill points not spent. `Callsign` is the player's, else the family name; `Company.RenamePilot` sets it by the rules of `UnitNickname`.
+- **`PilotSkills`:** Gunnery, Piloting and Tactics, each 1 to 4. `Points` is their sum less 2.
+- **`PilotRoster`** (`Company.Pilots`): the pilots, the lost (`LostPilot`: the pilot, the day and the unit's name) and the `HiringList`.
+- **Base crew:** `PilotRules.BaseCrew`, a name and skills, with a face of its own (`FaceBook.BaseCrew`) that no pilot gets.
+
+### Skills
+Every level adds to the ones below it.
+
+| Level | Gunnery | Piloting | Tactics |
+|---|---|---|---|
+| 1 | Shaky aim, slow to react | Stands still in a fight | Shoots what is nearest |
+| 2 | Steadier aim | Sidesteps | Finishes a target before switching |
+| 3 | Aims ahead of moving targets | Turns its undamaged side to the enemy | Fights at its weapons' best range |
+| 4 | Precise and quick | Dodges slow shots | Goes for the enemy's weak side, avoids being surrounded |
+
+Gunnery's numbers are in `pilots.json` (`PilotRules.GunneryOf`): how far the aim wanders (4.5°, 1.8°, 1.0°, 0), the reaction before the first shot at a new target (1.0, 0.7, 0.4, 0.2 s) and the share of the lead taken with shots that fly (0, 40%, 80%, all). Piloting and Tactics decide only what an order and a stance leave open.
+
+### Habits
+A pilot has one. `HabitBook` holds them; content names a habit and picks an effect kind (`HabitEffect.Kinds`), and only code adds kinds, as with unit traits (D44).
+
+| Habit | Kind | Effect |
+|---|---|---|
+| Follows your fire | `followFire` | The pilot shoots at what the player shoots at |
+| Gets out | `bailOut` | The chance of being killed is multiplied by `killed`, 0.5 |
+
+### Rules
+- **Skill points** (`Pilot.RecordContract`): each contract flown counts, and a completed one is a step to the next point, which takes `contractsPerPoint` (1) contracts per point the pilot has, unspent ones included. `Company.Improve` spends one on a skill; it is refused without a point and at level 4.
+- **Wage:** `perPilotPoint` (400) of `monthlyUpkeep` in `economy.json` times the points (`UpkeepRates.WageOf`), charged with the upkeep and shown in its breakdown ("+ 2 pilots 2,800").
+- **Killed** (`PilotRules.KilledChance`): 20% in a completed contract, 40% in any other, times what the habit does.
+- **Hiring** (`HiringList.Restock`): once the market has had a restock, `candidates` (3) and what the base's `marketOffers` add in `pilots` are drawn from `StockDraw.Random` with the founding seed, the restock's number and a sequence of their own. Points come from the `pointWeights` row of the contract ceiling, or the nearest one, and are spread over the skills at random. No candidate shares a family name with another, with a pilot or with one of the dead while names are left. `OutfitMarket.Stocked` draws the list together with the market's stock. `Company.Hire` charges the fee (1,000, 3,000, 8,000, 16,000 for 1 to 4 points) as a `Hiring` entry in the ledger; it is refused without the funds. `Company.Dismiss` is free.
+- **Founding pilots:** a scenario's `pilots` lists their skills, 1 where left out, so `{ "gunnery": 3 }` is 3/1/1. Name, face and habit are drawn from the founding seed (`Company.Found`).
+- **Seats:** a `Squad` has the pilot of each squadmate by unit id, one pilot in one unit; units and pilots that left the outfit are dropped when it is read.
+
+### Content
+`Content/pilots/`, loaded by `PilotContent` into a `PilotBook`; problems are logged with file and line, and with any of them outfits find no pilots.
+
+| File | Holds |
+|---|---|
+| `pilots.json` | The levels of the skills with their texts, the base crew, experience, chances and hiring |
+| `habits.json` | The habits with their texts, effects and weights |
+| `names.json` | 36 given and 36 family names |
+| `faces.json` | The parts of the faces: necks, heads, eyes, mouths and tops as rows of `#` and `.` |
+
+A face (`PilotFace`) is 24 by 26 pixels, each empty, dark or lit, put together from one part of each list by the pilot's number (`FaceBook.Of`). Adding or removing a part changes the faces outfits have.
+
+### Save
+`Company.json` has the roster in `Pilots` (`PilotRosterDocument`): pilots, next id, the lost, the candidates left and the restock they were drawn at. It is left out for an outfit that never had any, which loads with none. `Squad.json` has the seats in `Pilots`, left out without any.
 
 ## Enemy-side player units
 Player-type enemies are `AiVehicles.Spawn(..., UnitSide.Enemy, ...)`: the same spawner, driver and isolation, with the side flip moving their hitboxes to layer 9, their projectiles to layer 10 and their perception to layer 6. They fight the player, squadmates, section hitboxes and player-side drones and turrets, and HIVE units and they ignore each other (HIVE masks target 64). *(In game, Depot contract: enemy-side Badgers and Buster H-1s, as copies of the player's loadout and of a squadmate's, had their hitboxes on layer 9, fired `7mm` templates on layer 10, held no `PlayerHealthHandler` and no player-event subscriptions, and left the player-event listener counts unchanged. They destroyed both squadmates and then the player's Badger within seconds of being ordered to engage; squadmates targeted them and destroyed one.)*

@@ -56,7 +56,7 @@ Moving on the map is [17](17-strategic-map.md). Not in the first version: crew, 
   | `berths` | `units` | `Company.Refit`, `Company.Repair` | the highest |
   | `fireMission` | `item` (a support item); `shells`, `circle`, `seconds`, `damage`, `blast` to change its strike, `rocket` (a weapon) for shells that look like its projectile | the contract's mission (`FireMissions`) | one support slot each, at most 4 |
   | `intel` | `level` (1 to 3) | the contract window | the highest |
-  | `marketOffers` | `units`, `weapons`, `modules`, `pieces` | the market's restock | added up |
+  | `marketOffers` | `units`, `weapons`, `modules`, `pieces`, `pilots` (candidates for hire) | the market's restock | added up |
   | `marketRestock` | `percent` | the market's restock | added up |
 
 - The file is read as `economy.json` is: comments allowed, unknown fields are errors, problems reported by section and entry. `start` must give a squad and a berth. Each effect has a one-line text for the player made in Core ("Squad of 3", "2 berths", "+4 market offers", "Restock 20% sooner"); no prose is authored.
