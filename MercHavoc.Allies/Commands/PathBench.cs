@@ -27,8 +27,8 @@ internal sealed class PathBench : MonoBehaviour
 {
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
-        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis>[+<chassis>...] <n> <legs> <seed> [stop:<s>] [foe:<x>,<y>] | " +
-        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [foe:<x>,<y>] | trace | " +
+        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis>[+<chassis>...] <n> <legs> <seed> [stop:<s>] [walk:<speed>] [foe:<x>,<y>] | " +
+        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [walk:<speed>] [foe:<x>,<y>] | trace | " +
         "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | " + FightBench.Usage + " | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
@@ -82,6 +82,7 @@ internal sealed class PathBench : MonoBehaviour
     private float _playerAnchorTime;
     private bool _done;
     private float _stopTime = PlayerStop;
+    private float? _playerWalk;
     private AiVehicle? _foe;
     private FollowTrace? _trace;
 
@@ -115,6 +116,7 @@ internal sealed class PathBench : MonoBehaviour
         if (PlayerUnit.Body() == null || AiVehicles.PlayerLoadout == null)
             throw new CommandException("No player vehicle has spawned in this scene");
         var stop = Option(args, "stop:") is { } seconds ? Float(seconds) : PlayerStop;
+        var walk = Option(args, "walk:") is { } pace ? Float(pace) : (float?)null;
         var foe = Option(args, "foe:");
         args = args.Where(arg => !arg.Contains(':')).ToList();
         if (args.Count < 5)
@@ -138,7 +140,7 @@ internal sealed class PathBench : MonoBehaviour
                 return $"Driving {chassis} on escort path {args[3]} of {points.Length} points";
             }
             case "follow":
-                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null, stop, foe);
+                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null, stop, walk, foe);
                 return $"{chassis} following the player";
             case "pin" when args.Count >= 7:
             {
@@ -154,7 +156,7 @@ internal sealed class PathBench : MonoBehaviour
                 var points = new Vector2[(args.Count - 3) / 2];
                 for (var i = 0; i < points.Length; i++)
                     points[i] = new Vector2(Float(args[3 + 2 * i]), Float(args[4 + 2 * i]));
-                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points, stop, foe);
+                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points, stop, walk, foe);
                 return $"{chassis} following the player on a route of {points.Length} points";
             }
         }
@@ -262,8 +264,8 @@ internal sealed class PathBench : MonoBehaviour
     }
 
     // With a route, the player starts at its first point and stops at each of the others in turn. The members take the
-    // chassis in turn. With a foe, one that holds its point, harmless and invulnerable, is there and the player aims at it.
-    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route, float stop, string? foe)
+    // chassis in turn. With a walking speed the player drives no faster. With a foe, one that holds its point, harmless and invulnerable, is there and the player aims at it.
+    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route, float stop, float? walk, string? foe)
     {
         _mode = route == null ? $"follow {chassis}" : $"followroute {chassis}";
         _random = new Random(seed);
@@ -280,6 +282,7 @@ internal sealed class PathBench : MonoBehaviour
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
         _playerNavigator = new AiNavigator(1f, 0.6f, turnsInPlace: true);
         _stopTime = stop;
+        _playerWalk = walk;
         var names = chassis.Split('+');
         for (var i = 0; i < count; i++)
         {
@@ -710,7 +713,7 @@ internal sealed class PathBench : MonoBehaviour
 
         var p = _player.position;
         var next = _playerNavigator.Next(p, _playerTarget);
-        _playerMover.MoveVector = next == null ? Vector2.zero : (next.Value - p).normalized;
+        _playerMover.MoveVector = next == null || _player.linearVelocity.magnitude > _playerWalk ? Vector2.zero : (next.Value - p).normalized;
     }
 
     private void ContactEvent(string kind, AiVehicle vehicle, float gap)

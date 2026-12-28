@@ -1,6 +1,6 @@
-# A mixed squad behind the walking player: straight legs and turns on open ground, through the Respite gate and town,
+# A mixed squad behind the player walking as fast as a Badger: straight legs and turns on open ground, through the Respite gate and town,
 # between random points at Crossing, and moving about in sight of a foe that holds its point.
-M_Respite | followroute Scout_Car+Raider-LT+Badger 3 260 301 350 301 350 230 350 301 260 301 stop:8 | 180
-M_Respite | followroute Scout_Car+Raider-LT+Badger 3 209 301 309 301 410 290 309 301 209 301 stop:8 | 180
-M_Crossing | follow Scout_Car+Raider-LT+Badger 3 5 1 stop:8 | 240
-M_Respite | followroute Scout_Car+Raider-LT+Badger 3 260 301 290 301 290 270 260 270 260 301 285 285 250 285 stop:4 foe:340,285 | 120
+M_Respite | followroute Scout_Car+Raider-LT+Badger 3 260 301 350 301 350 230 350 301 260 301 stop:8 walk:7.3 | 180
+M_Respite | followroute Scout_Car+Raider-LT+Badger 3 209 301 309 301 410 290 309 301 209 301 stop:8 walk:7.3 | 180
+M_Crossing | follow Scout_Car+Raider-LT+Badger 3 5 1 stop:8 walk:7.3 | 240
+M_Respite | followroute Scout_Car+Raider-LT+Badger 3 260 301 290 301 290 270 260 270 260 301 285 285 250 285 stop:4 walk:7.3 foe:340,285 | 120
