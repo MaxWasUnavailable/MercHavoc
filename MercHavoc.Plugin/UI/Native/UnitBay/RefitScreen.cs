@@ -99,7 +99,7 @@ internal sealed class RefitScreen : ModalScreen
             rows.Add(new TableRow("Weapon groups", "Changed"));
         rows.Add(new TableRow("Cost", MercText.Scrip(plan.Cost), color: plan.Cost > company.Funds ? NativeWidgets.RefusalColor : null));
         rows.Add(new TableRow("Funds", MercText.Scrip(company.Funds)));
-        rows.Add(new TableRow("In work", plan.Days > 0 ? MercText.Days(plan.Days) : "None"));
+        rows.Add(new TableRow("In Work", plan.Days > 0 ? MercText.Days(plan.Days) : "None"));
         if (plan.Days > 0)
             rows.Add(RepairRows.Berths(company));
         StatTable.Rows(StatTable.Create(column), rows);

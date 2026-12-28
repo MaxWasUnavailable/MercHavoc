@@ -113,6 +113,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         Facts(header, contract);
 
         var controls = NativeWidgets.Row(column, Spacing);
+        controls.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
         SelectionMarks<RosterFilter> filters = null!;
         SelectionMarks<RosterSort> sorts = null!;
         RectTransform list = null!;
@@ -176,7 +177,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
     {
         var facts = Instantiate(header, header.transform.parent);
         facts.name = "MercHavoc.Facts";
-        facts.alignment = TextAlignmentOptions.MidlineRight;
+        facts.horizontalAlignment = HorizontalAlignmentOptions.Right;
         facts.margin = new Vector4(0f, 0f, FactsInset, 0f);
         facts.text = string.Join("  |  ", new[]
         {
