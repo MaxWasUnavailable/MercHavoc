@@ -6,25 +6,23 @@ namespace MercHavoc.Common.Driving;
 /// <summary>
 ///     The way a squad's formation faces. It is drawn by its leader like a weight on a rope <see cref="Rope" /> long, so it comes
 ///     round over the ground the leader covers: a leader that sidesteps or draws back a little leaves it facing as it does, one
-///     that walks back past the weight turns it about at once, and one that stands never turns it. While the squad knows of an opponent it faces that one instead,
-///     turning by <see cref="Rate" /> degrees a second once it is more than <see cref="Slack" /> degrees off.
+///     that walks back past the weight turns it about at once, and one that stands never turns it. While the squad faces an
+///     opponent, the formation keeps within <see cref="Slack" /> degrees of that one instead: it turns no further than to there,
+///     by up to <see cref="Rate" /> degrees a second.
 /// </summary>
 public sealed class SquadFront
 {
     /// <summary>The length of the rope the formation is drawn by.</summary>
     public const float Rope = 12f;
 
-    /// <summary>How far off an opponent the formation may face before it turns, in degrees.</summary>
-    public const float Slack = 20f;
+    /// <summary>How far off an opponent the formation may face, in degrees; its first pair still stands clear of the leader's line to it.</summary>
+    public const float Slack = 45f;
 
     /// <summary>How fast the formation turns to an opponent, in degrees a second.</summary>
     public const float Rate = 45f;
 
-    private const float Faced = 1f;
-
     private Vector2 _drawn;
     private float _time;
-    private bool _turning;
 
     /// <summary>A formation facing along <paramref name="facing" /> behind a leader at <paramref name="leader" />.</summary>
     public SquadFront(Vector2 leader, Vector2 facing)
@@ -56,8 +54,8 @@ public sealed class SquadFront
     private void Turn(Vector2 toward, float most)
     {
         var off = MathF.Atan2(Facing.X * toward.Y - Facing.Y * toward.X, Vector2.Dot(Facing, toward)) * 180f / MathF.PI;
-        _turning = MathF.Abs(off) > (_turning ? Faced : Slack);
-        if (_turning)
-            Facing = Vector2.Normalize(Vector2.Transform(Facing, Matrix3x2.CreateRotation(Math.Clamp(off, -most, most) * MathF.PI / 180f)));
+        var over = MathF.Min(MathF.Abs(off) - Slack, most);
+        if (over > 0f)
+            Facing = Vector2.Normalize(Vector2.Transform(Facing, Matrix3x2.CreateRotation(MathF.Sign(off) * over * MathF.PI / 180f)));
     }
 }

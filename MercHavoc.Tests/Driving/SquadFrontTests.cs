@@ -53,17 +53,26 @@ public class SquadFrontTests
     [Test]
     public void Face_TurnsToAnOpponentNoFasterThanTheRate()
     {
-        Pass(1f, East * 40f);
-        Off(North).Should().BeApproximately(SquadFront.Rate, 1f);
+        Pass(1f, new Vector2(1f, -40f));
+        Off(-North).Should().BeApproximately(180f - SquadFront.Rate, 1f);
 
-        Pass(1.2f, East * 40f);
-        Off(East).Should().BeLessThan(2f);
+        Pass(5f, North * -40f);
+        Off(-North).Should().BeApproximately(SquadFront.Slack, 1f);
+    }
+
+    [Test]
+    public void Face_TurnsNoFurtherThanToWithinTheSlackOfTheOpponent()
+    {
+        Pass(10f, East * 40f);
+
+        Off(East).Should().BeApproximately(SquadFront.Slack, 1f);
+        Off(North).Should().BeApproximately(90f - SquadFront.Slack, 1f);
     }
 
     [Test]
     public void Face_LeavesAnOpponentSlightlyOffAlone()
     {
-        Pass(3f, new Vector2(10f, 40f));
+        Pass(3f, new Vector2(30f, 40f));
 
         _front.Facing.Should().Be(North);
     }
@@ -75,7 +84,7 @@ public class SquadFrontTests
 
         Pass(10f, null);
 
-        Off(East).Should().BeLessThan(2f);
+        Off(East).Should().BeApproximately(SquadFront.Slack, 1f);
     }
 
     private void Walk(Vector2 way)

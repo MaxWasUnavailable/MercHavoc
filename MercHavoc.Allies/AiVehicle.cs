@@ -644,8 +644,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = Passers();
         var arrived = _keepsPace ? PaceArrived : Arrived;
-        _held = goal != null && (goal.Value - position).magnitude >= arrived &&
-                GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, Holders(goal.Value, passers));
+        _held = goal != null && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : goal.Value, position, passers);
         if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {
             _arrived = true;
@@ -724,6 +723,9 @@ public sealed class AiVehicle : MonoBehaviour
         _yield = step.Yield;
         return step;
     }
+
+    private bool IsHeld(Vector2 place, Vector2 position, List<Passer> passers) =>
+        GiveWay.Holds(AiSquads.Numeric(place), AiSquads.Numeric(position), Reach, Holders(place, passers));
 
     // The vehicles that may hold the goal: all but the player's when the goal is the place of a member of the player's squad
     // outside the room kept from the player's hull, so the member drives round the standing player to its place.
@@ -851,10 +853,26 @@ public sealed class AiVehicle : MonoBehaviour
         _keepsPace = true;
         var moving = lead.Velocity.Length() >= GiveWay.Moving;
         _settled = off < Arrived && !moving || _settled && off <= ResumeDistance;
-        var stays = _stay.Step(lead.IsStill(Time.time), _target != null, hampered, (position - leader).magnitude, off,
+        var stays = _stay.Step(lead.IsStill(Time.time), squad.InLineOfFire(position), hampered, (position - leader).magnitude, off,
             Behaviour.Tuning.FollowDistance);
-        goal = _settled || stays ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
+        var way = _settled || stays ? place : RoundLeader(position, place, leader);
+        goal = _settled || stays ? null : moving ? PacePoint(position, way, lead.Velocity) : way;
         return true;
+    }
+
+    // As far off as the place, the way round the room kept from the leader's vehicle to it: the place itself where that room
+    // isn't in the way.
+    private Vector2 RoundLeader(Vector2 position, Vector2 place, Vector2 leader)
+    {
+        if (PlayerHull.Passer() is not { } player || PlayerUnit.Body()!.transform != Leader)
+            return place;
+        var room = Reach + player.Reach + player.Margin;
+        var (from, to, centre) = (AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(leader));
+        var via = AiSquads.Unity(RoundWay.Toward(from, to, centre, room));
+        if (via == place || !_navigator.InSight(position, via))
+            return place;
+        var far = position + (via - position).normalized * RoundWay.Length(from, to, centre, room);
+        return _navigator.InSight(position, far) ? far : via;
     }
 
     // Where a member drives to keep its place while the leader moves (Common's KeepPace), unless an obstacle stands before it.
@@ -862,7 +880,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var ahead = AiSquads.Unity(KeepPace.Ahead(AiSquads.Numeric(position), AiSquads.Numeric(place), velocity));
         if (ahead == position)
-            return position;
+            return _navigator.InSight(position, place) ? position : place;
         return _navigator.InSight(place, ahead) && _navigator.InSight(position, ahead) ? _navigator.Nearest(ahead) : place;
     }
 

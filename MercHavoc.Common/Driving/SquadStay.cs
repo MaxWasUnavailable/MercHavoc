@@ -2,7 +2,7 @@ namespace MercHavoc.Common.Driving;
 
 /// <summary>
 ///     Whether a squad member stays where it is instead of finishing its way to its place. It starts to stay when it has to
-///     give way while the leader stands and no opponent is known, at most one follow distance from its place and at least
+///     give way while the leader stands, out of the leader's line of fire, at most one follow distance from its place and at least
 ///     <see cref="Clear" /> from the leader. It stays until one of the first three stops holding, its place among them, so it
 ///     is never left far from it.
 /// </summary>
@@ -16,11 +16,11 @@ public sealed class SquadStay
 
     /// <summary>
     ///     Decides for a member <paramref name="fromLeader" /> from its leader and <paramref name="fromPlace" /> from its place,
-    ///     with the leader <paramref name="still" />, an opponent <paramref name="threatened" /> and the member
+    ///     with the leader <paramref name="still" /> and the member <paramref name="inLine" /> of its fire or
     ///     <paramref name="hampered" /> by having to give way.
     /// </summary>
-    public bool Step(bool still, bool threatened, bool hampered, float fromLeader, float fromPlace, float followDistance) =>
-        Stays = still && !threatened && fromPlace <= followDistance &&
+    public bool Step(bool still, bool inLine, bool hampered, float fromLeader, float fromPlace, float followDistance) =>
+        Stays = still && !inLine && fromPlace <= followDistance &&
                 (Stays || hampered && fromLeader >= Clear * followDistance);
 
     /// <summary>Sends the member on its way again.</summary>

@@ -45,7 +45,8 @@ internal sealed class AiSquad
     private readonly Func<Numerics.Vector2, bool> _firingSpot;
     private AiVehicle? _probe;
     private Collider2D? _threat;
-    private Collider2D? _seen;
+    private readonly FacedOpponent<Collider2D> _faced = new();
+    private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
     private float _nextLay;
     private int _frame = -1;
 
@@ -108,14 +109,32 @@ internal sealed class AiSquad
     public FireLane? Lane { get; private set; }
 
     // The file lies behind the leader's track, and on the far side of the leader from an opponent the formation faces.
-    private Numerics.Vector2 FileHeading => _seen == null ? Lead.Heading : Front.Facing;
+    private Numerics.Vector2 FileHeading => _faced.Current == null ? Lead.Heading : Front.Facing;
 
     /// <summary>
     ///     Where the member <paramref name="index" /> files behind the leader: at its place among the members that file, given to
     ///     them by least travel, or behind them all when it doesn't file yet.
     /// </summary>
     public Vector2 FilePlace(int index) =>
-        AiSquads.Unity(_place(_filing.Exists(member => member.Id == index) ? _file.PlaceOf(index) : _filing.Count, true));
+        AiSquads.Unity(_place(Files(index) ? _file.PlaceOf(index) : _filing.Count, true));
+
+    private bool Files(int index)
+    {
+        foreach (var member in _filing)
+            if (member.Id == index)
+                return true;
+        return false;
+    }
+
+    /// <summary>True when a vehicle at <paramref name="point" /> stands in the leader's line of fire to the opponent the formation faces.</summary>
+    public bool InLineOfFire(Vector2 point)
+    {
+        var faced = _faced.Current;
+        if (faced == null)
+            return false;
+        var lane = new FireLane(_placeLeader, AiSquads.Numeric(faced.bounds.center), Reach + FireMargin, FireCone);
+        return lane.Holds(AiSquads.Numeric(point));
+    }
 
     /// <summary>The place <paramref name="place" /> of the rear block, in its file when <paramref name="files" />.</summary>
     public Vector2 RearPlace(int place, bool files) => AiSquads.Unity(_rearPlace(place, files));
@@ -178,8 +197,8 @@ internal sealed class AiSquad
         var leader = AiSquads.Numeric(_leader.position);
         Lead.Observe(leader, Time.time);
         _placeLeader = leader;
-        _seen = Seen();
-        Front.Face(Time.time, leader, _seen == null ? null : AiSquads.Numeric(_seen.bounds.center));
+        var faced = Faced();
+        Front.Face(Time.time, leader, faced == null ? null : AiSquads.Numeric(faced.bounds.center));
         if (Active.Count > 0)
         {
             distance /= Active.Count;
@@ -205,22 +224,17 @@ internal sealed class AiSquad
             LayRear();
     }
 
-    // The opponent the formation faces: the one it faces while a member sees it, else the nearest to the leader a member sees.
-    private Collider2D? Seen()
+    // The opponent the formation faces, of those the members fire on (Common's FacedOpponent).
+    private Collider2D? Faced()
     {
         var leader = (Vector2)_leader.position;
-        Collider2D? nearest = null;
+        _seen.Clear();
         foreach (var member in Active)
-        {
-            if (!member.IsEngaged || member.EngageTarget is not { } target)
-                continue;
-            if (target == _seen)
-                return target;
-            if (nearest == null || ((Vector2)target.bounds.center - leader).sqrMagnitude < ((Vector2)nearest.bounds.center - leader).sqrMagnitude)
-                nearest = target;
-        }
-
-        return nearest;
+            if (member.IsEngaged && member.EngageTarget is { } target)
+                _seen.Add((target, ((Vector2)target.bounds.center - leader).magnitude));
+        if (_faced.Current == null || !_faced.Current.isActiveAndEnabled)
+            _faced.Forget();
+        return _faced.Choose(Time.time, _seen);
     }
 
     // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the

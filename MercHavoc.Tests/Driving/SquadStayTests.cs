@@ -15,12 +15,12 @@ public class SquadStayTests
     [TestCase(true, false, false, 15f, 5f, false)]
     [TestCase(true, false, true, 8f, 5f, false)]
     [TestCase(true, false, true, 31f, 25f, false)]
-    public void Step_StartsToStayOnlyWhenHamperedNearItsPlace(bool still, bool threatened, bool hampered, float fromLeader,
+    public void Step_StartsToStayOnlyWhenHamperedNearItsPlace(bool still, bool inLine, bool hampered, float fromLeader,
         float fromPlace, bool stays)
     {
         _stay.Reset();
 
-        _stay.Step(still, threatened, hampered, fromLeader, fromPlace, Follow).Should().Be(stays);
+        _stay.Step(still, inLine, hampered, fromLeader, fromPlace, Follow).Should().Be(stays);
     }
 
     [Test]
