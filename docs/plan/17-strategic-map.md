@@ -90,14 +90,14 @@ A held sector is filled with its holder's colour, dark; the outline keeps its ow
 | Coalition | `#8A2A84` | `#E048C0` |
 | UEE | `#5A6478` | `#8E9BB4` |
 
-Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours belong to the faction files (`colour`, `stripe`), as does the emblem (`emblem`, 11 rows of 11 pixels), which stands on the stripe colour. A faction that `holds` sectors needs all three.
+Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours belong to the faction files (`colour`, `stripe`), as does the emblem (`emblem`, 11 rows of 11 pixels), which stands on the stripe colour. A faction that `holds` sectors needs all three; one that holds none has an emblem alone, which stands on grey.
 
 ### On the map
 - **Fills** (`SectorFills`, a feature of its own): the lines of the four outline groups are read as the map is first shown, and `MapAreas` is kept for the session. Each sector is one `AreaFill` under the lines, drawn anew only when its state changes. The open sea, the largest area, is never filled, and an area belongs to one sector. Without the lines, or without the feature, the map works unfilled; each area that isn't found is a warning in the log.
 - **Labels** (`SectorLabel`): name and emblem at `label`; a contested sector has both emblems and the front in ten segments below its name. They take the place of the game's region notes, whose container is switched off, so no note the game hides can be seen or clicked.
 - **Key** (`SectorKey`, top left): the holders with the sectors they hold unchallenged, and the contested ones (`SectorTally`).
 - **State:** the view draws `OutfitWorld.States`, a `SectorState` (holder and contest) for each sector id, and rests the crosshair on the stand of `OutfitWorld.Sector`. The states are the war's (`OutfitWar`), or the content's (`World.Founding`) when there is no war.
-- **Debug:** `merc-map hold <sector> <holder> [<attacker> <front>]` shows a sector in another state until the menu is left.
+- **Offers** (`OfferPin`, `OfferList`): a pin for each at its place and a row beside the map; the selected one's row opens and the way there shows with the day each part ends. [11](11-ui.md), Contract board, has the screen.
 
 ## Travel
 - **Distance is in days between sectors**: the shortest way over the legs, 0 within a sector. A leg over land is one day, one over water two, but for the bridge from the Far Shore to the Grand Harbour.
