@@ -67,6 +67,8 @@ public sealed class EconomyFile
             errors.Add("monthlyUpkeep.base can't be negative");
         if (upkeep.PerUnit < 0)
             errors.Add("monthlyUpkeep.perUnit can't be negative");
+        if (upkeep.PerPilotPoint < 0)
+            errors.Add("monthlyUpkeep.perPilotPoint can't be negative");
         var chassis = upkeep.Chassis ?? new Dictionary<string, int>();
         errors.AddRange(chassis.Where(rate => rate.Value < 0).Select(rate => $"monthlyUpkeep.chassis '{rate.Key}' can't be negative"));
         if (refit.Days < 0)
@@ -85,8 +87,8 @@ public sealed class EconomyFile
 
         return errors.Count > 0
             ? new EconomyFile(null, null, null, errors)
-            : new EconomyFile(new UpkeepRates(upkeep.Base, upkeep.PerUnit, chassis), new RefitRates(refit.Days, refit.CostPerItem),
-                new RepairRates(repair.SectionCost, repair.ArmorCost, repair.DamagedSectionDays, repair.DestroyedSectionDays, repair.HullCost, repair.HullDays,
+            : new EconomyFile(new UpkeepRates(upkeep.Base, upkeep.PerUnit, chassis, upkeep.PerPilotPoint),
+                new RefitRates(refit.Days, refit.CostPerItem), new RepairRates(repair.SectionCost, repair.ArmorCost, repair.DamagedSectionDays, repair.DestroyedSectionDays, repair.HullCost, repair.HullDays,
                     repair.LockedItemShare), []);
     }
 
@@ -105,6 +107,7 @@ public sealed class EconomyFile
     {
         public int Base { get; set; }
         public int PerUnit { get; set; }
+        public int PerPilotPoint { get; set; }
         public Dictionary<string, int>? Chassis { get; set; }
     }
 

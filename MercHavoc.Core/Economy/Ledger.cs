@@ -29,7 +29,10 @@ public enum LedgerEntryKind
     Repair,
 
     /// <summary>Installing an upgrade in the outfit's base.</summary>
-    Base
+    Base,
+
+    /// <summary>Hiring a pilot.</summary>
+    Hiring
 }
 
 /// <summary>A dated change to an outfit's funds.</summary>

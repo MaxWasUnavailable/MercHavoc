@@ -58,6 +58,9 @@ public sealed class OutfitBase
     public IReadOnlyDictionary<ListingKind, int> AddedOffers =>
         Enum.GetValues(typeof(ListingKind)).Cast<ListingKind>().ToDictionary(kind => kind, kind => Effects<MarketOffersEffect>().Sum(effect => effect.Of(kind)));
 
+    /// <summary>The candidates for hire added to each of the market's restocks.</summary>
+    public int AddedCandidates => Effects<MarketOffersEffect>().Sum(effect => effect.Pilots);
+
     /// <summary>The days between the market's restocks for an outfit whose own interval is <paramref name="days" />, rounded; at least 1.</summary>
     public int RestockDays(int days) =>
         Math.Max(1, (int)Math.Round(days * (100 - Effects<MarketRestockEffect>().Sum(effect => effect.Percent)) / 100m, MidpointRounding.AwayFromZero));

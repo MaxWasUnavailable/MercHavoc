@@ -4,9 +4,9 @@ using System.Text.RegularExpressions;
 namespace MercHavoc.Core.Units;
 
 /// <summary>
-///     The rules of a unit's nickname, the name the player gives it in place of its default name: trimmed, single-spaced,
-///     without markup, control characters or broken surrogate pairs, and at most <see cref="MaxLength" /> characters, cut
-///     between whole characters.
+///     The rules of a unit's nickname, the name the player gives it in place of its default name, and of the callsign the
+///     player gives a pilot: trimmed, single-spaced, without markup, control characters or broken surrogate pairs, and at
+///     most <see cref="MaxLength" /> characters, cut between whole characters.
 /// </summary>
 public static class UnitNickname
 {

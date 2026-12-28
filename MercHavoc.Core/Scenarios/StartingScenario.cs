@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Items;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
 
@@ -20,6 +21,7 @@ namespace MercHavoc.Core.Scenarios;
 /// <param name="Units">Starter unit entries; the first unit drawn is the one the outfit fields first.</param>
 /// <param name="Gear">Entries of the items in stock beyond what the units carry.</param>
 /// <param name="Damaged">Entries of the base's sections that start damaged, by id; none if left out.</param>
+/// <param name="Pilots">The skills of the pilots the outfit is founded with; none if left out.</param>
 public sealed record StartingScenario(
     string Id,
     string Name,
@@ -27,10 +29,14 @@ public sealed record StartingScenario(
     int StartingFunds,
     IReadOnlyList<ScenarioPick<UnitSpec>> Units,
     IReadOnlyList<ScenarioPick<GearStock>> Gear,
-    IReadOnlyList<ScenarioPick<string>>? Damaged = null)
+    IReadOnlyList<ScenarioPick<string>>? Damaged = null,
+    IReadOnlyList<PilotSkills>? Pilots = null)
 {
     /// <summary>Entries of the base's sections that start damaged, by id.</summary>
     public IReadOnlyList<ScenarioPick<string>> Damaged { get; init; } = Damaged ?? [];
+
+    /// <summary>The skills of the pilots the outfit is founded with.</summary>
+    public IReadOnlyList<PilotSkills> Pilots { get; init; } = Pilots ?? [];
 
     /// <summary>True if an entry of the units, gear or damaged sections is a pick rather than fixed.</summary>
     public bool HasPicks => Units.Any(entry => !entry.IsFixed) || Gear.Any(entry => !entry.IsFixed) || Damaged.Any(entry => !entry.IsFixed);

@@ -1,6 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
@@ -159,6 +160,18 @@ public class ScenarioPickTests
         rolls.SelectMany(roll => roll.PickedGear).Select(g => g.Item).Distinct().Should().BeEquivalentTo(Gun, Cannon, Rocket, Frame, Bulkhead);
         rolls.Should().OnlyContain(roll => roll.PickedGear.Select(g => g.Item).Distinct().Count() == 3);
     }
+
+    [Test]
+    public void Parse_ReadsFoundingPilots()
+    {
+        var file = ScenarioFile.Parse(Pilots("""{ "gunnery": 3 }"""));
+
+        file.Errors.Should().BeEmpty();
+        file.Scenarios.Single().Pilots.Should().Equal(new PilotSkills(3, 1, 1));
+        ScenarioFile.Parse(Pilots("""{ "gunnery": 5 }""")).Errors.Should().Equal("Scenario 'lot', pilot #1: gunnery, piloting and tactics must be from 1 to 4");
+    }
+
+    private static string Pilots(string pilots) => File().Replace("\"gear\": [", $"\"pilots\": [ {pilots} ], \"gear\": [");
 
     private static string Damaged(string damaged) => File().Replace("\"gear\": [", $"\"damaged\": [ {damaged} ], \"gear\": [");
 

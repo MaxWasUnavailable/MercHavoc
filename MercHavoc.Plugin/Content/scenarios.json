@@ -16,6 +16,9 @@
 // "damaged" lists the sections of the base that start damaged (catapults, engineering, artillery, sensors, comms; none if
 // left out). A damaged section works as it starts but can't be upgraded until it is repaired, for the "repairPrice" and
 // "repairDays" in base.json. An entry is a section or a pick of sections; no section is named twice, and picks don't repeat.
+//
+// "pilots" lists the pilots the outfit is founded with (none if left out) by their levels in "gunnery", "piloting" and
+// "tactics", 1 to 4, each 1 when left out: { "gunnery": 3 } is a pilot at 3/1/1. Name, face and habit are drawn at founding.
 {
   "schemaVersion": 1,
   "scenarios": [

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Bases;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Units;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -17,8 +18,9 @@ namespace MercHavoc.Core.Scenarios;
 ///     is founded (<see cref="ScenarioPick{T}" />): a unit option is a variant id or a unit; a gear option is an item id or
 ///     an item with a <c>count</c> (1 when left out); each of these may set a <c>weight</c> (1 when left out). Without
 ///     repeats a pick needs at least n options. A damaged section is one of <see cref="BaseCatalog.SectionIds" />, named
-///     once and never drawn with repeats. Comments are allowed and unknown fields are errors, so a misspelt field doesn't
-///     silently fall back to a default.
+///     once and never drawn with repeats. An entry of <c>pilots</c> (none if left out) has the levels of a founding pilot's
+///     <c>gunnery</c>, <c>piloting</c> and <c>tactics</c>, each 1 when left out. Comments are allowed and unknown fields are
+///     errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 public sealed class ScenarioFile
 {
@@ -112,7 +114,16 @@ public sealed class ScenarioFile
                 ? ToPick(entry!, $"{where}, gear pick #{i + 1}", errors, ToGearOption)
                 : ScenarioPick<GearStock>.Fixed(ToFixedGear(entry, $"{where}, gear #{i + 1}", errors)))
             .ToList();
-        return new StartingScenario(id, dto.Name ?? "", dto.Blurb ?? "", dto.StartingFunds, units, gear, ToDamaged(dto.Damaged ?? [], where, errors));
+        return new StartingScenario(id, dto.Name ?? "", dto.Blurb ?? "", dto.StartingFunds, units, gear, ToDamaged(dto.Damaged ?? [], where, errors),
+            (dto.Pilots ?? []).Select((pilot, i) => ToPilot(pilot ?? new PilotDto(), $"{where}, pilot #{i + 1}", errors)).ToList());
+    }
+
+    private static PilotSkills ToPilot(PilotDto dto, string where, List<string> errors)
+    {
+        if (new[] { dto.Gunnery, dto.Piloting, dto.Tactics }.All(PilotSkills.IsLevel))
+            return new PilotSkills(dto.Gunnery, dto.Piloting, dto.Tactics);
+        errors.Add($"{where}: gunnery, piloting and tactics must be from {PilotSkills.MinLevel} to {PilotSkills.MaxLevel}");
+        return PilotSkills.Lowest;
     }
 
     // Each section can be damaged once, so none is named by two entries and no pick repeats.
@@ -273,6 +284,14 @@ public sealed class ScenarioFile
         public List<JToken?>? Units { get; set; }
         public List<JToken?>? Gear { get; set; }
         public List<JToken?>? Damaged { get; set; }
+        public List<PilotDto?>? Pilots { get; set; }
+    }
+
+    private sealed class PilotDto
+    {
+        public int Gunnery { get; set; } = PilotSkills.MinLevel;
+        public int Piloting { get; set; } = PilotSkills.MinLevel;
+        public int Tactics { get; set; } = PilotSkills.MinLevel;
     }
 
     private class UnitDto

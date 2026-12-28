@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Bases;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage.Core;
@@ -55,7 +56,7 @@ public sealed record CalendarAdvance(
 
 /// <summary>The next month's upkeep as it stands today.</summary>
 /// <param name="Due">The day it is charged: the first day of the next month.</param>
-/// <param name="Amount">Scrip to pay for the current roster and the base with what is installed by then.</param>
+/// <param name="Amount">Scrip to pay for the current units and pilots and the base with what is installed by then.</param>
 /// <param name="Breakdown">A line describing the amount.</param>
 /// <param name="FundsAfter">The funds once it is paid, if nothing else changes before then.</param>
 public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdown, int FundsAfter)
@@ -66,7 +67,7 @@ public sealed record UpkeepForecast(CalendarDate Due, int Amount, string Breakdo
 
 /// <summary>
 ///     An outfit's company: its calendar and timeline of jobs, its funds as a ledger, its units, the items and chassis
-///     pieces it keeps in stock, the debrief of its last contract, its settings, its base, and whether it has ended. Time
+///     pieces it keeps in stock, the debrief of its last contract, its settings, its base, its pilots, and whether it has ended. Time
 ///     passes through <see cref="Advance" />, which resolves the timeline's events in date order: jobs and the base's
 ///     installations complete on their day, and upkeep is charged on each month rollover, after what completes that day.
 ///     An outfit whose funds are negative once upkeep is charged is bankrupt. Losing units never ends an outfit; only
@@ -79,15 +80,16 @@ public sealed class Company
     /// <summary>
     ///     Restores a company from its parts; <paramref name="foundingSeed" /> is the seed its start was drawn with, and
     ///     <paramref name="market" /> the market's stock as it last saw it (an undrawn one without),
-    ///     <paramref name="settings" /> its settings (none without), and <paramref name="outfitBase" /> its base (one
-    ///     without sections if left out). What the base has in work for today or earlier is fitted.
+    ///     <paramref name="settings" /> its settings (none without), <paramref name="outfitBase" /> its base (one
+    ///     without sections if left out), and <paramref name="pilots" /> its pilots (none without). What the base has in work
+    ///     for today or earlier is fitted.
     /// </summary>
     /// <exception cref="ArgumentException">
     ///     Two units share an id, the next unit id isn't above every unit's, or a unit a job holds isn't among the units.
     /// </exception>
     public Company(string scenarioId, CalendarDate date, IEnumerable<UnitInstance> units, int nextUnitId, Stock stock,
         Ledger ledger, Timeline timeline, OutfitEnd? end, ChassisPieceStock chassisPieces, Debrief? debrief, long foundingSeed = 0,
-        MarketStock? market = null, OutfitSettings? settings = null, OutfitBase? outfitBase = null)
+        MarketStock? market = null, OutfitSettings? settings = null, OutfitBase? outfitBase = null, PilotRoster? pilots = null)
     {
         _units = units.ToList();
         if (_units.GroupBy(unit => unit.Id).FirstOrDefault(group => group.Count() > 1) is { } shared)
@@ -112,6 +114,7 @@ public sealed class Company
         Settings = settings ?? new OutfitSettings();
         Base = outfitBase ?? new OutfitBase(BaseCatalog.Empty);
         Base.CompleteDue(date);
+        Pilots = pilots ?? new PilotRoster();
     }
 
     /// <summary>Id of the starting scenario the outfit was founded with.</summary>
@@ -154,6 +157,9 @@ public sealed class Company
     /// <summary>The outfit's base, which sets the squad limit and the berths for units in work.</summary>
     public OutfitBase Base { get; }
 
+    /// <summary>The outfit's pilots, the ones it lost and the candidates for hire.</summary>
+    public PilotRoster Pilots { get; }
+
     /// <summary>Every change to the outfit's funds.</summary>
     public Ledger Ledger { get; }
 
@@ -172,11 +178,12 @@ public sealed class Company
     /// <summary>
     ///     The company of an outfit founded today with <paramref name="scenario" />, its picks drawn with
     ///     <paramref name="seed" />: its starter units numbered from 1, its gear in stock, the
-    ///     <paramref name="settings" /> chosen for it (none without), and a base with the starts of
-    ///     <paramref name="baseCatalog" /> and the scenario's damaged sections.
+    ///     <paramref name="settings" /> chosen for it (none without), a base with the starts of
+    ///     <paramref name="baseCatalog" /> and the scenario's damaged sections, and the scenario's pilots, drawn from
+    ///     <paramref name="pilotBook" /> with the seed (none without).
     /// </summary>
     /// <exception cref="InvalidOperationException">A pick has too few options to draw from.</exception>
-    public static Company Found(StartingScenario scenario, BaseCatalog baseCatalog, long seed = 0, OutfitSettings? settings = null)
+    public static Company Found(StartingScenario scenario, BaseCatalog baseCatalog, long seed = 0, OutfitSettings? settings = null, PilotBook? pilotBook = null)
     {
         var roll = scenario.Roll(seed);
         var ledger = new Ledger([]);
@@ -184,7 +191,19 @@ public sealed class Company
         var units = roll.Units.Select((spec, index) => UnitInstance.FromSpec(index + 1, spec)).ToList();
         return new Company(scenario.Id, CalendarDate.First, units, units.Count + 1, new Stock(roll.Gear), ledger,
             new Timeline([]), null, new ChassisPieceStock([]), null, seed, settings: settings,
-            outfitBase: new OutfitBase(baseCatalog, damaged: roll.Damaged));
+            outfitBase: new OutfitBase(baseCatalog, damaged: roll.Damaged), pilots: FoundingPilots(scenario, seed, pilotBook));
+    }
+
+    // The founding pilots are drawn as those of restock 0, which no market restock is.
+    private static PilotRoster FoundingPilots(StartingScenario scenario, long seed, PilotBook? book)
+    {
+        var roster = new PilotRoster();
+        if (book == null)
+            return roster;
+        var random = StockDraw.Random(seed, 0, HiringList.Sequence);
+        foreach (var skills in scenario.Pilots)
+            roster.Add(book.Draw(random, skills, roster.FamilyNames()), CalendarDate.First);
+        return roster;
     }
 
     /// <summary>The unit with id <paramref name="unitId" />.</summary>
@@ -223,6 +242,61 @@ public sealed class Company
         var unit = Unit(unitId);
         unit.Rename(text);
         return unit;
+    }
+
+    /// <summary>
+    ///     Hires the candidate at <paramref name="index" /> of the hiring list for the fee in <paramref name="rules" />, who
+    ///     joins today. Refused, changing nothing, when the funds don't cover the fee.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The list has no such candidate.</exception>
+    public HireOutcome Hire(int index, PilotRules rules)
+    {
+        RequireRunning();
+        if (index < 0 || index >= Pilots.Hiring.Candidates.Count)
+            throw new ArgumentOutOfRangeException(nameof(index), index, "The hiring list has no such candidate");
+        var candidate = Pilots.Hiring.Candidates[index];
+        var fee = rules.FeeOf(candidate.Skills);
+        if (fee > Funds)
+            return new HireOutcome(candidate, fee, HireRefusal.InsufficientFunds, null);
+
+        Pilots.Hiring.Take(index);
+        if (fee > 0)
+            Ledger.Record(Date, LedgerEntryKind.Hiring, -fee, $"Hired {candidate.Name}");
+        return new HireOutcome(candidate, fee, HireRefusal.None, Pilots.Add(candidate, Date));
+    }
+
+    /// <summary>Lets the pilot <paramref name="pilotId" /> go at once and for free; they aren't among the lost.</summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The outfit has no such pilot.</exception>
+    public Pilot Dismiss(int pilotId)
+    {
+        RequireRunning();
+        return Pilots.Remove(pilotId);
+    }
+
+    /// <summary>
+    ///     Spends a skill point of the pilot <paramref name="pilotId" /> to raise <paramref name="skill" /> by a level.
+    ///     Refused, changing nothing, as <see cref="Pilot.Refusal" /> tells.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    /// <exception cref="ArgumentException">The outfit has no such pilot.</exception>
+    public ImproveRefusal Improve(int pilotId, PilotSkill skill)
+    {
+        RequireRunning();
+        return Pilots.Get(pilotId).Improve(skill);
+    }
+
+    /// <summary>
+    ///     Gives the pilot <paramref name="pilotId" /> the callsign <paramref name="text" /> (<see cref="UnitNickname" />); an
+    ///     empty one restores the default callsign. The pilot's name stays.
+    /// </summary>
+    /// <exception cref="ArgumentException">The outfit has no such pilot.</exception>
+    public Pilot RenamePilot(int pilotId, string? text)
+    {
+        var pilot = Pilots.Get(pilotId);
+        pilot.Rename(text);
+        return pilot;
     }
 
     /// <summary>Takes the unit with id <paramref name="unitId" /> off the roster; its fitted items go with it.</summary>
@@ -660,7 +734,7 @@ public sealed class Company
 
     private UpkeepForecast UpkeepDueOn(CalendarDate due, UpkeepRates upkeep, int funds)
     {
-        var (amount, breakdown) = upkeep.Monthly(_units, Base.UpkeepOn(due));
+        var (amount, breakdown) = upkeep.Monthly(_units, Base.UpkeepOn(due), Pilots.Pilots);
         return new UpkeepForecast(due, amount, breakdown, funds - amount);
     }
 

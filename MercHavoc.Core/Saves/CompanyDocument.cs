@@ -47,7 +47,8 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
-///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section, the damaged sections and the installations and repairs in work) and how the outfit ended. Other versions aren't read.
+///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section, the damaged sections and the installations and repairs in work), its pilots
+///     (absent for an outfit without any: the pilots with their skills and experience, those lost, the next pilot id and the candidates for hire) and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -100,6 +101,10 @@ public sealed class CompanyDocument
     /// <summary>The outfit's base, or null for one with each section's start.</summary>
     public OutfitBaseDocument? Base { get; set; }
 
+    /// <summary>The outfit's pilots, or null if it has never had any nor a hiring list; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public PilotRosterDocument? Pilots { get; set; }
+
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
 
@@ -121,6 +126,7 @@ public sealed class CompanyDocument
         Market = company.Market.RestockDay == 0 ? null : MarketStockDocument.From(company.Market),
         Settings = company.Settings.Values.ToDictionary(value => value.Key, value => value.Value),
         Base = OutfitBaseDocument.From(company.Base),
+        Pilots = company.Pilots.NextId == 1 && company.Pilots.Hiring.RestockNumber == 0 ? null : PilotRosterDocument.From(company.Pilots),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
@@ -169,7 +175,8 @@ public sealed class CompanyDocument
             FoundingSeed,
             Market?.ToStock(),
             settings,
-            (Base ?? new OutfitBaseDocument()).ToBase(baseCatalog));
+            (Base ?? new OutfitBaseDocument()).ToBase(baseCatalog),
+            Pilots?.ToRoster());
     }
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>

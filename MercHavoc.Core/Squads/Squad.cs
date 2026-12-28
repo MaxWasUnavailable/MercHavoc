@@ -22,15 +22,22 @@ public enum DeployRefusal
 
 /// <summary>
 ///     A squad of the outfit's units: the main unit the player controls and the squadmates beside it, in slot order. The
-///     outfit keeps the last one it deployed, which the next squad selection starts from.
+///     outfit keeps the last one it deployed, which the next squad selection starts from. A squadmate without a pilot is
+///     flown by the base crew; the main unit has no pilot.
 /// </summary>
 public sealed class Squad
 {
-    /// <summary>A squad of <paramref name="main" /> (null for none) and <paramref name="squadmates" />, each unit once.</summary>
-    public Squad(int? main, IEnumerable<int> squadmates)
+    /// <summary>
+    ///     A squad of <paramref name="main" /> (null for none) and <paramref name="squadmates" />, each unit once, flown by
+    ///     <paramref name="pilots" /> (pilot ids by unit id), each in the first squadmate that has them.
+    /// </summary>
+    public Squad(int? main, IEnumerable<int> squadmates, IReadOnlyDictionary<int, int>? pilots = null)
     {
         Main = main;
         Squadmates = squadmates.Distinct().Where(id => id != main).ToList();
+        Pilots = Squadmates.Where(unit => pilots?.ContainsKey(unit) == true)
+            .GroupBy(unit => pilots![unit])
+            .ToDictionary(units => units.First(), units => units.Key);
     }
 
     /// <summary>A squad without units.</summary>
@@ -41,6 +48,9 @@ public sealed class Squad
 
     /// <summary>The ids of the squadmates, in slot order.</summary>
     public IReadOnlyList<int> Squadmates { get; }
+
+    /// <summary>The ids of the squadmates' pilots, by unit id; a squadmate that isn't there is flown by the base crew.</summary>
+    public IReadOnlyDictionary<int, int> Pilots { get; }
 
     /// <summary>The ids of every unit in the squad, the main unit first.</summary>
     public IEnumerable<int> Units => Main is { } main ? Squadmates.Prepend(main) : Squadmates;
@@ -59,10 +69,11 @@ public sealed class Squad
         };
     }
 
-    /// <summary>This squad without the units that are no longer on <paramref name="company" />'s roster (sold or lost).</summary>
+    /// <summary>This squad without the units and pilots that are no longer on <paramref name="company" />'s rosters (sold, dismissed or lost).</summary>
     public Squad OnRoster(Company company)
     {
         bool OnRoster(int id) => company.Units.Any(u => u.Id == id);
-        return new Squad(Main is { } main && OnRoster(main) ? main : null, Squadmates.Where(OnRoster));
+        return new Squad(Main is { } main && OnRoster(main) ? main : null, Squadmates.Where(OnRoster),
+            Pilots.Where(seat => company.Pilots.Find(seat.Value) != null).ToDictionary(seat => seat.Key, seat => seat.Value));
     }
 }
