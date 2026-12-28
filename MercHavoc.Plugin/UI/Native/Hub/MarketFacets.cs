@@ -4,9 +4,9 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Derived;
 using MercHavoc.Core.Economy;
+using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
-using UnityEngine.Localization;
 
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
@@ -75,7 +75,7 @@ internal sealed class MarketFacets
     private static FacetValue? Type(ItemData item)
     {
         var type = item.ItemType;
-        var name = type == null ? "" : Shown(type.LocalizedString, type.TypeName);
+        var name = type == null ? "" : GameItems.Localized(type.LocalizedString, type.TypeName);
         return name == "" ? null : new FacetValue(name, 0);
     }
 
@@ -91,23 +91,7 @@ internal sealed class MarketFacets
                 P_EquipmentClassifications.Size.Heavy => _card._largePropertyData,
                 _ => _card._titanPropertyData
             };
-        var name = property == null ? "" : Shown(property.LocalizedDefaultValueString, property.DefaultValue);
+        var name = property == null ? "" : GameItems.Localized(property.LocalizedDefaultValueString, property.DefaultValue);
         return new FacetValue(name == "" ? size.ToString() : name, (int)size);
-    }
-
-    // The localized text, else the fallback, else empty.
-    private static string Shown(LocalizedString? localized, string? fallback)
-    {
-        try
-        {
-            if (localized is { IsEmpty: false } && localized.GetLocalizedString() is { Length: > 0 } shown)
-                return shown;
-        }
-        catch (Exception)
-        {
-            // An unresolved localisation leaves the fallback.
-        }
-
-        return fallback ?? "";
     }
 }

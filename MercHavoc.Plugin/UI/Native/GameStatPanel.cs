@@ -6,6 +6,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Items;
 using MercHavoc.Core.Traits;
 using MercHavoc.Plugin.Items;
+using MercHavoc.Plugin.Scenarios;
 using UnityEngine;
 using VehicleRows = ItemInformationPanel_VehicleProperties;
 
@@ -53,8 +54,6 @@ internal sealed class ItemSheet(IReadOnlyList<TableRow> identity, IReadOnlyList<
 [RequiresMember(typeof(VehicleRows), nameof(VehicleRows._radarRangeProperty))]
 internal static class GameStatPanel
 {
-    private const string PropertiesTitle = "Properties";
-
     /// <summary>Makes the copy, which the first item or unit shown would otherwise make.</summary>
     public static void Prepare() => Panel();
 
@@ -76,11 +75,18 @@ internal static class GameStatPanel
         var effects = ItemVariants.Of(item)?.AllEffects ?? [];
         var shown = new HashSet<TraitEffectKind>();
         List<TableRow> identity = [], properties = [];
-        foreach (var row in panel.GetComponentsInChildren<ItemPropertyCardHandler>(true).Where(row => row.gameObject.activeSelf && !IsHeading(row)))
+        var title = "";
+        foreach (var row in panel.GetComponentsInChildren<ItemPropertyCardHandler>(true).Where(row => row.gameObject.activeSelf))
         {
+            if (IsHeading(row))
+            {
+                title = Read(row, "").Name;
+                continue;
+            }
+
             if (row == panel._typeProperty || row == panel.WeaponProperties._sizeProperty)
             {
-                identity.Add(Read(row, row._valueText.text));
+                identity.Add(Row(row._itemPropertyTypeData, "", ""));
                 continue;
             }
 
@@ -90,14 +96,14 @@ internal static class GameStatPanel
             properties.Add(Read(row, row._valueText.text, kind is { } k ? Change(panel, row, effects, k) : null));
         }
 
-        return new ItemSheet(identity, Parts(item, properties), shown);
+        return new ItemSheet(identity, Parts(item, title, properties), shown);
     }
 
     // The stat rows, then those of the item's own property list, whose sub-headers start new parts; an item variant's rows
     // in that list are left out.
-    private static List<(string Title, List<TableRow> Rows)> Parts(ItemData item, List<TableRow> properties)
+    private static List<(string Title, List<TableRow> Rows)> Parts(ItemData item, string title, List<TableRow> properties)
     {
-        var parts = new List<(string Title, List<TableRow> Rows)> { (PropertiesTitle, properties) };
+        var parts = new List<(string Title, List<TableRow> Rows)> { (title, properties) };
         var rows = properties;
         foreach (var property in item.Properties ?? [])
         {
@@ -149,15 +155,20 @@ internal static class GameStatPanel
     private static bool IsHeading(ItemPropertyCardHandler row) =>
         row._itemPropertyTypeData != null && row._itemPropertyTypeData.PropertyType == ItemPropertyTypeData.Type.Subheader;
 
+    // A row of the copy with a value; its text stands in for a type without a name.
     private static TableRow Read(ItemPropertyCardHandler row, string value, StatChange? change = null)
     {
         var type = row._itemPropertyTypeData;
-        return new TableRow(type == null || string.IsNullOrEmpty(type.TypeName) ? row._nameText.text : type.TypeName, value, type, change);
+        return new TableRow(type == null ? row._nameText.text : NameOf(type, row._nameText.text), value, type, change);
     }
 
     // A row of type, whose own name and default value stand in as ItemPropertyCardHandler.SetItemProperty has them.
     private static TableRow Row(ItemPropertyTypeData type, string name, string value) =>
-        new(string.IsNullOrEmpty(type.TypeName) ? name : type.TypeName, string.IsNullOrEmpty(value) ? type.DefaultValue : value, type);
+        new(NameOf(type, name), string.IsNullOrEmpty(value) ? GameItems.Localized(type.LocalizedDefaultValueString, type.DefaultValue) : value, type);
+
+    // The name the game shows for type: some types share an unlocalized name, as armor and health do.
+    private static string NameOf(ItemPropertyTypeData type, string fallback) =>
+        GameItems.Localized(type.LocalizedTypeNameString, string.IsNullOrEmpty(type.TypeName) ? fallback : type.TypeName);
 
     private static ItemInformationPanel Panel()
     {

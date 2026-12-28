@@ -9,8 +9,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     The window of a <see cref="HoverCard" />: a column of rows in the Engineering tab's window, at a width and the rows'
 ///     height. It has a root canvas of its own, laid out as the widgets' root canvas, as a widget added to or taken from a
 ///     canvas costs milliseconds in proportion to all that canvas holds. The canvas has no raycaster, so the card takes no
-///     pointer input. Hidden, the window stays with its last card, transparent. Each card's rows replace the last one's,
-///     except the stat rows of an item, which are kept.
+///     pointer input. Hidden, the window stays with its last card, transparent. Each card's rows replace the last one's.
 /// </summary>
 internal sealed class HoverCardWindow : MonoBehaviour
 {

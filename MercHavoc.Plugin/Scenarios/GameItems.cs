@@ -5,6 +5,7 @@ using ManagerData;
 using MercHavoc.Common.Items;
 using MercHavoc.Plugin.Items;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Plugin.Scenarios;
@@ -66,19 +67,22 @@ internal sealed class GameItems
     ///     The name the game's own screens show for <paramref name="item" />, such as the vehicle builder: its localized
     ///     name (<see cref="ItemData.LocalizedNameString" />) when it has one, else its <see cref="ItemData.ItemName" />.
     /// </summary>
-    public static string DisplayName(ItemData item)
+    public static string DisplayName(ItemData item) => Localized(item.LocalizedNameString, item.ItemName);
+
+    /// <summary>A game text as its screens show it: <paramref name="localized" /> when it is set and resolves, else <paramref name="fallback" />, else empty.</summary>
+    public static string Localized(LocalizedString? localized, string? fallback)
     {
-        var localized = item.LocalizedNameString;
-        if (localized == null || localized.IsEmpty)
-            return item.ItemName;
         try
         {
-            return localized.GetLocalizedString() is { Length: > 0 } name ? name : item.ItemName;
+            if (localized is { IsEmpty: false } && localized.GetLocalizedString() is { Length: > 0 } shown)
+                return shown;
         }
         catch (Exception)
         {
-            return item.ItemName;
+            // An unresolved localisation leaves the fallback.
         }
+
+        return fallback ?? "";
     }
 
     // Whether the scenes loaded now are the ones loaded when the lookup was made.

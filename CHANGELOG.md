@@ -41,8 +41,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cold haul, Ice works, Factory salvage run, Field sabotage, Compound strike and Compound siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them.
 - The escape menu's Exit completes a contract with bonus objectives open, once the required ones are done and no enemies remain or are on their way. "Safe to exit mission" says which bonus is open, or how many.
 - Mill cleanup and Zwinger artillery no longer pay a bonus for a second Elimination that was done together with the main one.
+- Cards and details show their numbers in one table, with the same rows in the same order for items, chassis, builds, pieces and units.
+- A weapon or module variant's changes stand in brackets on the rows they change, in green or red.
+- An empty chassis shows how many mounts and slots it has.
+- Speed is in km/h everywhere, also in the vehicle builder.
+- Pointing at a trait's name in the details explains it.
 
 ### Fixed
+- The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
 - A long contract briefing no longer hides the employer, the target and the facts beside the contract's name; it is shown in smaller text instead.
 - Pages and windows no longer flash a scroll bar and shift for a moment when a tab, a view or an item is clicked.
