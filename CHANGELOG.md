@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Squadmates can be told to take a position in an arc, line, wedge or column, facing the way you drag.
+- Squadmates can be told to flank an enemy, attacking it from the side.
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
 - The Base page shows the base as a drawing with what is fitted; its sections can be clicked.
 - Catapults raise the units in a squad, and Engineering the units repaired or refitted at once, up to four of each.

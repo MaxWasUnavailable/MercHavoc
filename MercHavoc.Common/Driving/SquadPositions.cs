@@ -84,7 +84,39 @@ public readonly record struct FireLane(Vector2 From, Vector2 To, float Width, fl
         return From + ahead * along + left * side * (HalfWidth(along) + room);
     }
 
-    private float HalfWidth(float along) => Width + along * MathF.Tan(Cone * MathF.PI / 180f);
+    /// <summary>True when the straight way between two points passes through the lane.</summary>
+    public bool Crosses(Vector2 from, Vector2 to)
+    {
+        var length = Vector2.Distance(From, To);
+        if (length <= 0f)
+            return false;
+        var ahead = (To - From) / length;
+        var widening = MathF.Tan(Cone * MathF.PI / 180f);
+        var offset = new Vector2(Vector2.Dot(From, ahead), ahead.X * From.Y - ahead.Y * From.X);
+        var (a, b) = (Local(from), Local(to));
+        // The part of the way, from 0 to 1, within each of the lane's four edges.
+        var (enters, leaves) = (0f, 1f);
+        Keep(a.X, b.X);
+        Keep(length - a.X, length - b.X);
+        Keep(Width + widening * a.X - a.Y, Width + widening * b.X - b.Y);
+        Keep(Width + widening * a.X + a.Y, Width + widening * b.X + b.Y);
+        return enters < leaves;
+
+        Vector2 Local(Vector2 point) => new(Vector2.Dot(point, ahead) - offset.X, ahead.X * point.Y - ahead.Y * point.X - offset.Y);
+
+        void Keep(float start, float end)
+        {
+            if (start <= 0f && end <= 0f)
+                enters = 1f;
+            else if (start < 0f)
+                enters = MathF.Max(enters, start / (start - end));
+            else if (end < 0f)
+                leaves = MathF.Min(leaves, start / (start - end));
+        }
+    }
+
+    /// <summary>How far the lane reaches to either side <paramref name="along" /> from where it begins.</summary>
+    public float HalfWidth(float along) => Width + along * MathF.Tan(Cone * MathF.PI / 180f);
 }
 
 /// <summary>

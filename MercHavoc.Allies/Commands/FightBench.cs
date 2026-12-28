@@ -18,12 +18,16 @@ namespace MercHavoc.Allies.Commands;
 ///     factor on their damage. Per member it counts the seconds its centre is within its reach and a margin of the player's
 ///     fire cone (`Cone` degrees either side of the line from the player to the aim), past the player's hull and short of the
 ///     aim, and once the order is given its mean distance from the nearest foe and from the player, the seconds it has a foe
-///     in sight and those it falls back, its shots, the health and armor it lost and when it was destroyed.
+///     in sight and those it falls back, its shots, the health and armor it lost and when it was destroyed. On `flank` the squad
+///     flanks the first foe. On every order it tells when each member first fires with that foe in sight from its flank (as the
+///     foe sees it, <see cref="FlankDegrees" /> or more round from the player), counted from the order, and for how many seconds
+///     it is there with it in sight.
 /// </summary>
 internal sealed class FightBench : MonoBehaviour
 {
-    public const string Usage = "fight <chassis> <n> <px> <py> <fx> <fy> <foe chassis> <foes> <seconds> [order] [stance|none] [foe damage factor]";
+    public const string Usage = "fight <chassis> <n> <px> <py> <fx> <fy> <foe chassis> <foes> <seconds> [follow|engage|hold|flank] [stance|none] [foe damage factor]";
 
+    private const float FlankDegrees = 45f;
     private const float LaneMargin = 1f;
     private const float Cone = 6f;
     internal const float FoeDamage = 0.01f;
@@ -42,7 +46,8 @@ internal sealed class FightBench : MonoBehaviour
     private float _started;
     private float _seconds;
     private float _nextClear;
-    private AiOrder _order = AiOrder.Engage;
+    private OrderKind _order = OrderKind.Engage;
+    private float _givenAt;
     private Stance? _stance;
     private bool _given;
 
@@ -59,8 +64,8 @@ internal sealed class FightBench : MonoBehaviour
         var foeChassis = args[7].Replace('_', ' ');
         SideCommand.FindVehicle(chassis);
         SideCommand.FindVehicle(foeChassis);
-        var order = AiOrder.Engage;
-        if (args.Count > 10 && !Enum.TryParse(args[10], true, out order))
+        var order = OrderKind.Engage;
+        if (args.Count > 10 && (!Enum.TryParse(args[10], true, out order) || order is not (OrderKind.Follow or OrderKind.Engage or OrderKind.Hold or OrderKind.Flank)))
             throw new CommandException($"Usage: pathing bench {Usage}");
         var stance = args.Count > 11 ? SideCommand.StanceNamed(args[11]) : null;
         float? foeDamage = args.Count > 12 ? Float(args[12]) : null;
@@ -150,10 +155,18 @@ internal sealed class FightBench : MonoBehaviour
         if (!_given)
         {
             _given = true;
+            _givenAt = Time.time;
+            var order = _order switch
+            {
+                OrderKind.Flank => UnitOrder.Flank(new Foe(aim)),
+                OrderKind.Follow => UnitOrder.Follow,
+                OrderKind.Hold => UnitOrder.Hold,
+                _ => UnitOrder.Engage
+            };
             foreach (var member in _members.Where(m => m.Vehicle != null))
             {
                 member.Vehicle.Stance = _stance;
-                member.Vehicle.Command(_order);
+                member.Vehicle.Command(order);
             }
         }
 
@@ -164,6 +177,7 @@ internal sealed class FightBench : MonoBehaviour
         {
             var status = member.Vehicle.Status;
             member.Lost = status.MaxHealth + status.MaxArmor - status.Health - status.Armor;
+            var fired = member.Vehicle.Shots > member.Shots;
             member.Shots = member.Vehicle.Shots;
             if (status.Destroyed)
             {
@@ -181,6 +195,12 @@ internal sealed class FightBench : MonoBehaviour
                 member.Engaged += Time.deltaTime;
             if (member.Vehicle.Footing == Footing.FallBack)
                 member.FellBack += Time.deltaTime;
+            if (member.Vehicle.IsEngaged && Vector2.Angle(from - to, p - to) >= FlankDegrees)
+            {
+                member.OnFlank += Time.deltaTime;
+                if (fired)
+                    member.FlankAt ??= Time.time - _givenAt;
+            }
             var line = to - from;
             var along = Vector2.Dot(p - from, line.normalized);
             var off = Mathf.Abs(Vector2.Dot(p - from, Vector2.Perpendicular(line.normalized)));
@@ -212,7 +232,7 @@ internal sealed class FightBench : MonoBehaviour
         foreach (var m in _members)
         {
             report.Append(FormattableString.Invariant(
-                $"[{(m.Vehicle == null ? -1 : m.Vehicle.Index)}] lane {m.Lane:0.0}s, end off {m.EndOff:0.0} distance {m.EndDistance:0.0}, min gap {m.MinGap:0.0}, by player {m.PlayerNear:0.0}s, strikes {m.Strikes}, {(m.Vehicle == null ? "gone" : $"{m.Vehicle.State} {m.Vehicle.Footing}")}, "));
+                $"[{(m.Vehicle == null ? -1 : m.Vehicle.Index)}] lane {m.Lane:0.0}s, end off {m.EndOff:0.0} distance {m.EndDistance:0.0}, min gap {m.MinGap:0.0}, by player {m.PlayerNear:0.0}s, flank at {Seconds(m.FlankAt)} for {m.OnFlank:0.0}s, strikes {m.Strikes}, {(m.Vehicle == null ? "gone" : $"{m.Vehicle.State} {m.Vehicle.Footing}")}, "));
             report.Append(FormattableString.Invariant(
                 $"mean from foe {m.FromFoe / Mathf.Max(m.Time, 0.01f):0.0} (nearest {m.Nearest:0.0}) player {m.FromPlayer / Mathf.Max(m.Time, 0.01f):0.0}, engaged {m.Engaged:0.0}s, fell back {m.FellBack:0.0}s, shots {m.Shots}, lost {m.Lost:0}{(m.DestroyedAt is { } at ? $", destroyed at {at:0.0}s" : "")}\n"));
         }
@@ -224,9 +244,21 @@ internal sealed class FightBench : MonoBehaviour
         return report.ToString();
     }
 
+    private static string Seconds(float? time) => time is { } at ? FormattableString.Invariant($"{at:0.0}s") : "never";
+
     private static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
     private static float Float(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+    // A foe as the target of an order.
+    private sealed class Foe(AiVehicle foe) : IOpponentTarget
+    {
+        public bool Exists => foe != null && !foe.IsDestroyed;
+
+        public System.Numerics.Vector2 Position => AiSquads.Numeric(foe.Position);
+
+        public bool Has(Collider2D hitbox) => hitbox.transform.IsChildOf(foe.transform);
+    }
 
     private sealed class Member(AiVehicle vehicle)
     {
@@ -243,6 +275,8 @@ internal sealed class FightBench : MonoBehaviour
         public float FromPlayer;
         public float Engaged;
         public float FellBack;
+        public float OnFlank;
+        public float? FlankAt;
         public int Shots;
         public float Lost;
         public float? DestroyedAt;

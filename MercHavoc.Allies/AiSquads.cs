@@ -30,7 +30,7 @@ internal sealed class AiSquad
     private static readonly Footing[] Footings = [Footing.Ordered, Footing.Line, Footing.StandOff];
 
     private readonly Transform _leader;
-    private readonly EngagingGroup[] _groups;
+    private readonly List<EngagingGroup> _groups;
     private readonly List<(int Id, Numerics.Vector2 Position)> _places = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _filing = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _rearPlaces = [];
@@ -46,7 +46,7 @@ internal sealed class AiSquad
     private Numerics.Vector2 _rearHeading;
     private float _rearDepth;
     private float _arcRadius;
-    private Collider2D? _threat;
+    private EngagingGroup? _nearest;
     private readonly FacedOpponent<Collider2D> _faced = new();
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
     private float _nextLay;
@@ -61,7 +61,7 @@ internal sealed class AiSquad
         _filePlace = (place, _) => _place(place, true);
         _rearPlace = (place, files) => SquadRear.Place(_placeLeader, _rearHeading, place, _rearPlaces.Count, _rearDepth, RearSpacing, files);
         Members = members;
-        _groups = Footings.Select(footing => new EngagingGroup(footing)).ToArray();
+        _groups = Footings.Select(footing => new EngagingGroup(footing)).ToList();
         var position = (Vector2)leader.position;
         Lead = new SquadLead(AiSquads.Numeric(position), AiSquads.Numeric(InitialHeading(position, members)));
         Front = new SquadFront(AiSquads.Numeric(position), Lead.Heading);
@@ -98,7 +98,7 @@ internal sealed class AiSquad
     public float RearSpacing { get; private set; }
 
     /// <summary>The opponent the engaging members stand round; null while none engages.</summary>
-    public Vector2? Threat => _threat == null ? null : (Vector2)_threat.bounds.center;
+    public Vector2? Threat => _nearest?.Threat;
 
     /// <summary>The player's fire lane while members engage; null otherwise.</summary>
     public FireLane? Lane { get; private set; }
@@ -220,11 +220,11 @@ internal sealed class AiSquad
                 LayEngaging(distance);
             }
         }
-        else if (_threat != null || AnyLaid())
+        else if (_nearest != null || AnyLaid())
         {
             foreach (var group in _groups)
                 group.Clear();
-            _threat = null;
+            _nearest = null;
             Lane = null;
         }
 
@@ -257,7 +257,7 @@ internal sealed class AiSquad
     // True while a group has places in its arc. Runs every frame, so without an enumerator.
     private bool AnyLaid()
     {
-        for (var i = 0; i < _groups.Length; i++)
+        for (var i = 0; i < _groups.Count; i++)
             if (_groups[i].Positions.Count > 0)
                 return true;
         return false;
@@ -301,24 +301,26 @@ internal sealed class AiSquad
 
     // A member that follows keeps its place: on Follow, or on Engage with no opponent to close in on.
     private static bool KeepsPlace(AiVehicle member) =>
-        member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null;
+        member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null && member.Flank == null;
 
-    // Lays an arc for the engaging members of each footing, each round an opponent of its own (EngagingGroup.Threat) and clear
-    // of the arcs before it. The squad's threat is the nearest of those opponents, and its arc's radius the widest.
+    // Lays an arc for the engaging members of each footing, those on a Flank order apart, each round an opponent of its own
+    // (EngagingGroup.Threat) and clear of the arcs before it. The squad's threat is the nearest of those opponents, and its
+    // arc's radius the widest. A member without a place on the flank goes on as on Engage.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
-        _threat = null;
+        GroupFlanking();
+        _nearest = null;
         _arcRadius = 0f;
         foreach (var group in _groups)
         {
             group.Gather(Active, leader);
-            if (group.Threat is { } threat && (_threat == null || Off(threat, leader) < Off(_threat, leader)))
-                _threat = threat;
+            if (group.Threat is { } threat && (_nearest?.Threat is not { } nearest || (threat - leader).sqrMagnitude < (nearest - leader).sqrMagnitude))
+                _nearest = group;
         }
 
         Lane = null;
-        for (var i = 0; i < _groups.Length; i++)
+        for (var i = 0; i < _groups.Count; i++)
         {
             var group = _groups[i];
             if (group.Threat is not { } threat)
@@ -327,14 +329,25 @@ internal sealed class AiSquad
                 continue;
             }
 
-            var lane = FireLane(leader, threat.bounds.center, group.Reach);
-            if (threat == _threat)
+            var lane = FireLane(leader, threat, group.Reach);
+            if (group == _nearest)
                 Lane = lane;
             _arcRadius = Mathf.Max(_arcRadius, group.Lay(leader, followDistance, lane, _groups.Take(i)));
         }
+
+        foreach (var member in Active)
+            if (member.Flank != null && Footings.Contains(member.Footing) && EngageSpot(member) == null)
+                member.Command(AiOrder.Engage);
     }
 
-    private static float Off(Collider2D threat, Vector2 leader) => ((Vector2)threat.bounds.center - leader).sqrMagnitude;
+    // Keeps a group for the members of each footing on each Flank order, after those of the members without one.
+    private void GroupFlanking()
+    {
+        _groups.RemoveAll(group => group.Flank != null && !Active.Any(group.Takes));
+        foreach (var member in Active)
+            if (member.Flank != null && Footings.Contains(member.Footing) && !_groups.Any(group => group.Takes(member)))
+                _groups.Add(new EngagingGroup(member.Footing, member.Flank));
+    }
 
     // The player's fire cone from its vehicle toward where it aims, out past the threat; none when the leader isn't the
     // player's vehicle or the player aims nowhere.

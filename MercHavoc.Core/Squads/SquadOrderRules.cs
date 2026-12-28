@@ -30,7 +30,7 @@ public sealed record OrderSituation(Addressee Addressed)
 public static class SquadOrderRules
 {
     /// <summary>The orders units carry out. The others can't be given: the order wheel shows them greyed out.</summary>
-    public static IReadOnlyCollection<SquadOrder> CarriedOut { get; } = [SquadOrder.Follow, SquadOrder.Engage, SquadOrder.Hold, SquadOrder.TakePosition];
+    public static IReadOnlyCollection<SquadOrder> CarriedOut { get; } = [SquadOrder.Follow, SquadOrder.Engage, SquadOrder.Hold, SquadOrder.TakePosition, SquadOrder.Flank];
 
     /// <summary>The stance a squadmate deploys in; null to carry out its orders as they are.</summary>
     public static SquadStance? StartingStance => null;

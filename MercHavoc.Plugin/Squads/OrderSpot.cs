@@ -17,8 +17,12 @@ namespace MercHavoc.Plugin.Squads;
 /// <param name="exists">Whether it is still there.</param>
 /// <param name="position">Where it is while it exists.</param>
 /// <param name="reach">How far it reaches from there.</param>
-internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> position, float reach) : IOrderTarget
+/// <param name="root">The object an enemy's hitboxes are under; null for an escorted unit or a site.</param>
+internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> position, float reach, Transform? root = null) : IOpponentTarget
 {
+    /// <inheritdoc />
+    public bool Has(Collider2D hitbox) => root != null && hitbox.transform.IsChildOf(root);
+
     /// <inheritdoc />
     public bool Exists => exists();
 
@@ -70,7 +74,7 @@ internal sealed class OrderSpot
             .Concat(ProtectTarget.ShelledSites().Select(site => new OrderTarget(site.ToString(), () => !site.IsLost, () => site.Position, site.Reach)));
 
     /// <summary><paramref name="enemy" /> as a target.</summary>
-    public static OrderTarget Of(EnemyUnit enemy) => new(enemy.Name, () => enemy.Alive, () => enemy.Position, Reach(enemy));
+    public static OrderTarget Of(EnemyUnit enemy) => new(enemy.Name, () => enemy.Alive, () => enemy.Position, Reach(enemy), Root(enemy));
 
     /// <summary>
     ///     The order <paramref name="order" /> given here. A position is taken in <paramref name="shape" />, facing along
@@ -110,6 +114,14 @@ internal sealed class OrderSpot
         }
 
         return nearest;
+    }
+
+    private static Transform? Root(EnemyUnit enemy)
+    {
+        if (enemy.GameObject is not { } part || part == null)
+            return null;
+        var unit = part.GetComponentInParent<Unit>();
+        return unit != null ? unit.transform : part.transform;
     }
 
     private static float Reach(EnemyUnit enemy)
