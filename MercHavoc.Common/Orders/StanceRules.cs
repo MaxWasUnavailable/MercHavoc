@@ -67,7 +67,7 @@ public static class StanceRules
     private const float LineFraction = 0.75f;
 
     // How far within its detection radius an evasive unit keeps its opponent, so it doesn't lose sight of it.
-    private const float SightMargin = 8f;
+    private const float SightMargin = 12f;
 
     /// <summary>
     ///     How a unit with <paramref name="stance" /> carries out <paramref name="order" /> in <paramref name="contact" /> with an

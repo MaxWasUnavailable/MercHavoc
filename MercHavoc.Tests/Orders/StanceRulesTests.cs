@@ -82,8 +82,8 @@ public class StanceRulesTests
 
         StanceRules.EngageDistance(Stance.Aggressive, Distance, Detection, reaches).Should().Be(Distance);
         StanceRules.EngageDistance(Stance.Defensive, Distance, Detection, reaches).Should().BeApproximately(45f, 0.01f, "all of its weapons reach there");
-        StanceRules.EngageDistance(Stance.Evasive, Distance, Detection, reaches).Should().BeApproximately(52f, 0.01f, "that is as far as it sees safely");
+        StanceRules.EngageDistance(Stance.Evasive, Distance, Detection, reaches).Should().BeApproximately(48f, 0.01f, "that is as far as it sees safely");
         StanceRules.EngageDistance(Stance.Evasive, Distance, Detection, [40f]).Should().BeApproximately(34f, 0.01f, "its longest weapon reaches no further");
-        StanceRules.EngageDistance(Stance.Evasive, Distance, Detection, []).Should().BeApproximately(52f, 0.01f);
+        StanceRules.EngageDistance(Stance.Evasive, Distance, Detection, []).Should().BeApproximately(48f, 0.01f);
     }
 }

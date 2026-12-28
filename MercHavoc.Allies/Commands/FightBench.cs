@@ -18,7 +18,7 @@ namespace MercHavoc.Allies.Commands;
 ///     factor on their damage. Per member it counts the seconds its centre is within its reach and a margin of the player's
 ///     fire cone (`Cone` degrees either side of the line from the player to the aim), past the player's hull and short of the
 ///     aim, and once the order is given its mean distance from the nearest foe and from the player, the seconds it has a foe
-///     in sight, its shots, the health and armor it lost and when it was destroyed.
+///     in sight and those it falls back, its shots, the health and armor it lost and when it was destroyed.
 /// </summary>
 internal sealed class FightBench : MonoBehaviour
 {
@@ -165,7 +165,7 @@ internal sealed class FightBench : MonoBehaviour
             var status = member.Vehicle.Status;
             member.Lost = status.MaxHealth + status.MaxArmor - status.Health - status.Armor;
             member.Shots = member.Vehicle.Shots;
-            if (member.Vehicle.IsDestroyed)
+            if (status.Destroyed)
             {
                 member.DestroyedAt ??= Time.time - _started;
                 continue;
@@ -179,6 +179,8 @@ internal sealed class FightBench : MonoBehaviour
             member.Nearest = Mathf.Min(member.Nearest, nearest);
             if (member.Vehicle.IsEngaged)
                 member.Engaged += Time.deltaTime;
+            if (member.Vehicle.Footing == Footing.FallBack)
+                member.FellBack += Time.deltaTime;
             var line = to - from;
             var along = Vector2.Dot(p - from, line.normalized);
             var off = Mathf.Abs(Vector2.Dot(p - from, Vector2.Perpendicular(line.normalized)));
@@ -212,12 +214,12 @@ internal sealed class FightBench : MonoBehaviour
             report.Append(FormattableString.Invariant(
                 $"[{(m.Vehicle == null ? -1 : m.Vehicle.Index)}] lane {m.Lane:0.0}s, end off {m.EndOff:0.0} distance {m.EndDistance:0.0}, min gap {m.MinGap:0.0}, by player {m.PlayerNear:0.0}s, strikes {m.Strikes}, {(m.Vehicle == null ? "gone" : $"{m.Vehicle.State} {m.Vehicle.Footing}")}, "));
             report.Append(FormattableString.Invariant(
-                $"mean from foe {m.FromFoe / Mathf.Max(m.Time, 0.01f):0.0} (nearest {m.Nearest:0.0}) player {m.FromPlayer / Mathf.Max(m.Time, 0.01f):0.0}, engaged {m.Engaged:0.0}s, shots {m.Shots}, lost {m.Lost:0}{(m.DestroyedAt is { } at ? $", destroyed at {at:0.0}s" : "")}\n"));
+                $"mean from foe {m.FromFoe / Mathf.Max(m.Time, 0.01f):0.0} (nearest {m.Nearest:0.0}) player {m.FromPlayer / Mathf.Max(m.Time, 0.01f):0.0}, engaged {m.Engaged:0.0}s, fell back {m.FellBack:0.0}s, shots {m.Shots}, lost {m.Lost:0}{(m.DestroyedAt is { } at ? $", destroyed at {at:0.0}s" : "")}\n"));
         }
 
         var time = Mathf.Max(_members.Sum(m => m.Time), 0.01f);
         report.Append(FormattableString.Invariant(
-            $"squad: from foe {_members.Sum(m => m.FromFoe) / time:0.0}, from player {_members.Sum(m => m.FromPlayer) / time:0.0}, engaged {_members.Sum(m => m.Engaged):0.0}s, shots {_members.Sum(m => m.Shots)}, lost {_members.Sum(m => m.Lost):0}, destroyed {_members.Count(m => m.DestroyedAt != null)}\n"));
+            $"squad: from foe {_members.Sum(m => m.FromFoe) / time:0.0}, from player {_members.Sum(m => m.FromPlayer) / time:0.0}, engaged {_members.Sum(m => m.Engaged):0.0}s, fell back {_members.Sum(m => m.FellBack):0.0}s, shots {_members.Sum(m => m.Shots)}, lost {_members.Sum(m => m.Lost):0}, destroyed {_members.Count(m => m.DestroyedAt != null)}\n"));
         report.Append(FormattableString.Invariant($"fight lane total {_members.Sum(m => m.Lane):0.0}s"));
         return report.ToString();
     }
@@ -240,6 +242,7 @@ internal sealed class FightBench : MonoBehaviour
         public float Nearest = 999f;
         public float FromPlayer;
         public float Engaged;
+        public float FellBack;
         public int Shots;
         public float Lost;
         public float? DestroyedAt;

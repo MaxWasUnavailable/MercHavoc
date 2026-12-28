@@ -25,6 +25,14 @@ public class CoverGroundTests
     }
 
     [Test]
+    public void Cover_IsNoNearerThanThePlace()
+    {
+        var spot = new CoverGround().Cover(new CoverSearch(Place, 0f, Leash, Place, Threat), 30f, null, Anywhere, Anywhere)!.Value;
+
+        spot.Should().Be(Place);
+    }
+
+    [Test]
     public void Cover_IsOutOfTheOpponentsLineOfFireAndInSight()
     {
         var lane = new FireLane(Threat, new Vector2(120f, 0f), 5f, 5f);

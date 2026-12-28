@@ -32,13 +32,16 @@ public sealed class CoverGround
     private Vector2? _spot;
 
     /// <summary>
-    ///     The spot nearest to <paramref name="range" /> from the opponent, with the opponent <paramref name="inSight" />, out of
+    ///     The spot nearest to <paramref name="range" /> from the opponent, or to the place's own distance if that is further, with the opponent <paramref name="inSight" />, out of
     ///     its <paramref name="lane" /> of fire and where the unit can <paramref name="stand" />; null for none.
     /// </summary>
-    public Vector2? Cover(CoverSearch search, float range, FireLane? lane, Func<Vector2, bool> stand, Func<Vector2, bool> inSight) =>
-        Pick(search, spot => lane is { } fire && fire.Holds(spot) || !stand(spot) || !inSight(spot)
+    public Vector2? Cover(CoverSearch search, float range, FireLane? lane, Func<Vector2, bool> stand, Func<Vector2, bool> inSight)
+    {
+        var distance = Math.Max(range, Vector2.Distance(search.Place, search.Threat));
+        return Pick(search, spot => lane is { } fire && fire.Holds(spot) || !stand(spot) || !inSight(spot)
             ? null
-            : -MathF.Abs(Vector2.Distance(spot, search.Threat) - range));
+            : -MathF.Abs(Vector2.Distance(spot, search.Threat) - distance));
+    }
 
     /// <summary>
     ///     The spot furthest from the opponent where the unit can <paramref name="stand" />, one it doesn't have

@@ -1,0 +1,15 @@
+# A squad of three Badgers on each order in each stance that changes it, and without one, with the player standing. Four
+# Badgers dealing 0.15 of their damage hold a point ahead: 30 away for Follow and Hold, 42 and 80 for Engage. Run it with
+# -KeepScene, a few times over, and compare the "squad:" lines.
+M_Respite | fight Badger 3 260 301 290 301 Badger 4 30 follow none 0.15 | 45
+M_Respite | fight Badger 3 260 301 290 301 Badger 4 30 follow aggressive 0.15 | 45
+M_Respite | fight Badger 3 260 301 290 301 Badger 4 30 follow evasive 0.15 | 45
+M_Respite | fight Badger 3 260 301 290 301 Badger 4 30 hold none 0.15 | 45
+M_Respite | fight Badger 3 260 301 290 301 Badger 4 30 hold aggressive 0.15 | 45
+M_Respite | fight Badger 3 260 301 290 301 Badger 4 30 hold evasive 0.15 | 45
+M_Respite | fight Badger 3 260 301 302 301 Badger 4 30 engage none 0.15 | 45
+M_Respite | fight Badger 3 260 301 302 301 Badger 4 30 engage defensive 0.15 | 45
+M_Respite | fight Badger 3 260 301 302 301 Badger 4 30 engage evasive 0.15 | 45
+M_Respite | fight Badger 3 260 301 340 301 Badger 4 30 engage none 0.15 | 45
+M_Respite | fight Badger 3 260 301 340 301 Badger 4 30 engage defensive 0.15 | 45
+M_Respite | fight Badger 3 260 301 340 301 Badger 4 30 engage evasive 0.15 | 45
