@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The targets of Cell Leader, Inspection Tour and Envoy's Detail stand at the stores, yards and courts of their maps.
 - Cold Haul, Ice Works, Factory Salvage Run, Field Sabotage, Compound Strike and Compound Siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them.
 - The escape menu's Exit completes a contract with bonus objectives open, once the required ones are done and no enemies remain or are on their way. "Safe to exit mission" says which bonus is open, or how many.
+- Squadmates on Follow keep your pace: they speed up only to catch up with their places.
+- While you stand, squadmates stay at their places instead of driving about near them.
+- On Follow, squadmates keep to your sides, out of your line of fire, and the squad faces the enemies it sees.
+- Where walls leave no room, only the squadmates without room line up behind you, not the whole squad.
+- Squadmates' tanks and wheeled vehicles turn round for places further behind them, instead of reversing all the way.
 - Mill Cleanup and Zwinger Artillery no longer pay a bonus for a second Elimination that was done together with the main one.
 - Cards and details show their numbers in one table, with the same rows in the same order for items, chassis, builds, pieces and units.
 - A weapon or module variant's changes stand in brackets on the rows they change, in green or red, also in the vehicle builder.

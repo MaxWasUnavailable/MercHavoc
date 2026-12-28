@@ -18,6 +18,7 @@
         "Cards and details share one table. Units and builds show their stats as fitted, and a variant's changes stand on the rows they change.",
         "Market tiles tag an empty chassis, show whole names, and show your units as the Unit Bay does, with their sale price.",
         "Buttons tell you more before the click: salvage you'd leave behind, busy berths, and what throws a refit away.",
+        "Squadmates on Follow keep your pace, stay to your sides and out of your line of fire, and stand still when you do.",
         "The menus no longer flash a scroll bar on every click, and long briefings no longer hide the employer and target.",
         "Loading is shorter, most of all on the way back to the menu after a contract.",
         "Hull percentages agree between a mission, its end screen and the Unit Bay, and a failed contract shows in red."
