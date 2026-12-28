@@ -59,11 +59,11 @@ public class SquadFrontTests
     }
 
     [Test]
-    public void Face_TurnsAtOnceToAnOpponentBehindIt()
+    public void Face_TurnsAboutAtOnceForAnOpponentBehindIt()
     {
         Pass(0.05f, new Vector2(1f, -40f));
 
-        Off(-North).Should().BeApproximately(SquadFront.Slack, 2f);
+        Off(-North).Should().BeLessThan(1f);
     }
 
     [Test]

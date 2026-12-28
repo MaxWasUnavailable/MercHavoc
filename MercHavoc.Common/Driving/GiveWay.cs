@@ -111,11 +111,8 @@ public sealed class GiveWay
     /// <summary>The least gap a vehicle keeps between its hull and that of a passer that doesn't go first.</summary>
     public const float Clearance = 0.5f;
 
-    // A part of the move this small after giving way is a wait.
+    // A part of the move this small after giving way is a wait; so is braking this hard or harder.
     private const float Slight = 0.2f;
-
-    // How hard a vehicle driving round another brakes for it to count as waiting.
-    private const float Hard = 0.5f;
 
     // The time in which a vehicle within the room of one that moves on ahead means to get out of it, in seconds.
     private const float FallBack = 0.2f;
@@ -177,7 +174,7 @@ public sealed class GiveWay
         if (braking > 0f && yield != Yield.Aside)
         {
             move = move * (1f - braking) - Vector2.Normalize(velocity) * braking;
-            if (yield == Yield.None || braking >= Hard)
+            if (braking >= Slight)
                 yield = Yield.Wait;
         }
 

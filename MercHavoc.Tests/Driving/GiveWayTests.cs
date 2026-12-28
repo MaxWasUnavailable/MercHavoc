@@ -206,8 +206,8 @@ public class GiveWayTests
     [Test]
     public void Step_BrakesForOneThatDoesNotGoFirstOnlyShortOfTheClearanceFromItsHull()
     {
-        Step(East, new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck, first: false), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.None);
-        Step(East, new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.Wait);
+        Step(East, new Passer(new Vector2(8.5f, 0f), Vector2.Zero, Truck, first: false), velocity: new Vector2(5.5f, 0f)).Yield.Should().Be(Yield.None);
+        Step(East, new Passer(new Vector2(8.5f, 0f), Vector2.Zero, Truck), velocity: new Vector2(5.5f, 0f)).Yield.Should().Be(Yield.Wait);
     }
 
     [Test]
