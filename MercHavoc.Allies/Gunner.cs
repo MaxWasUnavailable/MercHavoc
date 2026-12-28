@@ -51,7 +51,10 @@ internal sealed class Gunner
     public void AimAt(Collider2D target)
     {
         var moving = Moving(target);
-        _motion.See(moving.GetInstanceID(), AiSquads.Numeric(moving.position), Time.time);
+        // A body's own position and the time of its physics step: the transform of one without interpolation stands still
+        // between steps, which frame by frame reads as several times its speed.
+        var body = target.attachedRigidbody;
+        _motion.See(moving.GetInstanceID(), AiSquads.Numeric(body != null ? body.position : (Vector2)moving.position), Time.fixedTime);
         for (var i = 0; i < _aims.Length; i++)
         {
             var (weapon, aim) = _aims[i];

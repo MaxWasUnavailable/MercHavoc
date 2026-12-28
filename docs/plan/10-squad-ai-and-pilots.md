@@ -141,7 +141,7 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - **An aim per weapon:** `Gunner` keeps an aim point for each weapon, and each `P_TurretHandler` and the walker's body turret (`_bodyTurret`) takes that of the weapon it is aimed for (`TurretGun`): the strongest it carries itself, or without one the strongest on the turrets mounted on it. So a unit with a laser and a cannon on turrets of their own leads only with the cannon. A weapon fires within the fire cone of its own aim.
 - **Wander** (`AimWander`): two slow swings that don't fall into step, so the aim passes over the target and beyond it every second or two. It is an angle, so shots go further past a distant target than a near one. Each weapon drifts in its own way. A weapon fixed to the hull points where the hull does and doesn't wander.
 - **Reaction** (`Reaction`): counts from when a target comes in sight, once per target. A target is known for 4 seconds after it was last the target, so a vehicle between two opponents that are nearest in turn still fires. The turrets turn meanwhile.
-- **Lead** (`AimAhead`): part of the way the target covers while the shot flies, from the projectile's speed, deceleration and life (`ProjectileFlight.Seconds`). Hitscan rounds, beams and missiles that steer aren't led. The target's velocity is read from its positions (`TargetMotion`), whatever moves it, and follows a turn within about 0.15 s, so a target that changes its way is missed for a moment also at level 4.
+- **Lead** (`AimAhead`): part of the way the target covers while the shot flies, from the projectile's speed, deceleration and life (`ProjectileFlight.Seconds`). Hitscan rounds, beams and missiles that steer aren't led. The target's velocity is read from its body's position at each physics step (`TargetMotion`), whatever moves it, and follows a turn within about 0.15 s, so a target that changes its way is missed for a moment also at level 4.
 - **Pointer:** missiles that steer go to the target's centre with the driver's wander, without lead.
 - Mounted turret modules aim by themselves and shoot the same at every level.
 
@@ -158,7 +158,8 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | Bolts, Badger sidesteps 3 either side | 6 | 100 ±10 | 179 ±13 | 233 ±15 | 231 ±26 | 298 ±17 |
 | Lasers, HT C32 crosses 8 either side | 6 | 234 ±2 | 188 ±5 | 225 ±1 | 226 ±2 | 237 ±1 |
 
-- Single lanes of one level differ by up to 28% (deviation), so neighbouring levels can look alike in a single short fight.
+- Single lanes of one level differ by up to a third (deviation), so neighbouring levels can look alike in a single short fight.
+- With bolts at a target that keeps crossing, levels 1 and 2 are close: from level with each other to 40% apart between runs.
 - Level 4 deals no more than a vehicle without gunnery does to a target that stands: its gain is with shots that fly, at targets that move, which are missed four times in five without lead.
 - A tank is wide enough that levels 2 to 4 hit it alike with lasers at 36.
 
