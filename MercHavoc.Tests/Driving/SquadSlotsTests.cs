@@ -157,7 +157,9 @@ public class SquadSlotsTests
         slots.Assign(time, members.ToList(), heading, Leader, Room,
             (place, files) => files ? SquadFormation.Column(Leader, heading, place, Distance, 1f) : Slot(heading, place));
 
-    private static Vector2 Slot(Vector2 heading, int slot) => SquadFormation.Slot(Leader, heading, slot, Distance);
+    // An arc behind the leader: straight behind, then alternately 60 degrees further round either side, five to a ring.
+    private static Vector2 Slot(Vector2 heading, int slot) =>
+        Leader + Rotate(-heading, new[] { 0f, -60f, 60f, -120f, 120f }[slot % 5]) * Distance * (slot / 5 + 1);
 
     private static IEnumerable<int> Places(SquadSlots slots, params int[] ids) => (ids.Length == 0 ? [1, 2, 3] : ids).Select(slots.PlaceOf);
 

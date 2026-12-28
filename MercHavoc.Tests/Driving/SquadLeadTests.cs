@@ -76,4 +76,25 @@ public class SquadLeadTests
             _lead.IsStill(step * 0.25f).Should().BeFalse();
         }
     }
+
+    [Test]
+    public void Velocity_FollowsTheLeadersWithinAboutASecond()
+    {
+        for (var step = 0; step <= 50; step++)
+            _lead.Observe(new Vector2(step * 0.14f, 0f), step * 0.02f);
+        _lead.Velocity.X.Should().BeInRange(6f, 7f);
+
+        for (var step = 51; step <= 100; step++)
+            _lead.Observe(new Vector2(7f, 0f), step * 0.02f);
+        _lead.Velocity.Length().Should().BeLessThan(1f);
+    }
+
+    [Test]
+    public void Velocity_TakesNoTimeForNoMove()
+    {
+        _lead.Observe(Vector2.Zero, 1f);
+        _lead.Observe(new Vector2(3f, 0f), 1f);
+
+        _lead.Velocity.Should().Be(Vector2.Zero);
+    }
 }

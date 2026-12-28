@@ -10,7 +10,7 @@ namespace MercHavoc.Allies;
 
 /// <summary>
 ///     A squad: the player-side AI vehicles following one vehicle, what they read from their leader's movement
-///     (<see cref="SquadLead" />), the place each member keeps in the squad's arc or file (<see cref="SquadSlots" />),
+///     (<see cref="SquadLead" />), the way they face (<see cref="SquadFront" />), the place each member keeps in the squad's arc or file (<see cref="SquadSlots" />),
 ///     given to the members still in the fight by least travel, where the engaging members stand
 ///     (<see cref="Positions" />), and the places of its rear block (<see cref="AiVehicle.Rear" />, Common's
 ///     <see cref="SquadRear" />), given to the following vehicles of the block by least travel as well (<see cref="RearSlots" />).
@@ -41,6 +41,7 @@ internal sealed class AiSquad
     private readonly Func<Numerics.Vector2, bool> _firingSpot;
     private AiVehicle? _probe;
     private Collider2D? _threat;
+    private Collider2D? _seen;
     private float _nextLay;
     private int _frame = -1;
 
@@ -49,7 +50,7 @@ internal sealed class AiSquad
         _leader = leader;
         _place = (place, files) => files
             ? SquadFormation.Column(_placeLeader, Lead.Heading, place, _placeDistance, Reach)
-            : SquadFormation.Slot(_placeLeader, Lead.Heading, place, _placeDistance);
+            : SquadFormation.Slot(_placeLeader, Front.Facing, place, _placeDistance);
         _rearPlace = (place, files) => SquadRear.Place(_placeLeader, _rearHeading, place, _rearPlaces.Count, _rearDepth, RearSpacing, files);
         _firingSpot = point => _probe != null && _threat != null && _probe.FiringSpot(AiSquads.Unity(point), _threat);
         Members = members;
@@ -59,6 +60,9 @@ internal sealed class AiSquad
 
     /// <summary>The leader's movement, observed once a frame.</summary>
     public SquadLead Lead { get; }
+
+    /// <summary>The way the members' formation faces: toward an opponent they see, else the way the leader heads.</summary>
+    public SquadFront Front { get; } = new();
 
     /// <summary>The places the members keep, and whether the squad files.</summary>
     public SquadSlots Slots { get; } = new();
@@ -155,11 +159,13 @@ internal sealed class AiSquad
         var leader = AiSquads.Numeric(_leader.position);
         Lead.Observe(leader, Time.time);
         _placeLeader = leader;
+        _seen = Seen();
+        Front.Face(Time.time, Lead.Heading, _seen == null ? null : AiSquads.Numeric((Vector2)_seen.bounds.center) - leader);
         if (Active.Count > 0)
         {
             distance /= Active.Count;
             _placeDistance = distance;
-            Slots.Assign(Time.time, _places, Lead.Heading, leader, Room(distance, Active), _place);
+            Slots.Assign(Time.time, _places, Front.Facing, leader, Room(distance, Active), _place);
             if (Time.time >= _nextLay)
             {
                 _nextLay = Time.time + LayInterval;
@@ -175,6 +181,24 @@ internal sealed class AiSquad
 
         if (Rear.Count > 0)
             LayRear();
+    }
+
+    // The opponent the formation faces: the one it faces while a member sees it, else the nearest to the leader a member sees.
+    private Collider2D? Seen()
+    {
+        var leader = (Vector2)_leader.position;
+        Collider2D? nearest = null;
+        foreach (var member in Active)
+        {
+            if (!member.IsEngaged || member.EngageTarget is not { } target)
+                continue;
+            if (target == _seen)
+                return target;
+            if (nearest == null || ((Vector2)target.bounds.center - leader).sqrMagnitude < ((Vector2)nearest.bounds.center - leader).sqrMagnitude)
+                nearest = target;
+        }
+
+        return nearest;
     }
 
     // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the

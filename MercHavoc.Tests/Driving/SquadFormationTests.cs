@@ -8,42 +8,35 @@ namespace MercHavoc.Tests.Driving;
 public class SquadFormationTests
 {
     private const float Distance = 12f;
-    private const float Side = 10.3923f; // 12 · sin 60°
     private const float MathildeReach = 3.65f;
     private static readonly Vector2 Leader = new(100f, 50f);
     private static readonly Vector2 North = new(0f, 1f);
 
     [Test]
-    public void Slot_PutsTheFirstMemberStraightBehindTheLeader()
+    public void Slot_PutsTheFirstPairToEitherSideOfTheLeaderAndALittleBehind()
     {
-        Offset(0, North).Should().Be(new Vector2(0f, -12f));
+        Close(Offset(0, North), new Vector2(11.4f, -4.2f));
+        Close(Offset(1, North), new Vector2(-11.4f, -4.2f));
     }
 
     [Test]
-    public void Slot_PutsTheNextTwoOnEitherSideOfTheFirst()
+    public void Slot_PutsEachNextPairFurtherBackAndEveryOtherOneDrawnIn()
     {
-        Close(Offset(1, North), new Vector2(-Side, -6f));
-        Close(Offset(2, North), new Vector2(Side, -6f));
+        Close(Offset(2, North), new Vector2(7.2f, -15.6f));
+        Close(Offset(3, North), new Vector2(-7.2f, -15.6f));
+        Close(Offset(4, North), new Vector2(11.4f, -27f));
     }
 
     [Test]
-    public void Slot_FillsARingOfFiveBeforeTheNextRingAtTwiceTheDistance()
-    {
-        Close(Offset(3, North), new Vector2(-Side, 6f));
-        Close(Offset(4, North), new Vector2(Side, 6f));
-        Close(Offset(5, North), new Vector2(0f, -24f));
-    }
-
-    [Test]
-    public void Slot_SpreadsTheSquadAtLeastTheFollowDistanceApart()
+    public void Slot_SpreadsTheSquadAboutTheFollowDistanceApart()
     {
         var spots = Enumerable.Range(0, 8).Select(i => SquadFormation.Slot(Leader, North, i, Distance)).ToList();
 
         foreach (var spot in spots)
         {
-            Vector2.Distance(spot, Leader).Should().BeGreaterThanOrEqualTo(Distance - 0.01f);
+            Vector2.Distance(spot, Leader).Should().BeGreaterThanOrEqualTo(Distance);
             foreach (var other in spots.Where(o => o != spot))
-                Vector2.Distance(spot, other).Should().BeGreaterThanOrEqualTo(Distance - 0.01f);
+                Vector2.Distance(spot, other).Should().BeGreaterThanOrEqualTo(Distance * 0.95f);
         }
     }
 
@@ -52,15 +45,14 @@ public class SquadFormationTests
     {
         var east = new Vector2(1f, 0f);
         var offset = Offset(1, North);
-        var turned = Offset(1, east);
 
-        Close(turned, new Vector2(offset.Y, -offset.X));
+        Close(Offset(1, east), new Vector2(offset.Y, -offset.X));
     }
 
     [Test]
     public void Slot_TakesTheMapsXAxisForNoHeading()
     {
-        Offset(0, Vector2.Zero).Should().Be(new Vector2(-12f, 0f));
+        Close(Offset(0, Vector2.Zero), new Vector2(-4.2f, -11.4f));
     }
 
     [Test]
