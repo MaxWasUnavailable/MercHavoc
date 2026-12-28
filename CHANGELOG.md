@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The targets of Cell Leader, Inspection Tour and Envoy's Detail stand at the stores, yards and courts of their maps.
 - Cold Haul, Ice Works, Factory Salvage Run, Field Sabotage, Compound Strike and Compound Siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them.
 - The escape menu's Exit completes a contract with bonus objectives open, once the required ones are done and no enemies remain or are on their way. "Safe to exit mission" says which bonus is open, or how many.
+- On Engage, squadmates go only after enemies that were on your screen or in their sight, and stay with you without any.
 - Squadmates on Follow keep your pace: they speed up only to catch up with their places.
 - While you stand, squadmates stay at their places instead of driving about near them.
 - On Follow, squadmates keep to your sides, out of your line of fire, and the squad faces the enemies it sees.

@@ -120,6 +120,7 @@ public sealed class AiVehicle : MonoBehaviour
     private AiPointer? _pointer;
     private Collider2D? _target;
     private bool _targetVisible;
+    private Vector2? _targetSeenAt;
     private Vector2 _backOff;
     private float _backOffUntil;
     private float _nextPerception;
@@ -414,6 +415,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The opponent the vehicle closes on or fires at; null for none.</summary>
     internal Collider2D? EngageTarget => _target;
 
+    /// <summary>Where <see cref="EngageTarget" /> is, or was last seen when only a squad member's squad knows of it.</summary>
+    internal Vector2 TargetAt => _targetSeenAt ?? (Vector2)_target!.bounds.center;
+
     /// <summary>How often the leader, as a goal, has jumped by more than <see cref="GoalJump" /> while the vehicle followed it.</summary>
     internal int GoalMoves { get; private set; }
 
@@ -681,7 +685,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var (drive, footing) = (ActingOn, Footing);
         if (_target != null)
-            _threatAt = _target.bounds.center;
+            _threatAt = TargetAt;
         var contact = new Contact(_target != null || footing == Footing.FallBack, _target != null && _targetVisible, (_threatAt - Place).magnitude, false);
         var status = Status;
         var most = status.MaxHealth + status.MaxArmor + status.MaxShield;
@@ -721,12 +725,16 @@ public sealed class AiVehicle : MonoBehaviour
     // True while the vehicle goes to its place in a position or by its ward, or stands there.
     private bool TakesPosition => (HeldPosition != null || Guard != null) && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
 
+    // Takes the nearest opponent in sight within the detection radius for its target. Without one, a squad member takes the
+    // nearest its squad knows of, where that was last seen, and any other vehicle the nearest there is, both within the radius
+    // its order has it search.
     private void Perceive()
     {
         var tuning = Tuning;
         var position = _body.position;
         var radius = StanceRules.SearchRadius(Order, Stance, tuning.DetectionRadius, tuning.EngageSearchRadius);
-        var candidates = Physics2D.OverlapCircleAll(position, radius, 1 << Side.OpposingLayer())
+        var squad = Rear ? null : AiSquads.Of(this);
+        var candidates = Physics2D.OverlapCircleAll(position, squad == null ? radius : tuning.DetectionRadius, 1 << Side.OpposingLayer())
             .Where(c => c.GetComponentInParent<HitHandler>() != null && !AiVehicles.IsUnnoticed(c.gameObject))
             .OrderBy(c => Mark?.IsAt(c) == true ? 0 : 1)
             .ThenBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
@@ -734,9 +742,11 @@ public sealed class AiVehicle : MonoBehaviour
 
         _target = null;
         _targetVisible = false;
+        _targetSeenAt = null;
         foreach (var candidate in candidates)
         {
-            _target ??= candidate;
+            if (squad == null)
+                _target ??= candidate;
             if (((Vector2)candidate.bounds.center - position).magnitude > tuning.DetectionRadius || !InSight(position, candidate))
                 continue;
             _target = candidate;
@@ -745,6 +755,8 @@ public sealed class AiVehicle : MonoBehaviour
             return;
         }
 
+        if (squad?.Known(position, radius, Mark) is var (opponent, at))
+            (_target, _targetSeenAt) = (opponent, at);
         // A vehicle that sees no one starts afresh on the next firing line.
         _line.Reset();
     }
@@ -1288,7 +1300,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         if (Footing == Footing.FallBack)
             return null;
-        var target = (Vector2)_target!.bounds.center;
+        var target = TargetAt;
         var distance = Tuning.EngageDistance;
         if (!_targetVisible || (target - position).magnitude >= distance)
             return target;
@@ -1454,7 +1466,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var status = Status;
         var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#} (at {Leader.position.x:0.#},{Leader.position.y:0.#})";
-        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : "")} at {((Vector2)_target.bounds.center - Position).magnitude:0.#}";
+        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : _targetSeenAt != null ? " (last seen)" : "")} at {(TargetAt - Position).magnitude:0.#}";
         var weapons = string.Join(", ", _weapons.Select(w =>
             $"mount {w.Handler.WeaponId % WeaponIdOffset}{(w.IsActive ? "" : " (out)")}: {w.Shots} (reach {w.Stats.Reach:0.#}, damage {w.Stats.Damage:0.#}/s)"));
         return $"[{Index}] {name} ({Side} side): {State}{(Stance is { } stance ? $", {stance} ({Footing})" : "")}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +

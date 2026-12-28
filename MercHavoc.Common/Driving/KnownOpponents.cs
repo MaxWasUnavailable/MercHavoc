@@ -46,17 +46,24 @@ public sealed class KnownOpponents<T>(Func<T, bool> fights) where T : class
     /// <summary>Where <paramref name="opponent" /> was last seen; null for one the squad doesn't know of.</summary>
     public Vector2? At(T opponent) => _known.TryGetValue(opponent, out var last) && fights(opponent) ? last.At : null;
 
-    /// <summary>The known opponent last seen nearest to <paramref name="point" />, within <paramref name="radius" />; null for none.</summary>
-    public T? Nearest(Vector2 point, float radius)
+    /// <summary>
+    ///     The known opponent last seen nearest to <paramref name="point" />, within <paramref name="radius" />, one that is
+    ///     <paramref name="wanted" /> before any other; null for none.
+    /// </summary>
+    public T? Nearest(Vector2 point, float radius, Func<T, bool>? wanted = null)
     {
         T? nearest = null;
         var least = radius;
+        var found = false;
         foreach (var (opponent, last) in _known)
         {
             var distance = Vector2.Distance(last.At, point);
-            if (distance > least || !fights(opponent))
+            if (distance > radius || !fights(opponent))
                 continue;
-            (nearest, least) = (opponent, distance);
+            var isWanted = wanted?.Invoke(opponent) == true;
+            if (isWanted == found ? distance > least : found)
+                continue;
+            (nearest, least, found) = (opponent, distance, isWanted);
         }
 
         return nearest;

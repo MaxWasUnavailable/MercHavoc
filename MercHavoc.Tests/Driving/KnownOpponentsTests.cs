@@ -74,6 +74,15 @@ public class KnownOpponentsTests
         _known.Nearest(Vector2.Zero, 30f).Should().BeNull();
     }
 
+    [Test]
+    public void TheWantedOne_GoesBeforeANearerOne()
+    {
+        Observe(0f, true, ("tank", Yard), ("truck", Gate));
+
+        _known.Nearest(Vector2.Zero, 150f, opponent => opponent == "tank").Should().Be("tank");
+        _known.Nearest(Vector2.Zero, 60f, opponent => opponent == "tank").Should().Be("truck", "the tank is out of reach");
+    }
+
     private void Observe(float time, bool placeInSight, params (string, Vector2)[] seen) =>
         _known.Observe(time, seen.ToList(), _ => placeInSight);
 }

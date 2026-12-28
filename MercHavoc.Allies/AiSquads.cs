@@ -49,6 +49,10 @@ internal sealed class AiSquad
     private EngagingGroup? _nearest;
     private readonly FacedOpponent<Collider2D> _faced = new();
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
+    private readonly SquadEyes _eyes = new();
+    private readonly KnownOpponents<Collider2D> _known = new(Fights);
+    private readonly List<(Collider2D Opponent, Numerics.Vector2 At)> _sighted = [];
+    private float _nextLook;
     private float _nextLay;
     private int _frame = -1;
 
@@ -163,6 +167,17 @@ internal sealed class AiSquad
     }
 
     /// <summary>
+    ///     The opponent the squad knows of (Common's <see cref="KnownOpponents{T}" />) that it last saw nearest to
+    ///     <paramref name="point" />, within <paramref name="radius" />, and where; the one of <paramref name="mark" /> before any
+    ///     other. Null for none.
+    /// </summary>
+    public (Collider2D Opponent, Vector2 At)? Known(Vector2 point, float radius, MarkedOpponent? mark)
+    {
+        var opponent = _known.Nearest(AiSquads.Numeric(point), radius, mark == null ? null : mark.IsAt);
+        return opponent == null || _known.At(opponent) is not { } at ? null : (opponent, AiSquads.Unity(at));
+    }
+
+    /// <summary>
     ///     Gathers the members and the rear block, observes the leader and gives the members still in the fight and the
     ///     following vehicles of the rear block their places, once a frame; the places are laid out at the members' mean
     ///     follow distance, and the rear block's at its own.
@@ -208,6 +223,7 @@ internal sealed class AiSquad
         Front.Face(Time.time, leader, faced == null ? null : AiSquads.Numeric(faced.bounds.center), Lead.IsMoving);
         if (Active.Count > 0)
         {
+            Look();
             distance /= Active.Count;
             _placeDistance = distance;
             var room = Room(distance, Active);
@@ -231,6 +247,23 @@ internal sealed class AiSquad
         if (Rear.Count > 0)
             LayRear();
     }
+
+    // Takes note of the opponents the squad has in sight, those the members fire on included.
+    private void Look()
+    {
+        if (Time.time < _nextLook)
+            return;
+        _nextLook = Time.time + SquadEyes.LookInterval;
+        _eyes.Open(_leader);
+        _eyes.Opponents(_sighted);
+        foreach (var member in Active)
+            if (member.IsEngaged)
+                _sighted.Add((member.EngageTarget!, AiSquads.Numeric(member.TargetAt)));
+        _known.Observe(Time.time, _sighted, _eyes.Sees);
+    }
+
+    private static bool Fights(Collider2D opponent) =>
+        opponent != null && opponent.isActiveAndEnabled && opponent.gameObject.layer == UnitSide.Player.OpposingLayer() && !AiVehicles.IsUnnoticed(opponent.gameObject);
 
     // The opponent the formation faces, of those the members fire on (Common's FacedOpponent).
     private Collider2D? Faced()
@@ -305,21 +338,29 @@ internal sealed class AiSquad
 
     // Lays an arc for the engaging members of each footing, those on a Focus Fire or Flank order apart, each round an opponent
     // of its own (EngagingGroup.Threat) and clear of the arcs before it. The squad's threat is the nearest of those opponents,
-    // and its arc's radius the widest. A member without a place on the flank goes on as on Engage.
+    // its arc's radius the widest, and its fire lane goes out past the furthest. A member without a place on the flank for a while
+    // (Common's Placeless) goes on as on Engage.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
         GroupMarking();
         _nearest = null;
         _arcRadius = 0f;
+        var (furthest, reach) = (leader, 0f);
         foreach (var group in _groups)
         {
             group.Gather(Active, leader);
-            if (group.Threat is { } threat && (_nearest?.Threat is not { } nearest || (threat - leader).sqrMagnitude < (nearest - leader).sqrMagnitude))
+            if (group.Threat is not { } threat)
+                continue;
+            var distance = (threat - leader).sqrMagnitude;
+            if (_nearest?.Threat is not { } nearest || distance < (nearest - leader).sqrMagnitude)
                 _nearest = group;
+            if (distance > (furthest - leader).sqrMagnitude)
+                furthest = threat;
+            reach = Mathf.Max(reach, group.Reach);
         }
 
-        Lane = null;
+        Lane = _nearest == null ? null : FireLane(leader, furthest, reach);
         for (var i = 0; i < _groups.Count; i++)
         {
             var group = _groups[i];
@@ -330,13 +371,11 @@ internal sealed class AiSquad
             }
 
             var lane = FireLane(leader, threat, group.Reach);
-            if (group == _nearest)
-                Lane = lane;
             _arcRadius = Mathf.Max(_arcRadius, group.Lay(leader, followDistance, lane, _groups.Take(i)));
         }
 
         foreach (var member in Active)
-            if (member.Mark is { IsFlanked: true } && Footings.Contains(member.Footing) && EngageSpot(member) == null)
+            if (member.Mark is { IsFlanked: true } flank && Footings.Contains(member.Footing) && flank.Placeless.GivesUp(member.Index, Time.time, EngageSpot(member) != null))
                 member.Command(AiOrder.Engage);
     }
 

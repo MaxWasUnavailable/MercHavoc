@@ -16,18 +16,17 @@ public interface IOpponentTarget : IOrderTarget
 
 /// <summary>
 ///     What the vehicles given one Focus Fire or Flank order share: the opponent, where their squad last saw it (Common's
-///     <see cref="LastSeen" />) and, on Flank, the side of it they attack from. They know only what the squad sees: the vehicles
-///     that follow their leader, and the player's vehicle.
+///     <see cref="LastSeen" />) and, on Flank, the side of it they attack from. They know only what the squad sees
+///     (<see cref="SquadEyes" />).
 /// </summary>
 internal sealed class MarkedOpponent
 {
-    private const float LookInterval = 0.25f;
     private const int TerrainLayer = 0;
 
     // How far round the opponent others matter to where the vehicles stand.
     private const float OthersRadius = 80f;
 
-    private readonly List<(Vector2 From, float Radius)> _eyes = [];
+    private readonly SquadEyes _eyes = new();
     private readonly List<Vector2> _others = [];
     private readonly UnitOrder _order;
     private readonly IOpponentTarget _opponent;
@@ -53,6 +52,12 @@ internal sealed class MarkedOpponent
     /// </summary>
     public int Side { get; set; }
 
+    /// <summary>True while their places on that side are clear of the other opponents the squad sees.</summary>
+    public bool ClearOfOthers { get; set; }
+
+    /// <summary>How long each of the vehicles has been without a place to attack from.</summary>
+    public Placeless Placeless { get; } = new();
+
     /// <summary>True once the opponent is destroyed or lost.</summary>
     public bool IsOver => !_opponent.Exists || _seen.Lost;
 
@@ -73,19 +78,13 @@ internal sealed class MarkedOpponent
     {
         if (Time.time < _nextLook || !_opponent.Exists)
             return;
-        _nextLook = Time.time + LookInterval;
-        _eyes.Clear();
-        if (PlayerUnit.Position() is { } player)
-            _eyes.Add((player, AiTuning.Default.DetectionRadius));
-        var vehicles = AiVehicles.All;
-        for (var i = 0; i < vehicles.Count; i++)
-            if (vehicles[i] is { Side: UnitSide.Player, IsDestroyed: false, IsStoodDown: false } vehicle && vehicle.Leader == leader)
-                _eyes.Add((vehicle.Position, vehicle.Tuning.DetectionRadius));
-        _seen.Observe(Time.time, IsSeen(AiSquads.Unity(_opponent.Position)) ? _opponent.Position : null, IsSeen(At));
+        _nextLook = Time.time + SquadEyes.LookInterval;
+        _eyes.Open(leader);
+        _seen.Observe(Time.time, _eyes.Sees(_opponent.Position) ? _opponent.Position : null, _eyes.Sees(_seen.At));
 
         _others.Clear();
         foreach (var hitbox in Physics2D.OverlapCircleAll(At, OthersRadius, 1 << UnitSide.Player.OpposingLayer()))
-            if (!IsAt(hitbox) && IsSeen(hitbox.bounds.center))
+            if (!IsAt(hitbox) && _eyes.Sees(AiSquads.Numeric(hitbox.bounds.center)))
                 _others.Add(hitbox.bounds.center);
     }
 
@@ -100,12 +99,4 @@ internal sealed class MarkedOpponent
 
     /// <summary>True if no terrain stands between the two points.</summary>
     public static bool IsClear(Vector2 from, Vector2 to) => Physics2D.Linecast(from, to, 1 << TerrainLayer).collider == null;
-
-    private bool IsSeen(Vector2 at)
-    {
-        foreach (var (from, radius) in _eyes)
-            if ((at - from).magnitude <= radius && IsClear(from, at))
-                return true;
-        return false;
-    }
 }

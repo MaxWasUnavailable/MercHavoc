@@ -11,9 +11,9 @@ namespace MercHavoc.Allies;
 /// <summary>
 ///     The engaging members of a squad that stand alike (<see cref="AiVehicle.Footing" />) and their arc
 ///     (<see cref="SquadPositions" />) round the opponent nearest the leader that one of them has, facing the leader, where the
-///     opponent is in sight and out of the player's fire cone. They keep to one opponent among several about as near
-///     (<see cref="FacedOpponent{T}" />), so that they don't change sides. The arc's radius is the members' mean engage distance, or the leader's
-///     distance from the opponent if that is nearer; members standing off keep the whole engage distance, out of the
+///     opponent, or the place it was last seen at, is in sight and out of the player's fire cone. They keep to one opponent among
+///     several about as near (<see cref="FacedOpponent{T}" />), so that they don't change sides. The arc's radius is the members'
+///     mean engage distance, or the leader's distance from the opponent if that is nearer; members standing off keep the whole engage distance, out of the
 ///     opponent's line of fire at the other vehicles of their side.
 ///     Members on one Focus Fire or Flank order (<see cref="MarkedOpponent" />) stand round its opponent instead, where it was last
 ///     seen. On Flank that is at their whole engage distance and across the line from it to the leader, on the side with places
@@ -35,6 +35,8 @@ internal sealed class EngagingGroup
     private readonly Func<Numerics.Vector2, bool> _usable;
     private AiVehicle? _probe;
     private Collider2D? _opponent;
+    private Vector2 _opponentAt;
+    private bool _inSight;
     private float _engageDistance;
     private float _spacing;
     private FireLane? _opponentLane;
@@ -54,8 +56,8 @@ internal sealed class EngagingGroup
     /// <summary>Where the members stand.</summary>
     public SquadPositions Positions { get; } = new();
 
-    /// <summary>Where the opponent the members stand round is; null while none of them engages.</summary>
-    public Vector2? Threat => _members.Count == 0 ? null : Mark != null ? Mark.At : _opponent == null ? null : (Vector2)_opponent.bounds.center;
+    /// <summary>Where the opponent the members stand round is, or was last seen while none of them has it in sight; null while none engages.</summary>
+    public Vector2? Threat => _members.Count == 0 ? null : Mark != null ? Mark.At : _opponent == null ? null : _inSight ? (Vector2)_opponent.bounds.center : _opponentAt;
 
     /// <summary>The members' widest reach.</summary>
     public float Reach { get; private set; }
@@ -80,13 +82,23 @@ internal sealed class EngagingGroup
             _engageDistance += member.Tuning.EngageDistance;
             Reach = Mathf.Max(Reach, member.Reach);
             if (Mark == null && member.EngageTarget is { } target)
-                _seen.Add((target, ((Vector2)target.bounds.center - leader).magnitude));
+                _seen.Add((target, (member.TargetAt - leader).magnitude));
             if (_probe == null)
                 _probe = member;
         }
 
         if (Mark == null)
+        {
             _opponent = AiSquad.Choose(_faced, _seen);
+            _inSight = false;
+            foreach (var member in members)
+            {
+                if (_inSight || member.EngageTarget != _opponent || !Takes(member))
+                    continue;
+                _opponentAt = member.TargetAt;
+                _inSight = member.IsEngaged;
+            }
+        }
 
         if (_members.Count > 0)
             _engageDistance /= _members.Count;
@@ -131,12 +143,12 @@ internal sealed class EngagingGroup
     // the way to the opponent's left side as the leader sees it.
     private void LayFlank(MarkedOpponent flank, Vector2 left, float radius, FireLane? lane)
     {
-        if (flank.Side != 0 && LaySide(flank.Side, _fromOthers) == _members.Count)
+        var clear = radius * OthersFraction;
+        if (flank.Side != 0 && LaySide(flank.Side, flank.ClearOfOthers ? clear : 0f) == _members.Count)
             return;
 
         var near = flank.Side != 0 ? flank.Side
             : _members.Sum(member => Vector2.Dot(AiSquads.Unity(member.Position) - flank.At, left)) >= 0f ? 1 : -1;
-        var clear = radius * OthersFraction;
         var best = (Places: 0, Side: 0, FromOthers: 0f);
         foreach (var (side, fromOthers) in new[] { (near, clear), (-near, clear), (near, 0f), (-near, 0f) })
         {
@@ -149,6 +161,7 @@ internal sealed class EngagingGroup
         }
 
         flank.Side = best.Side;
+        flank.ClearOfOthers = best.FromOthers > 0f;
         if (best.Places > 0 && best.Places < _members.Count)
         {
             Positions.Clear();
@@ -174,9 +187,9 @@ internal sealed class EngagingGroup
             if (Numerics.Vector2.Distance(taken, point) < _spacing)
                 return false;
         var at = AiSquads.Unity(point);
-        if (Mark == null)
+        if (Mark == null && _inSight)
             return _probe.FiringSpot(at, _opponent!);
-        if (Mark.IsFlanked && (Vector2.Angle(at - threat, _across) > FlankSweep || Mark.FromOthers(at) < _fromOthers))
+        if (Mark is { IsFlanked: true } && (Vector2.Angle(at - threat, _across) > FlankSweep || Mark.FromOthers(at) < _fromOthers))
             return false;
         return _probe.AttackSpot(at, threat);
     }
