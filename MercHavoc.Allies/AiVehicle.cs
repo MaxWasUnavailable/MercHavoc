@@ -665,8 +665,8 @@ public sealed class AiVehicle : MonoBehaviour
 
         // An engine's force goes with the input of walkers and with its square for the others.
         var move = (next.Value - position).normalized * ease * Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
-        if (_mover is P_WheeledMoveController)
-            move = TurnForward(move);
+        if (_mover is P_WheeledMoveController || _keepsPace && _mover is P_TankMoveController)
+            move = TurnForward(move, _keepsPace && (goal.Value - position).magnitude > ForwardTurn.Reversing);
         // A vehicle giving way isn't stuck, until it has given way for longer than its patience, nor is one keeping pace at a creep.
         var step = GiveWayTo(position, move, passers);
         if (step.Yield != Yield.None && step.Patient || _keepsPace && speed * top < GiveWay.Moving)
@@ -751,14 +751,15 @@ public sealed class AiVehicle : MonoBehaviour
         return passers;
     }
 
-    // A wheeled vehicle whose way lies behind it reverses toward it (the controller's HandleControllerMovement), unless its
-    // tail is at an obstacle: then it turns forward toward the way (Common's ForwardTurn).
-    private Vector2 TurnForward(Vector2 move)
+    // A tank or wheeled vehicle whose way lies behind it reverses toward it (the controllers' HandleControllerMovement),
+    // unless its tail is at an obstacle or a squad member has far to go: then it turns forward toward the way (Common's
+    // ForwardTurn).
+    private Vector2 TurnForward(Vector2 move, bool far)
     {
         var ahead = Facing;
         var way = Vector2.SignedAngle(ahead, move);
         var behind = Mathf.Abs(way) > Common.Driving.BackOff.ReverseAngle;
-        var steer = _forwardTurn.Steer(way, behind && Blocked(ahead), behind && Blocked(-ahead));
+        var steer = _forwardTurn.Steer(way, behind && Blocked(ahead), behind && Blocked(-ahead), far);
         return steer == way ? move : (Vector2)(Quaternion.Euler(0f, 0f, steer - way) * move);
     }
 

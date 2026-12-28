@@ -3,9 +3,9 @@ using System;
 namespace MercHavoc.Common.Driving;
 
 /// <summary>
-///     Where a vehicle that turns only while moving steers when its way lies further round than
-///     <see cref="BackOff.ReverseAngle" />, past which the game's controllers reverse toward it. With its tail at an obstacle
-///     it turns forward toward the way at <see cref="SteerAngle" /> instead, and keeps turning until the way is ahead of the
+///     Where a tank or wheeled vehicle steers when its way lies further round than <see cref="BackOff.ReverseAngle" />, past
+///     which the game's controllers reverse toward it. With its tail at an obstacle, or with further to go than it would
+///     reverse (<see cref="Reversing" />), it turns forward toward the way at <see cref="SteerAngle" /> instead, and keeps turning until the way is ahead of the
 ///     reverse angle or its nose meets an obstacle.
 /// </summary>
 public sealed class ForwardTurn
@@ -13,17 +13,20 @@ public sealed class ForwardTurn
     /// <summary>The angle from the way it faces at which the vehicle turns forward, in degrees.</summary>
     public const float SteerAngle = 95f;
 
+    /// <summary>The furthest a squad member reverses to a point rather than turn round.</summary>
+    public const float Reversing = 9f;
+
     private bool _turning;
 
     /// <summary>
     ///     The angle to steer at, in degrees counter-clockwise from the way the vehicle faces, for a way
-    ///     <paramref name="way" /> degrees round, with its nose or tail at an obstacle.
+    ///     <paramref name="way" /> degrees round, with its nose or tail at an obstacle, or <paramref name="far" /> to go.
     /// </summary>
-    public float Steer(float way, bool noseBlocked, bool tailBlocked)
+    public float Steer(float way, bool noseBlocked, bool tailBlocked, bool far = false)
     {
         if (Math.Abs(way) <= BackOff.ReverseAngle || noseBlocked)
             _turning = false;
-        else if (tailBlocked)
+        else if (tailBlocked || far)
             _turning = true;
         return _turning ? (way < 0f ? -SteerAngle : SteerAngle) : way;
     }

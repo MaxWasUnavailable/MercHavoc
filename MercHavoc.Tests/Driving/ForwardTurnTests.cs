@@ -31,6 +31,12 @@ public class ForwardTurnTests
     }
 
     [Test]
+    public void Steer_AWayFarBehind_TurnsForwardTowardIt()
+    {
+        _turn.Steer(-130f, false, false, far: true).Should().Be(-ForwardTurn.SteerAngle);
+    }
+
+    [Test]
     public void Steer_ANoseAtAnObstacle_EndsTheTurn()
     {
         _turn.Steer(130f, false, true);
