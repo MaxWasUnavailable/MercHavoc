@@ -120,6 +120,57 @@
         "Tile_Industrial_FactoryFloor",
         "Tile_Industrial_HazardStripe_Large2"
       ]
+    },
+    "M_DuneCompound": {
+      "pieces": {
+        "Building_Industrial_B": [27.5, 16],
+        "Building_Industrial_MediumFactory": [50, 60.8],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Decal_Arrow16x16_Straight_OneDirection": [],
+        "Decal_Arrow16x16_Turn_Left": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Decal_Number16x16_3 1": [],
+        "FloorLight - Industrial": [],
+        "FloorLight - Industrial - Small": [],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium2": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium4": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium5": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium6": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "Industrial_Wall_Large_Corner": [12, 12],
+        "Industrial_Wall_Large_Gate": [35, 12, 12],
+        "Industrial_Wall_Large_Straight": [10, 8.5],
+        "Industrial_Wall_Small_Corner": [6, 6],
+        "Industrial_Wall_Small_End": [4, 2.5],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium1": [3.3, 2.2],
+        "O_Industrial_Light_Deck2": [],
+        "O_Industrial_Machine_Medium": [10, 4],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "SmallLandingZone": [],
+        "Stamp_Mud_16": [],
+        "Stamp_Mud_64": []
+      },
+      "lines": [
+        "Line Shape#FFF200",
+        "Line Shape#FFFFFF",
+        "Path1_DesertMud",
+        "Path1_DesertPath"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_2",
+        "GrayScaleBuilding_3",
+        "GrayScaleBuilding_4",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32",
+        "Tile_Industrial_FactoryFloor",
+        "Tile_Industrial_HazardStripe_Large2",
+        "Tile_Industrial_Road"
+      ]
     }
   }
 }

@@ -42,14 +42,14 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 
 | # | Map | Sector | Shell | What it is |
 |---|---|---|---|---|
-| 1 | Desert front line | Open Dunes, Fortress Pass | Dune Compound or Sandy Road | an assembly area, 200 units of open ground with wrecks and craters as cover, a compound with two gates and a second way in |
+| 1 | Tollgate, the desert front line | Open Dunes, on the way to Fortress Pass | Dune Compound | an assembly area, 200 units of open ground with wrecks and craters as cover, a compound with two gates and a breach in its wall as the second way in |
 | 2 | Forest front line | Foundry Belt | Forest Factory | trenches of felled ground, a works yard behind a wall, a rail cut as the second way in |
 | 3 | Walled quarter | Grand Harbour | Grid blocks | wide avenues, squares, a walled centre |
 | 4 | Ice station | White Shelf | Frozen Wastes | a closed base with halls and a landing field |
 | 5 | Open mine | Copper Flats | a desert map | terraces, haul roads, sheds at the rim |
 | 6 | Coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-Two can be made side by side. The names are working titles.
+Two can be made side by side. Tollgate is built and has no contracts yet; the other names are working titles.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.
