@@ -117,9 +117,13 @@ public sealed class ContractFile
         }
 
         var board = new BoardRules(file.Board.Rings.Select(r => new BoardRing(r.Offers, r.Days)).ToList(), file.Board.RenewDays);
+        if (file.Board.Weights is { } weights)
+            board = board with { Weights = new BoardWeights(weights.Holder, weights.Attacker, weights.Target) };
         errors.AddRange(board.Problems());
         var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent))
-            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor };
+            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor, ContestedFactor = file.Pay.ContestedFactor };
+        if (pay.ContestedFactor <= 0)
+            errors.Add("pay.contestedFactor must be above 0");
         if (pay.ShareFactor is <= 0 or > 1 || pay.RestFactor < 0)
             errors.Add("pay.shareFactor must be above 0 and at most 1, and pay.restFactor can't be negative");
         if (pay.PerDifficulty < 0 || pay.BonusPerObjective < 0 || pay.RoundTo < 1)
@@ -904,6 +908,14 @@ public sealed class ContractFile
     {
         public List<RingDto>? Rings { get; set; }
         public int RenewDays { get; set; }
+        public WeightsDto? Weights { get; set; }
+    }
+
+    private sealed class WeightsDto
+    {
+        public int Holder { get; set; }
+        public int Attacker { get; set; }
+        public int Target { get; set; }
     }
 
     private sealed class RingDto
@@ -942,6 +954,7 @@ public sealed class ContractFile
         public int RoundTo { get; set; } = 1;
         public double ShareFactor { get; set; } = 1;
         public double RestFactor { get; set; }
+        public double ContestedFactor { get; set; } = 1;
         public RangeDto? SalvageSharePercent { get; set; }
     }
 

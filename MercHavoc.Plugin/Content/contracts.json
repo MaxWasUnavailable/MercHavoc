@@ -3,14 +3,17 @@
 // The board has the offers of each ring of board.rings, nearest first: a ring's days are the longest way from the outfit's
 // sector to a contract of it, and the last ring has none, for any distance. A ring without enough templates passes offers on
 // to the next one. The board is renewed after a contract, and once it is renewDays old while none is accepted.
+// board.weights are how many times as often a faction turns up by what its side has of a contract's sector: an employer in one
+// it holds (holder) or attacks (attacker), and a target in one it holds or attacks (target).
 // Pay is (basePay + pay.perDifficulty x difficulty) x the employer's payMultiplier x the recipe's payMultiplier, plus
 // pay.bonusPerObjective x the employer's multiplier per completed bonus objective, both x the pay factor of the standing
 // with the employer (reputation.json), which also decides the difficulties it offers. A contract with a count and need on an
-// objective pays shareFactor of its pay for the need, and restFactor of it spread over the pieces beyond. Enemy spawn and point limit modifiers
+// objective pays shareFactor of its pay for the need, and restFactor of it spread over the pieces beyond. In a contested sector
+// both pay and bonuses are x pay.contestedFactor. Enemy spawn and point limit modifiers
 // grow per difficulty level above 1.
 {
   "schemaVersion": 4,
-  "board": { "rings": [ { "days": 1, "offers": 3 }, { "days": 3, "offers": 3 }, { "offers": 1 } ], "renewDays": 7 },
-  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "shareFactor": 0.8, "restFactor": 0.25, "salvageSharePercent": { "min": 10, "max": 40 } },
+  "board": { "rings": [ { "days": 1, "offers": 3 }, { "days": 3, "offers": 3 }, { "offers": 1 } ], "renewDays": 7, "weights": { "holder": 3, "attacker": 2, "target": 3 } },
+  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "shareFactor": 0.8, "restFactor": 0.25, "contestedFactor": 1.1, "salvageSharePercent": { "min": 10, "max": 40 } },
   "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Worlds;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -9,11 +10,29 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="Days">The days to the farthest of them, beyond the ring before; null for any distance.</param>
 public sealed record BoardRing(int Offers, int? Days = null);
 
+/// <summary>How many times as often a faction turns up on the board by what its side has of a contract's sector.</summary>
+/// <param name="Holder">An employer in a sector it holds.</param>
+/// <param name="Attacker">An employer in one it attacks.</param>
+/// <param name="Target">A target in one it holds or attacks.</param>
+public sealed record BoardWeights(int Holder, int Attacker, int Target)
+{
+    /// <summary>The weight of the employer <paramref name="factionId" /> in <paramref name="sector" />; 1 without a sector.</summary>
+    public int OfEmployer(string factionId, SectorState? sector) =>
+        sector == null ? 1 : sector.IsHeldBy(factionId) ? Holder : sector.IsAttackedBy(factionId) ? Attacker : 1;
+
+    /// <summary>The weight of the target <paramref name="factionId" /> in <paramref name="sector" />; 1 without a sector.</summary>
+    public int OfTarget(string factionId, SectorState? sector) =>
+        sector != null && (sector.IsHeldBy(factionId) || sector.IsAttackedBy(factionId)) ? Target : 1;
+}
+
 /// <summary>What a contract board holds and how long it stays up.</summary>
 /// <param name="Rings">Its offers by distance, nearest first; the last ring takes any distance.</param>
 /// <param name="RenewDays">The age in days at which it makes way for a new one while no contract is accepted.</param>
 public sealed record BoardRules(IReadOnlyList<BoardRing> Rings, int RenewDays)
 {
+    /// <summary>What holding and attacking a sector counts for; nothing if left out.</summary>
+    public BoardWeights Weights { get; init; } = new(1, 1, 1);
+
     /// <summary>The offers on a board.</summary>
     public int Size => Rings.Sum(r => r.Offers);
 
@@ -30,5 +49,7 @@ public sealed record BoardRules(IReadOnlyList<BoardRing> Rings, int RenewDays)
             yield return "every ring of board.rings but the last must have days, more than the ring before, and the last none";
         if (RenewDays < 1)
             yield return "board.renewDays must be at least 1";
+        if (Weights.Holder < 1 || Weights.Attacker < 1 || Weights.Target < 1)
+            yield return "board.weights must have holder, attacker and target, each at least 1";
     }
 }

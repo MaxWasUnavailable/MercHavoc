@@ -28,7 +28,8 @@ namespace MercHavoc.Plugin.Contracts;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A settlement is written to the contracts document first and then applied to the company: its debrief
+///         A settlement is written to the contracts document first, then counted in the war
+///         (<see cref="OutfitWar.CatchUp" />) and then applied to the company: its debrief
 ///         (<see cref="OutfitDebrief.Resolve" />), then the ledger entry referencing the contract
 ///         (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game menu loads,
 ///         they are reconciled with the company: a settled contract the company lacks is applied without a debrief, and a contract still accepted with no mission running (the game closed during its mission, or its
@@ -69,6 +70,7 @@ internal static class OutfitContracts
             changed |= book.Expire(company.Date, content.Board.RenewDays);
         if (changed)
             Save(book);
+        OutfitWar.CatchUp(book, company);
         Reconcile(book, company);
         return book;
     }
@@ -109,6 +111,7 @@ internal static class OutfitContracts
                 _logger.Warn($"Applied settled contract '{book.History[book.History.Count - 1].Name}' to the company, which lacked it");
                 LogDays(days);
                 ActiveOutfit.Save();
+                OutfitWar.CatchUp(book, company);
             }
         }
         finally
@@ -143,7 +146,9 @@ internal static class OutfitContracts
         {
             var content = Installed();
             var company = ActiveOutfit.Company!;
-            book.PostBoard(Generator(content, company.SquadLimit), content.Board, company.Date, t => OutfitWorld.DaysTo(t.Map, t.Layout)!.Value);
+            var war = OutfitWar.Current;
+            book.PostBoard(Generator(content, company.SquadLimit), content.Board, company.Date, t => OutfitWorld.DaysTo(t.Map, t.Layout)!.Value,
+                war == null ? null : t => war.Of(t.Map, t.Layout)!);
             changed = true;
             _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed} on {book.Posted} in {OutfitWorld.Sector.Name}");
             foreach (var contract in book.Board)
@@ -365,8 +370,9 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     Settles the accepted contract by its mission's report: writes the contracts, then resolves the debrief from the
-    ///     mission's <paramref name="outcome" /> into the company, applies the settlement to it and saves it.
+    ///     Settles the accepted contract by its mission's report: writes the contracts, counts the contract in the war, then
+    ///     resolves the debrief from the mission's <paramref name="outcome" /> into the company, applies the settlement to it
+    ///     and saves it.
     /// </summary>
     internal static void Settle(MissionReport report, MissionOutcome outcome)
     {
@@ -374,8 +380,11 @@ internal static class OutfitContracts
         var book = Load(company);
         var upkeep = EconomyRates.Upkeep ?? throw new InvalidOperationException("The economy rates are unavailable; see the log.");
 
-        var record = book.Settle(report, company.Date);
+        OutfitWar.CatchUp(book, company);
+        var front = book.Accepted is { } contract ? OutfitWar.MoveOf(contract, report.Ending == ContractEnding.Completed) : null;
+        var record = book.Settle(report, company.Date, front);
         Save(book);
+        OutfitWar.CatchUp(book, company);
         _logger.Info($"Settled contract '{record.Name}': {record.Ending}, {record.Pay} Scrip, " +
                      $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}, notoriety {record.NotorietyChange:+0;-0;0}" +
                      (record.Opposition is { } opposition ? $", standing with {opposition.Name} {opposition.Change:+0;-0;0}" : ""));

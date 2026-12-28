@@ -63,7 +63,7 @@ public class WorldFileTests
             .Replace("{ \"between\": [\"canyons\", \"frozen-wastes\"], \"days\": 5 }", ""));
 
         file.World.Should().BeNull();
-        file.Errors.Should().ContainSingle().Which.Should().StartWith("line 11:").And.Contain("'frozen-wastes' is reached by no leg");
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("line 12:").And.Contain("'frozen-wastes' is reached by no leg");
     }
 
     [Test]

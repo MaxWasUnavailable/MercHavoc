@@ -38,9 +38,9 @@ internal static class WorldCommand
     private static string List()
     {
         var here = OutfitWorld.Sector;
+        var war = OutfitWar.Current;
         return string.Join("\n", OutfitWorld.World.Sectors
-            .Select(s => $"  {s.Id} | {s.Name} | {OutfitWorld.World.Days(here, s)} days | {s.Holder.Label}{(s.Home ? ", home" : "")}" +
-                         $"{(s.Contest is { } contest ? $", attacked by {contest.By.Label} ({contest.Front}/{SectorContest.Segments})" : "")} | {s.Biome} | " +
+            .Select(s => $"  {s.Id} | {s.Name} | {OutfitWorld.World.Days(here, s)} days | {(war == null ? "?" : OutfitWar.Describe(war.Of(s)))} | {s.Biome} | " +
                          $"{(s.Places.Count == 0 ? "no maps" : string.Join(", ", s.Places.Select(p => p.Map)))}")
             .Prepend($"Stands in {here.Name} ({here.Id})"));
     }

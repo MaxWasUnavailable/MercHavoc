@@ -95,6 +95,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         LoadingTips.Initialize(Log, Path.Combine(contentFolder, LoadingTips.FileName));
         CommsLibrary.Initialize(Log, Path.Combine(contentFolder, CommsFile.FolderName));
         OutfitWorld.Initialize(Log, slots);
+        OutfitWar.Initialize(Log, slots);
         OutfitContracts.Initialize(Log, slots);
         // Before what reads the mission's scene as it loads.
         BuiltMap.Initialize(Log);

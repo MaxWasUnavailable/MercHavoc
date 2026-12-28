@@ -8,6 +8,7 @@ using MercHavoc.Core.Forces;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
 using MercHavoc.Tests.Reputations;
@@ -615,6 +616,34 @@ public class ContractGeneratorTests
     }
 
     [Test]
+    public void GenerateBoard_PostsMoreForAndAgainstWhoHasTheSector_AndPaysMoreWhereItIsContested()
+    {
+        var (contracts, _, _, generator) = Shipped();
+        var shipped = WorldFixtures.Shipped();
+        var dunes = shipped.Sector("open-dunes")!;
+        List<Contract> Boards(SectorState state) => Enumerable.Range(0, 400)
+            .Select(seed => generator.GenerateBoard(seed, contracts.Board with { Rings = [new BoardRing(1)] }, ShippedReputation(0, 0), _ => 0, _ => state)[0]).ToList();
+        int Posted(IEnumerable<Contract> board, string employer) => board.Count(c => c.EmployerId == employer);
+        int Fought(IEnumerable<Contract> board, string target) => board.Count(c => c.TargetId == target);
+
+        var militia = Boards(new SectorState(dunes, shipped.Holder("militia")!, null));
+        var uee = Boards(new SectorState(dunes, shipped.Holder("uee")!, null));
+        var contested = Boards(new SectorState(dunes, shipped.Holder("militia")!, new SectorContest(shipped.Holder("coalition")!, 5)));
+
+        Posted(militia, "militia").Should().BeGreaterThan(Posted(uee, "militia") * 2);
+        Posted(uee, "uee").Should().BeGreaterThan(Posted(militia, "uee") * 2);
+        Posted(contested, "coalition").Should().BeGreaterThan(Posted(militia, "coalition"));
+        Fought(contested, "coalition").Should().BeGreaterThan(Fought(uee, "coalition"));
+        contested.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(contracts.Employers.Select(e => e.Id), "nobody is left out");
+
+        var quiet = Boards(new SectorState(dunes, new Holder("nobody", []), null));
+        var fought = Boards(new SectorState(dunes, new Holder("nobody", []), new SectorContest(new Holder("nobody else", []), 5)));
+        fought.Zip(quiet).Should().OnlyContain(pair => pair.First.TemplateId == pair.Second.TemplateId
+                                                       && Math.Abs(pair.First.Pay - 1.1 * pair.Second.Pay) <= 100
+                                                       && Math.Abs(pair.First.BonusPerObjective - 1.1 * pair.Second.BonusPerObjective) <= 50);
+    }
+
+    [Test]
     public void ShippedContent_PostsFullBoardsUnderTheCeilingFromEverySectorAtEveryReputation()
     {
         var (contracts, _, _, generator) = Shipped();
@@ -625,7 +654,8 @@ public class ContractGeneratorTests
         foreach (var band in rules.Standing.Bands)
         {
             var reputation = ShippedReputation(step.From, band.From);
-            var boards = Enumerable.Range(0, 8 * days.Count).Select(seed => generator.GenerateBoard(seed, contracts.Board, reputation, days[seed % days.Count])).ToList();
+            var boards = Enumerable.Range(0, 8 * days.Count)
+                .Select(seed => generator.GenerateBoard(seed, contracts.Board, reputation, days[seed % days.Count], BoardFixtures.SectorsAfter(seed, seed))).ToList();
             var because = $"of ceiling {step.Difficulty} and band {band.Name}";
 
             boards.Should().OnlyContain(b => b.Count == 7 && b.Select(c => c.TemplateId).Distinct().Count() == 7 && b.Select(c => c.Id).Distinct().Count() == 7, because);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.UI.Native.Hub;
 using TMPro;
 using UnityEngine;
@@ -86,14 +87,15 @@ internal sealed class ContractWindow : MonoBehaviour
 
     /// <summary>
     ///     Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it, for a
-    ///     squad of up to <paramref name="squadLimit" /> units, and the rows its sensors tell of the force, <paramref name="intel" />.
+    ///     squad of up to <paramref name="squadLimit" /> units, the rows its sensors tell of the force, <paramref name="intel" />,
+    ///     and what completing it moves the front of its sector, <paramref name="front" />, or null.
     /// </summary>
-    public void Show(Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel)
+    public void Show(Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel, (Holder Side, int Segments)? front)
     {
         if (_shownId == contract.Id)
             return;
         Clear();
-        ContractDetails.Build(_contract, contract, reputation, squadLimit, intel, _grid);
+        ContractDetails.Build(_contract, contract, reputation, squadLimit, intel, front, _grid);
         _shownId = contract.Id;
     }
 

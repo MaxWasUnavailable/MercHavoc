@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Worlds;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -52,17 +53,18 @@ public static class ContractSheet
     /// <summary>
     ///     The sections of <paramref name="contract" />, whose objectives read as <paramref name="objectives" />, for an
     ///     outfit with <paramref name="reputation" /> that fields up to <paramref name="squadLimit" /> units and knows
-    ///     <paramref name="intel" /> of its force (<see cref="ForceIntel" />).
+    ///     <paramref name="intel" /> of its force (<see cref="ForceIntel" />). Completed, it moves the front of its sector by
+    ///     <paramref name="front" /> segments for a side, or not when null.
     /// </summary>
     public static IReadOnlyList<SheetSection> Of(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation,
-        int squadLimit, IReadOnlyList<SheetRow> intel) =>
+        int squadLimit, IReadOnlyList<SheetRow> intel, (Holder Side, int Segments)? front = null) =>
         new[]
         {
             new SheetSection(SheetSectionKind.Contract, contract.Name, Job(contract).ToList()),
             new SheetSection(SheetSectionKind.Employer, "Employer", Party(contract.EmployerName, FactionStanding.With(reputation, contract.EmployerId)).ToList()),
             new SheetSection(SheetSectionKind.Target, "Target", Party(contract.TargetName, FactionStanding.Opposing(reputation, contract.TargetId)).Concat(intel).ToList()),
             new SheetSection(SheetSectionKind.Objectives, "Objectives", Objectives(contract, objectives, squadLimit).ToList()),
-            new SheetSection(SheetSectionKind.Completed, "If Completed", Completed(contract, objectives, reputation).ToList()),
+            new SheetSection(SheetSectionKind.Completed, "If Completed", Completed(contract, objectives, reputation, front).ToList()),
             new SheetSection(SheetSectionKind.Failed, "If Failed", Failed(contract, reputation).ToList())
         }.Where(section => section.Rows.Count > 0).ToList();
 
@@ -98,7 +100,8 @@ public static class ContractSheet
         }
     }
 
-    private static IEnumerable<SheetRow> Completed(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation)
+    private static IEnumerable<SheetRow> Completed(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation,
+        (Holder Side, int Segments)? front)
     {
         yield return new SheetRow("Pay", Formats.Scrip(contract.Pay));
         if (contract.Rest != null)
@@ -108,6 +111,8 @@ public static class ContractSheet
         yield return new SheetRow("Salvage", $"{contract.SalvageSharePercent}%");
         foreach (var row in Changes(contract, reputation, true))
             yield return row;
+        if (front is var (side, segments))
+            yield return new SheetRow("Front", $"{Formats.Signed(segments)} {side.Label}");
     }
 
     private static IEnumerable<SheetRow> Failed(Contract contract, Reputation reputation) => Changes(contract, reputation, false);

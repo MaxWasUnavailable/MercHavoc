@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -20,6 +21,7 @@ namespace MercHavoc.Core.Contracts;
 /// <param name="Bonus">The part of <paramref name="Pay" /> earned by bonus objectives, the pieces beyond a share among them.</param>
 /// <param name="NotorietyChange">The change in notoriety, within its range.</param>
 /// <param name="Opposition">The change in standing with the target faction, within its cap, or null for none.</param>
+/// <param name="Front">What it did to the front of its sector, or null for nothing.</param>
 public sealed record ContractRecord(
     string ContractId,
     string Name,
@@ -32,7 +34,8 @@ public sealed record ContractRecord(
     CalendarDate Date,
     int Bonus = 0,
     int NotorietyChange = 0,
-    OppositionChange? Opposition = null)
+    OppositionChange? Opposition = null,
+    FrontMove? Front = null)
 {
     /// <summary>True if the contract was completed.</summary>
     public bool Success => Ending == ContractEnding.Completed;
@@ -87,14 +90,16 @@ public sealed class ContractBook
 
     /// <summary>
     ///     Posts a board of <paramref name="rules" /> on <paramref name="today" />, with the <paramref name="days" /> from the
-    ///     outfit to a template, if the board is empty and no contract is accepted; returns true if it did.
+    ///     outfit to a template and who has the sector it lies in (<paramref name="sectors" />), if the board is empty and no
+    ///     contract is accepted; returns true if it did.
     /// </summary>
-    public bool PostBoard(ContractGenerator generator, BoardRules rules, CalendarDate today, Func<ContractTemplate, int> days)
+    public bool PostBoard(ContractGenerator generator, BoardRules rules, CalendarDate today, Func<ContractTemplate, int> days,
+        Func<ContractTemplate, SectorState>? sectors = null)
     {
         if (_board.Count > 0 || Accepted != null)
             return false;
 
-        _board.AddRange(generator.GenerateBoard(Seed, rules, Reputation, days));
+        _board.AddRange(generator.GenerateBoard(Seed, rules, Reputation, days, sectors));
         Posted = today;
         return true;
     }
@@ -214,14 +219,15 @@ public sealed class ContractBook
     /// <summary>
     ///     Settles the accepted contract by its mission's <paramref name="report" />: on completion it earns its pay and
     ///     bonuses; otherwise it earns nothing. The reputation changes by its stakes, and the board is cleared for the
-    ///     next seed. The company's side follows with <see cref="ApplyLastTo" />.
+    ///     next seed. The war's side follows with <see cref="CountIn" /> and the company's with <see cref="ApplyLastTo" />.
     /// </summary>
     /// <param name="report">How the mission went.</param>
     /// <param name="today">The day the mission ended.</param>
+    /// <param name="front">What the contract did to the front of its sector (<see cref="War.MoveOf" />), or null for nothing.</param>
     /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
-    public ContractRecord Settle(MissionReport report, CalendarDate today)
+    public ContractRecord Settle(MissionReport report, CalendarDate today, FrontMove? front = null)
     {
-        var record = Preview(report, today);
+        var record = Preview(report, today) with { Front = front };
         Reputation.Settle(Accepted!, record.Success);
         _history.Add(record);
         Accepted = null;
@@ -247,6 +253,14 @@ public sealed class ContractBook
         return new ContractRecord(contract.Id, contract.Name, contract.EmployerId, contract.EmployerName, report.Ending, pay,
             change.Standing, contract.Days, today, bonus, change.Notoriety, change.Opposition);
     }
+
+    /// <summary>
+    ///     Counts the settled contracts in <paramref name="war" /> that came after the last one it has counted, each on the day
+    ///     it ended: all of them in a war that has counted none. Returns what happened, oldest first.
+    /// </summary>
+    public IReadOnlyList<WarEvent> CountIn(War war) =>
+        _history.Skip(_history.FindLastIndex(r => r.ContractId == war.LastContract) + 1)
+            .SelectMany(record => war.Push(record.Date, record.Front, record.ContractId)).ToList();
 
     /// <summary>
     ///     Applies the latest settled contract to <paramref name="company" /> unless its ledger already has it: a

@@ -10,12 +10,13 @@ using MercHavoc.Core.Scenarios;
 namespace MercHavoc.Core.Worlds;
 
 /// <summary>
-///     The parsed world file: JSON with a <c>schemaVersion</c>, the sector an outfit <c>start</c>s in, the <c>sectors</c>
-///     and the <c>legs</c> between them. A sector has an <c>id</c>, <c>name</c>, <c>biome</c>, <c>holder</c> (what factions
-///     have as <c>holds</c>), <c>home</c> (true for its holder's), <c>contest</c> (<c>by</c> whom, and the <c>front</c>), a
-///     point in each of its <c>areas</c>, its <c>label</c> and <c>stand</c>, and <c>places</c>, each a <c>map</c> or a
-///     <c>layout</c> and where it lies (<c>at</c>). A leg has the two sectors it is <c>between</c>, its <c>days</c> and its
-///     <c>way</c>. Points are <c>[x, y]</c>. Comments are allowed and unknown fields are errors.
+///     The parsed world file: JSON with a <c>schemaVersion</c>, the sector an outfit <c>start</c>s in, the rules of the
+///     <c>war</c> (<see cref="WarRules" />), the <c>sectors</c> and the <c>legs</c> between them. A sector has an <c>id</c>,
+///     <c>name</c>, <c>biome</c>, <c>holder</c> (what factions have as <c>holds</c>), <c>home</c> (true for its holder's),
+///     <c>contest</c> (<c>by</c> whom, and the <c>front</c>), a point in each of its <c>areas</c>, its <c>label</c> and
+///     <c>stand</c>, and <c>places</c>, each a <c>map</c> or a <c>layout</c> and where it lies (<c>at</c>). A leg has the two
+///     sectors it is <c>between</c>, its <c>days</c> and its <c>way</c>. Points are <c>[x, y]</c>. Comments are allowed and
+///     unknown fields are errors.
 /// </summary>
 public sealed class WorldFile
 {
@@ -62,12 +63,28 @@ public sealed class WorldFile
         var legs = (file.Legs ?? []).Select((dto, i) => ToLeg(dto ?? new LegDto(), $"legs[{i}]", sectors, lines)).OfType<WorldLeg>().ToList();
         foreach (var twice in legs.GroupBy(l => string.Join(" and ", new[] { l.From.Id, l.To.Id }.OrderBy(id => id, StringComparer.Ordinal))).Where(g => g.Count() > 1))
             lines.Report("legs", $"join {twice.Key} more than once");
+        var war = ToWar(file.War ?? new WarDto(), lines);
         if (lines.Errors.Count > 0)
             return null!;
 
+        foreach (var (holder, fields) in holders.Select(h => (h, sectors.Count(s => s.Holder == h) + sectors.Count(s => s.Contest?.By == h))).Where(h => h.Item2 > war.Limit))
+            lines.Report("sectors", $"have '{holder.Id}' hold and attack {fields}, more than war.limit");
         foreach (var sector in World.Unreached(sectors, legs))
             lines.Report($"sectors[{sectors.IndexOf(sector)}]", $"'{sector.Id}' is reached by no leg from '{sectors[0].Id}'");
-        return lines.Errors.Count > 0 ? null! : new World(holders, sectors, legs, start!);
+        return lines.Errors.Count > 0 ? null! : new World(holders, sectors, legs, start!, war);
+    }
+
+    private static WarRules ToWar(WarDto dto, ContentLines lines)
+    {
+        const int moves = 2 * WarRules.Farthest + 1;
+        lines.Require(dto.Moves is { Count: moves } && dto.Moves.All(m => m > 0), "war.moves", $"must be {moves} weights above 0");
+        lines.Require(dto.Lean >= 0, "war.lean", "can't be negative");
+        lines.Require(dto.Fronts is { Min: >= 0 } fronts && fronts.Max >= fronts.Min, "war.fronts", "must have a min of at least 0 and a max of at least that");
+        lines.Require(dto.Opening is >= 1 and < SectorContest.Segments, "war.opening", $"must be from 1 to {SectorContest.Segments - 1}");
+        lines.Require(dto.Rest >= 0, "war.rest", "can't be negative");
+        lines.Require(dto.Limit >= 1, "war.limit", "must be at least 1");
+        lines.Require(dto.Win >= 0, "war.win", "can't be negative");
+        return new WarRules(dto.Moves ?? [], dto.Lean, dto.Fronts?.Min ?? 0, dto.Fronts?.Max ?? 0, dto.Opening, dto.Rest, dto.Limit, dto.Win);
     }
 
     private static Sector ToSector(SectorDto dto, string path, IReadOnlyList<Holder> holders, IReadOnlyList<MapLayout> layouts, ContentLines lines, List<string> left)
@@ -144,8 +161,26 @@ public sealed class WorldFile
     private sealed class FileDto : ContentDto
     {
         public string? Start { get; set; }
+        public WarDto? War { get; set; }
         public List<SectorDto?>? Sectors { get; set; }
         public List<LegDto?>? Legs { get; set; }
+    }
+
+    private sealed class WarDto
+    {
+        public List<int>? Moves { get; set; }
+        public int Lean { get; set; }
+        public FrontsDto? Fronts { get; set; }
+        public int Opening { get; set; }
+        public int Rest { get; set; }
+        public int Limit { get; set; }
+        public int Win { get; set; }
+    }
+
+    private sealed class FrontsDto
+    {
+        public int Min { get; set; }
+        public int Max { get; set; }
     }
 
     private sealed class SectorDto

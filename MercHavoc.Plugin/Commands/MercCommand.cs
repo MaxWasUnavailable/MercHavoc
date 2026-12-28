@@ -20,7 +20,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new [scenario=<id>] [<setting>=<value>...] <name> | settings [set <setting> <value>] | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {WorldCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {WorldCommand.Usage} | {WarCommand.Usage} |{ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default or the named starting scenario and settings, as New Game does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
@@ -115,6 +115,8 @@ internal sealed class MercCommand : ICommand
                     return ReputationCommand.Execute(args);
                 case "world":
                     return WorldCommand.Execute(args);
+                case "war":
+                    return WarCommand.Execute(args);
                 case "contract":
                     return ContractCommand.Execute(args.Skip(1).ToList());
                 default:

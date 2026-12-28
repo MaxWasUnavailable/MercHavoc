@@ -176,6 +176,9 @@ public sealed record PayScale(int PerDifficulty, int BonusPerObjective, int Roun
 
     /// <summary>The part of its pay the pieces beyond the share earn on top, spread evenly over them.</summary>
     public double RestFactor { get; init; }
+
+    /// <summary>The factor on the pay and bonuses of a contract in a contested sector.</summary>
+    public double ContestedFactor { get; init; } = 1;
 }
 
 /// <summary>How the enemy force scales with difficulty above 1, on top of the game's own scaling by mission difficulty.</summary>

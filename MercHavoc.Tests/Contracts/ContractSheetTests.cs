@@ -5,6 +5,7 @@ using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Tests.Reputations;
+using MercHavoc.Tests.Worlds;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -14,7 +15,7 @@ public class ContractSheetTests
     public void Of_GroupsWhatCompletingAndFailingChange()
     {
         var sheet = ContractSheet.Of(AgainstRaiders(), [new ObjectiveLine("Destroy Radar", true), new ObjectiveLine("Destroy SAM", false)],
-            Reputation(10, ("militia", 2), ("raiders", -8)), 4, [new SheetRow("Units", "Up to 6")]);
+            Reputation(10, ("militia", 2), ("raiders", -8)), 4, [new SheetRow("Units", "Up to 6")], (WorldFixtures.World().Holder("hive")!, 1));
 
         sheet.Select(s => (s.Kind, s.Title)).Should().Equal(
             (SheetSectionKind.Contract, "Gateway raid"), (SheetSectionKind.Employer, "Employer"), (SheetSectionKind.Target, "Target"),
@@ -37,7 +38,8 @@ public class ContractSheetTests
             new SheetRow("Salvage", "20%"),
             new SheetRow("Reputation", "+4", StatusTone.Good),
             new SheetRow("Militia", "+3", StatusTone.Good),
-            new SheetRow("Raiders", "-2", StatusTone.Alert));
+            new SheetRow("Raiders", "-2", StatusTone.Alert),
+            new SheetRow("Front", "+1 HIVE"));
         Rows(sheet, SheetSectionKind.Failed).Should().Equal(
             new SheetRow("Reputation", "-3", StatusTone.Alert),
             new SheetRow("Militia", "-2", StatusTone.Alert),

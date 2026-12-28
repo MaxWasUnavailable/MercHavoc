@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -125,23 +126,27 @@ public sealed class ContractGenerator
     ///     and its type at most <see cref="MaxOfAType" /> times, each while templates that keep to it are left. Where none of
     ///     those lies in an offer's ring it is of the next ring that has one, or of the nearest ring before when none has. From
     ///     the easy slot's ceiling the last contract of the first ring is the easy one, drawn first, so it has every template
-    ///     to pick from.
+    ///     to pick from. With the <paramref name="sectors" /> templates lie in, employers and targets count by the board's
+    ///     weights (<see cref="BoardWeights" />) and a contested one pays its factor (<see cref="PayScale.ContestedFactor" />).
     /// </summary>
-    public IReadOnlyList<Contract> GenerateBoard(long seed, BoardRules rules, Reputation reputation, Func<ContractTemplate, int> days)
+    public IReadOnlyList<Contract> GenerateBoard(long seed, BoardRules rules, Reputation reputation, Func<ContractTemplate, int> days,
+        Func<ContractTemplate, SectorState>? sectors = null)
     {
         var random = new SeededRandom(seed);
         var posted = new List<ContractTemplate>();
+        var ground = new Ground(rules.Weights, sectors == null ? [] : _templates.ToDictionary(t => t.Id, sectors));
         var rings = _templates.ToDictionary(t => t.Id, t => rules.RingOf(days(t)));
         var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling ? rules.Rings[0].Offers : 0;
         return rules.Rings.SelectMany((ring, i) => Enumerable.Repeat(i, ring.Offers)).Select((ring, i) => (Ring: ring, Number: i + 1))
             .OrderBy(place => place.Number == easy ? 0 : place.Number)
-            .Select(place => (place.Number, Contract: Draw(random, Id(seed, place.Number), posted, rings, place.Ring, reputation, place.Number == easy))).ToList()
+            .Select(place => (place.Number, Contract: Draw(random, Id(seed, place.Number), posted, rings, place.Ring, ground, reputation, place.Number == easy))).ToList()
             .OrderBy(drawn => drawn.Number).Select(drawn => drawn.Contract).ToList();
     }
 
-    // A contract of a board, an employer first: each template counts evenly, shared by its employers.
+    // A contract of a board, an employer first: each template counts evenly, shared by its employers, and an employer times
+    // its mean weight over the templates it could post here.
     private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, IReadOnlyDictionary<string, int> rings, int ring,
-        Reputation reputation, bool easy)
+        Ground ground, Reputation reputation, bool easy)
     {
         var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _templates.Min(t => t.Difficulty.Min));
         var inReach = _templates.Where(t => t.Difficulty.Min <= highest).ToList();
@@ -151,11 +156,13 @@ public sealed class ContractGenerator
         var nearest = open.Select(t => rings[t.Id]).OrderBy(r => r < ring).ThenBy(r => Math.Abs(r - ring)).First();
         open = open.Where(t => rings[t.Id] == nearest).ToList();
 
-        var hiring = open.SelectMany(Employers).Distinct().ToList();
+        var hiring = open.SelectMany(t => Employers(t).Select(e => (Employer: e, Weight: ground.OfEmployer(e, t))))
+            .GroupBy(offer => offer.Employer).ToDictionary(offers => offers.Key, offers => offers.Average(offer => offer.Weight));
+        var highestWeight = hiring.Values.Max();
         Faction employer;
         do
             employer = random.Pick(Employers(random.Pick(_templates)));
-        while (!hiring.Contains(employer));
+        while (!hiring.TryGetValue(employer, out var weight) || (weight < highestWeight && !random.Chance(weight / highestWeight)));
 
         var own = open.Where(t => Employers(t).Contains(employer)).ToList();
         var offers = reputation.BandWith(employer.Id).Offers;
@@ -164,10 +171,11 @@ public sealed class ContractGenerator
             : reputation.Ceiling - random.PickWeighted(Enumerable.Range(0, offers.Count).ToList(), below => offers[below]);
         var difficulty = Enumerable.Range(1, highest).Where(d => own.Any(t => t.Difficulty.Min <= d && d <= t.Difficulty.Max))
             .OrderBy(d => Math.Abs(d - wanted)).ThenBy(d => d).First();
-        var template = random.Pick(own.Where(t => t.Difficulty.Min <= difficulty && difficulty <= t.Difficulty.Max).ToList());
+        var template = random.PickWeighted(own.Where(t => t.Difficulty.Min <= difficulty && difficulty <= t.Difficulty.Max).ToList(),
+            t => ground.OfEmployer(employer, t));
 
         posted.Add(template);
-        return Generate(random, id, template, employer, difficulty, reputation, easy);
+        return Generate(random, id, template, employer, difficulty, reputation, easy, ground);
     }
 
     // The templates that keep to a rule of the board, or all of them when none does.
@@ -179,17 +187,19 @@ public sealed class ContractGenerator
 
     private static string Id(long seed, int number) => $"{unchecked((uint)seed):x8}-{number}";
 
-    // Without a difficulty, one of the template's range.
-    private Contract Generate(SeededRandom random, string id, ContractTemplate template, Faction employer, int? offered, Reputation? reputation, bool easy = false)
+    // Without a difficulty, one of the template's range; without a ground, its sector counts for nothing.
+    private Contract Generate(SeededRandom random, string id, ContractTemplate template, Faction employer, int? offered, Reputation? reputation, bool easy = false,
+        Ground? ground = null)
     {
-        var target = _content.Faction(random.Pick(_targets[template.Id].Where(employer.IsHostileTo).ToList()))!;
+        var target = _content.Faction(random.PickWeighted(_targets[template.Id].Where(employer.IsHostileTo).ToList(), t => ground?.OfTarget(t, template) ?? 1))!;
         var difficulty = offered ?? random.Range(template.Difficulty.Min, template.Difficulty.Max);
         var objectives = PickObjectives(random, template);
         int? timeLimit = template.TimeLimitMinutes is { } limit ? random.Range(limit.Min, limit.Max) * 60 : null;
         var salvage = random.Range(_content.Pay.SalvageSharePercent.Min, _content.Pay.SalvageSharePercent.Max);
 
         var (force, payFactor) = PickForce(id, template, target, difficulty, objectives);
-        var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1);
+        var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1)
+                                                                 * (ground?.IsContested(template) == true ? _content.Pay.ContestedFactor : 1);
         var fullPay = (template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor;
         var extra = objectives.FirstOrDefault(o => o.Spec?.Rest != null)?.Spec!.Rest!.Pieces ?? 0;
         var pay = extra == 0 ? fullPay : fullPay * _content.Pay.ShareFactor;
@@ -351,5 +361,14 @@ public sealed class ContractGenerator
     {
         var step = _content.Pay.RoundTo;
         return (int)Math.Round(amount / step, MidpointRounding.AwayFromZero) * step;
+    }
+
+    // Who has the sector of each template, by template id, and what that counts for; empty when it isn't known.
+    private sealed record Ground(BoardWeights Weights, IReadOnlyDictionary<string, SectorState> Sectors)
+    {
+        public int OfEmployer(Faction employer, ContractTemplate template) => Weights.OfEmployer(employer.Id, SectorOf(template));
+        public int OfTarget(string target, ContractTemplate template) => Weights.OfTarget(target, SectorOf(template));
+        public bool IsContested(ContractTemplate template) => SectorOf(template)?.Contest != null;
+        private SectorState? SectorOf(ContractTemplate template) => Sectors.TryGetValue(template.Id, out var sector) ? sector : null;
     }
 }

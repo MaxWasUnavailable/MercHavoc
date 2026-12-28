@@ -14,9 +14,18 @@
 // map without one is left out.
 //
 // A leg joins two sectors: "days" on the way, and "way", the points between the two stands, from the first to the second.
+//
+// "war" is how the fronts move, once a week:
+// "moves" are the weights of a front's move, from 2 segments for the attacker over 0 to 2 for the holder. For each sector
+// one side holds more than the other, "lean" goes from its weight of 2 to the other side's.
+// "fronts": below "min" a new one opens, from there up to "max" at even odds. It starts with "opening" segments in the
+// holder's hands. Nobody attacks a sector for "rest" weeks after a front there ended, and nobody holds and attacks more than
+// "limit" sectors together.
+// "win" is how many segments a completed contract in a contested sector moves for the side it helped.
 {
   "schemaVersion": 1,
   "start": "canyons",
+  "war": { "moves": [25, 15, 20, 15, 25], "lean": 5, "fronts": { "min": 2, "max": 3 }, "opening": 6, "rest": 4, "limit": 5, "win": 1 },
   "sectors": [
     {
       "id": "militia-hq", "name": "Militia HQ", "biome": "forest", "holder": "militia", "home": true,

@@ -8,6 +8,7 @@ using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native.Deployment;
 using MercHavoc.Plugin.UI.Native.Hub;
+using MercHavoc.Plugin.Worlds;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -229,7 +230,7 @@ internal static class ContractPopup
         try
         {
             Mark(row);
-            _window.Show(row.Contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(row.Contract));
+            _window.Show(row.Contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(row.Contract), OutfitWar.WinOf(row.Contract));
             ContractBoardMap.Point(MissionTemplates.Find(row.Contract.Mission));
         }
         catch (Exception e)

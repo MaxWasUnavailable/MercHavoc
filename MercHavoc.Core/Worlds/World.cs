@@ -16,9 +16,9 @@ public sealed class World
 
     /// <summary>
     ///     A world of <paramref name="sectors" /> held by <paramref name="holders" />, joined by <paramref name="legs" />,
-    ///     which reach every sector; a new outfit stands in <paramref name="start" />.
+    ///     which reach every sector; a new outfit stands in <paramref name="start" />. The holders fight by <paramref name="war" />.
     /// </summary>
-    public World(IReadOnlyList<Holder> holders, IReadOnlyList<Sector> sectors, IReadOnlyList<WorldLeg> legs, Sector start)
+    public World(IReadOnlyList<Holder> holders, IReadOnlyList<Sector> sectors, IReadOnlyList<WorldLeg> legs, Sector start, WarRules war)
     {
         if (Unreached(sectors, legs).FirstOrDefault() is { } unreached)
             throw new ArgumentException($"No leg reaches sector '{unreached.Id}'", nameof(legs));
@@ -26,6 +26,7 @@ public sealed class World
         Sectors = sectors;
         Legs = legs;
         Start = start;
+        War = war;
         _shortest = sectors.ToDictionary(from => from.Id, from => Shortest(from, legs));
     }
 
@@ -41,8 +42,17 @@ public sealed class World
     /// <summary>The sector a new outfit stands in.</summary>
     public Sector Start { get; }
 
+    /// <summary>How the war over the sectors goes.</summary>
+    public WarRules War { get; }
+
     /// <summary>The sector with <paramref name="id" />, or null.</summary>
     public Sector? Sector(string id) => Sectors.FirstOrDefault(s => s.Id == id);
+
+    /// <summary>The holder with <paramref name="id" />, or null.</summary>
+    public Holder? Holder(string id) => Holders.FirstOrDefault(h => h.Id == id);
+
+    /// <summary>The sectors a leg joins to <paramref name="sector" />.</summary>
+    public IEnumerable<Sector> NextTo(Sector sector) => Legs.Where(l => l.Joins(sector)).Select(l => l.Other(sector));
 
     /// <summary>The holder the faction <paramref name="factionId" /> belongs to, or null for a faction that holds nothing.</summary>
     public Holder? HolderOf(string factionId) => Holders.FirstOrDefault(h => h.Includes(factionId));

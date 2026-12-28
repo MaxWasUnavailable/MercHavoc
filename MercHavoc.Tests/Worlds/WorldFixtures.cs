@@ -18,6 +18,7 @@ internal static class WorldFixtures
     public const string Json = """
         {
           "schemaVersion": 1, "start": "canyons",
+          "war": { "moves": [25, 15, 20, 15, 25], "lean": 5, "fronts": { "min": 1, "max": 2 }, "opening": 6, "rest": 4, "limit": 3, "win": 1 },
           "sectors": [
             { "id": "canyons", "name": "Canyons", "biome": "forest", "holder": "militia", "home": true,
               "areas": [[10, 10], [20, 10]], "label": [10, 20], "stand": [0, 0],

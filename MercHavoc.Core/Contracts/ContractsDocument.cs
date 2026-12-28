@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
@@ -81,7 +82,7 @@ public sealed class ContractsDocument
         {
             ContractId = r.ContractId, Name = r.Name, EmployerId = r.EmployerId, EmployerName = r.EmployerName, Ending = r.Ending,
             Pay = r.Pay, Bonus = r.Bonus, StandingChange = r.StandingChange, NotorietyChange = r.NotorietyChange, Opposition = r.Opposition,
-            Days = r.Days, Day = r.Date.Day
+            Days = r.Days, Day = r.Date.Day, Front = r.Front
         }).ToList()
     };
 
@@ -108,7 +109,7 @@ public sealed class ContractsDocument
             var reputation = new Reputation(rules, stored.Notoriety, stored.Standing, new CalendarDate(stored.RecoveredDay));
             var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, reputation,
                 stored.History.Select(r => new ContractRecord(r.ContractId, r.Name, r.EmployerId, r.EmployerName, r.Ending, r.Pay,
-                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition)),
+                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition, r.Front)),
                 new CalendarDate(stored.PostedDay));
             return new ContractsRead(book, ContractsReadFailure.None, "");
         }
@@ -158,4 +159,7 @@ public sealed class ContractRecordDocument
 
     /// <summary>The day its mission ended.</summary>
     public int Day { get; set; }
+
+    /// <summary>What it did to the front of its sector, or null for nothing.</summary>
+    public FrontMove? Front { get; set; }
 }

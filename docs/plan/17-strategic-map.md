@@ -58,6 +58,7 @@ Two can be made side by side. The names are working titles.
 {
   "schemaVersion": 1,
   "start": "canyons",
+  "war": { "moves": [25, 15, 20, 15, 25], "lean": 5, "fronts": { "min": 2, "max": 3 }, "opening": 6, "rest": 4, "limit": 5, "win": 1 },
   "sectors": [
     { "id": "open-dunes", "name": "Open Dunes", "biome": "desert", "holder": "militia", "contest": { "by": "coalition", "front": 5 },
       "areas": [ [328, 228], [319, 102] ], "label": [351, 142], "stand": [455, 35],
@@ -71,11 +72,12 @@ Two can be made side by side. The names are working titles.
 ```
 
 - **`areas`** names a point inside each area; the outline is read from the map's lines as it loads (`MapAreas` in Core, tested on made-up lines). So the fills follow the game's outlines exactly and no asset data is in the repository. A point in no area leaves that area dark, with a line in the log.
+- **`war`** has the numbers of the rules below (`WarRules` in Core). `holder` and `contest` of a sector are the state on the founding day.
 - **`holder`** is a side that holds sectors: what factions have as `holds` in their files. The two HIVE factions share `hive`, the others have a side of their own (`Holder` in Core).
 - **`stand`** is where the walker stands in the sector, and where its legs begin and end. A leg's `way` has the points between the two stands. `World.Way` joins the legs to one line that ends at the stand or at a map's place, with a mark where each day ends; `Way.At` gives the point after any part of a day.
 - **`places`** puts each map where its pin stands, by its name in contracts (`map`) or the id of a hand-made one (`layout`). The game's own `MapLocation`s lie within 45 units of each other in the Open Dunes, and a pin with employer, difficulty and pay is about 150 wide.
 - **A template's region is its map's sector** (`World.SectorOf`). Briefings, comms and twists test the sector's name as `region`, and `{region}` is that name. A posted contract keeps the name it was posted with; its sector is looked up by its map.
-- Checks: no map in two places, every sector is reached by legs, one home for each holder, contests only between hostile holders and never of a home. A problem in the file means no contracts; a template whose map has no place is left out, as is the place of a layout there isn't.
+- Checks: no map in two places, every sector is reached by legs, one home for each holder, contests only between hostile holders and never of a home, nobody over the war's limit on the founding day. A problem in the file means no contracts; a template whose map has no place is left out, as is the place of a layout there isn't.
 - **Debug:** `merc world` lists the sectors with the days to them, `merc world way <sector>` shows the way there, and `merc world move <sector>` puts the outfit in one without days passing. `dump-state` shows `outfit-sector`.
 
 ### Colours
@@ -109,7 +111,7 @@ Fills are 60 to 70% opaque, stripes 11 units wide with a gap of 3. The colours b
 
 ## Board
 - **Seven offers**: three within a day, three at 2 or 3 days, one farther (`board.rings` in `contracts.json`). A ring without a template that keeps to the limits of D63 passes its places on to the next one, and the last ring to the one before, so the limits hold over the whole board and it is never short. From ceiling 4 the easy slot is the last of the first ring. `ContractGenerator.GenerateBoard` takes the days to a template; the draw is in [07](07-reputation.md), Board.
-- **Who posts:** an employer's weight is times 3 in a sector it holds, times 2 in one it attacks. **Against whom:** a target's weight is times 3 where it holds or attacks the sector. Neither leaves anybody out, so Haulers and Holdouts post everywhere and the raiders, who hold nothing, turn up anywhere.
+- **Who posts:** an employer's weight is times 3 in a sector it holds, times 2 in one it attacks. **Against whom:** a target's weight is times 3 where it holds or attacks the sector. Neither leaves anybody out, so Haulers and Holdouts post everywhere and the raiders, who hold nothing, turn up anywhere. The weights are `board.weights` in `contracts.json` (`BoardWeights`) and count for the sector of each template: an employer is drawn by its mean weight over the templates it could post, then its template by the weight in that template's sector, then the target.
 - **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two.
 - **Nothing expires by distance:** a far offer only takes longer, and the row says so. The board is renewed after a contract, and once it is 7 days old while none is accepted, so it never shows a front from last month. A renewal by waiting costs a week's upkeep. A posted offer stays as posted when a front moves, as with standing (D58).
 - **Comms** (follow-up): an effect `offers` on the array's levels, one more offer at 2 or 3 days each.
@@ -140,9 +142,15 @@ Fills are 60 to 70% opaque, stripes 11 units wide with a gap of 3. The colours b
 | Frontline | 2 segments for the employer | 1 against |
 | Another one, for or against one of the two sides | 1 for the side it helped | – |
 
-Fronts are between factions hostile to each other: the Militia and the UEE fight HIVE and the Coalition, not each other. HIVE is one holder; the strain fielded is the one the map has.
+A contract helps the employer's side when that is one of the two, else the one that fights its target (`War.MoveOf`); one for and against neither, such as the Haulers' against raiders, moves nothing. It counts by the war as it stands when the contract ends. The contract's window has what a win moves under If Completed ("Front +1 Militia"). `War.Shift` moves a front apart from contracts, for encounters and testing.
 
-**What a holder changes:** who posts and against whom (Board), the market ([Market by sector](#market-by-sector)), and what encounters say. **What a contested sector changes:** 10% more pay on its contracts, 25% on frontline ones.
+Fronts are between factions hostile to each other: the Militia and the UEE fight HIVE and the Coalition, not each other, and HIVE and the Coalition fight as well. HIVE is one holder; the strain fielded is the one the map has.
+
+**What happened** comes back as data (`WarEvent`: a front opened, a sector taken or held, a contract completed in a contested sector, with its day, sector and both sides) from `War.PassTo`, `War.Push` and `ContractBook.CountIn`; the log has a line for each.
+
+**Debug:** `merc war` lists the week and who holds and attacks each sector. `merc war push <sector> <holder> <segments>` moves a front, `merc war set <sector> <holder> [<attacker> <front>]` sets a sector, and `merc war weeks <n>` lets weeks pass without the calendar, which the war then waits for. `dump-state` shows `outfit-war`.
+
+**What a holder changes:** who posts and against whom (Board), the market ([Market by sector](#market-by-sector)), and what encounters say. **What a contested sector changes:** 10% more pay and bonuses on its contracts (`pay.contestedFactor` in `contracts.json`, set as the contract is posted), 25% on frontline ones.
 
 ## Market by sector
 The market ([09](09-market.md), Stock) sells what the sector the outfit stands in has (D121). Weights and factors are starting points.
@@ -275,9 +283,10 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 | `War.json` (new) | what is the world's: seed, week, holders, contests and fronts, rest times, news, and the id of the last contract counted |
 | `Contracts.json` | as today, the day the board was posted, and `Launched` on the accepted contract |
 
-- **The war stands apart:** `War` knows no outfit. It is given the week and what a contract moved (`War.Push(sector, faction, segments, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
+- **The war stands apart:** `War` knows no outfit. It is given the day and what a contract moved (`War.Push(today, move, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
 - **An accepted contract is abandoned only when it was launched.** `Launched` is saved before the mission's scene loads; `Reconcile` settles a launched contract without a mission as today and leaves an accepted one alone.
-- **Order of writing:** the contract's settlement first, as today, then the war with the contract's id, then the outfit. After a crash in between, the war catches up from the last settled contract, once.
+- **Order of writing:** the contract's settlement first, as today, then the war with the contract's id, then the outfit. A settled contract keeps what it moved and its day (`ContractRecord.Front`), so after a crash in between the war counts what it lacks, once (`ContractBook.CountIn`).
+- **A lost war is fought again:** without `War.json`, or with one that can't be read, the war starts on the founding day and counts the settled contracts on their days, which gives the same war. Only what the debug commands changed is gone.
 - **Broken content:** without a readable `world.json` there are no contracts, as without `contracts.json`; without encounters or news there are none.
 
 ## Simulated

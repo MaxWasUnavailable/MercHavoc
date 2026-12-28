@@ -3,6 +3,7 @@ using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.UI.Native.Hub;
@@ -42,11 +43,13 @@ internal static class ContractDetails
     /// <summary>
     ///     Builds <paramref name="contract" /> into <paramref name="root" />, a column, with what the outfit's
     ///     <paramref name="reputation" /> has to do with it, for a squad of up to <paramref name="squadLimit" /> units, and
-    ///     what its sensors tell of the force, <paramref name="intel" />. The satellite image's grid is a copy of <paramref name="grid" />.
+    ///     what its sensors tell of the force, <paramref name="intel" />, and what completing it moves the front of its sector,
+    ///     <paramref name="front" />. The satellite image's grid is a copy of <paramref name="grid" />.
     /// </summary>
-    public static void Build(RectTransform root, Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel, UIGridRenderer? grid)
+    public static void Build(RectTransform root, Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel,
+        (Holder Side, int Segments)? front, UIGridRenderer? grid)
     {
-        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation, squadLimit, intel).ToDictionary(section => section.Kind);
+        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation, squadLimit, intel, front).ToDictionary(section => section.Kind);
         Title(root, sheet[SheetSectionKind.Contract]);
 
         var middle = Panes(root);
