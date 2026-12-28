@@ -11,7 +11,7 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     An item tile copied from the Engineering tab's list: the item's type colour and icon in the header strip, its
-///     weapon size, and its preview, with a caption in a strip under the preview, an optional badge at the right of the
+///     weapon size, and its preview, with a caption in a strip under the preview, which shrinks before it is cut off, an optional badge at the right of the
 ///     type colour strip and a selected state (a tint over the preview). The parts are found through the references of
 ///     the original's <see cref="UiResearchNoteHandler" /> before it is stripped. The whole card is one button, whose
 ///     hover and press tint darkens the card behind the preview.
@@ -35,9 +35,11 @@ namespace MercHavoc.Plugin.UI.Native;
 internal sealed class NativeTile
 {
     private const float CaptionSize = 14f;
+    private const float SmallestCaption = 11f;
     private const float CaptionHeight = 20f;
     private const float PreviewInset = 4f;
     private const float BadgeSize = 14f;
+    private const float BadgePadding = 3f;
     private const float SelectedAlpha = 0.3f;
     private const float WorkIconSize = 18f;
     private const float WorkSize = 14f;
@@ -46,7 +48,10 @@ internal sealed class NativeTile
     private const float StampSize = 16f;
     private const float StampBorder = 1.5f;
     private static readonly Color WorkBacking = new(0f, 0f, 0f, 0.6f);
+    private static readonly Color TagBacking = new(0f, 0f, 0f, 0.85f);
     private static readonly Color EmptyStrip = new(0.3f, 0.3f, 0.3f);
+    private static readonly Vector2 BottomRight = new(1f, 0f);
+    private static readonly Vector2 TopLeft = new(0f, 1f);
 
     private readonly Image? _selection;
     private readonly Color _highlight;
@@ -55,6 +60,7 @@ internal sealed class NativeTile
     private readonly NativeTemplates _templates;
     private readonly Transform _face;
     private GameObject? _frame;
+    private RectTransform? _badgeBacking;
 
     private NativeTile(NativeTemplates templates, Transform face, GameObject gameObject, Button button, TMP_Text caption, TMP_Text badge, Image? preview,
         Image? selection, Color highlight)
@@ -85,24 +91,49 @@ internal sealed class NativeTile
 
     /// <summary>
     ///     Shows <paramref name="text" /> (a count, a condition) at the right of the type colour strip, in
-    ///     <paramref name="color" /> or else the tile's text colour, or nothing for null.
+    ///     <paramref name="color" /> on a dark backing or else in the tile's text colour, or nothing for null.
     /// </summary>
     public NativeTile Badge(string? text, Color? color = null)
     {
         _badge.text = text ?? "";
         _badge.color = color ?? _badgeColor;
         _badge.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        BackBadge(color != null && !string.IsNullOrEmpty(text));
         return this;
+    }
+
+    // Shows or hides the badge's backing, as wide as its text.
+    private void BackBadge(bool shown)
+    {
+        if (_badgeBacking == null)
+        {
+            if (!shown)
+                return;
+            _badgeBacking = NativeWidgets.Fill(_badge.transform.parent, "MercHavoc.BadgeBacking", TagBacking);
+            _badgeBacking.SetSiblingIndex(_badge.transform.GetSiblingIndex());
+        }
+
+        _badgeBacking.gameObject.SetActive(shown);
+        if (!shown)
+            return;
+        var rect = _badge.rectTransform;
+        _badgeBacking.anchorMin = new Vector2(rect.anchorMax.x, rect.anchorMin.y);
+        _badgeBacking.anchorMax = rect.anchorMax;
+        _badgeBacking.offsetMax = rect.offsetMax + new Vector2(BadgePadding, -2f);
+        _badgeBacking.offsetMin = new Vector2(rect.offsetMax.x - _badge.GetPreferredValues(_badge.text).x - BadgePadding, rect.offsetMin.y + 2f);
     }
 
     /// <summary>
     ///     Shows <paramref name="icon" /> and <paramref name="text" /> over the lower right of the preview, above the
     ///     caption: the work indicator of a unit in work.
     /// </summary>
-    public NativeTile Work(Sprite icon, string text) => Note(icon, text);
+    public NativeTile Work(Sprite icon, string text) => Note(icon, text, BottomRight, WorkBacking);
 
     /// <summary>Shows <paramref name="text" /> over the lower right of the preview, above the caption, in the work indicator's place.</summary>
-    public NativeTile Note(string text) => Note(null, text);
+    public NativeTile Note(string text) => Note(null, text, BottomRight, WorkBacking);
+
+    /// <summary>Shows <paramref name="text" /> over the upper left of the preview: a state such as an empty chassis, or a unit's sale price.</summary>
+    public NativeTile Tag(string text) => Note(null, text, TopLeft, TagBacking);
 
     /// <summary>
     ///     Shows or hides a frame in <see cref="NativeWidgets.SelectedColor" /> around the card: a plain image behind it,
@@ -203,15 +234,15 @@ internal sealed class NativeTile
         return (RectTransform)card;
     }
 
-    private NativeTile Note(Sprite? icon, string text)
+    // Shows an icon and a text in a corner of the preview.
+    private NativeTile Note(Sprite? icon, string text, Vector2 corner, Color backingColor)
     {
         var row = (RectTransform)new GameObject("MercHavoc.Work", typeof(RectTransform)).transform;
         row.SetParent(_face, false);
-        row.anchorMin = row.anchorMax = new Vector2(1f, 0f);
-        row.pivot = new Vector2(1f, 0f);
-        row.anchoredPosition = new Vector2(-PreviewInset, CaptionHeight + PreviewInset);
+        row.anchorMin = row.anchorMax = row.pivot = corner;
+        row.anchoredPosition = new Vector2(corner.x > 0f ? -PreviewInset : PreviewInset, corner.y > 0f ? -PreviewInset : CaptionHeight + PreviewInset);
         var backing = row.gameObject.AddComponent<Image>();
-        backing.color = WorkBacking;
+        backing.color = backingColor;
         backing.raycastTarget = false;
         var group = row.gameObject.AddComponent<HorizontalLayoutGroup>();
         group.padding = new RectOffset(3, 3, 1, 1);
@@ -292,6 +323,9 @@ internal sealed class NativeTile
         var captionText = NativeWidgets.Text(templates, face, caption, CaptionSize, TextAlignmentOptions.Bottom);
         captionText.overflowMode = TextOverflowModes.Ellipsis;
         captionText.textWrappingMode = TextWrappingModes.NoWrap;
+        captionText.enableAutoSizing = true;
+        captionText.fontSizeMin = SmallestCaption;
+        captionText.fontSizeMax = CaptionSize;
         Inset(captionText.rectTransform, CaptionHeight, false);
         // The badge covers the type colour strip, right of the type icon and clear of the preview, which can be as wide as
         // the tile. It is the button's last child, so it draws on top and the caption stays the button's first text.

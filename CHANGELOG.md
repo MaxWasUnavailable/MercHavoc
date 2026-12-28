@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An empty chassis shows how many mounts and slots it has.
 - Speed is in km/h everywhere, also in the vehicle builder.
 - Pointing at a trait's name in the details explains it.
+- An empty chassis is tagged "Empty" in the market.
+- The market's tiles name a build by its designation only, and long names shrink before they are cut off. The nickname is on the card and in the details.
+- A unit's condition stands on a dark backing on its tile.
+- The market's Your Units shows the Unit Bay's tiles, with the sale price.
 
 ### Fixed
 - The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.

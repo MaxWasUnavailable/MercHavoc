@@ -14,7 +14,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class MarketReport
 {
     public const string Usage =
-        "market [list [chassis|variants|equipment|modules|pieces] | stock | restock | buy <item> [count] | buy variant <id> | buy piece <chassis> [count] | " +
+        "market [list [chassis|variants|equipment|modules|pieces] | names | stock | restock | buy <item> [count] | buy variant <id> | buy piece <chassis> [count] | " +
         "buy faction <faction> <key> [count] | sell <item> [count] | sell unit <id> | sell piece <chassis>[/<variant>] [count]]";
 
     /// <summary>Lists the prices, or buys or sells and reports the trade.</summary>
@@ -25,6 +25,8 @@ internal static class MarketReport
         {
             case "list":
                 return List(args.Count > 2 ? args[2].ToLowerInvariant() : null);
+            case "names" when args.Count == 2:
+                return TileNameCheck.Run(Market());
             case "stock" when args.Count == 2:
                 return Stock(Market());
             case "restock" when args.Count == 2:

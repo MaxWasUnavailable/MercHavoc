@@ -16,6 +16,7 @@
         "Objective marks show what to do: defend, attack, go there, or pick up and use. Bonus marks are dimmer.",
         "Several objectives have better places, such as a strongbox in a guarded yard and doors to knock on.",
         "Cards and details share one table. Units and builds show their stats as fitted, and a variant's changes stand on the rows they change.",
+        "Market tiles tag an empty chassis, show whole names, and show your units as the Unit Bay does, with their sale price.",
         "The menus no longer flash a scroll bar on every click, and long briefings no longer hide the employer and target.",
         "Loading is shorter, most of all on the way back to the menu after a contract.",
         "Hull percentages agree between a mission, its end screen and the Unit Bay, and a failed contract shows in red."
