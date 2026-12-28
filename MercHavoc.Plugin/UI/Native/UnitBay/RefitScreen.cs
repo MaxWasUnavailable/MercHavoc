@@ -16,8 +16,9 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     The refit dialogue, a <see cref="ModalScreen" /> over the main game menu and the vehicle builder that shows the
 ///     active unit's pending refit (<see cref="Bay.PendingPlan" />): each changed mount with what it removes and
 ///     fits, a weapon group change, the refit's Scrip and days in work against the funds and the berths, and Confirm, Discard
-///     and Back. Confirm carries the refit out (<see cref="Bay.Confirm" />) and is disabled while the funds or the berths
-///     don't allow it; another refusal shows on the refusal line and the refit stays pending.
+///     and Back. Confirm carries the refit out (<see cref="Bay.Confirm" />) and is disabled while the unit is in work,
+///     which a State row shows, or the funds or the berths don't allow it; another refusal shows on the refusal line and
+///     the refit stays pending.
 ///     Discard puts the unit's own loadout back (<see cref="Bay.Revert" />). Back, Escape and the game's Back
 ///     leave the refit pending and return to the builder, opening it again when its closing asked.
 /// </summary>
@@ -95,6 +96,9 @@ internal sealed class RefitScreen : ModalScreen
 
         var company = context.Company;
         var rows = new List<TableRow>();
+        var refusal = company.RefitRefusalOf(unit, plan.Change, plan.Cost, plan.Days);
+        if (refusal == RefitRefusal.UnitInWork)
+            rows.Add(new TableRow("State", MercText.State(company.StateOf(unit))));
         if (plan.WeaponGroupsChanged)
             rows.Add(new TableRow("Weapon groups", "Changed"));
         rows.Add(new TableRow("Cost", MercText.Scrip(plan.Cost), color: plan.Cost > company.Funds ? NativeWidgets.RefusalColor : null));
@@ -104,7 +108,7 @@ internal sealed class RefitScreen : ModalScreen
             rows.Add(RepairRows.Berths(company));
         StatTable.Rows(StatTable.Create(column), rows);
         Actions(column, context, true,
-            company.RefitRefusalOf(unit, plan.Change, plan.Cost, plan.Days) is not (RefitRefusal.InsufficientFunds or RefitRefusal.BaysBusy));
+            refusal is not (RefitRefusal.UnitInWork or RefitRefusal.InsufficientFunds or RefitRefusal.BaysBusy));
     }
 
     protected override void BuildFallback(RectTransform root)
