@@ -40,18 +40,21 @@ public sealed record ContractRecord(
 
 /// <summary>
 ///     An outfit's contracts: the board of offered contracts, the accepted one, the outfit's reputation and the settled
-///     contracts. A board is posted from a seed and the reputation; settling a contract clears the board and moves to the
-///     next seed, so the next board is new.
+///     contracts. A board is posted from a seed, the reputation and where the outfit stands. Settling a contract clears it
+///     and moves to the next seed, so the next board is new; a board that is too old while none is accepted goes the same
+///     way (<see cref="Expire" />).
 /// </summary>
 public sealed class ContractBook
 {
     private readonly List<Contract> _board;
     private readonly List<ContractRecord> _history;
 
-    /// <summary>Restores a book from its parts.</summary>
-    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history)
+    /// <summary>Restores a book from its parts; without the day its board was <paramref name="posted" />, that is the founding day.</summary>
+    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history,
+        CalendarDate? posted = null)
     {
         Seed = seed;
+        Posted = posted ?? CalendarDate.First;
         _board = board.ToList();
         Accepted = accepted;
         Reputation = reputation;
@@ -63,6 +66,9 @@ public sealed class ContractBook
 
     /// <summary>The contracts on offer.</summary>
     public IReadOnlyList<Contract> Board => _board;
+
+    /// <summary>The day the latest board was posted.</summary>
+    public CalendarDate Posted { get; private set; }
 
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; private set; }
@@ -79,15 +85,35 @@ public sealed class ContractBook
     /// <summary>An empty book of a new outfit whose first board comes from <paramref name="seed" />.</summary>
     public static ContractBook New(long seed, ReputationRules rules) => new(seed, [], null, Reputation.New(rules), []);
 
-    /// <summary>Posts a board of <paramref name="size" /> contracts if the board is empty and none is accepted; returns true if it did.</summary>
-    public bool PostBoard(ContractGenerator generator, int size)
+    /// <summary>
+    ///     Posts a board of <paramref name="rules" /> on <paramref name="today" />, with the <paramref name="days" /> from the
+    ///     outfit to a template, if the board is empty and no contract is accepted; returns true if it did.
+    /// </summary>
+    public bool PostBoard(ContractGenerator generator, BoardRules rules, CalendarDate today, Func<ContractTemplate, int> days)
     {
         if (_board.Count > 0 || Accepted != null)
             return false;
 
-        _board.AddRange(generator.GenerateBoard(Seed, size, Reputation));
+        _board.AddRange(generator.GenerateBoard(Seed, rules, Reputation, days));
+        Posted = today;
         return true;
     }
+
+    /// <summary>
+    ///     Clears a board that is <paramref name="renewDays" /> old on <paramref name="today" /> for a new one, unless a
+    ///     contract is accepted; returns true if it did.
+    /// </summary>
+    public bool Expire(CalendarDate today, int renewDays)
+    {
+        if (_board.Count == 0 || Accepted != null || today.Day - Posted.Day < renewDays)
+            return false;
+
+        ClearBoard();
+        return true;
+    }
+
+    /// <summary>Takes the offers <paramref name="gone" /> holds for off the board, not the accepted contract; returns true if there were any.</summary>
+    public bool Drop(Predicate<Contract> gone) => _board.RemoveAll(gone) > 0;
 
     /// <summary>Clears the board and moves to the next seed, so the next board is new.</summary>
     /// <exception cref="InvalidOperationException">A contract is accepted.</exception>

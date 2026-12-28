@@ -22,8 +22,8 @@ internal static class ContractFixtures
 {
     public const string Json = """
         {
-          "schemaVersion": 3,
-          "boardSize": 4,
+          "schemaVersion": 4,
+          "board": { "rings": [{ "offers": 4 }], "renewDays": 7 },
           "pay": { "perDifficulty": 1000, "bonusPerObjective": 500, "roundTo": 50, "salvageSharePercent": { "min": 10, "max": 30 } },
           "enemies": { "spawnModifierPerDifficulty": 0.1, "pointLimitModifierPerDifficulty": 0.05 },
           "templates": [

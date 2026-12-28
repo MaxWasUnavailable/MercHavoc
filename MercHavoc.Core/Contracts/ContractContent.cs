@@ -181,17 +181,17 @@ public sealed record PayScale(int PerDifficulty, int BonusPerObjective, int Roun
 /// <summary>How the enemy force scales with difficulty above 1, on top of the game's own scaling by mission difficulty.</summary>
 public sealed record EnemyScaling(double SpawnModifierPerDifficulty, double PointLimitModifierPerDifficulty);
 
-/// <summary>The contract content: board size, pay and enemy scaling, factions (employers and targets alike) and templates.</summary>
+/// <summary>The contract content: the board's rules, pay and enemy scaling, factions (employers and targets alike) and templates.</summary>
 public sealed class ContractContent(
-    int boardSize,
+    BoardRules board,
     PayScale pay,
     EnemyScaling enemies,
     IReadOnlyList<Faction> factions,
     IReadOnlyList<ContractTemplate> templates,
     bool isPartial = false)
 {
-    /// <summary>The number of contracts posted at a time.</summary>
-    public int BoardSize { get; } = boardSize;
+    /// <summary>What a contract board holds.</summary>
+    public BoardRules Board { get; } = board;
 
     /// <summary>How pay scales.</summary>
     public PayScale Pay { get; } = pay;
@@ -218,7 +218,7 @@ public sealed class ContractContent(
     public ContractContent Without(IReadOnlyCollection<TemplateProblem> problems)
     {
         var broken = problems.Select(p => p.Template.Id).ToHashSet();
-        return broken.Count == 0 ? this : new ContractContent(BoardSize, Pay, Enemies, Factions, Templates.Where(t => !broken.Contains(t.Id)).ToList(), true);
+        return broken.Count == 0 ? this : new ContractContent(Board, Pay, Enemies, Factions, Templates.Where(t => !broken.Contains(t.Id)).ToList(), true);
     }
 
     /// <summary>
@@ -251,7 +251,7 @@ public sealed class ContractContent(
         notes = changed.SelectMany(c => c.Notes).ToList();
         return changed.Zip(Factions, (c, faction) => ReferenceEquals(c.Faction, faction)).All(same => same)
             ? this
-            : new ContractContent(BoardSize, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates, IsPartial);
+            : new ContractContent(Board, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates, IsPartial);
     }
 
     /// <summary>The faction with <paramref name="id" /> if it hires the outfit, or null.</summary>

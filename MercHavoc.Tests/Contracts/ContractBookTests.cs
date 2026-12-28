@@ -25,14 +25,18 @@ public class ContractBookTests
         return book;
     }
 
+    // The book as it is read again from the document it is saved in.
+    private static ContractBook Restarted(ContractBook saved) =>
+        ContractsDocument.Read(JsonConvert.SerializeObject(ContractsDocument.From(saved)), ReputationFixtures.Rules).Book!;
+
     [Test]
     public void PostBoard_FillsAnEmptyBoardOnce()
     {
         var book = ContractBook.New(7, ReputationFixtures.Rules);
 
-        book.PostBoard(Generator, Content.BoardSize).Should().BeTrue();
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0).Should().BeTrue();
         var board = book.Board.ToList();
-        book.PostBoard(Generator, Content.BoardSize).Should().BeFalse();
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0).Should().BeFalse();
 
         board.Should().HaveCount(4).And.BeEquivalentTo(Generator.GenerateBoard(7, 4, book.Reputation), o => o.WithStrictOrdering());
         book.Board.Should().Equal(board);
@@ -42,7 +46,7 @@ public class ContractBookTests
     public void Accept_TakesTheContractOffTheBoard()
     {
         var book = ContractBook.New(7, ReputationFixtures.Rules);
-        book.PostBoard(Generator, Content.BoardSize);
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0);
         var chosen = book.Board[1];
 
         book.Accept(chosen.Id);
@@ -68,7 +72,7 @@ public class ContractBookTests
     public void AttachForce_ReplacesTheForceOfABoardContract()
     {
         var book = ContractBook.New(7, ReputationFixtures.Rules);
-        book.PostBoard(Generator, Content.BoardSize);
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0);
         var chosen = book.Board[1];
         var force = ForceFixtures.Force();
 
@@ -84,7 +88,7 @@ public class ContractBookTests
     public void Replace_PutsAContractInPlaceOfABoardContract()
     {
         var book = ContractBook.New(7, ReputationFixtures.Rules);
-        book.PostBoard(Generator, Content.BoardSize);
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0);
         var replacement = Generator.Generate(8, 1, book.Reputation)[0] with { Id = "new" };
 
         book.Replace(book.Board[1].Id, replacement);
@@ -203,23 +207,73 @@ public class ContractBookTests
         var book = BookWithAccepted(ContractFixtures.Contract());
 
         book.Settle(new MissionReport(ContractEnding.Withdrawn, 0), CalendarDate.First);
-        book.PostBoard(Generator, Content.BoardSize);
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0);
 
         book.Seed.Should().NotBe(7);
-        book.Board.Should().BeEquivalentTo(Generator.GenerateBoard(book.Seed, Content.BoardSize, book.Reputation), o => o.WithStrictOrdering());
+        book.Board.Should().BeEquivalentTo(Generator.GenerateBoard(book.Seed, 4, book.Reputation), o => o.WithStrictOrdering());
     }
 
     [Test]
     public void ClearBoard_MovesToTheNextBoardUnlessAContractIsAccepted()
     {
         var book = ContractBook.New(7, ReputationFixtures.Rules);
-        book.PostBoard(Generator, Content.BoardSize);
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0);
 
         book.ClearBoard();
 
         book.Board.Should().BeEmpty();
         book.Seed.Should().NotBe(7);
         BookWithAccepted(ContractFixtures.Contract()).Invoking(b => b.ClearBoard()).Should().Throw<InvalidOperationException>();
+    }
+
+    [Test]
+    public void Expire_ClearsABoardAWeekOld_AlsoAfterARestart()
+    {
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
+        book.PostBoard(Generator, Content.Board, new CalendarDate(3), _ => 0);
+        var board = book.Board.ToList();
+        var restarted = Restarted(book);
+
+        foreach (var each in new[] { book, restarted })
+        {
+            each.Expire(new CalendarDate(9), 7).Should().BeFalse();
+            each.Board.Should().BeEquivalentTo(board, o => o.WithStrictOrdering());
+            each.Expire(new CalendarDate(10), 7).Should().BeTrue();
+            each.Expire(new CalendarDate(10), 7).Should().BeFalse();
+            each.PostBoard(Generator, Content.Board, new CalendarDate(10), _ => 0).Should().BeTrue();
+            each.Posted.Should().Be(new CalendarDate(10));
+        }
+
+        book.Board.Should().NotBeEquivalentTo(board);
+        restarted.Board.Should().BeEquivalentTo(book.Board, o => o.WithStrictOrdering());
+    }
+
+    [Test]
+    public void Expire_LeavesABoardAContractIsAcceptedFrom()
+    {
+        var book = ContractBook.New(7, ReputationFixtures.Rules);
+        book.PostBoard(Generator, Content.Board, CalendarDate.First, _ => 0);
+        var accepted = book.Accept(book.Board[1].Id);
+
+        book.Expire(new CalendarDate(30), 7).Should().BeFalse();
+
+        book.Accepted.Should().Be(accepted);
+        book.Board.Should().HaveCount(3);
+    }
+
+    [Test]
+    public void Drop_TakesOffersOffTheBoard_NotTheAcceptedContract()
+    {
+        var offer = ContractFixtures.Contract();
+        var book = new ContractBook(7, [offer with { Id = "a" }, offer with { Id = "b", Map = "Lost" }, offer with { Id = "c", Map = "Lost" }],
+            null, Reputation.New(ReputationFixtures.Rules), []);
+        book.Accept("b");
+
+        book.Drop(c => c.Map == "Lost").Should().BeTrue();
+        book.Drop(c => c.Map == "Lost").Should().BeFalse();
+
+        book.Board.Select(c => c.Id).Should().Equal("a");
+        book.Accepted!.Id.Should().Be("b");
     }
 
     [TestCase(ContractEnding.Completed, 3, 4)]
@@ -235,9 +289,6 @@ public class ContractBookTests
         book.Reputation.Should().BeEquivalentTo(new { Notoriety = 10 + notoriety, Standings = new Dictionary<string, int> { ["militia"] = standing } });
         book.History.Should().ContainSingle().Which.Should().BeEquivalentTo(new { StandingChange = standing, NotorietyChange = notoriety });
         book.Invoking(b => b.Settle(new MissionReport(ending, 0), CalendarDate.First)).Should().Throw<InvalidOperationException>();
-
-        static ContractBook Restarted(ContractBook saved) =>
-            ContractsDocument.Read(JsonConvert.SerializeObject(ContractsDocument.From(saved)), ReputationFixtures.Rules).Book!;
     }
 
     [Test]

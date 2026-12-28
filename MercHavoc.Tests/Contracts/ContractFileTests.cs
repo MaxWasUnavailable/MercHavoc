@@ -21,7 +21,7 @@ public class ContractFileTests
 
         file.Errors.Should().BeEmpty();
         var content = file.Content!;
-        content.BoardSize.Should().Be(4);
+        content.Board.Should().BeEquivalentTo(new { Rings = new[] { new BoardRing(4) }, RenewDays = 7 });
         content.Employers.Should().HaveCount(2);
         content.Faction("haven")!.EnemyType.Should().Be("EnemyTypeData_Haven");
         content.Faction("haven")!.Kind.Should().Be("hive");
@@ -227,10 +227,10 @@ public class ContractFileTests
     [Test]
     public void Parse_RejectsUnknownFields()
     {
-        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"boardSize\"", "\"boardSiz\""));
+        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"renewDays\"", "\"renewDay\""));
 
         file.Content.Should().BeNull();
-        file.Errors.Should().ContainSingle().Which.Should().Contain("boardSiz");
+        file.Errors.Should().ContainSingle().Which.Should().Contain("renewDay");
     }
 
     [Test]
@@ -521,13 +521,18 @@ public class ContractFileTests
         file.Errors.Should().HaveCount(2).And.Contain(e => e.StartsWith("a.json:8: ") && e.Contains("a.json:2"));
     }
 
-    [Test]
-    public void Parse_HasNoContentWhenTheSettingsHaveProblems()
+    [TestCase("[{ \"offers\": 0 }]", 7, "board.rings")]
+    [TestCase("[]", 7, "board.rings")]
+    [TestCase("[{ \"offers\": 3 }, { \"offers\": 1 }]", 7, "board.rings")]
+    [TestCase("[{ \"days\": 3, \"offers\": 3 }, { \"days\": 1, \"offers\": 3 }, { \"offers\": 1 }]", 7, "board.rings")]
+    [TestCase("[{ \"days\": 1, \"offers\": 3 }]", 7, "board.rings")]
+    [TestCase("[{ \"offers\": 4 }]", 0, "board.renewDays")]
+    public void Parse_HasNoContentWhenTheSettingsHaveProblems(string rings, int renewDays, string problem)
     {
-        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"boardSize\": 4", "\"boardSize\": 0"));
+        var file = ContractFixtures.Parse(ContractFixtures.Json.Replace("\"rings\": [{ \"offers\": 4 }], \"renewDays\": 7", $"\"rings\": {rings}, \"renewDays\": {renewDays}"));
 
         file.Content.Should().BeNull();
-        file.Errors.Should().ContainSingle().Which.Should().StartWith("contracts.json: ").And.Contain("boardSize");
+        file.Errors.Should().ContainSingle().Which.Should().StartWith("contracts.json: ").And.Contain(problem);
     }
 
     [Test]

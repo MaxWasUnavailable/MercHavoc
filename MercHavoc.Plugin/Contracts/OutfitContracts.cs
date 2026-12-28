@@ -15,6 +15,7 @@ using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.Worlds;
 using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Plugin.Contracts;
@@ -55,12 +56,18 @@ internal static class OutfitContracts
         };
     }
 
-    /// <summary>The active outfit's contracts, with standing recovered up to today, reconciled with its company.</summary>
+    /// <summary>
+    ///     The active outfit's contracts, with standing recovered up to today and a board that is too old cleared, reconciled
+    ///     with its company.
+    /// </summary>
     public static ContractBook Book()
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         var book = Load(company);
-        if (book.Reputation.Recover(company.Date))
+        var changed = book.Reputation.Recover(company.Date);
+        if (ContractRules.Content is { } content)
+            changed |= book.Expire(company.Date, content.Board.RenewDays);
+        if (changed)
             Save(book);
         Reconcile(book, company);
         return book;
@@ -123,21 +130,24 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     The contracts on offer, posting a new board if there is none. Contracts without a briefing, such as those
-    ///     saved before briefings existed, get one.
+    ///     The contracts on offer, posting a new board if there is none. Offers on a map without a place on the strategic
+    ///     map are dropped. Contracts without a briefing, such as those saved before briefings existed, get one.
     /// </summary>
     public static IReadOnlyList<Contract> Board()
     {
         var book = Book();
-        var changed = false;
+        var changed = ContractRules.World is { } world && book.Drop(c => world.SectorOf(c.Map, c.Layout) == null);
+        if (changed)
+            _logger.Warn($"Dropped offers on maps without a place on the strategic map; {book.Board.Count} are left");
         if (book.Accepted == null && book.Board.Count == 0)
         {
             var content = Installed();
-            book.PostBoard(Generator(content, ActiveOutfit.Company!.SquadLimit), content.BoardSize);
+            var company = ActiveOutfit.Company!;
+            book.PostBoard(Generator(content, company.SquadLimit), content.Board, company.Date, t => OutfitWorld.DaysTo(t.Map, t.Layout)!.Value);
             changed = true;
-            _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
+            _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed} on {book.Posted} in {OutfitWorld.Sector.Name}");
             foreach (var contract in book.Board)
-                _logger.Info($"  {contract.Name} vs {contract.TargetName}, difficulty {contract.Difficulty}: " + (contract.Force switch
+                _logger.Info($"  {contract.Name} vs {contract.TargetName}, {OutfitWorld.DaysTo(contract.Map, contract.Layout)} days away, difficulty {contract.Difficulty}: " + (contract.Force switch
                 {
                     { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
                     { } force => $"force '{force.Id}'",

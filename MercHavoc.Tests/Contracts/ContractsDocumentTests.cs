@@ -45,7 +45,7 @@ public class ContractsDocumentTests
                 new ContractRecord("c-0", "Town sweep", "militia", "Planetary Militia", ContractEnding.UnitLost, 0, -2, 2, new CalendarDate(3)),
                 new ContractRecord("c-1", "Gateway raid", "militia", "Planetary Militia", ContractEnding.Completed, 7500, 3, 3, new CalendarDate(6), 500, 4,
                     new OppositionChange("raiders", "Scrap raiders", -5))
-            ]);
+            ], new CalendarDate(6));
 
         var json = JsonConvert.SerializeObject(ContractsDocument.From(book));
         var read = ContractsDocument.Read(json, ReputationFixtures.Rules);

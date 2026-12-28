@@ -47,6 +47,12 @@ internal static class OutfitWorld
         }
     }
 
+    /// <summary>
+    ///     The days from the outfit's sector to the one the map <paramref name="map" /> lies in, or for a hand-made one
+    ///     <paramref name="layout" />; null for a map without a place.
+    /// </summary>
+    public static int? DaysTo(string map, string? layout) => World.SectorOf(map, layout) is { } sector ? World.Days(Sector, sector) : null;
+
     /// <summary>Puts the outfit in <paramref name="sector" /> and saves it. No days pass.</summary>
     public static void MoveTo(Sector sector)
     {

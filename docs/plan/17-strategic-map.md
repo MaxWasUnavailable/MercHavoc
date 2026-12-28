@@ -108,12 +108,22 @@ Fills are 60 to 70% opaque, stripes 11 units wide with a gap of 3. The colours b
 - **Pay doesn't change with distance** by itself (below, Simulated). A contested sector pays more, and that is the reason to go somewhere.
 
 ## Board
-- **Seven offers**: three within a day, three at 2 or 3 days, one farther. A ring without enough templates passes its places on to the next one. The limits of D63 hold over the whole board, and from ceiling 4 the easy slot is one of the first ring. `ContractGenerator.GenerateBoard` takes the distance of a template and, per ring, draws as it does today.
+- **Seven offers**: three within a day, three at 2 or 3 days, one farther (`board.rings` in `contracts.json`). A ring without a template that keeps to the limits of D63 passes its places on to the next one, and the last ring to the one before, so the limits hold over the whole board and it is never short. From ceiling 4 the easy slot is the last of the first ring. `ContractGenerator.GenerateBoard` takes the days to a template; the draw is in [07](07-reputation.md), Board.
 - **Who posts:** an employer's weight is times 3 in a sector it holds, times 2 in one it attacks. **Against whom:** a target's weight is times 3 where it holds or attacks the sector. Neither leaves anybody out, so Haulers and Holdouts post everywhere and the raiders, who hold nothing, turn up anywhere.
 - **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two.
 - **Nothing expires by distance:** a far offer only takes longer, and the row says so. The board is renewed after a contract, and once it is 7 days old while none is accepted, so it never shows a front from last month. A renewal by waiting costs a week's upkeep. A posted offer stays as posted when a front moves, as with standing (D58).
 - **Comms** (follow-up): an effect `offers` on the array's levels, one more offer at 2 or 3 days each.
-- **Thin places** *(shipped templates within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 29 / 9 / 5, Outskirts 31 / 11 / 1, Open Dunes 27 / 15 / 1, Frozen Wastes 2 / 35 / 6, Grand Harbour 1 / 12 / 30, White Shelf 1 / 3 / 39. An outfit with little notoriety that ends up in the north finds one job nearby, so the outer sectors' templates need two each from difficulty 1 or 2.
+- **Thin places** *(shipped templates within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 29 / 9 / 5, Outskirts 31 / 11 / 1, Open Dunes 27 / 15 / 1, Frozen Wastes 2 / 35 / 6, Grand Harbour 1 / 12 / 30, White Shelf 1 / 3 / 39. An outfit with little notoriety that ends up in the north finds one job nearby, so the outer sectors' templates need two each from difficulty 1 or 2. A map is on the board once, so the first ring also needs three maps:
+
+  | Offers short of the plan *(200 boards a ceiling, standing 0)* | Ceiling | Within a day / 2 or 3 days / farther | Reason |
+  |---|---|---|---|
+  | Grand Harbour | all | 1 / 5 / 1 | one map within a day (Holloway) |
+  | White Shelf | 2; from 3 | 1 / 1 / 5; 1 / 3 / 3 | one map within a day (Cold Fork), three at 2 or 3 days |
+  | Frozen Wastes | all | 2 / 4 / 1 | two maps within a day |
+  | Copper Flats | 2; 3 and 4 | 1 / 5 / 1; 2 / 4 / 1 | Weighbridge alone, then one map more; three from 5 |
+  | Outskirts, Foundry Belt, Open Dunes, Fortress Pass | 2 | a farther one on 35, 30, 51 and 59% of the boards, else one nearer | one to three templates farther away |
+
+  At ceiling 4 the easy slot, of difficulty 1, is also never in the first ring of the Frozen Wastes, Copper Flats, the Grand Harbour and the White Shelf, where no template starts at 1.
 
 ## The war
 `War` in Core: a holder for each sector and, where it is contested, an attacker and the front, 1 to 9 of 10 segments in the holder's hands. It moves once a week (day 8, 15 and so on), caught up on whenever days have passed, like the market's restock, from a sequence seeded by the founding seed and the week.
@@ -263,7 +273,7 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 |---|---|
 | `World.json` (new) | what is the outfit's (without the document it stands in the Canyons): the sector it stands in, the trip (contract, way, days left), flags with their days, encounters met with their days, the one waiting for a choice |
 | `War.json` (new) | what is the world's: seed, week, holders, contests and fronts, rest times, news, and the id of the last contract counted |
-| `Contracts.json` | as today, and `Launched` on the accepted contract |
+| `Contracts.json` | as today, the day the board was posted, and `Launched` on the accepted contract |
 
 - **The war stands apart:** `War` knows no outfit. It is given the week and what a contract moved (`War.Push(sector, faction, segments, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
 - **An accepted contract is abandoned only when it was launched.** `Launched` is saved before the mission's scene loads; `Reconcile` settles a launched contract without a mission as today and leaves an accepted one alone.

@@ -119,30 +119,37 @@ public sealed class ContractGenerator
     }
 
     /// <summary>
-    ///     Generates a board of <paramref name="count" /> contracts by <paramref name="reputation" />; the same seed and
-    ///     reputation give the same board. No contract is above the ceiling, unless every template is: then the easiest
-    ///     are posted. From the easy slot's ceiling the last contract is the easy one, drawn first, so it has every
-    ///     template to pick from. A template is on the board once, its map once and its type at most
-    ///     <see cref="MaxOfAType" /> times, each while templates that keep to it are left.
+    ///     Generates a board of <paramref name="rules" /> by <paramref name="reputation" /> and the <paramref name="days" />
+    ///     from the outfit to a template; the same seed, reputation and distances give the same board. No contract is above
+    ///     the ceiling, unless every template is: then the easiest are posted. A template is on the board once, its map once
+    ///     and its type at most <see cref="MaxOfAType" /> times, each while templates that keep to it are left. Where none of
+    ///     those lies in an offer's ring it is of the next ring that has one, or of the nearest ring before when none has. From
+    ///     the easy slot's ceiling the last contract of the first ring is the easy one, drawn first, so it has every template
+    ///     to pick from.
     /// </summary>
-    public IReadOnlyList<Contract> GenerateBoard(long seed, int count, Reputation reputation)
+    public IReadOnlyList<Contract> GenerateBoard(long seed, BoardRules rules, Reputation reputation, Func<ContractTemplate, int> days)
     {
         var random = new SeededRandom(seed);
         var posted = new List<ContractTemplate>();
-        var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling;
-        return Enumerable.Range(1, count).OrderBy(n => easy && n == count ? 0 : n)
-            .Select(n => (Number: n, Contract: Draw(random, Id(seed, n), posted, reputation, easy && n == count))).ToList()
+        var rings = _templates.ToDictionary(t => t.Id, t => rules.RingOf(days(t)));
+        var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling ? rules.Rings[0].Offers : 0;
+        return rules.Rings.SelectMany((ring, i) => Enumerable.Repeat(i, ring.Offers)).Select((ring, i) => (Ring: ring, Number: i + 1))
+            .OrderBy(place => place.Number == easy ? 0 : place.Number)
+            .Select(place => (place.Number, Contract: Draw(random, Id(seed, place.Number), posted, rings, place.Ring, reputation, place.Number == easy))).ToList()
             .OrderBy(drawn => drawn.Number).Select(drawn => drawn.Contract).ToList();
     }
 
     // A contract of a board, an employer first: each template counts evenly, shared by its employers.
-    private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, Reputation reputation, bool easy)
+    private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, IReadOnlyDictionary<string, int> rings, int ring,
+        Reputation reputation, bool easy)
     {
         var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _templates.Min(t => t.Difficulty.Min));
         var inReach = _templates.Where(t => t.Difficulty.Min <= highest).ToList();
         var open = WhileLeft(inReach, t => !posted.Contains(t));
         open = WhileLeft(open, t => posted.All(p => p.Map != t.Map));
         open = WhileLeft(open, t => posted.Count(p => p.Type == t.Type) < MaxOfAType);
+        var nearest = open.Select(t => rings[t.Id]).OrderBy(r => r < ring).ThenBy(r => Math.Abs(r - ring)).First();
+        open = open.Where(t => rings[t.Id] == nearest).ToList();
 
         var hiring = open.SelectMany(Employers).Distinct().ToList();
         Faction employer;

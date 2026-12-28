@@ -177,8 +177,8 @@ public class TwistTests
         foreach (var notoriety in new[] { 0, 27, 86 })
         {
             var reputation = new Reputation(rules, notoriety, rules.Factions.ToDictionary(f => f.Id, _ => 0), CalendarDate.First);
-            var pairs = Enumerable.Range(0, 400).SelectMany(seed => plain.GenerateBoard(seed, contracts.BoardSize, reputation)
-                .Zip(twisted.GenerateBoard(seed, contracts.BoardSize, reputation))).ToList();
+            var pairs = Enumerable.Range(0, 400).SelectMany(seed => plain.GenerateBoard(seed, 5, reputation)
+                .Zip(twisted.GenerateBoard(seed, 5, reputation))).ToList();
 
             pairs.Average(p => p.Second.Twist != null ? 1.0 : 0).Should().BeInRange(0.28, 0.4, $"of notoriety {notoriety}");
             pairs.Should().OnlyContain(p => p.First.TemplateId == p.Second.TemplateId && p.First.Stakes == p.Second.Stakes && p.First.Difficulty == p.Second.Difficulty
@@ -210,7 +210,7 @@ public class TwistTests
         foreach (var twist in twists.Twists)
         {
             var generator = new ContractGenerator(contracts, contracts.Templates, forces, recipes, new TwistContent(1, [twist]));
-            var drawn = Enumerable.Range(0, 300).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Twist != null).ToList();
+            var drawn = Enumerable.Range(0, 300).SelectMany(seed => generator.Generate(seed, 5)).Where(c => c.Twist != null).ToList();
 
             drawn.Select(c => c.Type).Distinct().Should().BeEquivalentTo(
                 twist.When.Values.TryGetValue("type", out var types) ? types : ContractTemplate.MissionTypes.Where(t => t != ContractTemplate.DuelType), twist.Id);
@@ -243,7 +243,7 @@ public class TwistTests
         return (from notoriety in new[] { 0, 27, 86 }
             let reputation = new Reputation(rules, notoriety, rules.Factions.ToDictionary(f => f.Id, _ => 0), CalendarDate.First)
             from seed in Enumerable.Range(0, 300)
-            select generator.GenerateBoard(seed, contracts.BoardSize, reputation)).ToList();
+            select generator.GenerateBoard(seed, 5, reputation)).ToList();
     }
 
     // What a label asks for: its last two words, as in "Pick up the map case".

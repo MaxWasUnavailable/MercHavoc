@@ -12,7 +12,7 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling,
+///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board's rules, pay and enemy scaling,
 ///     and template files, each with a <c>schemaVersion</c> and <c>templates</c>, read against the factions of the faction
 ///     files (<see cref="FactionFile" />), the shared word lists (<see cref="WordFile" />), the hand-made maps
 ///     (<see cref="MapLayoutFile" />) and the strategic map (<see cref="WorldFile" />), which gives a template its sector. Comments are allowed and unknown fields are errors. Template ids are unique across the
@@ -22,7 +22,7 @@ namespace MercHavoc.Core.Contracts;
 public sealed class ContractFile
 {
     /// <summary>The <c>schemaVersion</c> of the settings file this parser reads.</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>The <c>schemaVersion</c> of the template files this parser reads.</summary>
     public const int TemplatesSchemaVersion = 1;
@@ -102,22 +102,22 @@ public sealed class ContractFile
         if (read.Count == 0 && errors.Count == 0)
             errors.Add("there are no templates");
         return parsed is { } s
-            ? new ContractFile(new ContractContent(s.BoardSize, s.Pay, s.Enemies, factions, read, errors.Count > 0), errors)
+            ? new ContractFile(new ContractContent(s.Board, s.Pay, s.Enemies, factions, read, errors.Count > 0), errors)
             : new ContractFile(null, errors);
     }
 
-    private static (int BoardSize, PayScale Pay, EnemyScaling Enemies)? ParseSettings(string json, List<string> errors)
+    private static (BoardRules Board, PayScale Pay, EnemyScaling Enemies)? ParseSettings(string json, List<string> errors)
     {
         if (Deserialize<FileDto>(json, "contract file", f => f.SchemaVersion, CurrentSchemaVersion, errors) is not { } file)
             return null;
-        if (file.Pay == null || file.Enemies == null)
+        if (file.Board?.Rings == null || file.Pay == null || file.Enemies == null)
         {
-            errors.Add("pay and enemies are required");
+            errors.Add("board.rings, pay and enemies are required");
             return null;
         }
 
-        if (file.BoardSize < 1)
-            errors.Add("boardSize must be at least 1");
+        var board = new BoardRules(file.Board.Rings.Select(r => new BoardRing(r.Offers, r.Days)).ToList(), file.Board.RenewDays);
+        errors.AddRange(board.Problems());
         var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent))
             { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor };
         if (pay.ShareFactor is <= 0 or > 1 || pay.RestFactor < 0)
@@ -129,7 +129,7 @@ public sealed class ContractFile
         var enemies = new EnemyScaling(file.Enemies.SpawnModifierPerDifficulty, file.Enemies.PointLimitModifierPerDifficulty);
         if (enemies.SpawnModifierPerDifficulty < 0 || enemies.PointLimitModifierPerDifficulty < 0)
             errors.Add("enemies modifiers can't be negative");
-        return (file.BoardSize, pay, enemies);
+        return (board, pay, enemies);
     }
 
     // The entries of a file's templates; none, with the problem added, when the file as a whole can't be read.
@@ -895,9 +895,21 @@ public sealed class ContractFile
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
-        public int BoardSize { get; set; }
+        public BoardDto? Board { get; set; }
         public PayDto? Pay { get; set; }
         public EnemiesDto? Enemies { get; set; }
+    }
+
+    private sealed class BoardDto
+    {
+        public List<RingDto>? Rings { get; set; }
+        public int RenewDays { get; set; }
+    }
+
+    private sealed class RingDto
+    {
+        public int? Days { get; set; }
+        public int Offers { get; set; }
     }
 
     private sealed class TemplatesDto

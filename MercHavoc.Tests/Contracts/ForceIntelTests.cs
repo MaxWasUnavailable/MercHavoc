@@ -112,7 +112,7 @@ public class ForceIntelTests
             from band in rules.Standing.Bands
             let reputation = new Reputation(rules, step.From, rules.Factions.ToDictionary(f => f.Id, _ => band.From), CalendarDate.First)
             from seed in Enumerable.Range(0, Boards)
-            from contract in generator.GenerateBoard(seed, contracts.BoardSize, reputation)
+            from contract in generator.GenerateBoard(seed, 5, reputation)
             select contract).ToList();
 
         posted.Should().Contain(c => c.Hostility == Hostility.KillSquad).And.Contain(c => c.Type == ContractTemplate.DuelType)
