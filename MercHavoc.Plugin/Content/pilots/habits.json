@@ -1,7 +1,7 @@
 // The habits of pilots. Each pilot has one, drawn in proportion to its "weight" (1 if left out) and kept for good.
 // A habit has an "id" (kept in saves), the "name" and "text" the player reads, and one "effect" with a "kind":
 // - "followFire": the pilot shoots at what the player shoots at.
-// - "bailOut": the chance that the pilot is killed when their unit is destroyed is multiplied by "killed", 0 to 1.
+// - "bailOut": the chance that the pilot is killed when their unit is destroyed is multiplied by "killed", 0 to below 1.
 {
   "schemaVersion": 1,
   "habits": [

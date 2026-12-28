@@ -3,7 +3,7 @@
 **Size:** L · **Phase:** squadmates P2, pilots P3 · **Plugin:** MercHavoc.Allies · **Pilots gated on this (D8, D10)**
 
 ## Goal
-Spawn any player-unlockable vehicle (with a loadout) under AI control, both as an allied squadmate and as an enemy. Pilots (skills, injuries, XP) only if the AI works well.
+Spawn any player-unlockable vehicle (with a loadout) under AI control, both as an allied squadmate and as an enemy. Pilots (skills, habits, experience) only if the AI works well.
 
 ## Game facts
 Verified against the decompiled game; in-game checks are marked *(in game)*.
@@ -198,7 +198,7 @@ A pilot has one. `HabitBook` holds them; content names a habit and picks an effe
 A face (`PilotFace`) is 24 by 26 pixels, each empty, dark or lit, put together from one part of each list by the pilot's number (`FaceBook.Of`). Adding or removing a part changes the faces outfits have.
 
 ### Save
-`Company.json` has the roster in `Pilots` (`PilotRosterDocument`): pilots, next id, the lost, the candidates left and the restock they were drawn at. It is left out for an outfit that never had any, which loads with none. `Squad.json` has the seats in `Pilots`, left out without any.
+`Company.json` has the roster in `Pilots` (`PilotRosterDocument`): pilots, next id, the lost, the candidates left and the restock they were drawn at. It is left out for an outfit with neither pilots, past or present, nor a drawn hiring list, which loads with none. `Squad.json` has the seats in `Pilots`, left out without any.
 
 ## Enemy-side player units
 Player-type enemies are `AiVehicles.Spawn(..., UnitSide.Enemy, ...)`: the same spawner, driver and isolation, with the side flip moving their hitboxes to layer 9, their projectiles to layer 10 and their perception to layer 6. They fight the player, squadmates, section hitboxes and player-side drones and turrets, and HIVE units and they ignore each other (HIVE masks target 64). *(In game, Depot contract: enemy-side Badgers and Buster H-1s, as copies of the player's loadout and of a squadmate's, had their hitboxes on layer 9, fired `7mm` templates on layer 10, held no `PlayerHealthHandler` and no player-event subscriptions, and left the player-event listener counts unchanged. They destroyed both squadmates and then the player's Badger within seconds of being ordered to engage; squadmates targeted them and destroyed one.)*

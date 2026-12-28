@@ -27,7 +27,7 @@ public abstract record HabitEffect
 public sealed record FollowFireEffect : HabitEffect;
 
 /// <summary>The chance that the pilot is killed when their unit is destroyed is multiplied by <paramref name="Killed" />.</summary>
-/// <param name="Killed">The factor, 0 to 1.</param>
+/// <param name="Killed">The factor, 0 to below 1.</param>
 public sealed record BailOutEffect(double Killed) : HabitEffect
 {
     /// <inheritdoc />
