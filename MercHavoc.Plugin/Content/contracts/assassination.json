@@ -11,7 +11,7 @@
         { "id": "Obj_Scavenged_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
         "{target} has built something new and is trying it out at {map}. {employer.short} {employer:wants|want} it destroyed, and will send someone round for the pieces.",
         "A survey crew got one blurry photograph of a {target} prototype at {map} before it chased them off. {employer.short} {employer:is|are} paying you to go in and destroy it."
@@ -25,7 +25,7 @@
         { "id": "Obj_DemoBoss_Ships", "label": "Destroy Ship", "required": false },
         { "id": "Obj_DemoBoss_Turrets", "label": "Destroy Turret", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 4 }, "days": 2, "basePay": 4500,
       "briefing": [
         "{target} parks a DEMO Unit at {map} between jobs, and its last job was a village. Destroy it before it's sent out again.",
         "{employer.short} lost two depots to the same {target} DEMO Unit. It has gone back to {map}, and they want it scrapped there.",
@@ -40,7 +40,7 @@
         { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true },
         { "id": "Obj_Guardnt_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
         "{target} Scavengers are picking over the wrecks around {map}, which {employer.short} {employer:was|were} counting on for spare parts. Destroy them before there's nothing left.",
         "There's a whole convoy frozen in at {map}, and {target} has sent Scavengers to cut it up. {employer.short} found it first and {employer:wants|want} them destroyed."
@@ -57,7 +57,7 @@
         { "id": "Obj_Respite__Secondary_Radar", "label": "Destroy Radar", "required": false },
         { "id": "Obj_Respite__Secondary_SAM", "label": "Destroy SAM", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target} has had {map} surrounded for nine days, and the people inside are down to boiled grain. Break the siege before they have to open the gates.",
         "The last message out of {map} was a list of everything they've run out of, medicine first. Destroy what {target} has set up around the place so {employer.short} can get supplies in."
@@ -73,7 +73,7 @@
         { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Warden", "required": true },
         { "id": "Obj_CityGates_Ordnance", "label": "Destroy Ordnance", "required": false }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500,
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500,
       "briefing": [
         "{target} runs the {map} as a checkpoint, with old police machines, and nobody it stopped there has come home. {employer.short} {employer:wants|want} the checkpoint destroyed.",
         "The way into the city goes through the {map}, and {target} has parked heavy police machines across it. {employer.short} {employer:wants|want} the post broken up so the road is open again."
@@ -87,7 +87,7 @@
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false },
         { "id": "foreman", "kind": "destroy", "label": "Assassinate the Foreman", "tag": "foreman-squad", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000, "maxSquadmates": 1,
       "forces": ["industrial-foreman"],
       "briefing": [
         "Everything built at {map} goes through one {target} foreman. Destroy it, and take one squadmate at most, because {employer.short} {employer:doesn't|don't} want you noticed on the way in.",
@@ -100,7 +100,7 @@
       "objectives": [
         { "id": "OBJ01-Scavenger", "label": "Destroy Prototype", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6000,
+      "difficulty": { "min": 5, "max": 8 }, "days": 2, "basePay": 6000,
       "briefing": [
         "A {target} prototype walked into {map} after the crew left and has been taking the motor pool apart. Destroy it before it gets to the generators.",
         "{employer.short} sent a crew to reopen {map} and found a {target} prototype living in it. The crew will try again once you've destroyed it."
@@ -113,7 +113,7 @@
         { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
         { "id": "Obj_FieldTest_ExtraMain_3_Assassination", "label": "Destroy Target", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6500,
       "briefing": [
         "{target} is trying out new units at the {map} and keeps them behind a garrison. They only come out once the garrison is down. Get through it and destroy them all.",
         "{employer.short} {employer:has|have} seen the test results from the {map} and {employer:doesn't|don't} want those units to leave it. Beat the {target} garrison to draw them out, then destroy them too."
@@ -126,7 +126,7 @@
         { "id": "crew", "kind": "destroy", "label": "Destroy the {chief}'s Crew", "tag": "command", "required": true },
         { "id": "outriders", "kind": "destroy", "label": "Destroy the Outriders", "tag": "screen", "required": false }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 3 }, "days": 1, "basePay": 3000,
       "vars": { "chief": ["captain", "road boss", "quartermaster"] },
       "briefing": [
         "This {chief} has burned three convoys in a month, and {employer.short} {employer:has|have} had enough. Go to {map} and kill the {chief} and the whole crew.",
@@ -142,7 +142,7 @@
         { "id": "cell", "kind": "destroy", "label": "Destroy the Cell Leader's Squad", "tag": "command", "required": true },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "A cell leader from {target.short} is at {map} to buy guns, and the seller has already told {employer.short}. Kill the leader and the guards.",
         "One of {target.short}'s cells has cost {employer.short} two depots, and its leader has finally stayed in one place for a night. Go to {map} and kill the leader and everyone standing guard."
@@ -156,7 +156,7 @@
         { "id": "staff", "kind": "destroy", "label": "Destroy the {rank}'s Squad", "tag": "command", "required": true },
         { "id": "pickets", "kind": "destroy", "label": "Destroy the Pickets", "tag": "screen", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 4500,
       "vars": { "rank": ["colonel", "major", "commandant"] },
       "briefing": [
         "The soldiers at {map} have been painting walls all week because a {rank} is coming to inspect them. {employer.short} {employer:wants|want} the {rank} and the guards dead.",
@@ -171,7 +171,7 @@
         { "id": "envoy", "kind": "destroy", "label": "Destroy the Envoy's Detail", "tag": "command", "required": true },
         { "id": "patrols", "kind": "destroy", "label": "Destroy the Patrols", "tag": "screen", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target.short} sent an envoy to the {map} with a case of money for informers. {employer.short} {employer:knows|know} most of those informers and {employer:wants|want} the envoy's detail dead before anyone gets paid.",
         "An envoy from {target.short} is looking over the test yard at the {map} and will be writing a report on it. Destroy the envoy's detail before the report is sent."
@@ -184,7 +184,7 @@
         { "id": "command", "kind": "destroy", "label": "Destroy the Command Squad", "tag": "command", "required": true },
         { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false }
       ],
-      "difficulty": { "min": 7, "max": 8 }, "days": 5, "basePay": 7500,
+      "difficulty": { "min": 7, "max": 8 }, "days": 4, "basePay": 7500,
       "briefing": [
         "{target.short} {target:runs|run} the whole pass from the {map}, and every order goes through the same few officers. {employer.short} {employer:wants|want} them dead. They keep their best machines close.",
         "It took {employer.short} two months to find out where {target.short} {target:gives|give} orders from. The headquarters is at the {map}. Kill the officers, and expect a strong guard.",
@@ -199,7 +199,7 @@
         { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
         { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 7000,
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 7000,
       "briefing": [
         "Two {target} Scavengers are taking {map} apart, one at the works and one in the yard. {employer.short} had planned to spend the winter there and {employer:wants|want} both destroyed.",
         "Nothing has come up the road through {map} since two {target} Scavengers settled there. Destroy both so {employer.short} can send supplies up again."
@@ -211,7 +211,7 @@
       "objectives": [
         { "id": "OBJ01-Scavenger", "label": "Destroy Scavenger", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "A {target} Scavenger has walled itself in at {map}, with the guns {employer.short} left behind there. Go in and destroy it.",
         "A {target} Scavenger moved into the gun yard at {map} and has already pulled two trucks to pieces. {employer.short} {employer:wants|want} the yard back without it."

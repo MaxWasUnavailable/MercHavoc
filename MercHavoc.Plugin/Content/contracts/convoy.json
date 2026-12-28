@@ -10,7 +10,7 @@
         { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "required": false },
         { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 4500,
       "briefing": [
         "{target.short} {target:is|are} sending trucks through {map} today, under guard. {employer.short} {employer:has|have} marked the ones with ammunition in them. Stop those before they get across.",
         "Somebody at the depot told {employer.short} which of {target.short}{target:'s|'} trucks are loaded and that they go through {map} today. Stop the marked ones. A truck that gets across is gone."
@@ -23,7 +23,7 @@
         { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 4500,
       "forces": ["industrial-convoy"],
       "briefing": [
         "{target} crawlers are hauling cargo through {map} today, under guard. A crawler that reaches the far side is gone for good, so stop them all before that.",
@@ -37,7 +37,7 @@
         { "id": "first", "kind": "destroy", "label": "Destroy the First Column", "tag": "convoy", "required": true },
         { "id": "second", "kind": "destroy", "label": "Destroy the Second Column", "tag": "convoy-2", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 6000,
       "forces": ["industrial-twin-convoy"],
       "briefing": [
         "{target} has split its convoy and is sending the halves through {map} a few minutes apart. Anything that gets across is lost, so finish the first before the second turns up.",
@@ -51,7 +51,7 @@
         { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 4500,
       "forces": ["industrial-convoy"],
       "briefing": [
         "{target} is bringing ore out through the cutting at the {map}, and that ore comes back as machines. Destroy the column before it's away down the road.",
@@ -65,7 +65,7 @@
         { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
       "forces": ["industrial-convoy"],
       "briefing": [
         "A {target} column is taking the winter road through {map} and could turn either way at the fork. Hit it early, because you won't catch anything that gets away down the road.",

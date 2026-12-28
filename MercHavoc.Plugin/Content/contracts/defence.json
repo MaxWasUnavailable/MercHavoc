@@ -10,7 +10,7 @@
         { "id": "depots", "kind": "protect", "label": "Protect the Depots", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "The depots at {map} are the last place to fill up before the dunes, and {target.short} {target:wants|want} them gone. Guard them so {employer.short} can get the next convoy through.",
         "Somebody told {target.short} that {employer.short} {employer:has|have} every spare drum of fuel and crate of food at {map} this week. Guard the depots, because an attack is on its way.",
@@ -25,7 +25,7 @@
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
           "place": "nearExtraction", "turrets": { "min": 6, "max": 7 } }
       ],
-      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
       "briefing": [
         "The town's food for the season is sitting in {map}, and {target.short} {target:knows|know} it. Guard the stores until the trucks arrive.",
         "{target.short} tried the lock on the relief stores in {map} two nights ago, and next time {target:it|they} will bring machines. Guard the building until the trucks have come and gone.",
@@ -39,7 +39,7 @@
         { "id": "shelters", "kind": "protect", "label": "Hold the Shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "{target.short} {target:calls|call} the shelters at {map} a rebel camp and {target:has|have} sent a column to flatten them. Most of the people inside are children. Keep both shelters standing.",
         "{employer.short} {employer:has|have} two shelters full of people at {map} and nowhere else to put them. {target.short} {target:wants|want} the place pulled down. Don't let them near it.",
@@ -54,7 +54,7 @@
         { "id": "shipment", "kind": "protect", "label": "Protect the Shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
           "place": "nearExtraction", "turrets": { "min": 3, "max": 5 } }
       ],
-      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
       "briefing": [
         "{employer.short} {employer:has|have} had a shipment stuck at {map} since the truck broke an axle. Guard it from {target.short} until another truck gets there.",
         "The crew at {map} signed for a shipment, stacked it in the open and went home. {target.short} {target:has|have} seen it too. Protect it until {employer.short} can pick it up."
@@ -67,7 +67,7 @@
         { "id": "grain", "kind": "protect", "label": "Protect the Grain Stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 240,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "This year's grain is in two stores at the {map}, and there won't be any more until next autumn. Keep {target.short} away from both.",
         "{employer.short} only finished filling the grain stores at the {map} yesterday, after a late harvest, and {target.short} {target:is|are} on the road there today. Guard both of them."
@@ -80,7 +80,7 @@
         { "id": "fuel", "kind": "protect", "label": "Protect the Fuel", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 240,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "There are planes on the ground at {map}, with just enough fuel in the tanks to get them out. Hold off {target.short} until the last one is up.",
         "{employer.short} {employer:flies|fly} medicine out of {map} twice a week on the fuel that's stored there. {target.short} {target:means|mean} to burn it. Drive them off."
@@ -93,7 +93,7 @@
         { "id": "pump", "kind": "protect", "label": "Protect the Pump", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
       "briefing": [
         "Every post in the pass drinks from one pump at the {map}. {target.short} {target:has|have} worked that out, so {employer.short} {employer:wants|want} it guarded.",
         "The new pump at the {map} took eleven days to carry up the pass, and {target.short} {target:is|are} marching on it now. {employer.short} would rather not do that again. Protect the pump."
@@ -106,7 +106,7 @@
         { "id": "heaters", "kind": "protect", "label": "Protect the Heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 3, "max": 7 } }
       ],
-      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7500,
+      "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7500,
       "briefing": [
         "Relief is on its way to the outpost at {map}, but {target.short} will get there first. Protect the heaters until it's there, because the crew won't last a night without them.",
         "It was forty below at {map} last night. {target.short} {target:has|have} squads on the way to wreck the heaters, and {employer.short} {employer:has|have} a crew there that won't last long without them."
@@ -123,7 +123,7 @@
           "place": "nearObjective:stores", "stage": 2, "notice": "Signed off. Burn them." },
         { "id": "out", "kind": "reach", "label": "Get Out", "required": true, "place": "nearExtraction", "within": 75, "stage": 3, "notice": "Charges are running." }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 6500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6500,
       "briefing": [
         "{employer.short} {employer:is|are} pulling out of {map} and can't take {employer:its|their} stores along. Hold them until everyone is out, then set the charges and leave.",
         "There's a winter of fuel and rations at {map}, and {employer.short} would rather burn it than let {target.short} have it. Hold the stores until the order comes, then set the charges. Know your way out before you light them."
@@ -136,7 +136,7 @@
         { "id": "tanks", "kind": "protect", "label": "Protect the Fuel Tanks", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "{target.short} {target:has|have} come to burn the tanks at the {map}, where every truck on this road fills up. The next fuel is a day's drive away, so keep them standing.",
         "The tanks at the {map} were filled last night, and {target.short} must have heard. The crew isn't leaving all that fuel behind and could use some help holding out."
@@ -149,7 +149,7 @@
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
         "{target.short} {target:has|have} found the road camp at {map}. The crew has its whole winter in three stores there, food and fuel both, and can't guard them alone.",
         "The crew at {map} is loading its stores onto sledges as fast as frozen fingers allow. Keep {target.short} off them until it's done."
@@ -162,7 +162,7 @@
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
           "place": "sector:Sector_Yard", "turrets": { "min": 2, "max": 5 } }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
       "briefing": [
         "{employer.short} {employer:has|have} paid for the stores in the yard at {map}, but the trucks to fetch them are running late. Keep {target.short} out until the trucks get there.",
         "The yard at {map} has good walls and nobody left to man them, since the garrison was sent elsewhere. {employer.short} {employer:wants|want} the stores inside guarded before {target.short} {target:gets|get} there."

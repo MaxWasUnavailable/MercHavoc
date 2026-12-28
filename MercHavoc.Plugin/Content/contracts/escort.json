@@ -9,7 +9,7 @@
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true },
         { "id": "OBJ02-Artillery", "label": "Destroy Artillery", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
         "{employer.short} {employer:has|have} a Tortoise to get past {map}, and {target} knows the route as well as the driver does. Don't run ahead, because it only moves while you're close.",
         "The last Tortoise through {map} made it halfway before {target} stopped it. The driver of this one has asked for company, and will halt every time you wander off."
@@ -24,7 +24,7 @@
         { "id": "Obj_Crossing-Escort_Secondary_Turret", "label": "Destroy Turret", "required": false },
         { "id": "Obj_Crossing-Escort_Secondary_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5500,
       "briefing": [
         "A Tortoise has to get over the {map} with {target} looking down on it the whole way. It'll keep rolling for as long as you stay beside it.",
         "{employer.short} sent a Tortoise over the {map} alone last week, and it came back with nineteen holes in it. The driver will try again, but only with you alongside. {target} is still up there."
@@ -37,7 +37,7 @@
         { "id": "Obj_Respite__Main_Escort", "label": "Escort Tortoise", "required": true },
         { "id": "Obj_Respite__Secondary_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
         "There's a Tortoise at {map} with sixty people in the hold and {target} on every road out. Stay next to it, because it stops if you leave.",
         "{employer.short} {employer:is|are} emptying {map}, and the last to go are the ones who can't walk. They're in a Tortoise that only moves with you close by. Get it past {target}."
@@ -51,7 +51,7 @@
         { "id": "out", "kind": "escort", "label": "Run the Trucks Out", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
         "Three trucks have to cross {map}, and {target.short} {target:is|are} watching the road. The drivers won't go without you.",
         "The old road across {map} is the only one that takes loaded trucks, and {target.short} {target:has|have} a post on it. {employer.short} {employer:has|have} three to get through. Stay close, because they stop when you leave them behind."
@@ -65,7 +65,7 @@
         { "id": "out", "kind": "escort", "label": "See the Tortoise Through", "required": true, "variant": "tortoise-c0", "count": 1, "column": true,
           "byDifficulty": [{ "difficulty": { "min": 7 }, "variant": "tortoise-h1" }] }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 14, "max": 18 }, "basePay": 5500,
       "briefing": [
         "{employer.short} took the guns off this Tortoise to make room for more cargo, and now it has to cross {map} with {target.short} on the road. The driver won't go a metre without you.",
         "An unarmed Tortoise is crossing {map} on the old road, and it isn't quick. {target.short} will have plenty of time to line up on it. Stay close enough to keep it moving.",
@@ -79,7 +79,7 @@
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
       "briefing": [
         "The crew of {map} is leaving on a Tortoise, and {target} is already inside the fence. Get it out through the gate, and stay close so it doesn't stop.",
         "One Tortoise is still at {map} with the last of the crew aboard, and it won't leave until there's somebody beside it. {target} is on the way in. See them out."
@@ -91,7 +91,7 @@
       "objectives": [
         { "id": "Obj_CityGates_Escort", "label": "Escort Tortoise", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6000,
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6000,
       "briefing": [
         "A loaded Tortoise has to get across the city by way of the {map}. {target} patrols those streets, and the driver won't turn a corner without you.",
         "{employer.short} {employer:has|have} a Tortoise stuck on the wrong side of the city, and the only road still open runs through the {map}, past {target}. It drives while you're next to it and waits when you aren't."
@@ -107,7 +107,7 @@
         { "id": "hold", "kind": "protect", "label": "Hold the Yard", "required": true, "unit": "Obj_Crossing-Escort_Main_Escort",
           "guns": [{ "x": 267, "y": 268 }, { "x": 267, "y": 330 }, { "x": 339, "y": 316 }], "until": 210, "stage": 2, "notice": "Guns are ours." }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 7500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 7500,
       "briefing": [
         "The guns in the yard at the {map} run off a Tortoise, and {target.short} {target:has|have} the yard. Clear it, keep close to the Tortoise until it's in, then hold the place with the guns running.",
         "{employer.short} lost the gun yard at the {map} to {target.short}, and the guns there won't fire without a Tortoise to power them. There's one on the road now. Stay with it, clear the yard and hold on once it's inside."
@@ -123,7 +123,7 @@
         { "id": "hold", "kind": "protect", "label": "Hold the Fort", "required": true, "unit": "Obj_FOB_Convoy",
           "guns": [{ "x": 495, "y": 145 }, { "x": 495, "y": 167 }], "until": 180, "stage": 2, "notice": "Fort guns are up." }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 6, "basePay": 8000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 8000,
       "briefing": [
         "The fort at the {map} has good guns and no power, and {target.short} {target:has|have} moved in. {employer.short} {employer:is|are} sending a Tortoise to run the guns. Clear the fort, stay by the Tortoise so it keeps moving, and hold them both.",
         "There's one way into the fort at the {map}, and {target.short} {target:has|have} it covered. The Tortoise that powers the guns has to go in the same way, and only moves while you're near. Get it inside and hold the fort."
@@ -138,7 +138,7 @@
         { "id": "hold", "kind": "protect", "label": "Hold the Court", "required": true, "unit": "Obj_Respite__Main_Escort",
           "guns": [{ "x": 427, "y": 256 }, { "x": 380, "y": 232 }, { "x": 418, "y": 288 }], "until": 240, "stage": 2, "notice": "Guns on. All four roads." }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 7000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 7000,
       "briefing": [
         "Four roads meet at {map}, and {target.short} {target:uses|use} all of them. {employer.short} {employer:wants|want} a Tortoise in the middle to power the guns. Stay beside it on the way in, then hold the court.",
         "{employer.short} {employer:is|are} walking people out of {map}, and {target.short} will be after them. Bring a Tortoise into the court to run the guns, and draw the attack there. The driver stops if you get too far ahead."
@@ -150,7 +150,7 @@
       "objectives": [
         { "id": "OBJ01-Escort", "label": "Escort Tortoise", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
         "The gun yard at {map} has been waiting four days for a Tortoise, because {target} holds the lane. Bring it in, and stay close enough that it keeps rolling.",
         "The trees come right up to the lane at {map}, and {target} has crews in among them. A Tortoise has to get down it to the gun yard. It only moves while you're near."
@@ -164,7 +164,7 @@
         { "id": "out", "kind": "escort", "label": "Run the Trucks Out", "required": true, "variant": "c-truck-b4", "count": 3, "need": 2, "column": true },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
         "{employer.short} {employer:is|are} sending three trucks of stores along the winter road at {map} before the snow closes it. {target.short} {target:has|have} blocked the way. Clear it, and don't leave the trucks behind, or they'll stop.",
         "Three trucks are going over the ice road at {map}, and {target.short} {target:has|have} a post somewhere along it. The drivers will only go as far as they can see you."
@@ -178,7 +178,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
         "{employer.short} {employer:has|have} three walkers at {map} with the gun mounts still empty, and {target.short} {target:has|have} blocked the road out. Clear it, and the walkers will follow you through.",
         "Three new walkers were delivered to {map}, and their guns went somewhere else by mistake. {target.short} {target:has|have} closed the road. Lead the walkers out before anyone finds out they can't shoot back."
@@ -192,7 +192,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5000,
       "briefing": [
         "Three loaders were left at {map} when the airstrip closed, and {employer.short} {employer:has|have} work for them. They run fine but can't shoot, and {target.short} {target:has|have} the road. Lead the loaders out.",
         "{target.short} {target:has|have} been eyeing the three old loaders at {map} for weeks, mostly for the parts. {employer.short} {employer:has|have} found crews for them and {employer:needs|need} someone armed to lead them home."
@@ -206,7 +206,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
       "briefing": [
         "{employer.short} {employer:is|are} emptying the {map}, and the last things out are three walkers nobody had time to arm. {target.short} {target:has|have} people on the road. Get the walkers past them.",
         "{target.short} {target:has|have} found out when the {map} is being emptied, so there'll be a roadblock waiting for the last three walkers. They have no guns and will follow close behind you."
@@ -220,7 +220,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
         "Three unarmed walkers have to get past the {map} before {target.short} {target:closes|close} the road for good. Clear the way, and keep the walkers coming behind you.",
         "{employer.short} {employer:has|have} guns for these three walkers, but the guns are on the far side of the pass. Lead the walkers past the {map} to collect them. {target.short} {target:is|are} waiting along the road."
@@ -235,7 +235,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
       "briefing": [
         "Three walkers broke down in {map}, and the crews left them in the street. Get them running and lead them home before {target.short} {target:finds|find} them. The walkers won't take much shooting.",
         "{employer.short} borrowed three walkers to clear rubble in {map}, and all three broke down on the job. {target.short} {target:has|have} been asking around about them. Start them up again and walk them out."
@@ -250,7 +250,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
         "Three of {employer.short}'s walkers froze solid at {map}, and their crews had to walk home. Thaw them out and bring them back before {target.short} {target:tows|tow} them off.",
         "An engine that stops at {map} is frozen within the hour, and {employer.short} {employer:has|have} three walkers there to prove it. Thaw them and lead them past {target.short}. The walkers won't take many hits after a night in the ice."
@@ -265,7 +265,7 @@
         { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
         { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6500,
       "briefing": [
         "{employer.short} left three walkers in the yard at the {map} after the last attack, and {target.short} {target:hasn't|haven't} noticed them yet. Start them up and walk them out. They're damaged already.",
         "The three walkers standing in the yard at the {map} will still start, according to the crews who left them there. Get them going and bring them back past {target.short}."
