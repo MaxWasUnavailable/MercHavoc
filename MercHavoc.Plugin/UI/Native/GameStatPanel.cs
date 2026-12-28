@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
@@ -41,6 +42,7 @@ internal sealed class ItemSheet(IReadOnlyList<TableRow> identity, IReadOnlyList<
 [RequiresMember(typeof(ItemInformationPanel_WeaponProperties), nameof(ItemInformationPanel_WeaponProperties._spreadProperty))]
 [RequiresMember(typeof(ItemInformationPanel_ModuleProperties), nameof(ItemInformationPanel_ModuleProperties._weightProperty))]
 [RequiresMember(typeof(ItemInformationPanel_ModuleProperties), nameof(ItemInformationPanel_ModuleProperties._weightModifierProperty))]
+[RequiresMember(typeof(ItemInformationPanel_ModuleProperties), nameof(ItemInformationPanel_ModuleProperties._reloadProperty))]
 [RequiresMember(typeof(VehicleRows), nameof(VehicleRows._healthProperty))]
 [RequiresMember(typeof(VehicleRows), nameof(VehicleRows._armorProperty))]
 [RequiresMember(typeof(VehicleRows), nameof(VehicleRows._shieldProperty))]
@@ -64,14 +66,14 @@ internal static class GameStatPanel
         return type == null ? [] : [Row(type, "", "")];
     }
 
-    /// <summary>A row with <paramref name="value" /> and the name, icon and colour of the vehicle stat <paramref name="stat" /> picks.</summary>
-    public static TableRow Vehicle(Func<VehicleRows, ItemPropertyCardHandler> stat, string value) => Read(stat(Panel().VehicleProperties), value);
+    /// <summary>A row with <paramref name="value" /> and the name, icon and colour of the stat <paramref name="stat" /> picks.</summary>
+    public static TableRow Stat(Func<ItemInformationPanel, ItemPropertyCardHandler> stat, string value) => Read(stat(Panel()), value);
 
     /// <summary>What the game shows of <paramref name="item" />, a weapon or module, with its item variant's changes on their rows.</summary>
     public static ItemSheet Of(ItemData item)
     {
         var panel = Panel();
-        panel.SetItemData(item);
+        Fill(panel, item);
         var effects = ItemVariants.Of(item)?.AllEffects ?? [];
         var shown = new HashSet<TraitEffectKind>();
         List<TableRow> identity = [], properties = [];
@@ -97,6 +99,21 @@ internal static class GameStatPanel
         }
 
         return new ItemSheet(identity, Parts(item, title, properties, effects, shown), shown);
+    }
+
+    // The game formats the numbers in the current culture; the table's are in the invariant one.
+    private static void Fill(ItemInformationPanel panel, ItemData item)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        try
+        {
+            panel.SetItemData(item);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     // The stat rows, then those of the item's own property list, whose sub-headers start new parts; an item variant's rows

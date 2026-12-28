@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Helper;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Items;
 using MercHavoc.Core.Outfits;
@@ -31,14 +30,15 @@ namespace MercHavoc.Plugin.UI.Native;
 internal static class StatCards
 {
     // A chassis's special stats, in the game's order.
-    private static readonly (ModifierType Type, Func<ItemInformationPanel_VehicleProperties, ItemPropertyCardHandler> Row, Func<float, string> Text)[] Specials =
+    private static readonly (ModifierType Type, Func<ItemInformationPanel, ItemPropertyCardHandler> Row, Func<float, string> Text)[] Specials =
     [
-        (ModifierType.IntegratedAPS, rows => rows._specialIntegratedAPSProperty, Plain),
-        (ModifierType.IntegratedTurret, rows => rows._specialIntegratedTurretProperty, Plain),
-        (ModifierType.DozerBlades, rows => rows._specialDozerBladesProperty, Plain),
-        (ModifierType.AblativeArmor, rows => rows._specialAblativeArmorProperty, Plain),
-        (ModifierType.RearmSpeed, rows => rows._specialRearmSpeedProperty, amount => HelperClass.GetPercentageText(amount)),
-        (ModifierType.RadarRange, rows => rows._radarRangeProperty, amount => HelperClass.GetValueText(amount))
+        (ModifierType.IntegratedAPS, panel => panel.VehicleProperties._specialIntegratedAPSProperty, Plain),
+        (ModifierType.IntegratedTurret, panel => panel.VehicleProperties._specialIntegratedTurretProperty, Plain),
+        (ModifierType.DozerBlades, panel => panel.VehicleProperties._specialDozerBladesProperty, Plain),
+        (ModifierType.AblativeArmor, panel => panel.VehicleProperties._specialAblativeArmorProperty, Plain),
+        (ModifierType.RearmSpeed, panel => panel.VehicleProperties._specialRearmSpeedProperty, Percent),
+        (ModifierType.ReloadSpeed, panel => panel.ModuleProperties._reloadProperty, Percent),
+        (ModifierType.RadarRange, panel => panel.VehicleProperties._radarRangeProperty, Signed)
     ];
 
     /// <summary>Attaches the card of <paramref name="item" /> to <paramref name="tile" />; nothing for an item the game lacks.</summary>
@@ -176,7 +176,7 @@ internal static class StatCards
         {
             StatTable.Part(table, "Properties", Numbers(stats).ToList());
             StatTable.Part(table, "Special", Specials.Where(special => stats.Modifier(special.Type) != 0f)
-                .Select(special => GameStatPanel.Vehicle(special.Row, special.Text(stats.Modifier(special.Type)))).ToList());
+                .Select(special => GameStatPanel.Stat(special.Row, special.Text(stats.Modifier(special.Type)))).ToList());
         }
 
         StatTable.Part(table, "Loadout", Loadout(vehicle, loadout, items).ToList());
@@ -185,13 +185,13 @@ internal static class StatCards
 
     private static IEnumerable<TableRow> Numbers(UnitStats stats)
     {
-        yield return GameStatPanel.Vehicle(rows => rows._healthProperty, stats.Health.ToString(CultureInfo.InvariantCulture));
+        yield return GameStatPanel.Stat(panel => panel.VehicleProperties._healthProperty, stats.Health.ToString(CultureInfo.InvariantCulture));
         if (stats.Armor > 0f)
-            yield return GameStatPanel.Vehicle(rows => rows._armorProperty, stats.Armor.ToString("0.#", CultureInfo.InvariantCulture));
+            yield return GameStatPanel.Stat(panel => panel.VehicleProperties._armorProperty, stats.Armor.ToString("0.#", CultureInfo.InvariantCulture));
         if (stats.Shield > 0f)
-            yield return GameStatPanel.Vehicle(rows => rows._shieldProperty, stats.Shield.ToString("0.#", CultureInfo.InvariantCulture));
-        yield return GameStatPanel.Vehicle(rows => rows._speedProperty, MercText.Speed(stats.Speed));
-        yield return GameStatPanel.Vehicle(rows => rows._weightProperty, stats.Weight.ToString("0.##", CultureInfo.InvariantCulture));
+            yield return GameStatPanel.Stat(panel => panel.VehicleProperties._shieldProperty, stats.Shield.ToString("0.#", CultureInfo.InvariantCulture));
+        yield return GameStatPanel.Stat(panel => panel.VehicleProperties._speedProperty, MercText.Speed(stats.Speed));
+        yield return GameStatPanel.Stat(panel => panel.VehicleProperties._weightProperty, stats.Weight.ToString("0.##", CultureInfo.InvariantCulture));
     }
 
     // The items counted by name, or how many mounts and slots there are for them.
@@ -225,4 +225,8 @@ internal static class StatCards
     }
 
     private static string Plain(float amount) => amount.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Signed(float amount) => amount.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture);
+
+    private static string Percent(float share) => $"{Signed(share * 100f)}%";
 }
