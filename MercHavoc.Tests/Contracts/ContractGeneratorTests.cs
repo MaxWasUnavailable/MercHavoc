@@ -597,6 +597,7 @@ public class ContractGeneratorTests
     [TestCase(new[] { 0, 0, 1, 3, 4, 5, 5, 6 }, new[] { 3, 1, 3 })]
     [TestCase(new[] { 0, 0, 1, 1, 2, 2, 3, 3 }, new[] { 3, 4, 0 })]
     [TestCase(new[] { 0, 0, 1, 1, 1, 2, 3, 3 }, new[] { 4, 3, 0 })]
+    [TestCase(new[] { 0, 0, 0, 0, 0, 3, 4, 5, 6 }, new[] { 3, 1, 3 })]
     public void GenerateBoard_TakesTheOffersOfEachRing_AndPassesOnThoseItHasNoTemplateFor(int[] days, int[] offers)
     {
         string[] types = ["strike", "recovery", "defence", "installations", "convoy"];

@@ -119,7 +119,7 @@ Fills are 60 to 70% opaque, stripes 11 units wide with a gap of 3. The colours b
 
   | Offers short of the plan *(200 boards a ceiling, standing 0)* | Ceiling | Within a day / 2 or 3 days / farther | Reason |
   |---|---|---|---|
-  | Grand Harbour | all | 1 / 5 / 1 | one map within a day (Holloway) |
+  | Grand Harbour | all | 1 / 5 / 1; at ceiling 2, 1 / 4 / 2 on 47% of the boards | one map within a day (Holloway) |
   | White Shelf | 2; from 3 | 1 / 1 / 5; 1 / 3 / 3 | one map within a day (Cold Fork), three at 2 or 3 days |
   | Frozen Wastes | all | 2 / 4 / 1 | two maps within a day |
   | Copper Flats | 2; 3 and 4 | 1 / 5 / 1; 2 / 4 / 1 | Weighbridge alone, then one map more; three from 5 |
