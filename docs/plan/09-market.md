@@ -74,7 +74,7 @@ A `Market` is at a `MarketPlace` (`Market.At`): a sector, who holds it, whether 
 - **Offers** are drawn once a sector and restock and kept until the next restock, with what was bought gone. A sector's are drawn when the outfit first uses its market after a restock.
 - **The holder's gear** weighs 3 times as much among the offers and costs 10% less (`holderWeight`, `holderDiscount`): the variants its catalogue fields, the items they carry and its block's `offers` (`FactionStock.Gear`). HIVE has none.
 - **A sector's own `slots`** replace the numbers of offers of a kind; every sector has 18 in all, and the base's come on top. Its `weights` are factors by the game's item type or by listing key, where a chassis's counts for its variants and pieces and a base item's for its item variants. The closest one counts.
-- **A contested sector:** weapons cost and sell for 15% more (`contestedWeapons`), and unit repairs cost 15% more (`contestedRepairs`, as `RepairRates.Factor`). A unit's price doesn't change, whatever it carries.
+- **A contested sector:** weapons cost and sell for 15% more (`contestedWeapons`), and unit repairs cost 10% more (`contestedRepairs`, as `RepairRates.Factor`). A unit's price doesn't change, whatever it carries.
 - **Basics** have their list price everywhere. Grades, unit values and force threats go by list prices too.
 - The entries of the holder's stock keep their own discount; the holder's isn't added to it.
 
@@ -155,7 +155,7 @@ No disassembly of units into pieces may be added without pricing it under the un
   "factionStock": { "slots": 4, "discount": 0.1, "exclusiveWeight": 2 }
 },
 "pieceSetFactor": 0.7,
-"sectors": { "holderWeight": 3, "holderDiscount": 0.1, "contestedWeapons": 1.15, "contestedRepairs": 1.15 }
+"sectors": { "holderWeight": 3, "holderDiscount": 0.1, "contestedWeapons": 1.15, "contestedRepairs": 1.1 }
 ```
 
 A sector in `world.json` can have `"market": { "slots": { "pieces": 4 }, "weights": { "Ballistic": 1.5, "<breaker guid>": 4 } }`.

@@ -46,7 +46,7 @@
     "529558b6-2c4f-4ec2-871d-7acf85dc2453": 24000 // Shield Generator
   },
   "pieceSetFactor": 0.7,
-  "sectors": { "holderWeight": 3, "holderDiscount": 0.1, "contestedWeapons": 1.15, "contestedRepairs": 1.15 },
+  "sectors": { "holderWeight": 3, "holderDiscount": 0.1, "contestedWeapons": 1.15, "contestedRepairs": 1.1 },
   "stock": {
     "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
     "grades": {

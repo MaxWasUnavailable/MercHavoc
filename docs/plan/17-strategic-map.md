@@ -165,7 +165,7 @@ The market ([09](09-market.md), By sector) sells what the sector the outfit stan
 - **Basics** are the same everywhere, at the same price, since a walker far from home has to be able to rebuild.
 - **Offers** are drawn for the sector and the restock: the seed takes in the sector. They stay the same until the next restock, so leaving and coming back doesn't reroll them, and what was bought there stays gone. What the holder's catalogue fields or carries weighs 3 times as much, and each sector has slots and weights of its own, such as chassis pieces and heavy weapons in the Foundry Belt. A HIVE sector has only those.
 - **Faction stock** (Militia, UEE, Coalition) shows and sells only in a sector that faction holds, from the same standing everywhere: shown locked from Trusted, sold from Favoured. In a contested sector it is the holder's. It goes with the holder at once when the sector changes hands; the offers stay until the restock. The Factions view says where a faction's stock is sold.
-- **Prices:** the holder's gear costs 10% less among the offers; its own stock keeps the discount it has. In a contested sector weapons and unit repairs cost 15% more, and weapons sell for 15% more. Selling pays half the price, so no sale anywhere pays more than the cheapest purchase; a file check keeps it so.
+- **Prices:** the holder's gear costs 10% less among the offers; its own stock keeps the discount it has. In a contested sector weapons cost and sell for 15% more, and unit repairs cost 10% more. Selling pays half the price, so no sale anywhere pays more than the cheapest purchase; a file check keeps it so.
 - **The map doesn't show any of it.** What a sector sells is seen in its market.
 
 ## News
@@ -334,10 +334,10 @@ The numbers are those of the table above: 10% brings an outfit about 1,700 more 
 |---|---|---|---|---|
 | As elsewhere, salvage too | 21,100 / 6,900 | 18,100 | 7 / 11% | 16 / 49% |
 | +5% | 21,600 / 7,100 | 17,900 | 7 / 11% | 16 / 48% |
-| +10% | 22,100 / 7,100 | 17,400 | 8 / 12% | 15 / 47% |
-| **+15%** | 22,600 / 7,200 | 17,100 | 8 / 13% | 15 / 46% |
+| **+10%** | 22,100 / 7,100 | 17,400 | 8 / 12% | 15 / 47% |
+| +15% | 22,600 / 7,200 | 17,100 | 8 / 13% | 15 / 46% |
 
-Weapons that sell for 15% more bring a new outfit about 200 a month, repairs at 15% more cost it 1,500. So its contracts in contested sectors leave it about what they would without the extra 10% pay. An established outfit has 1,400 less of 95,500 after its first month.
+Weapons that sell for 15% more bring a new outfit about 200 a month, repairs at 10% more cost it 1,000. So its contracts in contested sectors leave it about half of the extra 10% pay; repairs at 15% more would take most of it.
 
 **The fronts** *(`War` over 3,000 seeds of two years; the outfit moves a segment for its side on every front that side has, every week)*:
 
