@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using FluentAssertions;
 using MercHavoc.Common.Driving;
@@ -87,6 +88,25 @@ public class SquadLeadTests
         for (var step = 51; step <= 100; step++)
             _lead.Observe(new Vector2(7f, 0f), step * 0.02f);
         _lead.Velocity.Length().Should().BeLessThan(1f);
+    }
+
+    [Test]
+    public void Velocity_HardlySwingsWithAnUnevenStep()
+    {
+        var (slowest, fastest) = (float.MaxValue, 0f);
+        var at = 0f;
+        for (var step = 0; step <= 200; step++)
+        {
+            at += step % 2 == 0 ? 0f : 0.28f;
+            _lead.Observe(new Vector2(at, 0f), step * 0.02f);
+            if (step < 100)
+                continue;
+            slowest = MathF.Min(slowest, _lead.Velocity.X);
+            fastest = MathF.Max(fastest, _lead.Velocity.X);
+        }
+
+        slowest.Should().BeInRange(6f, 7f);
+        fastest.Should().BeInRange(7f, 8f);
     }
 
     [Test]
