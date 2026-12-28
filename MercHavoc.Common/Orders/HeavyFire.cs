@@ -10,7 +10,7 @@ namespace MercHavoc.Common.Orders;
 public sealed class HeavyFire
 {
     /// <summary>The part of a unit's full condition whose loss counts as being hit hard.</summary>
-    public const float Share = 0.15f;
+    public const float Share = 0.1f;
 
     /// <summary>The seconds within which the loss counts.</summary>
     public const float Window = 3f;
