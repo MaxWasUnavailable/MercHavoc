@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using HarmonyLib;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Plugin.GameMode;
@@ -16,14 +15,14 @@ namespace MercHavoc.Plugin.Patches;
 internal static class MissionListBuilderPatch
 {
     [HarmonyPostfix]
-    private static void BuildListPostfix(MissionListBuilder __instance, List<MissionData> missions)
+    private static void BuildListPostfix(MissionListBuilder __instance)
     {
         if (!ContractBoardMap.Applies || !SessionFlow.InHub)
             return;
 
         try
         {
-            ContractPopup.Build(__instance, missions);
+            ContractPopup.Build(__instance);
         }
         catch (Exception e)
         {

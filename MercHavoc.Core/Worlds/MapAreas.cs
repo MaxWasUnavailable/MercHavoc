@@ -149,16 +149,19 @@ public sealed class MapAreas
         var on = edges.Select(_ => new List<MapPoint>()).ToList();
         for (var i = 0; i < edges.Count; i++)
         {
-            foreach (var end in new[] { edges[i].From, edges[i].To })
-                for (var j = 0; j < edges.Count; j++)
-                    if (Nearest(end, edges[j].From, edges[j].To).DistanceTo(end) <= Same)
-                        on[j].Add(Known(end));
-            for (var j = i + 1; j < edges.Count; j++)
-                if (Crossing(edges[i], edges[j]) is { } crossing)
+            var (from, to) = (Known(edges[i].From), Known(edges[i].To));
+            foreach (var j in Enumerable.Range(0, edges.Count).Where(j => MayMeet(edges[i], edges[j])))
+            {
+                if (Nearest(from, edges[j].From, edges[j].To).DistanceTo(from) <= Same)
+                    on[j].Add(from);
+                if (Nearest(to, edges[j].From, edges[j].To).DistanceTo(to) <= Same)
+                    on[j].Add(to);
+                if (j > i && Crossing(edges[i], edges[j]) is { } crossing)
                 {
                     on[i].Add(Known(crossing));
                     on[j].Add(Known(crossing));
                 }
+            }
         }
 
         var joints = new Dictionary<MapPoint, List<MapPoint>>();
@@ -194,6 +197,11 @@ public sealed class MapAreas
                 others.Add(to);
         }
     }
+
+    // False for edges whose bounds lie apart.
+    private static bool MayMeet((MapPoint From, MapPoint To) a, (MapPoint From, MapPoint To) b) =>
+        Math.Min(a.From.X, a.To.X) <= Math.Max(b.From.X, b.To.X) + Same && Math.Min(b.From.X, b.To.X) <= Math.Max(a.From.X, a.To.X) + Same &&
+        Math.Min(a.From.Y, a.To.Y) <= Math.Max(b.From.Y, b.To.Y) + Same && Math.Min(b.From.Y, b.To.Y) <= Math.Max(a.From.Y, a.To.Y) + Same;
 
     private static MapPoint? Crossing((MapPoint From, MapPoint To) a, (MapPoint From, MapPoint To) b)
     {

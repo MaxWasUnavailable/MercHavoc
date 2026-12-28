@@ -22,29 +22,22 @@ public sealed record MapArea(MapPoint Min, MapPoint Max)
 }
 
 /// <summary>Where a mission is played: its map and the map's location on the strategic map.</summary>
-/// <param name="Map">The game's map asset name; missions on one map share it.</param>
+/// <param name="Map">The map's name; contracts on one map share it.</param>
 /// <param name="Location">The map's location on the strategic map.</param>
 public sealed record MissionSite(string Map, MapPoint Location);
 
 /// <summary>A pin on the strategic map for the board's contracts on one map.</summary>
-/// <param name="Map">The game's map asset name.</param>
+/// <param name="Map">The map's name.</param>
 /// <param name="Location">The map's location on the strategic map.</param>
 /// <param name="Position">Where the pin is drawn: the location, or near it when another pin is close.</param>
 /// <param name="Contracts">The board indices of the contracts on the map, in board order.</param>
 public sealed record ContractPin(string Map, MapPoint Location, MapPoint Position, IReadOnlyList<int> Contracts);
 
-/// <summary>The contract board on the strategic map: the contracts of a region and a pin per map with contracts.</summary>
+/// <summary>The contract board on the strategic map: a pin per map with contracts, and which of those listed is selected.</summary>
 public static class ContractMap
 {
     private const int Directions = 8;
     private const int Rings = 12;
-
-    /// <summary>The board indices of the contracts played on one of <paramref name="missions" /> (mission asset names).</summary>
-    public static IReadOnlyList<int> Contracts(IReadOnlyList<Contract> board, IEnumerable<string> missions)
-    {
-        var names = new HashSet<string>(missions);
-        return Enumerable.Range(0, board.Count).Where(i => names.Contains(board[i].Mission)).ToList();
-    }
 
     /// <summary>
     ///     The id of the contract to select among the <paramref name="listed" /> ones: <paramref name="preferred" /> while it
@@ -53,27 +46,21 @@ public static class ContractMap
     public static string? Selection(IReadOnlyList<Contract> listed, string? preferred) =>
         listed.Any(c => c.Id == preferred) ? preferred : listed.FirstOrDefault()?.Id;
 
-    /// <summary>The region of the <paramref name="listed" /> mission nearest to <paramref name="location" />, or null when none is listed.</summary>
-    public static T? RegionOf<T>(MapPoint location, IEnumerable<(T Region, MapPoint Location)> listed) where T : class =>
-        listed.OrderBy(m => m.Location.DistanceTo(location)).Select(m => m.Region).FirstOrDefault();
-
     /// <summary>
-    ///     A pin per map with contracts, in the order of each map's first contract; a contract whose mission has no site
+    ///     A pin per map with contracts, in the order of each map's first contract; a contract without a <paramref name="site" />
     ///     gets none. Each pin, a square as wide as <paramref name="spacing" />, keeps that spacing from the pins before it
     ///     and clear of the <paramref name="blocked" /> areas: it stays on its map's location when it can, else takes the
     ///     nearest free place on rings around it.
     /// </summary>
     public static IReadOnlyList<ContractPin> Pins(
-        IReadOnlyList<Contract> board, IReadOnlyDictionary<string, MissionSite> sites, double spacing, IReadOnlyList<MapArea>? blocked = null)
+        IReadOnlyList<Contract> board, Func<Contract, MissionSite?> site, double spacing, IReadOnlyList<MapArea>? blocked = null)
     {
         blocked ??= [];
         var pins = new List<ContractPin>();
-        foreach (var map in Enumerable.Range(0, board.Count)
-                     .Where(i => sites.ContainsKey(board[i].Mission))
-                     .GroupBy(i => sites[board[i].Mission].Map))
+        foreach (var map in board.Select((contract, index) => (Site: site(contract), Index: index)).Where(c => c.Site != null).GroupBy(c => c.Site!.Map))
         {
-            var location = sites[board[map.First()].Mission].Location;
-            pins.Add(new ContractPin(map.Key, location, FreePlace(location, pins, blocked, spacing), map.ToList()));
+            var location = map.First().Site!.Location;
+            pins.Add(new ContractPin(map.Key, location, FreePlace(location, pins, blocked, spacing), map.Select(c => c.Index).ToList()));
         }
 
         return pins;

@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native.Deployment;
@@ -17,9 +18,9 @@ using Object = UnityEngine.Object;
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     The strategic map's region popup (<see cref="MissionPanelHandler" />) as the region's contract board: a window over
-///     the map (<see cref="ContractWindow" />) in place of the game's list of missions, with a row per contract on the
-///     region's missions, copied from that list's mission button. It opens with a contract selected. Hovering a row shows
+///     The strategic map's region popup (<see cref="MissionPanelHandler" />) as a sector's contract board: a window over
+///     the map (<see cref="ContractWindow" />) in place of the game's list of missions, with a row per contract in the
+///     sector, copied from that list's mission button. It opens with a contract selected. Hovering a row shows
 ///     its contract, clicking it selects it, and leaving it shows the selected one again. Accept opens the squad selection
 ///     for the selected contract (<see cref="SquadSelection.Begin" />), whose Deploy accepts it and launches its mission; a
 ///     refusal shows in red beside the buttons. Close and Escape close the popup, which leaves the map. A window left open
@@ -37,7 +38,6 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 internal static class ContractPopup
 {
     private const string ModPrefix = "MercHavoc.";
-    private const string Title = "Contracts";
     private const float NameSize = 24f;
     private const float TermsSize = 20f;
 
@@ -49,7 +49,7 @@ internal static class ContractPopup
 
     private static readonly List<Row> Rows = [];
     private static ContractWindow? _window;
-    private static List<MissionData> _missions = [];
+    private static Sector? _sector;
     private static GameObject? _rowTemplate;
     private static string? _preselected;
 
@@ -64,24 +64,28 @@ internal static class ContractPopup
     {
         Rows.Clear();
         _window = null;
-        _missions = [];
+        _sector = null;
         _rowTemplate = null;
         _preselected = null;
         SelectedId = null;
     }
 
-    /// <summary>Makes the contract with id <paramref name="contractId" /> the selected one when the popup is next built with it.</summary>
-    internal static void Preselect(string contractId) => _preselected = contractId;
+    /// <summary>Makes the popup list the contracts in <paramref name="sector" /> when it is next built, the one with id <paramref name="selected" /> or the first selected.</summary>
+    internal static void Prepare(Sector sector, string? selected)
+    {
+        _sector = sector;
+        _preselected = selected;
+    }
 
     /// <summary>
-    ///     Shows the contracts on <paramref name="missions" />, which <paramref name="builder" /> just listed, in the
-    ///     popup's window: a row each, the preselected contract or else the first one selected, and the waiting notice
-    ///     (<see cref="Notices" />). A list of missions outside a region popup only loses its mission buttons.
+    ///     Shows the contracts in the sector it was prepared for in the popup's window, in place of the missions that
+    ///     <paramref name="builder" /> just listed: a row each, the prepared contract or else the first one selected, and the
+    ///     waiting notice (<see cref="Notices" />). A list of missions outside a region popup only loses its mission buttons.
     /// </summary>
-    public static void Build(MissionListBuilder builder, List<MissionData> missions)
+    public static void Build(MissionListBuilder builder)
     {
         var popup = builder.GetComponentInParent<MissionPanelHandler>(true);
-        if (popup == null || popup._content == null)
+        if (popup == null || popup._content == null || _sector == null)
         {
             HideMissionButtons(builder);
             return;
@@ -89,9 +93,8 @@ internal static class ContractPopup
 
         if (_window == null)
             _window = Open(builder, (RectTransform)popup._content.transform);
-        _missions = missions;
         _rowTemplate = builder.ListItemPrefab;
-        _window.Region = ContractBoardMap.RegionName(missions) ?? Title;
+        _window.Region = _sector.Name;
 
         var preselected = _preselected;
         _preselected = null;
@@ -112,11 +115,11 @@ internal static class ContractPopup
         }
         catch (Exception e)
         {
-            ContractBoardMap.Logger.Error("Failed to list the region's contracts anew", e);
+            ContractBoardMap.Logger.Error("Failed to list the sector's contracts anew", e);
         }
     }
 
-    // Lists the board's contracts on the popup's missions and selects one (ContractMap.Selection); false, with the
+    // Lists the board's contracts in the popup's sector and selects one (ContractMap.Selection); false, with the
     // reason on the refusal line, when the board can't be read.
     private static bool Fill(string? preferred)
     {
@@ -144,7 +147,7 @@ internal static class ContractPopup
             return false;
         }
 
-        var listed = ContractMap.Contracts(board, _missions.Where(m => m != null).Select(m => m.name)).Select(i => board[i]).ToList();
+        var listed = board.Where(contract => ContractBoardMap.SectorOf(contract) == _sector).ToList();
         Rows.AddRange(listed.Select(contract => AddRow(window.List, _rowTemplate!, contract)));
         window.ScrollToTop();
         if (ContractMap.Selection(listed, preferred) is { } selected)
@@ -231,7 +234,7 @@ internal static class ContractPopup
         {
             Mark(row);
             _window.Show(row.Contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(row.Contract), OutfitWar.WinOf(row.Contract));
-            ContractBoardMap.Point(MissionTemplates.Find(row.Contract.Mission));
+            ContractBoardMap.Point(row.Contract);
         }
         catch (Exception e)
         {

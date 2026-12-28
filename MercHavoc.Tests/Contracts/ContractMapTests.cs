@@ -27,12 +27,6 @@ public class ContractMapTests
         ["SD_Escort"] = new MissionSite("M_DuneGateway", new MapPoint(320, 210))
     };
 
-    [Test]
-    public void Contracts_AreTheBoardIndicesOfTheContractsOnTheGivenMissions()
-    {
-        ContractMap.Contracts(Board, ["SD_DuneGateway", "SD_DuneDepot", "SD_Sabotage"]).Should().Equal(0, 2);
-    }
-
     [TestCase("c-2", "c-2", TestName = "{m}_KeepsTheContractStillListed")]
     [TestCase("c-1", "c-0", TestName = "{m}_OfAContractNoLongerListed_IsTheFirst")]
     [TestCase(null, "c-0", TestName = "{m}_WithoutAChoice_IsTheFirst")]
@@ -43,19 +37,9 @@ public class ContractMapTests
     public void Selection_WithNoContractsListed_IsNone() => ContractMap.Selection([], "c-0").Should().BeNull();
 
     [Test]
-    public void RegionOf_IsTheRegionOfTheListedMissionNearestOnTheMap()
-    {
-        var listed = new[] { ("Dunes", new MapPoint(300, 200)), ("Grid", new MapPoint(900, 250)), ("Canyons", new MapPoint(285, 450)) };
-
-        ContractMap.RegionOf(new MapPoint(355, 175), listed).Should().Be("Dunes");
-        ContractMap.RegionOf(new MapPoint(700, 250), listed).Should().Be("Grid");
-        ContractMap.RegionOf(new MapPoint(355, 175), Array.Empty<(string, MapPoint)>()).Should().BeNull();
-    }
-
-    [Test]
     public void Pins_HoldTheContractsOfEachMap_InBoardOrder_AndLeaveOutContractsWithoutASite()
     {
-        var pins = ContractMap.Pins(Board, Sites, Spacing);
+        var pins = ContractMap.Pins(Board, Site, Spacing);
 
         pins.Select(p => (p.Map, Contracts: string.Join(",", p.Contracts)))
             .Should().Equal(("M_DuneDepot", "0"), ("M_Grid", "1"), ("M_DuneGateway", "2,3"));
@@ -64,7 +48,7 @@ public class ContractMapTests
     [Test]
     public void Pins_FarApart_StayOnTheirMaps()
     {
-        var pins = ContractMap.Pins(Board.Take(2).ToList(), Sites, Spacing);
+        var pins = ContractMap.Pins(Board.Take(2).ToList(), Site, Spacing);
 
         pins.Should().OnlyContain(p => p.Position == p.Location);
     }
@@ -79,7 +63,7 @@ public class ContractMapTests
             ["C"] = new("M_C", new MapPoint(500, 500))
         };
 
-        var pins = ContractMap.Pins([On("a", "A"), On("b", "B"), On("c", "C")], sites, Spacing);
+        var pins = ContractMap.Pins([On("a", "A"), On("b", "B"), On("c", "C")], contract => sites[contract.Mission], Spacing);
 
         ShouldBeAt(pins[0].Position, 500, 500);
         ShouldBeAt(pins[1].Position, 500, 500 + Spacing);
@@ -93,7 +77,7 @@ public class ContractMapTests
     {
         var label = new MapArea(new MapPoint(240, 170), new MapPoint(360, 230));
 
-        var pins = ContractMap.Pins(Board.Take(1).ToList(), Sites, Spacing, [label]);
+        var pins = ContractMap.Pins(Board.Take(1).ToList(), Site, Spacing, [label]);
 
         ShouldBeAt(pins[0].Position, 300, 200 + 1.5 * Spacing);
     }
@@ -103,10 +87,13 @@ public class ContractMapTests
     {
         var label = new MapArea(new MapPoint(330, 180), new MapPoint(430, 220));
 
-        var pins = ContractMap.Pins(Board.Take(1).ToList(), Sites, Spacing, [label]);
+        var pins = ContractMap.Pins(Board.Take(1).ToList(), Site, Spacing, [label]);
 
         pins[0].Position.Should().Be(pins[0].Location);
     }
+
+    private static MissionSite? Site(Contract contract) => Sites.GetValueOrDefault(contract.Mission);
+
     private static Contract On(string id, string mission) => ContractFixtures.Contract() with { Id = id, Mission = mission };
 
     private static void ShouldBeAt(MapPoint point, double x, double y)

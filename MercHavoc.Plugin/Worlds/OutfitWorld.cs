@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Outfits;
@@ -29,6 +30,9 @@ internal static class OutfitWorld
 
     /// <summary>The strategic map.</summary>
     public static World World => ContractRules.World ?? throw new InvalidOperationException("The strategic map is unavailable; see the log.");
+
+    /// <summary>Who holds and attacks each sector, by sector id.</summary>
+    public static IReadOnlyDictionary<string, SectorState> States => World.Founding;
 
     /// <summary>The sector the outfit stands in, read from its slot once per session.</summary>
     public static Sector Sector
