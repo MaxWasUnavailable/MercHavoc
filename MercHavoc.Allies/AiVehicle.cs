@@ -42,7 +42,7 @@ public sealed class AiVehicle : MonoBehaviour
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
 
-    // How far from a standing leader, in follow distances, a member that others keep from its place stays.
+    // The furthest from a standing leader, in follow distances, that a member others keep from its place stays; the nearest is SpreadSpacing.
     private const float StayReach = 2f;
 
     // How near the point it drives to a vehicle keeping its leader's pace stops.
@@ -849,9 +849,16 @@ public sealed class AiVehicle : MonoBehaviour
         _keepsPace = true;
         var moving = lead.Velocity.Length() >= GiveWay.Moving;
         _settled = off < Arrived && !moving || _settled && off <= ResumeDistance;
-        _stays = lead.IsStill(Time.time) && _target == null && (_stays || hampered && (position - leader).magnitude <= Behaviour.Tuning.FollowDistance * StayReach);
+        _stays = lead.IsStill(Time.time) && _target == null && (_stays || hampered && Near(position, leader));
         goal = _settled || _stays ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
         return true;
+    }
+
+    // True beside or behind the leader, neither on top of it nor far off.
+    private bool Near(Vector2 position, Vector2 leader)
+    {
+        var off = (position - leader).magnitude / Behaviour.Tuning.FollowDistance;
+        return off is >= SpreadSpacing and <= StayReach;
     }
 
     // Where a member drives to keep its place while the leader moves (Common's KeepPace), unless an obstacle stands before it.
