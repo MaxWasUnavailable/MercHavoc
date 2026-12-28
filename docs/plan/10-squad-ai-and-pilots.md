@@ -188,6 +188,28 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - Level 4 deals no more than a vehicle without gunnery does to a target that stands: its gain is with shots that fly, at targets that move, which are missed four times in five without lead.
 - A tank is wide enough that levels 2 to 4 hit it alike with lasers at 36.
 
+### Piloting
+`AiVehicle.Piloting` takes a `PilotingLevel` (Common, `Piloting/`): what a vehicle does where it stands in a fight. Without one, as spawned, and at level 1 it stands still. `Footwork` moves it about the place its order gives it; no order or stance changes, and it goes no further than 3 (`Sidestep.Reach`) from that place by itself. A vehicle that stands further than 5 from its place, such as a squad member that stays where it stopped, keeps to where it stands.
+
+- **Sidestep** (from level 2): with an opponent in sight, steps of 2.4 to either side of its place, across the line to the opponent, with 0.6 to 1.6 s of rest between them. Vehicles side by side don't step together. While it keeps to its place, being pushed up to 5 off it by hits doesn't send it on its way there; past 3 it steps back without a rest.
+- **Turning the undamaged side to the opponent** (level 3) isn't carried out: level 3 does what level 2 does.
+- **Dodge** (level 4): out of the way of shots at up to 100 a second (`Dodge.Fastest`) that would pass within 1 of its hull in the next 1.2 s, to the side of the shot's way it is on. `IncomingShots` looks for them every 0.1 s, once for all vehicles; missiles that steer are left out.
+- **Where it doesn't go** (`AiVehicle.StepAbout`): where its hull doesn't fit, its target is out of sight, it would come within the room of another vehicle of its side, or the leader's line of fire (`AiSquad.LineOfFire`) is. It stands while it gives way, stands short of its place, keeps to cover, falls back or belongs to the rear block. Others don't give way to a vehicle that steps about, and take its place as held.
+
+`merc-gunnery duels <shooter variant> <target variant> <x> <y> <distance> <gunnery> <seconds> <passes> <level> ...` measures it: the target holds its place and fires back, with a level of piloting (0 for none) per lane.
+
+*(In game, Practise Area, `merc-gunnery duels <shooter> <target> 40 100 36 0 20 2 0 2 4 0 2 4 0 2 4`, damage taken with the error of the mean, and damage dealt:)*
+
+| Shooter, target | Taken without | 2 | 4 | Dealt without | 2 | 4 |
+|---|---|---|---|---|---|---|
+| Bolts (HT C32 P-2), Badger E-4 | 581 ±26 | 215 ±29 | 231 ±55 | 1355 | 1280 | 1315 |
+| Bolts, Scout Car S-1 | 581 ±43 | 392 ±38 | 400 ±24 | 1107 | 1133 | 1014 |
+| Bolts, T.U.V. R-1 | 614 ±5 | 427 ±39 | 446 ±125 | 1462 | 1055 | 1129 |
+| Rockets (Badger R-3), Badger E-4 | 193 ±20 | 112 ±9 | 160 ±28 | 1131 | 1109 | 968 |
+
+- Level 4 is no better than level 2 against any of them.
+- The dealt damage varies by a third between lanes; only the tank's loss of about a quarter stands out.
+
 ### Death
 On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla death effects; the guards refuse that component's own subscription to `PlayerHealthManager.OnPlayerDeath`), stops, disables its weapons and the colliders on its side's layer so the other side stops targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the vehicle, and an enemy-side vehicle's projectile templates when the wreck is destroyed. `PlayerHealthManager.OnPlayerDeath` is raised only by `PlayerHealthManager.UpdateHealth` at 0 health, fed only by `PlayerHealthHandler.OnHealthUpdate`, which only a `PlayerHealthHandler` raises from its own `HealthHandler`; an AI vehicle has none, so its death can't reach the player's death flow. *(In game, Depot contract: six enemy-side Badgers and Buster H-1s destroyed while the player lived, five by direct damage and one by squadmate fire, raised `OnPlayerDeath` no times; it was raised once, by the player's own vehicle at 0 health. The wrecks' layer-9 colliders were off, and removing the vehicles removed their templates.)*
 

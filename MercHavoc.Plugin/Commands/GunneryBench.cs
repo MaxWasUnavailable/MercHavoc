@@ -7,6 +7,7 @@ using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Orders;
+using MercHavoc.Common.Piloting;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.Contracts;
@@ -28,8 +29,13 @@ namespace MercHavoc.Plugin.Commands;
 internal sealed record GunneryRun(Variant Shooter, Variant Target, Vector2 At, float Distance, float Sway, float Seconds, int Passes, IReadOnlyList<GunneryLane> Lanes);
 
 /// <summary>A lane of a gunnery bench: the skill of its shooter, null for none, and what the report calls it.</summary>
-internal sealed record GunneryLane(string Name, GunnerySkill? Skill)
+/// <param name="Fights">True for a target that an AI drives, on Hold, and that fires back with the shooter's skill.</param>
+/// <param name="Piloting">The piloting of a target that fights; null for none.</param>
+internal sealed record GunneryLane(string Name, GunnerySkill? Skill, bool Fights = false, PilotingLevel? Piloting = null)
 {
+    /// <summary>True for the lanes the others are compared with.</summary>
+    public bool IsBase => Fights ? Piloting == null : Skill == null;
+
     /// <summary>A lane whose shooter has no gunnery.</summary>
     public static readonly GunneryLane None = new("none", null);
 }
@@ -132,7 +138,14 @@ internal sealed class GunneryBench : MonoBehaviour
             var place = from + new Vector2(0f, _run.Distance);
             var loadout = UnitLoadouts.Build(UnitVehicles.For(_run.Target, EnemyVehicles.Chassis(_run.Target)), _run.Target.Loadout, GameItems.Load().All);
             var target = AiVehicles.Spawn(loadout, place, UnitSide.Player, null, $"bench target {i}");
-            target.enabled = false;
+            target.enabled = gunnery.Fights;
+            if (gunnery.Fights)
+            {
+                target.Command(AiOrder.Hold);
+                target.Gunnery = gunnery.Skill;
+                target.Piloting = gunnery.Piloting;
+            }
+
             foreach (var vehicle in new[] { shooter, target })
             {
                 vehicle.Health.SetRegeneration(false, 0f, 0f, 0f);
@@ -170,7 +183,7 @@ internal sealed class GunneryBench : MonoBehaviour
         foreach (var lane in _lanes.Where(lane => lane.IsThere))
         {
             if (Elapsed > _run.Seconds)
-                lane.Shooter.HoldsFire = true;
+                lane.Shooter.HoldsFire = lane.Target.HoldsFire = true;
             else if (lane.Shooter.Shots > 0)
                 lane.FirstShot ??= Elapsed;
         }
@@ -178,7 +191,8 @@ internal sealed class GunneryBench : MonoBehaviour
         if (Elapsed <= _run.Seconds + Landing)
             return;
         _results.AddRange(_lanes.Where(lane => lane.IsThere)
-            .Select(lane => new Result(lane.Gunnery,Health - lane.Target.Status.Health, lane.Shooter.Shots, lane.Target.HitsTaken, lane.FirstShot, lane.Driven / Elapsed)));
+            .Select(lane => new Result(lane.Gunnery,Health - lane.Target.Status.Health, lane.Shooter.Shots, lane.Target.HitsTaken, lane.FirstShot, lane.Driven / Elapsed,
+                Health - lane.Shooter.Status.Health, lane.Off)));
         Clear();
         _pass++;
     }
@@ -188,14 +202,17 @@ internal sealed class GunneryBench : MonoBehaviour
         foreach (var lane in _lanes.Where(lane => lane.IsThere))
         {
             var off = lane.Target.Position - lane.Place;
+            lane.Off = Mathf.Max(lane.Off, off.magnitude);
+            lane.Driven += (lane.Target.Position - lane.Last).magnitude;
+            lane.Last = lane.Target.Position;
+            if (lane.Gunnery.Fights)
+                continue;
             if (Mathf.Abs(off.x) > _run.Sway)
                 lane.Way = -Mathf.Sign(off.x);
             lane.Mover.ControllerInput = true;
             // Hits push a standing target off its place, to which it steps back.
             lane.Mover.MoveVector = _run.Sway > 0f ? new Vector2(lane.Way, Mathf.Clamp(-off.y * 0.2f, -0.5f, 0.5f)).normalized
                 : off.magnitude > Pushed ? -off.normalized : Vector2.zero;
-            lane.Driven += (lane.Target.Position - lane.Last).magnitude;
-            lane.Last = lane.Target.Position;
         }
     }
 
@@ -203,22 +220,31 @@ internal sealed class GunneryBench : MonoBehaviour
     {
         var report = new StringBuilder(FormattableString.Invariant(
             $"{_run.Shooter.Id} on {_run.Target.Id} at {_run.Distance:0}, sway {_run.Sway:0.#}, {_run.Seconds:0} s, game speed x{_slowest:0.##} to x{_fastest:0.##}, pass {Math.Min(_pass + 1, _run.Passes)} of {_run.Passes}, done {IsDone}"));
-        var without = _results.Where(result => result.Gunnery.Skill == null).Select(result => result.Damage).DefaultIfEmpty(0f).Average();
-        foreach (var gunnery in _results.GroupBy(result => result.Gunnery).OrderBy(group => group.Key.Skill != null).ThenBy(group => group.Key.Name))
+        var without = _results.Where(result => result.Gunnery.IsBase).Select(result => result.Damage).DefaultIfEmpty(0f).Average();
+        foreach (var gunnery in _results.GroupBy(result => result.Gunnery).OrderBy(group => !group.Key.IsBase).ThenBy(group => group.Key.Name))
         {
             var lanes = gunnery.ToList();
             var mean = lanes.Average(lane => lane.Damage);
-            var deviation = lanes.Count < 2 ? 0f : Mathf.Sqrt(lanes.Sum(lane => (lane.Damage - mean) * (lane.Damage - mean)) / (lanes.Count - 1));
+            var deviation = Deviation(lanes.Select(lane => lane.Damage).ToList());
             var error = deviation / Mathf.Sqrt(lanes.Count);
             var share = without > 0f ? FormattableString.Invariant($" = {mean / without * 100f:0} +-{error / without * 100f:0} of none's") : "";
             report.Append(FormattableString.Invariant(
                 $"\ngunnery {gunnery.Key.Name}: {lanes.Count} lanes, damage {mean:0} (deviation {deviation:0}, error {error:0}){share}, shots {lanes.Average(lane => lane.Shots):0}, hits {lanes.Average(lane => lane.Hits):0}, first shot {lanes.Average(lane => lane.FirstShot ?? _run.Seconds):0.00} s, target speed {lanes.Average(lane => lane.Speed):0.0}"));
+            if (gunnery.Key.Fights)
+                report.Append(FormattableString.Invariant(
+                    $", target deals {lanes.Average(lane => lane.Dealt):0} (deviation {Deviation(lanes.Select(lane => lane.Dealt).ToList()):0}), at most {lanes.Max(lane => lane.Off):0.0} off its place"));
         }
 
         return report.ToString();
     }
 
-    private sealed record Result(GunneryLane Gunnery, float Damage, int Shots, int Hits, float? FirstShot, float Speed);
+    private static float Deviation(IReadOnlyList<float> values)
+    {
+        var mean = values.Average();
+        return values.Count < 2 ? 0f : Mathf.Sqrt(values.Sum(value => (value - mean) * (value - mean)) / (values.Count - 1));
+    }
+
+    private sealed record Result(GunneryLane Gunnery, float Damage, int Shots, int Hits, float? FirstShot, float Speed, float Dealt, float Off);
 
     private sealed class Lane(GunneryLane gunnery, AiVehicle shooter, AiVehicle target, P_MoveController mover, Vector2 place)
     {
@@ -229,6 +255,7 @@ internal sealed class GunneryBench : MonoBehaviour
         public readonly Vector2 Place = place;
         public float? FirstShot;
         public float Way = 1f;
+        public float Off;
         public float Driven;
         public Vector2 Last = place;
 

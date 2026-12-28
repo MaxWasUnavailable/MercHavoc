@@ -6,6 +6,7 @@ using System.Text;
 using AI.Units;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Orders;
+using MercHavoc.Common.Piloting;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using Pathfinding;
@@ -29,7 +30,7 @@ internal sealed class PathBench : MonoBehaviour
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
         "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis>[+<chassis>...] <n> <legs> <seed> [stop:<s>] [walk:<speed>] [foe:<x>,<y>[+<x>,<y>...]] [hurt:<part>] [order:<order>] | " +
-        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [walk:<speed>] [foe:<x>,<y>[+<x>,<y>...]] [hurt:<part>] [order:<order>] [take:<shape>] | trace | " +
+        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [walk:<speed>] [foe:<x>,<y>[+<x>,<y>...]] [hurt:<part>] [order:<order>] [take:<shape>] [piloting:<level>] | trace | " +
         "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | " + FightBench.Usage + " | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
@@ -130,6 +131,7 @@ internal sealed class PathBench : MonoBehaviour
         if (Option(args, "order:") is { } given && !Enum.TryParse(given, true, out order))
             throw new CommandException($"No order '{given}'");
         PositionShape? take = Option(args, "take:") is { } named ? Enum.TryParse<PositionShape>(named, true, out var shape) ? shape : throw new CommandException($"No shape '{named}'") : null;
+        PilotingLevel? piloting = Option(args, "piloting:") is { } level ? (PilotingLevel)Int(level) : null;
         args = args.Where(arg => !arg.Contains(':')).ToList();
         if (args.Count < 5)
             throw new CommandException($"Usage: pathing bench {Usage}");
@@ -169,6 +171,8 @@ internal sealed class PathBench : MonoBehaviour
                 for (var i = 0; i < points.Length; i++)
                     points[i] = new Vector2(Float(args[3 + 2 * i]), Float(args[4 + 2 * i]));
                 Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points, stop, walk, foes, hurt, order, take);
+                foreach (var runner in _instance!._runners)
+                    runner.Vehicle.Piloting = piloting;
                 return $"{chassis} following the player on a route of {points.Length} points";
             }
         }

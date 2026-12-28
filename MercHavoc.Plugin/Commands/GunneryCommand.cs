@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gunnery;
+using MercHavoc.Common.Piloting;
 using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.GameMode;
@@ -16,12 +17,13 @@ internal sealed class GunneryCommand : ICommand
 {
     public string Name => "merc-gunnery";
 
-    public string Usage => "lanes <shooter variant> <target variant> <x> <y> <distance> <sway> <seconds> <passes> <level> ... | [report] | stop";
+    public string Usage => "lanes <shooter variant> <target variant> <x> <y> <distance> <sway> <seconds> <passes> <level> ... | duels <shooter variant> <target variant> <x> <y> <distance> <gunnery> <seconds> <passes> <piloting> ... | [report] | stop";
 
     public string Description =>
         "Measures the damage AI vehicles deal in a mission, in lanes side by side from a point on open ground: each has a shooter with a level of " +
         "gunnery (0 for none, or <wander>:<reaction>:<lead>) and a target that stands (sway 0) or drives that far to either side, for a number of passes. The report has " +
-        "each level's mean damage with its spread, and its share of the damage dealt without gunnery (with a loaded outfit).";
+        "each level's mean damage with its spread, and its share of the damage dealt without gunnery (with a loaded outfit). In duels the target fires back from where it holds, both with " +
+        "one level of gunnery, and the lanes have its levels of piloting, 0 for none; the report adds the damage it deals and how far it gets from its place.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -39,6 +41,11 @@ internal sealed class GunneryCommand : ICommand
                 GunneryBench.Begin(new GunneryRun(Variant(args[1]), Variant(args[2]), new Vector2(Number(args[3]), Number(args[4])), Number(args[5]),
                     Number(args[6]), Number(args[7]), (int)Number(args[8]), args.Skip(9).Select(Lane).ToList()));
                 return GunneryBench.Report();
+            case "duels" when args.Count > 9:
+                var skill = Lane(args[6]).Skill;
+                GunneryBench.Begin(new GunneryRun(Variant(args[1]), Variant(args[2]), new Vector2(Number(args[3]), Number(args[4])), Number(args[5]),
+                    0f, Number(args[7]), (int)Number(args[8]), args.Skip(9).Select(level => Duel(level, skill)).ToList()));
+                return GunneryBench.Report();
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
@@ -48,6 +55,13 @@ internal sealed class GunneryCommand : ICommand
 
     private static float Number(string text) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : throw new CommandException($"'{text}' isn't a number");
+
+    private static GunneryLane Duel(string text, GunnerySkill? skill)
+    {
+        if (!int.TryParse(text, out var level) || level != 0 && !PilotSkills.IsLevel(level))
+            throw new CommandException($"No level of piloting '{text}'");
+        return new GunneryLane($"piloting {level}", skill, true, level == 0 ? null : (PilotingLevel)level);
+    }
 
     private static GunneryLane Lane(string text)
     {
