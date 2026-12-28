@@ -38,8 +38,9 @@ public sealed record AiSituation(float HealthFraction, bool HasTarget, float? Le
 
 /// <summary>
 ///     How an AI vehicle carries out its orders: the ranges it fights by, and the order it acts on given the one it has.
-///     Pilot personalities implement it; e.g. a cautious pilot falls back to <see cref="AiOrder.Follow" /> when badly
-///     hurt. The vehicle's stance applies on top of both (<see cref="AiConduct" />).
+///     A behaviour that drives a vehicle its own way acts on another order than the one given, as
+///     <see cref="DrivingBehaviour" /> does; a pilot personality tunes how the vehicle fights and leaves its order and
+///     stance as given. The vehicle's stance applies on top of both (<see cref="AiConduct" />).
 /// </summary>
 public interface IAiBehaviour
 {
