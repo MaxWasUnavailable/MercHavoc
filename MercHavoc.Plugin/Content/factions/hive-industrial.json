@@ -12,7 +12,8 @@
 // "holds" lets it hold sectors of the strategic map (world.json), as the side it names: factions with the same one hold
 // together, as the HIVE factions do. Such a faction needs a "colour", which fills its sectors, a brighter "stripe", its
 // colour where a sector is contested and behind its emblem (both "#RRGGBB"), and an "emblem": 11 rows of 11 pixels, # lit
-// and . dark. Factions that hold together have the same three; the map shows those of the first by file name.
+// and . dark. Factions that hold together have the same three; the map shows those of the first by file name. A faction
+// that holds no sector can have an "emblem" alone, which stands on grey beside its contracts.
 // "relations" gives its relation toward other factions by id: hostile, neutral (the default) or allied. An employer
 // offers contracts against the factions it is hostile to, on the templates that list them as targets; only the
 // employer's own relations count, so a target's relations toward it don't matter.

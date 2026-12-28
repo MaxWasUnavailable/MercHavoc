@@ -45,6 +45,12 @@ internal sealed class ButtonStyle
     /// <summary>The fill of the selected framed row, a faint amber.</summary>
     public static readonly ButtonStyle SelectedCard = new("SelectedCard", Amber(0.2f), Amber(0.25f), Amber(0.25f), true);
 
+    /// <summary>The brown fill of an offer that isn't selected.</summary>
+    public static readonly ButtonStyle Offer = new("Offer", new Color(0.29f, 0.157f, 0.067f), new Color(0.45f, 0.25f, 0.1f), new Color(0.6f, 0.36f, 0.12f), true);
+
+    /// <summary>The fill of the selected offer.</summary>
+    public static readonly ButtonStyle SelectedOffer = new("SelectedOffer", Amber(1f), new Color(1f, 0.75f, 0.33f), Amber(1f), true);
+
     private readonly string _name;
     private readonly Color _rest;
     private readonly Color _lit;

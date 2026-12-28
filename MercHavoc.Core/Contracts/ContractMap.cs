@@ -11,79 +11,96 @@ public readonly record struct MapPoint(double X, double Y)
     public double DistanceTo(MapPoint other) => Math.Sqrt((X - other.X) * (X - other.X) + (Y - other.Y) * (Y - other.Y));
 }
 
-/// <summary>A rectangle on the strategic map, such as a region's label, that pins keep clear of.</summary>
+/// <summary>A rectangle on the strategic map, such as a sector's label.</summary>
 /// <param name="Min">The bottom-left corner.</param>
 /// <param name="Max">The top-right corner.</param>
 public sealed record MapArea(MapPoint Min, MapPoint Max)
 {
-    /// <summary>Whether a square of half size <paramref name="halfSize" /> centred on <paramref name="center" /> overlaps the area.</summary>
-    public bool Overlaps(MapPoint center, double halfSize) =>
-        center.X + halfSize > Min.X && center.X - halfSize < Max.X && center.Y + halfSize > Min.Y && center.Y - halfSize < Max.Y;
+    /// <summary>The middle of the area.</summary>
+    public MapPoint Center => new((Min.X + Max.X) / 2, (Min.Y + Max.Y) / 2);
+
+    /// <summary>The area <paramref name="width" /> by <paramref name="height" /> around <paramref name="center" />.</summary>
+    public static MapArea Around(MapPoint center, double width, double height) =>
+        new(new MapPoint(center.X - width / 2, center.Y - height / 2), new MapPoint(center.X + width / 2, center.Y + height / 2));
+
+    /// <summary>How much of this area <paramref name="other" /> covers, in square units.</summary>
+    public double Shared(MapArea other) =>
+        Math.Max(0, Math.Min(Max.X, other.Max.X) - Math.Max(Min.X, other.Min.X)) * Math.Max(0, Math.Min(Max.Y, other.Max.Y) - Math.Max(Min.Y, other.Min.Y));
+
+    /// <summary>Whether this area lies within <paramref name="other" />.</summary>
+    public bool IsWithin(MapArea other) => Min.X >= other.Min.X && Min.Y >= other.Min.Y && Max.X <= other.Max.X && Max.Y <= other.Max.Y;
 }
 
-/// <summary>Where a mission is played: its map and the map's location on the strategic map.</summary>
-/// <param name="Map">The map's name; contracts on one map share it.</param>
-/// <param name="Location">The map's location on the strategic map.</param>
-public sealed record MissionSite(string Map, MapPoint Location);
-
-/// <summary>A pin on the strategic map for the board's contracts on one map.</summary>
-/// <param name="Map">The map's name.</param>
-/// <param name="Location">The map's location on the strategic map.</param>
-/// <param name="Position">Where the pin is drawn: the location, or near it when another pin is close.</param>
-/// <param name="Contracts">The board indices of the contracts on the map, in board order.</param>
-public sealed record ContractPin(string Map, MapPoint Location, MapPoint Position, IReadOnlyList<int> Contracts);
-
-/// <summary>The contract board on the strategic map: a pin per map with contracts, and which of those listed is selected.</summary>
+/// <summary>Where the boxes of the contract board stand on the strategic map: a pin over a contract's place, a day beside the way there.</summary>
 public static class ContractMap
 {
-    private const int Directions = 8;
-    private const int Rings = 12;
+    // The gap between a box and the point it belongs to: the usual one of a pin, what each try adds to it, and a day's,
+    // which grows by itself.
+    private const double PinGap = 20;
+    private const double GapStep = 6;
+    private const int GapSteps = 12;
+    private const double DayGap = 8;
+    private const int DayGaps = 4;
+
+    // Half the side of the square around a pin's point that the boxes keep clear of.
+    private const double PointSize = 14;
+
+    // Where along a pin's width its point may be, and the units of gap that moving there from the middle is worth.
+    private static readonly double[] Shares = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
+    private const double ShareCost = 40;
 
     /// <summary>
-    ///     The id of the contract to select among the <paramref name="listed" /> ones: <paramref name="preferred" /> while it
-    ///     is one of them, else the first, or null when there are none.
+    ///     The boxes of the pins at <paramref name="points" />, each as wide as its entry of <paramref name="widths" /> and
+    ///     <paramref name="height" /> high, in their order: above its point, or moved along, up or below it as little as it
+    ///     takes to lie within <paramref name="bounds" /> and clear of the <paramref name="blocked" /> areas, the points and
+    ///     the boxes before it. Without a free place it takes the one that covers least.
     /// </summary>
-    public static string? Selection(IReadOnlyList<Contract> listed, string? preferred) =>
-        listed.Any(c => c.Id == preferred) ? preferred : listed.FirstOrDefault()?.Id;
+    public static IReadOnlyList<MapArea> Pins(IReadOnlyList<MapPoint> points, IReadOnlyList<double> widths, double height,
+        IReadOnlyList<MapArea> blocked, MapArea bounds)
+    {
+        var taken = blocked.Concat(points.Select(point => MapArea.Around(point, PointSize, PointSize))).ToList();
+        var boxes = new List<MapArea>();
+        for (var i = 0; i < points.Count; i++)
+        {
+            var box = Best(OverPoint(points[i], widths[i], height, bounds), taken, bounds);
+            boxes.Add(box);
+            taken.Add(box);
+        }
+
+        return boxes;
+    }
 
     /// <summary>
-    ///     A pin per map with contracts, in the order of each map's first contract; a contract without a <paramref name="site" />
-    ///     gets none. Each pin, a square as wide as <paramref name="spacing" />, keeps that spacing from the pins before it
-    ///     and clear of the <paramref name="blocked" /> areas: it stays on its map's location when it can, else takes the
-    ///     nearest free place on rings around it.
+    ///     The box of a day's mark at <paramref name="point" />, <paramref name="width" /> by <paramref name="height" />: on it,
+    ///     unless it is the <paramref name="end" /> of the way, or else beside, above or below it, clear of the
+    ///     <paramref name="blocked" /> areas.
     /// </summary>
-    public static IReadOnlyList<ContractPin> Pins(
-        IReadOnlyList<Contract> board, Func<Contract, MissionSite?> site, double spacing, IReadOnlyList<MapArea>? blocked = null)
+    public static MapArea Day(MapPoint point, bool end, double width, double height, IReadOnlyList<MapArea> blocked, MapArea bounds)
     {
-        blocked ??= [];
-        var pins = new List<ContractPin>();
-        foreach (var map in board.Select((contract, index) => (Site: site(contract), Index: index)).Where(c => c.Site != null).GroupBy(c => c.Site!.Map))
-        {
-            var location = map.First().Site!.Location;
-            pins.Add(new ContractPin(map.Key, location, FreePlace(location, pins, blocked, spacing), map.Select(c => c.Index).ToList()));
-        }
-
-        return pins;
+        var around =
+            from gaps in Enumerable.Range(1, DayGaps)
+            let across = width / 2 + gaps * DayGap
+            let up = height / 2 + gaps * DayGap
+            from offset in new MapPoint[] { new(across, 0), new(-across, 0), new(0, up), new(0, -up), new(across, up), new(-across, up), new(across, -up), new(-across, -up) }
+            select MapArea.Around(new MapPoint(point.X + offset.X, point.Y + offset.Y), width, height);
+        return Best(end ? around : around.Prepend(MapArea.Around(point, width, height)), blocked, bounds);
     }
 
-    private static MapPoint FreePlace(MapPoint location, IReadOnlyList<ContractPin> placed, IReadOnlyList<MapArea> blocked, double spacing)
-    {
-        foreach (var candidate in Candidates(location, spacing))
-            if (placed.All(pin => pin.Position.DistanceTo(candidate) >= spacing) && !blocked.Any(area => area.Overlaps(candidate, spacing / 2)))
-                return candidate;
-        return location;
-    }
+    // The places for a pin's box above and below its point, the nearest to the usual one first, none past the sides of the bounds.
+    private static IEnumerable<MapArea> OverPoint(MapPoint point, double width, double height, MapArea bounds) =>
+        from step in Enumerable.Range(0, GapSteps)
+        from below in new[] { false, true }
+        from share in Shares
+        let gap = PinGap + step * GapStep
+        orderby step * GapStep + (below ? PinGap : 0) + Math.Abs(share - 0.5) * ShareCost
+        let center = Math.Max(bounds.Min.X + width / 2, Math.Min(bounds.Max.X - width / 2, point.X + (0.5 - share) * width))
+        select MapArea.Around(new MapPoint(center, point.Y + (below ? -1 : 1) * (gap + height / 2)), width, height);
 
-    // The location, then rings of points around it, each half a spacing further out, starting above it.
-    private static IEnumerable<MapPoint> Candidates(MapPoint location, double spacing)
+    // The first candidate that covers nothing, else the first of those that cover least.
+    private static MapArea Best(IEnumerable<MapArea> candidates, IReadOnlyList<MapArea> blocked, MapArea bounds)
     {
-        yield return location;
-        for (var ring = 1; ring <= Rings; ring++)
-        for (var direction = 0; direction < Directions * ring; direction++)
-        {
-            var angle = Math.PI / 2 + 2 * Math.PI * direction / (Directions * ring);
-            var radius = ring * spacing / 2;
-            yield return new MapPoint(location.X + radius * Math.Cos(angle), location.Y + radius * Math.Sin(angle));
-        }
+        var all = candidates.ToList();
+        var within = all.Where(c => c.IsWithin(bounds)).ToList();
+        return (within.Count > 0 ? within : all).OrderBy(c => blocked.Sum(c.Shared)).First();
     }
 }

@@ -44,12 +44,12 @@ internal static class ContractDetails
     ///     Builds <paramref name="contract" /> into <paramref name="root" />, a column, with what the outfit's
     ///     <paramref name="reputation" /> has to do with it, for a squad of up to <paramref name="squadLimit" /> units, and
     ///     what its sensors tell of the force, <paramref name="intel" />, and what completing it moves the front of its sector,
-    ///     <paramref name="front" />. The satellite image's grid is a copy of <paramref name="grid" />.
+    ///     <paramref name="front" />, <paramref name="travelDays" /> away from the outfit. The satellite image's grid is a copy of <paramref name="grid" />.
     /// </summary>
     public static void Build(RectTransform root, Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel,
-        (Holder Side, int Segments)? front, UIGridRenderer? grid)
+        (Holder Side, int Segments)? front, int travelDays, UIGridRenderer? grid)
     {
-        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation, squadLimit, intel, front).ToDictionary(section => section.Kind);
+        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation, squadLimit, intel, front, travelDays).ToDictionary(section => section.Kind);
         Title(root, sheet[SheetSectionKind.Contract]);
 
         var middle = Panes(root);

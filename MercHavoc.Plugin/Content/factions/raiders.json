@@ -3,6 +3,19 @@
 {
   "schemaVersion": 1,
   "id": "raiders", "name": "Dune Raiders", "short": "the raiders", "plural": true, "kind": "raiders", "drawsModdedUnits": true, "vehicleDamage": 0.12, "fightingDistance": 15,
+  "emblem": [
+    "#.........#",
+    "##.......##",
+    "###.....###",
+    "###########",
+    "##..###..##",
+    "##..###..##",
+    "#####.#####",
+    ".#########.",
+    "..#.#.#.#..",
+    "..#.#.#.#..",
+    "..........."
+  ],
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 10 },
   "relations": { "militia": "hostile", "uee": "hostile", "coalition": "hostile", "haulers": "hostile", "holdouts": "hostile" },
   "recipes": { "hunters": 3, "dug-in": 0.5 },

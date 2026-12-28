@@ -1,69 +1,54 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Core.Contracts;
-using MercHavoc.Core.Reputations;
-using MercHavoc.Core.Worlds;
-using MercHavoc.Plugin.UI.Native.Hub;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.Worlds;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.UI.Extensions;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     The window of the strategic map's region popup, over the whole map: at the left the region's name over a list for
-///     its contracts, a fifth of the width, and at the right a contract (<see cref="ContractDetails" />) over a refusal
-///     line, Accept and Close. While it shows, the map under it takes no input. The gamepad's navigation stick and the
-///     arrow keys, which the game's menus leave unbound, move along the list and between it and the buttons, as long as
-///     neither a modal screen nor the escape menu is in front and nothing outside the window has the selection.
+///     The window over the whole strategic map with one contract of the board (<see cref="ContractDetails" />) over a
+///     refusal line, Accept and Close. It fills the content of the game's region popup, whose own parts are off, so the game
+///     closes it with Escape and Back; closed, it leaves the map. Accept opens the squad selection for the contract
+///     (<see cref="SquadSelection.Begin" />), whose Deploy accepts it and launches its mission. While the window shows, the
+///     map under it takes no input. Left open under another tab, it shows its contract anew with the map, or closes when that
+///     is no longer on the board. The gamepad's navigation stick and the arrow keys move between its buttons.
 /// </summary>
 internal sealed class ContractWindow : MonoBehaviour
 {
     private const int Padding = 16;
     private const float Spacing = 16f;
-    private const float ListShare = 1f;
-    private const float ContractShare = 4f;
     private const float ButtonWidth = 260f;
     private const float ButtonHeight = 44f;
     private const float ButtonTextSize = 20f;
 
-    private TMP_Text _region = null!;
     private RectTransform _contract = null!;
     private TMP_Text _refusal = null!;
     private Button _accept = null!;
     private Button _close = null!;
     private UIGridRenderer? _grid;
-    private Button? _start;
     private UiEscapeMenuManager? _escapeMenu;
-    private Action _refresh = null!;
+    private string? _contractId;
     private bool _stale;
-    private string? _shownId;
 
-    /// <summary>The column that holds the list's rows.</summary>
-    public RectTransform List { get; private set; } = null!;
-
-    /// <summary>The name over the list.</summary>
-    public string Region
-    {
-        set => _region.text = value;
-    }
-
-    /// <summary>The refusal shown beside the buttons, or empty.</summary>
-    public string Refusal
-    {
-        set => _refusal.text = value;
-    }
+    /// <summary>Whether the window shows.</summary>
+    public bool IsOpen => isActiveAndEnabled;
 
     /// <summary>
-    ///     Adds the window over <paramref name="content" />, the popup's part that opens and closes with it. The satellite
-    ///     images take their grid from <paramref name="grid" />. <paramref name="refresh" /> is called when the window shows
-    ///     again without <see cref="Filled" /> having followed, as after a visit to another tab.
+    ///     Adds the window to <paramref name="content" />, the region popup's part that opens and closes, in place of what it
+    ///     holds; it shows with it. The satellite images take their grid from <paramref name="grid" />.
     /// </summary>
-    public static ContractWindow Create(RectTransform content, UIGridRenderer? grid, Action accept, Action refresh)
+    public static ContractWindow Create(RectTransform content, UIGridRenderer? grid)
     {
+        foreach (Transform part in content)
+            part.gameObject.SetActive(false);
         var rect = (RectTransform)new GameObject("MercHavoc.ContractWindow", typeof(RectTransform)).transform;
         try
         {
@@ -73,9 +58,8 @@ internal sealed class ContractWindow : MonoBehaviour
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var window = rect.gameObject.AddComponent<ContractWindow>();
             window._grid = grid;
-            window._refresh = refresh;
             window._escapeMenu = FindAnyObjectByType<UiEscapeMenuManager>(FindObjectsInactive.Include);
-            window.Build(accept, window.Close);
+            window.Build();
             return window;
         }
         catch
@@ -85,56 +69,53 @@ internal sealed class ContractWindow : MonoBehaviour
         }
     }
 
-    /// <summary>
-    ///     Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it, for a
-    ///     squad of up to <paramref name="squadLimit" /> units, the rows its sensors tell of the force, <paramref name="intel" />,
-    ///     and what completing it moves the front of its sector, <paramref name="front" />, or null.
-    /// </summary>
-    public void Show(Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel, (Holder Side, int Segments)? front)
+    /// <summary>Opens the window with the contract with the id <paramref name="contractId" />.</summary>
+    public void Open(string contractId)
     {
-        if (_shownId == contract.Id)
+        _contractId = contractId;
+        transform.parent.gameObject.SetActive(true);
+        Show();
+        Focus();
+    }
+
+    /// <summary>Shows <paramref name="message" /> beside the buttons, or nothing for null.</summary>
+    public void Refuse(string? message) => _refusal.text = message ?? "";
+
+    private void Close() => transform.parent.gameObject.SetActive(false);
+
+    private void Show()
+    {
+        _stale = false;
+        NativeWidgets.Clear(_contract);
+        Refuse(null);
+        var contract = OutfitContracts.Board().FirstOrDefault(c => c.Id == _contractId);
+        if (contract == null)
+        {
+            Close();
             return;
-        Clear();
-        ContractDetails.Build(_contract, contract, reputation, squadLimit, intel, front, _grid);
-        _shownId = contract.Id;
+        }
+
+        ContractDetails.Build(_contract, contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(contract),
+            OutfitWar.WinOf(contract), OutfitWorld.DaysTo(contract.Map, contract.Layout) ?? 0, _grid);
+        Refuse(Notices.Take());
     }
 
-    /// <summary>Shows no contract.</summary>
-    public void Clear()
+    private void Accept()
     {
-        _shownId = null;
-        for (var i = _contract.childCount - 1; i >= 0; i--)
-            DestroyImmediate(_contract.GetChild(i).gameObject);
+        Refuse(null);
+        Refuse(MenuAction.Run(() =>
+        {
+            var index = OutfitContracts.Board().ToList().FindIndex(c => c.Id == _contractId);
+            if (index < 0)
+                throw new InvalidOperationException("The contract is no longer on the board.");
+            SquadSelection.Begin(index);
+        }, ContractBoardMap.Logger));
     }
 
-    /// <summary>Closes the popup the window is over, which leaves the map.</summary>
-    public void Close() => transform.parent.gameObject.SetActive(false);
-
-    /// <summary>Marks the list as the board's of now.</summary>
-    public void Filled() => _stale = false;
-
-    /// <summary>Shows the list from its first row.</summary>
-    public void ScrollToTop() => List.GetComponentInParent<ScrollRect>(true).verticalNormalizedPosition = 1f;
-
-    /// <summary>
-    ///     Links the list's <paramref name="rows" /> and the buttons for navigation, which starts at the row
-    ///     <paramref name="selected" /> and returns to it from the buttons.
-    /// </summary>
-    public void Link(IReadOnlyList<Button> rows, int selected)
+    private void Focus()
     {
-        for (var i = 0; i < rows.Count; i++)
-            Link(rows[i], up: i > 0 ? rows[i - 1] : null, down: i < rows.Count - 1 ? rows[i + 1] : _accept, right: _accept);
-        _start = rows[selected];
-        Link(_accept, up: _start, left: _start, right: _close);
-        Link(_close, up: _start, left: _accept);
-    }
-
-    /// <summary>Puts navigation at its start, the selected contract's row, unless something is in front of the window.</summary>
-    public void Focus()
-    {
-        var eventSystem = EventSystem.current;
-        if (eventSystem != null && _start != null && !Covered)
-            eventSystem.SetSelectedGameObject(_start.gameObject);
+        if (EventSystem.current != null && !Covered)
+            EventSystem.current.SetSelectedGameObject(_accept.gameObject);
     }
 
     private bool Covered => MenuTabs.Blocked || (_escapeMenu != null && _escapeMenu.PanelOpen);
@@ -142,68 +123,54 @@ internal sealed class ContractWindow : MonoBehaviour
     private void Update()
     {
         if (_stale)
-        {
-            _stale = false;
-            _refresh();
-        }
-
-        var eventSystem = EventSystem.current;
-        if (eventSystem == null || Covered)
+            ShowAgain();
+        if (EventSystem.current == null || Covered)
             return;
-
-        var control = eventSystem.currentSelectedGameObject;
-        if (control == null)
+        if (EventSystem.current.currentSelectedGameObject == null)
             Focus();
-        else if (control.transform.IsChildOf(transform) && Pressed(Keyboard.current) is { } direction)
-            ExecuteEvents.Execute(control, new AxisEventData(eventSystem) { moveDir = direction }, ExecuteEvents.moveHandler);
+        else
+            NavigationKeys.Drive(transform, Focus);
     }
 
-    private static MoveDirection? Pressed(Keyboard? keyboard)
+    private void ShowAgain()
     {
-        if (keyboard == null)
-            return null;
-        if (keyboard.upArrowKey.wasPressedThisFrame)
-            return MoveDirection.Up;
-        if (keyboard.downArrowKey.wasPressedThisFrame)
-            return MoveDirection.Down;
-        if (keyboard.leftArrowKey.wasPressedThisFrame)
-            return MoveDirection.Left;
-        return keyboard.rightArrowKey.wasPressedThisFrame ? MoveDirection.Right : null;
+        try
+        {
+            Show();
+        }
+        catch (Exception e)
+        {
+            _stale = false;
+            ContractBoardMap.Logger.Error("Failed to show the contract again", e);
+        }
     }
 
     private void OnEnable()
     {
-        _stale = true;
+        _stale = _contractId != null;
         ContractBoardMap.SetInteractable(false);
         UiAnimation.FadeIn(this);
     }
 
-    private void OnDisable() => ContractBoardMap.SetInteractable(true);
+    private void OnDisable() => ContractBoardMap.OnWindowClosed();
 
-    private void Build(Action accept, Action close)
+    private void Build()
     {
-        var frame = NativeWidgets.Row(NativeWidgets.Backdrop(transform), Spacing);
-        frame.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(Padding, Padding, Padding, Padding);
-
-        var side = HubRows.Pane(frame, ListShare, true);
-        var list = ContractDetails.Section(side, "Contracts");
-        NativeWidgets.Layout(list.parent).flexibleHeight = 1f;
-        _region = list.parent.GetComponentInChildren<TMP_Text>(true);
-        List = NativeWidgets.ScrollList(list);
-
-        var main = HubRows.Pane(frame, ContractShare, true);
-        main.GetComponent<VerticalLayoutGroup>().spacing = Spacing;
-        _contract = NativeWidgets.Column(main, Spacing);
+        var frame = NativeWidgets.Column(NativeWidgets.Backdrop(transform), Spacing);
+        frame.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(Padding, Padding, Padding, Padding);
+        _contract = NativeWidgets.Column(frame, Spacing);
         NativeWidgets.Layout(_contract).flexibleHeight = 1f;
 
-        var footer = NativeWidgets.Row(main, Spacing, false);
+        var footer = NativeWidgets.Row(frame, Spacing, false);
         footer.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
         _refusal = NativeWidgets.Label(footer, "", NativeWidgets.RefusalColor);
         var refusal = NativeWidgets.Layout(_refusal);
         refusal.preferredWidth = 0f;
         refusal.flexibleWidth = 1f;
-        _accept = FooterButton(footer, "Accept", accept);
-        _close = FooterButton(footer, "Close", close);
+        _accept = FooterButton(footer, "Accept", Accept);
+        _close = FooterButton(footer, "Close", Close);
+        NavigationKeys.Link(_accept, right: _close);
+        NavigationKeys.Link(_close, left: _accept);
     }
 
     private static Button FooterButton(Transform footer, string label, Action onClick)
@@ -215,7 +182,4 @@ internal sealed class ContractWindow : MonoBehaviour
         layout.minHeight = layout.preferredHeight = ButtonHeight;
         return button;
     }
-
-    private static void Link(Selectable control, Selectable? up = null, Selectable? down = null, Selectable? left = null, Selectable? right = null) =>
-        control.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
 }

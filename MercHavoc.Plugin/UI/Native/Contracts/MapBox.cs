@@ -37,6 +37,16 @@ internal sealed class MapBox
     /// <summary>Its frame, or null.</summary>
     public Image? Frame { get; }
 
+    /// <summary>The colour it is filled with.</summary>
+    public Color Fill
+    {
+        set
+        {
+            if (_background != null)
+                _background.color = value;
+        }
+    }
+
     /// <summary>Its button.</summary>
     public Button Button { get; }
 
@@ -83,11 +93,11 @@ internal sealed class MapBox
         Rect.sizeDelta = size;
     }
 
-    /// <summary>Lets the box take the pointer and the focus, or lets both pass.</summary>
-    public void SetEnabled(bool enabled)
+    /// <summary>Has the box take neither the pointer nor the focus.</summary>
+    public void LetPointerThrough()
     {
-        Button.enabled = enabled;
+        Button.enabled = false;
         foreach (var graphic in Rect.GetComponentsInChildren<Graphic>(true))
-            graphic.raycastTarget = enabled && graphic == _background;
+            graphic.raycastTarget = false;
     }
 }

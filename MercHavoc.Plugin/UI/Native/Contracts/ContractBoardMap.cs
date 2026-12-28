@@ -4,10 +4,8 @@ using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
-using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
-using MercHavoc.Plugin.Worlds;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -17,14 +15,14 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
 ///     The Strategic Map as the contract board, while missions run only as contracts
-///     (<see cref="ContractOnlyMissions.Applies" />): the sectors with who holds them and how many contracts are played in
-///     each, and a pin with the count on each map with contracts (<see cref="ContractMapView" />). A click on a sector's label
-///     opens the popup that lists its contracts (<see cref="ContractPopup" />); one on a pin opens the popup of its sector with
-///     its first contract selected.
+///     (<see cref="ContractOnlyMissions.Applies" />): the sectors with who holds them and the board's offers, as pins on the map
+///     and as a list beside it (<see cref="ContractMapView" />). Details of the selected one opens its contract over the map
+///     (<see cref="ContractWindow" />).
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler._locationSpecific))]
-[RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler.BuildMapPanel))]
+[RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler._content))]
+[RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._gridRenderer))]
 [RequiresMember(typeof(SelectedLocationLineRenderers), nameof(SelectedLocationLineRenderers.UpdateLineLocation))]
 internal static class ContractBoardMap
 {
@@ -32,6 +30,8 @@ internal static class ContractBoardMap
 
     private static ILogger _logger = null!;
     private static ContractMapView? _view;
+    private static MissionPanelHandler? _popup;
+    private static ContractWindow? _window;
 
     internal static ILogger Logger => _logger;
 
@@ -52,10 +52,52 @@ internal static class ContractBoardMap
     public static bool Applies => ContractOnlyMissions.Applies && Features.IsEnabled(typeof(ContractBoardMap));
 
     /// <summary>The pins of the map shown, or none.</summary>
-    public static IReadOnlyList<ContractPin> Pins => _view != null ? _view.Pins : [];
+    public static IReadOnlyList<OfferPin> Pins => _view != null ? _view.Pins : [];
 
-    /// <summary>The sector <paramref name="contract" /> is played in, or null when its map has no place.</summary>
-    internal static Sector? SectorOf(Contract contract) => OutfitWorld.World.SectorOf(contract.Map, contract.Layout);
+    /// <summary>The offers of the list shown, as sorted, or none.</summary>
+    public static IEnumerable<BoardOffer> Offers => _view != null ? _view.Offers : [];
+
+    /// <summary>The id of the contract selected on the map, or null.</summary>
+    public static string? SelectedId => _view != null ? _view.SelectedId : null;
+
+    /// <summary>Whether the contract window covers the map.</summary>
+    public static bool WindowOpen => _window != null && _window.IsOpen;
+
+    /// <summary>Selects the offer with the id <paramref name="contractId" />, or none for null.</summary>
+    /// <exception cref="InvalidOperationException">The menu shows no strategic map.</exception>
+    public static void Select(string? contractId)
+    {
+        if (_view == null)
+            throw new InvalidOperationException("There is no strategic map here.");
+        _view.Select(contractId);
+    }
+
+    /// <summary>Opens the window with the contract with the id <paramref name="contractId" />; a failure shows under the list.</summary>
+    internal static void ShowDetails(string contractId)
+    {
+        var refusal = MenuAction.Run(() =>
+        {
+            if (_window == null)
+                _window = _popup == null
+                    ? throw new InvalidOperationException("The contract can't be shown.")
+                    : ContractWindow.Create((RectTransform)_popup._content.transform, GridOf(_popup));
+            _window.Open(contractId);
+        }, _logger);
+        if (refusal != null && _view != null)
+            _view.ShowNotice(refusal);
+    }
+
+    /// <summary>Shows <paramref name="message" /> on the open contract window, or else under the list; false when neither shows.</summary>
+    internal static bool ShowNotice(string message)
+    {
+        if (WindowOpen)
+        {
+            _window!.Refuse(message);
+            return true;
+        }
+
+        return _view != null && _view.isActiveAndEnabled && _view.ShowNotice(message);
+    }
 
     /// <summary>Lets the map take input, or not while the contract window covers it.</summary>
     internal static void SetInteractable(bool interactable)
@@ -64,46 +106,12 @@ internal static class ContractBoardMap
             _view.Interactable = interactable;
     }
 
-    /// <summary>Moves the map's crosshair to the map of <paramref name="contract" />.</summary>
-    internal static void Point(Contract contract)
+    /// <summary>Gives the input back to the map, and the focus to its list when the map is what shows now.</summary>
+    internal static void OnWindowClosed()
     {
-        if (_view != null && _view.Crosshair != null && OutfitWorld.World.PlaceOf(contract.Map, contract.Layout) is { } place)
-            _view.Crosshair.UpdateLineLocation((float)place.At.X, (float)place.At.Y);
-    }
-
-    /// <summary>Shows the sector with <paramref name="id" /> in <paramref name="state" /> until the menu is left, for testing.</summary>
-    /// <exception cref="InvalidOperationException">The menu shows no strategic map.</exception>
-    public static void Preview(string id, SectorState state)
-    {
-        if (_view == null)
-            throw new InvalidOperationException("There is no strategic map here.");
-        _view.Preview(id, state);
-    }
-
-    /// <summary>Opens the popup of pin <paramref name="index" />'s sector with the pin's first contract selected.</summary>
-    /// <exception cref="InvalidOperationException">The map shows no such pin.</exception>
-    public static void OpenPin(int index)
-    {
-        if (index < 0 || index >= Pins.Count)
-            throw new InvalidOperationException($"The map shows {Pins.Count} pin(s).");
-        Open(Pins[index]);
-    }
-
-    internal static void Open(ContractPin pin)
-    {
-        var first = OutfitContracts.Board()[pin.Contracts[0]];
-        Open(SectorOf(first)!, first.Id);
-    }
-
-    /// <summary>Opens the popup with the contracts in <paramref name="sector" />, the one with id <paramref name="selected" /> or the first selected.</summary>
-    /// <exception cref="InvalidOperationException">The map has no popup.</exception>
-    internal static void Open(Sector sector, string? selected = null)
-    {
-        var popup = _view == null ? null : _view.Popup;
-        if (popup == null)
-            throw new InvalidOperationException("The strategic map has no region popup.");
-        ContractPopup.Prepare(sector, selected);
-        popup.BuildMapPanel(OutfitContracts.Board().Where(c => SectorOf(c) == sector).Select(c => MissionTemplates.Find(c.Mission)).OfType<MissionData>().Distinct().ToList());
+        SetInteractable(true);
+        if (_view != null && _view.isActiveAndEnabled)
+            _view.Focus();
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -112,7 +120,8 @@ internal static class ContractBoardMap
             return;
 
         _view = null;
-        ContractPopup.Reset();
+        _popup = null;
+        _window = null;
         if (scene.name != SessionFlow.HubScene || !Applies)
             return;
 
@@ -122,7 +131,7 @@ internal static class ContractBoardMap
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to set up the contract board on the strategic map; it shows no sectors or pins", e);
+            _logger.Error("Failed to set up the contract board on the strategic map; it shows no sectors or offers", e);
         }
     }
 
@@ -136,12 +145,20 @@ internal static class ContractBoardMap
         var crosshair = note == null ? null : note.transform.parent.parent.GetComponentInChildren<SelectedLocationLineRenderers>(true);
         if (note == null || crosshair == null)
         {
-            _logger.Warn($"The strategic map has no {(note == null ? "region notes" : "crosshair (SelectedLocationLineRenderers)")}; it shows no sectors or pins");
+            _logger.Warn($"The strategic map has no {(note == null ? "region notes" : "crosshair (SelectedLocationLineRenderers)")}; it shows no sectors or offers");
             return;
         }
 
-        var popup = transforms.Select(t => t.GetComponent<MissionPanelHandler>()).FirstOrDefault(p => p != null && p._locationSpecific);
-        _view = ContractMapView.Create(note, crosshair, popup);
+        _popup = transforms.Select(t => t.GetComponent<MissionPanelHandler>()).FirstOrDefault(p => p != null && p._locationSpecific && p._content != null);
+        if (_popup == null)
+            _logger.Warn("The strategic map has no region popup; contracts can't be opened there");
+        _view = ContractMapView.Create(note, crosshair);
+    }
+
+    private static UnityEngine.UI.Extensions.UIGridRenderer? GridOf(MissionPanelHandler popup)
+    {
+        var panel = popup.GetComponentInChildren<MissionInformationPanel>(true);
+        return panel == null ? null : panel._gridRenderer;
     }
 
     private static string Describe()
@@ -149,9 +166,8 @@ internal static class ContractBoardMap
         if (_view == null)
             return !Applies ? "off" : SessionFlow.InHub ? "not installed" : "not in the main game menu";
 
-        var sectors = string.Join(", ", _view.Contracts.Select(r => $"{r.Key} {r.Value}"));
-        var pins = string.Join(", ", _view.Pins.Select(p => $"{p.Map} {p.Contracts.Count}{(p.Position == p.Location ? "" : " (moved)")}"));
+        var pins = string.Join(", ", _view.Pins.Select(p => p.Contract.Map));
         var vanilla = Object.FindObjectsByType<MissionSelector>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
-        return $"sectors [{sectors}]; pins [{pins}]; vanilla mission buttons {vanilla}; selected {ContractPopup.SelectedId ?? "none"}";
+        return $"pins [{pins}]; vanilla mission buttons {vanilla}; selected {SelectedId ?? "none"}; window {(WindowOpen ? "open" : "closed")}";
     }
 }

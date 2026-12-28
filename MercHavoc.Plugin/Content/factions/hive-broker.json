@@ -2,6 +2,19 @@
 {
   "schemaVersion": 1,
   "id": "hive-broker", "name": "HIVE Broker", "short": "the broker", "kind": "broker",
+  "emblem": [
+    "...#####...",
+    ".#########.",
+    ".###...###.",
+    "####...####",
+    "####...####",
+    "#####.#####",
+    "#####.#####",
+    "####...####",
+    ".###...###.",
+    ".#########.",
+    "...#####..."
+  ],
   "employment": { "payMultiplier": 1.6, "standingGain": 1 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile" }
 }

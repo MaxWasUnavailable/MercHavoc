@@ -54,13 +54,13 @@ public static class ContractSheet
     ///     The sections of <paramref name="contract" />, whose objectives read as <paramref name="objectives" />, for an
     ///     outfit with <paramref name="reputation" /> that fields up to <paramref name="squadLimit" /> units and knows
     ///     <paramref name="intel" /> of its force (<see cref="ForceIntel" />). Completed, it moves the front of its sector by
-    ///     <paramref name="front" /> segments for a side, or not when null.
+    ///     <paramref name="front" /> segments for a side, or not when null. The outfit stands <paramref name="travelDays" /> away.
     /// </summary>
     public static IReadOnlyList<SheetSection> Of(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation,
-        int squadLimit, IReadOnlyList<SheetRow> intel, (Holder Side, int Segments)? front = null) =>
+        int squadLimit, IReadOnlyList<SheetRow> intel, (Holder Side, int Segments)? front = null, int travelDays = 0) =>
         new[]
         {
-            new SheetSection(SheetSectionKind.Contract, contract.Name, Job(contract).ToList()),
+            new SheetSection(SheetSectionKind.Contract, contract.Name, Job(contract, travelDays).ToList()),
             new SheetSection(SheetSectionKind.Employer, "Employer", Party(contract.EmployerName, FactionStanding.With(reputation, contract.EmployerId)).ToList()),
             new SheetSection(SheetSectionKind.Target, "Target", Party(contract.TargetName, FactionStanding.Opposing(reputation, contract.TargetId)).Concat(intel).ToList()),
             new SheetSection(SheetSectionKind.Objectives, "Objectives", Objectives(contract, objectives, squadLimit).ToList()),
@@ -68,13 +68,14 @@ public static class ContractSheet
             new SheetSection(SheetSectionKind.Failed, "If Failed", Failed(contract, reputation).ToList())
         }.Where(section => section.Rows.Count > 0).ToList();
 
-    private static IEnumerable<SheetRow> Job(Contract contract)
+    private static IEnumerable<SheetRow> Job(Contract contract, int travelDays)
     {
         yield return new SheetRow("Difficulty", Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty));
         if (contract.Type != null)
             yield return new SheetRow("Type", ContractTemplate.TypeName(contract.Type));
         yield return new SheetRow("Location", contract.Map);
-        yield return new SheetRow("Duration", Formats.Days(contract.Days));
+        yield return new SheetRow("Travel", Formats.Days(travelDays));
+        yield return new SheetRow("Work", Formats.Days(contract.Days));
     }
 
     // The faction, and its band where it keeps a standing.
