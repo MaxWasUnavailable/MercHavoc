@@ -42,6 +42,9 @@ public sealed class AiVehicle : MonoBehaviour
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
 
+    // How near the point it drives to a vehicle keeping its leader's pace stops.
+    private const float PaceArrived = 1f;
+
     /// <summary>How far a vehicle that stopped at its place lets it get before it drives again.</summary>
     internal const float ResumeDistance = 5f;
 
@@ -118,6 +121,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _turningToFire;
     private bool _halted;
     private bool _aside;
+    private bool _keepsPace;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -616,7 +620,7 @@ public sealed class AiVehicle : MonoBehaviour
     // again (StuckWatch).
     private Vector2 Steer()
     {
-        _arrived = _held = false;
+        _arrived = _held = _keepsPace = false;
         _yield = Yield.None;
         if (Time.time < _backOffUntil)
             return _backOff;
@@ -639,9 +643,10 @@ public sealed class AiVehicle : MonoBehaviour
         }
 
         var passers = Passers();
-        _held = goal != null && (goal.Value - position).magnitude >= Arrived &&
+        var arrived = _keepsPace ? PaceArrived : Arrived;
+        _held = goal != null && (goal.Value - position).magnitude >= arrived &&
                 GiveWay.Holds(AiSquads.Numeric(goal.Value), AiSquads.Numeric(position), Reach, Holders(goal.Value, passers));
-        if (goal == null || (goal.Value - position).magnitude < Arrived || _held)
+        if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {
             _arrived = true;
             ClearStrikes();
@@ -655,20 +660,26 @@ public sealed class AiVehicle : MonoBehaviour
             return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
         }
 
+        var top = TopSpeed;
+        var ease = Mathf.Clamp01((goal.Value - position).magnitude / 6f);
+        if (_keepsPace && top > 0f)
+        {
+            speed = Mathf.Min(speed, KeepPace.Speed((goal.Value - position).magnitude) / top);
+            ease = 1f;
+        }
+
         // An engine's force goes with the input of walkers and with its square for the others.
-        var move = (next.Value - position).normalized * Mathf.Clamp01((goal.Value - position).magnitude / 6f) *
-                   Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
+        var move = (next.Value - position).normalized * ease * Throttle.Input(speed, squared: _mover is not P_WalkerMoveController);
         if (_mover is P_WheeledMoveController)
             move = TurnForward(move);
-        // A vehicle giving way isn't stuck, until it has given way for longer than its patience.
+        // A vehicle giving way isn't stuck, until it has given way for longer than its patience, nor is one keeping pace at a creep.
         var step = GiveWayTo(position, move, passers);
-        if (step.Yield != Yield.None && step.Patient)
+        if (step.Yield != Yield.None && step.Patient || _keepsPace && speed * top < GiveWay.Moving)
         {
             _stuck.Pause();
             return AiSquads.Unity(step.Move);
         }
 
-        var top = TopSpeed;
         // A tank's turn counts as progress: it pivots in place (P_TankMoveController.HandleControllerMovement).
         if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
                 _mover is P_TankMoveController ? _body.rotation : null))
@@ -840,9 +851,20 @@ public sealed class AiVehicle : MonoBehaviour
         SquadPlace = place;
         SquadStation = spot;
         var off = (place - position).magnitude;
-        _settled = off < Arrived || _settled && off <= ResumeDistance;
-        goal = _settled ? null : place;
+        _keepsPace = true;
+        var moving = lead.Velocity.Length() >= GiveWay.Moving;
+        _settled = off < Arrived && !moving || _settled && off <= ResumeDistance;
+        goal = _settled ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
         return true;
+    }
+
+    // Where a member drives to keep its place while the leader moves (Common's KeepPace), unless an obstacle stands before it.
+    private Vector2 PacePoint(Vector2 position, Vector2 place, System.Numerics.Vector2 velocity)
+    {
+        var ahead = AiSquads.Unity(KeepPace.Ahead(AiSquads.Numeric(position), AiSquads.Numeric(place), velocity));
+        if (ahead == position)
+            return position;
+        return _navigator.InSight(place, ahead) && _navigator.InSight(position, ahead) ? _navigator.Nearest(ahead) : place;
     }
 
     // A vehicle of the rear block goes where the squad's block has it go (AiSquad.RearGoal, Common's RearBlock): its place,
