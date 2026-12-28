@@ -40,18 +40,19 @@ public class MapAreasTests
     }
 
     [Test]
-    public void At_APointOnAnIsland_IsTheIslandAndNotTheSea()
+    public void At_APointOnAnIsland_IsTheIslandAndNotTheLakeAroundIt()
     {
-        var areas = Find(Island);
+        var areas = Find(Line(20, 150, 150, 150, 150, 280, 20, 280, 20, 150), Island);
 
         areas.At(new MapPoint(75, 225))!.Size.Should().BeApproximately(50 * 50, 1);
-        areas.At(new MapPoint(300, 100))!.Size.Should().BeApproximately(400 * 300, 1);
+        areas.At(new MapPoint(125, 175))!.Size.Should().BeApproximately(130 * 130, 1);
         areas.All.Should().HaveCount(2);
     }
 
     [Test]
     public void At_APointInNoArea_IsNull()
     {
+        Find(Island).At(new MapPoint(300, 100)).Should().BeNull("the open sea is no area");
         Find(Island).At(new MapPoint(500, 100)).Should().BeNull();
         Find().At(new MapPoint(75, 225)).Should().BeNull("a map without lines has no areas");
     }

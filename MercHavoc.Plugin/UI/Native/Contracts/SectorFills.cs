@@ -61,20 +61,20 @@ internal sealed class SectorFills
         (root.anchoredPosition, root.sizeDelta) = (frame.anchoredPosition, frame.sizeDelta);
 
         var fills = new SectorFills();
-        var filled = 0;
+        // Where a border is missing, two sectors' points lie in one area; it is the first one's.
+        var taken = new HashSet<OutlinedArea>();
         foreach (var sector in world.Sectors)
         {
             var found = new List<OutlinedArea>();
             foreach (var point in sector.Areas)
-                if (areas.At(point) is { } area && !found.Contains(area))
+                if (areas.At(point) is { } area && taken.Add(area))
                     found.Add(area);
                 else
                     logger.Warn($"An area of sector '{sector.Id}' stays unfilled: the outlines enclose none of its own at {point.X:0},{point.Y:0}");
             fills._fills[sector.Id] = (AreaFill.Create(root, $"MercHavoc.SectorFill {sector.Id}", found), null);
-            filled += found.Count;
         }
 
-        logger.Info($"Filled {filled} of the strategic map's {areas.All.Count} areas in {clock.Elapsed.TotalMilliseconds:0} ms");
+        logger.Info($"Filled {taken.Count} of the strategic map's {areas.All.Count} areas in {clock.Elapsed.TotalMilliseconds:0} ms");
         return fills;
     }
 

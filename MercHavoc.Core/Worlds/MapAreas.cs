@@ -89,10 +89,10 @@ public sealed class MapAreas
 
     private MapAreas(IReadOnlyList<OutlinedArea> areas) => All = areas;
 
-    /// <summary>The areas, the smallest first. The open sea is one, with the islands in it.</summary>
+    /// <summary>The areas, the smallest first. The open sea, the largest that the frame and the lines leave, is none.</summary>
     public IReadOnlyList<OutlinedArea> All { get; }
 
-    /// <summary>The smallest area around <paramref name="point" />, so an island rather than the sea it lies in; null for a point in none.</summary>
+    /// <summary>The smallest area around <paramref name="point" />, so an island rather than the lake it lies in; null for a point in none.</summary>
     public OutlinedArea? At(MapPoint point) => All.FirstOrDefault(a => a.Contains(point));
 
     /// <summary>
@@ -112,8 +112,9 @@ public sealed class MapAreas
         }
 
         drawn.Add([new MapPoint(0, 0), new MapPoint(corner.X, 0), corner, new MapPoint(0, corner.Y), new MapPoint(0, 0)]);
-        var areas = Faces(Joints(drawn)).Select(corners => new OutlinedArea(corners)).Where(a => a.Size >= SmallestSize);
-        return new MapAreas(areas.OrderBy(a => a.Size).ToList());
+        var areas = Faces(Joints(drawn)).Select(corners => new OutlinedArea(corners)).Where(a => a.Size >= SmallestSize).OrderBy(a => a.Size).ToList();
+        // The largest is the open sea.
+        return new MapAreas(areas.Take(areas.Count - 1).ToList());
     }
 
     // The end of a line, moved onto another line's nearest corner or edge and onto the frame, where it stops just short of them.
