@@ -39,14 +39,15 @@ public sealed class SquadStay
     ///     Where a member at <paramref name="position" /> in the leader's line of fire drives to: out of the
     ///     <paramref name="lane" /> on the nearer side, <see cref="Beyond" /> past its edge. Within the
     ///     <paramref name="followDistance" /> of the leader it draws away from it by as much as it goes aside, so a vehicle that
-    ///     faces the leader reverses out rather than turn into it.
+    ///     faces the leader reverses out rather than turn into it; not where that would take it past the lane's end.
     /// </summary>
     public static Vector2 Aside(Vector2 position, FireLane lane, float followDistance)
     {
         var straight = lane.Clear(position, Beyond);
-        return Vector2.Distance(position, lane.From) >= followDistance
-            ? straight
-            : lane.Clear(position + Vector2.Normalize(lane.To - lane.From) * Vector2.Distance(position, straight), Beyond);
+        if (Vector2.Distance(position, lane.From) >= followDistance)
+            return straight;
+        var back = position + Vector2.Normalize(lane.To - lane.From) * Vector2.Distance(position, straight);
+        return lane.Holds(back) ? lane.Clear(back, Beyond) : straight;
     }
 
     /// <summary>Sends the member on its way again.</summary>

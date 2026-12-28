@@ -76,7 +76,7 @@ internal sealed class AiSquad
     public SquadSlots Slots { get; } = new();
 
     /// <summary>
-    ///     Where the engaging members stand: an arc round the opponent nearest the leader, facing the leader, at the
+    ///     Where the engaging members stand: an arc round <see cref="Threat" />, facing the leader, at the
     ///     members' engage distance or the leader's distance from it if that is nearer, out of the player's fire cone and
     ///     where the opponent is in sight.
     /// </summary>
