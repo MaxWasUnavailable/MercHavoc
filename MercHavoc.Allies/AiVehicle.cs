@@ -873,11 +873,11 @@ public sealed class AiVehicle : MonoBehaviour
         var kept = Reach + player.Reach + player.Margin;
         var room = Mathf.Min(kept + Berth, Mathf.Max(kept, (place - leader).magnitude - 0.5f));
         var (from, to, centre) = (AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(leader));
-        var via = AiSquads.Unity(_round.Toward(from, to, centre, room, point => _navigator.InSight(position, AiSquads.Unity(point))));
+        var via = AiSquads.Unity(_round.Toward(from, to, centre, room, point => _navigator.Fits(position, AiSquads.Unity(point))));
         if (via == place)
             return place;
         var far = position + (via - position).normalized * RoundWay.Length(from, to, centre, room);
-        return _navigator.InSight(position, far) ? far : via;
+        return _navigator.Nearest(_navigator.Fits(position, far) ? far : via);
     }
 
     // Where a member drives to keep its place while the leader moves (Common's KeepPace), unless an obstacle stands before it.
