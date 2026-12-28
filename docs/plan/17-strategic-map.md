@@ -129,9 +129,16 @@ Fills are 60 to 70% opaque, stripes 11 units wide with a gap of 3. The colours b
 
 Fronts are between factions hostile to each other: the Militia and the UEE fight HIVE and the Coalition, not each other. HIVE is one holder; the strain fielded is the one the map has.
 
-**What a holder changes:** who posts and against whom (Board), the market (below), and what encounters say. **What a contested sector changes:** 10% more pay on its contracts, 25% on frontline ones.
+**What a holder changes:** who posts and against whom (Board), the market ([Market by sector](#market-by-sector)), and what encounters say. **What a contested sector changes:** 10% more pay on its contracts, 25% on frontline ones.
 
-**Market:** in a sector held by an employer with stock of its own (Militia, UEE, Coalition) that faction's shelf opens one band earlier: shown from Friendly, sold from Trusted, at its usual discount. It reads the place when the page is shown, as it reads standing (`Market.FactionShelves`). Everything else is sold everywhere, since a walker far from home has to be able to rebuild.
+## Market by sector
+The market ([09](09-market.md), Stock) sells what the sector the outfit stands in has (D113). Weights and factors are starting points.
+
+- **Basics** are the same everywhere, at the same price, since a walker far from home has to be able to rebuild.
+- **Offers** are drawn for the sector and the restock: the seed takes in the sector. They stay the same until the next restock, so leaving and coming back doesn't reroll them, and what was bought there stays gone. Entries the holder's catalogue fields or carries weigh more, and a sector can weigh kinds and entries of its own (`market` in `world.json`), such as chassis pieces and heavy weapons in the Foundry Belt. A HIVE sector has only the sector's own weights.
+- **Faction stock** (Militia, UEE, Coalition) shows and sells only in a sector that faction holds, from the same standing as before: shown locked from Trusted, sold from Favoured. In a contested sector it is the holder's. The Factions view says where a faction's stock is sold.
+- **Prices:** the holder's gear costs 10% less. In a contested sector weapons and repairs cost 15% more, and weapons sell for 15% more. Selling pays half the price, so no sale anywhere pays more than the cheapest purchase; a file check keeps it so.
+- **The map doesn't show any of it.** What a sector sells is seen in its market.
 
 ## News
 One line per event, newest first, with its day: a front that opens, a sector taken, an attack beaten off, a contract the outfit did in a contested sector, and one line of colour in a week without any of these. The panel under the offers shows four. 40 are kept with the war, as text, so they never change. The lines are content (`Content/news.json`), with `{sector}`, `{holder}`, `{attacker}`, `{outfit}` and `{contract}` and the forms of briefings (D64).
@@ -307,7 +314,7 @@ Each is a change of its own.
 | 4 | **Offer list and pins:** the list on the right with sorting, the opened row, pins with employer, difficulty and pay, the way there | 1, 3 | L |
 | 5 | **Travel:** accept, trip, arrival, squad selection there, `Launched`, giving up, the walker on the map | 1, 4 | L |
 | 6 | **The war:** `War`, `War.json`, the weekly step, contracts that move fronts, holder's weights on the board, contested pay | 1, 3 | M |
-| 7 | **News and the market's shelf by place** | 6 | S |
+| 7 | **News** | 6 | S |
 | 8 | **Encounters:** format, checks, conditions, effects, rolls, save, a debug command | 1, 5 | L |
 | 9 | **The encounter window**, with the three encounters above | 8 | M |
 | 10 | **Writing the first 20 to 25 encounters** | 8 | M |
@@ -316,6 +323,7 @@ Each is a change of its own.
 | 13 | **Frontline contracts on the other maps** | 12 | M |
 | 14 | **The two front line maps** with their contracts | 12 | M each |
 | 15 | **The four other hand-made maps** with their contracts | 1 | M each |
+| 16 | **Market by sector:** offers, faction stock and prices | 6 | M |
 
 1 comes first. After it 2, 3, 11 and 15 run side by side; 12 can start with a debug command that attaches allies before 6 is done. The version is complete with all of them.
 
