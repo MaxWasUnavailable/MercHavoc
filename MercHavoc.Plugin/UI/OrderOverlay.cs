@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Common.Driving;
 using MercHavoc.Common.Gui;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.GameMode;
@@ -30,6 +31,11 @@ internal sealed class OrderOverlay : MonoBehaviour
     private const float CrossArm = 9f;
     private const float CrossGap = 3f;
     private const float PointerSize = 5f;
+    private const float DotSize = 5f;
+    private const float DotStep = 7f;
+    private const float ShapeLabelUp = 9f;
+    private const float ShapeDotsDown = 9f;
+    private const int Dots = 3;
 
     private static readonly Color Fill = new(0f, 0f, 0f, 0.72f);
     private static readonly Color DisabledFill = new(0f, 0f, 0f, 0.6f);
@@ -65,14 +71,15 @@ internal sealed class OrderOverlay : MonoBehaviour
             return;
         var (style, _) = MenuStyle.Begin();
         var view = new HudView(camera);
-        _markers.Draw(style, view, Wheel != null || SquadKeys.AddressNext.IsPressed());
-        if (Wheel is { } wheel)
+        _markers.Draw(style, view, Wheel != null || SquadKeys.AddressNext.IsPressed(), Wheel);
+        if (Wheel is { Turning: false } wheel)
             DrawWheel(style, wheel, view.Of(wheel.Spot.At));
     }
 
     private void DrawWheel(MenuStyle style, OpenWheel wheel, Vector2 spot)
     {
         var centre = wheel.Centre;
+        var shown = wheel.On is { Order: SquadOrder.TakePosition } && wheel.Allows(OrderWheelLayout.Shapes[0].Item);
         using (var shapes = HudShapes.Begin())
         {
             foreach (var slice in OrderWheelLayout.Slices)
@@ -80,13 +87,15 @@ internal sealed class OrderOverlay : MonoBehaviour
                 var allowed = wheel.Allows(slice.Item);
                 var current = slice.Item.Stance is { } stance && stance == wheel.Stance;
                 shapes.Slice(new HudShapes.RingSlice(centre, (float)slice.From, (float)slice.Sweep, (float)slice.Inner + Inset, (float)slice.Outer, Inset),
-                    !allowed ? DisabledFill : slice.Item == wheel.On ? Color.white : Fill,
+                    !allowed ? DisabledFill : IsOn(wheel, slice.Item) ? Color.white : Fill,
                     !allowed ? MenuStyle.DisabledColor : current ? MenuStyle.AccentColor : Color.white, allowed ? Edge : ThinEdge);
             }
 
             foreach (var edge in OrderWheelLayout.GroupEdges)
                 shapes.Line(HudShapes.OnCircle(centre, (float)OrderWheelLayout.RingRadius + Inset, (float)edge),
-                    HudShapes.OnCircle(centre, (float)OrderWheelLayout.Radius + DividerReach, (float)edge), ThinEdge, Divider);
+                    HudShapes.OnCircle(centre, (float)OrderWheelLayout.Radius + (shown ? 0f : DividerReach), (float)edge), ThinEdge, Divider);
+            if (shown)
+                DrawShapes(shapes, wheel);
 
             var cross = wheel.Spot.Enemy is { Exists: true } ? MenuStyle.ErrorColor : Color.white;
             foreach (var way in new[] { Vector2.up, Vector2.right, Vector2.down, Vector2.left })
@@ -97,13 +106,18 @@ internal sealed class OrderOverlay : MonoBehaviour
         {
             var allowed = wheel.Allows(slice.Item);
             var color = !allowed ? MenuStyle.DisabledColor
-                : slice.Item == wheel.On ? Color.black
+                : IsOn(wheel, slice.Item) ? Color.black
                 : slice.Item.Stance is { } stance && stance == wheel.Stance ? MenuStyle.AccentColor : Color.white;
             var top = centre.y + (float)slice.LabelY - slice.Label.Count * LabelLine / 2;
             for (var i = 0; i < slice.Label.Count; i++)
                 HudPaint.Label(new Rect(centre.x + (float)slice.LabelX - LabelWidth / 2, top + i * LabelLine, LabelWidth, LabelLine), slice.Label[i],
                     slice.Item.Stance == null ? style.WheelOrder : style.WheelStance, color);
         }
+
+        if (shown)
+            foreach (var slice in OrderWheelLayout.Shapes)
+                HudPaint.Label(new Rect(centre.x + (float)slice.LabelX - LabelWidth / 2, centre.y + (float)slice.LabelY - ShapeLabelUp - LabelLine / 2, LabelWidth, LabelLine),
+                    slice.Label[0], style.WheelStance, slice.Item.Shape == Picked(wheel) ? Color.black : Color.white);
 
         using (var shapes = HudShapes.Begin())
         {
@@ -114,6 +128,31 @@ internal sealed class OrderOverlay : MonoBehaviour
         HudPaint.Text(new Rect(centre.x - FooterWidth / 2, centre.y + (float)OrderWheelLayout.Radius + 6, FooterWidth, FooterHeight - 6), Footer(wheel.Addressed),
             style.HudCaption, MenuStyle.AccentColor);
     }
+
+    // The shapes beyond Take position, each with three dots standing in it.
+    private static void DrawShapes(HudShapes.Batch shapes, OpenWheel wheel)
+    {
+        foreach (var slice in OrderWheelLayout.Shapes)
+        {
+            var picked = slice.Item.Shape == Picked(wheel);
+            shapes.Slice(new HudShapes.RingSlice(wheel.Centre, (float)slice.From, (float)slice.Sweep, (float)slice.Inner + Inset, (float)slice.Outer, Inset),
+                picked ? Color.white : Fill, Color.white, Edge);
+            var post = new SquadPost(default, System.Numerics.Vector2.UnitY, OrderTerms.Of(slice.Item.Shape!.Value), DotStep);
+            var dots = Enumerable.Range(0, Dots).Select(i => post.Place(i, Dots)).ToList();
+            var middle = (dots.Min(dot => dot.Y) + dots.Max(dot => dot.Y)) / 2;
+            foreach (var dot in dots)
+            {
+                var at = wheel.Centre + new Vector2((float)slice.LabelX + dot.X, (float)slice.LabelY + ShapeDotsDown - (dot.Y - middle));
+                shapes.Line(at + Vector2.left * DotSize / 2, at + Vector2.right * DotSize / 2, DotSize, picked ? Color.black : Color.white);
+            }
+        }
+    }
+
+    // The shape a position would be taken in.
+    private static SquadShape Picked(OpenWheel wheel) => wheel.On?.Shape ?? OrderWheel.Shape;
+
+    // Take position stays lit while the pointer is on one of its shapes.
+    private static bool IsOn(OpenWheel wheel, WheelItem item) => wheel.On is { } on && (item == on || on.Shape != null && item.Order == on.Order);
 
     // Whom orders go to, with the key that addresses the next.
     private string Footer(Addressee addressed)

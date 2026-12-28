@@ -56,18 +56,18 @@ public sealed record WheelSlice(WheelItem Item, double From, double Sweep, doubl
 public static class OrderWheelLayout
 {
     /// <summary>The wheel's radius.</summary>
-    public const double Radius = 168;
+    public const double Radius = 178;
 
     /// <summary>The outer radius of the shapes beyond Take position.</summary>
-    public const double ShapeRadius = 218;
+    public const double ShapeRadius = 228;
 
     /// <summary>The radius between the stances and the orders.</summary>
-    public const double RingRadius = 100;
+    public const double RingRadius = 104;
 
     /// <summary>The radius of the hub.</summary>
     public const double HubRadius = 26;
 
-    private const double StanceLabelRadius = 60;
+    private const double StanceLabelRadius = 62;
 
     private static readonly SquadOrder[] Clockwise =
         [SquadOrder.Engage, SquadOrder.Flank, SquadOrder.FocusFire, SquadOrder.Hold, SquadOrder.Guard, SquadOrder.Follow, SquadOrder.TakePosition];
@@ -79,9 +79,9 @@ public static class OrderWheelLayout
     [
         ..Clockwise.Select((order, i) => Slice(WheelItem.Of(order), i * OrderSweep, OrderSweep, RingRadius, Radius, (RingRadius + Radius) / 2, (i + 0.5) * OrderSweep)),
         // The labels at the top stand off the line between them, where the ring is wide enough for them.
-        Slice(WheelItem.Of(SquadStance.Aggressive), 0, 120, HubRadius, RingRadius, StanceLabelRadius, 51),
+        Slice(WheelItem.Of(SquadStance.Aggressive), 0, 120, HubRadius, RingRadius, StanceLabelRadius, 52),
         Slice(WheelItem.Of(SquadStance.Defensive), 120, 120, HubRadius, RingRadius, StanceLabelRadius, 180),
-        Slice(WheelItem.Of(SquadStance.Evasive), 240, 120, HubRadius, RingRadius, StanceLabelRadius, 309)
+        Slice(WheelItem.Of(SquadStance.Evasive), 240, 120, HubRadius, RingRadius, StanceLabelRadius, 308)
     ];
 
     /// <summary>The shapes of a position, beyond Take position while the pointer is on it or on them (<see cref="WheelPointer" />).</summary>
@@ -139,7 +139,7 @@ public static class OrderWheelLayout
     private const double Margin = 8;
 
     // How far round one shape reaches.
-    private const double ShapeSweep = 17;
+    private const double ShapeSweep = 18;
 
     private static double Degrees(double right, double down) => (Math.Atan2(right, -down) * 180 / Math.PI + 360) % 360;
 
@@ -191,11 +191,10 @@ public sealed class WheelPointer(double centreX, double centreY, double startX, 
 }
 
 /// <summary>
-///     The turning of a position at the spot (<paramref name="spotX" />, <paramref name="spotY" />) of the screen, by dragging
-///     from (<paramref name="startX" />, <paramref name="startY" />): it faces the pointer once that has moved
-///     <see cref="WheelPointer.Threshold" />.
+///     The turning of a position by dragging the pointer from (<paramref name="startX" />, <paramref name="startY" />) of the
+///     screen: it faces the pointer once that has moved <see cref="WheelPointer.Threshold" />.
 /// </summary>
-public sealed class FacingDrag(double spotX, double spotY, double startX, double startY)
+public sealed class FacingDrag(double startX, double startY)
 {
     private bool _moved;
 
@@ -205,8 +204,11 @@ public sealed class FacingDrag(double spotX, double spotY, double startX, double
     /// </summary>
     public (double Right, double Up)? Facing { get; private set; }
 
-    /// <summary>Follows the pointer to (<paramref name="x" />, <paramref name="y" />).</summary>
-    public void Move(double x, double y)
+    /// <summary>
+    ///     Follows the pointer to (<paramref name="x" />, <paramref name="y" />), the position being at (<paramref name="spotX" />,
+    ///     <paramref name="spotY" />).
+    /// </summary>
+    public void Move(double x, double y, double spotX, double spotY)
     {
         _moved |= Math.Sqrt(Math.Pow(x - startX, 2) + Math.Pow(y - startY, 2)) >= WheelPointer.Threshold;
         if (_moved && Math.Sqrt(Math.Pow(x - spotX, 2) + Math.Pow(y - spotY, 2)) >= WheelPointer.Threshold)

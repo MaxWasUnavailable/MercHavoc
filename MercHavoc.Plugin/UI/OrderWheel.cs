@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gui;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
@@ -22,10 +24,12 @@ namespace MercHavoc.Plugin.UI;
 ///     The order wheel (<see cref="OrderWheelLayout" />): it opens at the pointer while the wheel key is held
 ///     (<see cref="SquadKeys.Wheel" />), the pointer picks an order or a stance, and letting go of the key gives it at the spot
 ///     the wheel was opened at to whom orders go to (<see cref="SquadOrders.Addressed" />); letting go in the hub or on what
-///     can't be given gives nothing. Time is slowed meanwhile (<see cref="SlowedTime" />), and the player's weapons don't
+///     can't be given gives nothing. Going out from Take position picks the shape it is taken in, kept until another is picked;
+///     a left button pressed on either turns the position to the pointer until it is let go, which gives it. Time is slowed meanwhile (<see cref="SlowedTime" />), and the player's weapons don't
 ///     fire and keep their aim.
 ///     It opens only in a contract's mission with someone to order, while the main unit is under control and no menu or tac
-///     map is up, and closes without an order once that ends, the game's speed is changed or the game loses the focus.
+///     map is up, and closes without an order once that ends, whom orders go to is gone, the game's speed is changed or the
+///     game loses the focus.
 ///     The wheel and the order markers (<see cref="OrderMarkers" />) are drawn by an object that is only on while they show:
 ///     the markers while the wheel is open, while the next-squadmate key is held and for a moment after an order.
 /// </summary>
@@ -38,6 +42,9 @@ internal sealed class OrderWheel : MonoBehaviour
     public const string FeatureName = "Order wheel";
 
     private const float MarkerSeconds = 3f;
+
+    // How far from the spot the debug channel's pointer turns a position.
+    private const float TurnReach = 150f;
 
     // How far inside a slice's rim the debug channel's pointer is.
     private const float PointedInset = 12f;
@@ -58,6 +65,7 @@ internal sealed class OrderWheel : MonoBehaviour
     private bool _pressed;
     private Vector2? _pointer;
     private WheelItem? _pointed;
+    private float? _turned;
 
     internal static void Create(ILogger logger)
     {
@@ -75,6 +83,9 @@ internal sealed class OrderWheel : MonoBehaviour
         SceneManager.sceneLoaded += (_, _) => _instance._markersUntil = 0;
         DebugState.Register("order-wheel", Describe);
     }
+
+    /// <summary>The shape a position is taken in: the one picked last.</summary>
+    public static SquadShape Shape { get; private set; } = SquadOrderRules.StartingShape;
 
     /// <summary>True while the wheel is open.</summary>
     public static bool IsOpen => _instance is { _open: not null };
@@ -114,6 +125,12 @@ internal sealed class OrderWheel : MonoBehaviour
             wheel._pointer = open.Centre;
     }
 
+    /// <summary>
+    ///     Turns the position the pointer is on to <paramref name="degrees" /> counter-clockwise from the right, as dragging the
+    ///     pointer there with the left button down does, until <see cref="Release" />.
+    /// </summary>
+    public static void Turn(float degrees) => Instance()._turned = degrees;
+
     /// <summary>Lets go of the key.</summary>
     public static void Release() => Instance()._held = false;
 
@@ -126,7 +143,7 @@ internal sealed class OrderWheel : MonoBehaviour
             return $"closed, markers {(wheel._overlay.enabled ? "shown" : "hidden")}, time {Time.timeScale:0.##}";
         var allowed = string.Join(", ", OrderWheelLayout.Slices.Where(s => open.Allows(s.Item)).Select(s => s.Item.ToString()));
         return $"open at {open.Spot.At.x:0.#},{open.Spot.At.y:0.#} (centre {open.Centre.x:0},{open.Centre.y:0}) for {open.Addressed}, time {Time.timeScale:0.##}, " +
-               $"enemy {open.Spot.Enemy?.ToString() ?? "none"}, ward {open.Spot.Ward?.ToString() ?? "none"}, ground {open.Spot.Ground}; on {open.On?.ToString() ?? "nothing"}; can give {allowed}";
+               $"enemy {open.Spot.Enemy?.ToString() ?? "none"}, ward {open.Spot.Ward?.ToString() ?? "none"}, ground {open.Spot.Ground}; on {open.On?.ToString() ?? "nothing"}{(open.Position is { } position ? $" facing {position.Facing!.Value.X:0.##},{position.Facing.Value.Y:0.##}" : "")}, shape {Shape}; can give {allowed}";
     }
 
     private static OrderWheel Instance() => _instance ?? throw new CommandException($"Feature '{FeatureName}' is disabled");
@@ -162,25 +179,31 @@ internal sealed class OrderWheel : MonoBehaviour
 
     private void Follow(OpenWheel open)
     {
-        if (!_time.Holds(Time.timeScale) || !CanOpen())
+        if (!_time.Holds(Time.timeScale) || !CanOpen() || !SquadOrders.Stands(open.Addressed))
         {
             Close();
             return;
         }
 
-        open.Read(Pointer(open));
-        if (SquadKeys.Wheel.IsPressed() || _held)
+        var button = Mouse.current?.leftButton;
+        var view = new HudView(Camera.main!);
+        open.Read(Pointer(open), view);
+        if (!open.Turning && (button is { wasPressedThisFrame: true } || _turned != null))
+            open.Turn();
+        var turns = open.Turning && (button is { isPressed: true } || _turned != null);
+        if ((SquadKeys.Wheel.IsPressed() || _held) && turns == open.Turning)
             return;
         var item = open.On;
         Close();
         if (item is { } picked && open.Allows(picked))
-            Give(open.Spot, picked);
+            Give(open, picked);
     }
 
-    private static void Give(OrderSpot spot, WheelItem item)
+    private static void Give(OpenWheel open, WheelItem item)
     {
+        Shape = item.Shape ?? Shape;
         if (item.Order is { } order)
-            SquadOrders.Give(spot.Give(order));
+            SquadOrders.Give(open.Position ?? open.Spot.Give(order, Shape));
         else
             SquadOrders.Give(OrderTerms.Of(item.Stance));
     }
@@ -208,13 +231,13 @@ internal sealed class OrderWheel : MonoBehaviour
             keepOut.Add(tab);
         var (x, y) = OrderWheelLayout.Place(at.x, at.y, OrderOverlay.FooterHeight, Screen.width / scale, MenuStyle.ReferenceHeight, keepOut);
         _open = new OpenWheel(new OrderSpot(world), new Vector2((float)x, (float)y), at);
-        _open.Read(at);
+        _open.Read(at, new HudView(Camera.main!));
         Time.timeScale = _time.Begin(Time.timeScale);
     }
 
     private void Close()
     {
-        (_held, _pointer, _pointed) = (false, null, null);
+        (_held, _pointer, _pointed, _turned) = (false, null, null, null);
         _open = null;
         if (_time.Active)
             Time.timeScale = _time.End(Time.timeScale);
@@ -223,9 +246,11 @@ internal sealed class OrderWheel : MonoBehaviour
     // The pointer on the reference screen.
     private Vector2 Pointer(OpenWheel? open)
     {
+        if (_turned is { } degrees && open is { Turning: true })
+            return new HudView(Camera.main!).Of(open.Spot.At) + TurnReach * new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), -Mathf.Sin(degrees * Mathf.Deg2Rad));
         if (_pointed is { } item && open != null)
         {
-            var slice = OrderWheelLayout.Slices.First(s => s.Item == item);
+            var slice = OrderWheelLayout.Slices.Concat(OrderWheelLayout.Shapes).First(s => s.Item == item);
             return HudShapes.OnCircle(open.Centre, (float)slice.Outer - PointedInset, (float)(slice.From + slice.Sweep / 2));
         }
 
@@ -241,7 +266,8 @@ internal sealed class OrderWheel : MonoBehaviour
 internal sealed class OpenWheel(OrderSpot spot, Vector2 centre, Vector2 start)
 {
     private readonly WheelPointer _pointer = new(centre.x, centre.y, start.x, start.y);
-    private OrderSituation _situation = new(Addressee.All);
+    private OrderSituation _situation = new(SquadOrders.Addressed);
+    private FacingDrag? _drag;
 
     /// <summary>The spot orders are given at.</summary>
     public OrderSpot Spot => spot;
@@ -261,20 +287,55 @@ internal sealed class OpenWheel(OrderSpot spot, Vector2 centre, Vector2 start)
     /// <summary>The stance all of <see cref="Addressed" /> have; null when it differs or they have none.</summary>
     public SquadStance? Stance { get; private set; }
 
+    /// <summary>True while a position is turned to the pointer: the wheel gives way to where the units would stand.</summary>
+    public bool Turning => _drag != null;
+
+    /// <summary>The position being turned; null for none.</summary>
+    public UnitOrder? Position { get; private set; }
+
+    /// <summary>The places the units would take in <see cref="Position" />.</summary>
+    public IReadOnlyList<(int UnitId, Vector2 Place)> Places { get; private set; } = [];
+
+    /// <summary>Has the position the pointer is on turn to the pointer; nothing for anything else.</summary>
+    public void Turn()
+    {
+        if (On is { Order: SquadOrder.TakePosition } item && Allows(item))
+            _drag = new FacingDrag(Pointer.x, Pointer.y);
+    }
+
     /// <summary>True if <paramref name="item" /> can be given.</summary>
     public bool Allows(WheelItem item) => SquadOrderRules.Allows(item, _situation);
 
-    /// <summary>Reads whom orders go to, what is still at the spot and what the pointer at <paramref name="pointer" /> is on.</summary>
-    public void Read(Vector2 pointer)
+    /// <summary>
+    ///     Reads whom orders go to, what is still at the spot and what the pointer at <paramref name="pointer" /> is on, or the way
+    ///     it turns a position in the <paramref name="view" />.
+    /// </summary>
+    public void Read(Vector2 pointer, HudView view)
     {
+        var units = SquadOrders.Squadmates(SquadOrders.Addressed);
         _situation = new OrderSituation(SquadOrders.Addressed)
         {
             EscortStranded = EscortGroup.AnyStranded, Enemy = spot.Enemy is { Exists: true }, Ward = spot.Ward is { Exists: true }, Ground = spot.Ground,
-            CarriedOut = SquadOrders.CarriedOut
+            CarriedOut = SquadOrders.CarriedOut, Several = units.Count > 1
         };
         Pointer = pointer;
-        On = _pointer.At(pointer.x, pointer.y);
-        var stances = SquadOrders.Squadmates(Addressed).Select(s => s.Ally.Stance).Distinct().ToList();
+        if (_drag != null)
+            Face(_drag, view.Of(spot.At), units);
+        else
+            On = _pointer.At(pointer.x, pointer.y, SquadOrders.CarriedOut.Contains(SquadOrder.TakePosition) && _situation is { Several: true, Ground: true });
+        var stances = units.Select(s => s.Ally.Stance).Distinct().ToList();
         Stance = Addressed.TakesStance && stances.Count == 1 ? OrderTerms.Of(stances[0]) : null;
+    }
+
+    // The places are laid afresh when the position turns or its units change.
+    private void Face(FacingDrag drag, Vector2 at, List<(int UnitId, AiVehicle Ally)> units)
+    {
+        drag.Move(Pointer.x, Pointer.y, at.x, at.y);
+        var position = spot.Give(SquadOrder.TakePosition, On?.Shape ?? OrderWheel.Shape,
+            drag.Facing is { } facing ? new Vector2((float)facing.Right, (float)facing.Up) : null);
+        if (position == Position && units.Select(unit => unit.UnitId).SequenceEqual(Places.Select(place => place.UnitId)))
+            return;
+        Position = position;
+        Places = AiVehicles.PlacesOn(position, units.Select(unit => unit.Ally).ToList()).Select((place, i) => (units[i].UnitId, place)).ToList();
     }
 }

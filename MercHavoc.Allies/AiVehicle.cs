@@ -84,6 +84,9 @@ public sealed class AiVehicle : MonoBehaviour
     // How much nearer than its fighting distance an evasive vehicle without a place in the squad's arc lets an opponent come.
     private const float StandOffSlack = 8f;
 
+    // How far off the way its position faces a standing tank's hull may be, in degrees.
+    private const float FacingSlack = 5f;
+
     // Weapon ids are offset per vehicle, so HUD rows (matched by weapon id) keep to the player's weapons.
     private const int WeaponIdOffset = 100;
 
@@ -145,6 +148,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 _struckAt;
     private Vector2? _coverSpot;
     private float _nextCover;
+    private Vector2 _holdPosition;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -189,8 +193,11 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The ranges and limits the vehicle fights and moves by: its <see cref="Behaviour" />'s, as its <see cref="Stance" /> changes them.</summary>
     public AiTuning Tuning => _conduct.Tuning(Behaviour);
 
-    /// <summary>Where a holding vehicle stays: where it was when told to hold.</summary>
-    public Vector2 HoldPosition { get; private set; }
+    /// <summary>Where a holding vehicle stays: where it was when told to hold, or its place in the position it was told to take.</summary>
+    public Vector2 HoldPosition => HeldPosition?.PlaceOf(this) ?? _holdPosition;
+
+    /// <summary>The position the vehicle was told to take, with the others given the same order; null for none.</summary>
+    internal HeldPosition? HeldPosition { get; private set; }
 
     /// <summary>How the vehicle carries out its orders.</summary>
     public IAiBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
@@ -393,7 +400,7 @@ public sealed class AiVehicle : MonoBehaviour
         _aim = new GameObject("AiAim").transform;
         _aim.SetParent(transform, false);
         _aim.position = _body.position + (Vector2)_body.transform.right * 10f;
-        HoldPosition = _body.position;
+        _holdPosition = _body.position;
 
         foreach (var weapon in _weapons)
             PrepareWeapon(weapon);
@@ -413,13 +420,15 @@ public sealed class AiVehicle : MonoBehaviour
 
     /// <summary>
     ///     Gives the vehicle <paramref name="order" />, which it carries out as what the order comes down to
-    ///     (<see cref="UnitOrder.Drive" />). A vehicle that is to stay holds the order's point, or where it is now without one.
+    ///     (<see cref="UnitOrder.Drive" />). A vehicle that is to stay holds its place among those given the same position to take
+    ///     (<see cref="MercHavoc.Allies.HeldPosition" />), or where it is now without one.
     /// </summary>
     public void Command(UnitOrder order)
     {
         Given = order;
+        HeldPosition = order.Kind == OrderKind.TakePosition ? MercHavoc.Allies.HeldPosition.Of(order) : null;
         if (Order == AiOrder.Hold)
-            HoldPosition = order.Point is { } point ? AiSquads.Unity(point) : _body.position;
+            _holdPosition = _body.position;
         LeaveCover();
         ClearStrikes();
         _settled = false;
@@ -463,7 +472,7 @@ public sealed class AiVehicle : MonoBehaviour
         return scaled;
     }
 
-    /// <summary>Moves the vehicle to <paramref name="position" />, where a holding vehicle then holds.</summary>
+    /// <summary>Moves the vehicle to <paramref name="position" />, where a holding vehicle without a position to take then holds.</summary>
     public void Teleport(Vector2 position)
     {
         _body.position = position;
@@ -475,7 +484,7 @@ public sealed class AiVehicle : MonoBehaviour
         _struckOutAt = null;
         LeaveCover();
         _backOffUntil = 0f;
-        HoldPosition = position;
+        _holdPosition = position;
     }
 
     // Sized by the hull's solid colliders, spawned unrotated (its avoidance objects aside): the room it needs to turn, and
@@ -635,8 +644,13 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 AimWhenIdle()
     {
         var velocity = _body.linearVelocity;
-        return velocity.sqrMagnitude > 1f ? _body.position + velocity.normalized * 10f : (Vector2)_aim.position;
+        return velocity.sqrMagnitude > 1f ? _body.position + velocity.normalized * 10f
+            : PositionFacing is { } way ? _body.position + way * 10f : (Vector2)_aim.position;
     }
+
+    // The way the vehicle faces at its place in the position it holds; null on its way there and without one.
+    private Vector2? PositionFacing =>
+        Given.Facing is { } facing && _arrived && ActingOn == AiOrder.Hold && Footing == Footing.Ordered ? AiSquads.Unity(facing) : null;
 
     private void Perceive()
     {
@@ -757,7 +771,8 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // A tank standing with nowhere to drive, give way or back off turns in place to bring its strongest narrow mount that
-    // reaches the target to bear (Common's HullTurn); walkers aim their body turret and wheeled vehicles turn only while moving.
+    // reaches the target to bear, or without a target in sight to face as its position does (Common's HullTurn); walkers aim
+    // their body turret and wheeled vehicles turn only while moving.
     private Vector2 TurnToFire(Vector2 move)
     {
         if (_mover is not P_TankMoveController)
@@ -772,9 +787,13 @@ public sealed class AiVehicle : MonoBehaviour
                 if (weapon.IsActive && weapon.Traverse(target) is { } mount && weapon.Reaches(_target))
                     _narrowMounts.Add(mount);
         }
+        else if (standing && !IsEngaged && PositionFacing is { } way)
+        {
+            _narrowMounts.Add(new NarrowMount(Vector2.SignedAngle(Facing, way), FacingSlack, 0f));
+        }
 
         var steer = _hullTurn.Steer(standing, _narrowMounts, Tuning.FireConeDegrees);
-        _turningToFire = steer != null;
+        _turningToFire = steer != null && IsEngaged;
         return steer is { } angle ? (Vector2)(Quaternion.Euler(0f, 0f, angle) * Facing) : move;
     }
 

@@ -69,15 +69,17 @@ internal sealed class OrderSpot
     public static OrderTarget Of(EnemyUnit enemy) => new(enemy.Name, () => enemy.Alive, () => enemy.Position, Reach(enemy));
 
     /// <summary>
-    ///     The order <paramref name="order" /> given here. A position is taken in a line that faces away from the player's unit.
+    ///     The order <paramref name="order" /> given here. A position is taken in <paramref name="shape" />, facing along
+    ///     <paramref name="facing" />, or away from the player's unit without one.
     /// </summary>
     /// <exception cref="InvalidOperationException">What the order is about isn't here.</exception>
-    public UnitOrder Give(SquadOrder order) => order switch
+    public UnitOrder Give(SquadOrder order, SquadShape shape, Vector2? facing = null) => order switch
     {
         SquadOrder.Follow => UnitOrder.Follow,
         SquadOrder.Engage => UnitOrder.Engage,
         SquadOrder.Hold => UnitOrder.Hold,
-        SquadOrder.TakePosition => UnitOrder.TakePosition(new Numerics.Vector2(At.x, At.y), Facing(), PositionShape.Line),
+        SquadOrder.TakePosition => UnitOrder.TakePosition(new Numerics.Vector2(At.x, At.y),
+            facing is { } way ? new Numerics.Vector2(way.x, way.y) : Away(), OrderTerms.Of(shape)),
         SquadOrder.Flank => UnitOrder.Flank(Enemy ?? throw Missing(order)),
         SquadOrder.FocusFire => UnitOrder.FocusFire(Enemy ?? throw Missing(order)),
         _ => UnitOrder.Guard(Ward ?? throw Missing(order))
@@ -85,7 +87,7 @@ internal sealed class OrderSpot
 
     private static InvalidOperationException Missing(SquadOrder order) => new($"Nothing to {OrderReadout.Name(order).ToLowerInvariant()} at the spot");
 
-    private Numerics.Vector2 Facing()
+    private Numerics.Vector2 Away()
     {
         var away = PlayerUnit.Position() is { } player ? At - player : Vector2.up;
         return away.sqrMagnitude < 0.01f ? Numerics.Vector2.UnitY : new Numerics.Vector2(away.x, away.y);

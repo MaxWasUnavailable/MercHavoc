@@ -18,6 +18,15 @@ internal static class OrderTerms
         _ => SquadOrder.Guard
     };
 
+    /// <summary>The shape vehicles take a position in for <paramref name="shape" />.</summary>
+    public static PositionShape Of(SquadShape shape) => shape switch
+    {
+        SquadShape.Arc => PositionShape.Arc,
+        SquadShape.Line => PositionShape.Line,
+        SquadShape.Wedge => PositionShape.Wedge,
+        _ => PositionShape.Column
+    };
+
     /// <summary>The player's stance that <paramref name="stance" /> is; null for none.</summary>
     public static SquadStance? Of(Stance? stance) => stance switch
     {

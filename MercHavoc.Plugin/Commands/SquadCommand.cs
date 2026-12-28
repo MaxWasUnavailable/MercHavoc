@@ -23,7 +23,7 @@ internal static class SquadCommand
 {
     public const string Usage = "squad [order <follow|engage|hold|next> [unit-id|escort] | stance <aggressive|defensive|evasive|none> [unit-id] | " + WheelUsage + "]";
 
-    private const string WheelUsage = "wheel [hold <<dx> <dy>|enemy|ward|screen <x> <y>> | point <order|stance|hub> | release | every <on|off>]";
+    private const string WheelUsage = "wheel [hold <<dx> <dy>|enemy|ward|screen <x> <y>> | point <order|shape|stance|hub> | turn <degrees> | release | every <on|off>]";
 
     public static string Execute(IReadOnlyList<string> args)
     {
@@ -58,7 +58,7 @@ internal static class SquadCommand
     }
 
     // The wheel opened as by its key at a spot (from the main unit, on the nearest enemy, escorted unit or site, or at a part of
-    // the screen's width and height), the pointer put on an item, the key let go, or orders units don't carry out yet allowed.
+    // the screen's width and height), the pointer put on an item, a position turned, the key let go, or orders units don't carry out yet allowed.
     private static string Wheel(IReadOnlyList<string> args)
     {
         switch (args.Count > 2 ? args[2].ToLowerInvariant() : "")
@@ -72,11 +72,14 @@ internal static class SquadCommand
             case "point" when args.Count > 3:
                 var name = string.Join(" ", args.Skip(3));
                 var hub = name.Equals("hub", StringComparison.OrdinalIgnoreCase);
-                var slice = OrderWheelLayout.Slices.FirstOrDefault(s => s.Item.ToString().Equals(name, StringComparison.OrdinalIgnoreCase));
+                var slice = OrderWheelLayout.Slices.Concat(OrderWheelLayout.Shapes).FirstOrDefault(s => s.Item.ToString().Equals(name, StringComparison.OrdinalIgnoreCase));
                 if (!hub && slice == null)
-                    throw new CommandException($"No '{name}' on the wheel; it has {string.Join(", ", OrderWheelLayout.Slices.Select(s => s.Item))} and the hub");
+                    throw new CommandException($"No '{name}' on the wheel; it has {string.Join(", ", OrderWheelLayout.Slices.Concat(OrderWheelLayout.Shapes).Select(s => s.Item))} and the hub");
                 OrderWheel.Point(slice?.Item);
                 return $"Pointing at {slice?.Item.ToString() ?? "the hub"}";
+            case "turn" when args.Count > 3:
+                OrderWheel.Turn(Number(args[3]));
+                return $"Turning the position to {args[3]} degrees";
             case "release":
                 OrderWheel.Release();
                 return "Let go of the wheel key";

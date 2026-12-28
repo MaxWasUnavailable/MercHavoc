@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace MercHavoc.Common.Driving;
 
-/// <summary>A weapon mount whose traverse doesn't go all the way round, with a target its weapon reaches.</summary>
+/// <summary>
+///     A weapon mount whose traverse doesn't go all the way round, with a target its weapon reaches; or the hull itself, with the
+///     way it is to face as the target.
+/// </summary>
 /// <param name="Off">The target's angle from the middle of the mount's traverse, in degrees counter-clockwise.</param>
 /// <param name="HalfWidth">How far the mount turns either side of the middle, in degrees; 0 for a fixed mount.</param>
 /// <param name="Damage">The damage per second its weapon deals, which ranks it against the others.</param>

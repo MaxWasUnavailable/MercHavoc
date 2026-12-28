@@ -102,6 +102,23 @@ internal sealed class AiNavigator
         return nearest.node == null ? point : nearest.position;
     }
 
+    /// <summary>
+    ///     True if the vehicle can stand within <paramref name="slack" /> of <paramref name="point" /> and drive there from
+    ///     <paramref name="from" />: the ground there is one with the ground nearest to that.
+    /// </summary>
+    public bool Reaches(Vector2 from, Vector2 point, float slack)
+    {
+        if (!Ready())
+            return true;
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = _graphMask;
+        var there = AstarPath.active.GetNearest(point, constraint);
+        if (there.node == null || ((Vector2)there.position - point).magnitude > slack)
+            return false;
+        var here = AstarPath.active.GetNearest(from, constraint).node;
+        return here != null && here.Area == there.node.Area;
+    }
+
     /// <summary>True if no obstacle stands on the line between the two points.</summary>
     public bool InSight(Vector2 from, Vector2 to) => Physics2D.Linecast(from, to, _obstacles, _hits) == 0;
 

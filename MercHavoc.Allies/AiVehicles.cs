@@ -7,6 +7,7 @@ using MercHavoc.Allies.Isolation;
 using MercHavoc.Allies.Patches;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using UnityEngine;
@@ -102,6 +103,9 @@ public static class AiVehicles
         DebugState.Register("ai-collisions-ignored", () => FriendlyCollisionPatch.Ignored);
         DebugState.Register("ai-unnoticed", () => $"{All.Count(v => v.Unnoticed)} vehicle(s), passed over {UnitDetectorPatch.Passed + AiDetectorPatch.Passed} time(s)");
     }
+
+    /// <summary>The places <paramref name="vehicles" /> would take on <paramref name="order" />, a position to take, in their order.</summary>
+    public static IReadOnlyList<Vector2> PlacesOn(UnitOrder order, IReadOnlyList<AiVehicle> vehicles) => HeldPosition.Preview(order, vehicles);
 
     /// <summary>The AI vehicles on <paramref name="side" />, in spawn order.</summary>
     public static IEnumerable<AiVehicle> OnSide(UnitSide side) => All.Where(vehicle => vehicle.Side == side);

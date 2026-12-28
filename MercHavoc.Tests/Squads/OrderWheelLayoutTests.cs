@@ -98,13 +98,13 @@ public class OrderWheelLayoutTests
     [Test]
     public void Drag_FacesThePointerFromTheSpotOnceDragged()
     {
-        var drag = new FacingDrag(500, 500, 450, 380);
+        var drag = new FacingDrag(450, 380);
 
-        drag.Move(453, 380);
+        drag.Move(453, 380, 500, 500);
         drag.Facing.Should().BeNull();
-        drag.Move(600, 400);
+        drag.Move(600, 400, 500, 500);
         drag.Facing.Should().Be((100d, 100d));
-        drag.Move(502, 500);
+        drag.Move(502, 500, 500, 500);
         drag.Facing.Should().Be((100d, 100d), "the pointer is on the spot");
     }
 

@@ -49,6 +49,9 @@ internal static class SquadOrders
     /// <summary>Whom orders go to now: the addressee chosen last while it can take orders (<see cref="OrderAddressing.Resolve" />).</summary>
     public static Addressee Addressed => OrderAddressing.Resolve(_chosen, Standing(), EscortGroup.AnyOnWay);
 
+    /// <summary>True while <paramref name="addressee" /> can take orders (<see cref="OrderAddressing.Stands" />).</summary>
+    public static bool Stands(Addressee addressee) => OrderAddressing.Stands(addressee, Standing(), EscortGroup.AnyOnWay);
+
     /// <summary>Gives <paramref name="order" /> to the addressee; returns how many took it.</summary>
     public static int Give(AiOrder order) => Give(UnitOrder.Of(order));
 
