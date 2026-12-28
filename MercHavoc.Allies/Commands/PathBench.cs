@@ -503,7 +503,8 @@ internal sealed class PathBench : MonoBehaviour
             runner.RejoinFrom = 0f;
         }
 
-        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && !vehicle.IsGoalHeld && lag > Rejoined)
+        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && !vehicle.IsGoalHeld && !(vehicle.HeldPosition != null && vehicle.IsArrived) &&
+            lag > Rejoined)
         {
             runner.StoppedFar += Time.deltaTime;
             runner.Standing += Time.deltaTime;
