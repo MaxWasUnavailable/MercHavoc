@@ -32,6 +32,10 @@ internal sealed class OfferRow
     private const float NameSize = 21f;
     private const float LineSize = 16.5f;
     private const float SmallestLineSize = 12f;
+    // The middle of the row's lines from its top, and the height of a line's box in font sizes; one too low for the font shows nothing.
+    private const float NameCentre = 21f;
+    private const float LineCentre = 47.5f;
+    private const float LineShare = 1.8f;
     private const float PayWidth = 90f;
     private const float DaysWidth = 66f;
     private const float FactsHeight = 125f;
@@ -71,17 +75,18 @@ internal sealed class OfferRow
             layout.minHeight = layout.preferredHeight = RowHeight;
         });
         HolderLook.Chip(Button.transform, HolderLook.FactionOf(contract.EmployerId), new Vector2(Border, Border), ChipSide);
-        Band(name, NameSize, TextAlignmentOptions.Left, 8f, PayWidth);
-        var line = Line(Terms(contract), LineSize, TextAlignmentOptions.Left, 37f, DaysWidth);
+        Band(name, NameSize, TextAlignmentOptions.Left, NameCentre, PayWidth);
+        var line = Line(Terms(contract), LineSize, TextAlignmentOptions.Left, LineCentre, DaysWidth);
         line.enableAutoSizing = true;
         line.fontSizeMin = SmallestLineSize;
         line.fontSizeMax = LineSize;
         TextChips.Attach(line);
         _texts =
         [
-            name, line, Line(Formats.Amount(contract.Pay), NameSize, TextAlignmentOptions.Right, 8f, 0f),
-            Line(Formats.Days(offer.Days), LineSize, TextAlignmentOptions.Right, 37f, 0f)
+            name, line, Line(Formats.Amount(contract.Pay), NameSize, TextAlignmentOptions.Right, NameCentre, 0f),
+            Line(Formats.Days(offer.Days), LineSize, TextAlignmentOptions.Right, LineCentre, 0f)
         ];
+        name.color = Color.white;
         _ = new EdgeFrame(Button.transform, Color.white, Border);
     }
 
@@ -124,7 +129,7 @@ internal sealed class OfferRow
             var top = 15f + 2f * FactLine;
             HolderLook.Front(_facts, state!.Holder, contest, new Vector2(FactsLeft, top), new Vector2(FrontWidth, FrontHeight), won);
             Text(_facts, "Front", CaptionSize, NativeWidgets.MutedColor, new Vector2(FactsLeft, top + 20f), FrontWidth, TextAlignmentOptions.Left);
-            Text(_facts, $"{Formats.Signed(won!.Value.Segments)} {won.Value.Side.Label} if Won", CaptionSize, NativeWidgets.SelectedColor, new Vector2(FactsLeft, top + 20f), FrontWidth,
+            Text(_facts, $"{Formats.Signed(won!.Value.Segments)} {won.Value.Side.Label} If Won", CaptionSize, NativeWidgets.SelectedColor, new Vector2(FactsLeft, top + 20f), FrontWidth,
                 TextAlignmentOptions.Right);
             detailsTop = top;
         }
@@ -177,34 +182,34 @@ internal sealed class OfferRow
     private void Fact(float x, float y, float width, string value, string caption)
     {
         HolderLook.Place(NativeWidgets.Fill(_facts!, "MercHavoc.Rule", NativeWidgets.RuleColor), new Vector2(FactsLeft + x, 10f + y), new Vector2(1.5f, 42f));
-        Text(_facts!, value, FactSize, Color.white, new Vector2(FactsLeft + x + 10f, 9f + y), width - 14f, TextAlignmentOptions.Left);
-        Text(_facts!, caption, CaptionSize, NativeWidgets.MutedColor, new Vector2(FactsLeft + x + 10f, 32f + y), width - 14f, TextAlignmentOptions.Left);
+        Text(_facts!, value, FactSize, Color.white, new Vector2(FactsLeft + x + 10f, 5f + y), width - 14f, TextAlignmentOptions.Left);
+        Text(_facts!, caption, CaptionSize, NativeWidgets.MutedColor, new Vector2(FactsLeft + x + 10f, 29f + y), width - 14f, TextAlignmentOptions.Left);
     }
 
     private static void Text(Transform parent, string value, float size, Color colour, Vector2 at, float width, TextAlignmentOptions alignment)
     {
         var text = NativeWidgets.Label(parent, value, colour);
         Style(text, size, alignment);
-        HolderLook.Place(text.rectTransform, at, new Vector2(width, size * 1.3f));
+        HolderLook.Place(text.rectTransform, at, new Vector2(width, size * LineShare));
     }
 
-    private TMP_Text Line(string value, float size, TextAlignmentOptions alignment, float top, float reserved)
+    private TMP_Text Line(string value, float size, TextAlignmentOptions alignment, float centre, float reserved)
     {
         var text = NativeWidgets.Label(Button.transform, value, Color.white);
-        Band(text, size, alignment, top, reserved);
+        Band(text, size, alignment, centre, reserved);
         return text;
     }
 
-    // A line across the row beside its emblem, without what is reserved at its right.
-    private static void Band(TMP_Text text, float size, TextAlignmentOptions alignment, float top, float reserved)
+    // A line across the row beside its emblem, its middle at centre from the top, without what is reserved at its right.
+    private static void Band(TMP_Text text, float size, TextAlignmentOptions alignment, float centre, float reserved)
     {
         Style(text, size, alignment);
         var rect = text.rectTransform;
         rect.anchorMin = Vector2.up;
         rect.anchorMax = Vector2.one;
         rect.pivot = new Vector2(0.5f, 1f);
-        rect.offsetMin = new Vector2(TextLeft, -top - size * 1.3f);
-        rect.offsetMax = new Vector2(-TextRight - reserved, -top);
+        rect.offsetMin = new Vector2(TextLeft, -centre - size * LineShare / 2f);
+        rect.offsetMax = new Vector2(-TextRight - reserved, -centre + size * LineShare / 2f);
     }
 
     private static void Style(TMP_Text text, float size, TextAlignmentOptions alignment)

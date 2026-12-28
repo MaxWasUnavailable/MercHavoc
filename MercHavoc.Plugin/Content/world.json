@@ -87,7 +87,7 @@
       "places": [
         { "map": "Sandy Road", "at": [350, 284] },
         { "map": "Dune Gateway", "at": [335, 215] },
-        { "map": "Dune Compound", "at": [430, 150] },
+        { "map": "Dune Compound", "at": [454, 150] },
         { "map": "Depot", "at": [335, 20] },
         { "map": "Lost Field", "at": [232, 58] },
         { "map": "DEMO Compound", "at": [130, 18] }

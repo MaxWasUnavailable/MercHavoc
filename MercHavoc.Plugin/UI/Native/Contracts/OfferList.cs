@@ -21,12 +21,17 @@ internal sealed class OfferList
     /// <summary>Where the list's part of the map begins, in map units.</summary>
     public const float Left = 1317f;
 
+    // Where it ends, past the crosshair's rect, and what it leaves of the map's frame.
+    private const float Right = 1888f;
+    private const float FrameMargin = 3f;
+
     private const float Margin = 14f;
     private const float RowSpacing = 5.25f;
     private const int Padding = 10;
     private const float SortWidth = 88f;
     private const float SortHeight = 30f;
-    private const float NewsHeight = 148f;
+    // Four lines of news; in less they would show nothing.
+    private const float NewsHeight = 160f;
     private const float NewsDayWidth = 74f;
     private const float TextSize = 16.5f;
     private const int NewsLines = 4;
@@ -46,8 +51,10 @@ internal sealed class OfferList
     public OfferList(RectTransform map)
     {
         Root = NativeWidgets.Fill(map, "MercHavoc.OfferList", Ground);
-        Root.offsetMin = new Vector2(Left, 0f);
-        Root.offsetMax = Vector2.zero;
+        Root.anchorMin = Vector2.zero;
+        Root.anchorMax = Vector2.up;
+        Root.offsetMin = new Vector2(Left, FrameMargin);
+        Root.offsetMax = new Vector2(Right, -FrameMargin);
         // The map's own controls lie under it.
         Root.GetComponent<Image>().raycastTarget = true;
 
@@ -58,7 +65,7 @@ internal sealed class OfferList
         var offers = Section(column, "Contracts");
         NativeWidgets.Layout(offers.parent).flexibleHeight = 1f;
         _count = Count(offers.parent);
-        var sorting = NativeWidgets.Row(offers);
+        var sorting = NativeWidgets.Row(offers, expandWidth: false);
         sorting.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
         var caption = NativeWidgets.Label(sorting, "Sort by", NativeWidgets.MutedColor);
         caption.fontSize = TextSize;
@@ -80,6 +87,7 @@ internal sealed class OfferList
         _notice.gameObject.SetActive(false);
 
         _news = Section(column, "News");
+        _news.GetComponent<VerticalLayoutGroup>().spacing = 0f;
         var news = NativeWidgets.Layout(_news.parent);
         news.minHeight = news.preferredHeight = NewsHeight;
         news.flexibleHeight = 0f;

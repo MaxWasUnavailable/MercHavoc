@@ -62,7 +62,7 @@ Two can be made side by side. The names are working titles.
   "sectors": [
     { "id": "open-dunes", "name": "Open Dunes", "biome": "desert", "holder": "militia", "contest": { "by": "coalition", "front": 5 },
       "areas": [ [328, 228], [319, 102] ], "label": [351, 142], "stand": [455, 35],
-      "places": [ { "map": "Dune Compound", "at": [430, 150] }, { "map": "Lost Field", "at": [232, 58] } ] },
+      "places": [ { "map": "Dune Compound", "at": [454, 150] }, { "map": "Lost Field", "at": [232, 58] } ] },
     { "id": "copper-flats", "name": "Copper Flats", "biome": "desert", "holder": "coalition", "home": true,
       "areas": [ [1100, 178], [928, 45], [1105, 30], [1239, 70], [1240, 195] ], "label": [1109, 169], "stand": [1110, 75],
       "places": [ { "layout": "weighbridge", "at": [950, 60] } ] }

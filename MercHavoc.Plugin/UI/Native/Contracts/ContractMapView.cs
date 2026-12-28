@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     a label a sector (<see cref="SectorLabel" />), the key (<see cref="SectorKey" />), a pin for each offer
 ///     (<see cref="OfferPin" />) and the offers at the right (<see cref="OfferList" />). A click on a pin or a row selects its
 ///     offer: its row opens, the other pins dim, the way there shows with its days, and the crosshair, which rests where the
-///     outfit stands, moves to it; another click on it, or on nothing else, takes that back. All but the fills is on an object
+///     outfit stands, moves to it; another click on it takes that back. All but the fills is on an object
 ///     in the place of the game's region notes, which it hides, covering the crosshair's rect
 ///     (<see cref="SelectedLocationLineRenderers" />), whose bottom-left corner is the origin of map locations. Brought up to
 ///     date each time the map is shown; selecting changes only what looks different.
