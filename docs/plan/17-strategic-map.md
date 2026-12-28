@@ -183,7 +183,7 @@ The lines are content (`Content/news.json`, `NewsFile`), written as headlines of
 
 - **Which line:** drawn from the war's seed, the day, the kind and the sector, so the news is the same after a reload, for weeks caught up late and for a war fought again. The three lines that kind of event had last are left out while others fit, so none comes twice in a row and the four on show differ.
 - **Length:** a line that gets longer than 60 with the names filled in isn't picked. Only `{outfit}` brings that about, since an outfit's name can have 40; each kind needs two lines without it and without a `when`.
-- **At the start** there is none: the two fronts of the founding day are no events. The first line comes on day 8, or with a contract in a contested sector before that.
+- **At the start** there is a line for each front of the founding day, dated that day and written with the `opened` lines (`War.FoundingEvents`, told when the war is founded or fought again).
 - **Debug:** `merc war news` lists the four on show, `merc war news all` every line kept.
 
 ## Encounters

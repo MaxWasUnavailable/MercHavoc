@@ -47,6 +47,10 @@ public sealed class War
     /// <summary>The war of <paramref name="world" /> on the founding day.</summary>
     public static War New(World world, long seed) => new(world, seed, 0, world.Sectors.Select(s => new SectorState(s, s.Holder, s.Contest)), null);
 
+    /// <summary>The fronts <paramref name="world" /> has on the founding day, told as opening then.</summary>
+    public static IReadOnlyList<WarEvent> FoundingEvents(World world) => world.Sectors.Where(s => s.Contest != null)
+        .Select(s => new WarEvent(WarEventKind.Opened, CalendarDate.First, s, s.Holder, s.Contest!.By)).ToList();
+
     /// <summary>The state of <paramref name="sector" />.</summary>
     public SectorState Of(Sector sector) => _states[sector.Id];
 

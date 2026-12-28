@@ -126,6 +126,7 @@ internal static class OutfitWar
         _war = read.War;
         _news = read.News;
         _warCompany = company;
+        Tell(read.Untold, _ => null);
     }
 
     // Logs what happened and adds it to the news; nameOf gives a contract's name by its id.

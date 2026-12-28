@@ -9,9 +9,10 @@ namespace MercHavoc.Core.Worlds;
 
 /// <summary>The result of reading a war document.</summary>
 /// <param name="War">The war: the stored one, or the one of the founding day when there is no document or it can't be used.</param>
-/// <param name="News">Its news; none for the war of the founding day.</param>
+/// <param name="News">Its news; none yet for the war of the founding day.</param>
 /// <param name="Problem">Why the document can't be used, for the log; null when it can or there is none.</param>
-public sealed record WarRead(War War, News News, string? Problem);
+/// <param name="Untold">What the news has yet to be told: the founding day's fronts for the war of that day, else nothing.</param>
+public sealed record WarRead(War War, News News, string? Problem, IReadOnlyList<WarEvent> Untold);
 
 /// <summary>
 ///     A <see cref="War" /> with its <see cref="Worlds.News" /> as stored in <see cref="FileName" /> in the slot's folder. What it
@@ -64,7 +65,7 @@ public sealed class WarDocument
     /// </summary>
     public static WarRead Read(string? json, World world, long foundingSeed)
     {
-        WarRead Founded(string? problem) => new(War.New(world, foundingSeed), Worlds.News.None(), problem);
+        WarRead Founded(string? problem) => new(War.New(world, foundingSeed), Worlds.News.None(), problem, War.FoundingEvents(world));
         if (json == null)
             return Founded(null);
 
@@ -83,7 +84,7 @@ public sealed class WarDocument
             var states = world.Sectors.Select(sector => ToState(sector, stored.Sectors?.FirstOrDefault(s => s?.Id == sector.Id), world)).ToList();
             return states.IndexOf(null) is var broken && broken >= 0
                 ? Founded($"It has no state that '{world.Sectors[broken].Id}' can have")
-                : new WarRead(new War(world, stored.Seed, stored.Week, states.Select(s => s!), stored.LastContract), ToNews(stored), null);
+                : new WarRead(new War(world, stored.Seed, stored.Week, states.Select(s => s!), stored.LastContract), ToNews(stored), null, []);
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException or OverflowException)
         {

@@ -44,7 +44,7 @@
   ],
   "quiet": [
     "Power was out in {sector} until noon",
-    "Drivers in {sector} complain about the potholes",
+    { "when": { "holder": ["militia", "coalition", "uee"] }, "text": "Drivers in {sector} complain about the potholes" },
     "{holder} put its patrols back on night shifts",
     { "when": { "holder": ["coalition", "uee", "hive"] }, "text": "{holder} moved its checkpoints in {sector} again" },
     { "when": { "holder": ["coalition", "uee"] }, "text": "Somebody stole a {holder} fuel truck in {sector}" },
@@ -52,10 +52,10 @@
     { "when": { "biome": ["forest", "desert"] }, "text": "Goats on the road in {sector}, columns delayed" },
     { "when": { "biome": "forest" }, "text": "Rain in {sector} for the ninth day running" },
     { "when": { "biome": "desert" }, "text": "Sand got into every engine in {sector} this week" },
-    { "when": { "biome": "desert" }, "text": "{holder} drilled for water in {sector}, found rock" },
+    { "when": { "biome": "desert", "holder": ["militia", "coalition", "uee"] }, "text": "{holder} drilled for water in {sector}, found rock" },
     { "when": { "biome": "snow" }, "text": "Snow up to the cab windows in {sector}" },
     { "when": { "biome": "snow" }, "text": "Two {holder} trucks went through the ice in {sector}" },
-    { "when": { "biome": "city" }, "text": "Lifts in {sector} still out of order" },
-    { "when": { "biome": "city" }, "text": "Rent went up again in {sector}" }
+    { "when": { "biome": "city", "holder": ["militia", "coalition", "uee"] }, "text": "Lifts in {sector} still out of order" },
+    { "when": { "biome": "city", "holder": ["militia", "coalition", "uee"] }, "text": "Rent went up again in {sector}" }
   ]
 }

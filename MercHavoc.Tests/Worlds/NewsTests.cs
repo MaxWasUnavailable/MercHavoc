@@ -88,6 +88,24 @@ public class NewsTests
     }
 
     [Test]
+    public void Read_GivesTheFoundingDaysFrontsToTellForANewOrLostWar()
+    {
+        foreach (var json in new[] { null, "broken" })
+        {
+            var read = WarDocument.Read(json, World, 7);
+            var news = read.News;
+            Tell(news, read.Untold, 7);
+
+            news.Lines.Should().OnlyContain(line => line.Day == CalendarDate.First);
+            news.Lines.Select(line => line.Text).Should().OnlyHaveUniqueItems().And.HaveCount(read.War.Sectors.Count(s => s.Contest != null));
+            news.Used.Keys.Should().Equal(WarEventKind.Opened);
+            var kept = WarDocument.Read(Stored(read.War, news), World, 7);
+            kept.Untold.Should().BeEmpty();
+            kept.News.Lines.Should().Equal(news.Lines);
+        }
+    }
+
+    [Test]
     public void Add_LeavesOutAQuietWeekWithNewsOfItsOwn()
     {
         var news = News.None();
