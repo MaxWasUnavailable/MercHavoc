@@ -407,9 +407,13 @@ public class ForceGeneratorTests
     public void Generate_KeepsAForceOfAnExactSizeWhateverTheFactionsForceSize()
     {
         var recipe = Recipes.Recipe("duel-2")!;
-        ContractForce? Duel(ByDifficulty size) => Generator.Generate(recipe, Faction("industrial") with { ForceSize = size }, 5, new SeededRandom(1));
+        // Units dear enough that the budget decides which duels can be fielded.
+        var dear = Faction("industrial") with { Units = Faction("industrial").Units.Select(u => u with { Threat = u.Threat * 3 }).ToList() };
+        int Fielded(ByDifficulty size) =>
+            Enumerable.Range(0, 100).Count(seed => Generator.Generate(recipe, dear with { ForceSize = size }, 1, new SeededRandom(seed)) != null);
 
-        Duel(2).Should().NotBeNull().And.BeEquivalentTo(Duel(1));
+        Fielded(3).Should().Be(Fielded(1));
+        Fielded(0.5).Should().Be(Fielded(1));
     }
 
     [Test]
