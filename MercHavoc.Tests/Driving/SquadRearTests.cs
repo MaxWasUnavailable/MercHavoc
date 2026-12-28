@@ -12,14 +12,14 @@ public class SquadRearTests
     private static readonly Vector2 North = new(0f, 1f);
 
     [Test]
-    public void Depth_PutsTheBlockASpacingBehindTheDeepestKeptPlaceAndAtLeastTheFollowDistance()
+    public void Depth_PutsTheBlockASpacingBehindTheDeepestKeptPlaceOrTheFollowDistance()
     {
         var beside = SquadFormation.Slot(Leader, North, 0, Distance);
         var behind = SquadFormation.Slot(Leader, North, 2, Distance);
 
         SquadRear.Depth(Leader, North, [], Distance, Spacing).Should().Be(Distance);
         SquadRear.Depth(Leader, North, [beside, behind], Distance, Spacing).Should().BeApproximately(21.6f, 0.001f);
-        SquadRear.Depth(Leader, North, [beside], Distance, Spacing).Should().Be(Distance);
+        SquadRear.Depth(Leader, North, [beside], Distance, Spacing).Should().Be(Distance + Spacing);
         SquadRear.Depth(Leader, North, [SquadFormation.Column(Leader, North, 2, Distance, 1f)], Distance, Spacing).Should().BeApproximately(30f, 0.001f);
     }
 

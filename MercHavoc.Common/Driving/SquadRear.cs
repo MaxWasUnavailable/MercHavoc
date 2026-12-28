@@ -19,15 +19,15 @@ public static class SquadRear
 
     /// <summary>
     ///     How far behind the leader at <paramref name="leader" />, heading along <paramref name="heading" />, the block's first
-    ///     row is: <paramref name="gap" /> behind the deepest of the places the members keep (<paramref name="kept" />),
-    ///     and at least <paramref name="distance" />, the follow distance.
+    ///     row is: <paramref name="gap" /> behind the deepest of the places the members keep (<paramref name="kept" />), or
+    ///     behind <paramref name="distance" />, the follow distance, where they are nearer; the follow distance without any.
     /// </summary>
     public static float Depth(Vector2 leader, Vector2 heading, IEnumerable<Vector2> kept, float distance, float gap)
     {
         var ahead = Ahead(heading);
         var depth = distance;
         foreach (var place in kept)
-            depth = MathF.Max(depth, Vector2.Dot(leader - place, ahead) + gap);
+            depth = MathF.Max(depth, MathF.Max(Vector2.Dot(leader - place, ahead), distance) + gap);
         return depth;
     }
 
