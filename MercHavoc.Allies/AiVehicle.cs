@@ -457,8 +457,8 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>
     ///     Gives the vehicle <paramref name="order" />, which it carries out as what the order comes down to
     ///     (<see cref="UnitOrder.Drive" />). A vehicle that is to stay holds its place among those given the same position to take
-    ///     (<see cref="MercHavoc.Allies.HeldPosition" />), or where it is now without one. A Flank order becomes Engage once its
-    ///     opponent is destroyed or lost, or the vehicle finds no place on the flank.
+    ///     (<see cref="MercHavoc.Allies.HeldPosition" />), or where it is now without one. A Flank order becomes Follow once its
+    ///     opponent is destroyed or lost, and Engage for a vehicle without a place on the flank.
     /// </summary>
     public void Command(UnitOrder order)
     {
@@ -628,7 +628,7 @@ public sealed class AiVehicle : MonoBehaviour
             _nextPerception = Time.time + PerceptionInterval;
             GivenFlank?.Look(Leader);
             if (GivenFlank is { IsOver: true })
-                Command(AiOrder.Engage);
+                Command(AiOrder.Follow);
             Perceive();
             Decide();
         }
