@@ -18,12 +18,14 @@ internal sealed class AiConduct
     private AiTuning? _tuning;
     private Stance? _stance;
 
-    /// <summary>The vehicle's stance; null to carry out its orders as they are.</summary>
+    /// <summary>The vehicle's stance; null to carry out its orders as they are. Setting the one it has changes nothing.</summary>
     public Stance? Stance
     {
         get => _stance;
         set
         {
+            if (value == _stance)
+                return;
             _stance = value;
             _base = null;
             _heavyFire.Reset();

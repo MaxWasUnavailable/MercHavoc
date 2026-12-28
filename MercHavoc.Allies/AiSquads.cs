@@ -220,7 +220,7 @@ internal sealed class AiSquad
                 LayEngaging(distance);
             }
         }
-        else if (_threat != null || _groups.Any(group => group.Positions.Count > 0))
+        else if (_threat != null || AnyLaid())
         {
             foreach (var group in _groups)
                 group.Clear();
@@ -252,6 +252,15 @@ internal sealed class AiSquad
         if (kept.Current == null || !kept.Current.isActiveAndEnabled)
             kept.Forget();
         return kept.Choose(Time.time, seen);
+    }
+
+    // True while a group has places in its arc. Runs every frame, so without an enumerator.
+    private bool AnyLaid()
+    {
+        for (var i = 0; i < _groups.Length; i++)
+            if (_groups[i].Positions.Count > 0)
+                return true;
+        return false;
     }
 
     // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the

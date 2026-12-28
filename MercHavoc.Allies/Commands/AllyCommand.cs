@@ -28,7 +28,7 @@ internal sealed class AllyCommand : SideCommand
         "Spawns a player-side AI vehicle with a copy of the player's loadout (on another chassis if named), lists, orders, damages, " +
         "disables or enables player-side AI vehicles, shows their player-event subscriptions, raises the player's input to check it " +
         "moves only the player, moves a vehicle (to a free spot, exactly, or into a mission trigger) or the player, pins the player's aim at a " +
-        "point for the squads' fire lane (or releases it), sets the vehicles' stance, and removes the player-side AI vehicles.";
+        "point for the squads' fire lane (or releases it), sets the stance of the vehicles that take one (escorted ones don't), and removes the player-side AI vehicles.";
 
     protected override Vector2 DefaultOffset => Vector2.zero;
 
@@ -53,7 +53,7 @@ internal sealed class AllyCommand : SideCommand
                 if (args.Count < 2)
                     throw new CommandException($"Usage: {Name} stance <aggressive|defensive|evasive|none> [index]");
                 var stance = StanceNamed(args[1]);
-                foreach (var vehicle in Select(args, 2))
+                foreach (var vehicle in Select(args, 2).Where(v => v.TakesStance))
                     vehicle.Stance = stance;
                 return Status();
             }

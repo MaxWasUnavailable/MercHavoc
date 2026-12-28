@@ -344,6 +344,7 @@ internal sealed class EscortGroup : MonoBehaviour
         loadout.name = $"MercHavoc escorted {name}";
         var vehicle = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), UnitSide.Player, leader,
             $"MercHavoc escorted {name}", behaviour);
+        vehicle.TakesStance = false;
         StartDamaged(vehicle);
         var unit = new Escortee(name, vehicle);
         _units.Add(unit);

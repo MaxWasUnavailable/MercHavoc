@@ -167,16 +167,21 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>What the vehicle does, as its <see cref="Behaviour" /> and its <see cref="Stance" /> decided from <see cref="Order" />.</summary>
     public AiOrder ActingOn => _conduct.Drive;
 
-    /// <summary>How boldly the vehicle carries out its orders; null, as spawned, to carry them out as they are.</summary>
+    /// <summary>How boldly the vehicle carries out its orders; null, as spawned, to carry them out as they are. Setting the one it has changes nothing.</summary>
     public Stance? Stance
     {
         get => _conduct.Stance;
         set
         {
+            if (value == _conduct.Stance)
+                return;
             _conduct.Stance = value;
             Decide();
         }
     }
+
+    /// <summary>False for a vehicle that is never told how to fight, such as an escorted one.</summary>
+    public bool TakesStance { get; set; } = true;
 
     /// <summary>Where the vehicle stands to do what it does.</summary>
     public Footing Footing => _conduct.Footing;

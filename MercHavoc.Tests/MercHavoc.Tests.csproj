@@ -51,6 +51,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\MercHavoc.Allies\MercHavoc.Allies.csproj"/>
         <ProjectReference Include="..\MercHavoc.Common\MercHavoc.Common.csproj"/>
         <ProjectReference Include="..\MercHavoc.Core\MercHavoc.Core.csproj"/>
         <ProjectReference Include="..\MercHavoc.Damage.Core\MercHavoc.Damage.Core.csproj"/>
