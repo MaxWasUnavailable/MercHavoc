@@ -12,8 +12,8 @@ public class SectionReadoutTests
 
         lines.Should().Equal(
             new ReadoutLine("Hull", "55%", DamageShade.Damaged),
-            new ReadoutLine("Left arm", "100%", DamageShade.Healthy),
-            new ReadoutLine("Torso turret", "19%", DamageShade.Critical));
+            new ReadoutLine("Left Arm", "100%", DamageShade.Healthy),
+            new ReadoutLine("Torso Turret", "19%", DamageShade.Critical));
     }
 
     [Test]
@@ -23,7 +23,7 @@ public class SectionReadoutTests
 
         lines.Should().Equal(
             new ReadoutLine("Hull", "destroyed", DamageShade.Destroyed),
-            new ReadoutLine("Right arm", "destroyed", DamageShade.Destroyed));
+            new ReadoutLine("Right Arm", "destroyed", DamageShade.Destroyed));
     }
 
     [Test]

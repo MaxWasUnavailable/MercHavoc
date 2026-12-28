@@ -177,31 +177,31 @@ public sealed record TraitEffect(
     [JsonIgnore]
     public bool ChangesVehicleData => Kind is TraitEffectKind.ChassisStat or TraitEffectKind.VehicleModifier or TraitEffectKind.MountModifier;
 
-    /// <summary>The effect for the player, its <see cref="Label" /> and <see cref="Change" />: "armor +15%", "reload speed +10%" or "upkeep -20%".</summary>
+    /// <summary>The effect for the player, its <see cref="Label" /> and <see cref="Change" />: "Armor +15%", "Reload Speed +10%" or "Upkeep -20%".</summary>
     [JsonIgnore]
     public string Summary => $"{Label} {Change}";
 
-    /// <summary>What the effect changes, for the player, by the name the game's cards give a stat they show, such as "armor", "ROF" or "reload time".</summary>
+    /// <summary>What the effect changes, for the player, by the name the game's cards give a stat they show, such as "Armor", "ROF" or "Reload Time".</summary>
     [JsonIgnore]
     public string Label => Kind switch
     {
         TraitEffectKind.ChassisStat => StatName(Stat),
         TraitEffectKind.VehicleModifier or TraitEffectKind.MountModifier => ModifierName(Modifier),
-        TraitEffectKind.Speed => "speed",
-        TraitEffectKind.RepairCost => "repair cost",
-        TraitEffectKind.Upkeep => "upkeep",
-        TraitEffectKind.SectionPassThrough => "hits passed from weapon sections to the hull",
-        TraitEffectKind.Damage => "damage",
+        TraitEffectKind.Speed => "Speed",
+        TraitEffectKind.RepairCost => "Repair Cost",
+        TraitEffectKind.Upkeep => "Upkeep",
+        TraitEffectKind.SectionPassThrough => "Hits Passed from Weapon Sections to the Hull",
+        TraitEffectKind.Damage => "Damage",
         TraitEffectKind.FireRate => "ROF",
-        TraitEffectKind.Magazine => "mag size",
-        TraitEffectKind.ReloadTime => "reload time",
-        TraitEffectKind.Spread => "spread",
-        TraitEffectKind.Recoil => "recoil",
-        TraitEffectKind.Strength => "strength",
-        TraitEffectKind.Weight => "weight",
-        TraitEffectKind.ShieldDelay => "shield delay",
-        TraitEffectKind.Recharge => "recharge",
-        TraitEffectKind.RechargeDelay => "recharge delay",
+        TraitEffectKind.Magazine => "Mag Size",
+        TraitEffectKind.ReloadTime => "Reload Time",
+        TraitEffectKind.Spread => "Spread",
+        TraitEffectKind.Recoil => "Recoil",
+        TraitEffectKind.Strength => "Strength",
+        TraitEffectKind.Weight => "Weight",
+        TraitEffectKind.ShieldDelay => "Shield Delay",
+        TraitEffectKind.Recharge => "Recharge",
+        TraitEffectKind.RechargeDelay => "Recharge Delay",
         _ => throw new InvalidOperationException($"The effect kind {Kind} has no label")
     };
 
@@ -220,18 +220,18 @@ public sealed record TraitEffect(
 
     private static string StatName(ChassisStat? stat) => stat switch
     {
-        ChassisStat.HealthRegeneration => "health regeneration",
-        ChassisStat.ArmorRegeneration => "armor regeneration",
-        ChassisStat.ShieldRegeneration => "shield regeneration",
-        _ => stat?.ToString().ToLowerInvariant() ?? "stat"
+        ChassisStat.HealthRegeneration => "Health Regeneration",
+        ChassisStat.ArmorRegeneration => "Armor Regeneration",
+        ChassisStat.ShieldRegeneration => "Shield Regeneration",
+        _ => stat?.ToString() ?? "Stat"
     };
 
     private static string ModifierName(string? modifier) => modifier switch
     {
-        "ReloadSpeed" => "reload speed",
-        "RadarRange" => "radar range",
-        "RecoilModifier" => "recoil",
-        _ => modifier ?? "modifier"
+        "ReloadSpeed" => "Reload Speed",
+        "RadarRange" => "Radar Range",
+        "RecoilModifier" => "Recoil",
+        _ => modifier ?? "Modifier"
     };
 
     private static string Percent(double percent) => $"{Signed(percent)}%";
@@ -252,7 +252,7 @@ public sealed record Trait(
     IReadOnlyList<TraitEffect> Effects,
     [property: JsonIgnore] TraitTarget Target = TraitTarget.Unit)
 {
-    /// <summary>The effects for the player, such as "armor +15%, speed -10%"; an item trait's, a row of its own, are capitalised and in kind order: "Reload time -15%, spread +20%".</summary>
+    /// <summary>The effects for the player, such as "Armor +15%, Speed -10%"; an item trait's, a row of its own, are in kind order: "Reload Time -15%, Spread +20%".</summary>
     [JsonIgnore]
     public string Summary => Target == TraitTarget.Unit ? string.Join(", ", Effects.Select(effect => effect.Summary)) : ItemEffectText.Line(Effects);
 }

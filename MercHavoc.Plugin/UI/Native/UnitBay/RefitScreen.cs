@@ -101,7 +101,7 @@ internal sealed class RefitScreen : ModalScreen
         if (refusal == RefitRefusal.UnitInWork)
             rows.Add(new TableRow("State", MercText.State(company.StateOf(unit))));
         if (plan.WeaponGroupsChanged)
-            rows.Add(new TableRow("Weapon groups", "Changed"));
+            rows.Add(new TableRow("Weapon Groups", "Changed"));
         rows.Add(new TableRow("Cost", MercText.Scrip(plan.Cost), color: plan.Cost > company.Funds ? NativeWidgets.RefusalColor : null));
         rows.Add(new TableRow("Funds", MercText.Scrip(company.Funds)));
         rows.Add(new TableRow("Duration", plan.Days > 0 ? MercText.Days(plan.Days) : "None"));

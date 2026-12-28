@@ -8,7 +8,7 @@ public class HostilitiesTests
 {
     [TestCase(Hostility.None, null, StatusTone.Normal)]
     [TestCase(Hostility.Reinforcements, "Reinforced", StatusTone.Warning)]
-    [TestCase(Hostility.KillSquad, "Kill squad", StatusTone.Alert)]
+    [TestCase(Hostility.KillSquad, "Kill Squad", StatusTone.Alert)]
     public void LabelAndTone_FollowTheHostility(Hostility hostility, string? label, StatusTone tone)
     {
         Hostilities.Label(hostility).Should().Be(label);

@@ -138,7 +138,7 @@ internal sealed class AfterActionPage
         var builds = OutfitDebrief.Builds();
         NativeWidgets.SubHeader(pane, "Salvage");
         if (debrief.Rewards.Count > 0)
-            NativeWidgets.Label(pane, $"Contract reward: {string.Join(", ", debrief.Rewards.Select(s => OutfitDebrief.Describe(s, builds)))}");
+            NativeWidgets.Label(pane, $"Contract Reward: {string.Join(", ", debrief.Rewards.Select(s => OutfitDebrief.Describe(s, builds)))}");
 
         var pool = debrief.SalvagePool.Count;
         if (pool == 0)

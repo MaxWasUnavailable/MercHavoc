@@ -44,7 +44,7 @@ namespace MercHavoc.Plugin.Contracts;
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._onDeathInvoked))]
 internal sealed class ProtectTarget : ContractTarget
 {
-    private const string GunsLine = "Destroy the guns";
+    private const string GunsLine = "Destroy the Guns";
 
     // Seconds between checks of whether the area is safe.
     private const float ClearedInterval = 1f;

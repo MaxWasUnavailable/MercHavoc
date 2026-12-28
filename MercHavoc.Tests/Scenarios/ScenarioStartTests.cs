@@ -35,14 +35,14 @@ public class ScenarioStartTests
 
         start.Units.Should().HaveCount(3);
         start.Units[0].Should().BeEquivalentTo(new { Unit = Creaker, Label = "Creaker", MinCondition = 0.55, MaxCondition = 0.55, IsRandom = false });
-        start.Units.Skip(1).Should().AllBeEquivalentTo(new { Unit = (UnitSpec?)null, Label = "Random walker", MinCondition = 0.45, MaxCondition = 0.6, IsRandom = true });
+        start.Units.Skip(1).Should().AllBeEquivalentTo(new { Unit = (UnitSpec?)null, Label = "Random Walker", MinCondition = 0.45, MaxCondition = 0.6, IsRandom = true });
         start.Units.Should().OnlyContain(unit => !unit.Drawn);
     }
 
-    [TestCase(new[] { Scout, Scout }, "Random vehicle")]
-    [TestCase(new[] { Hover, Hover }, "Random hover vehicle")]
-    [TestCase(new[] { Scout, Mech }, "Random unit")]
-    [TestCase(new[] { Mech, "unknown-guid" }, "Random unit")]
+    [TestCase(new[] { Scout, Scout }, "Random Vehicle")]
+    [TestCase(new[] { Hover, Hover }, "Random Hover Vehicle")]
+    [TestCase(new[] { Scout, Mech }, "Random Unit")]
+    [TestCase(new[] { Mech, "unknown-guid" }, "Random Unit")]
     public void Preview_NamesARandomUnitByItsKind(string[] chassis, string label)
     {
         var scenario = Scenario([Pick(1, chassis.Select(id => Unit(id, id, 1)).ToArray())]);

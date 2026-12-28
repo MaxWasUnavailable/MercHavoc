@@ -6,6 +6,6 @@
 {
   "schemaVersion": 1,
   "settings": [
-    { "id": "market.restockDays", "label": "Market restock", "kind": "number", "min": 1, "max": 30, "unit": "days", "default": 7 }
+    { "id": "market.restockDays", "label": "Market Restock", "kind": "number", "min": 1, "max": 30, "unit": "days", "default": 7 }
   ]
 }

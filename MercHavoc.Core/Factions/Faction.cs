@@ -142,7 +142,7 @@ public sealed record Faction(
     /// <summary>The factors on the weights of force recipes against it, by recipe id; 1 for a recipe not listed.</summary>
     public IReadOnlyDictionary<string, double> RecipeFactors { get; init; } = new Dictionary<string, double>();
 
-    /// <summary>True when its name reads as a plural, such as "Dune raiders": briefing lines agree with it in number.</summary>
+    /// <summary>True when its name reads as a plural, such as "Dune Raiders": briefing lines agree with it in number.</summary>
     public bool Plural { get; init; }
 
     /// <summary>How people say its name, such as "the Militia", for briefings and comms lines; null when they say <see cref="Name" />.</summary>

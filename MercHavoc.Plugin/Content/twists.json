@@ -20,16 +20,16 @@
   "schemaVersion": 1,
   "chance": 0.45,
   "twists": [
-    { "id": "short-clock", "label": "Short clock", "weight": 3, "pay": 1.25, "timeLimitMinutes": { "min": 6, "max": 8 },
+    { "id": "short-clock", "label": "Short Clock", "weight": 3, "pay": 1.25, "timeLimitMinutes": { "min": 6, "max": 8 },
       "when": { "type": ["strike", "installations", "recovery", "assassination"] }, "except": ["gate-guns", "rearguard", "gate-stand"] },
-    { "id": "no-squad", "label": "No squad", "weight": 2, "pay": 1.35, "maxSquadmates": 0,
+    { "id": "no-squad", "label": "No Squad", "weight": 2, "pay": 1.35, "maxSquadmates": 0,
       "when": { "type": ["strike", "installations", "recovery", "assassination"], "difficulty": { "min": 3, "max": 6 } }, "except": ["gate-guns"] },
-    { "id": "small-squad", "label": "Small squad", "weight": 2, "pay": 1.15, "maxSquadmates": 1,
+    { "id": "small-squad", "label": "Small Squad", "weight": 2, "pay": 1.15, "maxSquadmates": 1,
       "when": { "type": ["strike", "installations", "recovery", "assassination", "convoy", "escort"], "difficulty": { "min": 3 } },
       "except": ["gun-yard", "one-door", "four-roads", "gate-guns"] },
-    { "id": "side-job", "label": "Side job", "weight": 3,
+    { "id": "side-job", "label": "Side Job", "weight": 3,
       "when": { "type": ["strike", "installations", "recovery", "assassination", "escort"] }, "except": ["town-tow", "circle-thaw", "zwinger-strays"],
-      "objective": { "id": "side-job", "kind": "work", "label": "Plant the tracker", "place": "sectors", "seconds": 5 } },
+      "objective": { "id": "side-job", "kind": "work", "label": "Plant the Tracker", "place": "sectors", "seconds": 5 } },
     { "id": "alarm", "weight": 3, "pay": 1.1,
       "when": { "type": ["strike", "installations", "recovery", "convoy"] },
       "reinforcement": { "pattern": ["patrol", "picket"], "share": 0.35, "maxCopies": 2, "when": { "contact": true }, "at": "sectors", "order": "hunt",
@@ -44,7 +44,7 @@
         "order": "hunt", "notice": "Pods overhead." } },
     { "id": "last-order", "weight": 2,
       "when": { "type": ["strike", "installations", "recovery", "assassination", "defence"] }, "except": ["signal-jam"],
-      "lastOrder": { "id": "last-order", "kind": "recover", "label": "Pick up the map case", "deliverLabel": "Take the map case out", "place": "sectors",
+      "lastOrder": { "id": "last-order", "kind": "recover", "label": "Pick Up the Map Case", "deliverLabel": "Take the Map Case Out", "place": "sectors",
         "notice": "{employer} {employer:wants|want} the map case too." } }
   ]
 }

@@ -3,11 +3,11 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "road-depot-defence", "name": "Road depot defence", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "defence",
+      "id": "road-depot-defence", "name": "Road Depot Defence", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
-        { "id": "depots", "kind": "protect", "label": "Protect the depots", "required": true, "sites": 3, "lose": 2, "until": 300,
+        { "id": "depots", "kind": "protect", "label": "Protect the Depots", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -19,10 +19,10 @@
       ]
     },
     {
-      "id": "relief-stores", "name": "Relief stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+      "id": "relief-stores", "name": "Relief Stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
       "objectives": [
-        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
+        { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
           "place": "nearExtraction", "turrets": { "min": 6, "max": 7 } }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
@@ -33,10 +33,10 @@
       ]
     },
     {
-      "id": "shelter-defence", "name": "Shelter defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
+      "id": "shelter-defence", "name": "Shelter Defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
       "native": "hive-industrial", "employers": ["holdouts", "coalition"], "targets": ["raiders", "militia", "uee"],
       "objectives": [
-        { "id": "shelters", "kind": "protect", "label": "Hold the shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
+        { "id": "shelters", "kind": "protect", "label": "Hold the Shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -48,10 +48,10 @@
       ]
     },
     {
-      "id": "checkpoint-watch", "name": "Checkpoint watch", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "defence",
+      "id": "checkpoint-watch", "name": "Checkpoint Watch", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "hive-industrial"],
       "objectives": [
-        { "id": "shipment", "kind": "protect", "label": "Protect the shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
+        { "id": "shipment", "kind": "protect", "label": "Protect the Shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
           "place": "nearExtraction", "turrets": { "min": 3, "max": 5 } }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
@@ -61,10 +61,10 @@
       ]
     },
     {
-      "id": "mill-watch", "name": "Grain stores", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "defence",
+      "id": "mill-watch", "name": "Grain Stores", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "defence",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "grain", "kind": "protect", "label": "Protect the grain stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 240,
+        { "id": "grain", "kind": "protect", "label": "Protect the Grain Stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 240,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -74,10 +74,10 @@
       ]
     },
     {
-      "id": "airstrip-guard", "name": "Airstrip guard", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "defence",
+      "id": "airstrip-guard", "name": "Airstrip Guard", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial", "raiders"],
       "objectives": [
-        { "id": "fuel", "kind": "protect", "label": "Protect the fuel", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 240,
+        { "id": "fuel", "kind": "protect", "label": "Protect the Fuel", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 240,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -87,10 +87,10 @@
       ]
     },
     {
-      "id": "pass-watch", "name": "Pump house", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "defence",
+      "id": "pass-watch", "name": "Pump House", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "defence",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "coalition", "raiders"],
       "objectives": [
-        { "id": "pump", "kind": "protect", "label": "Protect the pump", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 300,
+        { "id": "pump", "kind": "protect", "label": "Protect the Pump", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6000,
@@ -100,10 +100,10 @@
       ]
     },
     {
-      "id": "outpost-relief", "name": "Cold outpost", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "id": "outpost-relief", "name": "Cold Outpost", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"],
       "objectives": [
-        { "id": "heaters", "kind": "protect", "label": "Protect the heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
+        { "id": "heaters", "kind": "protect", "label": "Protect the Heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 3, "max": 7 } }
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7500,
@@ -113,15 +113,15 @@
       ]
     },
     {
-      "id": "burn-the-stores", "name": "Burn the stores", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "id": "burn-the-stores", "name": "Burn the Stores", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"], "recipe": "overrun",
       "site": { "x": 225, "y": 66 },
       "objectives": [
-        { "id": "stores", "kind": "protect", "label": "Hold the stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 150,
+        { "id": "stores", "kind": "protect", "label": "Hold the Stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 150,
           "place": "site", "turrets": { "min": 3, "max": 7 } },
-        { "id": "charges", "kind": "work", "label": "Set the charges", "prompt": "Set the charge", "required": true, "sites": 2, "seconds": 4,
+        { "id": "charges", "kind": "work", "label": "Set the Charges", "prompt": "Set the Charge", "required": true, "sites": 2, "seconds": 4,
           "place": "nearObjective:stores", "stage": 2, "notice": "Signed off. Burn them." },
-        { "id": "out", "kind": "reach", "label": "Get out", "required": true, "place": "nearExtraction", "within": 75, "stage": 3, "notice": "Charges are running." }
+        { "id": "out", "kind": "reach", "label": "Get Out", "required": true, "place": "nearExtraction", "within": 75, "stage": 3, "notice": "Charges are running." }
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 6500,
       "briefing": [
@@ -130,10 +130,10 @@
       ]
     },
     {
-      "id": "fuel-stop", "name": "Fuel stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "defence",
+      "id": "fuel-stop", "name": "Fuel Stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "tanks", "kind": "protect", "label": "Protect the fuel tanks", "required": true, "sites": 3, "lose": 2, "until": 300,
+        { "id": "tanks", "kind": "protect", "label": "Protect the Fuel Tanks", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -143,10 +143,10 @@
       ]
     },
     {
-      "id": "camp-stores", "name": "Camp stores", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "defence",
+      "id": "camp-stores", "name": "Camp Stores", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 3, "lose": 2, "until": 300,
+        { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
@@ -156,10 +156,10 @@
       ]
     },
     {
-      "id": "yard-stores", "name": "Yard stores", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "defence",
+      "id": "yard-stores", "name": "Yard Stores", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
-        { "id": "stores", "kind": "protect", "label": "Protect the stores", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+        { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
           "place": "sector:Sector_Yard", "turrets": { "min": 2, "max": 5 } }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,

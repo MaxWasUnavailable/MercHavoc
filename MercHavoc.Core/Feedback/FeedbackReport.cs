@@ -52,9 +52,9 @@ public sealed class FeedbackReport
             Section(report, "Units", outfit.Company.Units.SelectMany(unit => Unit(outfit.Company, unit)));
             Section(report, "Stock", Stock(outfit.Company));
             if (outfit.Contracts?.History.LastOrDefault() is { } last)
-                Section(report, "Last contract", LastContract(outfit.Company, last));
+                Section(report, "Last Contract", LastContract(outfit.Company, last));
             if ((outfit.Mission?.Contract ?? outfit.Contracts?.Accepted) is { } contract)
-                Section(report, "Current contract", CurrentContract(contract));
+                Section(report, "Current Contract", CurrentContract(contract));
             if (outfit.Mission is { } mission)
                 Section(report, "Mission", Mission(mission, outfit.Company));
         }

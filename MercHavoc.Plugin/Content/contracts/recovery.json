@@ -3,12 +3,12 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "factory-salvage", "name": "Factory salvage run", "mission": "OS_Collectathon", "region": "Outskirts", "map": "Forest Factory", "type": "recovery",
+      "id": "factory-salvage", "name": "Factory Salvage Run", "mission": "OS_Collectathon", "region": "Outskirts", "map": "Forest Factory", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia"],
       "objectives": [
         { "id": "OS03-OBJ03-Ships", "label": "Destroy Ship", "required": false },
         { "id": "OS03-OBJ01-CollectResources", "label": "Collect Materials", "required": true, "count": 5, "need": 3 },
-        { "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "OS03-OBJ01-CollectResources" },
+        { "id": "rest", "kind": "rest", "label": "Collect More Materials", "required": false, "of": "OS03-OBJ01-CollectResources" },
         { "id": "OS03-OBJ02-Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "OS03-OBJ04-Radar", "label": "Destroy Radar", "required": false }
       ],
@@ -20,12 +20,12 @@
       ]
     },
     {
-      "id": "flight-recorder", "name": "Flight recorder recovery", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
+      "id": "flight-recorder", "name": "Flight Recorder Recovery", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia"],
       "objectives": [
         { "id": "Obj_FieldSabotage_SAM", "label": "Destroy SAM", "required": false },
         { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
-        { "id": "recorder", "kind": "recover", "label": "Recover the recorder", "deliverLabel": "Deliver the recorder", "required": true,
+        { "id": "recorder", "kind": "recover", "label": "Recover the Recorder", "deliverLabel": "Deliver the Recorder", "required": true,
           "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -35,12 +35,12 @@
       ]
     },
     {
-      "id": "data-core", "name": "Data core recovery", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "recovery",
+      "id": "data-core", "name": "Data Core Recovery", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "recovery",
       "native": "hive-industrial", "employers": ["haulers", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_DuneGateway_SAM", "label": "Destroy SAM", "required": false },
         { "id": "Obj_DuneGateway_Ships", "label": "Destroy Ship", "required": false },
-        { "id": "core", "kind": "recover", "label": "Recover the data core", "deliverLabel": "Deliver the data core", "required": true,
+        { "id": "core", "kind": "recover", "label": "Recover the Data Core", "deliverLabel": "Deliver the Data Core", "required": true,
           "place": "sectors", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7000,
@@ -50,11 +50,11 @@
       ]
     },
     {
-      "id": "stolen-strongbox", "name": "Stolen strongbox", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "recovery",
+      "id": "stolen-strongbox", "name": "Stolen Strongbox", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "recovery",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "coalition"],
       "points": [ { "name": "north-yard", "x": 362, "y": 132 }, { "name": "south-yard", "x": 366, "y": 38 } ],
       "objectives": [
-        { "id": "strongbox", "kind": "recover", "label": "Recover the strongbox", "deliverLabel": "Deliver the strongbox", "required": true,
+        { "id": "strongbox", "kind": "recover", "label": "Recover the Strongbox", "deliverLabel": "Deliver the Strongbox", "required": true,
           "place": "points", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
@@ -64,12 +64,12 @@
       ]
     },
     {
-      "id": "cold-haul", "name": "Cold haul", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery",
+      "id": "cold-haul", "name": "Cold Haul", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
-        { "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "Obj_Collection_CollectMaterials" },
-        { "id": "north-rim", "kind": "reach", "label": "Scout the north rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
+        { "id": "rest", "kind": "rest", "label": "Collect More Materials", "required": false, "of": "Obj_Collection_CollectMaterials" },
+        { "id": "north-rim", "kind": "reach", "label": "Scout the North Rim", "required": false, "place": "sector:Sector_North", "radius": 35 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "an objective names a compass direction",
       "briefing": [
@@ -78,12 +78,12 @@
       ]
     },
     {
-      "id": "ridge-survey", "name": "Ridge survey", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "recovery",
+      "id": "ridge-survey", "name": "Ridge Survey", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["militia", "uee", "coalition"],
       "objectives": [
-        { "id": "scan-east", "kind": "reach", "label": "Scan the east ridge", "required": true, "place": "sector:Sector_East", "radius": 15, "seconds": 8 },
-        { "id": "scan-base", "kind": "reach", "label": "Scan the base", "required": true, "place": "sector:Sector_MainBase", "radius": 15, "seconds": 8 },
-        { "id": "scan-west", "kind": "reach", "label": "Scan the west ridge", "required": true, "place": "sector:Sector_West", "radius": 15, "seconds": 8 }
+        { "id": "scan-east", "kind": "reach", "label": "Scan the East Ridge", "required": true, "place": "sector:Sector_East", "radius": 15, "seconds": 8 },
+        { "id": "scan-base", "kind": "reach", "label": "Scan the Base", "required": true, "place": "sector:Sector_MainBase", "radius": 15, "seconds": 8 },
+        { "id": "scan-west", "kind": "reach", "label": "Scan the West Ridge", "required": true, "place": "sector:Sector_West", "radius": 15, "seconds": 8 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 4000, "asMade": "its objectives name compass directions",
       "briefing": [
@@ -92,7 +92,7 @@
       ]
     },
     {
-      "id": "crossing-stores", "name": "Crossing stores", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "recovery",
+      "id": "crossing-stores", "name": "Crossing Stores", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["raiders", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_Respite_Main_Collection", "label": "Collect Materials", "required": true },
@@ -107,10 +107,10 @@
       ]
     },
     {
-      "id": "canyon-parcel", "name": "Canyon parcel", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "recovery", "recipe": "hunters",
+      "id": "canyon-parcel", "name": "Canyon Parcel", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "recovery", "recipe": "hunters",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "coalition"],
       "objectives": [
-        { "id": "parcel", "kind": "recover", "label": "Recover the parcel", "deliverLabel": "Deliver the parcel", "required": true,
+        { "id": "parcel", "kind": "recover", "label": "Recover the Parcel", "deliverLabel": "Deliver the Parcel", "required": true,
           "place": "sector:Sector_South", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
@@ -120,14 +120,14 @@
       ]
     },
     {
-      "id": "town-doors", "name": "Door to door", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery", "recipe": "picketed",
+      "id": "town-doors", "name": "Door to Door", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "recovery", "recipe": "picketed",
       "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
       "vars": { "first": ["Halden", "Okoro", "Brandt"], "second": ["Vasko", "Marsh", "Pryce"], "third": ["Teller", "Adeyemi", "Lund"] },
       "points": [ { "name": "first-house", "x": 209, "y": 103 }, { "name": "second-house", "x": 360, "y": 169 }, { "name": "third-house", "x": 486, "y": 54 } ],
       "objectives": [
-        { "id": "first", "kind": "work", "label": "Check the {first} house", "prompt": "Knock", "required": true, "place": "point:first-house", "seconds": 5 },
-        { "id": "second", "kind": "work", "label": "Check the {second} house", "prompt": "Knock", "required": true, "place": "point:second-house", "seconds": 5 },
-        { "id": "third", "kind": "work", "label": "Check the {third} house", "prompt": "Knock", "required": true, "place": "point:third-house", "seconds": 5 }
+        { "id": "first", "kind": "work", "label": "Check the {first} House", "prompt": "Knock", "required": true, "place": "point:first-house", "seconds": 5 },
+        { "id": "second", "kind": "work", "label": "Check the {second} House", "prompt": "Knock", "required": true, "place": "point:second-house", "seconds": 5 },
+        { "id": "third", "kind": "work", "label": "Check the {third} House", "prompt": "Knock", "required": true, "place": "point:third-house", "seconds": 5 }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
       "briefing": [
@@ -136,10 +136,10 @@
       ]
     },
     {
-      "id": "depot-manifest", "name": "Depot manifest", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "recovery", "recipe": "counterattack",
+      "id": "depot-manifest", "name": "Depot Manifest", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "recovery", "recipe": "counterattack",
       "native": "hive-industrial", "employers": ["uee", "coalition", "hive-broker"], "targets": ["hive-industrial", "hive-haven", "militia", "uee"],
       "objectives": [
-        { "id": "manifest", "kind": "recover", "label": "Recover the manifest", "deliverLabel": "Deliver the manifest", "required": true,
+        { "id": "manifest", "kind": "recover", "label": "Recover the Manifest", "deliverLabel": "Deliver the Manifest", "required": true,
           "place": "sector:Sector_MainBase_North", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
@@ -149,10 +149,10 @@
       ]
     },
     {
-      "id": "outpost-recall", "name": "Code box", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "recovery", "recipe": "hunters",
+      "id": "outpost-recall", "name": "Code Box", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "recovery", "recipe": "hunters",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders"],
       "objectives": [
-        { "id": "codes", "kind": "recover", "label": "Recover the code box", "deliverLabel": "Deliver the code box", "required": true,
+        { "id": "codes", "kind": "recover", "label": "Recover the Code Box", "deliverLabel": "Deliver the Code Box", "required": true,
           "place": "sector:Sector_Gate", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
@@ -162,7 +162,7 @@
       ]
     },
     {
-      "id": "zwinger-haul", "name": "Zwinger haul", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "recovery", "recipe": "rolling",
+      "id": "zwinger-haul", "name": "Zwinger Haul", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "recovery", "recipe": "rolling",
       "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["militia", "coalition", "uee"],
       "objectives": [
         { "id": "Obj_FieldTest_ExtraMain_5", "label": "Collect Materials", "required": true },
@@ -175,11 +175,11 @@
       ]
     },
     {
-      "id": "core-sample", "name": "Core sample", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery", "recipe": "counterattack",
+      "id": "core-sample", "name": "Core Sample", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "recovery", "recipe": "counterattack",
       "native": "hive-industrial", "employers": ["hive-broker", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "points": [ { "name": "pump-yard", "x": 66, "y": 214 }, { "name": "stores", "x": 284, "y": 62 }, { "name": "vehicle-hall", "x": 507, "y": 270 } ],
       "objectives": [
-        { "id": "sample", "kind": "recover", "label": "Recover the core sample", "deliverLabel": "Deliver the core sample", "required": true,
+        { "id": "sample", "kind": "recover", "label": "Recover the Core Sample", "deliverLabel": "Deliver the Core Sample", "required": true,
           "place": "points", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
@@ -189,12 +189,12 @@
       ]
     },
     {
-      "id": "district-survey", "name": "District survey", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid blocks", "type": "recovery", "recipe": "picketed",
+      "id": "district-survey", "name": "District Survey", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid Blocks", "type": "recovery", "recipe": "picketed",
       "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["hive-haven"],
       "objectives": [
-        { "id": "scan-a", "kind": "reach", "label": "Scan block A", "required": true, "place": "sector:Sector_Haven_NW", "radius": 35 },
-        { "id": "scan-b", "kind": "reach", "label": "Scan block B", "required": true, "place": "sector:Sector_Haven_SE", "radius": 35 },
-        { "id": "scan-c", "kind": "reach", "label": "Scan block C", "required": true, "place": "sector:Sector_Haven_SW", "radius": 35 }
+        { "id": "scan-a", "kind": "reach", "label": "Scan Block A", "required": true, "place": "sector:Sector_Haven_NW", "radius": 35 },
+        { "id": "scan-b", "kind": "reach", "label": "Scan Block B", "required": true, "place": "sector:Sector_Haven_SE", "radius": 35 },
+        { "id": "scan-c", "kind": "reach", "label": "Scan Block C", "required": true, "place": "sector:Sector_Haven_SW", "radius": 35 }
       ],
       "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6000,
       "briefing": [
@@ -203,12 +203,12 @@
       ]
     },
     {
-      "id": "three-marks", "name": "Three marks", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
+      "id": "three-marks", "name": "Three Marks", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "recovery",
       "native": "hive-industrial", "employers": ["haulers", "militia", "uee"], "targets": ["raiders", "coalition", "hive-industrial"], "recipe": "marks",
       "vars": { "thing": ["ledger", "pay chest", "codebook"] },
       "objectives": [
-        { "id": "marks", "kind": "work", "label": "Dig at the marks", "prompt": "Dig", "required": true, "sites": 3, "seconds": 12, "find": true, "place": "sectors" },
-        { "id": "out", "kind": "reach", "label": "Get the {thing} out", "required": true, "place": "nearExtraction", "stage": 2, "notice": "That's the {thing}. Go." }
+        { "id": "marks", "kind": "work", "label": "Dig at the Marks", "prompt": "Dig", "required": true, "sites": 3, "seconds": 12, "find": true, "place": "sectors" },
+        { "id": "out", "kind": "reach", "label": "Get the {thing} Out", "required": true, "place": "nearExtraction", "stage": 2, "notice": "That's the {thing}. Go." }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
       "briefing": [
@@ -217,10 +217,10 @@
       ]
     },
     {
-      "id": "weigh-log", "name": "Weigh log", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "recovery",
+      "id": "weigh-log", "name": "Weigh Log", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "log", "kind": "recover", "label": "Recover the weigh log", "deliverLabel": "Deliver the weigh log", "required": true,
+        { "id": "log", "kind": "recover", "label": "Recover the Weigh Log", "deliverLabel": "Deliver the Weigh Log", "required": true,
           "place": "sector:Sector_Pit", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -230,10 +230,10 @@
       ]
     },
     {
-      "id": "lost-sledge", "name": "Lost sledge", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery",
+      "id": "lost-sledge", "name": "Lost Sledge", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "case", "kind": "recover", "label": "Recover the sample case", "deliverLabel": "Deliver the sample case", "required": true,
+        { "id": "case", "kind": "recover", "label": "Recover the Sample Case", "deliverLabel": "Deliver the Sample Case", "required": true,
           "place": "sector:Sector_Lake", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
@@ -243,11 +243,11 @@
       ]
     },
     {
-      "id": "ice-works", "name": "Ice works", "mission": "FW_Collection", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery", "recipe": "counterattack",
+      "id": "ice-works", "name": "Ice Works", "mission": "FW_Collection", "region": "Frozen Wastes", "layout": "cold-fork", "type": "recovery", "recipe": "counterattack",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
-        { "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "Obj_Collection_CollectMaterials" }
+        { "id": "rest", "kind": "rest", "label": "Collect More Materials", "required": false, "of": "Obj_Collection_CollectMaterials" }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
       "briefing": [
@@ -256,10 +256,10 @@
       ]
     },
     {
-      "id": "dump-ledger", "name": "Dump ledger", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "recovery",
+      "id": "dump-ledger", "name": "Dump Ledger", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "recovery",
       "native": "hive-industrial", "employers": ["uee", "coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "ledger", "kind": "recover", "label": "Recover the ledger", "deliverLabel": "Deliver the ledger", "required": true,
+        { "id": "ledger", "kind": "recover", "label": "Recover the Ledger", "deliverLabel": "Deliver the Ledger", "required": true,
           "place": "sector:Sector_Dump", "deliverTo": "nearExtraction", "radius": 30 }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,

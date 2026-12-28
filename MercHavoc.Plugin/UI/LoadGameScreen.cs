@@ -215,7 +215,7 @@ internal sealed class LoadGameScreen : OptionsModal
         Property("Scenario", ScenarioName(chosen.Metadata.ScenarioId));
         if (chosen.Company.Company is { } company)
             Property("Units", company.Units.Count.ToString());
-        Property("Last played", chosen.Metadata.LastPlayedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+        Property("Last Played", chosen.Metadata.LastPlayedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
         Property("Founded", chosen.Metadata.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd"));
     }
 

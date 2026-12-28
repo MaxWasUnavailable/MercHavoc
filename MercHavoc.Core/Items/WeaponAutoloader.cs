@@ -21,8 +21,8 @@ public sealed record WeaponAutoloader(double Delay, double? Rate = null)
     public IReadOnlyList<CardKeyword> Keywords =>
         [new CardKeyword(CardKeywords.Autoloader, new Dictionary<string, string> { ["delay"] = CardKeywords.Seconds(Delay) })];
 
-    /// <summary>The stat rows for the player: "Recharge rate" ("3/s") where it has a rate of its own.</summary>
-    public IReadOnlyList<StatRow> Rows => Rate is { } rate ? [new StatRow("Recharge rate", $"{CardKeywords.Number(rate)}/s")] : [];
+    /// <summary>The stat rows for the player: "Recharge Rate" ("3/s") where it has a rate of its own.</summary>
+    public IReadOnlyList<StatRow> Rows => Rate is { } rate ? [new StatRow("Recharge Rate", $"{CardKeywords.Number(rate)}/s")] : [];
 
     /// <summary>
     ///     The reload time that spaces a top-up of a magazine of <paramref name="rounds" /> at <paramref name="rate" /> rounds a

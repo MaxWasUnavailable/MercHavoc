@@ -88,16 +88,16 @@ public class FeedbackReportTests
     public void Write_OfAnOutfit_ReadsTheLastContractWithItsDebrief()
     {
         Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit())).Should().Contain(
-            "\nLast contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11\n  0 Scrip (bonus 0), standing -2, reputation 0\n" +
+            "\nLast Contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11\n  0 Scrip (bonus 0), standing -2, reputation 0\n" +
             "  #1 Creaker: returned\n  #4 Spare: lost, items lost: MG7\n  Destroyed: Grunt ×2, Badger\n  Salvage: 0 of 1 picked from 1, still open\n")
-            .And.NotContain("Current contract").And.NotContain("\nMission\n");
+            .And.NotContain("Current Contract").And.NotContain("\nMission\n");
     }
 
     [Test]
     public void Write_InAMission_ReadsTheContractItsObjectivesAndItsForce()
     {
         Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit(FeedbackFixtures.Mission()))).Should().Contain(
-            "\nCurrent contract\n  Gateway raid for Planetary Militia against HIVE Industrial (c-1, template gateway-raid)\n" +
+            "\nCurrent Contract\n  Gateway raid for Planetary Militia against HIVE Industrial (c-1, template gateway-raid)\n" +
             "  D3 on Dune Gateway (SD_DuneGateway, turned), 10:00 limit, force none\n" +
             "\nMission\n  Deployed: #1 Creaker, #2 Rattler\n  2:05 played, 7:54 left, objective group 1\n" +
             "  Destroy Radar (Obj_Radar): completed\n  Destroy SAM (Obj_SAM, bonus): active\n" +
@@ -148,7 +148,7 @@ public class FeedbackReportTests
     {
         var input = FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit() with { Contracts = null });
 
-        Report(input).Should().Contain("  Contracts: not readable\n").And.NotContain("Last contract");
+        Report(input).Should().Contain("  Contracts: not readable\n").And.NotContain("Last Contract");
         Data(input).ContainsKey("reputation").Should().BeFalse();
     }
 

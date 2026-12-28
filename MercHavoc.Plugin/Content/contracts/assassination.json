@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "prototype-retrieval", "name": "Prototype retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
+      "id": "prototype-retrieval", "name": "Prototype Retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false },
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "id": "demo-unit", "name": "Wrecking machine", "mission": "SD_DemoBoss", "region": "Open Dunes", "map": "DEMO Compound", "type": "assassination",
+      "id": "demo-unit", "name": "Wrecking Machine", "mission": "SD_DemoBoss", "region": "Open Dunes", "map": "DEMO Compound", "type": "assassination",
       "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_DemoBoss_Boss", "label": "Destroy DEMO Unit", "required": true },
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "id": "scavenger-hunt", "name": "Scavenger hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
+      "id": "scavenger-hunt", "name": "Scavenger Hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
@@ -47,7 +47,7 @@
       ]
     },
     {
-      "id": "respite-relief", "name": "Respite relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
+      "id": "respite-relief", "name": "Respite Relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Respite__Main_Assassination", "label": "Destroy Scavenger", "required": true },
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "id": "city-gates", "name": "City gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid gates", "type": "assassination",
+      "id": "city-gates", "name": "City Gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid Gates", "type": "assassination",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
@@ -80,12 +80,12 @@
       ]
     },
     {
-      "id": "foreman-hit", "name": "Foreman hit", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
+      "id": "foreman-hit", "name": "Foreman Hit", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false },
-        { "id": "foreman", "kind": "destroy", "label": "Assassinate the foreman", "tag": "foreman-squad", "required": true }
+        { "id": "foreman", "kind": "destroy", "label": "Assassinate the Foreman", "tag": "foreman-squad", "required": true }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
       "forces": ["industrial-foreman"],
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "id": "outpost-scavenger", "name": "Outpost squatter", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "dug-in",
+      "id": "outpost-scavenger", "name": "Outpost Squatter", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "dug-in",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "OBJ01-Scavenger", "label": "Destroy Prototype", "required": true }
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "id": "test-subjects", "name": "Field test", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "dug-in",
+      "id": "test-subjects", "name": "Field Test", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "dug-in",
       "native": "hive-haven", "employers": ["hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
@@ -120,11 +120,11 @@
       ]
     },
     {
-      "id": "raider-captain", "name": "Raider captain", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "assassination", "recipe": "assassination",
+      "id": "raider-captain", "name": "Raider Captain", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "assassination", "recipe": "assassination",
       "native": "hive-industrial", "employers": ["haulers", "holdouts", "militia"], "targets": ["raiders"],
       "objectives": [
-        { "id": "crew", "kind": "destroy", "label": "Destroy the {chief}'s crew", "tag": "command", "required": true },
-        { "id": "outriders", "kind": "destroy", "label": "Destroy the outriders", "tag": "screen", "required": false }
+        { "id": "crew", "kind": "destroy", "label": "Destroy the {chief}'s Crew", "tag": "command", "required": true },
+        { "id": "outriders", "kind": "destroy", "label": "Destroy the Outriders", "tag": "screen", "required": false }
       ],
       "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
       "vars": { "chief": ["captain", "road boss", "quartermaster"] },
@@ -135,11 +135,11 @@
       ]
     },
     {
-      "id": "cell-leader", "name": "Cell leader", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-visit",
+      "id": "cell-leader", "name": "Cell Leader", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition"],
       "points": [ { "name": "vehicle-hall", "x": 277, "y": 282 }, { "name": "stores", "x": 120, "y": 166 }, { "name": "sheds", "x": 370, "y": 300 } ],
       "objectives": [
-        { "id": "cell", "kind": "destroy", "label": "Destroy the cell leader's squad", "tag": "command", "required": true },
+        { "id": "cell", "kind": "destroy", "label": "Destroy the Cell Leader's Squad", "tag": "command", "required": true },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
@@ -149,12 +149,12 @@
       ]
     },
     {
-      "id": "inspection-tour", "name": "Inspection tour", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination-visit",
+      "id": "inspection-tour", "name": "Inspection Tour", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia"],
       "points": [ { "name": "airstrip", "x": 204, "y": 275 }, { "name": "motor-yard", "x": 200, "y": 155 }, { "name": "gate-yard", "x": 410, "y": 318 } ],
       "objectives": [
-        { "id": "staff", "kind": "destroy", "label": "Destroy the {rank}'s squad", "tag": "command", "required": true },
-        { "id": "pickets", "kind": "destroy", "label": "Destroy the pickets", "tag": "screen", "required": false }
+        { "id": "staff", "kind": "destroy", "label": "Destroy the {rank}'s Squad", "tag": "command", "required": true },
+        { "id": "pickets", "kind": "destroy", "label": "Destroy the Pickets", "tag": "screen", "required": false }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
       "vars": { "rank": ["colonel", "major", "commandant"] },
@@ -164,12 +164,12 @@
       ]
     },
     {
-      "id": "envoys-detail", "name": "Envoy's detail", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "assassination-visit",
+      "id": "envoys-detail", "name": "Envoy's Detail", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-haven", "employers": ["coalition"], "targets": ["uee"],
       "points": [ { "name": "court", "x": 368, "y": 222 }, { "name": "east-yard", "x": 432, "y": 268 } ],
       "objectives": [
-        { "id": "envoy", "kind": "destroy", "label": "Destroy the envoy's detail", "tag": "command", "required": true },
-        { "id": "patrols", "kind": "destroy", "label": "Destroy the patrols", "tag": "screen", "required": false }
+        { "id": "envoy", "kind": "destroy", "label": "Destroy the Envoy's Detail", "tag": "command", "required": true },
+        { "id": "patrols", "kind": "destroy", "label": "Destroy the Patrols", "tag": "screen", "required": false }
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
@@ -178,10 +178,10 @@
       ]
     },
     {
-      "id": "field-headquarters", "name": "Field headquarters", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "assassination", "recipe": "assassination-elite",
+      "id": "field-headquarters", "name": "Field Headquarters", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "assassination", "recipe": "assassination-elite",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["raiders", "coalition", "militia", "uee"],
       "objectives": [
-        { "id": "command", "kind": "destroy", "label": "Destroy the command squad", "tag": "command", "required": true },
+        { "id": "command", "kind": "destroy", "label": "Destroy the Command Squad", "tag": "command", "required": true },
         { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false }
       ],
       "difficulty": { "min": 7, "max": 8 }, "days": 5, "basePay": 7500,
@@ -193,7 +193,7 @@
       ]
     },
     {
-      "id": "pair-on-the-ice", "name": "Pair on the ice", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "assassination",
+      "id": "pair-on-the-ice", "name": "Pair on the Ice", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "assassination",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },

@@ -100,7 +100,7 @@ internal static class SectionPicture
             var state = section is { Destroyed: true }
                 ? $"destroyed{(section.Items.Count == 0 ? "" : $" ({string.Join(", ", section.Items.Select(items.Name))})")}"
                 : Percentages.Whole(structure);
-            NativeWidgets.Label(list, $"{Formats.Capitalised(Damage.Core.SectionNames.Display(name))}: {state}", SectionHud.ColorOf(DamageShades.Of(structure)));
+            NativeWidgets.Label(list, $"{Damage.Core.SectionNames.Label(name)}: {state}", SectionHud.ColorOf(DamageShades.Of(structure)));
         }
 
         return row;

@@ -51,8 +51,8 @@ public class TraitBookTests
             new TraitEffect(TraitEffectKind.SectionPassThrough, 50)
         ], options => options.WithStrictOrdering());
         book.Find("everything")!.Summary.Should().Be(
-            "armor regeneration +15%, armor +40, reload speed +10%, recoil -20% on weapon mounts 1, 3, reload speed +5%, speed -10%, repair cost -20%, " +
-            "upkeep +25%, hits passed from weapon sections to the hull +50%");
+            "Armor Regeneration +15%, Armor +40, Reload Speed +10%, Recoil -20% on weapon mounts 1, 3, Reload Speed +5%, Speed -10%, Repair Cost -20%, " +
+            "Upkeep +25%, Hits Passed from Weapon Sections to the Hull +50%");
     }
 
     [Test]
@@ -97,8 +97,8 @@ public class TraitBookTests
             new TraitEffect(TraitEffectKind.Recoil, 12.5),
             new TraitEffect(TraitEffectKind.Damage, 25));
         book.Find("everything")!.Summary.Should().Be(
-            "Damage +25%, ROF +10%, mag size +20%, mag size -2, mag size +5, reload time -15%, spread -25%, recoil +12.5%");
-        book.Find("thick")!.Summary.Should().Be("Strength +20%, weight +10%");
+            "Damage +25%, ROF +10%, Mag Size +20%, Mag Size -2, Mag Size +5, Reload Time -15%, Spread -25%, Recoil +12.5%");
+        book.Find("thick")!.Summary.Should().Be("Strength +20%, Weight +10%");
     }
 
     [Test]

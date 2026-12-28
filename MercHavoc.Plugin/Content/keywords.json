@@ -17,7 +17,7 @@
       "tooltip": "Heats up while firing and cools when it stops. At the limit it locks until cold.",
       "rows": [ { "name": "Cools", "value": "{cool}" } ] },
     { "id": "recharge", "name": "Recharge", "tooltip": "Lasers and autoloaders refill faster, and reload faster when empty." },
-    { "id": "recharge-delay", "name": "Recharge delay", "tooltip": "How long lasers and autoloaders wait after firing before they refill." },
-    { "id": "shield-delay", "name": "Shield delay", "tooltip": "How long the shield waits after a hit before it regenerates." }
+    { "id": "recharge-delay", "name": "Recharge Delay", "tooltip": "How long lasers and autoloaders wait after firing before they refill." },
+    { "id": "shield-delay", "name": "Shield Delay", "tooltip": "How long the shield waits after a hit before it regenerates." }
   ]
 }

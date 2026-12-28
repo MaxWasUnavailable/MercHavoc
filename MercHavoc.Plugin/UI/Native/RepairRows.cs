@@ -12,7 +12,7 @@ internal static class RepairRows
 {
     /// <summary>A row per part to repair.</summary>
     public static IEnumerable<TableRow> Of(RepairQuote quote) =>
-        quote.Lines.Select(line => new TableRow(Formats.Capitalised(SectionNames.Display(line.Part)), Work(line.Cost, line.Days)));
+        quote.Lines.Select(line => new TableRow(SectionNames.Label(line.Part), Work(line.Cost, line.Days)));
 
     /// <summary>What the parts come to, in the colour of a refusal while the <paramref name="funds" /> don't cover it.</summary>
     public static TableRow Total(RepairQuote quote, int funds) =>

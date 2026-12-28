@@ -16,4 +16,8 @@ public static class SectionNames
             words = new[] { words[1], words[0] }.Concat(words.Skip(2)).ToArray();
         return string.Join(" ", words);
     }
+
+    /// <summary><see cref="Display" /> as a label, with a capital on each word: "Left Arm".</summary>
+    public static string Label(string section) =>
+        string.Join(" ", Display(section).Split(' ').Select(word => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word.Substring(1)));
 }

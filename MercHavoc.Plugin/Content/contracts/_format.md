@@ -10,6 +10,8 @@ Board size, pay and enemy scaling are in `../contracts.json`, the general briefi
 
 Briefing lines, objective labels and notices are written alike. Braces only enclose placeholders and forms.
 
+`name`, `map`, `label`, `deliverLabel` and `prompt` are labels: every word has a capital but the small ones (a, an, and, at, by, for, from, in, of, on, or, per, the, to, with), as in "Hold the Yard" or "Get Out". A word of the `vars` is written as a sentence needs it and gets its capitals in a label. Briefing lines and notices are sentences.
+
 | Text | Placeholders |
 |---|---|
 | `briefing` lines, `../briefings.json` | all below; a template's lines also its `vars` |
@@ -17,9 +19,9 @@ Briefing lines, objective labels and notices are written alike. Braces only encl
 | `notice` (`../forces.json`, `../force-recipes.json`) | all but `{objective}` `{timeLimit}` `{bonus}`, no `vars` |
 | `name` | none |
 
-- **Placeholders:** `{contract}` `{employer}` `{employer.short}` `{target}` `{target.short}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the required objectives' labels ("Destroy Radar, Destroy SAM"; with stages "Destroy Radar, then Get out"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
+- **Placeholders:** `{contract}` `{employer}` `{employer.short}` `{target}` `{target.short}` `{map}` `{region}` `{objective}` `{difficulty}` `{days}` `{pay}` `{bonus}` `{salvage}` `{timeLimit}`. `{objective}` is a list of the required objectives' labels ("Destroy Radar, Destroy SAM"; with stages "Destroy Radar, then Get Out"). A contract can lack `{timeLimit}` (minutes) and `{bonus}`; a line that uses one is left out then.
 - **Short names:** `{employer.short}` and `{target.short}` are the way people say the name ("the Militia", "HIVE"), capitalised at the start of a sentence; both HIVE strains are "HIVE", and `{target}` tells them apart ("HIVE Haven").
-- **Forms:** faction names can be plural ("Dune raiders", `plural` in the faction file). A verb or pronoun agreeing with one is `{target:has|have}` or `{employer:its|their}`, singular before the bar and plural after it; a possessive is `{target.short}{target:'s|'}`. A form holds no placeholders.
+- **Forms:** faction names can be plural ("Dune Raiders", `plural` in the faction file). A verb or pronoun agreeing with one is `{target:has|have}` or `{employer:its|their}`, singular before the bar and plural after it; a possessive is `{target.short}{target:'s|'}`. A form holds no placeholders.
 - **Map names** take the article they would have in speech, written in the line: "at the {map}" for Mill, Arena or Depot, "at {map}" for Small Town or Canyon Checkpoint, and "in the {map} area" in the general lines, which fit any map.
 
 ### `briefing`
@@ -85,14 +87,14 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 
 ```jsonc
 { "id": "Obj_Collection_CollectMaterials", "label": "Collect Materials", "required": true, "count": 8, "need": 5 },
-{ "id": "rest", "kind": "rest", "label": "Collect more materials", "required": false, "of": "Obj_Collection_CollectMaterials" }
+{ "id": "rest", "kind": "rest", "label": "Collect More Materials", "required": false, "of": "Obj_Collection_CollectMaterials" }
 ```
 
 - `count` and `need` on a required collect or destroy objective of the mission: `need` of its `count` targets complete it, and it fails once too few are left. `count` is the number the mission has, checked against the `targets` of a hand-made map; elsewhere a wrong one is logged in the mission.
 - The `rest` objective counts the others. It comes with the one it names and isn't one of the 2 or 3 a contract takes. A template has one `rest`, and an objective with a `need` has to have it.
 - The contract then pays `pay.shareFactor` of its pay for the `need`, and `pay.restFactor` of it spread evenly over the others (`../contracts.json`).
 - It suits long tours: about 60% as the `need`, where that saves a quarter of the way or more.
-- The contract lists "Collect Materials (5 of 8)" and "Collect more materials (3)". A `rest` label of up to 22 letters stays on one line of the HUD. Briefings don't ask for all of them.
+- The contract lists "Collect Materials (5 of 8)" and "Collect More Materials ×3". A `rest` label of up to 22 letters stays on one line of the HUD. Briefings don't ask for all of them.
 
 ### Site and escorts
 
@@ -101,7 +103,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 "objectives": [
   { "id": "Obj_Crossing-Escort_Main_Escort", "label": "Escort Tortoise", "required": true, "escortTo": "site" },
   { "id": "hold", "kind": "protect", "unit": "Obj_Crossing-Escort_Main_Escort", "guns": [{ "x": 267, "y": 330 }, { "x": 339, "y": 316 }],
-    "until": 180, "label": "Hold the yard", "required": true, "stage": 2, "notice": "Guns are ours." }
+    "until": 180, "label": "Hold the Yard", "required": true, "stage": 2, "notice": "Guns are ours." }
 ]
 ```
 
@@ -117,7 +119,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ```jsonc
 "points": [ { "name": "north-yard", "x": 362, "y": 132 }, { "name": "south-yard", "x": 366, "y": 38 } ],
 "objectives": [
-  { "id": "strongbox", "kind": "recover", "label": "Recover the strongbox", "deliverLabel": "Deliver the strongbox", "required": true, "place": "points" }
+  { "id": "strongbox", "kind": "recover", "label": "Recover the Strongbox", "deliverLabel": "Deliver the Strongbox", "required": true, "place": "points" }
 ]
 ```
 
@@ -131,9 +133,9 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ### Marked units
 
 ```jsonc
-{ "id": "freight", "kind": "destroy", "label": "Stop the marked haulers", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
-{ "id": "all", "kind": "destroy", "label": "Stop every marked hauler", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
-{ "id": "plain", "kind": "spare", "label": "Leave the plain haulers", "tag": "plain", "lose": 2, "required": false }
+{ "id": "freight", "kind": "destroy", "label": "Stop the Marked Haulers", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+{ "id": "all", "kind": "destroy", "label": "Stop Every Marked Hauler", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+{ "id": "plain", "kind": "spare", "label": "Leave the Plain Haulers", "tag": "plain", "lose": 2, "required": false }
 ```
 
 - `need`: how many of the tagged units complete it. It fails once too many have escaped, or failed to spawn, to reach that number.
@@ -147,7 +149,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 ```jsonc
 "objectives": [
   { "id": "Obj_DuneDepot_Ordnance", "label": "Burn the {goods}", "required": true },
-  { "id": "out", "kind": "reach", "label": "Get out", "place": "nearExtraction", "within": 120, "required": true, "stage": 2, "notice": "That woke them up." }
+  { "id": "out", "kind": "reach", "label": "Get Out", "place": "nearExtraction", "within": 120, "required": true, "stage": 2, "notice": "That woke them up." }
 ]
 ```
 

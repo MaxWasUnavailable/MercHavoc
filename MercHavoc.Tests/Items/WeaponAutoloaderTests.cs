@@ -22,7 +22,7 @@ public class WeaponAutoloaderTests
     {
         WeaponAutoloader.Plain.Keywords.Single().Values.Should().Equal(new Dictionary<string, string> { ["delay"] = "0.5 s" });
         WeaponAutoloader.Plain.Rows.Should().BeEmpty();
-        new WeaponAutoloader(0, 3).Rows.Should().Equal(new StatRow("Recharge rate", "3/s"));
+        new WeaponAutoloader(0, 3).Rows.Should().Equal(new StatRow("Recharge Rate", "3/s"));
     }
 
     [Test]

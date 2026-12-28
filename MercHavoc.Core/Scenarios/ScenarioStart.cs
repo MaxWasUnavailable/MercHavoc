@@ -22,7 +22,7 @@ public enum ChassisKind
 ///     named by the kind of chassis it is (<see cref="Label" />), with the lowest and highest condition it can have.
 /// </summary>
 /// <param name="Unit">The unit; null for a random one.</param>
-/// <param name="Label">The unit's name, or "Random mech" and the like for a random one ("Random unit" if it can be of several kinds).</param>
+/// <param name="Label">The unit's name, or "Random Walker" and the like for a random one ("Random Unit" if it can be of several kinds).</param>
 /// <param name="MinCondition">The lowest condition it can have.</param>
 /// <param name="MaxCondition">The highest condition it can have.</param>
 /// <param name="Drawn">True if a pick drew it.</param>
@@ -58,12 +58,12 @@ public sealed record StartDamage(string? Section, int Count, bool Drawn = false)
 public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList<StartGear> Gear, IReadOnlyList<StartDamage> Damaged)
 {
     /// <summary>The label of a pick's random items.</summary>
-    public const string RandomItem = "Random item";
+    public const string RandomItem = "Random Item";
 
     /// <summary>The label of a pick's random sections of the base.</summary>
-    public const string RandomSection = "Random section";
+    public const string RandomSection = "Random Section";
 
-    private const string RandomUnitLabel = "Random unit";
+    private const string RandomUnitLabel = "Random Unit";
 
     /// <summary>
     ///     The start <paramref name="scenario" /> gives before its picks are drawn; <paramref name="kindOf" /> tells the kind
@@ -90,14 +90,14 @@ public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList
         return Enumerable.Repeat(row, entry.Count);
     }
 
-    // "Random walker", "Random vehicle" or "Random hover vehicle"; "Random unit" if the kinds differ or one is unknown.
+    // "Random Walker", "Random Vehicle" or "Random Hover Vehicle"; "Random Unit" if the kinds differ or one is unknown.
     private static string RandomLabel(IReadOnlyList<ChassisKind?> kinds) =>
         kinds.Distinct().ToList() is [{ } kind] ? $"Random {Name(kind)}" : RandomUnitLabel;
 
     private static string Name(ChassisKind kind) => kind switch
     {
-        ChassisKind.Mech => "walker",
-        ChassisKind.Vehicle => "vehicle",
-        _ => "hover vehicle"
+        ChassisKind.Mech => "Walker",
+        ChassisKind.Vehicle => "Vehicle",
+        _ => "Hover Vehicle"
     };
 }

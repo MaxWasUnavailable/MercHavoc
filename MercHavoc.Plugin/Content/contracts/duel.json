@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "arena-duel", "name": "Arena duel", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-1",
+      "id": "arena-duel", "name": "Arena Duel", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-1",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
       "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
@@ -17,7 +17,7 @@
       ]
     },
     {
-      "id": "arena-pairs", "name": "Arena pairs", "mission": "MHQ_Arena_Haven", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-2",
+      "id": "arena-pairs", "name": "Arena Pairs", "mission": "MHQ_Arena_Haven", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-2",
       "native": "hive-haven", "employers": ["militia", "uee", "coalition", "hive-broker"],
       "targets": ["hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "id": "arena-skirmish", "name": "Arena skirmish", "mission": "MHQ_Arena_Industrial #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-4",
+      "id": "arena-skirmish", "name": "Arena Skirmish", "mission": "MHQ_Arena_Industrial #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-4",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
       "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "id": "arena-trios", "name": "Arena trios", "mission": "MHQ_Arena_Haven #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-3",
+      "id": "arena-trios", "name": "Arena Trios", "mission": "MHQ_Arena_Haven #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-3",
       "native": "hive-haven", "employers": ["militia", "uee", "coalition", "hive-broker"],
       "targets": ["hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [

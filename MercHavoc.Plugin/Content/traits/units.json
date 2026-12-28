@@ -29,7 +29,7 @@
   "traits": [
     {
       "id": "reinforced-plating",
-      "name": "Reinforced plating",
+      "name": "Reinforced Plating",
       "description": "Extra plates bolted over the hull.",
       "effects": [
         { "kind": "chassisStat", "stat": "armor", "amount": 40 },
@@ -38,61 +38,61 @@
     },
     {
       "id": "tuned-drive",
-      "name": "Tuned drive",
+      "name": "Tuned Drive",
       "description": "The drive runs past its factory settings.",
       "effects": [ { "kind": "speed", "percent": 10 } ]
     },
     {
       "id": "sluggish-drive",
-      "name": "Sluggish drive",
+      "name": "Sluggish Drive",
       "description": "A tired drive that never quite reaches full power.",
       "effects": [ { "kind": "speed", "percent": -10 } ]
     },
     {
       "id": "quick-loaders",
-      "name": "Quick loaders",
+      "name": "Quick Loaders",
       "description": "Reworked ammunition feeds.",
       "effects": [ { "kind": "vehicleModifier", "modifier": "ReloadSpeed", "amount": 0.1 } ]
     },
     {
       "id": "long-range-radar",
-      "name": "Long-range radar",
+      "name": "Long-Range Radar",
       "description": "A stronger radar set.",
       "effects": [ { "kind": "vehicleModifier", "modifier": "RadarRange", "amount": 25 } ]
     },
     {
       "id": "braced-mounts",
-      "name": "Braced mounts",
+      "name": "Braced Mounts",
       "description": "Cross-braced weapon mounts.",
       "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 0.75 } ]
     },
     {
       "id": "shock-mounted-weapons",
-      "name": "Shock-mounted weapons",
+      "name": "Shock-Mounted Weapons",
       "description": "Damped weapon mounts.",
       "effects": [ { "kind": "sectionPassThrough", "percent": 50 } ]
     },
     {
       "id": "patchwork-frame",
-      "name": "Patchwork frame",
+      "name": "Patchwork Frame",
       "description": "Welded together from several wrecks.",
       "effects": [ { "kind": "chassisStat", "stat": "health", "percent": -10 } ]
     },
     {
       "id": "common-parts",
-      "name": "Common parts",
+      "name": "Common Parts",
       "description": "Built from parts every scrapyard stocks.",
       "effects": [ { "kind": "repairCost", "percent": -15 } ]
     },
     {
       "id": "cheap-to-run",
-      "name": "Cheap to run",
+      "name": "Cheap to Run",
       "description": "Simple, sturdy systems.",
       "effects": [ { "kind": "upkeep", "percent": -10 } ]
     },
     {
       "id": "fussy-systems",
-      "name": "Fussy systems",
+      "name": "Fussy Systems",
       "description": "Finicky systems that need constant attention.",
       "effects": [
         { "kind": "upkeep", "percent": 10 },
@@ -101,7 +101,7 @@
     },
     {
       "id": "worn-parts",
-      "name": "Worn parts",
+      "name": "Worn Parts",
       "description": "Long past their service life.",
       "effects": [
         { "kind": "vehicleModifier", "modifier": "ReloadSpeed", "amount": -0.15 },
@@ -110,13 +110,13 @@
     },
     {
       "id": "field-conversion",
-      "name": "Field conversion",
+      "name": "Field Conversion",
       "description": "Non-standard parts throughout.",
       "effects": [ { "kind": "repairCost", "percent": 15 } ]
     },
     {
       "id": "heavy-frame",
-      "name": "Heavy frame",
+      "name": "Heavy Frame",
       "description": "A heavier, tougher frame.",
       "effects": [
         { "kind": "chassisStat", "stat": "health", "percent": 10 },
@@ -125,13 +125,13 @@
     },
     {
       "id": "loose-mounts",
-      "name": "Loose mounts",
+      "name": "Loose Mounts",
       "description": "Worn mount bearings.",
       "effects": [ { "kind": "mountModifier", "modifier": "RecoilModifier", "amount": 1.25 } ]
     },
     {
       "id": "sealed-mount",
-      "name": "Sealed mount",
+      "name": "Sealed Mount",
       "description": "A weapon mount welded shut and plated over; the plating adds armour.",
       "effects": [ { "kind": "chassisStat", "stat": "armor", "amount": 25 } ]
     }

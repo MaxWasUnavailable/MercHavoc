@@ -6,7 +6,7 @@
 // A faction with "opposition" keeps standing as the opposing force: "standingLoss" is lost with it for a contract
 // completed against it, "failedStandingLoss" (default 0) for one that failed, and a standing below 0 rises by 1 every
 // "recoveryDays" days (default: not by itself). Standing is in reputation.json.
-// "plural": true marks a name that reads as a plural ("Dune raiders"), so briefings agree with it.
+// "plural": true marks a name that reads as a plural ("Dune Raiders"), so briefings agree with it.
 // "short" is how people say the name ("the Militia") in briefings and comms lines, which capitalise it at the start of a
 // sentence; without it they say the name.
 // "relations" gives its relation toward other factions by id: hostile, neutral (the default) or allied. An employer

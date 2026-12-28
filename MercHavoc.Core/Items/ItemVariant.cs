@@ -77,7 +77,7 @@ public sealed record ItemVariant(
         Keywords.Select(book.Resolve).Where(text => text != null).Select(text => new CardRow(text!.Name, text.Value, text, true));
 
     private static IEnumerable<CardRow> StatRows(IEnumerable<StatRow> rows, CardKeywordBook book) =>
-        rows.Select(row => new CardRow(row.Name, row.Value, row.Keyword == null ? null : book.Resolve(new CardKeyword(row.Keyword))));
+        rows.Select(row => new CardRow(row.Name, row.Value, row.Keyword == null ? null : book.Resolve(new CardKeyword(row.Keyword)), Kind: row.Kind));
 
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);

@@ -3,12 +3,12 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "supply-trucks", "name": "Supply trucks", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "convoy", "recipe": "convoy",
+      "id": "supply-trucks", "name": "Supply Trucks", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "convoy", "recipe": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
       "objectives": [
-        { "id": "trucks", "kind": "destroy", "label": "Stop two marked trucks", "tag": "marked", "need": 2, "required": true },
-        { "id": "all-trucks", "kind": "destroy", "label": "Stop all marked trucks", "tag": "marked", "required": false },
-        { "id": "escorts", "kind": "destroy", "label": "Destroy the escorts", "tag": "escort", "required": false }
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
@@ -17,11 +17,11 @@
       ]
     },
     {
-      "id": "convoy-intercept", "name": "Convoy intercept", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
+      "id": "convoy-intercept", "name": "Convoy Intercept", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
-        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
-        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "forces": ["industrial-convoy"],
@@ -31,11 +31,11 @@
       ]
     },
     {
-      "id": "twin-columns", "name": "Twin columns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
+      "id": "twin-columns", "name": "Twin Columns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
-        { "id": "first", "kind": "destroy", "label": "Destroy the first column", "tag": "convoy", "required": true },
-        { "id": "second", "kind": "destroy", "label": "Destroy the second column", "tag": "convoy-2", "required": true }
+        { "id": "first", "kind": "destroy", "label": "Destroy the First Column", "tag": "convoy", "required": true },
+        { "id": "second", "kind": "destroy", "label": "Destroy the Second Column", "tag": "convoy-2", "required": true }
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
       "forces": ["industrial-twin-convoy"],
@@ -45,11 +45,11 @@
       ]
     },
     {
-      "id": "ore-column", "name": "Ore column", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "convoy",
+      "id": "ore-column", "name": "Ore Column", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
-        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
-        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "forces": ["industrial-convoy"],
@@ -59,11 +59,11 @@
       ]
     },
     {
-      "id": "winter-road", "name": "Winter road", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "convoy",
+      "id": "winter-road", "name": "Winter Road", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
-        { "id": "convoy", "kind": "destroy", "label": "Destroy the convoy", "tag": "convoy", "required": true },
-        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the escorts", "tag": "convoy-guard", "required": false }
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "forces": ["industrial-convoy"],

@@ -103,7 +103,7 @@ internal sealed class NewGameScreen : OptionsModal
         var actions = OptionsParts.Row(column, Spacing);
         var nameSlot = OptionsParts.Slot(actions, ListWidth);
         OptionsParts.Size(nameSlot, ListWidth, ActionHeight);
-        _name = Parts.Field(nameSlot, "", "Outfit name", _ => { });
+        _name = Parts.Field(nameSlot, "", "Outfit Name", _ => { });
         _name.characterLimit = OutfitName.MaxLength;
         _name.onValueChanged.AddListener(_ => RefreshFound());
         _name.onSubmit.AddListener(_ => Found());

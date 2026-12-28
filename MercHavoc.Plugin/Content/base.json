@@ -22,15 +22,15 @@
   "schemaVersion": 1,
   "sections": [
     { "id": "catapults", "label": "Catapults", "start": "two", "repairPrice": 4000, "repairDays": 3, "levels": [
-      { "id": "two", "label": "Two catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
-      { "id": "three", "label": "Three catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
-      { "id": "four", "label": "Four catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] }
+      { "id": "two", "label": "Two Catapults", "effects": [ { "kind": "squad", "units": 2 } ] },
+      { "id": "three", "label": "Three Catapults", "price": 30000, "installDays": 6, "upkeep": 3000, "effects": [ { "kind": "squad", "units": 3 } ] },
+      { "id": "four", "label": "Four Catapults", "price": 75000, "installDays": 10, "upkeep": 7000, "effects": [ { "kind": "squad", "units": 4 } ] }
     ] },
     { "id": "engineering", "label": "Engineering", "start": "one", "repairPrice": 2000, "repairDays": 2, "levels": [
-      { "id": "one", "label": "One berth", "effects": [ { "kind": "berths", "units": 1 } ] },
-      { "id": "two", "label": "Two berths", "price": 18000, "installDays": 4, "upkeep": 1500, "effects": [ { "kind": "berths", "units": 2 } ] },
-      { "id": "three", "label": "Three berths", "price": 40000, "installDays": 6, "upkeep": 3500, "effects": [ { "kind": "berths", "units": 3 } ] },
-      { "id": "four", "label": "Four berths", "price": 75000, "installDays": 8, "upkeep": 6000, "effects": [ { "kind": "berths", "units": 4 } ] }
+      { "id": "one", "label": "One Berth", "effects": [ { "kind": "berths", "units": 1 } ] },
+      { "id": "two", "label": "Two Berths", "price": 18000, "installDays": 4, "upkeep": 1500, "effects": [ { "kind": "berths", "units": 2 } ] },
+      { "id": "three", "label": "Three Berths", "price": 40000, "installDays": 6, "upkeep": 3500, "effects": [ { "kind": "berths", "units": 3 } ] },
+      { "id": "four", "label": "Four Berths", "price": 75000, "installDays": 8, "upkeep": 6000, "effects": [ { "kind": "berths", "units": 4 } ] }
     ] },
     { "id": "artillery", "label": "Artillery", "repairPrice": 3000, "repairDays": 3, "modules": [
       { "id": "mlrs", "label": "MLRS", "price": 25000, "installDays": 4, "upkeep": 2000,
@@ -42,14 +42,14 @@
         "effects": [ { "kind": "fireMission", "item": "f89ae7c6-f498-43d7-83f5-8318d97b803e", "shells": 32, "seconds": 16, "damage": 200 } ] } // Motivator
     ] },
     { "id": "sensors", "label": "Sensors", "repairPrice": 1500, "repairDays": 2, "levels": [
-      { "id": "one", "label": "Basic sensors", "price": 12000, "installDays": 3, "upkeep": 1000, "effects": [ { "kind": "intel", "level": 1 } ] },
-      { "id": "two", "label": "Improved sensors", "price": 30000, "installDays": 5, "upkeep": 2500, "effects": [ { "kind": "intel", "level": 2 } ] },
-      { "id": "three", "label": "Long-range sensors", "price": 55000, "installDays": 7, "upkeep": 4500, "effects": [ { "kind": "intel", "level": 3 } ] }
+      { "id": "one", "label": "Basic Sensors", "price": 12000, "installDays": 3, "upkeep": 1000, "effects": [ { "kind": "intel", "level": 1 } ] },
+      { "id": "two", "label": "Improved Sensors", "price": 30000, "installDays": 5, "upkeep": 2500, "effects": [ { "kind": "intel", "level": 2 } ] },
+      { "id": "three", "label": "Long-Range Sensors", "price": 55000, "installDays": 7, "upkeep": 4500, "effects": [ { "kind": "intel", "level": 3 } ] }
     ] },
     { "id": "comms", "label": "Comms", "repairPrice": 2000, "repairDays": 2, "levels": [
-      { "id": "one", "label": "Small dish", "price": 18000, "installDays": 3, "upkeep": 1500, "effects": [
+      { "id": "one", "label": "Small Dish", "price": 18000, "installDays": 3, "upkeep": 1500, "effects": [
         { "kind": "marketOffers", "units": 1, "weapons": 1, "modules": 1, "pieces": 1 }, { "kind": "marketRestock", "percent": 20 } ] },
-      { "id": "two", "label": "Large dish", "price": 40000, "installDays": 5, "upkeep": 3500, "effects": [
+      { "id": "two", "label": "Large Dish", "price": 40000, "installDays": 5, "upkeep": 3500, "effects": [
         { "kind": "marketOffers", "units": 2, "weapons": 3, "modules": 2, "pieces": 2 }, { "kind": "marketRestock", "percent": 40 } ] }
     ] }
   ]

@@ -200,7 +200,7 @@ internal static class StatCards
         var mounts = RemovedMounts.Remaining(vehicle);
         var stock = vehicle.WeaponMounts?.Count ?? 0;
         if (mounts < stock && loadout.Weapons.Count > 0)
-            yield return new TableRow("Weapon mounts", Formats.Share(mounts, stock));
+            yield return new TableRow("Weapon Mounts", Formats.Share(mounts, stock));
         yield return new TableRow("Weapons", Counted(loadout.Weapons.Select(weapon => weapon.Item), items) ?? $"None ({Formats.Count(mounts, "mount")})");
         yield return new TableRow("Modules", Counted(loadout.Modules.Select(module => module.Item), items) ??
                                              $"None ({Formats.Count((vehicle.ModulesMounts ?? []).Sum(mount => mount.ModuleSlots), "slot")})");
@@ -210,7 +210,7 @@ internal static class StatCards
     private static void Traits(Transform table, IReadOnlyList<Trait> traits)
     {
         var explained = !HoverCard.IsOn(table);
-        StatTable.Part(table, "Traits", traits.Select(trait => new TableRow(trait.Name, Formats.Capitalised(trait.Summary),
+        StatTable.Part(table, "Traits", traits.Select(trait => new TableRow(trait.Name, trait.Summary,
             tooltip: explained && trait.Description.Length > 0 ? new KeywordText(trait.Name, "", trait.Description, []) : null)).ToList());
     }
 

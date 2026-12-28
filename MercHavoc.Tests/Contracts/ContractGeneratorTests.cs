@@ -7,6 +7,7 @@ using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Text;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
 using MercHavoc.Tests.Reputations;
@@ -48,8 +49,8 @@ public class ContractGeneratorTests
         foreach (var (var, words) in template.Vars)
             contracts.Select(c => c.Vars[var]).Distinct().Should().BeEquivalentTo(words);
         contracts.Select(c => (c.Vars["goods"], c.Vars["clerk"])).Distinct().Should().HaveCount(9, "each var is picked on its own");
-        contracts.Should().OnlyContain(c => c.Objectives[0].Label == $"Find the {c.Vars["goods"]}" &&
-                                            c.Objectives[0].Spec!.DeliverLabel == $"Take the {c.Vars["goods"]} to the north gate");
+        contracts.Should().OnlyContain(c => c.Objectives[0].Label == $"Find the {LabelCase.Of(c.Vars["goods"])}" &&
+                                            c.Objectives[0].Spec!.DeliverLabel == $"Take the {LabelCase.Of(c.Vars["goods"])} to the North Gate");
         generator.Generate(7, 4).Should().BeEquivalentTo(generator.Generate(7, 4));
     }
 

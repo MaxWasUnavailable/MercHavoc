@@ -16,7 +16,7 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     An outfit's start in the options panel's parts, as New Game and Outfit Founded show it: its funds; its units, each
 ///     with its chassis picture tinted by its condition, its name over what it is built as, and its condition (a random
-///     unit with a question mark, "Random walker" and the like, and the range of conditions it can have); its stock with
+///     unit with a question mark, "Random Walker" and the like, and the range of conditions it can have); its stock with
 ///     counts; the damaged sections of its base. What a pick drew is tagged "Drawn".
 /// </summary>
 internal static class ScenarioStartView

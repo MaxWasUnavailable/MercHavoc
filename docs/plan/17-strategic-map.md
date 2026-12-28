@@ -28,7 +28,7 @@ Twelve: the seven regions the game plays, and five outer ones with names of the 
 | **Foundry Belt** | Militia, attacked by HIVE | Forest Factory, Mill; forest front line |
 | Open Dunes | Militia, attacked by the Coalition | Sandy Road, Dune Gateway, Dune Compound, Depot, Lost Field, DEMO Compound |
 | Fortress Pass | Coalition | Barbican, Crossing, Respite, Zwinger |
-| Southern District | UEE | Grid gates, Grid blocks |
+| Southern District | UEE | Grid Gates, Grid blocks |
 | Frozen Wastes | HIVE | Frozen Wastes, Ice Circle |
 | **Far Shore** | HIVE | Holloway; coast town |
 | **Copper Flats** | Coalition, home | Weighbridge; open mine |
@@ -253,7 +253,7 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 
 **Tried** *[game]*: on Dune Compound, in a contract of difficulty 5 against HIVE Industrial with the player's unit idle, three Militia vehicles (a Raider-LT and two Badgers) under these orders drove from the assembly point through the south compound into the middle one in 80 seconds, none stuck. With their weapons' full damage they destroyed two of the three squads and lost 26 of 1,436 hull between them. So at full damage the allies win the contract alone; the damage factor and the larger budget above are starting values that haven't been tried.
 
-**Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
+**Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
 
 ## Save
 | Document | Holds |

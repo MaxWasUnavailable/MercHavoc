@@ -16,7 +16,7 @@ public class OutfitSettingsTests
           // Comments are allowed.
           "schemaVersion": 1,
           "settings": [
-            { "id": "market.restockDays", "label": "Market restock", "kind": "number", "min": 1, "max": 30, "unit": "days", "default": 7 },
+            { "id": "market.restockDays", "label": "Market Restock", "kind": "number", "min": 1, "max": 30, "unit": "days", "default": 7 },
             { "id": "test.toggle", "label": "Toggle", "kind": "toggle", "default": false },
             { "id": "test.choice", "label": "Choice", "kind": "choice", "default": "normal",
               "choices": [ { "id": "normal", "label": "Normal" }, { "id": "hard", "label": "Hard" } ] }

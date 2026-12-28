@@ -6,7 +6,7 @@
   "traits": [
     {
       "id": "stiff-breech",
-      "name": "Stiff breech",
+      "name": "Stiff Breech",
       "effects": [ { "kind": "reloadTime", "percent": 35 } ]
     }
   ]

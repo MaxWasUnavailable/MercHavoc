@@ -304,8 +304,8 @@ public class ItemVariantTests
 
         var itemVariant = book.All.Single();
         itemVariant.Rows.Select(row => (row.Name, row.Value)).Should().Equal(
-            ("Damage", "-40%"), ("ROF", "+35%"), ("Mag size", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
-            ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Recharge rate", "3/s"));
+            ("Damage", "-40%"), ("ROF", "+35%"), ("Mag Size", "+100%, -2"), ("Reload Time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
+            ("Long Barrel", "Spread -20%"), ("Worn", "Reload Time +15%"), ("Recharge Rate", "3/s"));
         itemVariant.Keywords.Should().BeEquivalentTo([
             new CardKeyword(CardKeywords.Autoloader, new Dictionary<string, string> { ["delay"] = "0 s" }),
             new CardKeyword(CardKeywords.Jams, new Dictionary<string, string> { ["chance"] = "2%", ["clear"] = "1.5 s" }),
@@ -325,8 +325,9 @@ public class ItemVariantTests
             ] }
             """);
 
-        book.All.Single().CardRows(keywords).Select(row => (row.Name, row.Value, row.Keyword?.Tooltip, row.IsRule)).Should().Equal(
-            ("Unique", "", "One per vehicle.", true), ("Recharge", "+35%", "Refills faster.", false), ("Thick", "Strength +20%, weight +10%", null, false));
+        book.All.Single().CardRows(keywords).Select(row => (row.Name, row.Value, row.Keyword?.Tooltip, row.IsRule, row.Kind)).Should().Equal(
+            ("Unique", "", "One per vehicle.", true, null), ("Recharge", "+35%", "Refills faster.", false, TraitEffectKind.Recharge),
+            ("Thick", "Strength +20%, Weight +10%", null, false, null));
     }
 
     [Test]
@@ -341,7 +342,7 @@ public class ItemVariantTests
             """);
 
         book.All.Single().SpecialRows(keywords, [TraitEffectKind.Magazine, TraitEffectKind.Spread]).Select(row => (row.Name, row.Value, row.IsRule)).Should().Equal(
-            ("Jams", "2%", true), ("Recoil", "+50%", false), ("Recharge rate", "3/s", false));
+            ("Jams", "2%", true), ("Recoil", "+50%", false), ("Recharge Rate", "3/s", false));
     }
 
     [Test]

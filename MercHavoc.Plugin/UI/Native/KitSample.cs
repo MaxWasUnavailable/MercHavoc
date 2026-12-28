@@ -19,7 +19,7 @@ internal static class KitSample
     {
         var row = NativeWidgets.Row(context.Root, 16f);
         var left = NativeWidgets.Column(row);
-        NativeWidgets.Header(left, "Widget kit");
+        NativeWidgets.Header(left, "Widget Kit");
         NativeWidgets.Label(left, $"Header, label, buttons, text tabs, filter buttons, search field, dropdown, stat table, bar, spacer, scroll list, tiles and an item's stats, copied from the game's menu. Date: {context.Company.Date}.");
         var tabs = NativeWidgets.Row(left, expandWidth: false);
         TextTab.Create(tabs, "Selected View", () => { }, true);

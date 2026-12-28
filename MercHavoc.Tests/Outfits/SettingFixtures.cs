@@ -10,7 +10,7 @@ internal static class SettingFixtures
     public const string Choice = "test.choice";
 
     public static readonly SettingDefinition RestockDays =
-        new(Market.RestockDaysSetting, "Market restock", SettingKind.Number, "7", 1, 30, Unit: "days");
+        new(Market.RestockDaysSetting, "Market Restock", SettingKind.Number, "7", 1, 30, Unit: "days");
 
     public static readonly SettingCatalog Catalog = new([
         RestockDays,

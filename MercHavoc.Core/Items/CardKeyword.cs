@@ -22,14 +22,16 @@ public sealed record CardKeyword(string Id, IReadOnlyDictionary<string, string> 
 /// <param name="Name">The row's name.</param>
 /// <param name="Value">The row's value.</param>
 /// <param name="Keyword">The id of the keyword that explains the row's name, or null.</param>
-public sealed record StatRow(string Name, string Value, string? Keyword = null);
+/// <param name="Kind">The kind of the item's own effects the row shows, or null for a row of anything else.</param>
+public sealed record StatRow(string Name, string Value, string? Keyword = null, TraitEffectKind? Kind = null);
 
 /// <summary>A row of an item card as shown: a name and a value, and the tooltip of its name, if any.</summary>
 /// <param name="Name">The row's name.</param>
 /// <param name="Value">The row's value; empty for a keyword without one.</param>
 /// <param name="Keyword">The texts of the keyword that explains the row's name, or null.</param>
 /// <param name="IsRule">True for the row of a rule's keyword, false for a stat row.</param>
-public sealed record CardRow(string Name, string Value, KeywordText? Keyword = null, bool IsRule = false);
+/// <param name="Kind">The kind of the item's own effects the row shows, or null for a row of anything else.</param>
+public sealed record CardRow(string Name, string Value, KeywordText? Keyword = null, bool IsRule = false, TraitEffectKind? Kind = null);
 
 /// <summary>The keywords item cards use: their ids, the placeholders each one's texts can use and the rows they explain.</summary>
 public static class CardKeywords

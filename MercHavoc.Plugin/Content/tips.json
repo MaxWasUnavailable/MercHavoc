@@ -33,10 +33,10 @@
     // Reputation and standing
     "Your reputation sets the hardest contract you can get. Employers you have good standing with are more likely to offer contracts at that level.",
     "Every contract costs you standing with the faction it's against, and a failed one still costs some.",
-    "HIVE and the Dune raiders forgive you with time. To win back the Militia, the UEE or the Coalition, you have to work for them.",
-    "A faction you're Hostile with can send extra units against you, and at Hunted a kill squad too. Contracts where it will are marked Reinforced or Kill squad.",
+    "HIVE and the Dune Raiders forgive you with time. To win back the Militia, the UEE or the Coalition, you have to work for them.",
+    "A faction you're Hostile with can send extra units against you, and at Hunted a kill squad too. Contracts where it will are marked Reinforced or Kill Squad.",
     "The Militia, the UEE and the Coalition show you what they sell at Trusted, and sell it to you at Favoured. Some of their heavier units aren't sold anywhere else.",
-    "The HIVE broker pays more than any other employer, but its standing goes up the slowest. It goes up fastest with the Holdouts, who pay the least.",
+    "The HIVE Broker pays more than any other employer, but its standing goes up the slowest. It goes up fastest with the Holdouts, who pay the least.",
 
     // Upkeep, time and the market
     "Upkeep is due on the first day of every month, and each unit you own adds to it, wrecks included. If you can't pay it, the outfit goes bankrupt.",
@@ -69,7 +69,7 @@
 
     // Enemy factions
     { "when": { "target": "raiders" }, "weight": 4,
-      "text": "Dune raiders come in close to fight. Start shooting early, and back away while you do." },
+      "text": "Dune Raiders come in close to fight. Start shooting early, and back away while you do." },
     { "when": { "target": "uee" }, "weight": 4,
       "text": "The UEE fights from farther away than the other human factions. Use cover to get close to them." },
     { "when": { "target": "militia" }, "weight": 4,

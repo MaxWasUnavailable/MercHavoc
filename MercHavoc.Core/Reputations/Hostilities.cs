@@ -5,11 +5,11 @@ namespace MercHavoc.Core.Reputations;
 /// <summary>How a contract's hostility is written for the player.</summary>
 public static class Hostilities
 {
-    /// <summary>"Reinforced" or "Kill squad"; null for none.</summary>
+    /// <summary>"Reinforced" or "Kill Squad"; null for none.</summary>
     public static string? Label(Hostility hostility) => hostility switch
     {
         Hostility.Reinforcements => "Reinforced",
-        Hostility.KillSquad => "Kill squad",
+        Hostility.KillSquad => "Kill Squad",
         _ => null
     };
 

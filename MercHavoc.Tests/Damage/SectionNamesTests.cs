@@ -12,4 +12,7 @@ public class SectionNamesTests
     [TestCase("torso-turret", "torso turret")]
     public void Display_NamesASectionForThePlayer(string section, string expected) =>
         SectionNames.Display(section).Should().Be(expected);
+
+    [Test]
+    public void Label_HasACapitalOnEachWord() => SectionNames.Label("arm-left-2").Should().Be("Left Arm 2");
 }

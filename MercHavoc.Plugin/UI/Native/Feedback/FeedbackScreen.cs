@@ -154,13 +154,13 @@ internal sealed class FeedbackScreen : ModalScreen
             _category = (FeedbackCategory)index;
             Changed();
         });
-        NativeFields.TextArea(column, "Your feedback", _draft, MaxTextLength, text =>
+        NativeFields.TextArea(column, "Your Feedback", _draft, MaxTextLength, text =>
         {
             _draft = text;
             Changed();
         });
         Button include = null!;
-        include = NativeWidgets.FilterButton(column, "Include outfit data", () =>
+        include = NativeWidgets.FilterButton(column, "Include Outfit Data", () =>
         {
             _includeOutfit = !_includeOutfit;
             NativeWidgets.Mark(include, _includeOutfit);

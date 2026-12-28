@@ -76,7 +76,7 @@ Each offer slot draws one entry, without repeats, from its kind's pool: every li
   - Favoured (`marketAccess`, 40, `Reputation.HasMarketAccess`): it can be bought, at 10% off.
   - Gating reads standing when shown and bought, not at the draw, so reaching Favoured opens the current stock at once.
 - Item variants are never exclusive, so no general unit carries a gated item (the D71 leak can't occur).
-- The Dune raiders hire no one and have no `market` block: their builds stay in the general pool. HIVE factions have none.
+- The Dune Raiders hire no one and have no `market` block: their builds stay in the general pool. HIVE factions have none.
 
 ### Chassis pieces
 
@@ -134,10 +134,10 @@ Founding draws restock 1 at ceiling 2, so a new outfit has grade 1–2 offers an
 
 - **Views**: Offers, Basics, Factions (shown while any faction's stock is shown, from Trusted; a section per faction under its name, its entries grouped by kind), Your Units, Your Stock. Entries come under kind headers (Units, Weapons, Modules, Pieces) with their counts.
 - **Filter row**: search, the kind ("All Kinds") and, for the kind chosen, its facets; "Affordable"; the count.
-- **Tiles**: price badge (discounted on Favoured faction stock; the sale price in Your Stock); a count chip "×3" from two on (none on basics); sold out greyed with "Sold out"; locked greyed with "Locked".
+- **Tiles**: price badge (discounted on Favoured faction stock; the sale price in Your Stock); a count chip "×3" from two on (none on basics); sold out greyed with "Sold Out"; locked greyed with "Locked".
 - **Details**: rows Price, In Offer, Owned, Funds, the button. Faction stock adds Requires ("Favoured") and Standing ("Trusted, +27") while locked, with a disabled "Locked" button; Price shows "(-10%)". A piece shows those owned of a full set ("2 of 3").
 - **Your Stock** lists pieces next to gear, sale price as the badge, with "Sell for …".
-- The Timeline lists "Market restock".
+- The Timeline lists "Market Restock".
 
 ### Room left
 

@@ -312,7 +312,7 @@ internal sealed class MarketPage : IHubPage
             if (names.IsEmptyChassis)
                 tile.Tag("Empty");
             if (shelf.State != ShelfState.ForSale)
-                tile.Stamp(shelf.State == ShelfState.Locked ? "Locked" : "Sold out");
+                tile.Stamp(shelf.State == ShelfState.Locked ? "Locked" : "Sold Out");
             else if (shelf.Count is { } count)
                 tile.Note(Formats.Times(count));
             Card(tile, context.Company, market, shelf.Key, names);
@@ -420,7 +420,7 @@ internal sealed class MarketPage : IHubPage
         if (shelf.State == ShelfState.ForSale)
             NativeWidgets.Button(column, $"Buy for {MercText.Scrip(shelf.Price)}", () => Trade(context, () => Buy(shelf, item)), company.Funds >= shelf.Price);
         else
-            NativeWidgets.Button(column, shelf.State == ShelfState.Locked ? "Locked" : "Sold out", () => { }, false);
+            NativeWidgets.Button(column, shelf.State == ShelfState.Locked ? "Locked" : "Sold Out", () => { }, false);
 
         if (variant != null)
             StatCards.Build(Stats(column), variant, _items!);

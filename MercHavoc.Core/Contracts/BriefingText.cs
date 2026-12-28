@@ -85,17 +85,21 @@ public static class BriefingText
         ["timeLimit"] = contract.TimeLimitSeconds is { } seconds ? (seconds / 60).ToString(CultureInfo.InvariantCulture) : null
     };
 
-    /// <summary><paramref name="contract" /> with the labels of its objectives and the notices of its force filled.</summary>
+    /// <summary>
+    ///     <paramref name="contract" /> with the labels of its objectives and the notices of its force filled. The words of
+    ///     its vars have a label's capitals in labels ("Destroy the Road Boss's Crew").
+    /// </summary>
     public static Contract Filled(Contract contract, ContractContent content)
     {
         var values = Values(contract, content);
+        var labelValues = values.ToDictionary(value => value.Key, value => contract.Vars.TryGetValue(value.Key, out var word) ? LabelCase.Of(word) : value.Value);
         var plural = Plural(contract, content);
         return contract with
         {
             Objectives = contract.Objectives.Select(o => o with
             {
-                Label = Text(o.Label)!, Notice = Text(o.Notice),
-                Spec = o.Spec == null ? null : o.Spec with { DeliverLabel = Text(o.Spec.DeliverLabel), Prompt = Text(o.Spec.Prompt) }
+                Label = Label(o.Label)!, Notice = Text(o.Notice),
+                Spec = o.Spec == null ? null : o.Spec with { DeliverLabel = Label(o.Spec.DeliverLabel), Prompt = Label(o.Spec.Prompt) }
             }).ToList(),
             Force = contract.Force == null
                 ? null
@@ -103,6 +107,7 @@ public static class BriefingText
         };
 
         string? Text(string? text) => text == null ? null : Fill(text, values, plural);
+        string? Label(string? label) => label == null ? null : Fill(label, labelValues, plural);
     }
 
     /// <summary>
