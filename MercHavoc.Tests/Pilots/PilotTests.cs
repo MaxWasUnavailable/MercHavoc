@@ -67,9 +67,26 @@ public class PilotTests
 
         company.RenamePilot(1, "  <Rust>   Bucket and all the rest ").Callsign.Should().Be("Rust Bucket and all");
         pilot.Name.Should().Be(name);
+        pilot.NameWithCallsign.Should().Be($"{pilot.Profile.Given} \"Rust Bucket and all\" {pilot.Profile.Family}");
         PilotFixtures.Reloaded(company).Pilots.Get(1).Callsign.Should().Be("Rust Bucket and all");
 
         company.RenamePilot(1, " ").Callsign.Should().Be(callsign);
+        pilot.NameWithCallsign.Should().Be(name);
+    }
+
+    [Test]
+    public void AnAddedPilot_CanBeGrantedSkillPoints_AndLost()
+    {
+        var company = PilotFixtures.Outfit();
+        var pilot = company.AddPilot(new PilotSkills(4, 4, 3), PilotFixtures.Book);
+        company.AddPilot(PilotSkills.Lowest, PilotFixtures.Book).Name.Should().NotBe(pilot.Name);
+
+        company.GrantSkillPoint(pilot.Id).Should().BeTrue();
+        company.GrantSkillPoint(pilot.Id).Should().BeFalse("the skills have room for one more");
+        company.LosePilot(pilot.Id, "#1 Creaker");
+
+        company.Pilots.Pilots.Should().ContainSingle().Which.Id.Should().Be(2);
+        company.Pilots.Lost.Should().ContainSingle().Which.Should().Be(new LostPilot(pilot, company.Date, "#1 Creaker"));
     }
 
     [Test]

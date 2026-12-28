@@ -48,9 +48,9 @@
     ] },
     { "id": "comms", "label": "Comms", "repairPrice": 2000, "repairDays": 2, "levels": [
       { "id": "one", "label": "Small Dish", "price": 18000, "installDays": 3, "upkeep": 1500, "effects": [
-        { "kind": "marketOffers", "units": 1, "weapons": 1, "modules": 1, "pieces": 1 }, { "kind": "marketRestock", "percent": 20 } ] },
+        { "kind": "marketOffers", "units": 1, "weapons": 1, "modules": 1, "pieces": 1 }, { "kind": "marketOffers", "pilots": 1 }, { "kind": "marketRestock", "percent": 20 } ] },
       { "id": "two", "label": "Large Dish", "price": 40000, "installDays": 5, "upkeep": 3500, "effects": [
-        { "kind": "marketOffers", "units": 2, "weapons": 3, "modules": 2, "pieces": 2 }, { "kind": "marketRestock", "percent": 40 } ] }
+        { "kind": "marketOffers", "units": 2, "weapons": 3, "modules": 2, "pieces": 2 }, { "kind": "marketOffers", "pilots": 2 }, { "kind": "marketRestock", "percent": 40 } ] }
     ] }
   ]
 }

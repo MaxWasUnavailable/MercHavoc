@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Tests.Economy;
+using MercHavoc.Tests.Pilots;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -75,6 +77,22 @@ public class HubStatusTests
 
         company.Advance(5, Upkeep);
         HubStatus.Base(company).Should().Be(new StatusLine("Catapults tomorrow"));
+    }
+
+    [Test]
+    public void Pilots_CountsTheSkillPointsToSpend_ElseTheCandidates()
+    {
+        var company = PilotFixtures.Outfit(pilots: [PilotFixtures.Founding, PilotSkills.Lowest]);
+        HubStatus.Pilots(company).Should().BeNull();
+
+        HiringList.Restock(company, PilotFixtures.Book, 2);
+        HubStatus.Pilots(company).Should().Be(new StatusLine("3 for hire"));
+
+        company.GrantSkillPoint(1);
+        HubStatus.Pilots(company).Should().Be(new StatusLine("1 skill point", StatusTone.Warning));
+
+        company.GrantSkillPoint(2);
+        HubStatus.Pilots(company).Should().Be(new StatusLine("2 skill points", StatusTone.Warning));
     }
 
     [Test]

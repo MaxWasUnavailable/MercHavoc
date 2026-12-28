@@ -20,7 +20,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new [scenario=<id>] [<setting>=<value>...] <name> | settings [set <setting> <value>] | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default or the named starting scenario and settings, as New Game does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
@@ -28,6 +28,7 @@ internal sealed class MercCommand : ICommand
         "shows the active outfit's company (balance, date, timeline, recent ledger), lets days pass for it or waits until its next event, " +
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
         "lists the base's sections, installs an entry in one or repairs it, takes one down, completes the work there at once or fits any entry for testing, " +
+        "lists the pilots, the candidates for hire and the lost, hires, dismisses, improves or renames one, or adds one, grants skill points, loses or seats one for testing, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
         "confirms or cancels the squad selection opened by accepting a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
@@ -86,6 +87,8 @@ internal sealed class MercCommand : ICommand
                     return UnitBayReport.Refit();
                 case "base":
                     return BaseCommand.Execute(args);
+                case "pilots":
+                    return PilotCommand.Execute(args);
                 case "squad":
                     return SquadCommand.Execute(args);
                 case "deploy":

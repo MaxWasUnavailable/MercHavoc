@@ -299,6 +299,18 @@ public sealed class Company
         return pilot;
     }
 
+    /// <summary>Moves the pilot <paramref name="pilotId" />, killed today in <paramref name="unit" />, to the lost.</summary>
+    /// <exception cref="ArgumentException">The outfit has no such pilot.</exception>
+    public LostPilot LosePilot(int pilotId, string unit) => Pilots.Lose(pilotId, Date, unit);
+
+    /// <summary>Adds a pilot with <paramref name="skills" />, drawn from <paramref name="book" />, for free; a development aid.</summary>
+    public Pilot AddPilot(PilotSkills skills, PilotBook book) =>
+        Pilots.Add(book.Draw(StockDraw.Random(FoundingSeed, Pilots.NextId, "added pilots"), skills, Pilots.FamilyNames(Pilots.Hiring.Candidates)), Date);
+
+    /// <summary>Gives the pilot <paramref name="pilotId" /> a skill point, as a development aid; false if the skills have no room for it.</summary>
+    /// <exception cref="ArgumentException">The outfit has no such pilot.</exception>
+    public bool GrantSkillPoint(int pilotId) => Pilots.Get(pilotId).GrantSkillPoint();
+
     /// <summary>Takes the unit with id <paramref name="unitId" /> off the roster; its fitted items go with it.</summary>
     /// <exception cref="ArgumentException">The outfit has no such unit, or it is in work.</exception>
     internal UnitInstance RemoveUnit(int unitId)

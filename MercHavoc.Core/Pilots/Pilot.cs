@@ -64,6 +64,9 @@ public sealed class Pilot
     /// <summary>The full name, which never changes.</summary>
     public string Name => Profile.Name;
 
+    /// <summary>The full name with the player's callsign in quotes after the given name, if there is one: Ines "Dusty" Okafor.</summary>
+    public string NameWithCallsign => Nickname == null ? Name : $"{Profile.Given} \"{Nickname}\" {Profile.Family}";
+
     /// <summary>The levels of the skills.</summary>
     public PilotSkills Skills => Profile.Skills;
 
@@ -106,6 +109,15 @@ public sealed class Pilot
         Profile = Profile with { Skills = Skills.Raised(skill) };
         SkillPoints--;
         return refusal;
+    }
+
+    /// <summary>Gives the pilot a skill point; false, changing nothing, if the skills can't be raised by more than the points not spent.</summary>
+    internal bool GrantSkillPoint()
+    {
+        if (Skills.Points + SkillPoints >= PilotSkills.MaxPoints)
+            return false;
+        SkillPoints++;
+        return true;
     }
 
     /// <summary>
