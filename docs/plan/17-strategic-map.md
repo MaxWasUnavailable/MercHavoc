@@ -310,16 +310,27 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 - **The start is a little kinder**, by about 15% of pay. Most of it comes from the shorter work and the wider choice.
 - **An established outfit** (ceiling 6, four berths) does 7.6 contracts in 60 days instead of 6.8 and earns 119,500 instead of 103,100. It travels 1.5 days a trip, 56% of its jobs are at most a day away, and it takes nearly none at 4 days or more: with fewer repairs to wait for, distance costs it what it should.
 
-**The fronts** *(3,000 wars of two years by the rules above)*:
+**With the war itself** *(the same simulation on `GenerateBoard` with the shipped templates, their places and `War`, whose fronts move and take what the outfit wins; Scraping By)*:
+
+| | Contracts in month 1 / 1 and 2 | Days of month 1: travel / work / waited | Pay in 60 days | Funds on day 31 after the upkeep | Bankrupt in month 1 / by the end of 2 | Can pay the second berth in month 1 / 2 | Contracts in contested sectors |
+|---|---|---|---|---|---|---|---|
+| No war | 3.0 / 5.6 | 7.1 / 5.4 / 16.9 | 58,100 | 17,300 | 7 / 12% | 14 / 46% | – |
+| The war, pay as elsewhere | 3.0 / 5.6 | 7.7 / 5.3 / 16.4 | 57,200 | 16,700 | 8 / 13% | 14 / 44% | 37% |
+| **and contested sectors at +10%** | 3.0 / 5.7 | 7.0 / 5.3 / 17.1 | 59,800 | 18,100 | 7 / 11% | 16 / 49% | 50% |
+| at +20% | 3.0 / 5.6 | 6.3 / 5.3 / 17.8 | 62,600 | 19,900 | 7 / 10% | 20 / 55% | 61% |
+
+The numbers are those of the table above: 10% brings an outfit about 1,700 more in two months than no war, and half its contracts into contested sectors, where they move 1.7 segments. An established outfit earns 122,100 in 60 days instead of 118,800.
+
+**The fronts** *(`War` over 3,000 seeds of two years; the outfit moves a segment for its side on every front that side has, every week)*:
 
 | | Sectors changing hands: first two months / a month later on | Sectors held after a year: Militia / HIVE / Coalition / UEE | Most ever held |
 |---|---|---|---|
-| Nobody helps | 1.3 / 0.6 | 3.1 / 3.0 / 3.1 / 2.9 | 5 |
-| The outfit pushes a segment a week for the Militia | 0.2 / 0.2 | 4.9 / 2.2 / 2.5 / 2.4 | 5 |
-| for the Coalition | 1.9 / 0.4 | 2.5 / 2.4 / 4.8 / 2.3 | 5 |
-| for the UEE | 1.7 / 0.5 | 2.8 / 2.5 / 2.3 / 4.4 | 5 |
+| Nobody helps | 1.4 / 0.6 | 3.1 / 2.9 / 3.1 / 2.9 | 5 |
+| The outfit pushes for the Militia | 0.3 / 0.2 | 4.9 / 2.2 / 2.5 / 2.4 | 5 |
+| for the Coalition | 2.0 / 0.4 | 2.5 / 2.4 / 4.8 / 2.3 | 5 |
+| for the UEE | 1.9 / 0.5 | 2.8 / 2.5 / 2.3 / 4.4 | 5 |
 
-There are two or three fronts at any time. An outfit that keeps helping one side brings it to the limit within a year and keeps it there; nobody ever falls below its home.
+There are two or three fronts at any time, and never none for longer than four weeks. An outfit that helped one side on every front would bring it to the limit within a year and keep it there; nobody ever falls below its home. With one segment every ten days on a single front, about what an outfit can do, its side holds 3.9 sectors after a year instead of 3.
 
 ## Where pilots and orders meet the map
 - **Pilots** ([10](10-squad-ai-and-pilots.md)): the squad selection on arrival is where they are assigned. Hiring could follow the sector, as the market does. An encounter could have an effect kind for a pilot; it still names nobody.
