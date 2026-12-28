@@ -132,7 +132,7 @@ Fronts are between factions hostile to each other: the Militia and the UEE fight
 **What a holder changes:** who posts and against whom (Board), the market ([Market by sector](#market-by-sector)), and what encounters say. **What a contested sector changes:** 10% more pay on its contracts, 25% on frontline ones.
 
 ## Market by sector
-The market ([09](09-market.md), Stock) sells what the sector the outfit stands in has (D113). Weights and factors are starting points.
+The market ([09](09-market.md), Stock) sells what the sector the outfit stands in has (D121). Weights and factors are starting points.
 
 - **Basics** are the same everywhere, at the same price, since a walker far from home has to be able to rebuild.
 - **Offers** are drawn for the sector and the restock: the seed takes in the sector. They stay the same until the next restock, so leaving and coming back doesn't reroll them, and what was bought there stays gone. Entries the holder's catalogue fields or carries weigh more, and a sector can weigh kinds and entries of its own (`market` in `world.json`), such as chassis pieces and heavy weapons in the Foundry Belt. A HIVE sector has only the sector's own weights.
