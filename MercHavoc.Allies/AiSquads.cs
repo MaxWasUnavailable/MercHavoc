@@ -11,9 +11,10 @@ namespace MercHavoc.Allies;
 /// <summary>
 ///     A squad: the player-side AI vehicles following one vehicle, what they read from their leader's movement
 ///     (<see cref="SquadLead" />), the way they face (<see cref="SquadFront" />), the place each member keeps in the
-///     squad's arc or file (<see cref="SquadSlots" />), given to the members still in the fight by least travel, where the engaging members stand
-///     (<see cref="Positions" />), and the places of its rear block (<see cref="AiVehicle.Rear" />, Common's
-///     <see cref="SquadRear" />), given to the following vehicles of the block by least travel as well (<see cref="RearSlots" />).
+///     squad's arc or file (<see cref="SquadSlots" />), given to the members still in the fight by least travel, where the
+///     engaging members stand (<see cref="Positions" />), and the places of its rear block (<see cref="AiVehicle.Rear" />,
+///     Common's <see cref="SquadRear" />), given to the following vehicles of the block by least travel as well
+///     (<see cref="RearSlots" />).
 /// </summary>
 internal sealed class AiSquad
 {
